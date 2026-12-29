@@ -35,7 +35,7 @@
 //     redraws (row 2.184, 2026-11-02) true: the module draws this element again on every change (an AAC board's card), so
 //             after a write or one of its buttons the targets are found again; one that is gone chooses the panel.
 //     (2026-12-27, the AAC board's Save, slots and symbols; all of it for a `redraws` target)
-//             * its help, fields and buttons are read AGAIN each time its options are drawn, so a button can turn the card
+//             * its help, fields, values and buttons are read AGAIN each time its options are drawn, so a button can turn the card
 //               into a question ("Save over it?") and back;
 //             * a button's `run()` may answer { select: <target id>, focus: <field key> }: that thing is chosen next, with
 //               its text box ready when the press was a pointer's (never for a switch, whose keys would go into the box);
@@ -839,7 +839,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         const now = targetsOf(active.rec).find((x) => x.id === id);
         if (!now) return;
         const fresh = dress(selectionFor(active.rec, now, { pressed, words }));
-        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
+        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'values', 'set', 'patch', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
       };
     }
     if (t && !t.whole) {
