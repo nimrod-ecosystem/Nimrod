@@ -17,6 +17,7 @@
 //   shine, metal   0 to 1, and 0 or 1
 //   size           how many metres of a real surface one tile covers
 //   draw(u, v)     the drawn level: [pattern, height, shine] at a place on the tile, 0 to 1 each. Seamless: u and v go round.
+//   family         wood, stone, cloth ...: which others it goes with (FAMILIES). It is worked out, and not written on a row
 //   clear, glow    how much is seen through it, and whether it gives light: 0 to 1
 //   crafted        what it is made from in a world of craft supplies: wood is cardboard, metal is foil (the crafted level)
 //   photo          the realistic level: a picture in design-assets/materials/, or absent (the drawn one is shown).
@@ -29,6 +30,8 @@
 //
 // JOINED WITH SMUDGE'S LIST (2026-12-26, for doors, windows, and roadsides): its `wood` is `oak` here and its `metal` is `steel`, and
 // both names work. `materialPaint` and `materialPbr` are called as they were there, so its drawings need only a new import.
+//
+// HOW IT BEHAVES (bouncy, slippery, heavy, loud) is apart from how it looks: physics_materials.js, by the same names.
 //
 // PEOPLE'S OWN: material_import.js reads them from the usual files, and `addMaterial` puts them on the list.
 
@@ -196,11 +199,56 @@ export function seamShows({ n, data, own }) {
 export const SIMPLE = {
   painted: { label: 'Painted', kind: 'smooth', color: '#f7f2e8', shine: 0.45, metal: 0 },
   plastic: { label: 'Plastic', kind: 'smooth', color: '#e0587a', shine: 0.6, metal: 0 },
+  rubber: { label: 'Rubber', kind: 'smooth', color: '#3b3d42', shine: 0.15, metal: 0 },
   ice: { label: 'Ice', kind: 'smooth', color: '#d8eef6', two: '#abcad9', shine: 0.85, metal: 0, clear: 0.5 },
   neon: { label: 'Neon tube', kind: 'smooth', color: '#ff2e88', shine: 0, metal: 0, glow: 1 },
+  // What is outdoors: a color each for now, so that a thing can say it is grass and be found by it (FAMILIES, below). No patterns yet.
+  earth: { label: 'Earth', kind: 'ground', color: '#7a5a3c', two: '#56402b', shine: 0.03, metal: 0 },
+  sand: { label: 'Sand', kind: 'ground', color: '#dcc48e', two: '#bda36c', shine: 0.05, metal: 0 },
+  grass: { label: 'Grass', kind: 'ground', color: '#5f9a48', two: '#43752f', shine: 0.08, metal: 0 },
+  snow: { label: 'Snow', kind: 'ground', color: '#f3f7fa', two: '#d3e0ea', shine: 0.2, metal: 0 },
+  water: { label: 'Water', kind: 'ground', color: '#4f93b8', two: '#34708f', shine: 0.95, metal: 0, clear: 0.6 },
 };
-/** The names Smudge's drawings use for ones that were here already under another. */
-const SAME_AS = Object.freeze({ wood: 'oak', metal: 'steel' });
+/** Other names for ones that were here already: Smudge's drawings say the first two, and the rest are families (below), so that every family's name is a material's too. */
+const SAME_AS = Object.freeze({ wood: 'oak', metal: 'steel', cloth: 'fabric', leaves: 'leaf', plain: 'painted', light: 'lamplight' });
+
+// ---- families: "all the wood", "all the grass" (rows 2.834 and 2.895) -------------------------------------------------------
+// Mike, 2026-12-29: "anything you tag, you're going to search by that and replace ... I want to make all the grass ones snow". Oak, pine, and
+// walnut are each a material and all of them wood. material(name).family is that one word. The same word says how it behaves
+// (physics_materials.js), which is why gravel is not in with stone: it is loose. A new material goes in a list here, and a test asks.
+export const FAMILIES = Object.freeze({
+  wood: ['oak', 'walnut', 'pine', 'floorboards', 'panelling'],
+  stone: ['stone', 'rock', 'marble', 'brick', 'plaster', 'clay'],
+  gravel: ['gravel'],
+  metal: ['steel', 'brass', 'copper', 'iron', 'silver', 'foil'],
+  glass: ['glass', 'mirror', 'neon'],
+  cloth: ['fabric', 'carpet', 'fur', 'felt', 'yarn', 'redcloth', 'bluecloth', 'greencloth', 'linen', 'leather'],
+  paper: ['paper', 'cardboard', 'greenwall', 'bluewall'],
+  plastic: ['plastic', 'buttons'],
+  rubber: ['rubber'],
+  earth: ['earth'],
+  sand: ['sand'],
+  grass: ['grass'],
+  leaves: ['leaf'],
+  snow: ['snow'],
+  ice: ['ice'],
+  water: ['water'],
+  light: ['flame', 'ember', 'lamplight', 'moonlight'],
+  plain: ['painted', 'matte', 'black', 'soot', 'cream', 'white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'],      // only a color: nothing says what is under it
+});
+const FAMILY = new Map(Object.entries(FAMILIES).flatMap(([f, looks]) => looks.map((l) => [l, f])));
+// A brought-in material's own name often says what it is: "Wood_Floor_051", "Rusty Metal". The first that fits, whole words only.
+const FAMILY_WORDS = [
+  ['rubber', /\b(rubber|tires?|tyres?)\b/], ['ice', /\b(ice|icy)\b/], ['snow', /\bsnow\w*/], ['water', /\bwater\b/], ['grass', /\b(grass|lawn|moss)\b/], ['leaves', /\b(leaf|leaves|hedge|ivy)\b/],
+  ['gravel', /\b(gravel|pebbles?)\b/], ['sand', /\bsand\b/], ['earth', /\b(earth|dirt|soil|mud|ground)\b/], ['glass', /\bglass\b/],
+  ['cloth', /\b(cloth|fabric|carpets?|rug|fur|wool|cotton|leather|felt)\b/], ['paper', /\b(paper|cardboard)\b/], ['plastic', /\bplastic\b/],
+  ['wood', /\b(wood|wooden|planks?|oak|pine|walnut|bark|parquet)\b/], ['metal', /\b(metal|steel|iron|brass|copper|aluminum|aluminium|gold|silver)\b/],
+  ['stone', /\b(stones?|rocks?|bricks?|concrete|marble|granite|tiles?|asphalt|plaster|terracotta)\b/],
+];
+function familyFor(name, m) {
+  const words = String(m.label || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.\d]+/g, ' ').toLowerCase();
+  return FAMILY.get(name) || FAMILY_WORDS.find(([, is]) => is.test(words))?.[0] || (m.metal ? 'metal' : 'plain');
+}
 const nameOf = (name) => (Object.hasOwn(SAME_AS, name) ? SAME_AS[name] : name);
 
 /** The material by name, `two` made to go with a changed color. Null when there is none of that name. */
@@ -208,7 +256,7 @@ export function material(name, { color, two } = {}) {
   name = nameOf(name);
   const own = (o) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null), m = own(BUILDING) || own(SIMPLE) || own(MATERIALS) || MINE.get(name);
   if (!m) return null;
-  return { ...m, name, label: m.label || name, color: color || m.color, two: two || (color ? darker(color) : m.two || m.color) };
+  return { ...m, name, label: m.label || name, family: m.family || familyFor(name, m), color: color || m.color, two: two || (color ? darker(color) : m.two || m.color) };
 }
 /**
  * A color turned to a hue, 0 to 360, as light or dark as it was: #rrggbb. White, black, and gray have none to turn, so the least there is of
