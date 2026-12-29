@@ -79,7 +79,6 @@ void buttonLights(int g) {
   }
 }
 
-void waitForKnob() { while (M5Dial.BtnA.isPressed()) { M5Dial.update(); delay(5); } M5Dial.update(); }
 
 // The speaker, put away after a game. The first game on Mike's Dial took 13 KB and kept it (2026-12-28: 117,728 bytes free,
 // then 104,632). Read in M5Unified, not measured: the first tone takes 8 KB of sound buffers and 2.5 KB for a task, and only
@@ -116,15 +115,15 @@ bool run(int g, int32_t stepsPerClick, int &best) {
   bool pressed = false, kept = false;
   uint8_t tapped = 0;
   String said;
-  menus::MenuHold up;
+  buttonpad::WayOut way;
   if (sound) M5Dial.Speaker.setVolume(SOUND_LEVELS[sound]);
   for (;;) {
     M5Dial.update();
     units::poll();
     uint32_t now = millis();
-    const auto pad = buttonpad::look();   // before anything that can wait or leave
-    if (pad.call >= 0) { buttonpad::send(pad.call); return true; }
-    if (g != tilegames::BEAT_RAIN && pad.let & tilegames::KEY_BACK && !up.told) return false;
+    const auto what = buttonpad::look(way, g == tilegames::BEAT_RAIN);   // before anything that can wait or leave
+    if (what == way.CALL) return true;
+    if (what == way.UP) return false;
     int keyKnob = 0;
     if (const char c = units::now.key) {
       touched = now;
@@ -141,10 +140,8 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     if (M5Dial.BtnA.wasPressed()) pressed = true;
     tapped |= (uint8_t)(units::now.bbDown & ~units::before.bbDown);
     if (M5Dial.BtnA.isPressed() || units::now.bbDown || units::now.joyDown || units::now.jx != 0 || units::now.jy != 0) touched = now;
-    const auto held = up.look(M5Dial.BtnA.isPressed(), now);
-    if (held == menus::MenuHold::UP) return false;
-    if (held == menus::MenuHold::LET_GO) signview::letGoNow(menus::Level::Game);
-    if (up.told) { delay(5); continue; }
+    if (what == way.TELL) signview::letGoNow(menus::Level::Game);
+    if (what != way.STAY) { delay(5); continue; }
     if (now - touched > GAME_IDLE_MS) return false;
     if (now - last < signview::FRAME_MS) { delay(2); continue; }
 
@@ -189,24 +186,23 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
   int32_t start = M5Dial.Encoder.read();
   uint32_t touched = millis();
   String last;
-  waitForKnob();
-  menus::MenuHold up;
-  menus::Leave how = menus::Leave::Alone;
-  while (millis() - touched < LIST_IDLE_MS) {
+  buttonpad::WayOut way;
+  menus::Leave how = buttonpad::waitForDial() ? menus::Leave::Called : menus::Leave::Alone;
+  while (how != menus::Leave::Called && millis() - touched < LIST_IDLE_MS) {
     M5Dial.update();
     units::poll();
-    const auto held = up.look(M5Dial.BtnA.isPressed(), millis());
-    const auto pad = buttonpad::look();
-    if (pad.call >= 0) { buttonpad::send(pad.call); how = menus::Leave::Called; break; }
+    const auto what = buttonpad::look(way);
+    const tilegames::ButtonPad::Did &pad = way.did;
+    if (what == way.CALL) { how = menus::Leave::Called; break; }
     if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
     buttonpad::menuLights(tilegames::MENU_KEYS);
-    if (held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !up.told)) { how = menus::Leave::Held; break; }
-    if (held == menus::MenuHold::LET_GO) signview::letGoNow(menus::Level::Games);
+    if (what == way.UP) { how = menus::Leave::Held; break; }
+    if (what == way.TELL) signview::letGoNow(menus::Level::Games);
     const int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
     if (clicks) { start += clicks * stepsPerClick; touched = millis(); }
     item = (int)(((item + clicks + pad.step) % ITEMS + ITEMS) % ITEMS);
     if (units::now.key == 0x1B) { how = menus::Leave::Held; break; }
-    if (up.told) { delay(10); continue; }
+    if (what != way.STAY) { delay(10); continue; }
     sender::showHeard();
     if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed() || pad.let & tilegames::KEY_CHOOSE) {
       touched = millis();
@@ -228,7 +224,7 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
         memoryLine("after");
         giveBack();
         if (called) { how = menus::Leave::Called; break; }   // not waiting for the knob: the sketch does not time that hold
-        waitForKnob();
+        if (buttonpad::waitForDial()) { how = menus::Leave::Called; break; }
         start = M5Dial.Encoder.read(); touched = millis(); last = "";
       }
     }

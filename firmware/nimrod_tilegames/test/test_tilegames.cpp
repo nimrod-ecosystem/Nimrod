@@ -4,6 +4,7 @@
 #include "../src/HeldButton.h"
 #include "../src/ButtonPad.h"
 #include "../../nimrod_units/src/MenuHold.h"
+#include "../src/WayOut.h"
 #include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
 #include "../../nimrod_units/src/StickRest.h"    // the same
 #include <cmath>
@@ -173,6 +174,50 @@ static void buttonPad() {
   run(p, KEY_BACK, 100); run(p, KEY_BACK | KEY_ACT, 100); run(p, KEY_BACK, 100); run(p, 0, 50); check(!(let & KEY_BACK), "back only when it was alone");
   now = 0xFFFFFFFFu - 304; ButtonPad w; w.open(0, now); run(w, KEY_RIGHT, 480); check(steps == 1, "the clock starting over is no repeat");
 }
+// A CALL FROM EVERYWHERE (WayOut.h): any of the eight, at every level, whatever the Dial itself is doing, and it goes to the
+// first screen. Then the same inside every game, while it is played and after it is over.
+static void callFromAnywhere() {
+  using namespace menus;
+  uint32_t now = 5000;
+  for (Level at : {Level::Main, Level::Item, Level::Typing, Level::Games, Level::Game}) {
+    check(after(at, Leave::Called) == Level::First, "a call goes to the first screen");
+    for (int n = 0; n < 8; n++) for (int dial = 0; dial < 5; dial++) for (int lanes = 0; lanes < (at == Level::Game ? 2 : 1); lanes++) {
+      // The Dial: 0 let be, 1 held in from before, 2 "Let go now" showing already, 3 pressed with the button, 4 let go halfway.
+      ButtonPad pad; WayOut way; pad.open(0, now);
+      int calls = 0, first = -1, ups = 0;
+      auto run = [&](bool in, uint8_t down, uint32_t ms) {
+        for (const uint32_t end = now + ms, from = now; now != end; now += 10) {
+          const auto what = way.look(pad, in, true, down, now, lanes != 0);
+          ups += what == WayOut::UP;
+          if (what == WayOut::CALL) { calls++; if (first < 0) first = (int)(now - from); check(way.did.call == n, "the button that was held"); }
+        }
+      };
+      if (dial != 1) run(false, 0, 100);
+      if (dial == 1) run(true, 0, 500);
+      if (dial == 2) { run(true, 0, UP_MS + 500); check(way.hold.told, "Let go now is showing"); }
+      const uint8_t bit = (uint8_t)(1 << n);
+      if (dial == 4) { run(true, bit, CALL_MS / 2); run(false, bit, CALL_MS / 2 + 100); check(calls == 1, "a call, the Dial let go halfway"); }
+      else { run(dial != 0, bit, CALL_MS + 100); check(calls == 1 && first == (int)CALL_MS, "a call, on time"); }
+      check(!ups, "and nothing left the menu before it");
+      check(!pad.owed(), "sent once, not again on the first screen");
+    }
+  }
+  ButtonPad pad; pad.open(1, now); pad.look(true, 1 | 16, now + 10);
+  check(pad.owed() == 16, "one still down as the menus close is owed to the first screen, and one from before them is not");
+  for (int g = 0; g < GAME_COUNT; g++) for (int ended = 0; ended < 2; ended++) for (int n = 0; n < 8; n++) {
+    start(g, 2);
+    Input none;
+    for (int k = 0; ended && !over() && k < 40000; k++) step(DT, none);
+    if (ended) check(over(), "left to itself it ends", gameName(g));
+    ButtonPad p; WayOut way; p.open(0, now); int calls = 0;
+    for (int k = 0; k < 130; k++, now += 25) {
+      Input in; in.lanes = (uint8_t)(1 << n);
+      calls += way.look(p, false, true, in.lanes, now, g == BEAT_RAIN) == WayOut::CALL;
+      step(DT, in);
+    }
+    check(calls == 1, ended ? "a call after a game is over" : "a call from a game", gameName(g));
+  }
+}
 // The buttons inside the games.
 static void gameKeys() {
   auto lights = [] { uint8_t on = 0; for (int n = 0; n < 8; n++) { const Rgb c = laneLight(n); if (c.r | c.g | c.b) on |= (uint8_t)(1 << n); } return on; };
@@ -265,6 +310,7 @@ static void steadyFire() {
 int main() {
   heldButtons();
   buttonPad();
+  callFromAnywhere();
   gameKeys();
   menuHold();
   buttonRest();

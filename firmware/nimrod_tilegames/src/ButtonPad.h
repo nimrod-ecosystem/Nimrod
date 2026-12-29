@@ -42,6 +42,9 @@ struct ButtonPad {
   uint32_t next = 0;
   // As a menu or a game opens, with what is down then.
   void open(uint8_t down, uint32_t now) { hold.was = down; hold.since = now; hold.told = true; was = spent = down; }
+  // Down as the menus close, and neither sent nor from before them: the first screen sends a press at once, and it never saw
+  // this one begin, so it is sent for it.
+  uint8_t owed() const { return (uint8_t)(was & ~spent); }
   Did look(bool here, uint8_t down, uint32_t now) {
     Did d;
     if (!here) { hold.look(0, now); was = spent = 0; return d; }

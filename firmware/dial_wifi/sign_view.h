@@ -360,19 +360,18 @@ bool typeMessage(int32_t &knobAt) {
   typingNow = units::now.kb;
   uint32_t touched = millis();
   String shown = "\x01";
-  menus::MenuHold hold;
+  buttonpad::WayOut way;
   bool alone = true;
   buttonpad::menuLights(tilegames::KEY_BACK);
   while (millis() - touched < SETTINGS_IDLE_MS) {
     M5Dial.update();
     units::poll();
-    const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
-    const auto pad = buttonpad::look();
-    if (pad.call >= 0) { buttonpad::send(pad.call); break; }
-    if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
-    if (M5Dial.BtnA.wasClicked() || held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !hold.told)) { alone = false; break; }
-    if (held == menus::MenuHold::LET_GO) letGoNow(menus::Level::Typing);
-    if (hold.told) { delay(10); continue; }
+    const auto what = buttonpad::look(way);
+    if (what == way.CALL) break;
+    if (M5Dial.BtnA.wasPressed() || way.did.any) touched = millis();
+    if (M5Dial.BtnA.wasClicked() || what == way.UP) { alone = false; break; }
+    if (what == way.TELL) letGoNow(menus::Level::Typing);
+    if (what != way.STAY) { delay(10); continue; }
     char c = units::now.key;
     if (c) {
       touched = millis();
@@ -410,7 +409,8 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
   uint32_t touched = millis();
   int32_t start = M5Dial.Encoder.read();
   String last = "\x01";
-  menus::MenuHold hold;
+  buttonpad::WayOut way;
+  const tilegames::ButtonPad::Did &pad = way.did;
   auto keep = [&item]() {
     if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
     saveAll();
@@ -418,17 +418,16 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
   while (millis() - touched < SETTINGS_IDLE_MS) {
     M5Dial.update();
     units::poll();
-    const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
-    const auto pad = buttonpad::look();
-    if (pad.call >= 0) { buttonpad::send(pad.call); break; }
+    const auto what = buttonpad::look(way);
+    if (what == way.CALL) break;
     if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
     buttonpad::menuLights(tilegames::MENU_KEYS);
     const menus::Level here = inItem ? menus::Level::Item : menus::Level::Main;
-    if (held == menus::MenuHold::LET_GO) {
+    if (what == way.TELL) {
       const bool dropped = inItem && ((item == I_WIRE && wirePick != wireSet) || (item == I_JOY && joyPick != usbmouse::chosen));
       letGoNow(here, dropped ? "Not changed" : "");
     }
-    if (held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !hold.told)) {
+    if (what == way.UP) {
       if (menus::after(here, menus::Leave::Held) == menus::Level::First) break;
       wirePick = wireSet; joyPick = usbmouse::chosen;   // these two only by a press: they restart the Dial
       keep();
@@ -436,7 +435,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
       touched = millis(); start = M5Dial.Encoder.read(); last = "\x01";
       continue;
     }
-    if (hold.told) { delay(10); continue; }
+    if (what != way.STAY) { delay(10); continue; }
     int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
     if (clicks) {
       start += clicks * stepsPerClick;
