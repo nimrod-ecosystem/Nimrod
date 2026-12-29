@@ -759,6 +759,8 @@ export function paintPickedBar(actionsEl, s, send) {
       + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
       // On a phone a long name took the room of a button and a half. It is whole in the group's own label and its title.
       + '[data-picked-narrow] [data-picked-name]{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      // ...and the group needs no edges there, being whole rows. With both, a panel's own keep to two rows in a wide font as well.
+      + '[data-picked-narrow] [data-picked-bar]{gap:6px;padding:0;border:0}[data-picked-narrow] [data-picked-bar] button{padding-inline:10px}'
       + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
     (doc.head || doc.documentElement).append(st);
   }

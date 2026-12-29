@@ -100,7 +100,27 @@ try {
   const seen = (el) => !!el && el.getClientRects().length > 0;
   // How many rows a picked panel's name and buttons take. Two at most on a phone: four of one panel's, with the bar's own, were half the screen.
   const rowsOf = (bar) => { const mids = [...(bar?.children || [])].filter(seen).map((c) => { const r = R(c); return (r.top + r.bottom) / 2; }).sort((a, b) => a - b); return mids.filter((y, i) => !i || y - mids[i - 1] > 8).length; };
-  const twoRows = (W, what, bar) => { if (W < 480) check(`[${W}] *** ${what}: two rows of the bar at most ***`, rowsOf(bar) >= 1 && rowsOf(bar) <= 2, `${rowsOf(bar)} rows: ${bar?.textContent}`); };
+  // Counted in a window that IS a phone's width. kiosk.css lays the bar out by the window's (max-width:900px), and the box these screens are in
+  // is 390 wide in a wide one: there the bar has half the box, about 150 pixels for these, and nearly every button got a row of its own.
+  const twoRows = async (W, what, bar) => {
+    if (W >= 480) return;
+    let n = 0, wide = 0;
+    if (bar) {
+      const phone = document.createElement('iframe');
+      phone.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:844px;border:0`;
+      phone.srcdoc = '<!DOCTYPE html><html><head></head><body></body></html>';
+      await new Promise((r) => { phone.onload = r; document.body.append(phone); });
+      const d = phone.contentDocument, screen = d.importNode(bar.closest('.kiosk'), false);
+      const looks = [...document.querySelectorAll('link[rel="stylesheet"],style')].map((x) => d.importNode(x, true));
+      await Promise.all(looks.map((x) => (x.tagName === 'LINK' ? new Promise((r) => { x.onload = x.onerror = r; d.head.append(x); }) : d.head.append(x))));
+      screen.append(d.importNode(bar.closest('.k-controls'), true));
+      d.body.append(screen);
+      const copy = screen.querySelector('[data-picked-bar]');
+      n = rowsOf(copy); wide = Math.round(R(screen.querySelector('.k-controls')).width);
+      phone.remove();
+    }
+    check(`[${W}] *** ${what}: two rows of the bar at most, on a phone ***`, n >= 1 && n <= 2 && wide > W / 2, `${n} rows, the bar ${wide} wide: ${bar?.textContent}`);
+  };
   section('*** the shared part ***');
   {
     const bus = createBus(); let told = 0, redraws = 0, off = false; const pressed = [];
@@ -233,7 +253,7 @@ try {
     check(`[${path}] previous, read it, next`, /^prev,say,(more,)?next/.test(words()), words());
     const said = (key) => bars()[0]?.querySelector(`[data-picked="${key}"]`)?.textContent;
     check(`[${path}] *** they say of what, for the bar has a Next of its own ***`, said('prev') === 'Previous card' && said('next') === 'Next card', `${said('prev')}|${said('next')}`);
-    twoRows(W, 'Did you know?', bars()[0]);
+    await twoRows(W, 'Did you know?', bars()[0]);
     const was = cell(1).querySelector('.dyk-card').textContent;
     bars()[0]?.querySelector('[data-picked="next"]')?.click();
     check(`[${path}] *** Next on the bar shows the next one ***`, await until(() => cell(1).querySelector('.dyk-card').textContent !== was, 3000));
@@ -271,7 +291,7 @@ try {
     check(`[${W}] *** the sky's buttons are off the panel ***`, await until(() => !seen(of(sky, '[data-act="next"]')), 4000));
     touch(of(sky, 'canvas'));
     check(`[${W}] *** touched: on the bar ***`, await until(() => words() === 'Next in the sky,Read it,Back in the sky', 4000), words());
-    twoRows(W, 'Tonight’s sky', bars()[0]);
+    await twoRows(W, 'Tonight’s sky', bars()[0]);
     const was = of(sky, '[data-name]').textContent; on('next')?.click();
     check(`[${W}] ...and Next goes to the next thing in the sky`, await until(() => of(sky, '[data-name]').textContent !== was, 3000));
 
@@ -280,7 +300,7 @@ try {
     check(`[${W}] pressing Spell it brings the bar, for what comes next is on it`, !onModuleControl(go));
     touch(go); go.click();
     check(`[${W}] *** spelling: its buttons are on the bar and not on the panel ***`, await until(() => /^Next letter,Say it again,Back a letter,Done$/.test(words()) && !seen(of(spell, '[data-act="next"]')), 4000), words());
-    twoRows(W, 'Spell it out', bars()[0]);
+    await twoRows(W, 'Spell it out', bars()[0]);
     const letter = () => of(spell, '.sio-letter')?.textContent, first = letter(); on('next')?.click();
     check(`[${W}] ...Next letter`, await until(() => letter() && letter() !== first, 3000), letter());
     on('close')?.click();
@@ -289,7 +309,7 @@ try {
     const start = of(lesson, '[data-start-host] button');
     if (start) { touch(start); start.click(); } else touch(of(lesson, '.lp-stage'));
     check(`[${W}] *** the lesson's buttons are on the bar and not on the panel ***`, await until(() => /^Back a part,Repeat,(Ask,)?Next part$/.test(words()) && !!of(lesson, '.lp-nav') && !seen(of(lesson, '[data-lp-act="next"]')), 5000), words());
-    twoRows(W, 'a lesson', bars()[0]);
+    await twoRows(W, 'a lesson', bars()[0]);
     const page = () => of(lesson, '.lp').textContent, before = page(); on('next')?.click();
     check(`[${W}] ...Next part`, await until(() => page() !== before, 3000));
     k.done();
@@ -305,7 +325,7 @@ try {
     check(`[${W}] *** the music box is up, with its buttons off the panel ***`, await until(() => !!of(box, '[data-act="play"]') && !seen(of(box, '[data-act="play"]')) && seen(of(box, 'svg')), 15000));
     touch(of(box, '[data-name]'));
     check(`[${W}] ...on the bar when touched, and its Play says whose it is`, await until(() => /^Play the box,/.test(words()), 4000), words());
-    twoRows(W, 'the Music box', bars()[0]);
+    await twoRows(W, 'the Music box', bars()[0]);
     on('play')?.click();
     check(`[${W}] ...pressed: it plays, and the button says Stop`, await until(() => /^Stop the box,/.test(words()), 3000), words());
     on('play')?.click();
@@ -314,7 +334,7 @@ try {
     check(`[${W}] the start of Adventure has nothing for the bar: its page is the list`, await until(() => !bars().length, 3000) && seen(of(story, '[data-adv-act="written"]')), words());
     of(story, '[data-adv-act="written"]')?.click();
     check(`[${W}] *** in the story: Read it again and Back on the bar, the choices on the panel ***`, await until(() => words() === 'Read it again,Back to the start' && seen(of(story, '[data-adv-act="choose"]')) && !seen(of(story, '[data-adv-act="home"]')), 5000), words());
-    twoRows(W, 'Adventure', bars()[0]);
+    await twoRows(W, 'Adventure', bars()[0]);
     on('home')?.click();
     check(`[${W}] ...Back to the start`, await until(() => !!of(story, '[data-adv-act="written"]') && !bars().length, 3000));
     k.done();
@@ -332,7 +352,7 @@ try {
 
     touch(of(size, '.dyk-card'));
     check(`[${W}] *** How big is it? on the bar ***`, await until(() => words() === 'A smaller thing,Read it,A bigger thing', 4000), words());
-    twoRows(W, 'How big is it?', bars()[0]);
+    await twoRows(W, 'How big is it?', bars()[0]);
     const big = of(size, '.hb-name').textContent; on('next')?.click();
     check(`[${W}] ...a bigger thing`, await until(() => of(size, '.hb-name').textContent !== big, 3000));
 
@@ -340,27 +360,27 @@ try {
     check(`[${W}] a mark on the line brings the bar, for what comes next is on it`, !onModuleControl(mark));
     touch(mark); mark.click();
     check(`[${W}] *** the Timeline on the bar ***`, await until(() => words() === 'An earlier date,A later date,Zoom in,Zoom out,Read it', 4000), words());
-    twoRows(W, 'the Timeline', bars()[0]);
+    await twoRows(W, 'the Timeline', bars()[0]);
     const at = of(line, '.tl-sel')?.dataset.tlId; on(on('next')?.disabled ? 'prev' : 'next')?.click();
     check(`[${W}] ...another date`, await until(() => of(line, '.tl-sel')?.dataset.tlId !== at, 3000));
 
     touch(of(hello, '.hw-town'));
     check(`[${W}] *** Hello from somewhere on the bar ***`, await until(() => /^Next town,Say hello,(Read the fact,)?Time of day ▸,This town ▸$/.test(words()), 4000), words());
-    twoRows(W, 'Hello from somewhere', bars()[0]);
+    await twoRows(W, 'Hello from somewhere', bars()[0]);
     on('fold:Time of day')?.click();
     check(`[${W}] ...the times of day, behind one button`, await until(() => words() === '◂ Time of day,Breakfast time,Sunset,Midnight,Another day', 3000), words());
-    twoRows(W, 'the times of day', bars()[0]);
+    await twoRows(W, 'the times of day', bars()[0]);
     on('fold:Time of day')?.click();
     await until(() => !!on('fold:This town'), 3000); on('fold:This town')?.click();
     check(`[${W}] ...the map, and keeping the town, behind another`, await until(() => words() === '◂ This town,On the map,Keep this town', 3000), words());
     on('map')?.click();
     check(`[${W}] ...the map open: its zoom joins them`, await until(() => words() === '◂ This town,Close the map,Zoom in,Zoom out,Keep this town', 4000), words());
-    twoRows(W, 'the map', bars()[0]);
+    await twoRows(W, 'the map', bars()[0]);
     on('map')?.click(); on('fold:This town')?.click();
 
     touch(of(days, '[data-slp-name]'));
     check(`[${W}] *** How Many Sleeps? on the bar ***`, await until(() => words() === 'Next day,Say it,Calendar', 4000), words());
-    twoRows(W, 'How Many Sleeps?', bars()[0]);
+    await twoRows(W, 'How Many Sleeps?', bars()[0]);
     on('month')?.click();
     check(`[${W}] ...Calendar opens on the panel, and the button says Close`, await until(() => seen(of(days, '[data-slp-cal]')) && /Close the calendar/.test(words()), 3000), words());
     k.done();
@@ -378,7 +398,7 @@ try {
     check(`[${W}] *** no row of buttons on any of the three ***`, await until(() => ![past, map, notes].some((c) => seen(of(c, '.dyk-bar'))), 4000));
     touch(of(past, '[data-hs-top]'));
     check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,Choose$/.test(words()), 4000), words());
-    twoRows(W, 'Through history', bars()[0]);
+    await twoRows(W, 'Through history', bars()[0]);
     const was = top(); on(on('next')?.disabled ? 'prev' : 'next')?.click();
     check(`[${W}] ...another one, and the panel says which`, await until(() => top() !== was, 3000), top());
     on('choose')?.click();
@@ -387,10 +407,10 @@ try {
     check(`[${W}] ...Done: its buttons are on the bar again`, await until(() => !seen(of(past, '.dyk-bar')) && !of(past, '[data-hs-act="area"]'), 3000));
     touch(of(map, '[data-hs-where]'));
     check(`[${W}] *** the map on the bar ***`, await until(() => words() === 'Earlier place,Later place,Zoom in,Zoom out', 4000), words());
-    twoRows(W, 'the map of history', bars()[0]);
+    await twoRows(W, 'the map of history', bars()[0]);
     touch(of(notes, '[data-hs-body]'));
     check(`[${W}] *** the notes on the bar ***`, await until(() => /^(More about this verse,)?Read it$/.test(words()), 4000), words());
-    twoRows(W, 'the notes', bars()[0]);
+    await twoRows(W, 'the notes', bars()[0]);
     k.done();
   }
 } catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
