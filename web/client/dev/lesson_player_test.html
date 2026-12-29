@@ -789,6 +789,7 @@ try {
   section('*** WHO TOOK IT, AND HOW THEY ANSWERED (Mike, 2026-12-13: "by user ... multiple users on a lesson like ... multiplayer games") ***');
   {
     const R = await import('../lesson_record.js');
+    const { askedHash } = await import('../asked_memory.js');
     const { placeQuestions, QUESTIONS_INTRO } = await import('../modules/lesson_player.js');
     const { BUILTIN_LESSONS } = await import('../lessons_builtin.js');
     let d = R.withAnswer({}, 'person:a', 'k1', { title: 'One', question: 'How many?', result: 'wrong', at: 1 });
@@ -801,6 +802,21 @@ try {
     check('a finish is kept for each person taking it', R.lessonsTaken(d, 'name:bo')[0]?.finished === 1 && R.lessonsTaken(d, 'name:bo')[0]?.asked === 0);
     check('the questions still to get: the ones not answered right', J(R.stillToGet(d, 'person:a', 'k1')) === J(['Which one?']));
     check('the answer and the choices are not kept, only the words and the counts', !/"answer"|"wrong":\[/.test(J(d)) && d.players['person:a'].k1.q[Object.keys(d.players['person:a'].k1.q)[0]].x === 1);
+    // The same words five times, two people taking turns.
+    const five = (doc, marks, at) => marks.reduce((x, m, i) => R.withAnswer(x, i % 2 ? 'name:bo' : 'person:a', 'n', { title: 'N', question: 'How many are there?', nth: i + 1, result: m, at: at + i }), doc);
+    const f1 = five({}, ['right', 'right', 'wrong', 'right', 'wrong'], 10), of = (x, p) => { const l = R.lessonsTaken(x, p)[0]; return [l.right, l.right + l.wrong, l.unanswered]; };
+    check('*** five questions in the same words, two people: every one answered is counted ***', J([of(f1, 'person:a'), of(f1, 'name:bo')]) === J([[1, 3, 0], [2, 2, 0]]), J(f1));
+    check('... taken again, each counts by its last answer, and is not counted twice', J(of(five(f1, ['right', 'wrong', 'right', 'shown', 'wrong'], 20), 'person:a')) === J([2, 3, 0]));
+    check('... and what is still to get says the words once', J(R.stillToGet(f1, 'person:a', 'n')) === J(['How many are there?']));
+    // A row as it was kept before: one entry for all of them.
+    const oneOld = { q: 'How many are there?', r: 2, x: 4, s: 1, last: 'wrong', at: 6 }, hOld = askedHash('How many are there?');
+    const oldRow = () => ({ players: { 'person:a': { n: { t: 'N', f: [5], q: { [hOld]: { ...oneOld }, [askedHash('Alone?')]: { q: 'Alone?', r: 1, x: 0, s: 0, last: 'right', at: 4 } } } } } });
+    const was = oldRow(), then = five(was, ['right', 'right', 'right'], 30), mineThen = then.players['person:a'].n;
+    check('*** an old row reads as it did ***', J(of(was, 'person:a')) === J([1, 2, 0]) && R.lessonsTaken(was, 'person:a')[0].finished === 1);
+    check('*** answered again: the new answers count, and everything the old row held is still in it, unchanged ***', J(of(then, 'person:a')) === J([3, 3, 0])
+      && J(mineThen.q[hOld]) === J(oneOld) && mineThen.f.join() === '5' && Object.keys(mineThen.q).length === 4 && J(was) === J(oldRow()), J(then));
+    check('... and kept through two screens saving at once', J(R.recordMerge({}, then, was).data.players['person:a'].n.q[hOld]) === J(oneOld) && J(of(R.recordMerge({}, was, then).data, 'person:a')) === J([3, 3, 0]));
+    check('a lesson changed to ask it once: that answer counts too', J(of(R.withAnswer(then, 'person:a', 'n', { question: 'How many are there?', result: 'wrong', at: 40 }), 'person:a')) === J([3, 4, 0]));
     const other = R.withAnswer({}, 'person:a', 'k2', { title: 'Two', question: 'Q', result: 'right', at: 9 });
     const m = R.recordMerge({}, d, other).data;
     check('*** two screens of one person: a refused save keeps both copies ***', R.lessonsTaken(m, 'person:a').length === 2 && R.lessonsTaken(m, 'person:a')[0].key === 'k2');
@@ -847,6 +863,25 @@ try {
     w.q('[data-lp-act="recclose"]').click();
     check('Close goes back to the end of the lesson', !w.q('[data-lp-record]') && !!w.q('[data-lp-act="again"]'));
     w.done();
+    // *** THE FAULT AS IT WAS SEEN: Numbers 0 to 9, two people, and Ann with a row from before. *** Ann gets the first right and the rest wrong; Bo gets all of Bo's.
+    rowsMade.clear();
+    const words = 'How many are there?', kept = { q: words, r: 1, x: 2, s: 0, last: 'wrong', at: 6 }, key = BUILTIN_LESSONS[0].id;
+    rowOf('p/ann/lesson-record').set({ players: { 'person:ann': { [key]: { t: 'Numbers 0 to 9', f: [5], q: { [askedHash(words)]: { ...kept } } } } } });
+    const w5 = mountLesson(fakeRow({ form: 'slides', questions: 'only', players: [{ kind: 'person', id: 'ann', name: 'Ann' }, { kind: 'guest', name: 'Bo' }] }), ctxRows);
+    await new Promise((r) => setTimeout(r, 0));
+    let g5 = 0, k5 = 0;
+    while (w5.probe().at < w5.probe().total && g5++ < 200) {
+      const all = [...w5.box.querySelectorAll('[data-lp-answer]')];
+      if (!all.length) { w5.q('[data-lp-act="next"]').click(); continue; }
+      const good = k5 === 0 || k5 % 2 === 1, right = asks[k5].answer;
+      k5 += 1; all.find((b) => (b.dataset.lpAnswer === right) === good).click();
+    }
+    const annHad = Math.ceil(asks.length / 2), boHad = asks.length - annHad, line = (id) => w5.q(`[data-lp-score="${id}"]`)?.textContent;
+    check('*** the end counts every question each of them answered, the same words five times and all ***', asks.filter((x) => x.question === words).length === 5 && k5 === asks.length
+      && line('person:ann') === `Ann: 1 of ${annHad} right` && line('name:bo') === `Bo: ${boHad} of ${boHad} right`, J([line('person:ann'), line('name:bo'), asks.map((x) => x.question)]));
+    check('... and what Ann had kept before is still there, as it was', J(annRow().players['person:ann'][key].q[askedHash(words)]) === J(kept) && annRow().players['person:ann'][key].f.includes(5));
+    w5.done();
+    rowsMade.clear();
     // Taken through to the end, the lesson is noted for each person; with keeping off, nothing is written.
     rowsMade.clear();
     const w3 = mountLesson(fakeRow({ form: 'slides', questions: 'none', players: [{ kind: 'person', id: 'ann', name: 'Ann' }, { kind: 'guest', name: 'Bo' }] }), ctxRows);
