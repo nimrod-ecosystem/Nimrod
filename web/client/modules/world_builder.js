@@ -33,6 +33,7 @@ import { createLook3d, PART_MS } from '../look_around3d.js';
 import { SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
 import { createOrbit, flatView, LOOK_TOPIC } from '../orbit3d.js';
 import { createBrickEye } from '../brick_model_window.js';
+import { linksOpenHere, pageAddress } from '../page_links.js';
 import { WALL, WALLS, TURN_STEP, nextSize, nextTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material, hued } from '../materials.js';
@@ -106,6 +107,7 @@ const CSS = `
 .wb-rules{height:100%;overflow:auto;padding:12px}.wb-rules .wb-row + .wb-row{margin-top:8px}
 .wb-dot{display:inline-block;width:1.3em;height:1.3em;margin-right:.5em;border-radius:50%;border:1px solid var(--border);vertical-align:-.3em}
 `;
+const MOVES_PAGE = '/movements.html';
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}">${l.color ? `<span class="wb-dot" style="background:${l.color}"></span>` : ''}${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
 // Under every list of materials. In a tab of its own, so the house stays as it is; not a stop for a switch, which couldn't come back from there.
@@ -467,6 +469,9 @@ registerModule(
       return roads.list;
     }
     const thingsNow = () => { walkers(); if (!roads.things.has(room)) roads.things.set(room, seenAs(room)); return roads.things.get(room); };
+    /** Every movement there is, the site's own too, on their own page, opened at the one this person is doing (`id`). A screen on a wall does not leave what it shows, so there it is an address (page_links.js). */
+    let links = false;
+    const allMoves = (id) => { const words = 'See every movement'; return `<p>${links ? `<a href="${MOVES_PAGE}${id ? `?id=${encodeURIComponent(id)}` : ''}" target="_blank" rel="noopener" data-walk-skip>${words}</a>` : `${words}: open ${esc(pageAddress(MOVES_PAGE))} on your phone or computer.`}</p>`; };
     const anyMoves = () => place.rooms[room].things.some((t) => t.move) || (place.routes || []).some((r) => r.who && !r.off);
     /** The room, and with things moving, whoever comes into it from another one: out of sight until they do. */
     function seenNow() {
@@ -581,7 +586,7 @@ registerModule(
       if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
       if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
       if (panel === 'brickas' && t) return say + row(shut, pick('brickas', BRICK_LOOKS, t.look));
-      if (panel === 'moves' && t) return say + row(shut, came('moveas', !t.move, 'Stand still'), pick('moveas', movesOf(t), t.move)) + (myModels.about(mineId(t.of))?.body ? '<p>You can bring in more: a .bvh file, or a .glb of another person. Their movements will be here too.</p>' : '');
+      if (panel === 'moves' && t) return say + row(shut, came('moveas', !t.move, 'Stand still'), pick('moveas', movesOf(t), t.move)) + (myModels.about(mineId(t.of))?.body ? '<p>You can bring in more: a .bvh file, or a .glb of another person. Their movements will be here too.</p>' : '') + allMoves(t.move);
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
       if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go'), btn('bring', 'Bring in your own'), ...(myModels.list().length ? [btn('panel:mine', 'Take one off this device')] : [])) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
@@ -967,6 +972,7 @@ registerModule(
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         offLight = bindWalk(bus, TYPE, light);
         load(); draw();
+        linksOpenHere({ isScreen: ctx.isScreen === true }).then((yes) => { links = yes; if (!dead && page === 'in' && panel === 'moves') bar(); });
         myModels.load().then((all) => { if (!dead && all.length && page === 'in') bar(); });
         const told = bus?.subscribe?.('weather/now', (p) => { if (!p || typeof p !== 'object') return; reading = { ...p, at: Number.isFinite(p.at) ? p.at : now() }; if (page === 'in') lookOut(); });
         if (typeof told === 'function') offs.push(told);
