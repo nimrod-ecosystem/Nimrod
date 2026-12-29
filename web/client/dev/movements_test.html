@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>movements: the page to look through every movement</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{height:300px;overflow:auto} .mv-pic{display:block;height:120px} .mv-tile{width:120px} iframe{width:900px;height:500px}
+</style>
+</head>
+<body>
+<h1>movement_list.js and movements_page.js: every movement, to look through</h1>
+<p>The ones "brought in" here are made up. Moves are looked for in what is drawn, not watched.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { MOTIONS } from '../motion_kit.js';
+import * as L from '../movement_list.js';
+import { mountMovementsPage, ASKED_STILL } from '../movements_page.js';
+import { pageStageOf } from '../modules_catalog.js';
+
+const { check, section, finish } = harness();
+const until = async (ok, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (ok()) return true; await new Promise((r) => setTimeout(r, 40)); } return !!ok(); };
+const host = document.getElementById('host');
+const calls = [];
+const brought = (id, name) => ({ id, name, words: ['skip'], tags: ['yours', 'body'], long: 2,
+  draw(at, how) { calls.push({ id, still: how.still, wide: at.clientWidth }); const el = document.createElement('i'); at.append(el); return { destroy: () => el.remove() }; } });
+
+try {
+  section('the list');
+  const ours = L.ourMovements();
+  check('every movement of the pool is on it, once', ours.length === Object.keys(MOTIONS).length && new Set(ours.map((r) => r.id)).size === ours.length, String(ours.length));
+  check('...each with a name, and in a group', ours.every((r) => r.name && r.long > 0 && L.MOVEMENT_GROUPS.some((g) => g.id === L.groupOf(r))));
+  const group = (id) => L.groupOf(ours.find((r) => r.id === id));
+  check('...the group somebody would look in', group('run') === 'walking' && group('laugh') === 'feelings' && group('pointLeft') === 'doing' && group('waveHello') === 'gestures' && group('tailSwish') === 'cat' && group('enterLeft') === 'anything',
+    ['run', 'laugh', 'pointLeft', 'waveHello', 'tailSwish', 'enterLeft'].map(group).join());
+  check('no group of ours is empty', L.MOVEMENT_GROUPS.filter((g) => g.id !== 'yours').every((g) => ours.some((r) => L.groupOf(r) === g.id)));
+  const box = document.createElement('div');
+  const bad = ours.filter((r) => { const s = r.draw(box, { still: true }), quiet = !box.querySelector('style'); s.destroy(); const m = r.draw(box, { still: false }), drawn = !!box.querySelector('svg'); m.destroy(); return !quiet || !drawn || box.childNodes.length; });
+  check('*** each one draws, holds still when asked to, and takes itself away ***', !bad.length, bad.map((r) => r.id).join());
+
+  section('a kept id');
+  const mine = async () => [brought('abc.0', 'Skipping')];
+  check('ours is found', (await L.movementById('walk', { mine })).row?.name === MOTIONS.walk.name);
+  check('one brought in is found on its own device', (await L.movementById('abc.0', { mine })).row?.name === 'Skipping');
+  check('*** and on another it says so ***', (await L.movementById('abc.1', { mine })).words === 'This one is on another device');
+  check('something that is no movement says that instead', (await L.movementById('constructor', { mine })).words === L.GONE && (await L.movementById(null, { mine })).words === L.GONE);
+  check('with nothing to read them, there are none, and no error', (await L.myMovements({ load: async () => { throw new Error('no file'); } })).length === 0);
+
+  section('the page');
+  let page = await mountMovementsPage(host, { mine, still: false });
+  const q = (s) => host.querySelector(s), all = (s) => [...host.querySelectorAll(s)];
+  check('*** what somebody brought in comes first, in a group of its own ***', q('section').dataset.group === 'yours' && q('section h2').textContent === 'Yours, on this device');
+  check('a tile for every movement', all('[data-movement]').length === ours.length + 1);
+  check('*** only those near view are drawn ***', await until(() => page.drawn() > 0) && page.drawn() < ours.length / 2, String(page.drawn()));
+  check('ours move', await until(() => !!q('.mv-pic svg style')));
+  check('...and one brought in holds still in the list', calls.length > 0 && calls.every((c) => c.still === true));
+  q('[data-moving]').click();
+  check('"Pictures move" stops them', !q('.mv-pic style') && !!q('.mv-pic svg') && q('[data-moving]').getAttribute('aria-pressed') === 'false');
+  q('[data-moving]').click();
+  const type = (words) => { q('[data-q]').value = words; q('[data-q]').dispatchEvent(new Event('input', { bubbles: true })); };
+  type('hooray');
+  check('a search finds one by another word for it', all('[data-movement]').some((b) => b.dataset.movement === 'cheer') && all('[data-movement]').length < 6, q('[data-count]').textContent);
+  type('qqqq'); check('...and says when there is nothing', /Nothing found/.test(q('[data-count]').textContent)); type('');
+  const pick = (s, v) => { q(s).value = v; q(s).dispatchEvent(new Event('change', { bubbles: true })); };
+  pick('[data-group]', 'dancing');
+  check('one kind by itself', all('section').length === 1 && all('[data-movement]').some((b) => b.dataset.movement === 'sway'));
+  pick('[data-group]', '');
+
+  section('one, large');
+  const tile = (id) => q(`[data-movement="${id}"]`);
+  tile('walk').click();
+  check('a press opens it, moving, and those behind hold still', q('dialog').open && !!q('.mv-stage style') && !q('.mv-pic style') && 'walkOnly' in q('dialog').dataset);
+  check('a walk is not offered on the cat', !q('[data-who="cat"]') && all('[data-who]').length === 2);
+  const before = q('.mv-stage svg').innerHTML.length;
+  pick('[data-top]', 'thumbsUp');
+  check('another at the same time', /Walk.*Thumbs up/i.test(q('.mv-stage svg').getAttribute('aria-label')), q('.mv-stage svg').getAttribute('aria-label') + before);
+  pick('[data-speed]', '2');
+  check('twice as fast', q('.mv-stage style').textContent.includes(`${MOTIONS.walk.duration / 2}ms`));
+  q('[data-who="child"]').click(); check('on a child', q('[data-who="child"]').getAttribute('aria-pressed') === 'true' && !!q('.mv-stage svg'));
+  q('[data-hold]').click(); check('held still, and it says how to go on', !q('.mv-stage style') && q('[data-hold]').textContent === 'Move');
+  q('[data-close]').click();
+  check('Close puts it away, and the list moves again', await until(() => !q('dialog') && !!q('.mv-pic style')) && document.activeElement === tile('walk'));
+  tile('tailSwish').click(); check('the cat shows what is the cat\'s', q('[data-who="cat"]').getAttribute('aria-pressed') === 'true' && q('[data-top]').hidden); q('[data-close]').click();
+  await until(() => !q('dialog'));
+  calls.length = 0; tile('abc.0').click();
+  check('*** one brought in moves when opened, in a place that has a size, with nothing offered that it cannot do ***',
+    calls.at(-1)?.still === false && calls.at(-1).wide > 0 && !q('dialog [data-who]') && !q('dialog select'), JSON.stringify(calls));
+  page.destroy(); check('and it all goes away', !host.childNodes.length);
+
+  section('less motion');
+  page = await mountMovementsPage(host, { mine: async () => [], still: true });
+  check('*** nothing moves, and it says why ***', await until(() => page.drawn() > 0) && !q('.mv-pic style') && !q('[data-why]').hidden && q('[data-why]').textContent === ASKED_STILL && q('[data-moving]').hidden);
+  check('with none brought in, that group is left out', !q('[data-group="yours"]') && !q('option[value="yours"]'));
+  tile('walk').click(); check('...large too', !q('.mv-stage style') && !!q('.mv-stage svg') && !q('[data-hold]')); page.destroy();
+
+  section('the real page');
+  const f = document.createElement('iframe'); f.src = '../movements.html'; host.append(f);
+  check('it opens, with its switch', await until(() => f.contentWindow?.__switch && f.contentDocument.querySelectorAll('[data-movement]').length >= ours.length, 20000));
+  check('it says it is beta', pageStageOf('movements.html') === 'beta');
+  f.remove();
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>
