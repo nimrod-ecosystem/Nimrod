@@ -170,9 +170,10 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
     /**
      * A mouse and fingers on `el`. What is the eye's is taken before the page hears of it. `onTake()`: a second finger has come down, so
      * what the first began (a press, a drag) is off. `empty(e)`: is this press on nothing, so that dragging it may slide the view? The page hears of
-     * the press either way; if it turns into a slide, `onTake()`, and no click follows. Gives back how to stop.
+     * the press either way; if it turns into a slide, `onTake()`, and no click follows. `through`: once it can go no closer or no farther, the
+     * wheel scrolls the page, for a picture in a page that is read. Gives back how to stop.
      */
-    bind(el, { onTake = () => {}, empty = null } = {}) {
+    bind(el, { onTake = () => {}, empty = null, through = false } = {}) {
       const touches = new Map(); let drag = null; let two = null; let rest = 0; let bare = null; let unclick = false;
       const perPx = () => { const r = el.getBoundingClientRect(); return at ? span / Math.max(1, Math.min(r.width, r.height)) : 0; };
       const mine = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -227,10 +228,11 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
           mine(e); drag = null; onChange(false);
         },
         wheel(e) {
-          e.preventDefault(); free();
+          free(); const was = span;
           const by = e.deltaY * (e.deltaMode === 1 ? 33 : 1);                 // a wheel that counts lines: about 33 px each
           api.zoomBy(Math.exp(Math.max(-600, Math.min(600, by)) * WHEEL), ...fromMiddle(e.clientX, e.clientY), true);
-          clearTimeout(rest); rest = setTimeout(() => onChange(false), 160);  // drawn in full once the wheel rests
+          if (through && Math.abs(span - was) < was * 1e-6) return;
+          e.preventDefault(); clearTimeout(rest); rest = setTimeout(() => onChange(false), 160);  // drawn in full once the wheel rests
         },
         contextmenu(e) { e.preventDefault(); },                               // the right button turns it
         auxclick(e) { e.preventDefault(); },

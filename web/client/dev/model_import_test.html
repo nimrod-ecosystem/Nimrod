@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>model_import — models a person brings in</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>model_import — models a person brings in (row 2.895)</h1>
+<canvas id="c" width="240" height="240" style="width:240px;height:240px"></canvas>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { readModels, partsOf, poseAt, boxOf, jointName, readMtl, guessTags } from '../model_import.js';
+import { readMaterials } from '../material_import.js';
+import { createScene3d, node, bake } from '../scene3d.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `   ${detail}`}`; out.append(d); }
+const J = (v) => JSON.stringify(v), near = (a, b, by = 1e-3) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= by);
+/** A .glb from its json and lists of numbers: each list is [type, componentType, typed array]. */
+function glb(json, lists, more = []) {
+  const bits = [], views = []; let at = 0;
+  const put = (bytes) => { const v = { buffer: 0, byteOffset: at, byteLength: bytes.byteLength }; views.push(v); bits.push(bytes); at += bytes.byteLength; const pad = (4 - (at % 4)) % 4; if (pad) { bits.push(new Uint8Array(pad)); at += pad; } return views.length - 1; };
+  const wide = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const accessors = lists.map(([type, componentType, data, extra]) => ({ bufferView: put(new Uint8Array(data.buffer)), type, componentType, count: data.length / wide[type], ...extra }));
+  const images = more.map((bytes) => ({ bufferView: put(bytes), mimeType: 'image/png' }));
+  const text = new TextEncoder().encode(J({ asset: { version: '2.0' }, buffers: [{ byteLength: at }], bufferViews: views, accessors, ...(images.length ? { images } : {}), ...json })), tail = (4 - (text.length % 4)) % 4;
+  const u = (...n) => new Uint8Array(new Uint32Array(n).buffer), long = 12 + 8 + text.length + tail + 8 + at;
+  return new Blob([u(0x46546c67, 2, long), u(text.length + tail, 0x4e4f534a), text, new Uint8Array(tail).fill(32), u(at, 0x004e4942), ...bits]);
+}
+const F = (...v) => new Float32Array(v), file = (blob, name) => new File([blob], name), one = async (...f) => { const r = await readModels(f); return { m: r.models[0], notes: r.notes }; };
+try {
+  // A picture: left half red, right half blue.
+  const g = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d'); g.fillStyle = '#ff0000'; g.fillRect(0, 0, 4, 8); g.fillStyle = '#0000ff'; g.fillRect(4, 0, 4, 8);
+  const png = new Uint8Array(await (await new Promise((r) => g.canvas.toBlob(r))).arrayBuffer());
+  const quad = F(-1, 0, 0, 1, 0, 0, 1, 2, 0, -1, 2, 0), uv = F(0, 1, 1, 1, 1, 0, 0, 0), idx = new Uint16Array([0, 1, 2, 0, 2, 3]);
+  const picture = await one(file(glb({ scenes: [{ nodes: [0] }], nodes: [{ name: 'OakTable', mesh: 0, translation: [5, 0, 0] }], meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
+    materials: [{ name: 'Oak wood', pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.75 } }], textures: [{ source: 0 }] }, [['VEC3', 5126, quad], ['VEC2', 5126, uv], ['SCALAR', 5123, idx]], [png]), 'my_table.glb'));
+  const p1 = partsOf(picture.m);
+  check('*** a .glb: its shape, where the file puts it ***', p1.length === 1 && p1[0].shape.p.length === 18 && near([...boxOf(picture.m).lo, ...boxOf(picture.m).hi], [4, 0, 0, 6, 2, 0]), J(boxOf(picture.m)));
+  check('no side said which way it faces: worked out', near([...p1[0].shape.n.slice(0, 3)], [0, 0, 1]));
+  check('its picture and how shiny it is', p1[0].material.wrap && p1[0].material.tile.data[0] === 255 && Math.abs(p1[0].material.shine - 0.25) < 1e-9 && !picture.notes.length, J(picture.notes));
+  check('*** a guess at what it is and what it is made of ***', picture.m.tags.is.join() === 'table' && picture.m.tags.of === 'oak', J(picture.m.tags));
+
+  const c = document.getElementById('c'), s = createScene3d(c, { root: node('', { kids: [node('it', { at: [-5, 0, 0], parts: p1 })] }), light: { sky: [1, 1, 1], ground: [1, 1, 1] }, dots: 1 });
+  if (s) {
+    s.camera({ eye: [0, 1, 3], look: [0, 1, 0], fov: 50 }); s.render();
+    const dot = (x, y) => { const k = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }).getContext('2d'); s.render(); k.drawImage(c, 0, 0); return [...k.getImageData(Math.round(x * c.width), Math.round(y * c.height), 1, 1).data]; };
+    const l = dot(0.4, 0.5), r = dot(0.6, 0.5); check('*** drawn, the picture is on it the right way round ***', l[0] > l[2] + 60 && r[2] > r[0] + 60, J([l, r]));
+    const far = partsOf(picture.m).map((q) => ({ ...q, shape: { ...q.shape, p: q.shape.p.map((v, i) => (i % 3 ? v : v + 40)) } }));
+    check('another pose: the same mesh, moved', s.reshape('it', far) && dot(0.4, 0.5).join() !== l.join() && s.reshape('it', p1) && dot(0.4, 0.5).join() === l.join()); check('... and one with other points in it is refused', s.reshape('it', []) === false && s.reshape('nobody', p1) === false);
+    s.destroy();
+  }
+
+  // Two joints, one on the other: the top half bends a quarter turn to the left over a second.
+  const bar = F(0, 0, 0, 0.2, 0, 0, 0, 1, 0, 0.2, 1, 0, 0, 2, 0, 0.2, 2, 0), bi = new Uint8Array([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5]), h = Math.SQRT1_2;
+  const skin = { scenes: [{ nodes: [0, 1] }], nodes: [{ mesh: 0, skin: 0, translation: [9, 9, 9] }, { name: 'mixamorig:Hips', children: [2] }, { name: 'mixamorig:LeftUpLeg', translation: [0, 1, 0] }], meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 }, indices: 3 }] }],
+    skins: [{ joints: [1, 2], inverseBindMatrices: 4 }], animations: [{ name: 'Bend', channels: [{ sampler: 0, target: { node: 2, path: 'rotation' } }], samplers: [{ input: 5, output: 6 }] }] };
+  const lists = [['VEC3', 5126, bar], ['VEC4', 5121, new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])], ['VEC4', 5121, new Uint8Array(24).map((_, i) => (i % 4 ? 0 : 255)), { normalized: true }], ['SCALAR', 5121, bi],
+    ['MAT4', 5126, F(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1)], ['SCALAR', 5126, F(0, 1)], ['VEC4', 5126, F(0, 0, 0, 1, 0, 0, h, h)]];
+  const bent = await one(file(glb(skin, lists), 'bar.glb')), b = boxOf(bent.m), end = (t, o) => { const q = partsOf(bent.m, poseAt(bent.m, 0, t, o))[0].shape.p; return [...q.slice(24, 27)]; };
+  check('*** a skeleton: as it was made, and the thing’s own place counts for nothing ***', bent.m && near([...b.lo, ...b.hi], [0, 0, 0, 0.2, 2, 0]), J([b, bent.notes]));
+  check('*** its movement: half way it is bent 45 degrees, at the end 90 ***', near(end(0.5), [-h, 1 + h, 0]) && near(end(1, { once: true }), [-1, 1, 0]) && near(end(9, { once: true }), [-1, 1, 0]), J([end(0.5), end(1, { once: true })]));
+  check('... and round again', near(end(1.5), end(0.5)) && near(end(1), end(0)) && bent.m.clips[0].name === 'Bend' && bent.m.clips[0].long === 1);
+  check('a turn said by somebody else wins', near([...partsOf(bent.m, poseAt(bent.m, 0, 0.5, { turned: { 2: [0, 0, 0, 1] } }))[0].shape.p.slice(24, 27)], [0, 2, 0]));
+  check('its joints by the open standard’s names', bent.m.people.hips === 1 && bent.m.people.leftUpperLeg === 2, J(bent.m.people));
+  check('... from Mixamo, Blender, and Unreal alike', ['mixamorig:LeftForeArm', 'forearm.L', 'DEF-forearm.L', 'lowerarm_l'].every((n) => jointName(n) === 'leftLowerArm') && jointName('RightToeBase') === 'rightToes' && jointName('pelvis') === 'hips' && jointName('Tail') === '' && jointName('constructor') === '');
+
+  const odd = await one(file(glb({ nodes: [{ mesh: 0, scale: [100, 100, 100] }], meshes: [{ primitives: [{ attributes: { POSITION: 0, COLOR_0: 1 }, mode: 5 }] }] }, [['VEC3', 5122, new Int16Array([0, 0, 0, 0, 32767, 0, 0, 0, 0, 32767, 0, 0, 32767, 32767, 0, 0]).slice(0, 12), { normalized: true }], ['VEC4', 5121, new Uint8Array(16).fill(255), { normalized: true }]]), 'strip.glb'));
+  check('a strip of triangles, whole numbers, and a color for each point', odd.m && odd.m.meshes[0].p.length === 18 && partsOf(odd.m)[0].shape.c[0] === 1 && bake(partsOf(odd.m)).count === 6, J(odd.notes));
+  const huge = await one(file(glb({ nodes: [{ mesh: 0, scale: [1000, 1000, 1000] }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }] }, [['VEC3', 5126, quad], ['SCALAR', 5123, idx]]), 'tower.glb')), hb = boxOf(huge.m);
+  check('2 km long: made 1 meter, and it says so', Math.abs(hb.hi[1] - hb.lo[1] - 1) < 1e-3 && /very big/.test(huge.notes.join()), J([hb, huge.notes]));
+
+  const obj = 'mtllib a.mtl\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nusemtl Green grass\nf 1/1 2/2 3/3 4/4\nusemtl plain\nf -4 -3 -2\n', mtl = 'newmtl Green grass\nKd 0 1 0\nmap_Kd -s 1 1 1 pics\\grass.png\nnewmtl plain\nKd 1 0 0\n';
+  const o1 = await one(file(obj, 'lawn.obj'), file(mtl, 'a.mtl'), file(new Blob([png]), 'grass.png'));
+  check('*** an .obj with its colors and its picture: four corners are two triangles, and one counted from the end ***', o1.m?.meshes.map((m) => m.p.length / 9).join() === '2,1' && o1.m.materials[0].tile && o1.m.materials[1].color === '#ff0000' && !o1.notes.length, J(o1.notes));
+  const o2 = await one(file(obj, 'lawn.obj')); check('... without them it comes in plain, and says what is missing', o2.m && /a\.mtl/.test(o2.notes[0]), J(o2.notes));
+  check('a picture’s path with settings before it', readMtl(mtl)['Green grass'].picture === 'pics\\grass.png', J(readMtl(mtl)));
+  const st = await one(file('solid x\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 100 0 0\nvertex 0 0 50\nendloop\nendfacet\nendsolid', 'peg.stl')), sb = boxOf(st.m); check('an .stl: millimetres, and its up is up', near([...sb.hi], [0.1, 0.05, 0]), J([sb, st.notes]));
+
+  const bad = async (blob, name) => { const r = await readModels([file(blob, name)]); return r.models.length ? '' : r.notes.join(); };
+  check('Blender’s own file: told to export a .glb', /Export a \.glb/.test(await bad('x', 'a.blend')));
+  check('a squeezed one: told how', /compression/.test(await bad(glb({ extensionsUsed: ['KHR_draco_mesh_compression'] }, []), 'a.glb')));
+  check('one cut short, one that is not one, and an empty one: a sentence each', (await Promise.all([bad(glb({ nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }] }, [['VEC3', 5126, quad, { count: 400 }]]), 'a.glb'), bad('hello', 'a.glb'), bad(glb({}, []), 'a.glb'), bad('v 1 2', 'a.obj'), bad('x', 'a.stl')])).every((t) => t.length > 20));
+  check('a tree that goes round in a ring does not hang', (await bad(glb({ scenes: [{ nodes: [0] }], nodes: [{ children: [1] }, { children: [0] }] }, []), 'a.glb')).length > 0);
+  check('nothing chosen', (await readModels([])).notes.length === 1);
+  check('names that say nothing: no tags', J(guessTags({ ...st.m, name: 'thing 7' })) === '{}');
+  const mats = await readMaterials([file(glb({ materials: [{ name: 'M', pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }], textures: [{ source: 0 }] }, [], [png]), 'm.glb')]); check('materials are still read from the same kind of file', mats.materials.length === 1 && !!mats.materials[0].tile, J(mats.notes));
+} catch (err) { check('nothing went wrong', false, err.stack); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS - ${done} checks`;
+</script>
+</body>
+</html>

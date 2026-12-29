@@ -28,11 +28,11 @@ LEFT_OUT = frozenset({
 })
 CARRIES = frozenset({
     "adventure", "algebra", "ask_ball", "band", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
-    "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "dice", "didyouknow", "dressup", "drum_pads", "electronics",
+    "bedtime", "bricks", "calculator", "card_box", "card_sort", "clips", "clock", "comet", "comet_ambient", "crossword", "dice", "didyouknow", "dressup", "drum_pads", "electronics",
     "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hearts", "hello_window", "how_big", "indoor_weather", "instruments", "inventory", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
     "livecams", "maker_numbers", "maker_things", "maker_wires", "mixing_board", "module_maker", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
     "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "readout", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
-    "songofday", "sortbricks", "spelling", "sprint", "stackline", "stranded", "switchboard", "synth", "think_games", "town", "trivia", "video_quiz", "village",
+    "songofday", "sortbricks", "spelling", "sprint", "stackline", "stems", "stranded", "studio", "switchboard", "synth", "think_games", "town", "trivia", "video_quiz", "village",
     "wallpaper", "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "world_builder", "youtube",
 })
 # A setting whose NAME says it points at a device, a place, a person, words somebody wrote, or a secret.

@@ -1640,8 +1640,9 @@ class _Store:
                             "when the person who runs the site, or one of their AI helpers, writes a post"),
         "handoff_keys":    ("If you make a key for AIs to reach your hand-over list: the names you put on it, when each was last "
                             "there, and a scrambled copy of the key. If you give it a bell: the address of its Claude task, that "
-                            "task's token, ENCRYPTED (never shown back), and how often it rang today.", False,
-                            "when you make a key, or set a bell"),
+                            "task's token, ENCRYPTED (never shown back), and how often it rang today. If you let a key do more: what "
+                            "you allowed, what an AI asked to change and your answer, and the last 40 changes, in words.", False,
+                            "when you make a key, set a bell, or let an AI do more"),
         # The 7 days are handoffs.DONE_DAYS; test_handoffs.py fails if the two differ.
         "handoffs":        ("Your hand-over list: work you or your AIs gave each other: the words, who asked, who does it, who "
                             "checks it, how far it is, and notes. A finished item is removed after 7 days; an open one stays "

@@ -48,6 +48,7 @@
 // person's Nimrod folder; never `ctx.state`, which is the server's copy. (The server's line: storage_line.py.)
 
 import { quickestModel, pickModel, cleanKeepAlive } from './ai.js';
+import { CARE_LINE, CONVERSATION_SAVE, needsCare } from './conversation.js';
 import { deviceAI } from './nimrod_ai.js';
 import { DEFAULT_CHARACTERS } from './character_kit.js';
 import { drawCharacters, poolWords } from './character_pool.js';
@@ -115,13 +116,8 @@ export const MIN_CHOICES = 2;
 export const FALLBACK_LINE = 'The storyteller isn’t answering; here are the choices again.';
 export const REFUSE_LINE = 'Let’s not take the story that way. Here are some other things to do.';
 export const NO_AI_LINE = 'No storyteller is set up on this device yet.';
-// The one check that never waits on a model (see the top). Kind, short, no advice beyond "tell somebody".
-export const CARE_LINE = 'That sounds important, and it matters more than any story. Please tell someone you trust, '
-  + 'or whoever looks after you, how you are feeling. The story will be here whenever you want it.';
-// "myself", not "me": "the goblin wants to hurt me" is the adventure; somebody saying it about themselves says "myself".
-const CARE_RE = /\b(kill(ing)?|hurt(ing)?|harm(ing)?|cut(ting)?)\s+my\s*self\b|\bsuicid|\bend\s+(it\s+all|my\s+life)\b|\bwant\s+to\s+die\b|\bdon'?t\s+want\s+to\s+(live|be\s+alive)\b/i;
-/** Words about hurting oneself, which get CARE_LINE and never go to the model. */
-export const needsCare = (text) => CARE_RE.test(String(text || ''));
+// The one check that never waits on a model (see the top) is conversation.js's since row 2.899, for every conversation on the site.
+export { CARE_LINE, needsCare };
 
 // ---------------------------------------------------------------------------------------------------
 // THE TOWN AND ITS PEOPLE
@@ -544,7 +540,7 @@ export function saveStoryLocal(key, story, storage = deviceStorage()) {
 export function loadStoryLocal(key, storage = deviceStorage()) {
   if (!key) return null;
   // (row 2.235) A story written ahead is kept here too, as its place in the story (adventure_written.js WRITTEN_FORMAT).
-  try { const v = JSON.parse(storage?.getItem(STORY_SAVE_PREFIX + key) || 'null'); return v && (v.format === STORY_FORMAT || v.format === 'nimrod-written-story') ? v : null; }
+  try { const v = JSON.parse(storage?.getItem(STORY_SAVE_PREFIX + key) || 'null'); return v && (v.format === STORY_FORMAT || v.format === 'nimrod-written-story' || v.format === CONVERSATION_SAVE) ? v : null; }
   catch { return null; }
 }
 export function forgetStoryLocal(key, storage = deviceStorage()) {

@@ -103,6 +103,9 @@ export const DUCK_MODES = Object.freeze(['duck', 'pause']);
 export const MUSIC_GROUP = 'music';
 export const VIDEO_PRIORITY = 10;
 export const GAME_MUSIC_PRIORITY = 0;
+// A game's background music, under music somebody asked for by itself (a mood, the Background band): that goes on from game to game, and
+// the game's own waits (Mike, 2026-12-29). With none playing, nothing changes.
+export const GAME_BED_PRIORITY = -1;
 
 // ---------------------------------------------------------------------------------------
 // *** THE MASTER (row 2.28, Mike 2026-09-30: "louder" "would control the audio busses master

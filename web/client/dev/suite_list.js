@@ -187,6 +187,8 @@ export const SUITES = [
   // Row 2.731 (team_room): the owner and the AIs' short posts, with the site stubbed.
   // Row 2.743 (handoffs): the hand-over list's page, with the site stubbed.
   'handoffs',
+  // Row 2.891: module_settings.json, what a connected AI's changes are checked against, is what the modules declare now.
+  'ai_settings_list',
   // Row 2.736 (message_keep): messages saved in the Nimrod folder, and the day each leaves the site. The folder is a pretend one.
   'message_keep',
   'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
@@ -286,9 +288,9 @@ export const SUITES = [
   'bricks_module', 'baseplate_art',
   // brick builder (2026-10-09): make a model from Nimrod parts (place, turn, stack, colour, undo, save, the match), and
   // Build it, the game of building a model you are shown.
-  'brick_builder', 'buildit',
+  'brick_builder', 'buildit', 'buildpieces',
   // snap building (2026-12-24): parts snapped side to side, what to print, the dowels, a model as one solid (STL).
-  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d',
+  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d', 'handles3d', 'model_tags', 'walk_ways', 'model_import',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
   // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
@@ -297,6 +299,18 @@ export const SUITES = [
   'instruments',
   // Row 2.876 (2026-12-27): Drum pads - kits, a sound by its name, recordings on pads, and the keys that play them.
   'drum_pads',
+  // Row 2.876 (2026-12-29): Clips - loops to start and stop, and the note editor.
+  'clips',
+  // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
+  'stems',
+  // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
+  'studio',
+  // Row 2.876 (2026-12-29): Bedtime song - a lullaby, and a house whose windows go dark one by one.
+  'bedtime',
+  // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
+  // Row 2.876 (2026-12-29): music from a mood somebody types, that goes on from game to game.
+  'moods',
+  'midi_out',
   // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
   'mixing_board',
   // Row 2.876 (2026-12-27): a MIDI keyboard or pads - asked for only when turned on, and every note that starts ends.
@@ -426,8 +440,10 @@ export const SUITES = [
   'board_print',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
+  // row 2.899 (2026-12-29): one set of rules for talk with choices, its Yarn files, the town's talks, and replies that fit.
+  'talk_choices',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
-  'teams',
+  'teams', 'turns', 'game_line',
   // row 2.246 (2026-11-07): a person's music favourites on the Media page, the same list every Music panel plays from.
   'music_card',
   // 2026-10-25: Design's castle and village (item 45), edited with the room's handles (one editor, note CP).

@@ -59,6 +59,7 @@ import {
   isoSocketPts, isoGridLines,
 } from './brick_parts.js';
 import { flatView, CORNER_TILT } from './orbit3d.js';
+import { readTags } from './model_tags.js';
 import { BRICK_COLOUR_COUNT, BRICK_SHADES, brickColourCss } from './brick_colours.js';
 
 export { GRID };
@@ -115,7 +116,7 @@ export function normalizePart(p, i = 0) {
   }
   if (typeof p.to === 'string' && /^[\w-]{1,40}$/.test(p.to) && p.to !== id) out.to = p.to;
   for (const k of ['grp', 'one']) if (typeof p[k] === 'string' && /^[\w-]{1,40}$/.test(p[k])) out[k] = p[k];
-  return out;
+  return Object.assign(out, readTags(p));      // what it is and what it is made of (model_tags.js)
 }
 
 // ---- parts that go together (2026-12-26; Mike: "group select and things like that, and merging ... like you could do in Tinkercad") ----
@@ -246,6 +247,7 @@ export function normalizeBuild(b) {
   const dowels = normalizeDowels(b.dowels);
   return {
     ...(dowels ? { dowels } : {}),
+    ...readTags(b),
     schema: SCHEMA,
     id: typeof b.id === 'string' && /^[\w-]{1,40}$/.test(b.id) ? b.id : newId(),
     name: cleanName(b.name),
@@ -611,7 +613,9 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       const next = api.movedTo(dx, dz);
       return next ? step(next, 'move') : false;
     },
-    turnSelected() { const mine = chosen(); return mine.length ? turnSome(mine, 'turn') : false; },
+    /** The same for `n` quarter turns, clockwise from above. */
+    turnedTo(n) { let mine = chosen(); for (let i = 0; i < ((int(n) % 4) + 4) % 4; i++) mine = turnTogether(mine); return land(mine, without(sel)); },
+    turnSelected(n = 1) { const next = int(n) % 4 ? api.turnedTo(n) : null; return next ? step(next, 'turn') : false; },
     removeSelected() { return sel.size ? step({ parts: settle(without(sel)) }, 'remove') : false; },
     colourSelected(c) {
       const colour = normalizeColour(c);

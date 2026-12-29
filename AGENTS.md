@@ -119,6 +119,10 @@ Media-backed suites need two small local file servers. This prints the exact com
     web/client/dev/run_all.html          all of them
     cd web/server && python test_*.py    server suites
 
+**Added or renamed a module's setting?** One command, then commit the file it makes:
+
+    py -3.13 web/tools/make_module_settings.py
+
 **`run_all.html` needs its browser tab VISIBLE.** Hidden tabs throttle timers hard enough that
 healthy suites look like hangs.
 

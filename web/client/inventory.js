@@ -198,8 +198,8 @@ export function createCarried(ctx, { setTimer = setTimeout, clearTimer = clearTi
 // ---------- THE SHELVES: what the site has, one list each. A new kind of thing is one `addShelf`, and the panel and its settings have it. ----------
 const SHELVES = new Map();
 /**
- * `{ id, title, about, things(tools) }`. `things` returns a list, or a promise of one, of { key, label, what?, group?, art? }. Here `art` may also be a
- * function returning an SVG string, since it is our own code and not a saved row. `tools.gate`: the unlock gate, or null.
+ * `{ id, title, about, things(tools) }`. `things` returns a list, or a promise of one, of { key, label, what?, group?, art? }. `tools.gate`: the unlock gate, or null.
+ * `draw(name)`, if it has one, returns the drawing for an `art` of '<shelf id>:<name>' as our own markup, or '' (inventory_shelves.js `drawingOf`).
  */
 export function addShelf(shelf) {
   if (!shelf?.id || !shelf.title || typeof shelf.things !== 'function') throw new Error('addShelf: id, title and things are needed');

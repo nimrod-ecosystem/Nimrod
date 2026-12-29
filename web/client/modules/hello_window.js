@@ -172,7 +172,7 @@ registerModule(
       el.world.innerHTML = on ? `<p class="hw-credit">${esc(MAP_CREDIT)}</p>` : '';
       if (on) {
         const mine = map = createWorldMap(el.world, { places: towns.map((p) => ({ id: p.id, name: p.town, lat: p.lat, lon: p.lon })), at, style: cfg.mapStyle, fetchImpl: ctx.fetch,
-          onPick: (id) => go(towns.find((p) => p.id === id), true) });
+          onPick: (id) => go(towns.find((p) => p.id === id), true), onZoom: () => mapButtons() });
         mine.ready.then((ok) => { if (!ok && map === mine) el.world.insertAdjacentHTML('beforeend', '<p class="hw-mapless" role="status">The coastline did not load. The towns are where they should be.</p>'); });
       }
       mapButtons();
