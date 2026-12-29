@@ -219,10 +219,10 @@ brick 1 1 0 4 4 1 2
 brick 1 1 3 2 4 1 4
 brick 3 1 3 2 4 1 4
 brick 1 4 1 4 1 2 3
-brick 0 5 0 6 1 1 5
-brick 0 5 3 6 1 1 5
-brick 0 5 1 1 1 2 5
-brick 5 5 1 1 1 2 5
+brick 0 5 0 1 1 4 5
+brick 5 5 0 1 1 4 5
+brick 1 5 0 4 1 1 5
+brick 1 5 3 4 1 1 5
 brick 2 6 0 2 2 1 1
 brick 2 7 1 2 1 1 1`],
   ['fireplace', 'furniture', `name: Fireplace
