@@ -13,6 +13,9 @@
 
 import { GRID, newId, normalizeBuild, footprint, worldSockets, buildSvg, viewFrom } from './brick_builder.js';
 import { dowelPlan, printPieces } from './brick_joints.js';
+import { printable } from './brick_print.js';
+import { STRANDED_BUILDINGS, buildingParts, lookOf } from './stranded_buildings.js';
+import { ERAS } from './stranded.js';
 
 const cell = (n) => n * GRID;
 /** A part in cells across and back, its height and how far up in mm. */
@@ -56,6 +59,9 @@ const deskOrganizer = () => [0, 1, 2].flatMap((i) => [at('box4', i * 2, 0, 2, 2,
 const FRONT = 3;   // the tip that turns a box's open top to the front (brick_builder.js TIP)
 const cubbies = () => [0, 1].flatMap((up) => [0, 1].map((i) => ({ ...at('box4', i * 4, 0, 4, 4, 160, up * 160, up === i ? 'theme1' : 'theme2'), tip: FRONT })));
 
+/** The storehouse of China under the Han from Stranded in Time (row 2.883), up on its feet: the first of the game's buildings as a set. 180: the small printer above. */
+const storehouse = () => printable(buildingParts('store', lookOf(ERAS.find((e) => e.id === 'han'))), { bed: 180, ground: STRANDED_BUILDINGS.store });
+
 const UNTRIED = 'Nobody has printed one yet, so try it with something that does not break.';
 export const SETS = Object.freeze({
   shelf: Object.freeze({ label: 'A shelf', name: 'Shelf', parts: () => shelf(),
@@ -66,6 +72,8 @@ export const SETS = Object.freeze({
     about: `Three tall pots and three short trays, for pens and other light things. Add another pot or tray to any side. ${UNTRIED}` }),
   boxes: Object.freeze({ label: 'Stacking boxes', name: 'Stacking boxes', parts: cubbies,
     about: `Four boxes open at the front, 160 mm each way, for light things. Add more beside them or on top. ${UNTRIED}` }),
+  storehouse: Object.freeze({ label: 'A storehouse', name: 'Storehouse', parts: storehouse,
+    about: `The storehouse of Han China from Stranded in Time, 280 mm wide. A model to look at, or for a light toy town. ${UNTRIED}` }),
 });
 export const SET_IDS = Object.freeze(Object.keys(SETS));
 
