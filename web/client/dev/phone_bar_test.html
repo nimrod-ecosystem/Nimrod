@@ -51,7 +51,7 @@ function drawBar(log) {
     <button data-act="back">◂ Back</button><button data-act="playpause" disabled>⏸ Pause</button><button data-act="next">Next ▸</button>
     <button data-act="pageprev" hidden>◂ Previous page</button>
     <button data-act="mirror">Mirror</button><button data-act="save">Save</button><button data-act="bigger" style="display:none">⤢ Bigger</button>
-    <button data-act="hush" aria-label="Mute" aria-pressed="true">Muted</button><button data-act="settings" aria-label="Settings">⚙</button>
+    <button data-act="hush" aria-label="Mute" aria-pressed="true">Muted</button><button data-act="settings">⚙</button>
     <button data-act="fs">⛶</button><button data-act="brandnew">Something new</button></div>
     <div data-sound-mix><button data-sound-key="m1:up" aria-label="Photos: louder">+</button></div></div>`;
   tv.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => log.push(b.dataset.act || b.dataset.call || b.dataset.id || b.dataset.soundKey)));

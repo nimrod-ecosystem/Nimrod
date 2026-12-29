@@ -35,12 +35,14 @@ export const ACTS = Object.freeze(['back', 'playpause', 'next', 'pageprev', 'pag
   'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2',
   'switch', 'swap', 'bigger', 'smaller', 'sound', 'hush', 'settings']);
 const NOT_KEYS = ['more', 'shell-full'];       // a game's "More" only unfolds what the phone shows anyway; full screen as above
+const NAMES = { settings: 'Settings' };         // the plain bar's gear is a picture with no words of its own
 const GROUPS = ['game', 'picked', 'panels', 'sound'];
 
 const words = (el) => {
   const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
   const said = (el.getAttribute('aria-label') || '').trim();
   // A sign alone ("+", "◂"), or a row's "Mute" that does not say whose, is read out in its label.
+  if (!said && NAMES[el.dataset.act] && !/\p{L}{2}/u.test(text)) return NAMES[el.dataset.act];
   return said && (el.dataset.soundKey || el.dataset.soundFor || !/\p{L}{2}/u.test(text)) ? said : (text || said);
 };
 const away = (el, bar) => { for (let n = el; n && n !== bar; n = n.parentElement) if (n.hidden) return true; return false; };

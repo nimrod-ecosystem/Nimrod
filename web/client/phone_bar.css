@@ -1,6 +1,6 @@
 /* phone_bar.css: the phone remote (phone_bar.html; row 2.795). */
 /* Theme variables only. Held in one hand while looking at the TV: the buttons scroll, the trackpad stays under the thumb. */
-.pb { max-width:640px; margin:0 auto; height:calc(100dvh - 60px); display:flex; flex-direction:column; gap:8px; }
+.pb { max-width:640px; margin:0 auto; height:100%; display:flex; flex-direction:column; gap:8px; }
 .pb h1 { font-size:1.2rem; margin:0; }
 .pb p { margin:0; }
 .pb-pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
