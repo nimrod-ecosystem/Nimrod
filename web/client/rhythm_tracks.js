@@ -143,6 +143,13 @@ export const TRACKS = Object.freeze(TUNES.map((t) => Object.freeze({ id: t.id, t
   seconds: Math.round((layOut(t).bars * STEPS * 30) / t.bpm) })));
 const tuneOf = (id) => TUNES.find((t) => t.id === id) || TUNES[0];
 const stepMs = (t) => 30000 / t.bpm;
+/** Where a song's sections start, and how long it is, in ms: { starts, long }. PURE. */
+export function sectionsOf(id) {
+  const t = tuneOf(id), per = STEPS * stepMs(t), starts = [];
+  let bar = LEAD_IN_BARS;
+  for (const p of t.order) { starts.push(bar * per); bar += t.parts[p].chords.length; }
+  return { starts, long: bar * per };
+}
 
 /**
  * The notes to press, in beatmap.js's shape: { ms, lane, row, colour, cut, end? }. Easy takes the tune's notes on the first and third

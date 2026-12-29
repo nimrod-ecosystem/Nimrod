@@ -15,7 +15,7 @@
 //     intercom, and drive - each still changeable per person. Drive is a real drive grant, made when the set is given.
 //   * THE OWNER controls every screen on their own account by default (2026-10-14), drop-in included; each untickable.
 //   * DURING A CALL the screen can lend "see" and "drive" to the caller: until the call ends (the default), a set time
-//     that still ends with the call, or "always" for a caller with the guardian set (a real grant, shown here).
+//     that still ends with the call, not for longer ("always" left the call on 2026-12-29: it is given here, signed in).
 //
 // THE LIST lives on the person's own row (`screenPeople`, beside the intercom's older `intercomAllowed` and the note
 // writers' `noteWriters`) - only the person's owner can write that row, which is what lets the server and the screen
@@ -42,7 +42,7 @@ export const LEND_CHOICES = Object.freeze([15, 30, 60, 120]);
 export const LEND_DEFAULT_MIN = 60;
 // HOW LONG WHAT THE SCREEN LENDS DURING A CALL LASTS, offered first (Mike, 2026-10-13: "options, default the length of
 // the call, plus 'always' for parents/guardians"). 'call' = until the call ends; a number = that many minutes, and it
-// still ends with the call; 'always' = a real grant, for a caller with the guardian set only (never a default here).
+// still ends with the call. 'always' left the list on 2026-12-29 (Mike): what lasts is given on this page, signed in.
 export const LENGTH_FIELD = 'lendLength';
 export const LENGTH_DEFAULT = 'call';
 export const LENGTH_CHOICES = Object.freeze(['call', 15, 30, 60, 120]);
@@ -136,7 +136,6 @@ export function lendLengthOf(row) {
 /** Words for a length. Pure. */
 export function lengthWords(v) {
   if (v === 'call') return 'until the call ends';
-  if (v === 'always') return 'always';
   if (v === 60) return 'for 1 hour';
   if (v === 120) return 'for 2 hours';
   if (Number.isInteger(v)) return `for ${v} minutes`;
@@ -323,8 +322,8 @@ export function mountScreenPermissions(root, {
           ${choiceRow(LENGTH_FIELD, 'On a call, what the screen lets the caller see or control lasts', LENGTH_CHOICES, lendLengthOf(row), lengthWords)}
           ${checkInRows(row)}
         </div>
-        <p class="h-hint">“Always” is offered on the screen during a call only for someone with the guardian set. It ticks
-          “May see” or adds a permission to control these screens, here, where you can take it back.</p>
+        <p class="h-hint">A call can’t give anyone lasting access. To let someone see or control these screens any time,
+          do it here, signed in, where you can take it back.</p>
         <p class="r-msg" data-msg role="status"></p>
       </div>`;
   }

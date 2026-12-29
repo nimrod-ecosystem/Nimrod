@@ -73,6 +73,43 @@ const build = (parts) => normalizeBuild({ ...newBuild(), parts });
     check('the number pad is Blender\'s; F centers; + and - zoom', k('Numpad7', '7') === 'top' && k('Numpad7', '7', { ctrlKey: true }) === 'bottom' && k('Numpad1', '1') === 'front' && k('KeyF', 'f') === 'center' && k('Equal', '+') === 'in' && k('Home', 'Home') === 'fit');
     check('...with Num Lock off the pad\'s arrows are the page\'s, and so is Ctrl+F', k('Numpad4', 'ArrowLeft') === null && k('KeyF', 'f', { ctrlKey: true }) === null);
 
+    // ---- a flat map, edges, and sliding from the ground (row 2.884) ----
+    const map = createOrbit({ turns: false, bounds: () => ({ lo: [0, 0, 0], hi: [100, 0, 60] }), framing: () => ({ at: [50, 0, 30], span: 60 }), limits: () => ({ lo: [0, 0, 0], hi: [100, 0, 60], near: 5, far: 60 }) });
+    const flat = () => flatView(map.state().turn, map.state().tilt);
+    check('a flat one is seen from straight above: x across, z down', near(flat().project(10, 0, 20), [10, 20]), J(flat().project(10, 0, 20)));
+    map.turnBy(30, -40); map.quarter(); map.look('front');
+    check('*** nothing turns it ***', map.state().turn === 0 && map.state().tilt === 90 && map.go('top') === null && map.go('turnLeft') === null && !/turn|tilt|corner/i.test(map.html((a) => `${a} `)));
+    check('...the ways left each do something, and the pad slides it', map.ways().length === 8 && map.ways().every((w) => map.go(w)) && map.keyWay({ code: 'Numpad4', key: '4' }) === 'slideLeft' && map.keyWay({ code: 'Numpad7', key: '7' }) === null);
+    map.fit(); map.slideBy(1000, 1000); const corner = map.state().at; map.slideBy(-5000, -5000);
+    check('*** it stops at its edges ***', near(corner, [100, 0, 0]) && near(map.state().at, [0, 0, 60]), J([corner, map.state().at]));
+    map.zoomBy(0.0001); const close = map.state().span; map.zoomBy(9999); check('...and at its nearest and farthest', close === 5 && map.state().span === 60);
+    map.show([20, 0, 10], 30); check('a place can be shown, and the window is the shape of its box', near(Object.values(map.frame(flat(), 200, 100)), [-10, -5, 60, 30]), J(map.frame(flat(), 200, 100)));
+    map.fit(); check('all of it is no window', map.frame(flat(), 200, 100) === null);
+    const land = createOrbit({ bounds: () => ({ lo: [0, 0, 0], hi: [100, 0, 100] }), framing: () => ({ at: [50, 0, 50], span: 100 }), limits: () => ({ lo: [0, 0, 0], hi: [100, 0, 100] }) });
+    const from0 = CORNER_TILT, up1 = flatView(45, from0); land.slideBy(0, 20); const moved = land.state().at;
+    check('*** slid up from the corner it stays on the ground, and moves as far as it was slid ***', Math.abs(moved[1]) < 1e-9 && near([up1.project(...moved)[1] - up1.project(50, 0, 50)[1]], [-20]), J(moved));
+
+    const pad = document.createElement('div'); pad.style.cssText = 'width:200px;height:100px'; document.body.append(pad);
+    let took = 0, clicks = 0, downs = 0, onThing = false; map.show([50, 0, 30], 50);
+    pad.addEventListener('click', () => clicks++); pad.addEventListener('pointerdown', () => downs++);
+    const unbind = map.bind(pad, { onTake: () => took++, empty: () => !onThing });
+    const at0 = pad.getBoundingClientRect(), poke = (type, x, y, more = {}) => pad.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: at0.left + x, clientY: at0.top + y, ...more }));
+    poke('pointerdown', 50, 50); poke('pointermove', 54, 50); poke('pointerup', 54, 50); poke('click', 54, 50);
+    check('a press on the ground that hardly moves is still a press', clicks === 1 && downs === 1 && !took && map.state().at[0] === 50, J([clicks, downs, took, map.state().at]));
+    poke('pointerdown', 50, 50); poke('pointermove', 90, 50); poke('pointermove', 90, 60); poke('pointerup', 90, 60); poke('click', 90, 60);
+    check('*** the ground dragged: it slides with the pointer, and nothing is pressed ***', near(map.state().at, [30, 0, 25]) && took === 1 && clicks === 1, J([map.state().at, took, clicks]));
+    onThing = true; poke('pointerdown', 50, 50); poke('pointermove', 90, 50); poke('pointerup', 90, 50); poke('click', 90, 50);
+    check('...but not from a thing: that drag is the page\'s', near(map.state().at, [30, 0, 25]) && clicks === 2, J([map.state().at, clicks]));
+    onThing = false; poke('pointerdown', 50, 50, { button: 2 }); poke('pointermove', 60, 50); poke('pointerup', 60, 50, { button: 2 });
+    check('the turning button slides a flat one', near(map.state().at, [25, 0, 25]), J(map.state().at));
+    const t2 = { pointerType: 'touch' }; map.show([50, 0, 30], 50); took = 0;
+    poke('pointerdown', 50, 50, { ...t2, pointerId: 5 }); poke('pointermove', 70, 50, { ...t2, pointerId: 5 }); const one = map.state();
+    poke('pointerdown', 120, 50, { ...t2, pointerId: 6 }); poke('pointermove', 170, 50, { ...t2, pointerId: 6 });
+    poke('pointerup', 170, 50, { ...t2, pointerId: 6 }); poke('pointerup', 70, 50, { ...t2, pointerId: 5 });
+    check('*** a finger slides it, and a second one coming down zooms it ***', near(one.at, [40, 0, 30]) && one.span === 50 && map.state().span < 30, J([one, map.state()]));
+    const last = map.state(); unbind(); poke('pointerdown', 50, 50); poke('pointermove', 90, 50); poke('pointerup', 90, 50); pad.remove();
+    check('unbound, it hears nothing', J(map.state()) === J(last));
+
     // ---- the words ----
     const mine = Object.entries(ROUTES).filter(([, r]) => r.topic === LOOK_TOPIC);
     check('*** the ways are spoken, each one real, and no words mean two things ***', mine.length === 15 && mine.every(([, r]) => WAYS.includes(r.payload.way)) && routeFor('top view') === 'look-top' && !duplicatePhrases(spokenTable(PHRASES, ROUTES)).length, J(duplicatePhrases(spokenTable(PHRASES, ROUTES))));

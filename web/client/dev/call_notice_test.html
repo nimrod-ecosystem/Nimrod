@@ -41,6 +41,7 @@ import { createCallTransport, CALL_PURPOSE, ANSWER_CONNECT_MS } from '../call_tr
 import { mountModule } from '../module.js';
 import { connectDrive } from '../drive.js';
 import { createBus } from '../bus.js';
+import { asRemotePress } from '../sender.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { verbTopic, createDefaultRegistry, CALL_CONTROL_TOPIC } from '../actions.js';
@@ -356,6 +357,27 @@ try {
       `${JSON.stringify(r.t.calls)} ${JSON.stringify(r.holds)}`);
     check(`...${how}: nothing was claimed or opened`, r.opened.length === 0);
     r.done();
+  }
+
+  // =====================================================================================
+  section('*** a press from another screen cannot answer (sender.js asRemotePress) ***');
+  {
+    const r = rig();
+    r.t.ring({ name: 'Ann', video: true });
+    asRemotePress(() => { r.n.verb('next'); r.n.verb('next'); r.n.verb('select'); });
+    asRemotePress(() => r.btn('answer').click());
+    asRemotePress(() => r.bus.publish('call/answer'));
+    await settled(() => r.t.calls.length > 0, 100);
+    check('*** nothing is claimed or opened, and it still rings ***', r.t.calls.length === 0 && r.opened.length === 0 && r.n.showing() && r.n.phase() === 'ringing', JSON.stringify(r.t.calls));
+    r.btn('answer').click();
+    await settled(() => r.opened.length > 0, 1000);
+    check('somebody in the room answers it as before', JSON.stringify(r.t.calls) === '["claim","open"]', JSON.stringify(r.t.calls));
+    r.done();
+    const d = rig();
+    d.t.ring();
+    asRemotePress(() => d.n.verb('back'));
+    check('a press from another screen may still decline', JSON.stringify(d.t.calls) === '["hangup:declined"]', JSON.stringify(d.t.calls));
+    d.done();
   }
 
   // =====================================================================================
@@ -734,6 +756,11 @@ try {
     check('*** LIVE: the call is hosted in a full call view over the panels ***',
       await settled(() => !!k.callView() && phaseNow() === 'connected', 6000), `${!!k.callView()} ${phaseNow()}`);
     check('LIVE: the screen\'s transport is live', k.callTransport().isLive() === true);
+    await settled(() => k.callSign()?.shown(), 3000);
+    const zOf = (q) => Number(getComputedStyle(root.querySelector(q)).zIndex);
+    check('*** LIVE: the screen says in words that it is on a call and what goes out, above the call\'s own view (call_sign.js) ***',
+      /^On a call with .+\. They can/.test(k.callSign()?.text() || '') && zOf('.live-notices') > zOf('[data-call-view]'),
+      `${k.callSign()?.text()} ${zOf('.live-notices')} ${zOf('[data-call-view]')}`);
     check('*** LIVE: the bar has the live call\'s controls ***', await settled(() => k.callControls()?.live === true, 3000), JSON.stringify(k.callControls()));
     check('*** LIVE: the microphone opened only now, after the claim, for the call ***', await settled(() => callMedia().length > 0, 3000), JSON.stringify(callMedia()));
     check('LIVE: the other screen was told another screen has it', await settled(() => B.ended.at(-1) === 'elsewhere', 3000), JSON.stringify(B.ended));
