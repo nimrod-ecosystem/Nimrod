@@ -24,15 +24,17 @@ import { createGameTones } from '../game_tones.js';
 import { createPlayWatch } from '../game_start.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { EXAMPLES } from '../game_examples.js';
-import { KINDS, MAX, checkGame, readGame, sayRule, withValue, instructions } from '../game_file.js';
+import { KINDS, FIELD_LABELS, MAX, checkGame, readGame, sayRule, withValue, instructions } from '../game_file.js';
 import { createRun, buttonsOf } from '../game_run.js';
-import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords } from '../game_pieces.js';
+import { isThing, fieldFace, moveField, acrossField } from '../game_field.js';
+import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords, pictureSvg } from '../game_pieces.js';
 
 export const TYPE = 'game_maker';
 export const TITLE = 'Game Maker';
 export const GAME_PREFIX = 'game_';
 export const DELETE_MS = 5000;       // Delete asks twice within this, as the Escape room maker does
 export const BEAT_MS = 200;          // how often a running timer is looked at: five times a second, so its number is never seen to be late
+export const FRAME_MS = 16;          // ... and with a ball or a paddle moving: sixty times a second, as a screen is drawn
 export const GAP_MS = 2000;          // more than this between two looks is a computer that slept, and is not taken off anybody's time
 export const END_HOLD_MS = 1000;     // presses do nothing for the first second of an ending, so a press meant for the game cannot skip it
 
@@ -70,6 +72,9 @@ const CSS = `
 .gm-top .gm-meter{margin:0}.gm-meter b{font-variant-numeric:tabular-nums;color:var(--text-strong,var(--text))}
 .gm-words{margin:0;text-align:center;font-size:clamp(18px,5cqmin,42px);line-height:1.3;overflow-wrap:anywhere}
 .gm-stage > .gm-picture{align-self:center;height:clamp(72px,28cqmin,260px);min-height:44px;flex-shrink:1;aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
+.gm-field{align-self:center;display:block;width:min(100%,88cqh);min-width:min(100%,220px);aspect-ratio:1.6;border:2px solid var(--border);border-radius:clamp(6px,1.5cqmin,14px);touch-action:none}   /* 88 of the height across is 55 of it high: the buttons have the rest */
+.gm-ball{fill:var(--text-strong,var(--text))}.gm-paddle{fill:var(--accent)}.gm-block{fill:var(--border);stroke:var(--text);stroke-width:.3}
+.gm-brick{fill:var(--accent);stroke:var(--surface);stroke-width:.3}.gm-brick[data-row="1"]{fill:color-mix(in srgb,var(--accent) 62%,var(--text))}.gm-brick.is-tough{stroke:var(--text-strong,var(--text));stroke-width:.7}.gm-brick.is-gone{display:none}
 .gm-buttons{flex:1 0 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
 .gm-press{--btn-edge:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;padding:10px;border-radius:clamp(12px,3cqmin,28px)}
 .gm-press .ab-sym{width:clamp(44px,17cqmin,150px);aspect-ratio:1}.gm-press .ab-word{font-weight:700;font-size:clamp(17px,4.4cqmin,38px);line-height:1.2;overflow-wrap:anywhere}
@@ -79,11 +84,10 @@ const CSS = `
 `;
 const btn = (act, label, main = false) => `<button type="button" class="n-btn${main ? ' is-go' : ''}" data-act="${esc(act)}">${esc(label)}</button>`;
 const list = (items, cls) => (items.length ? `<ul class="${cls}">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-const FIELD_LABELS = { words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture' };
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
-    description: 'play small games made of buttons, words, pictures, timers and counters joined by rules like “when this is pressed, do that”, look inside one and change it, '
+    description: 'play small games made of buttons, words, pictures, timers, counters, and a ball, a paddle, and bricks, joined by rules like “when this is pressed, do that”, look inside one and change it, '
       + 'or have any AI write a new one from the instructions here and check that it works',
     settings: SETTINGS },
   (ctx) => {
@@ -201,20 +205,25 @@ registerModule(
       const stage = q('[data-stage]');
       if (!stage || !run) return;
       const g = open.game, v = run.view(), here = (id) => v.shown.includes(id), over = v.ended || v.looped;
-      const look = JSON.stringify([v.scene, v.shown, v.words, v.counts, over, held]);
+      const look = JSON.stringify([v.scene, v.shown, v.words, over, held]);
       for (const c of stage.querySelectorAll('[data-clock]')) c.textContent = clockWords(v.clocks[c.dataset.clock].left);
+      // A number, and whatever moves, is changed where it is: drawing the page again would take the light off a button at every brick.
+      for (const c of stage.querySelectorAll('[data-count]')) c.textContent = v.counts[c.dataset.count];
+      { const f = stage.querySelector('[data-field]'); if (f) moveField(f, v.field); }
       if (look === drawn) return;
       drawn = look;
       const at = doc.activeElement?.closest?.('button'), had = at && stage.contains(at) ? at.dataset.press || at.dataset.act : null;
       const shown = Object.entries(g.pieces).filter(([id]) => here(id)), of = (...k) => shown.filter(([, p]) => k.includes(p.kind));
-      const top = of('timer', 'counter').map(([id, p]) => (p.kind === 'timer' ? timerFace({ id, words: p.words, left: v.clocks[id].left }) : counterFace({ words: p.words, value: v.counts[id] }))).join('');
+      const top = of('timer', 'counter').map(([id, p]) => (p.kind === 'timer' ? timerFace({ id, words: p.words, left: v.clocks[id].left }) : counterFace({ id, words: p.words, value: v.counts[id] }))).join('');
       const middle = of('picture', 'words').map(([id, p]) => (p.kind === 'picture' ? pictureFace(p) : wordsFace({ id, words: v.words[id] }))).join('');
       const wait = held === 'pause' ? 'Paused.' : held === 'rest' ? 'Resting. Nothing is lost.' : v.looped ? 'This game got tangled up in its own rules, so it was stopped.' : '';
       stage.innerHTML = `${top ? `<div class="gm-top">${top}</div>` : ''}${middle}`
+        + fieldFace(over ? [] : shown.filter(([, p]) => isThing(p)), v.field, pictureSvg)
         + (wait ? `<p class="gm-words">${wait}</p>` : '')
         + (held ? `<div class="gm-over">${btn('keep', 'Keep playing', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
           : over ? `<div class="gm-over">${btn('again', 'Play again', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
             : `<div class="gm-buttons">${buttonsOf(g, v.scene).map((id) => (here(id) ? buttonFace({ id, ...g.pieces[id] }) : buttonGap())).join('')}</div>`);
+      { const f = stage.querySelector('[data-field]'); if (f) moveField(f, v.field); }
       // A keyboard keeps its place, and goes to the first button when the one it was on is gone.
       if (had) ([...stage.querySelectorAll('button')].find((b) => (b.dataset.press || b.dataset.act) === had) || stage.querySelector('button'))?.focus({ preventScroll: true });
       // Read out: the words, and only when they are new.
@@ -231,7 +240,7 @@ registerModule(
         const passed = now() - beatAt;
         run?.tick(passed > GAP_MS || passed < 0 ? BEAT_MS : passed);
         drawStage(); after();
-      }, BEAT_MS);
+      }, run.moving() ? FRAME_MS : BEAT_MS);
     }
     /** After anything happened in the game: an ending is noticed once, and the clock goes on if there is one. */
     function after() {
@@ -331,6 +340,13 @@ registerModule(
       if (word !== 'delete') sure = 0;
       DO[word](arg);
     }
+    /** A finger or a mouse on the field: the paddle goes there. */
+    function onAim(e) {
+      const f = e.target.closest?.('[data-field]');
+      if (!f || !run || held || endAt || !run.aim(acrossField(f, e.clientX))) return;
+      watch?.active(); drawStage();
+      if (beatT == null) after();      // with the clock going already it is left alone: started over at every move of a finger, it would never get to the ball
+    }
     // A key held down is one press, not thirty.
     const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) e.preventDefault(); };
     function onInput(e) {
@@ -372,7 +388,7 @@ registerModule(
         watch = createPlayWatch(bus, ctx, { onChange: (s) => { if (s === 'rest') hold('rest'); } });
         mount.innerHTML = `<div class="gm" aria-label="${TITLE}"></div>`;
         el = mount.firstElementChild;
-        el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
+        el.addEventListener('pointerdown', onAim); el.addEventListener('pointermove', onAim); el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
         el.addEventListener('input', onInput); el.addEventListener('change', onChange);
         apply(state?.get?.());
         draw();

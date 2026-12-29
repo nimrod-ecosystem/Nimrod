@@ -15,8 +15,10 @@
 import { createMachine } from './statemachine.js';
 import { createTimer, createCounter } from './game_pieces.js';
 import { WHENS, IFS, DOS, PICK, readLine } from './game_file.js';
+import { createField, STEP_MS } from './game_field.js';
 
 export const CHAIN_MAX = 100;
+export const LOOK_MS = 5000;      // `nextEnd` with a ball moving and no timer: about once up and down the field at the slow speed, so trying a game out sees what comes of it
 
 /** The places for buttons in a scene, in the order the pieces are written: those there at the start, and any a rule there can show. PURE. */
 export function buttonsOf(game, scene) {
@@ -25,8 +27,8 @@ export function buttonsOf(game, scene) {
   return Object.keys(game.pieces).filter((id) => some.has(id) && game.pieces[id].kind === 'button');
 }
 
-/** createRun(game, { rand, sound(name), changed() }) -> { start, press, tick, stop, view, pressable, running, nextEnd } */
-export function createRun(game, { rand = Math.random, sound = () => {}, changed = () => {} } = {}) {
+/** createRun(game, { rand, sound(name), changed(), helped }) -> { start, press, aim, tick, stop, view, pressable, running, moving, nextEnd }. `helped`: game_field.js. */
+export function createRun(game, { rand = Math.random, sound = () => {}, changed = () => {}, helped = false } = {}) {
   const kind = (id) => game.pieces[id].kind;
   const of = (k) => Object.keys(game.pieces).filter((id) => kind(id) === k);
   const rules = Object.values(game.scenes).flatMap((s) => s.rules);
@@ -35,6 +37,7 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
   const counters = new Map(of('counter').map((id) => [id, createCounter(game.pieces[id].start ?? 0, [...new Set(watched(id))])]));
   const words = new Map(of('words').map((id) => [id, game.pieces[id].words]));
   let shown = new Set(), ended = false, looped = false, going = false;
+  const field = createField(game.pieces, { rand, here: (id) => shown.has(id), helped });
 
   // ---- its own bus: a line of what has happened --------------------------------------------------------------------------------------
   const line = [], heard = new Map();
@@ -63,25 +66,29 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
     if (typeof d !== 'string') { const from = d[PICK]; act(from[Math.min(from.length - 1, Math.floor(rand() * from.length))]); return; }
     const { op, args: [a, b] } = readLine(DOS, d);
     const count = (id, by) => { for (const n of counters.get(id).add(by)) bus.publish(`${id} reaches ${n}`); };
-    if (op === 'show') shown.add(a);
+    if (op === 'show') { if (!shown.has(a)) { shown.add(a); field.put(a); } }
     else if (op === 'hide') shown.delete(a);
     else if (op === 'change') words.set(a, b);
     else if (op === 'add') count(b, a);
     else if (op === 'take') count(b, -a);
     else if (op === 'start') timers.get(a).start();
     else if (op === 'stop') timers.get(a).stop();
+    else if (op === 'throw') { if (shown.has(a)) field.throwBall(a); }
+    else if (op === 'catch') field.catchBall(a);
+    else if (op === 'press') field.press(a);
+    else if (op === 'fill') field.fill(a);
     else if (op === 'play') sound(a);
     else if (op === 'go' && !going) { going = true; bus.publish(`go/${a}`); }      // the first "go to" wins
   }
 
   // ---- the file, as the engine reads it --------------------------------------------------------------------------------------------------
-  const TEST = { is: (v, n) => v === n, least: (v, n) => v >= n, less: (v, n) => v < n };
+  const TEST = { is: (v, n) => v === n, least: (v, n) => v >= n, less: (v, n) => v < n }, BALL = { waiting: (id) => field.waiting(id), moving: (id) => !field.waiting(id) };
   const guards = {};
   const guardOf = (ifs) => {
     if (!ifs?.length) return undefined;
     const list = [].concat(ifs), name = list.join(' and ');      // a file as it was written may have one line, not a list
     const all = list.map((x) => readLine(IFS, x));
-    guards[name] = () => all.every(({ op, args: [id, n] }) => TEST[op](counters.get(id).value(), n));
+    guards[name] = () => all.every(({ op, args: [id, n] }) => (BALL[op] ? BALL[op](id) : TEST[op](counters.get(id).value(), n)));
     return name;
   };
   const states = Object.create(null), on = {};
@@ -95,6 +102,7 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
     going = false;
     shown = new Set(game.scenes[id].show);
     for (const t of timers.values()) t.reset();
+    field.reset();
     if (game.scenes[id].ending) ended = true;
     // Whatever the scene before still had waiting is over with it.
     line.length = 0;
@@ -103,9 +111,12 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
   const machine = createMachine({ initial: game.start, on, states }, { bus, rand, guards, strictGuards: true });
 
   const live = () => !ended && !looped;
-  const running = () => live() && [...timers.values()].some((t) => t.running());
-  /** How long until the next timer ends, in ms; 0 with none running. */
-  const nextEnd = () => (running() ? Math.min(...[...timers.values()].filter((t) => t.running()).map((t) => t.left())) : 0);
+  const ends = () => { const on = [...timers.values()].filter((t) => t.running()); return on.length ? Math.min(...on.map((t) => t.left())) : 0; };
+  /** Is anything on the field moving? Then it is to be looked at every frame. */
+  const moving = () => live() && field.busy();
+  const running = () => live() && (ends() > 0 || field.busy());
+  /** How long until something may happen by itself, in ms: the next timer ends, or a ball has had time to get somewhere. 0 when nothing will. */
+  const nextEnd = () => { if (!live()) return 0; const t = ends(); return field.going() ? Math.min(t || LOOK_MS, LOOK_MS) : t; };
   /** The buttons that are there and do something. */
   const pressable = () => (live() ? [...shown].filter((id) => kind(id) === 'button' && states[machine.state].on[`${id} pressed`]) : []);
   return {
@@ -118,16 +129,20 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
     },
     tick(ms) {
       for (let left = ms; left > 0 && running();) {
-        const step = Math.min(left, nextEnd());
+        const step = Math.min(left, ends() || Infinity, field.busy() ? STEP_MS : Infinity);
         left -= step;
+        const bumps = field.busy() ? field.tick(step) : [];
         const over = [...timers].filter(([, t]) => t.tick(step)).map(([id]) => id);
+        for (const x of bumps) bus.publish(x);
         for (const id of over) bus.publish(`${id} ends`);
-        if (over.length) drain();
+        if (bumps.length || over.length) drain();
       }
     },
+    /** A finger or a mouse on the field: the paddle goes there. False with no paddle. */
+    aim: (x) => live() && field.aim(x),
     stop() { machine.stop(); line.length = 0; },
-    running, nextEnd, pressable,
-    view: () => ({ scene: machine.state, shown: [...shown], ended, looped,
+    running, moving, nextEnd, pressable,
+    view: () => ({ scene: machine.state, shown: [...shown], ended, looped, field: field.view(),
       words: Object.fromEntries(words), counts: Object.fromEntries([...counters].map(([id, c]) => [id, c.value()])),
       clocks: Object.fromEntries([...timers].map(([id, t]) => [id, { left: t.left(), running: t.running() }])) }),
   };

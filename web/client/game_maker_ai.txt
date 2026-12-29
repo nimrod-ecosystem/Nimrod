@@ -30,17 +30,40 @@ THE PIECES
   "kind": "counter"   remembers a number: a score, lives, whether you have the key
       "start" (you can leave it out): the number it starts at, 0 if you leave it out, a whole number from -9999 to 9999
       "words" (you can leave it out): its name on the screen, up to 60 letters
+  "kind": "ball"   goes across the field and comes off whatever it bumps. It waits on the paddle until a rule throws it
+      "speed" (you can leave it out): how fast it goes, 28 if you leave it out, which is slow, a whole number from 10 to 60
+  "kind": "paddle"   at the bottom of the field, for the ball to come off. It glides from side to side, and a rule stops it
+      "wide" (you can leave it out): how wide, 26 if you leave it out, a whole number from 10 to 60
+      "speed" (you can leave it out): how fast it glides, 22 if you leave it out, a whole number from 5 to 60
+  "kind": "bricks"   a wall of bricks at the top of the field. A ball that hits one knocks it out
+      "rows": how many rows, a whole number from 1 to 8
+      "across": how many in a row, a whole number from 5 to 12
+      "hits" (you can leave it out): how many hits each one takes, 1 if you leave it out, a whole number from 1 to 9
+  "kind": "block"   stays in one place on the field, and a ball comes off it
+      "left": how far from the left side, a whole number from 0 to 96
+      "top": how far from the top, a whole number from 0 to 56
+      "wide" (you can leave it out): how wide, 16 if you leave it out, a whole number from 4 to 100
+      "high" (you can leave it out): how high, 6 if you leave it out, a whole number from 2 to 56
+      "picture" (you can leave it out): a picture in place of a plain block, a name from the list of pictures
+      "words" (you can leave it out): what it is, for somebody who cannot see it, up to 60 letters
 
 "WHEN" CAN BE
   "scene starts"   this scene has just come up
   "BUTTON pressed"   somebody pressed it
   "TIMER ends"   its time is up
   "COUNTER reaches NUMBER"   it has just come to that number, counting up or down
+  "BALL hits THING"   it came off a paddle, a brick, or a block
+  "BALL hits a side"   or the top
+  "BALL falls"   it went out at the bottom. It is waiting on the paddle again already
+  "BRICKS loses a brick"   one was knocked out
+  "BRICKS all gone"   the last one was knocked out
 
 "IF" CAN BE
   "COUNTER is NUMBER"   exactly that number
   "COUNTER is at least NUMBER"   that number or more
   "COUNTER is less than NUMBER"   below that number
+  "BALL is waiting"   nobody has thrown it yet
+  "BALL is moving"
 
 "DO" CAN HAVE
   "show PIECE"
@@ -50,11 +73,15 @@ THE PIECES
   "take NUMBER from COUNTER"
   "start TIMER"   from its full time
   "stop TIMER"
+  "throw BALL"   only when it is waiting
+  "catch BALL"   it waits on the paddle again
+  "press PADDLE"   it stops where it is, or sets off again toward the ball
+  "fill BRICKS"   every brick is back
   "play SOUND"
   "go to SCENE"   every other thing in the rule happens first
   { "pick one": ["...", "..."] }   does one of them, picked at random
 
-Put a name in place of BUTTON, TIMER, COUNTER, WORDS (a piece of that kind), PIECE (any piece), SCENE, or SOUND, a whole number in
+Put a name in place of BUTTON, TIMER, COUNTER, WORDS, BALL, PADDLE, BRICKS (a piece of that kind), THING (a paddle, bricks, or a block), PIECE (any piece), SCENE, or SOUND, a whole number in
 place of NUMBER, and the new words in place of TEXT: up to 400 letters, with any punctuation.
 
 SOUNDS: chime, pop, low, win, tick
@@ -67,12 +94,15 @@ HOW IT RUNS
 - "Play again" starts everything over: numbers and words go back to how the file has them.
 - A timer and a counter work even when they are not shown.
 - On the screen, timers and counters are along the top, then pictures and words, then the buttons. Each group is in the order you write the pieces.
+- A ball, a paddle, bricks, and blocks are together on one field, above the buttons. When a scene starts they are as the file has them: the ball waiting, the paddle in the middle and still, and every brick there.
+- A missed ball waits on the paddle again. Nothing is lost unless a rule takes it away.
+- Whoever plays can put the paddle anywhere with a finger or a mouse. With one switch they have a button, so give them one that throws the ball when it is waiting, and presses the paddle when it is moving.
 - Buttons keep their places: a hidden button leaves a gap, so one can seem to jump from place to place.
 - An ending stops the game. Only "scene starts" rules work there, with no "go to". Nimrod adds the "Play again" button itself.
 
 IT HAS TO
 - use only what is listed here. Anything else is refused, and there is no code.
-- have a way from every scene to an ending, and always something to press or a timer running. A wait with only a timer is fine.
+- have a way from every scene to an ending, and always something to press, a timer running, or a ball moving. A wait with only a timer is fine.
 - show 8 buttons at most at one time. People play with one switch, and one press can take ten seconds, so nobody should have to be quick to get to an ending.
 - have at most 40 pieces, 40 scenes, 40 rules in a scene, and 12 things in a "do".
 - have no web addresses and no real people's names.

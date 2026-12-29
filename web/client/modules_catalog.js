@@ -1552,7 +1552,7 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'touch',
-    lead: 'Play small games made of buttons, words, pictures, timers, and counters. Look inside one, change it, or have an AI write you a new one.',
+    lead: 'Play small games made of buttons, words, pictures, timers, counters, and things that move and bump. Look inside one, change it, or have an AI write you a new one.',
     needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',

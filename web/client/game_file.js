@@ -8,7 +8,7 @@
 // into what statemachine.js runs (game_run.js).
 //
 //   game  { format, name, about?, start: '<scene>', pieces: { id: piece }, scenes: { id: scene } }
-//   piece { kind: 'button' | 'words' | 'picture' | 'timer' | 'counter', ... }             KINDS
+//   piece { kind: 'button' | 'words' | 'picture' | 'timer' | 'counter', ... }             KINDS   (and what moves: 'ball' | 'paddle' | 'bricks' | 'block', game_field.js)
 //   scene { show: [piece ids], rules: [rule], ending?: true }
 //   rule  { when: '<WHENS>', if?: '<IFS>' or a list of them, do: ['<DOS>', { 'pick one': ['<DOS>', ...] }] }
 //
@@ -23,6 +23,7 @@
 import { escapeGaps } from './statemachine.js';
 import { PICTURE_NAMES, SOUND_NAMES, COUNT_MAX } from './game_pieces.js';
 import { createRun } from './game_run.js';
+import { isThing } from './game_field.js';
 
 export const GAME_FORMAT = 'nimrod.game.v1';
 // THE CAPS, argued: all are far past a game made this way, and small enough that a file is read, tried out, and kept in a moment.
@@ -38,10 +39,19 @@ export const KINDS = Object.freeze({
   picture: { about: 'a picture to look at', keys: { picture: { of: PICTURE_NAMES, must: true, about: 'which picture' }, words: { text: MAX.label, about: 'what it shows, for somebody who cannot see it' } } },
   timer: { about: 'counts down. It starts when a rule starts it', keys: { seconds: { min: 1, max: MAX.seconds, must: true, about: 'how long' }, words: { text: MAX.label, about: 'its name on the screen' } } },
   counter: { about: 'remembers a number: a score, lives, whether you have the key', keys: { start: { min: -COUNT_MAX, max: COUNT_MAX, about: 'the number it starts at, 0 if you leave it out' }, words: { text: MAX.label, about: 'its name on the screen' } } },
+  // What moves and bumps (game_field.js). The field is 100 across and 62 down. ARGUED: a ball slower than 10 looks stuck, and faster than 60 cannot be followed; a
+  // paddle narrower than 10 is seldom under the ball in time with one switch; the wall has breakout.js's own most, and a brick with 9 hits is one figure.
+  ball: { about: 'goes across the field and comes off whatever it bumps. It waits on the paddle until a rule throws it', keys: { speed: { min: 10, max: 60, about: 'how fast it goes, 28 if you leave it out, which is slow' } } },
+  paddle: { about: 'at the bottom of the field, for the ball to come off. It glides from side to side, and a rule stops it', keys: { wide: { min: 10, max: 60, about: 'how wide, 26 if you leave it out' }, speed: { min: 5, max: 60, about: 'how fast it glides, 22 if you leave it out' } } },
+  bricks: { about: 'a wall of bricks at the top of the field. A ball that hits one knocks it out', keys: { rows: { min: 1, max: 8, must: true, about: 'how many rows' }, across: { min: 5, max: 12, must: true, about: 'how many in a row' }, hits: { min: 1, max: 9, about: 'how many hits each one takes, 1 if you leave it out' } } },
+  block: { about: 'stays in one place on the field, and a ball comes off it', keys: { left: { min: 0, max: 96, must: true, about: 'how far from the left side' }, top: { min: 0, max: 56, must: true, about: 'how far from the top' }, wide: { min: 4, max: 100, about: 'how wide, 16 if you leave it out' }, high: { min: 2, max: 56, about: 'how high, 6 if you leave it out' },
+    picture: { of: PICTURE_NAMES, about: 'a picture in place of a plain block' }, words: { text: MAX.label, about: 'what it is, for somebody who cannot see it' } } },
 });
+/** What a page calls each of them. */
+export const FIELD_LABELS = Object.freeze({ words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture', speed: 'Speed', wide: 'How wide', rows: 'Rows', across: 'Bricks in a row', hits: 'Hits each takes', left: 'From the left', top: 'From the top', high: 'How high' });
 
 // ---- the lines. Words in capitals are filled in ------------------------------------------------------------------------------------
-const WANTS = { BUTTON: 'button', TIMER: 'timer', COUNTER: 'counter', WORDS: 'words', PIECE: null, SCENE: null, SOUND: null, NUMBER: null, TEXT: null };
+const WANTS = { BUTTON: ['button'], TIMER: ['timer'], COUNTER: ['counter'], WORDS: ['words'], BALL: ['ball'], PADDLE: ['paddle'], BRICKS: ['bricks'], THING: ['paddle', 'bricks', 'block'], PIECE: null, SCENE: null, SOUND: null, NUMBER: null, TEXT: null };
 const isSlot = (w) => Object.hasOwn(WANTS, w);
 function lines(rows) {
   return Object.freeze(rows.map(([op, form, about]) => {
@@ -55,17 +65,26 @@ export const WHENS = lines([
   ['pressed', 'BUTTON pressed', 'somebody pressed it'],
   ['ends', 'TIMER ends', 'its time is up'],
   ['reaches', 'COUNTER reaches NUMBER', 'it has just come to that number, counting up or down'],
+  ['hits', 'BALL hits THING', 'it came off a paddle, a brick, or a block'],
+  ['side', 'BALL hits a side', 'or the top'],
+  ['falls', 'BALL falls', 'it went out at the bottom. It is waiting on the paddle again already'],
+  ['loses', 'BRICKS loses a brick', 'one was knocked out'],
+  ['gone', 'BRICKS all gone', 'the last one was knocked out'],
 ]);
 export const IFS = lines([
   ['is', 'COUNTER is NUMBER', 'exactly that number'],
   ['least', 'COUNTER is at least NUMBER', 'that number or more'],
   ['less', 'COUNTER is less than NUMBER', 'below that number'],
+  ['waiting', 'BALL is waiting', 'nobody has thrown it yet'],
+  ['moving', 'BALL is moving', ''],
 ]);
 export const DOS = lines([
   ['show', 'show PIECE', ''], ['hide', 'hide PIECE', ''],
   ['change', 'change WORDS to TEXT', 'new words for a piece of the kind "words"'],
   ['add', 'add NUMBER to COUNTER', ''], ['take', 'take NUMBER from COUNTER', ''],
   ['start', 'start TIMER', 'from its full time'], ['stop', 'stop TIMER', ''],
+  ['throw', 'throw BALL', 'only when it is waiting'], ['catch', 'catch BALL', 'it waits on the paddle again'],
+  ['press', 'press PADDLE', 'it stops where it is, or sets off again toward the ball'], ['fill', 'fill BRICKS', 'every brick is back'],
   ['play', 'play SOUND', ''],
   ['go', 'go to SCENE', 'every other thing in the rule happens first'],
 ]);
@@ -84,7 +103,7 @@ export function readLine(table, text) {
 /** Every line of a table that can be said in this game: `change` and the numbers with something to start from, which is changed after. PURE. */
 export function linesFor(game, table) {
   const ids = Object.keys(game.pieces), of = (slot) => (slot === 'NUMBER' ? [1] : slot === 'TEXT' ? ['New words'] : slot === 'SOUND' ? SOUND_NAMES : slot === 'SCENE' ? Object.keys(game.scenes)
-    : ids.filter((id) => !WANTS[slot] || game.pieces[id].kind === WANTS[slot]));
+    : ids.filter((id) => !WANTS[slot] || WANTS[slot].includes(game.pieces[id].kind)));
   return table.flatMap((row) => row.slots.reduce((all, slot) => all.flatMap((args) => of(slot).map((a) => [...args, a])), [[]]).map((args) => writeLine({ row, args })));
 }
 /** ... and written back. */
@@ -168,7 +187,7 @@ export function checkGame(raw, { rand, shape = false } = {}) {
       else if (slot !== 'NUMBER') {
         const k = kindOf(a), want = WANTS[slot];
         if (!k) no(`is about "${a}", and there is no piece called that. The pieces are: ${listed(pieceIds)}.`);
-        else if (want && k !== want && k !== '?') no(`needs a piece of the kind "${want}", and "${a}" is a "${k}".`);
+        else if (want && !want.includes(k) && k !== '?') no(`needs a piece of the kind ${want.map((w) => `"${w}"`).join(' or ')}, and "${a}" is a "${k}".`);
       }
     });
     if ((r.op === 'add' || r.op === 'take') && r.args[0] < 1) no('needs a number of 1 or more. To count down, use "take".');
@@ -229,6 +248,8 @@ export function checkGame(raw, { rand, shape = false } = {}) {
     if (!seen.has(id)) advice.push(`Nothing goes to the scene "${id}", so nobody will see it.`);
     if (buttons.length > MAX.buttons) crowd(id);
     for (const p of buttons) if (!heard.has(`${p} pressed`)) advice.push(`In the scene "${id}", nothing happens when "${p}" is pressed.`);
+    const does = s.rules.flatMap((r) => r.do).flatMap((d) => (typeof d === 'string' ? [d] : d[PICK]));
+    for (const p of s.show) if (kindOf(p) === 'ball' && !does.includes(`throw ${p}`)) advice.push(`In the scene "${id}", nothing throws "${p}", so it only waits.`);
   }
   if (problems.length) return done();
   const t = tryOut(game, { rand });
@@ -256,11 +277,13 @@ const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 214
 /**
  * Play it many times, pressing at random. { games, ended, stuck, loop, crowded }: the last three are the scene it was seen in, or ''.
  * SIXTY GAMES OF UP TO 400 PRESSES, argued: enough to go down the ways through a game this size many times, and over in a blink.
+ * FOUR when something moves: every step of a ball is worked out, and it is tried again at each change in the Module Maker. In two of them the paddle keeps up with
+ * the ball by itself, so it is seen won; in the others it is wherever the presses left it, so it is seen lost.
  */
-export function tryOut(game, { rand = seeded(20261226), games = 60, presses = 400 } = {}) {
+export function tryOut(game, { rand = seeded(20261226), games = Object.values(game.pieces).some(isThing) ? 4 : 60, presses = 400 } = {}) {
   const out = { games, ended: 0, stuck: '', loop: '', crowded: '' };
   for (let g = 0; g < games && !out.loop && !out.stuck; g++) {
-    const run = createRun(game, { rand });
+    const run = createRun(game, { rand, helped: g % 2 === 0 });
     run.start();
     for (let n = 0; n <= presses; n++) {
       const v = run.view();
@@ -288,9 +311,9 @@ export function nameOf(game, id) {
   return Object.values(game.pieces).filter((x) => x.words === w).length > 1 ? `${quote(w)} (${id})` : quote(w);
 }
 const SAYS = {
-  starts: 'When this scene starts', pressed: 'When % is pressed', ends: 'When % runs out', reaches: 'When % gets to %',
-  is: '% is %', least: '% is at least %', less: '% is less than %',
-  show: 'show %', hide: 'hide %', change: 'change the words of % to %', add: 'add % to %', take: 'take % from %', start: 'start %', stop: 'stop %', play: 'play the % sound', go: 'go to the scene %',
+  starts: 'When this scene starts', pressed: 'When % is pressed', ends: 'When % runs out', reaches: 'When % gets to %', hits: 'When % hits %', side: 'When % hits a side', falls: 'When % falls', loses: 'When a brick is knocked out of %', gone: 'When % is all gone',
+  is: '% is %', least: '% is at least %', less: '% is less than %', waiting: '% is waiting', moving: '% is moving',
+  show: 'show %', hide: 'hide %', change: 'change the words of % to %', add: 'add % to %', take: 'take % from %', start: 'start %', stop: 'stop %', throw: 'throw %', catch: 'put % back on the paddle', press: 'press % (it stops, or sets off again)', fill: 'put every brick back in %', play: 'play the % sound', go: 'go to the scene %',
 };
 /** One line as parts: strings, and { n, path, at } or { text, path, at } where a number or new words stand, so a page can put a box there. */
 function sayLine(game, table, v, path) {
@@ -358,7 +381,7 @@ ${rows(IFS)}
 ${rows(DOS)}
   { "${PICK}": ["...", "..."] }   does one of them, picked at random
 
-Put a name in place of BUTTON, TIMER, COUNTER, WORDS (a piece of that kind), PIECE (any piece), SCENE, or SOUND, a whole number in
+Put a name in place of BUTTON, TIMER, COUNTER, WORDS, BALL, PADDLE, BRICKS (a piece of that kind), THING (a paddle, bricks, or a block), PIECE (any piece), SCENE, or SOUND, a whole number in
 place of NUMBER, and the new words in place of TEXT: up to ${MAX.words} letters, with any punctuation.
 
 SOUNDS: ${SOUND_NAMES.join(', ')}
@@ -371,12 +394,15 @@ HOW IT RUNS
 - "Play again" starts everything over: numbers and words go back to how the file has them.
 - A timer and a counter work even when they are not shown.
 - On the screen, timers and counters are along the top, then pictures and words, then the buttons. Each group is in the order you write the pieces.
+- A ball, a paddle, bricks, and blocks are together on one field, above the buttons. When a scene starts they are as the file has them: the ball waiting, the paddle in the middle and still, and every brick there.
+- A missed ball waits on the paddle again. Nothing is lost unless a rule takes it away.
+- Whoever plays can put the paddle anywhere with a finger or a mouse. With one switch they have a button, so give them one that throws the ball when it is waiting, and presses the paddle when it is moving.
 - Buttons keep their places: a hidden button leaves a gap, so one can seem to jump from place to place.
 - An ending stops the game. Only "scene starts" rules work there, with no "go to". Nimrod adds the "Play again" button itself.
 
 IT HAS TO
 - use only what is listed here. Anything else is refused, and there is no code.
-- have a way from every scene to an ending, and always something to press or a timer running. A wait with only a timer is fine.
+- have a way from every scene to an ending, and always something to press, a timer running, or a ball moving. A wait with only a timer is fine.
 - show ${MAX.buttons} buttons at most at one time. People play with one switch, and one press can take ten seconds, so nobody should have to be quick to get to an ending.
 - have at most ${MAX.pieces} pieces, ${MAX.scenes} scenes, ${MAX.rules} rules in a scene, and ${MAX.dos} things in a "do".
 - have no web addresses and no real people's names.

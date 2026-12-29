@@ -81,4 +81,4 @@ export const buttonGap = () => '<span class="gm-gap" aria-hidden="true"></span>'
 export const wordsFace = ({ id, words }) => `<p class="gm-words" data-words="${esc(id)}">${esc(words)}</p>`;
 export const pictureFace = ({ picture, words }) => `<div class="gm-picture"${words ? ` role="img" aria-label="${esc(words)}"` : ''}>${pictureSvg(picture)}</div>`;
 export const timerFace = ({ id, words, left }) => `<p class="gm-meter">${words ? `<span>${esc(words)}</span> ` : ''}<b data-clock="${esc(id)}">${clockWords(left)}</b></p>`;
-export const counterFace = ({ words, value }) => `<p class="gm-meter">${words ? `<span>${esc(words)}</span> ` : ''}<b>${value}</b></p>`;
+export const counterFace = ({ id, words, value }) => `<p class="gm-meter">${words ? `<span>${esc(words)}</span> ` : ''}<b data-count="${esc(id)}">${value}</b></p>`;

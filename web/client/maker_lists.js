@@ -12,7 +12,7 @@
 //
 // TWO CHECKS, because something being made is unfinished most of the time. `shape`: every name in it is a name of something, so it can be shown and gone on with; a
 // change that breaks this is not taken. `wrong`: why it can't be played yet, in words. That is said, and it is kept anyway.
-import { KINDS, MAX, WHENS, IFS, DOS, checkGame, linesFor, sayRule, sayOne, withValue, nameOf } from './game_file.js';
+import { KINDS, FIELD_LABELS as FIELD, MAX, WHENS, IFS, DOS, checkGame, linesFor, sayRule, sayOne, withValue, nameOf } from './game_file.js';
 import { PICTURE_NAMES } from './game_pieces.js';
 import { EXAMPLES } from './game_examples.js';
 import { ADVENTURE_SCHEMA, CHOICES_MAX, LABEL_MAX, NODES_MAX, checkAdventure, loadWrittenStories } from './adventure_written.js';
@@ -30,9 +30,8 @@ const freeId = (base, taken) => { let n = 1; while (Object.hasOwn(taken, `${base
 const opt = (value, label = value) => ({ value, label });
 
 // ---- a Game Maker game -------------------------------------------------------------------------------------------------------------------
-const KIND_WORDS = { button: 'Button', words: 'Words', picture: 'Picture', timer: 'Timer', counter: 'Counter' };
-const FIELD = { words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture' };
-const NEW_PIECE = { button: { words: 'Press me' }, words: { words: 'Some words' }, picture: { picture: PICTURE_NAMES[0] }, timer: { seconds: 30 }, counter: { words: 'Points' } };
+const KIND_WORDS = { button: 'Button', words: 'Words', picture: 'Picture', timer: 'Timer', counter: 'Counter', ball: 'Ball', paddle: 'Paddle', bricks: 'Bricks', block: 'Block' };
+const NEW_PIECE = { button: { words: 'Press me' }, words: { words: 'Some words' }, picture: { picture: PICTURE_NAMES[0] }, timer: { seconds: 30 }, counter: { words: 'Points' }, bricks: { rows: 3, across: 6 }, block: { left: 42, top: 34 } };      // a ball and a paddle need nothing said
 const GAME_ROW = 'game_maker', GAME_KEY = 'game_';       // where the Game Maker keeps them (modules/game_maker.js GAME_PREFIX)
 
 function gameParts(g) {
