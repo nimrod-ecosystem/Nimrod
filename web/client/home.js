@@ -36,6 +36,8 @@ import { localScopeRows, clearLocalScope } from './local_store.js';
 import { exampleCards, createDashboardMaker } from './dashboards.js';
 import { HOME_STATE_KEY, readHomeSettings } from './home_dashboard.js';
 import { isOffered } from './modules_catalog.js';
+import { getManifest } from './module.js';
+import { sharedRowKey, startOnMySetup } from './shared_settings.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1083,7 +1085,8 @@ export async function mountScreens(root, {
       b.addEventListener('click', () => guard(async () => {
         const pid = b.dataset.add;
         const type = root.querySelector(`[data-pick="${CSS.escape(pid)}"]`).value;
-        await profiles.addModule(pid, type);
+        const mod = await profiles.addModule(pid, type), who = list.find((x) => x.id === pid)?.person_id || personId;
+        if (mod?.id && who && makeState && typeof makePersonState === 'function') await startOnMySetup({ manifest: getManifest(type), main: () => makePersonState(who, sharedRowKey(type)), own: () => makeState(mod.id, {}, pid) });
         await refresh();
         say(`Added ${titleOf(type)}.`);   // its title, as the chips show it -- not the code name (BQ item 6)
       }));

@@ -26,6 +26,7 @@
 // leaves its row on the server (nothing is deleted); a panel that followed it follows the main setup again.
 // Hosts write VIRTUAL keys and the layer does the rest, so the ⚙ menu, the editor and edit mode need no code of their own:
 //   SETUP_FROM_KEY   'main' | <setup id> | 'panel'   (read and written)    SETUP_NAME_KEY  the followed setup's name
+//   FOR_NEW_KEY      true: a new panel of the module starts on the followed setup (read and written; startOnMySetup)
 //   SAVE_AS_KEY      a name, or '' for "Setup 2"...  (written only)        FORGET_SETUP_KEY a setup id to take off the list
 //
 // WHAT IS NEVER SHARED (argued in proposal_shared_settings_20261102.md, Goldfish-checked):
@@ -47,7 +48,10 @@ export const SETUP_FROM_KEY = '__settingsFrom';
 export const SETUP_NAME_KEY = '__setupName';
 export const SAVE_AS_KEY = '__saveAs';
 export const FORGET_SETUP_KEY = '__forgetSetup';
-const VIRTUAL = [SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY];
+/** On the main row: the setup a NEW panel of the module starts on (row 2.878). On a panel, read and written: whether the setup it follows is that one. */
+export const NEW_ON_KEY = '__newOnSetup';
+export const FOR_NEW_KEY = '__setupForNew';
+const VIRTUAL = [SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY];
 export const sharedRowKey = (type) => `module-${type}`;
 export const setupRowKey = (type, id) => `module-${type}~${id}`;
 /**
@@ -93,6 +97,28 @@ export function setupsOf(row) {
   return out;
 }
 
+/** The setup a new panel of the module starts on, by a main row: { id, name }, or null for the main setup. PURE. */
+export const setupForNew = (row) => setupsOf(row).find((s) => s.id === row[NEW_ON_KEY]) || null;
+
+/**
+ * A panel just put on a dashboard BY HAND starts on the person's setup for new ones, if they chose one. Its own row says so, as if somebody had picked it there.
+ *   FOR reading the choice each time a panel has none of its own, and writing nothing: less to go wrong. AGAINST, and it won: every panel already on the main
+ *   setup has none of its own, and would all change at the press. Copies and ready-made dashboards don't come through here: they start as what they are of.
+ * `main()` and `own()` open the person's row for the module and the new panel's row (state.js); both are closed here. Whatever goes wrong, the panel is there and on the main setup, as before. True when it was put on one.
+ */
+export async function startOnMySetup({ manifest, main, own: ownRow }) {
+  if (!shareableKeys(manifest).size) return false;
+  const rows = [], row = async (open) => { const h = open(); rows.push(h); await h.load(); return h; };
+  try {
+    const want = setupForNew((await row(main)).get() || {});
+    if (!want) return false;
+    const own = await row(ownRow);
+    if (isSet((own.get() || {})[SETUP_KEY])) return false;
+    own.set({ [SETUP_KEY]: want.id }); await own.flush();
+    return true;
+  } catch (err) { console.error('shared settings: the setup for new panels', err); return false; } finally { for (const h of rows) { try { h.destroy?.(); } catch { /* gone */ } } }
+}
+
 /**
  * The rows a host shows for where a panel's settings are kept (raw settings_fields declarations, for normalizeField):
  * the choice (main setup, each named setup, just this panel) and, while a named setup is followed, its name.
@@ -109,7 +135,8 @@ export function setupFields(state, title = 'This module') {
         { value: 'panel', label: 'Just this panel' }],
       note: 'A setup is shared by every panel that uses it, on every screen of this person’s. Just this panel: only this one.' }];
     if (cur) fields.push({ key: SETUP_NAME_KEY, label: 'This setup’s name', kind: 'text', level: 'standard', default: '',
-      maxLength: SETUP_NAME_MAX });
+      maxLength: SETUP_NAME_MAX }, { key: FOR_NEW_KEY, label: `Start new ${title} panels on this setup`, kind: 'toggle', level: 'advanced', default: false,
+      note: 'For panels you add from now on. The ones you have stay as they are.' });
     return fields;
   } catch { return []; }
 }
@@ -201,6 +228,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
     const id = justThis() ? null : (rebind(), cur.id);
     out[SETUP_FROM_KEY] = justThis() ? 'panel' : (id || 'main');
     out[SETUP_NAME_KEY] = id ? (list().find((s) => s.id === id)?.name || '') : '';
+    out[FOR_NEW_KEY] = !!id && setupForNew(shared.get() || {})?.id === id;
     return out;
   }
 
@@ -257,10 +285,16 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
     shared.set({ [SETUPS_KEY]: raw.map((e) => (e && e.id === id ? { ...e, name: nm } : e)) });
   }
 
+  /** New panels start on the setup this one follows, or no longer do. Off on a setup that is not the one leaves the one there is. */
+  function forNew(on) {
+    const id = justThis() ? null : (rebind(), cur.id), is = hasShared() ? setupForNew(shared.get() || {})?.id : null;
+    if (id && (on ? is !== id : is === id)) shared.set({ [NEW_ON_KEY]: on ? id : null });
+  }
+
   function forget(id) {
     if (!hasShared() || typeof id !== 'string' || !id) return;
     const raw = Array.isArray(shared.get()?.[SETUPS_KEY]) ? shared.get()[SETUPS_KEY] : [];
-    shared.set({ [SETUPS_KEY]: raw.filter((e) => !(e && e.id === id)) });
+    shared.set({ [SETUPS_KEY]: raw.filter((e) => !(e && e.id === id)), ...(shared.get()?.[NEW_ON_KEY] === id ? { [NEW_ON_KEY]: null } : {}) });
     // This panel followed it: it follows the main setup again (the list no longer names it), its own row says so.
     if (ownRow()[SETUP_KEY] === id) base.set?.({ [SETUP_KEY]: null });
     rebind();
@@ -310,6 +344,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
       if (FORGET_SETUP_KEY in v) forget(v[FORGET_SETUP_KEY]);
       if (SETUP_FROM_KEY in v) res = useFrom(v[SETUP_FROM_KEY]);
       if (SETUP_NAME_KEY in v) renameCurrent(v[SETUP_NAME_KEY]);
+      if (FOR_NEW_KEY in v) forNew(v[FOR_NEW_KEY] === true);
       if (!Object.keys(patch).length) return Object.keys(v).length ? Promise.resolve(res) : base.set?.(patch);
       // Turning "Just this panel" on keeps what the panel shows: the shared values it was following become its own.
       if (patch[OWN_FLAG] === true && active()) {

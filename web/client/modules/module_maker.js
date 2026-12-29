@@ -35,11 +35,12 @@ import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
 import { mountMakerView } from '../maker_view.js';
+import { stepWords } from '../maker_trace.js';
 import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
-import { SIZES, TURN_STEP, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
+import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
 import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
@@ -60,7 +61,7 @@ const CSS = `
 /* Settings of an open module, in a narrow side: what changes a setting goes under its name. */
 .mk .em-rows{grid-template-columns:minmax(0,1fr)}@container (max-width:260px){.mk .em-row{grid-template-columns:minmax(0,1fr)}.mk .em-c{grid-column:1;grid-row:auto;flex-wrap:wrap}}
 .mk-stage[hidden]{display:none}.mk-mod{position:relative;flex:1;min-width:0;overflow:auto}.mk-mod[hidden]{display:none}.mk-which{border:2px solid var(--accent);border-radius:8px;padding:8px;margin:0 0 .6em}
-.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
+.mk .h3{z-index:900}.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
 .mk-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
 .mk-spot[hidden]{display:none}.mk-stage[data-plain="1"] .mk-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
 .mk-spot>span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;opacity:0;pointer-events:none;text-shadow:none}
@@ -82,14 +83,20 @@ const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-
 export function numbersOf(t, size) {
   const [w, h, d] = size, n = (key, label, step, min, max, unit) => ({ key, label, value: Math.round((Number(t[key]) || 0) * 100) / 100, step, min, max, unit });
   return [...(t.wall ? [n('along', 'Left or right', 0.25, -Math.max(w, d) / 2, Math.max(w, d) / 2, 'meters')] : [n('x', 'Left or right', 0.25, -w / 2, w / 2, 'meters'), n('z', 'Back or front', 0.25, -d / 2, d / 2, 'meters')]),
-    n('y', 'How high', 0.1, 0, h, 'meters'), ...(t.wall ? [] : [n('turn', 'Turned', TURN_STEP, 0, 315, 'degrees')]), n('size', 'Size', 0.25, SIZES[0], SIZES.at(-1), 'times')];
+    n('y', 'How high', 0.1, 0, h, 'meters'), ...(t.wall ? [] : [n('turn', 'Turned', TURN_STEP, 0, 359, 'degrees')]), n('size', 'Size', 0.25, SIZES[0], SIZES.at(-1), 'times')];
 }
-/** A typed number made one the place can keep: a turn and a size have steps, for now (world_place.js). Pure. */
+/** A typed number made one the place can keep: a whole degree, and a size to two places between the smallest and the biggest (world_place.js). Pure. */
 export function fitNumber(key, v) {
   if (!Number.isFinite(v)) return null;
-  if (key === 'turn') return ((Math.round(v / TURN_STEP) * TURN_STEP) % 360 + 360) % 360;
-  if (key === 'size') return SIZES.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  if (key === 'turn') return freeTurn(v);
+  if (key === 'size') return freeSize(v);
   return v;
+}
+/** One press of + or -, from wherever it is: to the next step there is, so 1.1 goes to 1.25 or 1, and 50 degrees to 90 or 45. Pure. */
+export function stepNumber(key, had, by) {
+  if (key === 'size') return nextSize(had, Math.sign(by));
+  if (key === 'turn') return by > 0 ? nextTurn(had) : freeTurn((Math.ceil(had / TURN_STEP) - 1) * TURN_STEP);
+  return Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000;
 }
 
 /** The first project: the starter house, with a button that works a lamp and a wall that goes round the colors in a day, so Play shows something at once. */
@@ -343,7 +350,7 @@ function mountNumbers(el, project) {
     const { e, t } = got, place = project.get().place;
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
-      if (arg === 'size') set(arg, SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + Math.sign(by)))]); else set(arg, Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000);
+      set(arg, stepNumber(arg, had, Number(by)));
     } else if (a === 'choose') choose(arg, e);
     else if (a === 'hidden') project.setDoes(e.id, { hidden: !project.does(e.id)?.hidden });
     else if (a === 'mixed') project.setDoes(e.id, { mixed: !project.does(e.id)?.mixed });
@@ -366,11 +373,26 @@ function mountNumbers(el, project) {
 
 // ---- Wires ----
 function mountWires(el, project, root) {
-  el.innerHTML = '<div data-held></div><div data-list></div>';
-  const held = el.firstChild, list = el.lastChild;
+  el.innerHTML = '<div data-held></div><div data-list></div><div data-happened></div>';
+  const [held, list, past] = el.children; let pastWas = '';
   const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
-  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
+  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on || project.looking() !== null; if (!on) panel.refresh(); paintPast(); },
+    act(a, by) { const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
+    back() { if (project.looking() === null) return panel.back(); project.look(null); return true; },
+    destroy() { panel.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
+  /** What went along the wires the last time it was played: a line, or one step of it with the picture as it was then. Next goes round, so one button is enough. */
+  function paintPast() {
+    const steps = project.playing() ? null : project.happened(), i = project.looking(), at = el.ownerDocument.activeElement, key = past.contains(at) ? at.dataset.act : '';
+    let html = '';
+    if (steps && i !== null) {
+      const w = stepWords(steps[i], i, steps.length, project.allEnds());
+      html = `<h2>What happened</h2><div role="status"><p><b>${esc(w.when)}</b></p><p>${esc(w.what)}</p></div><div class="mk-row">${btn('happened:1', 'Next', ' is-go')}${btn('happened:-1', 'Back')}${btn('happenedoff', 'Done')}</div>${project.get().module ? '' : '<p>The picture shows how it was just after.</p>'}`;
+    } else if (steps) html = steps.length ? `<p>The last time you played, ${steps.length === 1 ? 'one thing' : `${steps.length} things`} went along the wires.</p><div class="mk-row">${btn('happened:0', 'See what happened')}</div>` : '<p>The last time you played, nothing went along a wire.</p>';
+    if (pastWas === html) return;
+    past.innerHTML = pastWas = html;
+    if (key) (past.querySelector(`[data-act="${key}"]`) || past.querySelector('button'))?.focus({ preventScroll: true });
+  }
 }
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
@@ -459,7 +481,7 @@ const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'W
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
@@ -588,7 +610,7 @@ function make(type, pane) {
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
-        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; };
+        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
         // An open list gets the presses: it lies over the page.
@@ -603,10 +625,10 @@ function make(type, pane) {
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
+        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-        guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn });
+        guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
         offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
         offs.push(bus.subscribe(`${type}/back`, () => { if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
@@ -623,7 +645,8 @@ function make(type, pane) {
   };
 }
 const settings = walkLightFields();
-registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
+  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, ...settings],
   description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
 registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));

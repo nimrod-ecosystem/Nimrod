@@ -9,12 +9,14 @@
 //
 //   glTF 2.0 (.glb, .gltf)     the open standard of the Khronos Group, which Blender, Godot, Unreal, and Unity all read or write. Shapes, pictures, skeletons, movements
 //   .obj with its .mtl          shapes, colors, and pictures. No size is written in it: taken as metres
+//   .bvh                        a movement with no shape: a recorded person's (model_moves.js reads it, and puts it on another body)
 //   .stl                        a shape with no color. Taken as millimetres with z up, as 3D printers do
 //   .fbx, .blend, .usd          not read: closed, or only their own program reads them well. The note says to export a .glb
 //
 //   const { models, notes } = await readModels(files);        // File objects, from an <input type="file">. Never throws; `notes` are sentences to show
 //   node('chair', { parts: partsOf(models[0]) })              // as it stands
-//   partsOf(m, poseAt(m, 0, 1.5))                             // a second and a half into its first movement
+//   partsOf(m, poseAt(m, 0, 1.5))                             // a second and a half into its first movement. model_moves.js has more on moving
+//   m.only                                                    // true for a file with movements and no shape: there is nothing of it to draw
 //
 // NOT HERE: shapes that melt from one to another (morph targets, a talking face), see-through glass (drawn solid), and squeezed files (Draco, meshopt), which
 // would need somebody else's unpacker. The person is told of each.
@@ -78,7 +80,7 @@ function between(a, b, t) {
   return a.map((v, i) => v * p + b[i] * q);
 }
 /** One track at a moment: its first value before it starts, its last after it ends. */
-function sample({ times, values, how, path }, t) {
+export function sample({ times, values, how, path }, t) {
   const w = path === 'turn' ? 4 : 3, n = times.length, cubic = how === 'CUBICSPLINE', at = (k, third = 1) => Array.from(values.subarray(cubic ? (k * 3 + third) * w : k * w, (cubic ? (k * 3 + third) * w : k * w) + w));
   if (t <= times[0] || n === 1) return at(0);
   if (t >= times[n - 1]) return at(n - 1);
@@ -93,13 +95,13 @@ function sample({ times, values, how, path }, t) {
 }
 /**
  * Where every part of a model's tree is at a moment: a matrix for each. `clip`: a number in model.clips, or null for as it was made. `seconds` go round and round
- * unless `once`. `turned`: { [its number]: [x, y, z, w] }, a turn said by somebody else, such as a program that moves the arms. Pure.
+ * unless `once`. `turned`: { [its number]: [x, y, z, w] }, a turn said by somebody else, such as a program that moves the arms; `moved`: { [its number]: [x, y, z] }, the same for where it is. Pure.
  */
-export function poseAt(model, clip = null, seconds = 0, { once = false, turned = null } = {}) {
+export function poseAt(model, clip = null, seconds = 0, { once = false, turned = null, moved = null } = {}) {
   const c = clip === null ? null : model.clips[clip], t = !c ? 0 : once || !(c.long > 0) ? seconds : ((seconds % c.long) + c.long) % c.long, now = new Map(), out = [];
   for (const k of c?.tracks || []) { if (!now.has(k.node)) now.set(k.node, {}); now.get(k.node)[k.path] = sample(k, t); }
   for (const i of model.order) {
-    const q = model.nodes[i], n = { ...now.get(i), ...(turned?.[i] ? { turn: turned[i] } : {}) }, own = q.matrix && !Object.keys(n).length ? q.matrix : matrix(n.at || q.at, n.turn || q.turn, n.size || q.size);
+    const q = model.nodes[i], n = { ...now.get(i), ...(turned?.[i] ? { turn: turned[i] } : {}), ...(moved?.[i] ? { at: moved[i] } : {}) }, own = q.matrix && !Object.keys(n).length ? q.matrix : matrix(n.at || q.at, n.turn || q.turn, n.size || q.size);
     out[i] = q.up === null ? own : mul(out[q.up], own);
   }
   return out;
@@ -152,7 +154,9 @@ export function modelFromGltf(json, buffers, name, notes = []) {
   while (todo.length) {
     const [i, up] = todo.pop(), n = src[i]; if (!n || seen.has(i)) continue;
     seen.add(i); m.order.push(i);
-    m.nodes[i] = { name: String(n.name || ''), up, at: n.translation || [0, 0, 0], turn: n.rotation || [0, 0, 0, 1], size: n.scale || [1, 1, 1], ...(n.matrix?.length === 16 ? { matrix: n.matrix } : {}) };
+    m.nodes[i] = { name: String(n.name || ''), up, at: n.translation || [0, 0, 0], turn: n.rotation || [0, 0, 0, 1], size: n.scale || [1, 1, 1] };
+    // Its place and size are read out of a matrix too: a joint that is turned by another body's movement keeps both.
+    if (n.matrix?.length === 16) Object.assign(m.nodes[i], { matrix: n.matrix, at: n.matrix.slice(12, 15), size: [0, 4, 8].map((k) => Math.hypot(n.matrix[k], n.matrix[k + 1], n.matrix[k + 2])) });
     for (const c of [...(n.children || [])].reverse()) todo.push([c, i]);
   }
   m.materials = (json.materials || []).map((q, i) => {
@@ -191,7 +195,6 @@ export function modelFromGltf(json, buffers, name, notes = []) {
     }
     if (N) m.meshes.push(got);
   }
-  if (!m.meshes.length) throw new Error(other ? 'it has only lines or dots in it, and no sides to draw' : 'there is no shape in it');
   if (melts) notes.push(`${name}: a face or shape that changes into another one stays as it is.`);
   const PATHS = { translation: 'at', rotation: 'turn', scale: 'size' };
   m.clips = (json.animations || []).map((a, i) => {
@@ -200,6 +203,9 @@ export function modelFromGltf(json, buffers, name, notes = []) {
     }).filter((k) => k.times.length && k.values.length >= k.times.length * (k.path === 'turn' ? 4 : 3) * (k.how === 'CUBICSPLINE' ? 3 : 1));
     return { name: a.name || `Movement ${i + 1}`, long: tracks.reduce((t, k) => Math.max(t, k.times[k.times.length - 1]), 0), tracks };
   }).filter((c) => c.tracks.length);
+  // A file of movements only, as Mixamo gives them "without skin": kept for other bodies to use.
+  if (!m.meshes.length && !m.clips.length) throw new Error(other ? 'it has only lines or dots in it, and no sides to draw' : 'there is no shape in it');
+  if (!m.meshes.length) m.only = true;
   m.people = peopleOf(json, m);
   return m;
 }
@@ -223,7 +229,7 @@ function peopleOf(json, m) {
   const said = json.extensions?.VRMC_vrm?.humanoid?.humanBones, old = json.extensions?.VRM?.humanoid?.humanBones, out = {}, put = (k, i) => { if (m.nodes[i] && !Object.hasOwn(out, k)) out[k] = i; };
   if (said) for (const [k, v] of Object.entries(said)) put(k, v?.node);
   else if (Array.isArray(old)) for (const b of old) put(b.bone, b.node);
-  else for (const i of new Set(m.skins.flatMap((s) => s.joints))) { const k = m.nodes[i] && jointName(m.nodes[i].name); if (k) put(k, i); }
+  else for (const i of m.only ? m.order : new Set(m.skins.flatMap((s) => s.joints))) { const k = m.nodes[i] && jointName(m.nodes[i].name); if (k) put(k, i); }
   return out;
 }
 
@@ -322,6 +328,7 @@ async function paint(model, get, notes) {
     } catch (err) { notes.push(`${model.name}: a picture is missing. ${err.message[0].toUpperCase()}${err.message.slice(1)}.`); }
   }
 }
+const NEEDED = ['hips', 'leftUpperLeg', 'rightUpperLeg'];          // as model_moves.js canMove, which is only loaded when something moves
 const titled = (path) => path.replace(/^.*\//, '').replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'Model';
 /** Every model in the files a person chose: { models, notes }. A .gltf or .obj is chosen together with the files it names. Never throws. */
 export async function readModels(files) {
@@ -345,10 +352,12 @@ export async function readModels(files) {
         if (lib && !mtl) said.push(`${name}: its colors are in ${lib}. Choose both together to bring them in.`);
         m = modelFromObj(text, name, mtl ? readMtl(await mtl.text()) : {});
         await paint(m, async ({ file }) => { const got = await find(file); if (!got) throw new Error(`choose ${file.replace(/^.*[\\/]/, '')} together with it`); return got; }, said);
-      } else if (/\.stl$/i.test(f.name)) m = modelFromStl(await f.arrayBuffer(), name);
+      } else if (/\.bvh$/i.test(f.name)) { m = (await import('./model_moves.js')).readBvh(await f.text(), name, jointName); m.only = true; }
+      else if (/\.stl$/i.test(f.name)) m = modelFromStl(await f.arrayBuffer(), name);
       else if (CANNOT.test(f.name)) said.push(`${f.name}: a browser can't read this kind. Export a .glb from the program it was made in.`);
       if (m) {
-        fit(m, said); m.file = f.name; m.tags = guessTags(m); m.tris = m.meshes.reduce((t, q) => t + q.p.length / 9, 0);
+        if (!m.only) fit(m, said); else if (NEEDED.some((k) => m.people[k] === undefined)) throw new Error('it has movements and no shape, and its joints have names this does not know, so no other model can use them');
+        m.file = f.name; m.tags = m.only ? {} : guessTags(m); m.tris = m.meshes.reduce((t, q) => t + q.p.length / 9, 0);
         if (m.tris > TRIS_MANY) said.push(`${name}: it has ${Math.round(m.tris).toLocaleString('en-US')} triangles, so it may be slow on a phone or a small computer.`);
         models.push(m);
       }

@@ -18,6 +18,7 @@
 //   WHAT IS SO NOW IS NEVER KEPT. Playing can turn every lamp off, and Stop puts them all back.
 import { normalizeLink, normalizePort, linkTopic } from './links.js';
 import { createLinkRunner } from './link_runner.js';
+import { createTrace } from './maker_trace.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
@@ -136,7 +137,7 @@ export function brokenWires(wires, kindOf, has = () => true) {
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
 export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
-  let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {};       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
+  let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {}, trace = null, step = null, began = 0;       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const newer = () => { const p = read().project; return !!p && ((typeof p.format === 'string' && !known(p.format)) || isNewer(p.place)); };
@@ -165,7 +166,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     if (text === mine) return;                        // our own save coming back
     const got = readProject(kept);
     if (!got) { note = newer() ? 'This was saved by a newer Module Maker. Reload the page to open it.' : 'The kept project could not be read. It is put aside when something is changed.'; tell('all'); return; }
-    mine = text; project = got; undo = []; redo = []; if (picked && !kindOf(picked)) picked = null;
+    lookOff(); mine = text; project = got; undo = []; redo = []; if (picked && !kindOf(picked)) picked = null;
     if (playing) stop(); else tell('all');
   }
   function save() {
@@ -175,15 +176,25 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     try { state?.set?.({ project: JSON.parse(mine), ...(was && !readProject(was) ? { aside: was } : {}) }); } catch (err) { console.error('module maker: save', err); note = 'That could not be saved.'; }
   }
   /** One change somebody made: kept, with the way back. What is picked goes when it is gone. */
+  /** No longer looking back at a step of the last play: everything is as the project has it. */
+  const lookOff = () => { if (step === null) return false; step = null; now = {}; inside = null; return true; };
+  /** Look back at step `i` of what went along the wires (maker_trace.js), as everything was once it was done, with what it changed picked. Null: no longer. */
+  function look(i) {
+    if (playing || dead) return;
+    const s = i === null ? null : trace?.steps()[i];
+    if (!s) { if (lookOff()) tell('all'); return; }
+    const e = ends().find((x) => x.id === s.to.instance);
+    step = i; now = s.after.now; inside = [e?.room, s.after.room].find((r) => r && project.place.rooms[r]) || null; picked = e ? e.id : null; tell('all');
+  }
   function change(next, say = '') {
     if (playing || !next) return false;
     const to = stamped({ ...project, ...next });
     if (JSON.stringify(to) === JSON.stringify(project)) return false;
-    undo.push(project); if (undo.length > UNDO_MOST) undo.shift(); redo = [];
+    lookOff(); undo.push(project); if (undo.length > UNDO_MOST) undo.shift(); redo = [];
     project = to; note = say; if (picked && !kindOf(picked)) picked = null;
     save(); tell('all'); return true;
   }
-  function go(from, to, say) { if (playing || !from.length) return false; to.push(project); const was = from.pop(); // A number is not used twice, or a wire kept by Undo would come to work the next thing put in (world_place.js).
+  function go(from, to, say) { if (playing || !from.length) return false; lookOff(); to.push(project); const was = from.pop(); // A number is not used twice, or a wire kept by Undo would come to work the next thing put in (world_place.js).
     project = { ...was, place: { ...was.place, last: Math.max(lastOf(was.place), lastOf(project.place)) } }; note = say; if (picked && !kindOf(picked)) picked = null; save(); tell('all'); return true; }
 
   // ---- wires ----
@@ -248,6 +259,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
+    lookOff(); began = +clock(); trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
@@ -260,7 +272,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     // A button in a panel beside this one is pressed as a switch would press it (screen_links.js does the same for a dashboard's own wires).
     const presses = new Map(wires.filter((w) => w.to.port.startsWith(DO)).map((w) => [`${w.to.instance}/${w.to.port}`, w.to]));
     for (const to of presses.values()) offs.push(rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, typeAt(to.instance), to.port.slice(DO.length))));
-    runner = createLinkRunner({ rootBus, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === id); return e ? [...e.sends, ...e.takes] : []; } });
+    runner = createLinkRunner({ rootBus, onCarry: trace.carry, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === id); return e ? [...e.sends, ...e.takes] : []; } });
     runner.start(); sayDay(); tell('all');
     send(`${project.place.id}.${project.place.rooms[inside].id}`, 'entered');       // somebody is in the first room as soon as it starts
   }
@@ -290,7 +302,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const good = was ? readProject(was) : null;
     if (good && !row[KEPT + next.id] && list().length >= PROJECTS_MAX) return no(`${PROJECTS_MAX + 1} projects is the most. Delete one first.`);
     if (playing) stop();
-    project = stamped(next); undo = []; redo = []; picked = null; note = '';
+    lookOff(); trace = null; project = stamped(next); undo = []; redo = []; picked = null; note = '';
     mine = JSON.stringify(project);
     try { state?.set?.({ project: JSON.parse(mine), ...(good ? { [KEPT + good.id]: was } : was ? { aside: was } : {}), [KEPT + next.id]: null }); } catch (err) { console.error('module maker: save', err); note = 'That could not be saved.'; }
     tell('all'); return true;
@@ -348,7 +360,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     /** Which room is looked at. Kept with the project, but not a step to undo. */
     enter(letter) {
       if (!project.place.rooms[letter] || letter === (inside || project.room)) return;
-      picked = null;
+      picked = null; lookOff();
       if (playing) inside = letter; else { project = { ...project, room: letter }; save(); }
       tell('all');
       if (playing) send(`${project.place.id}.${project.place.rooms[letter].id}`, 'entered');
@@ -358,7 +370,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide,
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
-    play, stop, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
+    play, stop, look, looking: () => step, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */

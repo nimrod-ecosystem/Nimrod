@@ -87,9 +87,9 @@ export function guideSays(guide, project, { before = null, was = '', playing = f
 
 /**
  * The guide's line in the Module Maker. `el` is where it goes, `page` what it may ring something in. Gives { draw, destroy }: `draw` after anything changed.
- * It is there only while the project it is for is open and nobody has left it.
+ * `still()`: nothing should glide. It is there only while the project it is for is open and nobody has left it.
  */
-export function mountGuide(el, page, { project, btn }) {
+export function mountGuide(el, page, { project, btn, still = () => false }) {
   let before = null, was = '', at = '', ringed = null, dead = false, known = false, mode = '';
   const mine = () => { const g = readGuide(project.guide?.()); return g && !g.away && g.project === project.get().id && !project.get().module ? g : null; };
   function ring() {
@@ -98,7 +98,15 @@ export function mountGuide(el, page, { project, btn }) {
     if (project.playing()) to = step && step.id !== 'play' ? page.querySelector(act('stop')) : null;
     else if (step) for (const q of step.path(project.get(), project.picked())) { const b = page.querySelector(q); if (b && !b.hidden && !b.disabled) to = b; }
     if (to === ringed) return;
-    ringed?.classList.remove('mk-here'); ringed = to; to?.classList.add('mk-here');
+    ringed?.classList.remove('mk-here'); ringed = to; to?.classList.add('mk-here'); if (to) show(to);
+  }
+  /** Into the middle of the list it is in, when it is not all in sight there. Not scrollIntoView: that moves the picture, and the page round the panel, too. */
+  function show(to) {
+    for (let box = to.parentElement; box && box !== page; box = box.parentElement) {
+      if (box.scrollHeight <= box.clientHeight + 1 || !/auto|scroll/.test(page.ownerDocument.defaultView.getComputedStyle(box).overflowY)) continue;
+      const a = to.getBoundingClientRect(), b = box.getBoundingClientRect(), up = a.top - b.top - box.clientTop, left = box.clientHeight - a.height;
+      if (up < 6 || up > left - 6) box.scrollTo({ top: box.scrollTop + up - left / 2, behavior: still() ? 'instant' : 'smooth' });       // 6 px: the ring's width
+    }
   }
   // A side panel draws itself again at a press, without anybody here being told: the ring follows what is on the page.
   const watch = new MutationObserver(ring); watch.observe(page, { childList: true, subtree: true });

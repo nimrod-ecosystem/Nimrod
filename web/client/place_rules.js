@@ -23,7 +23,7 @@ import { stamped, RULES_MAX, cleanRule, lastOf } from './world_place.js';
 import { readTags, isWords } from './model_tags.js';
 import { material, FAMILIES } from './materials.js';
 import { fits, counted } from './tag_find.js';
-import { tagsOf, canWear, wearsFrame, forWall, labelOf, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from './world_things.js';
+import { tagsOf, canWear, wearsFrame, forWall, isBrick, labelOf, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from './world_things.js';
 
 const PARTS = Object.freeze([['walls', 'wall', 'wallhue'], ['floor', 'floor', 'floorhue']]);
 // A thing in a place is never changed, only replaced by a new one (world_place.js), so what was worked out for it stays right, for the same shelf of models.
@@ -33,7 +33,7 @@ function tags(t, row) { let got = worked.get(t); if (!got || got.row !== row || 
 
 const isOn = (rule, now) => (now && Object.hasOwn(now, rule.id) && typeof now[rule.id]?.on === 'boolean' ? now[rule.id].on : !rule.off);
 /** Can this rule change this thing? A cat stays a cat in any material, and what is for a wall is not stood on the floor. */
-export const canTurn = (t, to) => (to.thing ? !!forWall(to.thing) === !!t.wall : canWear(t) && !wearsFrame(t.of));
+export const canTurn = (t, to, row = null) => (to.thing ? (t.wall ? !!forWall(to.thing, row) : isBrick(to.thing) || !forWall(to.thing)) : canWear(t) && !wearsFrame(t.of));
 /** What of one thing goes with it when another takes its place: where it is and how big. Its material and its color were the old one's own. */
 const swapped = (t, of) => ({ id: t.id, of, y: t.y, size: t.size, mat: '', look: t.look, ...(t.wall ? { wall: t.wall, along: t.along } : { x: t.x, z: t.z, turn: t.turn }), ...(t.tags ? { tags: t.tags } : {}) });
 function turned(t, to) {
@@ -47,7 +47,7 @@ function dressRoom(r, rules, row) {
     const rule = rules.findLast((k) => k.to.of && fits({ is: [is], of: r[part] }, k.find));
     if (rule) { out[part] = rule.to.of; delete out[hue]; }
   }
-  out.things = r.things.map((t) => { const rule = rules.findLast((k) => canTurn(t, k.to) && fits(tags(t, row), k.find)); return rule ? turned(t, rule.to) : t; });
+  out.things = r.things.map((t) => { const rule = rules.findLast((k) => canTurn(t, k.to, row) && fits(tags(t, row), k.find)); return rule ? turned(t, rule.to) : t; });
   return out;
 }
 /**
@@ -66,7 +66,7 @@ export function everything(place, row = null) {
 /** What a rule would find, before it is made: { all: [...], can: how many of them it would change }. Without `to`, `can` is all of them. Pure. */
 export function found(place, find, { to = null, row = null } = {}) {
   const all = everything(place, row).filter((x) => fits(x.tags, find));
-  return { all, can: to ? all.filter((x) => (x.part ? !!to.of : canTurn(x.thing, to))).length : all.length };
+  return { all, can: to ? all.filter((x) => (x.part ? !!to.of : canTurn(x.thing, to, row))).length : all.length };
 }
 /** The words and materials there are in this place to look for (tag_find.js counted). Pure. */
 export const choices = (place, row = null) => counted(everything(place, row).map((x) => x.tags));

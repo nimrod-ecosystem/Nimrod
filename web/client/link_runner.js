@@ -10,6 +10,7 @@
 //   runner.refresh();      // the store or the set of mounted modules changed: re-read both
 //   runner.status();       // every link, with whether it is carrying and, if not, why
 //   runner.destroy();      // unsubscribes everything
+//   onCarry({ link, took, gave, steady }, send)   told of each value a wire carries, and sends it on by calling send() (maker_trace.js writes them down)
 //
 // `store` is a `createLinkStore()` (the structure, and where cardinality is enforced). `portsOf(id)`
 // returns a module INSTANCE's normalized ports (`portsFor(getManifest(type))`), or [] if it does not
@@ -84,7 +85,7 @@ export const SIGNALS_A_SECOND = 20;
 
 const linkKey = (l) => JSON.stringify([l.from.instance, l.from.port, l.to.instance, l.to.port, l.map || 0]);
 
-export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MAX_HOPS, now = Date.now } = {}) {
+export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MAX_HOPS, now = Date.now, onCarry = null } = {}) {
   // A cap under 2 would refuse even a single hop from an origin, which is not a cap, it is "off".
   const cap = Number.isInteger(maxHops) && maxHops >= 2 ? maxHops : DEFAULT_MAX_HOPS;
   const entries = new Map();     // linkKey -> { link, verdict, off, delivered, hopLimited }
@@ -148,7 +149,8 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
       if (v.kept) keepValue(rootBus, toTopic, out);
       const was = entry.inside;
       entry.inside = Math.max(1, provenance.length);
-      try { rootBus.publish(toTopic, out); } finally { entry.inside = was; }
+      const send = () => rootBus.publish(toTopic, out);
+      try { if (onCarry) onCarry({ link, took: env.value, gave: value, steady: v.steady }, send); else send(); } finally { entry.inside = was; }
     };
     const offScores = isScorePort(link.from.port) ? listenScores(rootBus, { now }) : null;
     const off = rootBus.subscribe(fromTopic, carry);
