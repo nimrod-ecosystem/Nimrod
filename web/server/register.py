@@ -140,13 +140,16 @@ PARTS = [
     ('A place somebody builds', 'house home room rooms wall door floor level world map castle furnish decorate wallpaper build window view sky lamp light button tint hue port', 'world_place.js', 'starterHouse readPlace doorsOf addThing modelOf', 'One letter map gives the house in bricks and its rooms at full size. world_plan.js moves walls, rooms, and doors. world_things.js is what can go in, brick models too; world_room3d.js makes a room a scene; window_view.js paints the sky and weather outside a window; world_ports.js says what a room, a door, or a thing can send and take.'),
     ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
-    ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),
+    ('Text made safe for the page', 'escape html esc', 'esc.js', 'esc', 'The shared esc(); many files still have their own.'),
     # notices, words, files
     ('Lights that follow something', 'home assistant bulb lamp floodlight spotlight color sync wiz brmesh', 'light_cues.js', 'createLightCues LIGHT_CUE_TOPIC', 'Publish a color on `lights/cue`; the person picks which light follows.'),
     ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
     ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),
     ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
-    ('Charts and tables', 'graph plot data numbers', 'play_charts.js', 'topPlays', 'Questions asked of the plays; any other table is data_table.js.'),
+    ('Charts', 'chart graph plot bar line pie numbers table', 'modules/charts.js', 'barSvg lineSvg pieSvg tableHtml', 'Give it rows and it draws them; a game that shows a chart uses these.'),
+    ('Timeline', 'time line history dates years events when', 'modules/timeline.js', 'mountTimeline', 'Dated rows on one line, with zoom, inside any box; the Timeline module is the panel.'),
+    ('Tables of data', 'data table csv rows columns numbers', 'data_table.js', '', 'Reads and checks a table; the Data manager module picks which one is shown.'),
+    ('What played most, and when', 'count rank top week plays', 'play_charts.js', 'topPlays', 'Questions asked of the plays, answered as rows to draw.'),
     ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
     ('QR code', 'scan phone link', 'qr.js', '', 'Self-contained, no outside service.'),
     ('Ask for more', 'request more questions packs', 'ask_more.js', 'askButton openAskMore', 'The button and its small form.'),
@@ -477,6 +480,22 @@ def cached():
     return _CACHE
 
 
+def _nearness(kind, r, words):
+    """How close a hit is to what was asked, smallest first. A part or a module NAMED by the word is the answer; one that only
+    mentions it in its description is not (2026-12-29: `--find chart` began with a record of plays, and `--find timeline`
+    never reached the Timeline module near the top, so a game drew charts of its own)."""
+    name = str(r.get('part') or f"{r.get('title', '')} {r.get('type', '')}").lower() if kind in ('parts', 'modules') else ''
+    if kind == 'parts':
+        if name.startswith(words[0]) and all(w in name for w in words):
+            return 0
+        if all(w in name for w in words):
+            return 1
+        return 2 if all(w in f"{name} {r['words']}".lower() for w in words) else 4
+    if kind == 'modules' and all(w in name for w in words):
+        return 3
+    return 5
+
+
 def find(reg, words):
     words = [w.lower() for w in words]
     # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
@@ -489,7 +508,7 @@ def find(reg, words):
             blob = ' '.join(str(v) for v in r.values()).lower()
             if all(w in blob for w in words):
                 hits.append((kind, r))
-    return hits
+    return sorted(hits, key=lambda h: _nearness(*h, words))      # a stable sort: the order above holds inside each step
 
 
 MORE = 'nimrod-register-more'

@@ -115,6 +115,9 @@ function draw() {
   const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
   const want = kindSel.value;
   const hits = rows.filter(([kind, , blob]) => (!want || kind === want) && words.every((w) => blob.includes(w)));
+  // A shared part NAMED by the word comes first, as `register.py --find` has it.
+  const named = ([kind, r]) => kind === 'parts' && titleOf(kind, r).toLowerCase().startsWith(words[0] || ' ');
+  hits.sort((a, b) => named(b) - named(a));
   list.replaceChildren(...hits.slice(0, SHOW_MAX).map(([kind, r]) => item(kind, r)));
   count.textContent = hits.length > SHOW_MAX
     ? `${hits.length} found; the first ${SHOW_MAX} are shown. Add a word to narrow it.`
