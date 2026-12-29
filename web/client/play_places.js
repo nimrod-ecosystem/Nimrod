@@ -176,7 +176,7 @@ export const PLACES = Object.freeze({
     ...pair('diyaRow', 380, 372, 0.6), p('diyaRow', 205, 505, 0.9), p('rangoliMat', 1408, 520, 0.7), ...pair('autumnTree', 720, 480, 1.1, { color: '#4a6a4a' }), ...pair('autumnTree', 800, 800, 1.8, { color: '#46624a' }),
   ] },
   // SIX WORLDS THAT ARE NOT A HOLIDAY. The concert has none: its lanes are light from the lamps over a stage, which is where those belong.
-  shipwreck: { label: 'A path of shells from a sunken ship', sky: ['#1c6a8c', '#4fb0b8'], grass: ['#b8b48a', '#7a8a72'], line: 292, hues: ['#e8788a', '#f0a04a', '#b87ad0'], drift: { shape: 'flake', colors: ['#dff6f8', '#a8e0e8'], up: true }, trade: [[{ piece: 'anchor' }, { piece: 'coralBush', color: '#ffc457' }]],
+  shipwreck: { label: 'A path of shells from a sunken ship', sky: ['#1c6a8c', '#4fb0b8'], grass: ['#b8b48a', '#7a8a72'], line: 292, hues: ['#e8788a', '#f0a04a', '#b87ad0'], drift: { shape: 'flake', colors: ['#dff6f8', '#a8e0e8'], up: true },
     later: [{ sky: ['#145478', '#3a90a8'], shade: ['#0c4a6a', 0.14] }, { sky: ['#0a2c4c', '#1e6484'], shade: ['#06284a', 0.32] }], pieces: [
     ...[90, 200, 320, 440, 560, 1050, 1160, 1280, 1400, 1510].map((x, i) => p('kelp', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.1, { color: ['#2f7a62', '#3a8a6a', '#2a6a5c'][i % 3] })),
     p('sunkenShip', 800, 306, 0.8), p('fishSchool', 330, 190, 0.8), p('fishSchool', 1270, 170, 0.7, { flip: true, color: '#f0885a' }), ...pair('coralBush', 260, 322, 0.5, { color: '#e8788a' }), ...pair('coralBush', 400, 350, 0.66, { color: '#f0a04a' }), ...pair('kelp', 600, 440, 1),
@@ -188,12 +188,12 @@ export const PLACES = Object.freeze({
     p('observatory', 800, 306, 0.8), ...pair('lampPost', 240, 326, 0.5), ...pair('autumnTree', 430, 350, 0.7, { color: '#2c5058' }), ...pair('autumnTree', 640, 465, 1.05, { color: '#28485a' }),
     p('telescope', 215, 505, 0.8), p('moonLamp', 1385, 515, 0.9), ...pair('autumnTree', 800, 800, 1.8, { color: '#244450' }),
   ] },
-  teaLane: { label: 'A lane from a tea shop in the evening', sky: ['#4a4470', '#f0a880'], grass: ['#8a8468', '#5e5a4a'], line: 292, hues: ['#7a5a50', '#6a6058', '#8a6a4a'], trade: [[{ piece: 'cafeTable' }, { piece: 'tulipPot' }, { piece: 'tulipPot', color: '#f2c94c' }]],
+  teaLane: { label: 'A lane from a tea shop in the evening', sky: ['#4a4470', '#f0a880'], grass: ['#8a8468', '#5e5a4a'], line: 292, hues: ['#7a5a50', '#6a6058', '#8a6a4a'], trade: [[{ piece: 'tulipPot' }, { piece: 'tulipPot', color: '#f2c94c' }, { piece: 'tulipPot', color: '#b88ad8' }]],
     later: [{ sky: ['#343460', '#c07878'], stars: true, shade: ['#2c2450', 0.14], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#1c2046', '#5a4a78'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28] }], pieces: [
     p('rowHouse', 120, 300, 0.8, { color: '#7a5a50' }), p('rowHouse', 330, 302, 0.8, { color: '#6a6058' }), p('rowHouse', 535, 300, 0.74, { color: '#8a6a4a' }), p('rowHouse', 1068, 300, 0.74, { color: '#6a6058', flip: true }), p('rowHouse', 1272, 302, 0.8, { color: '#8a6a4a', flip: true }), p('rowHouse', 1482, 300, 0.8, { color: '#7a5a50' }),
     p('teaShop', 800, 306, 0.82), ...pair('lampPost', 240, 328, 0.55), ...pair('hedge', 420, 338, 0.6), ...pair('lampPost', 490, 402, 0.85), ...pair('autumnTree', 690, 470, 1, { color: '#6a8a4a' }), p('cafeTable', 200, 512, 0.8), p('tulipPot', 1392, 520, 0.85), ...pair('autumnTree', 800, 800, 1.8, { color: '#5a7a44' }),
   ] },
-  catGarden: { label: 'A garden path from a greenhouse, with cats', sky: ['#1c3038', '#5a8a80'], grass: ['#4a6a48', '#2c4434'], line: 292, stars: true, hues: ['#59636b', '#c98a4a', '#e8e2d4'], trade: [[{ piece: 'pottingBench' }, { piece: 'sittingCat' }]],
+  catGarden: { label: 'A garden path from a greenhouse, with cats', sky: ['#1c3038', '#5a8a80'], grass: ['#4a6a48', '#2c4434'], line: 292, stars: true, hues: ['#59636b', '#c98a4a', '#e8e2d4'],
     later: [{ sky: ['#16242e', '#3e6a70'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#10242c', 0.14] }, { sky: ['#0e1820', '#28444e'], moon: { x: 1080, y: 154, r: 44 }, shade: ['#0c1a24', 0.26], fireflies: true }], pieces: [
     ...[100, 215, 335, 455, 1145, 1265, 1385, 1500].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: ['#3a6244', '#466e4a', '#345a42'][i % 3] })),
     ...pair('stoneWall', 270, 312, 0.8), ...pair('stoneWall', 478, 312, 0.8), ...pair('stoneWall', 686, 312, 0.8), p('greenhouse', 800, 306, 0.8), p('sittingCat', 432, 298, 0.42, { color: '#c98a4a' }), p('sittingCat', 1172, 304, 0.4, { color: '#e8e2d4', flip: true }),
