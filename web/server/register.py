@@ -119,6 +119,10 @@ PARTS = [
     ('A panel that shrinks a little to fit', 'scroll bar overflow too tall smaller compress size scale zoom fit box', 'fit_box.js', 'keepFitted fitNow', 'module.js does it for every module it mounts. `fit: false` in a manifest: one that measures by the pixel under a finger.'),
     ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
     ('A panel\'s own buttons on the bar', 'lend settings quick hotkey picked selected module transport previous next hide', 'panel_buttons.js', 'createPanelButtons PANEL_BUTTONS_FIELD', 'Say what the buttons are and what a press does. They are on the bar while the panel is the picked one, and on the panel where no bar can carry them.'),
+    ('A game\'s own buttons on the bar', 'choices change mark transport full screen covers text switch scan one list phone', 'panel_buttons.js', 'createMarkedButtons', 'Mark a button in the game\'s HTML with data-bar. The bar carries it while the game fills the screen, and a switch still walks it.'),
+    ('Hardware buttons for what is on the bar', 'first 8 eight number buttons byte button turn change shows', 'bar_numbers.js', 'createBarNumbers', 'Bind shell/bar-button-1 to 8 and shell/bar-turn (actions.js). Nothing to do in a module.'),
+    ('A name anything in a made module can call', 'custom verb function call define rewind node graph wire maker', 'maker_names.js', 'cleanNames addName findName callName', 'An ordinary wire ends on it and starts from it. A name Nimrod has already (Rewind) answers that verb in the module.'),
+    ('The bar of a made module', 'transport bar buttons choose order customize node graph maker', 'maker_bar.js', 'cleanBar addButton mountBar', 'A list of buttons, each an end of a wire. It draws them and createMarkedButtons puts them on the bar.'),
     ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),
     ('Yes or no question', 'confirm dialog alert prompt are you sure popup', 'ask_in_place.js', 'confirmInPlace promptInPlace', 'Asked where the press was, not in a browser box.'),
     ('Full screen', 'fullscreen maximise expand', 'fullscreen.js', 'toggleFullscreen', 'The one way in and out.'),
@@ -138,22 +142,28 @@ PARTS = [
     ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
     ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
     ('3D furniture and things', 'asset pool props model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js; scene3d.js draws them.'),
-    ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile', 'materials.js', 'dress material3d materialPaint material tileOf', 'One list, flat, in an SVG drawing, or in 3D: dress(element, \'oak\'), materialPaint(\'oak\', id), or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
+    ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile', 'materials.js', 'dress material3d materialPaint material tileOf FAMILIES', 'One list, flat, in an SVG drawing, or in 3D: dress(element, \'oak\'), materialPaint(\'oak\', id), or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
+    ('How a material behaves', 'physics material rubber bouncy bounce restitution slippery friction grip ice heavy weight density loud sound collision hit walk ground floor', 'physics_materials.js', 'behavior meet inWords BEHAVIORS', 'One list for every game, apart from how it looks: behavior(\'oak\') is wood, behavior(\'oak\', { acts: \'rubber\' }) looks like oak and bounces, and meet(a, b) is what two do when they touch. The words are glTF\'s and OpenUSD\'s.'),
+    ('A file to give somebody', 'share sharing export save as file send friend download open package mod give game', 'share_file.js', 'makeShare readShareFile', 'One format for anything made here. A new kind is a row in KINDS, with a checker that refuses whatever is not on its list.'),
     ('Bringing in a material', 'import material blender glb gltf pbr texture normal map roughness humble bundle library ambientcg poly haven zip', 'material_import.js', 'readMaterials', 'readMaterials(files) reads a .glb, or a zip or folder of a material\'s pictures, and addMaterial (materials.js) puts each on the list. Its head says what does not carry over from Blender.'),
     ('A safe\'s dial', 'safe combination lock crack dial knob turn numbers', 'safe_dial.js', 'startDial turnDial setDial dialFeels dialPicture', 'Turned to a number, set, and on to the next, with a needle and words at a right one. An escape room puzzle (kind safe) and a Module Maker lock (kind dial) both use it.'),
     ('Looking around a 3D room', 'turn left right step back camera view walk room 3d', 'look_around3d.js', 'createLook3d', 'Views as data; turning, stepping up to something and back. Knows no game.'),
+    ('One inventory, for every game and shelf', 'inventory bag items carry carrying backpack hold holds holder collection unlocks unlocked loot things songs bricks', 'inventory.js', 'createBag addShelf createCarried', 'A game hands over what somebody carries with createBag, and modules/inventory.js shows it on any dashboard or a phone, with a button to use a thing. A new kind of thing to hold is one addShelf (inventory_shelves.js). Do not draw a bag in a game.'),
     ('Puzzles a person keeps', 'unlock puzzle secret hidden hide lock bookshelf clock piano bells escape room earned', 'kept_puzzles.js', 'books clock piano bells', 'A puzzle solved in an escape room, used with an answer of the person\'s own to open a module (modules/puzzle_lock.js). For fun, not security. A new one is a row here.'),
     ('Would a scene work if it were real', 'check scene room level castle village path road door window overlap float sense practical', 'makes_sense.js', 'roomProblems villageProblems laneProblems placeProblems LOOK_FOR', 'Roads reach doors, nothing covers a window, things stand on something. Lists what is odd; stops nobody. LOOK_FOR is what a person looks at.'),
     ('A place somebody builds', 'house home room rooms wall door floor level world map castle furnish decorate wallpaper build window view sky lamp light button tint hue port', 'world_place.js', 'starterHouse readPlace doorsOf addThing modelOf', 'One letter map gives the house in bricks and its rooms at full size. world_plan.js moves walls, rooms, and doors. world_things.js is what can go in, brick models too; world_room3d.js makes a room a scene; window_view.js paints the sky and weather outside a window; world_ports.js says what a room, a door, or a thing can send and take.'),
-    ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
+    ('Movement of characters', 'animation animate motion move walk run jump drink wave nod dance thumbs up check watch smile yawn gesture emote rig skeleton pose layer blend', 'motion_kit.js', 'MOTIONS motionCss layerMotions motionTiming partsOf', 'One pool (MOTIONS; most are in motion_library.js), one format, for people, the cat, and village pieces. figureSvg(look, { motion: \'walk\', layers: [\'thumbsUp\'], speed, start, clock }) plays two at once, each person in their own time. A new movement goes in the pool, not in a module.'),
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
-    ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),
+    ('Text made safe for the page', 'escape html esc', 'esc.js', 'esc', 'The shared esc(); many files still have their own.'),
     # notices, words, files
     ('Lights that follow something', 'home assistant bulb lamp floodlight spotlight color sync wiz brmesh', 'light_cues.js', 'createLightCues LIGHT_CUE_TOPIC', 'Publish a color on `lights/cue`; the person picks which light follows.'),
     ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
     ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),
     ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
-    ('Charts and tables', 'graph plot data numbers', 'play_charts.js', 'topPlays', 'Questions asked of the plays; any other table is data_table.js.'),
+    ('Charts', 'chart graph plot bar line pie numbers table', 'modules/charts.js', 'barSvg lineSvg pieSvg tableHtml', 'Give it rows and it draws them; a game that shows a chart uses these.'),
+    ('Timeline', 'time line history dates years events when', 'modules/timeline.js', 'mountTimeline', 'Dated rows on one line, with zoom, inside any box; the Timeline module is the panel.'),
+    ('Tables of data', 'data table csv rows columns numbers', 'data_table.js', '', 'Reads and checks a table; the Data manager module picks which one is shown.'),
+    ('What played most, and when', 'count rank top week plays', 'play_charts.js', 'topPlays', 'Questions asked of the plays, answered as rows to draw.'),
     ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
     ('QR code', 'scan phone link', 'qr.js', '', 'Self-contained, no outside service.'),
     ('Ask for more', 'request more questions packs', 'ask_more.js', 'askButton openAskMore', 'The button and its small form.'),
@@ -484,6 +494,27 @@ def cached():
     return _CACHE
 
 
+def _nearness(kind, r, words):
+    """How close a hit is to what was asked, smallest first. A part or a module NAMED by the word is the answer; one that only
+    mentions it in its description is not (2026-12-29: `--find chart` began with a record of plays, and `--find timeline`
+    never reached the Timeline module near the top, so a game drew charts of its own)."""
+    name = str(r.get('part') or f"{r.get('title', '')} {r.get('type', '')}").lower() if kind in ('parts', 'modules') else ''
+    if kind == 'parts':
+        if name.startswith(words[0]) and all(w in name for w in words):
+            return 0
+        if all(w in name for w in words):
+            return 1
+        said = r['words'].lower().split()
+        if not all(w in f"{name} {r['words']}".lower() for w in words):
+            return 4
+        # A row's words are written most usual first, so an earlier one is closer: "graph" is Charts before it is the wiring of a
+        # made module. A fraction, so it only orders rows within this step.
+        return 2 + next((i for i, w in enumerate(said) if words[0] in w), len(said)) / (len(said) + 1)
+    if kind == 'modules' and all(w in name for w in words):
+        return 3
+    return 5
+
+
 def find(reg, words):
     words = [w.lower() for w in words]
     # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
@@ -496,7 +527,7 @@ def find(reg, words):
             blob = ' '.join(str(v) for v in r.values()).lower()
             if all(w in blob for w in words):
                 hits.append((kind, r))
-    return hits
+    return sorted(hits, key=lambda h: _nearness(*h, words))      # a stable sort: the order above holds inside each step
 
 
 MORE = 'nimrod-register-more'

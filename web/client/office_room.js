@@ -62,6 +62,25 @@ const NAME_LINE = 21;
 const ink = '#2a1e12';
 const OUTFITS = ['nimrodCardigan', 'cozyCardigan', 'cozyKnit', 'fallSweater', 'fallFlannel', 'springCardigan', 'summerShirt'];
 const AT_WORK = ['keyboard', 'make', 'think', 'nod'];
+// NOBODY IN STEP (Mike, 2026-12-29: people "doing different things, a bit random"). Each person's movements have a speed and a starting
+// moment of their own, from their id, so they are the same after a redraw, which goes on where it was (`clock`, in seconds). From a fifth
+// slower to a quarter quicker: two people doing the same thing drift apart, and it still looks like that thing. A person's whole body and
+// what they hold share one timing. The movements themselves are motion_kit.js's.
+const SLOWEST = 0.8, QUICKEST = 1.25;
+export const ownPace = (id) => {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+  return { speed: SLOWEST + (h % 1000) / 999 * (QUICKEST - SLOWEST), start: (Math.floor(h / 1000) % 1000) / 1000 };
+};
+/** A figure's drawing with its looping movements at that person's own pace. PURE. */
+export const inOwnTime = (svg, id, clock = 0) => {
+  const { speed, start } = ownPace(id);
+  return svg.replace(/(animation:[\w-]+) (\d+)ms ease-in-out infinite/g, (_, name, ms) => {
+    const d = Math.round(ms / speed);
+    return `${name} ${d}ms ease-in-out ${-Math.round((clock * 1000 + start * d) % d)}ms infinite`;
+  });
+};
 const PAINT = {
   office: { panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
   village: { panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
@@ -270,7 +289,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
   // ---- figures ----
   const figure = (p, pose, motion, animated) => {
     const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
-    return strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker'));
+    return inOwnTime(strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker')), p.id, clock);
   };
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
   const doing = (p) => (p.state === 'working' ? ['stand', p.sid ? T.stations[p.sid].motion : plainLook(p.id).motion]

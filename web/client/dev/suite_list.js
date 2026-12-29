@@ -27,7 +27,7 @@ export const SUITES = [
   'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
-  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
+  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'maker_names', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
   'composer_reach', 'device_pick', 'director', 'drive',
   'educational', 'events', 'fs_sink', 'health', 'home', 'input', 'input_runtime', 'inputs', 'interstitials',
   'input_dwell', 'input_scan', 'longpress',
@@ -208,6 +208,8 @@ export const SUITES = [
   'party_board',
   // row 2.785 (2026-12-25): phones as controllers for it.
   'phone_pads',
+  // row 2.795 (2026-12-28): a screen's own bar on a phone, and the phone as its trackpad.
+  'phone_bar',
   'mini_games',
   // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
   'recipe_book',
@@ -232,10 +234,12 @@ export const SUITES = [
   'escape_maker',
   'puzzle_lock',
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
+  'share_file',   // row 2.896: a game as a file to give somebody
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
   'module_maker',
   'stranded',     // row 2.881: Stranded in Time
+  'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window

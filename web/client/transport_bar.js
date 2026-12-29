@@ -921,7 +921,7 @@ function isStop(el) {
   } catch { return false; }
 }
 /** A button's identity across a redraw (the chips are re-made on every change). */
-function stopKey(el) {
+export function stopKey(el) {
   const d = el?.dataset || {};
   if (d.act) return `act:${d.act}`;
   if (d.game) return `game:${d.game}`;

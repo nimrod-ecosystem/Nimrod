@@ -59,6 +59,13 @@ export const EDIT_PANEL_TOPIC = 'shell/edit-panel';
 // the person's setting) instead of the panels. Pressed again, or back from the top, and the panels have it
 // again. The way in for somebody who cannot point at the bar.
 export const BAR_SCAN_TOPIC = 'shell/bar-scan';
+// *** HARDWARE BUTTONS FOR WHAT IS ON THE BAR (Mike, 2026-12-28; bar_numbers.js argues it). *** The first eight, by place, and one that
+// changes what the bar shows. EIGHT: the number he gave, and what a row of buttons on a small board usually has. Somebody with fewer
+// binds fewer, and "change what the bar shows" then goes on by that many. Not on the remote-drive allowlist, like the rest of this list.
+export const BAR_BUTTON_TOPIC = 'shell/bar-button';
+export const BAR_TURN_TOPIC = 'shell/bar-turn';
+export const BAR_BUTTON_ACTIONS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8].map((n) => Object.freeze(
+  { id: `${BAR_BUTTON_TOPIC}-${n}`, label: `Press button ${n} on the bar`, topic: BAR_BUTTON_TOPIC, payload: Object.freeze({ n }), group: 'System' })));
 
 // ---------------------------------------------------------------------------------------
 // *** A LIVE CALL'S CONTROLS (2026-10-02). *** Mike: during a call the transport bar shows "volume, mute my
@@ -198,6 +205,8 @@ export const SYSTEM_ACTIONS = [
   // 2026-10-02: the transport bar takes the switch (pressed again, or back from the top, it lets go). Not on
   // the remote-drive allowlist, for the reason the rest of this list is not.
   { id: BAR_SCAN_TOPIC, label: 'Walk the transport bar with the switch (press again to leave)', topic: BAR_SCAN_TOPIC, group: 'System' },
+  ...BAR_BUTTON_ACTIONS,
+  { id: BAR_TURN_TOPIC, label: 'Change what the bar shows (the next few buttons, then the rest of the bar)', topic: BAR_TURN_TOPIC, group: 'System' },
   // *** LOCK THIS SCREEN (2026-10-05; screen_lock.js SCREEN_LOCK_ACTION, the same string, written out here so
   // this file imports nothing). *** Ctrl+Shift+L by default (screen_lock.js LOCK_KEY_BINDINGS), movable to any
   // key or switch from Devices. Locked, everything on the screen keeps working and only the ways out and the
@@ -922,6 +931,7 @@ export const MODULE_VERBS = {
   maker_wires:   { next: 'maker_wires/next', prev: 'maker_wires/prev', select: 'maker_wires/select', back: 'maker_wires/back' },
   // World Builder (row 2.837): the shared light goes round what is in the room, and round a chosen thing's own buttons.
   stranded:      { next: 'stranded/next', prev: 'stranded/prev', select: 'stranded/select' },   // row 2.881
+  inventory:     { next: 'inventory/next', prev: 'inventory/prev', select: 'inventory/select', back: 'inventory/back' },   // row 2.896
   world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
@@ -1017,7 +1027,7 @@ export const MODULE_VERBS = {
   // 2026-10-02 (games wait for Start; Space is Pause / Play): play / pause start-or-resume and pause, on every
   // game below. The quiz games answer `<type>/resume`, not `/play` (quiz_view.js: `/play` names a game).
   rhythm:        { next: 'rhythm/next', prev: 'rhythm/prev', select: 'rhythm/select', back: 'rhythm/back',
-                   play: 'rhythm/play', pause: 'rhythm/pause' },
+                   play: 'rhythm/play', pause: 'rhythm/pause', up: 'rhythm/faster', down: 'rhythm/slower' },
   // Row 2.45: the thinking games. next / prev walk the offered answers, select answers, back skips.
   think_games:   { next: 'think_games/next', prev: 'think_games/prev', select: 'think_games/select', back: 'think_games/skip',
                    play: 'think_games/resume', pause: 'think_games/pause' },

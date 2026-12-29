@@ -211,7 +211,7 @@ const DEFAULTS = {
 };
 
 const SETTINGS = [
-  { key: 'declineSeconds', label: 'When someone who may drop in calls', kind: 'choice', default: 10,
+  { key: 'declineSeconds', label: 'When someone with Auto answer calls', kind: 'choice', default: 10,
     level: 'essential',
     options: [
       { value: 0, label: 'Answer straight away' },
@@ -222,7 +222,7 @@ const SETTINGS = [
     // Mike, 2026-10-13: auto answer is described as an option designed with people who can't answer their own calls in
     // mind, not as the point ("I don't expect the average user to be in a care facility").
     note: 'Calls wait for somebody to press Answer. Answering by itself is an option, designed with people who '
-        + 'can’t answer their own calls in mind: only people you let drop in (on the Remote page) are answered '
+        + 'can’t answer their own calls in mind: only people you gave Auto answer (on the Remote page) are answered '
         + 'by themselves. It says who is calling and counts down, with Decline on the screen, so anybody in the '
         + 'room can refuse it.' },
   { key: 'announce', label: 'Say it out loud', default: true, level: 'essential',

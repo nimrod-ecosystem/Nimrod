@@ -1612,17 +1612,28 @@ export const CATALOG = [
     needs: 'A Module Maker on the same dashboard.',
     why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
   },
+  // row 2.896 (2026-12-29): one bag for everything, on any dashboard.
+  {
+    type: 'inventory',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'One bag for whatever you have: what you carry in a game, things to unlock, bricks, songs, sounds, room pieces, and clothes.',
+    needs: 'Nothing for the site’s own things. A game that hands over what you carry, for that part.',
+    why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
+      + 'Wire it to another panel and it sends the name of what you pick.',
+  },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
     type: 'stranded',
     stage: 'beta',
     group: 'practice',
-    use: 'touch',
+    use: 'answer',
     lead: 'Your time machine breaks down in some year of history. Look after a small camp, season by season, and make the parts to jump again.',
     needs: 'Nothing. Seven real places and times are built in, from 7000 BC to 1943.',
-    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks. Charts show who is doing what and where the food goes. '
+    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks wherever they fit, cutting trees to make room. Nimrod can teach you as you play. Charts show who is doing what and where the food goes. '
       + 'Trouble is announced a season ahead, and the neighbors come for their share every fall. Pick a year or land anywhere, and take one thing with you when you go. '
-      + 'Nothing runs on a clock, the last season can be taken back, and all of it can be done with one switch.',
+      + 'Time moves by itself at the speed you pick, or only when you say. The last season can be taken back, and all of it can be done with one switch.',
   },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
@@ -2198,6 +2209,7 @@ export const PAGE_STAGES = Object.freeze({
   'phone_mic.html': 'beta',     // a phone as the room's microphone
   'play.html': 'beta',          // play together from a phone
   'pad.html': 'beta',           // a phone as a controller (row 2.785)
+  'phone_bar.html': 'beta',     // a phone as a screen's own bar and trackpad (row 2.795)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
   'search_keys.html': 'beta',   // search by name with a key of your own
