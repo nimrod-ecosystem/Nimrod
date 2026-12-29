@@ -78,6 +78,19 @@ try {
   const w2 = [];
   for (let i = 0; i < 3; i += 1) { w2.push(plain.currentPlayer().name); plain.record({ item: plain.deal('g'), right: true }); }
   check('no teams: seat order, as always', J(w2) === J(['Ann', 'Bob', 'Ann']), J(w2));
+  {
+    // Somebody leaves, or is dealt to out of order, while a game is on.
+    let here = 'Ann, Bob, Cy'; const s = createAdaptiveSession({ cfg: () => ({ players: here }), bankFor: () => bank }), seen = [];
+    const play = (opts) => { const now = s.currentPlayer().name; s.record({ item: s.deal('g', opts), right: true }); return now; };
+    seen.push(play(), play()); here = 'Ann, Bob'; seen.push(play(), play(), play());
+    check('the last one leaves when it is their turn: the first is next, and on from there', J(seen) === J(['Ann', 'Bob', 'Ann', 'Bob', 'Ann']), J(seen));
+    here = 'Ann, Bob, Cy'; s.record({ item: s.deal('g', { player: 'name:cy' }), right: true });
+    check('a host deals to somebody out of order: on from whoever answered', s.currentPlayer().name === 'Ann', s.currentPlayer().name);
+    const T = (name, team) => ({ kind: 'guest', name, team }); let sides = [T('Ann', 1), T('Bo', 1), T('Cy', 2)];
+    const t = createAdaptiveSession({ cfg: () => ({ players: sides }), bankFor: () => bank }), said = [], next = () => { said.push(t.currentPlayer().name); t.record({ item: t.deal('g'), right: true }); };
+    next(); next(); next(); sides = [T('Ann', 1), T('Cy', 2)]; next(); next(); next();
+    check('... and with teams, the sides still take turns', J(said) === J(['Ann', 'Cy', 'Bo', 'Cy', 'Ann', 'Cy']), J(said));
+  }
   section('*** the picker: Teams, a seat moved, Done ***');
   const host2 = document.createElement('div'); document.body.append(host2);
   let picked = null;
