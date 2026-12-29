@@ -47,7 +47,7 @@ function rig(kind, width, height) {
   document.getElementById('host').append(stand);
   const bus = createBus(), root = stand.querySelector('[data-bar]'), actions = root.firstChild, stage = stand.querySelector('[data-stage]');
   let sound = null, music = null;
-  sound = createSoundSection({ bus, root, actions, audio: { soloed: () => null, canSound: () => true, watch: () => () => {} }, model: () => null, onOpen: (on) => { if (on) music?.fold(); } });
+  sound = createSoundSection({ bus, root, actions, audio: { sounding: () => new Set(), soloed: () => null, canSound: () => true, watch: () => () => {} }, model: () => null, onOpen: (on) => { if (on) music?.fold(); } });
   music = createMusicSection({ bus, root, actions, playlists: () => LISTS, onOpen: (on) => { if (on) sound?.fold(); } });
   return { stand, bus, root, actions, stage, sound, music, mus: root.querySelector('.mus-mix'), snd: root.querySelector('.snd-mix'), act: (a) => actions.querySelector(`[data-act="${a}"]`),
     end() { music.destroy(); sound.destroy(); stand.remove(); } };
@@ -57,6 +57,7 @@ function rig(kind, width, height) {
     for (const [kind, name] of [['page', 'a screen shown in a page'], ['dock', 'a dashboard with a bar of its own']]) for (const width of [500, 360]) {
       const at = `[${name}, ${width}]`, r = rig(kind, width, 640);
       await frames();
+      check(`${at} (setup) both buttons are on the bar`, !!r.act('music') && !!r.act('sound') && !!r.mus && !!r.snd);
       const before = R(r.stage).height, bottom = R(r.root).bottom;
       check(`${at} (setup) the panels have most of it`, before > 300, String(before));
       let sizes = 0; const watch = new ResizeObserver(() => { sizes++; }); watch.observe(r.stage); await frames(); sizes = 0;

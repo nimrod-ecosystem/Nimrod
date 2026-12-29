@@ -37,10 +37,11 @@ function place(root) {
   if (['absolute', 'fixed'].includes(win.getComputedStyle(row).position) || !row.getClientRects().length) return;
   // The bar without its menu. Taken out of the flow for the measuring, and not hidden: hiding would take the keyboard out of its box.
   for (const m of open) m.style.position = 'absolute';
-  const without = row.offsetHeight;
+  const without = row.offsetHeight, set = win.getComputedStyle(row);
+  const gaps = (parseFloat(set.marginTop) || 0) + (parseFloat(set.marginBottom) || 0);      // the panels do not have those either
   for (const m of open) m.style.position = '';
   const zoom = Number(win.getComputedStyle(root).zoom) || 1;      // "Size of the bar" makes the menu bigger as well
-  const most = Math.max(LEAST_PX, (screen.clientHeight - without) / 2) / zoom;
+  const most = Math.max(LEAST_PX, (screen.clientHeight - without - gaps) / 2) / zoom;
   for (const m of open) m.style.maxHeight = `${Math.floor(most)}px`;
   row.setAttribute('data-menu-over', '');
   row.style.setProperty('--menu-over', `${Math.max(0, row.offsetHeight - without)}px`);

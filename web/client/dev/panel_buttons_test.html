@@ -110,13 +110,15 @@ try {
       phone.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:844px;border:0`;
       phone.srcdoc = '<!DOCTYPE html><html><head></head><body></body></html>';
       await new Promise((r) => { phone.onload = r; document.body.append(phone); });
-      const d = phone.contentDocument, screen = d.importNode(bar.closest('.kiosk'), false);
+      // The bar whole, and what it stands in up to the screen, empty: the plain bar is right on the screen, a dashboard's own is in its dock.
+      const d = phone.contentDocument, real = bar.closest('.k-controls, .tb-bar');
+      let screen = d.importNode(real, true); const root = screen;
+      for (let up = real; !up.classList.contains('kiosk');) { up = up.parentElement; const shell = d.importNode(up, false); shell.append(screen); screen = shell; }
       const looks = [...document.querySelectorAll('link[rel="stylesheet"],style')].map((x) => d.importNode(x, true));
       await Promise.all(looks.map((x) => (x.tagName === 'LINK' ? new Promise((r) => { x.onload = x.onerror = r; d.head.append(x); }) : d.head.append(x))));
-      screen.append(d.importNode(bar.closest('.k-controls'), true));
       d.body.append(screen);
       const copy = screen.querySelector('[data-picked-bar]');
-      n = rowsOf(copy); wide = Math.round(R(screen.querySelector('.k-controls')).width);
+      n = rowsOf(copy); wide = Math.round(R(root).width);
       phone.remove();
     }
     check(`[${W}] *** ${what}: two rows of the bar at most, on a phone ***`, n >= 1 && n <= 2 && wide > W / 2, `${n} rows, the bar ${wide} wide: ${bar?.textContent}`);
