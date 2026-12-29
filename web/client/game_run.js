@@ -20,10 +20,12 @@ import { createField, STEP_MS } from './game_field.js';
 export const CHAIN_MAX = 100;
 export const LOOK_MS = 5000;      // `nextEnd` with a ball moving and no timer: about once up and down the field at the slow speed, so trying a game out sees what comes of it
 
+/** A scene's rules. A file as it was written may leave them out, as an ending often does; a checked one always has a list. */
+const rulesOf = (s) => s.rules || [];
 /** The places for buttons in a scene, in the order the pieces are written: those there at the start, and any a rule there can show. PURE. */
 export function buttonsOf(game, scene) {
   const s = game.scenes[scene], some = new Set(s.show);
-  for (const d of s.rules.flatMap((r) => r.do).flatMap((d) => (typeof d === 'string' ? [d] : d[PICK]))) { const r = readLine(DOS, d); if (r.op === 'show') some.add(r.args[0]); }
+  for (const d of rulesOf(s).flatMap((r) => r.do).flatMap((d) => (typeof d === 'string' ? [d] : d[PICK]))) { const r = readLine(DOS, d); if (r.op === 'show') some.add(r.args[0]); }
   return Object.keys(game.pieces).filter((id) => some.has(id) && game.pieces[id].kind === 'button');
 }
 
@@ -31,7 +33,7 @@ export function buttonsOf(game, scene) {
 export function createRun(game, { rand = Math.random, sound = () => {}, changed = () => {}, helped = false } = {}) {
   const kind = (id) => game.pieces[id].kind;
   const of = (k) => Object.keys(game.pieces).filter((id) => kind(id) === k);
-  const rules = Object.values(game.scenes).flatMap((s) => s.rules);
+  const rules = Object.values(game.scenes).flatMap(rulesOf);
   const watched = (id) => rules.map((r) => readLine(WHENS, r.when)).filter((w) => w.op === 'reaches' && w.args[0] === id).map((w) => w.args[1]);
   const timers = new Map(of('timer').map((id) => [id, createTimer(game.pieces[id].seconds * 1000)]));
   const counters = new Map(of('counter').map((id) => [id, createCounter(game.pieces[id].start ?? 0, [...new Set(watched(id))])]));
@@ -94,7 +96,7 @@ export function createRun(game, { rand = Math.random, sound = () => {}, changed 
   const states = Object.create(null), on = {};
   for (const [id, s] of Object.entries(game.scenes)) {
     const local = Object.create(null);
-    for (const r of s.rules) (local[r.when] ||= []).push({ stay: true, when: guardOf(r.if), do: r.do.map((d) => ({ publish: 'do', payload: d })) });
+    for (const r of rulesOf(s)) (local[r.when] ||= []).push({ stay: true, when: guardOf(r.if), do: r.do.map((d) => ({ publish: 'do', payload: d })) });
     states[id] = { enter: { publish: 'scene', payload: id }, on: local };
     on[`go/${id}`] = [{ to: id }];
   }
