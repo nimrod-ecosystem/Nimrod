@@ -480,7 +480,9 @@ export function versionSnapshot(doc, i) {
 //   A key or a password typed into a setting is left out: a file gets copied and handed on. (Its own box stays empty if the file is opened somewhere else.)
 //   A file is not opened from here yet. History is still the way back.
 // ---------------------------------------------------------------------------------------------------
-const PRIVATE_KEY = /(api_?key|token|secret|password|passcode)$/i;
+// By the end of the name, so every `secret: true` box there is now is covered (apiKey, ckKey, speechRemote1Key), and one in a row whose manifest is not here. It
+// also leaves out pauseKey, a keyboard key: losing that from a file is the smaller harm.
+export const PRIVATE_KEY = /(key|token|secret|password|passcode|phrase)$/i;
 /** The same settings with keys and passwords left out. PURE. */
 export function withoutKeys(v) {
   if (Array.isArray(v)) return v.map(withoutKeys);

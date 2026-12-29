@@ -187,7 +187,7 @@ try {
   section('*** a save as a file in the Nimrod folder too (row 2.878, beta) ***');
   {
     const calls = [], fake = (folder, more = {}) => ({ list: async () => ({ versions: [], folder }), save: async (...a) => { calls.push(a); return { folder: 'saved' }; }, ...more });
-    const doc = commitVersion(commitVersion(emptyHistory(), { name: 'Old', snapshot: { settings: { n: 1 } }, at: 1 }), { name: 'My room', snapshot: { settings: { n: 2 }, 'x--youtube': { apiKey: 'abc', apiKeyFor: 'account', rows: [{ accessToken: 't', word: 'hi' }] } }, at: 2 });
+    const doc = commitVersion(commitVersion(emptyHistory(), { name: 'Old', snapshot: { settings: { n: 1 } }, at: 1 }), { name: 'My room', snapshot: { settings: { n: 2 }, 'x--youtube': { apiKey: 'abc', apiKeyFor: 'account', rows: [{ accessToken: 't', word: 'hi' }], ckKey: 'c', speechRemote1Key: 's' } }, at: 2 });
     check('*** no folder set up: nothing is kept on this device, as the account has it ***', await saveFile(fake('none'), { pid: 'p-1', key: 'history', doc }) === 'none' && !calls.length);
     const said = await saveFile(fake('ready'), { pid: 'p-1', key: 'history', doc });
     check('*** a folder: the newest save goes in, under its name and the dashboard\'s id ***', said === 'saved' && calls.length === 1 && calls[0][0] === 'p-1' && calls[0][1] === 'My room' && calls[0][2].settings.n === 2, J(calls));

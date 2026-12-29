@@ -580,6 +580,7 @@ export function normalizeField(raw = {}) {
     f.opens = true;
   } else {
     f.default = raw.default === undefined ? '' : String(raw.default);
+    // (Its name has to end as home_dashboard.js PRIVATE_KEY says, or it would be in the file a dashboard's Save writes.)
     // `secret: true` -- a key or token. Mike, 2026-09-28: "mask it". Anyone at a shared or bedside
     // screen can open the menu, so the row shows only the last four characters, the text box opens
     // EMPTY (the value is never put into the page), and saving an empty box keeps what is there.
