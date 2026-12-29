@@ -212,8 +212,8 @@ title: Deck
   check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: /.test(f1.say) && f1.written, f1.say);
   check('it is played to its end', /Oh dear/.test(f2.say) && ft.ended() && isFileTalk(ft.toJSON()) && !isTownTalk(ft.toJSON()), J(f2));
   check('changed words are another story', talkFromText(FILE.replace('wet', 'dry')).conversation?.id !== f.conversation?.id && talkFromText(FILE).conversation?.id === f.conversation?.id);
-  const bad = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);
-  check('*** why it can\'t be played, a few reasons and not hundreds ***', !bad.ok && bad.problems.length <= 6 && bad.conversation === null, J(bad.problems));
+  const cantPlay = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);
+  check('*** why it can\'t be played, a few reasons and not hundreds ***', !cantPlay.ok && cantPlay.problems.length <= 6 && cantPlay.conversation === null, J(cantPlay.problems));
   check('nothing in it, or not a story: refused, and nothing throws', ['', 'hello', '{"a":1}', 'title: Start'].every((s) => !talkFromText(s, 'x').ok));
   const box = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; }, removeItem(k) { delete this.m[k]; } };
   check('kept on the device, found again with its name, and forgotten', keepTalkFile('t', f, box) && keptTalkFile('t', box)?.conversation?.title === 'rainy day' && (forgetTalkFile('t', box), keptTalkFile('t', box) === null) && !Object.keys(box.m).length);
