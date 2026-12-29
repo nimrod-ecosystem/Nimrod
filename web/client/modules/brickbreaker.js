@@ -98,6 +98,8 @@ import { gameAgentFor, askAgent } from '../game_agent.js';
 import { ensureBrickFaceStyle, cellsAlong } from '../brick_face.js';
 import { createStages } from '../stages.js';
 import { pressGlide } from '../glide.js';
+import { clamp01 } from '../clamp.js';
+import { esc } from '../esc.js';
 import { createPorts } from '../ports.js';
 import { GIVES, OUR_WALLS, WALLS_ROW, checkWalls, ownWalls, stagesOf } from '../brick_walls.js';
 import {
@@ -283,9 +285,6 @@ const SIGNALS = new Set(BB_PORTS.filter((p) => p.type === 'signal').map((p) => p
 const TONES = { paddle: [330, 70, 'triangle'], wall: [262, 40, 'sine'], brick: [523, 60, 'square'], crack: [392, 50, 'square'],
   miss: [165, 220, 'sine'], gives: [784, 120, 'triangle'], cleared: [659, 260, 'triangle'] };
 
-const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const pct = (v, of) => `${((v / of) * 100).toFixed(3)}%`;
 const pick = (v, table, dflt) => (Object.prototype.hasOwnProperty.call(table, v) ? table[v] : table[dflt]);
 

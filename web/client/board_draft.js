@@ -132,8 +132,9 @@ export function ownBoards(row) {
 /** Put `board` on the row: over the one at `key`, or as a new one when `key` is null or gone. Nothing else of the person's
  *  is touched. Returns { key, patch }: where it is now, and what to write. */
 export function putBoard(row, key, board) {
-  const b = normalizeBoard(board);
   const own = ownBoards(row);
+  // Its versions' own id. Not its key: 'custom' is used again after a delete, and the next board would get the last one's versions.
+  const b = normalizeBoard({ ...board, kept: board?.kept || own.find((x) => x.key === key)?.board.kept || newKept() });
   const more = own.filter((x) => x.key !== CUSTOM_KEY);
   if (key && own.some((x) => x.key === key)) {
     if (key === CUSTOM_KEY) return { key, patch: { board: b } };
@@ -144,8 +145,13 @@ export function putBoard(row, key, board) {
   return { key: OWN_PREFIX + made.id, patch: { moreBoards: [...more.map((x) => x.board), made] } };
 }
 
+/** An id for a board's list of versions: the time, and a bit of chance for two devices at once. */
+const newKept = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+/** What a version of a board holds: all of it but the two ids, so going back keeps the board where it is. PURE. */
+export function boardThing(board) { const { id, kept, ...thing } = normalizeBoard(board); return thing; }
+
 export { sameName };
-const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '' });
+const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '', kept: '' });
 
 /**
  * What pressing Save does:

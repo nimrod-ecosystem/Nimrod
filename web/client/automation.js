@@ -79,6 +79,7 @@ import { CHANNELS } from './audio_bus.js';
 import { FLASH_LIMIT_DEFAULT, FRAME_MS, minFlashPeriodMs, normalizeFlashLimit } from './flash_limit.js';
 import { NUMBER_QUERIES, WINDOWS as DATA_WINDOWS, playNumber } from './play_charts.js';
 import { roomTargetId } from './room_drive.js';
+import { clamp01 } from './clamp.js';
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
@@ -249,7 +250,6 @@ export function eventFloorApplies(source, rawDecl = null) {
 }
 
 const num = (v, d) => { const n = Number(v); return v !== null && v !== '' && Number.isFinite(n) ? n : d; };
-const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const roundTo = (v, d) => { const p = 10 ** Math.max(0, Math.min(6, d | 0)); return Math.round(v * p) / p; };
 
 function normalizeRange(raw, fallback) {

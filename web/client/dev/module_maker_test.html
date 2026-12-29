@@ -26,13 +26,14 @@ import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
-import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
+import { MAKER_TYPES, numbersOf, fitNumber, stepNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
 import * as R from '../brick_adventure.js';
 import { ADVENTURES, lendAdventure } from '../brick_adventures.js';
 import { listsOf } from '../maker_lists.js';
 import { checkGame, sentence } from '../game_file.js';
 import { checkAdventure } from '../adventure_written.js';
+import { CONVERSATION_SCHEMA } from '../conversation.js';
 import '../modules/game_maker.js';
 import '../modules/adventure.js';
 import '../modules/stranded.js';
@@ -41,8 +42,13 @@ import '../modules/brickbreaker.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
+import { canOf, askOf } from '../world_handles.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
-import { createMaker } from '../world_things.js';
+import { createMaker, timeOf } from '../world_things.js';
+import { GUIDES, guideSays, readGuide, clocksOf } from '../maker_guide.js';
+import { portsOfThing } from '../world_ports.js';
+import { roomScene } from '../world_room3d.js';
+import { handTurns } from '../props3d.js';
 import { allPortsOf } from '../wires.js';
 import '../modules/counter.js';
 import { verbTarget } from '../actions.js';
@@ -272,7 +278,12 @@ try {
     check('building has a grid, and playing has somebody', names(build).includes('grid') && !names(build).includes('who') && names(play).includes('who') && !names(play).includes('grid'));
     check('each wall is apart, with its skirting', ['north', 'south', 'east', 'west'].every((k) => build.root.kids.find((n) => n.name === `wall.${k}`)?.parts.length === 3) && build.root.kids.find((n) => n.name === 'shell').parts.length === 1);
   }
-  check('a typed size and turn become ones the place keeps', fitNumber('size', 1.1) === 1 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
+  check('*** a typed size and turn are kept as typed, inside what there is ***', fitNumber('size', 1.1) === 1.1 && fitNumber('size', 9) === 2 && fitNumber('size', 0) === 0.5 && fitNumber('turn', 50) === 50 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
+  check('*** + and - go to the next step from wherever it is ***', J([[1.1, 1], [1.1, -1], [2, 1], [0.5, -1], [1, 1]].map(([v, by]) => stepNumber('size', v, by * 0.25))) === J([1.25, 1, 2, 0.5, 1.25]) && J([[50, 1], [50, -1], [45, -1], [0, -1], [315, 1]].map(([v, by]) => stepNumber('turn', v, by * 45))) === J([90, 45, 0, 315, 0]) && stepNumber('x', 0.1, 0.25) === 0.35, J([stepNumber('size', 1.1, 0.25), stepNumber('turn', 50, -45)]));
+  { const f = { x: 1, y: 0, z: 2, turn: 350, size: 1 }, on = { wall: 'east', along: 0.5, y: 1.5, size: 1 }, east = askOf(on, { kind: 'move', by: 'drag', move: [0.4, 0, 0.25] });
+    check('*** what a handle asks for: a drag goes anywhere, a press by a step, and on a wall only along it ***', J(askOf(f, { kind: 'move', by: 'drag', move: [0.13, 0, 0] })) === J({ x: 1.13, y: 0, z: 2 }) && askOf(f, { kind: 'move', by: 'press', move: [0, 0.25, 0] }).y === 0.1 && near(east.along, 0.75) && !('x' in east) && canOf(on).move === 'yz' && !canOf(on).turn, J(east));
+    check('a turn past the whole way round, and a size, by steps or not', askOf(f, { kind: 'turn', by: 'drag', turn: 20 }).turn === 0 && askOf(f, { kind: 'turn', by: 'drag', turn: 20 }, { snap: false }).turn === 10 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }).size === 1.5 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }, { snap: false }).size === 1.4 && askOf(f, { kind: 'scale', by: 'press', scale: 0.9 }).size === 0.75); }
+  { const w = starterHouse('hsteps'), t = w.rooms.a.things.find((x) => !x.wall), odd = changeThing(w, 'a', t.id, { size: 1.1, turn: 50 }), back = readProject({ ...newProject(), place: odd }); const g = back?.place.rooms.a.things.find((x) => x.id === t.id); check('*** a project keeps any size and turn ***', g?.size === 1.1 && g?.turn === 50, J(g)); }
 
   section('a module that is a list, taken apart');
   {
@@ -283,7 +294,10 @@ try {
       let tried = 0, changed = 0, refused = 0, mute = 0, same = 0, played = 0; const bad = [];
       // One brick adventure and not three: its rules make over a thousand things to press. Playing one through takes a moment, so one change in sixty is.
       const brick = type === 'brick_adventure';
-      for (const { list } of all.slice(0, brick ? 1 : 3)) {
+      // Adventure has two kinds: three stories, then a talk from town and the new one, which are its last two.
+      const talks = all.filter((x) => x.list.schema === CONVERSATION_SCHEMA);
+      if (type === 'adventure') check('*** adventure: stories written ahead and talks, both to start from ***', talks.length >= 2 && all.length - talks.length >= 3, all.map((x) => x.name).join());
+      for (const { list } of [...all.slice(0, brick ? 1 : 3), ...talks.slice(-2)]) {
         const from = L.shape(list).list, text = J(from);
         const take = (got, what) => {
           if (typeof got?.options === 'function') { const o = got.options(); if (!o.length) bad.push(`${what}: an empty list`); for (const x of [o[0], o.at(-1)]) { if (!x?.label || x.value === undefined) bad.push(`${what}: ${J(x)}`); else take(got.go(x.value), `${what} > ${x.label}`); } return; }
@@ -355,7 +369,35 @@ try {
       { const bad = B.shape({ ...JSON.parse(ours), rules: { 'garden/halldoor/choices/in': { go: 'nowhere', end: '__proto__', when: '<b> ok', set: ['a b', 7], sleep: true }, 'garden/none/choices/x': { go: 'hall' } } }).list, r = bad.rules['garden/halldoor/choices/in'];
         check('*** a rule from anywhere is made safe: only names there are ***', Object.keys(bad.rules).length === 1 && r.go === '' && r.end === '' && r.when === 'ok' && !r.set.length && !r.sleep, J(bad.rules)); }
     }
+    { const all = await S.all(), t = S.shape(all.at(-1).list).list, st = S.shape(all[0].list).list;
+      check('*** each kind is handed to Adventure as what it is ***', Object.keys(S.given(t)).join() === 'givenTalk' && S.given(t).givenTalk?.title === t.title && Object.keys(S.given(st)).join() === 'writtenStories' && S.given(st).writtenStories()[0]?.title === st.title, J([Object.keys(S.given(t)), Object.keys(S.given(st))]));
+      const { schema, ...old } = st; check('a story kept with no word of what it is, is still a story', S.shape(old).list?.schema === schema && !S.shape({ hello: 1 }).list && !!S.shape({ hello: 1 }).why); }
     check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
+  }
+
+  section('a clock that tells the time, and the guide to making one');
+  {
+    check('hours as a wire has them, as a clock has them', J([timeOf(15.7), timeOf(0), timeOf(24), timeOf(11.9999), timeOf(-1)]) === '[[15,42],[0,0],[0,0],[12,0],[23,0]]', J([timeOf(15.7), timeOf(24), timeOf(11.9999), timeOf(-1)]));
+    const has = (of, more) => portsOfThing({ of, ...more }).some((x) => x.id === 'time'); check('a clock takes the time, and a lamp does not', has('wallclock', { wall: 'north' }) && has('tallclock') && !has('floorlamp'));
+    const { p } = made(); p.start('clock'); const G = GUIDES.clock, g = { id: 'clock', project: p.get().id, played: false, away: false };
+    check('*** the scene it starts from can be read again, and has no clock yet ***', sorted(readProject(JSON.parse(J(p.get())))?.place) === sorted(p.get().place) && clocksOf(p.get()).length === 0 && p.get().name === 'My clock' && sizeOf(p.get().place, 'a').join() === '3.5,2.5,3', J(p.get().place));
+    let now = guideSays(g, p.get()); const say = (more = {}) => { now = guideSays({ ...g, ...more.g }, p.get(), { before: now.done, was: now.said, ...more }); return now; };
+    check('it says first that it was written ahead, and asks for the clock', now.said === G.hello && now.step === 'up', J(now));
+    p.change({ name: 'Another name' }); check('something that is no step is left alone', say().step === 'up' && now.said === G.hello);
+    const put = addThing(p.get().place, 'a', 'wallclock', { wall: 'north', y: 1.8 }); p.change({ place: put.place }); const clock = `${p.get().place.id}.${p.get().place.rooms.a.id}.${put.id}`;
+    check('*** a clock put up: what happened, then the next step ***', say().said === G.steps[0].did && now.step === 'wire', J(now));
+    p.change({ place: changeThing(p.get().place, 'a', put.id, { size: 1.5 }) }); check('*** a later step done first is taken as done, and it still asks for the one that is left ***', say().said === G.steps[2].did && now.step === 'wire', J(now));
+    p.undo(); check('undone: it says so', say().said === G.steps[2].undid && now.step === 'wire', J(now));
+    check('... and the wire', p.addWire({ from: { instance: 'day', port: 'hour' }, to: { instance: clock, port: 'time' } }).ok && say().step === 'look', J(now));
+    p.play(); const live = p.nowIn('a')[put.id]?.time; check('*** playing, the clock is brought the time ***', live === 12, live);
+    const maker = createMaker(), scene = (nowIn) => { const look = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => look(k, name)).find(Boolean)), r = roomScene(p.get().place, 'a', maker, { now: nowIn }).root; return ['hour', 'minute'].map((h) => look(r, `${put.id}.it.${h}`)?.turn); };
+    check('*** ... and its hands go there: ten past ten before, and noon now ***', J(scene({})) === J(Object.values(handTurns(10, 10))) && J(scene(p.nowIn('a'))) === J(Object.values(handTurns(12, 0))) && J(scene({ [put.id]: { time: 15.7 } })) === J(Object.values(handTurns(15, 42))), J([scene({}), scene(p.nowIn('a'))]));
+    check('played early, it says Press Stop before the step that is left', /^Press Stop\. /.test(say({ playing: true, g: { played: true } }).ask) && now.said === G.steps[3].did, J(now)); p.stop();
+    p.change({ place: changeThing(p.get().place, 'a', put.id, { hue: 200 }) }); check('*** all of it done: over ***', say({ g: { played: true } }).over && now.ask === G.over && now.said === G.steps[2].did, J(now));
+    p.change({ place: removeThing(p.get().place, 'a', put.id) }); check('the clock taken away: it goes back to the start of it', say({ g: { played: true } }).step === 'up' && now.said === G.steps[0].undid, J(now));
+    check('opened again partway, it says how far', /^You were partway through\. 1 of 4/.test(guideSays({ ...g, played: true }, p.get()).said));
+    check('a kept guide is made safe', readGuide({ id: 'toString', project: 'x' }) === null && readGuide({ id: 'clock' }) === null && readGuide(null) === null && J(readGuide({ id: 'clock', project: 'h1', played: 1, more: 2 })) === '{"id":"clock","project":"h1","played":false,"away":false}');
+    p.destroy();
   }
 
   section('the panels');
@@ -364,10 +406,10 @@ try {
     const find = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => find(k, name)).find(Boolean));
     let root = null;
     const makeScene = (canvas, o) => { root = o.root; queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: (n) => find(root, n) || null, replace(r) { root = r; }, render() {}, ready: () => true,
-      spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+      spotOf: ([x, y, z]) => [400 + x * 60 + z * 25, 300 - y * 60 + z * 40, 4], rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
     const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
-      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, screenPanels: () => here, panelRec: (x) => recs[x] || null, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+      const st = kept(), m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: st, makeState: (k) => rows[k], makerIO: io, screenPanels: () => here, panelRec: (x) => recs[x] || null, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, st, all: (s) => [...el.querySelectorAll(s)],
         press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
     const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
     await new Promise((r) => setTimeout(r, 20));
@@ -381,6 +423,26 @@ try {
     const box = n.el.querySelector('[data-num="x"]'); box.value = '0.5'; box.dispatchEvent(new Event('change', { bubbles: true }));
     check('*** type where it goes, and it goes there ***', near(sofa().x, 0.5), J(sofa()));
     n.press('step:size:0.25'); check('one press makes it a size bigger', sofa().size === 1.25); v.press('undo'); check('Undo is for all of them', sofa().size === 1);
+    {
+      const h = (k) => v.el.querySelector(`.h3 [data-h3="${k}"]`), shown = () => !v.el.querySelector('.h3').hidden, was = { ...sofa() }, writes = () => J(sofa());
+      const mid = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, poke = (b, type, [x, y]) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, button: 0, clientX: x, clientY: y }));
+      const drop = () => new Promise((r) => setTimeout(r, 5)), node = () => find(root, was.id);
+      const pull = (k, by, last = 'pointerup') => { const b = h(k), a = mid(b), to = [a[0] + by[0], a[1] + by[1]]; poke(b, 'pointerdown', a); poke(b, 'pointermove', to); poke(b, last, to); };
+      check('*** the picked thing has handles: along the floor, up, a turn, and a size ***', shown() && ['x+', 'x-', 'y+', 'turn', 'scale+', 'scale-'].every(h), v.all('.h3 button').map((b) => b.dataset.h3).join());
+      check('a switch does not go through them as well: Numbers has each', !!v.el.querySelector('.h3').closest('[data-walk-skip]') && ['step:x:0.25', 'step:turn:45', 'step:size:0.25'].every((a) => n.all(`[data-act="${a}"]`).length === 1), n.all('[data-act^="step:"]').map((b) => b.dataset.act).join());
+      const a = h('x+'), from = mid(a); poke(a, 'pointerdown', from); poke(a, 'pointermove', [from[0] - 30, from[1]]);
+      check('while one is held it is seen to move, and nothing is kept', node().at[0] < was.x - 0.3 && writes() === J(was), J([node().at, was.x])); poke(a, 'pointerup', [from[0] - 30, from[1]]);
+      check('*** let go: half a meter along that line, and no other ***', near(sofa().x, was.x - 0.5) && sofa().z === was.z && sofa().y === was.y && sofa().turn === was.turn, J([was, sofa()]));
+      check('... and Numbers says so', near(Number(n.el.querySelector('[data-num="x"]').value), sofa().x)); v.press('undo'); check('*** one Undo, and it is back ***', writes() === J(was), writes()); await drop();
+      pull('x-', [-40, 0], 'pointercancel'); check('called off: as it was, in the picture too', writes() === J(was) && near(node().at[0], was.x), J(node().at));
+      h('turn').click(); h('scale+').click(); check('pressed: one step of each', sofa().turn === (was.turn + 45) % 360 && sofa().size === 1.25, writes()); v.press('undo'); v.press('undo');
+      const wider = (k) => { const b = h('scale+'), l = v.el.querySelector('.h3 line'); return [(parseFloat(b.style.left) - Number(l.getAttribute('x1'))) * k, (parseFloat(b.style.top) - Number(l.getAttribute('y1'))) * k]; };        // the arrows begin at the thing's middle
+      pull('scale+', wider(0.33)); check('dragged bigger, by the steps', [1.25, 1.5].includes(sofa().size), writes()); v.press('undo'); await drop();
+      v.st.set({ snap: false }); pull('scale+', wider(0.33)); check('*** with the steps turned off, any size ***', near(sofa().size, 1.33, 0.011), writes()); v.press('undo'); v.st.set({ snap: true }); await drop();
+      { const b = h('x+'), g = mid(b); poke(b, 'pointerdown', g); poke(b, 'pointermove', [g[0] - 30, g[1]]); v.press('play'); check('*** Play pressed with one held: let go of, nothing kept, and no handles while playing ***', !shown() && writes() === J(was), writes()); v.press('stop'); check('... and back after Stop, on what is picked', shown() === !!v.all('.mk-spot[aria-pressed="true"]').length); }
+      v.all('.mk-spot').find((b) => b.dataset.name === 't10').click(); check('*** a picture on the wall: no turn, and not into the room ***', shown() && !h('turn') && !!h('y+') && !(h('x+') && h('z+')), v.all('.h3 button').map((b) => b.dataset.h3).join());
+      v.all('.mk-spot').find((b) => /door/i.test(b.textContent)).click(); check('a door has none', !shown()); v.all('.mk-spot').find((b) => b.dataset.spot === id).click(); check('... and the sofa has them again', shown() && writes() === J(was), writes());
+    }
     n.press('take'); check('taken away', !sofa()); v.press('undo');
     t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));
     check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
@@ -396,7 +458,7 @@ try {
     v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
     key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
     const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
-    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 3);
+    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 4);
     v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
     { const pl = project().place, idOf = (of) => pl.rooms.a.things.find((t) => t.of === of).id, spotOf = (id) => v.all('.mk-spot').find((b) => b.dataset.name === id), said = () => v.el.querySelector('[data-said]').textContent;
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); n.el.querySelector('[data-act="choose:kind"]').click(); const li = document.querySelector('.chp-dialog'); check('what a code is made of is picked from the shared list', li && /Levers/.test(li.textContent)); [...li.querySelectorAll('[data-chp-pick]')].find((x) => /Levers/.test(x.textContent)).click(); check('*** picked, and the list is gone ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`]?.kind === 'levers' && !document.querySelector('.chp-dialog'), J(project().does)); n.el.querySelector('[data-act="nocode"]').click();
@@ -431,6 +493,22 @@ try {
       tap('c', 'chest'); through('c', 'b'); through('b', 'a'); check('*** back at the inn, the lantern is there ***', tap('a', 'lantern') && /warm again/.test(said()), said());
       tap('a', 'cat'); check('*** the cat says something else now ***', /Much better/.test(said()), said()); through('a', null); check('*** and out, to the end ***', /The end/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('stop');
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${pl.rooms.a.things.find((x) => x.of === 'cat').id}`); const w2 = n.el.querySelector('[data-word="later"]'); w2.value = 'Purr'; w2.dispatchEvent(new Event('change', { bubbles: true })); check('what it says later is typed too', Object.values(project().does).some((d) => d.later === 'Purr')); }
+    // ---- the guide, in the panel by itself ----
+    { const wait = () => new Promise((r) => setTimeout(r, 20)), line = (k) => v.el.querySelector(`[data-g${k}]`)?.textContent || '', ringed = () => v.all('.mk-here').map((b) => b.dataset.act || b.dataset.spot || `${b.dataset.wireAct}:${b.dataset.id}`).join(), wireBtn = (a, id = '') => v.all('[data-wire-act]').find((b) => b.dataset.wireAct === a && b.dataset.id === id)?.click();
+      const strip = () => v.el.querySelector('.mk-guide').textContent, others = rows.module_maker.get();
+      check('*** somebody new is offered the guide, in a line with two answers ***', /^New here\?/.test(strip()) && v.all('[data-act="guideshow"],[data-act="guideno"]').length === 2 && !ringed(), strip());
+      v.press('guideno'); check('*** No thanks: it is gone, and not asked again ***', !strip() && rows.module_maker.get().offered === true && !rows.module_maker.get().guide, strip()); v.press('looks'); v.press('looks'); const from = strip();
+      rows.module_maker.set({ offered: null }); v.press('side:projects'); check('it is under Projects either way', v.all('[data-act="new:clock"]').length === 1); v.press('guideshow'); await wait();
+      check('*** the guide starts with its project, and points at the first button ***', !from && !others.guide && project().name === 'My clock' && /written ahead of time/.test(line('said')) && /^Put up a clock/.test(line('ask')) && ringed() === 'side:things', J([line('ask'), ringed()]));
+      v.press('side:things'); await wait(); check('... then the next one in there', ringed() === 'add', ringed()); v.press('add'); await wait(); check('... and the next', ringed() === 'add:wallclock', ringed());
+      v.press('add:wallclock'); await wait(); check('*** the clock is up, and it goes on to the wire ***', /^The clock is up/.test(line('said')) && ringed() === 'side:wires', J([line('said'), ringed()]));
+      const clock = clocksOf(project())[0].id; v.press('side:wires'); await wait(); const rings = [ringed()]; for (const [a, id] of [['add', ''], ['who', 'day'], ['says', 'hour'], ['then', clock], ['does', 'time']]) { wireBtn(a, id); await wait(); rings.push(ringed()); }
+      check('*** every button of the wire is pointed at in its turn ***', J(rings.slice(0, 5)) === J(['add:', 'who:day', 'says:hour', `then:${clock}`, 'does:time']) && /^Change how/.test(line('ask')), J(rings));
+      v.press('guideaway'); check('*** left: it is gone, with nothing pointed at, and says where it is ***', !v.el.querySelector('.mk-guide').textContent && !ringed() && /in Projects/.test(v.el.querySelector('[data-said]').textContent) && clocksOf(project()).length === 1);
+      v.press('side:projects'); v.press('guideon'); await wait(); check('*** and it goes on from there ***', /2 of 4 steps/.test(line('said')) && /^Change how/.test(line('ask')), J([line('said'), line('ask')])); v.press('side:projects'); await wait();
+      v.all('.mk-spot').find((b) => b.dataset.spot === clock).click(); v.press('side:numbers'); await wait(); check('Size is pointed at', ringed() === 'step:size:0.25', ringed()); v.all('.mk-side [data-act="step:size:0.25"]')[0].click(); await wait(); check('... then Play', ringed() === 'play' && line('ask') === 'Press Play.', J([line('ask'), ringed()]));
+      v.press('play'); go(0.1); check('*** played: the whole clock is made ***', /^The hands went/.test(line('said')) && /whole clock/.test(line('ask')) && rows.module_maker.get().guide.played === true, J([line('said'), line('ask')])); v.press('stop'); check('... and stays so', /whole clock/.test(line('ask')));
+      v.press('guidedone'); check('closed for good', rows.module_maker.get().guide === null && !v.el.querySelector('.mk-guide').textContent); v.press('side:numbers'); }
     v.press('board'); check('Open it big, where there is no screen to change, says so', /works on a screen/.test(v.el.querySelector('[data-said]').textContent));
     const offBig = bus.subscribe('dashboard/go', (p) => p.claim()); v.press('undo'); v.press('redo'); v.press('board'); check('... and where there is one, says nothing', !/works on a screen/.test(v.el.querySelector('[data-said]').textContent)); offBig();
     v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');
@@ -489,6 +567,7 @@ try {
       t.press('leavelist'); await wait(); check('put down, it is the whole module again, and theirs is in the list', !list() && /Three doors/.test(mid().textContent) && button(t.el, 'My star').length === 1, t.el.textContent.slice(0, 200));
       v.press('side:projects'); v.press('module'); await pickIn('Adventure'); v.press('side:projects'); await wait(); await wait();
       const kite = [...t.el.querySelectorAll('[data-act^="spot:"]')].find((b) => /Kite/.test(b.textContent)); kite?.click(); await wait(); check('*** a story taken apart: pages and choices, and the module plays that one ***', /Page 1, where it starts/.test(t.el.textContent) && /Play “The Kite in the Oak”/.test(mid().textContent), mid().textContent.slice(0, 300));
+      t.press('leavelist'); await wait(); await wait(); button(t.el, 'Start a new talk')[0]?.click(); await wait(); check('*** a talk taken apart, and Adventure offers to play that one ***', /Who is in it/.test(t.el.textContent) && /Play “A new talk”/.test(mid().textContent), mid().textContent.slice(0, 300));
       // A world for Stranded in Time. What each press in it does is dev/stranded_test.html's; here, that the maker hands it over, both ways.
       rows.stranded_worlds = kept({ other: 1 }); v.press('side:projects'); v.press('module'); await pickIn('Stranded in Time'); v.press('side:projects'); await wait(); await wait();
       button(t.el, HISTORY.name)[0]?.click(); await wait(); const labels = () => [...t.el.querySelectorAll('.mk-word > span')].map((s) => s.textContent), long = () => [...t.el.querySelectorAll('textarea[data-spot]')];

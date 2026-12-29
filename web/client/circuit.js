@@ -25,6 +25,7 @@
 //   the pressed buttons go in, the pins', lights' and buzzers' states come out. A real ESP32 beside the drawn one would supply `inputs` and be told the outputs;
 //   a build shown as its own module, or as only its light in a room, draws `simulate(...).leds` and nothing else.
 
+import { clamp01 } from './clamp.js';
 export const SCHEMA = 'nimrod-circuit/1';
 export const MAX_PARTS = 60;      // argued: more than fills the bigger board's usable columns; it bounds the solver's size
 export const HISTORY_MAX = 60;    // argued: every step of a full board can be undone
@@ -181,7 +182,6 @@ export function stepPoint(board, id, dir) {
 }
 
 // ---- a build -------------------------------------------------------------------------------------------------------------
-const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 let serial = 0;
 const newId = (p) => `${p}${Date.now().toString(36)}${(serial++).toString(36)}`;
 
