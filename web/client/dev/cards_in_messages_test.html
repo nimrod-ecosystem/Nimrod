@@ -80,6 +80,23 @@ try {
     await v.ready; await until(() => v.__probe().rows.length === messages.length && !v.__probe().said);
     return { h, v };
   };
+  // ---- (row 2.899) what a board on the same screen may answer
+  {
+    const told = [], hi = { id: 1, mine: false, text: 'Are you home?', at: new Date().toISOString() };
+    let who = 'pat';
+    const { h, v } = await open([hi], { personId: () => who, onLast: (l) => told.push(l) });
+    check('*** the last message, from somebody else, is told: whose it is, and who wrote it ***', J(told.at(-1)) === J({ for: 'pat', with: 'sam1', id: 1, text: 'Are you home?' }), J(told));
+    who = 'robin'; v.look();
+    check('*** not once the screen is somebody else’s ***', told.at(-1) === null, J(told.at(-1)));
+    who = 'pat'; v.look();
+    v.open('');
+    check('...nor when the conversation is closed', told.at(-1) === null, J(told.at(-1)));
+    v.destroy(); h.remove();
+    const mine = await open([hi, { ...hi, id: 2, mine: true, text: 'Yes' }], { onLast: (l) => told.push(l) });
+    check('...nor when their own words are the last', told.at(-1) === null, J(told.at(-1)));
+    mine.v.destroy(); mine.h.remove();
+  }
+
   const a = await open(rows, { saveCopy: true });
   await until(() => a.h.querySelector('.gc-card'));
   const msgs = [...a.h.querySelectorAll('.cv-msg')];

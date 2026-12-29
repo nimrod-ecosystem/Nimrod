@@ -33,6 +33,7 @@
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
 import { imageOf } from './music_spotify.js';
 import { parseSpotifyUri } from './music_favourites.js';
+import { clamp01 } from './clamp.js';
 
 export const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 // Listed for Mike with the argument; none of these is a thing a household tunes.
@@ -104,7 +105,6 @@ export function loadSdk({ win = (typeof window !== 'undefined' ? window : null),
   return p;
 }
 
-const clamp01 = (n) => { const v = Number(n); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
 
 /** What Spotify's player state says about the song, plainly. PURE. */
 export function trackOf(st) {
@@ -158,7 +158,7 @@ export function createScreenPlayer({
   let poll = null;
   let dead = false;
   let registered = false;
-  const base = clamp01(volume);
+  const base = clamp01(volume, 1);
 
   const tell = () => { try { onChange?.(state()); } catch (err) { console.error('spotify sdk: onChange', err); } };
   function fail(kind, message = '') {
@@ -203,7 +203,7 @@ export function createScreenPlayer({
       }
       return;
     }
-    Promise.resolve().then(() => player?.setVolume?.(clamp01(level * base))).catch(() => {});
+    Promise.resolve().then(() => player?.setVolume?.(clamp01(level * base, 1))).catch(() => {});
     if (st.busPaused) {
       st.busPaused = false;
       Promise.resolve().then(() => player?.resume?.()).catch(() => {});

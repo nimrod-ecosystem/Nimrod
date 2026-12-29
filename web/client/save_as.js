@@ -4,7 +4,8 @@
 //
 // CHECKED FIRST (register.py --find save as, versions, preset; then the repo): dashboards, module settings, communication boards, and synth sounds each have a
 // Save as of their own, and none can be used by another. The Module Maker keeps your work as you go and had no way back past Undo. Where the files go is
-// recipes_kept.js's way (this device, and the Nimrod folder when there is one). The Module Maker is the first to use this; those four are not moved yet.
+// recipes_kept.js's way (this device, and the Nimrod folder when there is one). The Module Maker was the first to use this, and talking boards and the Synth bench keep their versions here too (2026-12-29); a dashboard keeps its history with the
+// account and puts a file in the folder from here (home_dashboard.js saveFile). Module settings are not moved yet.
 //
 //   SAVE puts a version in the list, numbered. Nothing in the list is written over. SAVE AS makes another one, under its own name, and leaves this one alone:
 //   the host does that, as only it knows what "another one" is. GO BACK TO IT puts a version in the place of what is there now: the host's too, so its Undo works.
@@ -45,8 +46,9 @@ export function readSaved(text) {
   return { kind: r.kind, id: r.id, n: r.n, name: cleanName(r.name) || 'No name', at: r.at, thing: r.thing };
 }
 
-/** The versions of one kind of thing. `folder: false` leaves the Nimrod folder alone. */
-export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, folder = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
+/** The versions of one kind of thing. `folder: false` leaves the Nimrod folder alone. `ask: false` writes there only when the browser already allows it, and never
+ *  opens the browser's own question: a switch cannot answer that one. What is missed goes in at a later Save. */
+export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, folder = true, ask = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
   function open() {
     const db = idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     if (!db) return Promise.reject(new Error('no storage'));
@@ -83,6 +85,14 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
   async function placeOf(dir, id, name) {
     const had = (await listFolders(dir)).find((f) => f.name.endsWith(`-${id}`));
     return had ? had.handle : name ? dir.getDirectoryHandle(`${fileWords(name)}-${id}`, { create: true }) : null;
+  }
+  async function whereToWrite(h) {
+    if (!ask) {
+      const k = await kindFolder(SAVED_KIND, { store: h, names });
+      if (!k || k.source === 'none') return { why: 'no-folder' };
+      if (!k.dir && !k.missing) return { why: 'not-allowed' };
+    }
+    return folderToWrite(SAVED_KIND, { store: h, names });
   }
   const shown = (r) => ({ n: r.n, name: r.name, at: r.at });
   const newest = (a, b) => b.at - a.at;
@@ -146,7 +156,7 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
       const h = handlesNow();
       // Asked first, while the press still counts: a browser gives no permission to a page that waited too long.
       let w = { why: 'no-folder' };
-      if (h) { try { w = await folderToWrite(SAVED_KIND, { store: h, names }); await readFolder(id); } catch { w = { why: 'failed' }; } }
+      if (h) { try { w = await whereToWrite(h); await readFolder(id); } catch { w = { why: 'failed' }; } }
       const all = await rows(id), last = all.filter((r) => !r.gone).sort(newest)[0], body = JSON.stringify(thing);
       if (last && JSON.stringify(readSaved(last.text)?.thing) === body) { const where = await fillFolder(w, id, name); return { same: shown(last), folder: where }; }
       let at = Math.floor(Number(now()));
@@ -160,6 +170,12 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
     },
     /** What is in a version, not looked at yet, or null. */
     async open(id, at) { const r = (await rows(id)).find((x) => x.at === at && !x.gone); return r ? readSaved(r.text)?.thing || null : null; },
+    /** Every version on this device with what is in it, the newest first: of one thing, or with no id of everything of this kind. Throws when it cannot be read,
+     *  so somebody about to delete what a version uses does not take "could not look" for "nothing uses it". */
+    async things(id = null) {
+      const got = (await run('readonly', (s) => (id === null ? s.getAll() : s.index('of').getAll(of(id))))) || [];
+      return got.filter((r) => !r.gone && String(r.of).startsWith(`${kind}/`)).sort(newest).map((r) => ({ ...shown(r), thing: readSaved(r.text)?.thing || null })).filter((r) => r.thing);
+    },
     /** Its file, to download: { name, text }, or null. */
     async file(id, at) { const r = (await rows(id)).find((x) => x.at === at && !x.gone); return r ? { name: versionFile(r.name, r.n), text: r.text } : null; },
     /** Take one away, FROM A PRESS: off this device and out of the folder. The number is not used again. */
@@ -168,7 +184,7 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
       if (!was) return false;
       try { await put({ ...was, text: '', gone: true }); } catch { return false; }
       const h = handlesNow();
-      if (h && was.file) { try { const w = await folderToWrite(SAVED_KIND, { store: h, names }); const dir = w.dir && await placeOf(w.dir, id, ''); await dir?.removeEntry(was.file); } catch { /* not there, or not allowed: it stays gone here */ } }
+      if (h && was.file) { try { const w = await whereToWrite(h); const dir = w.dir && await placeOf(w.dir, id, ''); await dir?.removeEntry(was.file); } catch { /* not there, or not allowed: it stays gone here */ } }
       return true;
     },
   };

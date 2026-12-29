@@ -15,6 +15,7 @@ const freeId = (base, taken) => { let n = 1; while (Object.hasOwn(taken, `${base
 const last = (part) => Math.max(0, ...Object.values(part).map((x) => x.order)) + 10;
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')}${l.length > 2 ? ',' : ''} and ${l.at(-1)}`);
 
+// KEPT HERE: it is what the Module Maker shows of a world, through maker_lists.js. The world itself is stranded_world.js.
 function worldParts(w) {
   // `at` finds the thing in a copy, so one box or press is one change.
   const words = (label, at, k, most, long) => ({ label, v: at(w)[k] || '', most, long, set: (v) => edit(w, (x) => { at(x)[k] = v; }) });

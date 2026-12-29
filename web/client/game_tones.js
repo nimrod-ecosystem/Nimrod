@@ -25,7 +25,7 @@
 // a browser refuses audio until somebody touches something anyway, and a game nobody has touched
 // yet is a game nobody asked to hear.
 
-const clamp01 = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; };
+import { clamp01 } from './clamp.js';
 
 function defaultMakeContext() {
   const A = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);

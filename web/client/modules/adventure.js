@@ -56,6 +56,7 @@ import { createWrittenStory, loadWrittenStories, WRITTEN_FORMAT, END_ANOTHER, EN
 // (row 2.899) Talking with the people in town, written ahead too: town_talks.js. The rules are conversation.js's.
 import { numberWords, readHeard } from '../conversation.js';
 import { createTownTalk, isTownTalk, loadTownTalks, TALK_AGAIN } from '../town_talks.js';
+import { FILE_ACCEPT, FILE_AGAIN, FILE_EXAMPLE, createFileTalk, forgetTalkFile, isFileTalk, keepTalkFile, keptTalkFile, talkFromFile } from '../talk_file.js';
 const TIMEOUT_LINE = 'The storyteller is taking too long to answer.';
 
 export const ADVENTURE_TYPE = 'adventure';
@@ -170,7 +171,7 @@ const CSS = `
 .adv-face{flex:0 0 auto;width:clamp(64px,14vmin,140px)}
 .adv-face svg{width:100%;height:auto;display:block}
 .adv-words{flex:1 1 auto;min-width:0}
-.adv-say{margin:0;font-size:clamp(1.25em,3.4vmin,2.1em);line-height:1.35}
+.adv-say{margin:0;white-space:pre-line;font-size:clamp(1.25em,3.4vmin,2.1em);line-height:1.35}
 .adv-say[data-dim]{opacity:.6}
 .adv-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px}
 .adv-choices button{min-height:64px;font-size:clamp(1.05em,2.6vmin,1.5em);font-weight:600}
@@ -203,6 +204,9 @@ registerModule(
     let say = '';               // what is on the page now
     let choices = [];
     let talks = new Map();
+    let opened = null;          // (row 2.899) the file being played, as talk_file.js gives it
+    const givenTalk = ctx.givenTalk || null;       // (row 2.899) one being made in the Module Maker: played as a file is, and never kept, since it changes under it
+    let filePick = null, fileWhy = [];
     let note = '';
     let setupReason = '';
     let thinking = false;
@@ -300,9 +304,11 @@ registerModule(
 
     // ---- drawing -------------------------------------------------------------------------------------------
     function faceHtml() {
-      if (storyKind === 'talk') {
-        const c = DEFAULT_CHARACTERS[character];
-        try { return figureSvg(c.look, { outfit: courtOutfit(character, theme()), role: character, pose: 'wave' }, c.name); } catch { return ''; }
+      const who = storyKind === 'talk' ? character : storyKind === 'file' ? story?.like?.() : '';
+      if (storyKind === 'file' && !CHARACTER_IDS.includes(who)) return '';       // whoever is in somebody's file, it is not this person's avatar
+      if (who) {
+        const c = DEFAULT_CHARACTERS[who];
+        try { return figureSvg(c.look, { outfit: courtOutfit(who, theme()), role: who, pose: 'wave' }, c.name); } catch { return ''; }
       }
       return heroSvg;
     }
@@ -311,7 +317,7 @@ registerModule(
       const t = theme();
       if (view === 'home') {
         const saved = cfg.keepOnDevice ? loadStoryLocal(saveKey()) : null;
-        const carry = saved ? (saved.kind === 'talk' ? `Carry on talking with ${esc(characterInfo(saved.character, t).name)}` : 'Carry on the adventure') : '';
+        const carry = saved ? (isFileTalk(saved) ? `Carry on with “${esc(saved.title || 'your story')}”` : saved.kind === 'talk' ? `Carry on talking with ${esc(characterInfo(saved.character, t).name)}` : 'Carry on the adventure') : '';
         // (row 2.235) A story written ahead: FIRST when no storyteller has ever answered on this device, so one switch (whose
         // first press lights the first button and the next presses it) reaches it; after "Start an adventure" otherwise.
         const writtenFirst = writtenList.length > 0 && !storytellerAnswered(ctx.aiStorage || undefined);
@@ -319,13 +325,22 @@ registerModule(
         root.innerHTML = `<div class="adv-menu">
           <h2>Stories in town</h2>
           <p class="adv-soft">Play a story where you choose what happens, or talk with somebody in town. An AI (artificial intelligence) storyteller makes it up as you go${writtenList.length ? ', or play one written ahead' : ''}.${talks.size ? ' The people in town have things to say with no AI, too.' : ''}</p>
+          ${givenTalk ? `<button class="primary" data-adv-act="given">Play “${esc(givenTalk.title)}”</button>` : ''}
           ${carry ? `<button class="primary" data-adv-act="carry">${carry}</button>` : ''}
           ${writtenFirst ? writtenBtn : ''}
           <button class="${carry || writtenFirst ? '' : 'primary'}" data-adv-act="adventure">Start an adventure</button>
           ${writtenFirst ? '' : writtenBtn}
           <div class="adv-who">${CHARACTER_IDS.map((id) => { const c = characterInfo(id, t);
             return `<button data-adv-act="talk" data-adv-who="${id}">Talk to ${esc(c.name)}<br><small class="adv-soft">at ${esc(c.home)}</small></button>`; }).join('')}</div>
+          <button data-adv-act="fileview">Open a story file</button>
           ${note ? `<p class="adv-note" data-adv-note>${esc(note)}</p>` : ''}
+        </div>`;
+      } else if (view === 'file') {
+        root.innerHTML = `<div class="adv-menu" data-adv-fileview>
+          <h2>Open a story file</h2>
+          <p>A story or a talk with choices, written as a Yarn file (.yarn). Yarn is a plain text format that game writers use. The file stays on this device.</p>
+          ${fileWhy.length ? `<p data-adv-why>This file can’t be played here:</p><ul>${fileWhy.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+          <div class="adv-bar"><button class="primary" data-adv-act="filepick">Choose a file</button><button data-adv-act="example">Save an example to start from</button><button data-adv-act="home">Back</button></div>
         </div>`;
       } else if (view === 'setup') {
         root.innerHTML = `<div class="adv-menu" data-adv-setup>
@@ -371,6 +386,9 @@ registerModule(
     function remember() {
       if (!story) return;
       if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); return; }
+      // A place in a file is no use without the file. No room for it: neither is kept, and it plays all the same.
+      if (storyKind === 'file' && opened.given) return;
+      if (storyKind === 'file' && !keepTalkFile(saveKey(), opened)) { forgetStoryLocal(saveKey()); return; }
       const kept = { ...story.toJSON(), character };
       saveStoryLocal(saveKey(), kept);
       if (isTownTalk(kept)) saveStoryLocal(talkKey(character), kept);
@@ -416,8 +434,8 @@ registerModule(
     }
     // (row 2.899) What each person in town remembers, on this device: one small record each, beside the story being told.
     const talkKey = (who) => `${saveKey()}.talk.${who}`;
-    const forgetTalks = () => { for (const who of CHARACTER_IDS) forgetStoryLocal(talkKey(who)); };
-    const endChoices = () => [storyKind === 'talk' ? TALK_AGAIN : END_ANOTHER, END_BACK];
+    const forgetTalks = () => { for (const who of CHARACTER_IDS) forgetStoryLocal(talkKey(who)); forgetTalkFile(saveKey()); };
+    const endChoices = () => [storyKind === 'talk' ? TALK_AGAIN : storyKind === 'file' ? FILE_AGAIN : END_ANOTHER, END_BACK];
     /** Talk with somebody in town, written ahead. Null when there is no talk for them. */
     function beginTalk(who) {
       const c = talks.get(who);
@@ -427,6 +445,41 @@ registerModule(
       view = 'story'; say = c.title; choices = []; note = '';
       inflight = new AbortController();
       return told(story.start({ before: cfg.keepOnDevice ? loadStoryLocal(talkKey(who)) : null }), { first: true });
+    }
+    // (row 2.899) A story from a file somebody chose (talk_file.js).
+    function setFile(file) {
+      storyKind = 'file'; character = 'king'; ai = null; written = true; opened = file;
+      story = createFileTalk(file.conversation, { theme: theme() });
+    }
+    function beginFile() {
+      setFile(opened);
+      view = 'story'; say = opened.conversation.title; choices = []; note = '';
+      inflight = new AbortController();
+      return told(story.start(), { first: true });
+    }
+    async function openFile(file) {
+      if (!file) return null;
+      const f = await talkFromFile(file);
+      if (torn || view !== 'file') return null;             // they went somewhere else while it was read
+      if (!f.ok) { fileWhy = f.problems; cursor = -1; render(); return null; }
+      fileWhy = []; opened = { ...f, name: file.name };
+      const r = await beginFile();
+      if (!torn && view === 'story' && f.notes.length) { note = f.notes.slice(0, 3).join(' '); render(); }
+      return r;
+    }
+    function pickFile() {
+      if (!filePick) {
+        filePick = (mount.ownerDocument || document).createElement('input');
+        filePick.type = 'file'; filePick.accept = FILE_ACCEPT;
+        filePick.addEventListener('change', () => { const f = filePick.files?.[0]; filePick.value = ''; openFile(f); });
+      }
+      filePick.click();
+      return null;
+    }
+    function saveExample() {
+      const a = (mount.ownerDocument || document).createElement('a');
+      a.href = FILE_EXAMPLE; a.download = 'talking_with_jack.yarn'; a.click();
+      return null;
     }
     /** An AI when this device has one that has answered (or was handed one), else the talk written ahead. */
     function talkWith(who0) {
@@ -510,6 +563,16 @@ registerModule(
         render(); speak(say); announceGrammar();
         return;
       }
+      // (row 2.899) A file: its words are kept beside the place in it.
+      if (isFileTalk(saved)) {
+        const f = keptTalkFile(saveKey());
+        if (!f?.ok) { note = 'That file is not on this device any more. Open it again to play it.'; view = 'home'; render(); return; }
+        setFile(f);
+        const back = story.restore(saved);
+        view = 'story'; say = story.lastSay(); choices = story.ended() ? endChoices() : story.choices(); note = back.ok ? '' : back.reason; cursor = -1;
+        render(); speak(say); announceGrammar();
+        return;
+      }
       // (row 2.899) A talk written ahead: the same one, where it was.
       if (isTownTalk(saved)) {
         const c = talks.get(saved.character);
@@ -535,7 +598,7 @@ registerModule(
     function choose(i) {
       if (!story || thinking) return null;
       pressed();
-      if (written && story.ended()) { if (Number(i) === 0) return storyKind === 'talk' ? beginTalk(character) : beginWritten(); goHome(); return null; }
+      if (written && story.ended()) { if (Number(i) === 0) return storyKind === 'talk' ? beginTalk(character) : storyKind === 'file' ? beginFile() : beginWritten(); goHome(); return null; }
       inflight = new AbortController();
       return told(story.choose(i, { signal: inflight.signal }));
     }
@@ -600,6 +663,10 @@ registerModule(
         case 'talk': return talkWith(el?.dataset?.advWho);
         case 'talkwritten': return beginTalk(character);
         case 'talkai': return begin('talk', character);
+        case 'given': if (givenTalk) { opened = { conversation: givenTalk, given: true }; return beginFile(); } return null;
+        case 'fileview': view = 'file'; fileWhy = []; note = ''; cursor = -1; render(); return null;
+        case 'filepick': return pickFile();
+        case 'example': return saveExample();
         case 'carry': return carryOn();
         case 'retry': return begin(storyKind, character);
         case 'home': return goHome();
@@ -756,6 +823,7 @@ registerModule(
       __probe: () => ({ view, kind: storyKind, character, say, choices: [...choices], note, thinking, holding, cursor,
         lit: litEl()?.textContent?.trim() || null, setupReason, saved: loadStoryLocal(saveKey()), story, written, writtenCount: writtenList.length }),
       __press: (act, i) => press(act, act === 'choose' ? { dataset: { advI: String(i) } } : act === 'talk' ? { dataset: { advWho: i } } : null),
+      __file: (file) => openFile(file),
       __heard: (text) => heard({ text, dictation: true }),
       __release: () => release(),
     };

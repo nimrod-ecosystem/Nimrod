@@ -24,7 +24,7 @@ import { dateLocale } from './date_words.js';
 import { repliesTo } from './response_tree.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
-import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
+import { watchShownOn, tellShownOn, REPLIES_SETTLE_MS } from './shown_elsewhere.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
 import { mayHoldArt } from './art_words.js';
 import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_keep.js';
@@ -36,7 +36,7 @@ export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk so
 // gives its own keeps its own.
 // A PRESS JUST AFTER THEY CHANGED IS ASKED FOR AGAIN: a message can arrive as somebody is pressing, and "Yes." is not what they meant to send. 1.5 seconds,
 // argued: longer than it takes to finish a press already begun, and short enough that somebody answering is seldom asked twice.
-export const REPLIES_SETTLE_MS = 1500;
+export { REPLIES_SETTLE_MS };      // the communication board keeps the same rule, so the number is in shown_elsewhere.js
 export const CHAT_WORDS = Object.freeze({
   title: 'Conversations', none: 'Nothing said yet.', nobody: 'When you connect with somebody, you can write to each other here.',
   writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message', pictures: 'Pictures', noPictures: 'The pictures could not be opened just now. Try again.',
@@ -82,11 +82,12 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * `personId()` whose; `news` the site's live line (site_feed.js); `quick` the ready-made replies;
  * `close` { label, press() }: a way back to what the conversation covers;
  * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read);
+ * `onLast(last)` told the last message when the other person wrote it, { for, with, id, text }, or null (a board on the screen offers replies to it);
  * `folderPress` false: somebody who cannot leave the browser's own folder window (one switch), so choosing one is not offered;
  * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
  * `keep` a test's own { store, find } for the Nimrod folder.
  */
-export function mountChat(host, { personId, user = null, news = null, withId = '', quick: ownQuick = null, close = null, onNew = null, onDrawn = null, saveCopy = false, folderPress = true,
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick: ownQuick = null, close = null, onNew = null, onLast = null, onDrawn = null, saveCopy = false, folderPress = true,
   keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
@@ -94,7 +95,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   const ac = new AbortController();
   let list = null;                 // { chats, people, why }
   let open = withId;               // the other person's id
-  let rows = [];                   // the open conversation, oldest first
+  let rows = [], rowsFor = '';     // the open conversation, oldest first, and whose it is
   let more = false, may = true, why = '', dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
   let quick = ownQuick || QUICK, quickFor = '', quickAt = 0;     // the ready-made replies up now, whose conversation they are for, and when they last changed
   let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
@@ -230,6 +231,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
       if (next.join('|') !== quick.join('|')) { quickAt = quickFor === open && rows.length ? Date.now() : 0; quick = next; }
       if (rows.length) quickFor = open;
     }
+    const newest = rows.at(-1);
+    onLast?.(open && may && newest && !newest.mine && newest.text && rowsFor === pid() ? { for: rowsFor, with: open, id: newest.id, text: newest.text } : null);
     const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
     const now = JSON.stringify([top, log, quickHtml]);
     if (now !== drawn) {
@@ -254,16 +257,19 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
 
   async function readOpen({ before = null } = {}) {
     const id = open;
-    if (!id || !pid()) return;
-    const r = await sendToSite('GET', `${base(pid())}/${encodeURIComponent(id)}${before ? `?before=${before}` : ''}`, undefined, opts);
-    if (dead || id !== open) return;
+    const whose = pid();
+    if (!id || !whose) return;
+    const r = await sendToSite('GET', `${base(whose)}/${encodeURIComponent(id)}${before ? `?before=${before}` : ''}`, undefined, opts);
+    if (dead || id !== open || whose !== pid()) return;
     if (!r.ok || !Array.isArray(r.body?.messages)) { said = CHAT_WORDS.lost; draw(); return; }
+    if (rowsFor !== whose) rows = [];        // a different person's screen now: what was up was not theirs
     const known = new Set(r.body.messages.map((m) => m.id));
     // A page of the newest joins what is already up; the messages in between are never skipped, because "earlier" brings them.
     const kept = rows.filter((m) => !known.has(m.id));
     const gap = !before && kept.length && r.body.messages.length && kept.at(-1).id < r.body.messages[0].id && r.body.more;
     rows = gap ? r.body.messages : [...kept, ...r.body.messages].sort((a, b) => a.id - b.id);
     if (before || gap || !kept.length) more = !!r.body.more;
+    rowsFor = whose;
     may = !!r.body.may;
     why = String(r.body.why || '');
     look.set(r.body.theme);
