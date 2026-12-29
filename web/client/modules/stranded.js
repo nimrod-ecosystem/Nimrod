@@ -3,6 +3,11 @@
 // A turn-based camp: a time machine breaks in some year, you say who does what, you build, and you press Next season. The camp is always there; beside it are four
 // pages, People, Build, Charts, and This place, so that no page is long to go through on one switch. Next season is first on all of them.
 //
+// ITS BUTTONS ARE ON THE BAR WHILE THE BAR SHOWS THEM (Mike, 2026-12-28: "Some of the text when I'm in full screen is being covered up by the buttons. So I say again,
+// move the buttons to the transport bar"). That is the games' own hand-over (shell_verbs.js SHELL_GAME_BAR_*), which gives the bar a row of its own under the game. Every row marked
+// `st-carry` goes: Next season, the pages, the map's size, and everything for placing. They stay in the panel, out of sight, so one switch walks the same controls in the
+// same order, and the bar shows which is lit. NOT the ones that belong to a line of words: who does what job, what to build, the years, and what to take along.
+//
 // NOTHING RUNS ON A CLOCK, and one press of Next season can be taken back, since it is easy to press by accident and there is no other undo.
 // THE CHARTS are of this game and are drawn here. ARGUED, against sending them to the Data dashboard's own panels (data_hub.js): that hub is one choice to a page
 // and holds somebody's own records, and its dates have no BC. A way for a panel to offer its numbers to Charts is the better answer, and is a change to those files.
@@ -14,6 +19,7 @@ import { itemLine, whenKnownWords } from '../research_index.js';
 import { historyItems } from '../history_hub.js';
 import { createWordLevel } from '../word_filter.js';
 import { keepStats } from '../kept_stats.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { esc } from '../esc.js';
 import * as S from '../stranded.js';
 import { campSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
@@ -70,7 +76,7 @@ registerModule(
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let cfg = { ...DEFAULTS }, g = null, was = null, stats = {}, been = [];
     let page = 'people', hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
-    let index = null, facts = null, root = null, walk = null, spoken = null, dead = false;
+    let index = null, facts = null, root = null, walk = null, spoken = null, dead = false, carried = false, barWas = '';
     const offs = [];
 
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('stranded: save', err); } };
@@ -84,6 +90,23 @@ registerModule(
       stats = keepStats(stats, r.stats); been = Array.isArray(r.been) ? r.been.filter((id) => S.ERAS.some((e) => e.id === id)) : [];
       if (hand && (!g || g.over || (hand.id !== 'cut' && (g.making || !g.offers.includes(hand.id))))) drop();
     }
+    // ---- the bar's side ----
+    const lent = () => (dead || !root ? [] : [...root.querySelectorAll('.st-carry [data-act]')]);
+    function barButtons() {
+      const at = walk?.current(), l = lent().map((b) => ({ key: b.dataset.act, label: b.textContent, on: b === at, off: b.disabled }));
+      return l.length ? l : null;
+    }
+    /** After anything that changes the buttons, what can be pressed, or which is lit. */
+    function tellBar() {
+      if (dead || !root) return;
+      root.toggleAttribute('data-carried', carried);
+      for (const b of lent()) if (carried) b.tabIndex = -1; else b.removeAttribute('tabindex');
+      const now = JSON.stringify(barButtons());
+      if (now === barWas) return;
+      barWas = now;
+      try { bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('stranded: bar', err); }
+    }
+
     // ---- putting something down ----
     // `hand` is what is being placed, { id, x, z, turn }; the id 'cut' is a place to cut trees. `seat` is the middle of the close-up.
     const HOME = Object.freeze({ x: 28, z: 24 });
@@ -174,7 +197,7 @@ registerModule(
       return `<div class="st-start"><h2>${TITLE}</h2>`
         + (took ? `<p>You are between years, with ${esc(took.label.toLowerCase())}. ${jumps > 1 ? `That is ${jumps} jumps in a row.` : ''} Where to?</p>`
           : '<p>Your time machine has broken down, and it is about to drop you in some year of history. Look after your people through the seasons, get on with the neighbors, and make the parts to jump again.</p>')
-        + `<div class="st-row">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}</div>`
+        + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}</div>`
         + (picking ? `<div class="st-eras">${S.ERAS.map((e) => btn(`era:${e.id}`, `<b>${esc(e.when)}</b> ${esc(e.place)}${been.includes(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
           + `<div class="st-row"><label>Or type any year <input type="text" maxlength="12" value="${esc(typed)}" placeholder="1200 BC"></label>${btn('year', 'Go to the nearest one')}</div>` : '')
         + (note ? `<p role="status">${esc(note)}</p>` : '')
@@ -193,11 +216,11 @@ registerModule(
       if (hand) {
         const cut = hand.id === 'cut', no = !cut && S.inTheWay(g, hand), ways = [['-1:0', '↖', 'Up and left'], ['0:-1', '↗', 'Up and right'], ['0:1', '↙', 'Down and left'], ['1:0', '↘', 'Down and right']];
         return `<h3>${cut ? 'Where should they cut?' : `Where does it go? ${esc(S.nameIn(era, hand.id))}`}</h3><p class="st-spot" role="status">${esc(spotWords(g, hand))}</p>`
-          + `<div class="st-row">${btn('down', cut ? 'Cut here' : 'Put it here', `is-go${no ? ' disabled' : ''}`)}${no === 'trees' ? btn('clear', 'Cut those trees first') : ''}${spots?.length > 1 ? btn('spot', 'Another spot') : ''}</div>`
-          + `<div class="st-row">${ways.map(([by, sign, label]) => btn(`move:${by}`, sign, ` aria-label="${label}"`)).join('')}${btn('steps', 'Big steps', ` aria-pressed="${big}"`)}${cut ? '' : btn('turn', 'Turn it')}</div>`
-          + `<p><small>With a mouse, point at the map and click. With a finger, tap where it goes, then tap it again.</small></p><div class="st-row">${btn('cancel', 'Never mind')}</div>`;
+          + `<div class="st-row st-carry">${btn('down', cut ? 'Cut here' : 'Put it here', `is-go${no ? ' disabled' : ''}`)}${no === 'trees' ? btn('clear', 'Cut those trees first') : ''}${spots?.length > 1 ? btn('spot', 'Another spot') : ''}</div>`
+          + `<div class="st-row st-carry">${ways.map(([by, sign, label]) => btn(`move:${by}`, sign, ` aria-label="${label}"`)).join('')}${btn('steps', 'Big steps', ` aria-pressed="${big}"`)}${cut ? '' : btn('turn', 'Turn it')}</div>`
+          + `<p><small>With a mouse, point at the map and click. With a finger, tap where it goes, then tap it again.</small></p><div class="st-row st-carry">${btn('cancel', 'Never mind')}</div>`;
       }
-      const trees = `<div class="st-row">${btn('put:cut', 'Choose where to cut trees')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}`;
+      const trees = `<div class="st-row st-carry">${btn('put:cut', 'Choose where to cut trees')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}`;
       const made = g.built.length ? `<h3>Built</h3><ul>${g.built.map((b) => `<li>${esc(S.nameIn(era, b.id))}: ${esc(S.buildingById(b.id).does)}</li>`).join('')}</ul>` : '';
       if (g.making) return `<p><b>${esc(S.nameIn(era, g.making.id))}</b> needs ${many(g.making.left, 'more season of work', 'more seasons of work')}. One person does one in a season, and ${g.jobs.build === 1 ? 'one person is' : `${g.jobs.build} people are`} on it.</p>${trees}${made}`;
       return `<p>Pick one. There will be others to pick from next season.</p><div class="st-eras">${g.offers.map((id) => { const b = S.buildingById(id);
@@ -216,13 +239,13 @@ registerModule(
     function endHtml() {
       const end = S.ENDINGS[g.over];
       return `<h2>${esc(end.title)}</h2>${g.told.map((t) => `<p>${esc(t)}</p>`).join('')}<p>${esc(end.words)}</p>`
-        + (g.over === 'away' ? `<div class="st-eras">${S.CARRY.map((c) => btn(`carry:${c.id}`, `<b>${esc(c.label)}</b> ${esc(c.does)}`)).join('')}</div>` : `<div class="st-row">${btn('again', 'Start again', 'is-go')}</div>`)
-        + `<div class="st-row">${was ? btn('undo', 'Take the last season back') : ''}</div>${chartsHtml(g)}`;
+        + (g.over === 'away' ? `<div class="st-eras">${S.CARRY.map((c) => btn(`carry:${c.id}`, `<b>${esc(c.label)}</b> ${esc(c.does)}`)).join('')}</div>` : `<div class="st-row st-carry">${btn('again', 'Start again', 'is-go')}</div>`)
+        + `<div class="st-row st-carry">${was ? btn('undo', 'Take the last season back') : ''}</div>${chartsHtml(g)}`;
     }
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
       const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}</div>`;
-      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
+      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far st-carry">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
       if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div>${whole}</div>`;
       // While something is being placed, that is all there is beside the map: it stays in view on a phone, and one switch has less to go through.
       if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side"><div class="st-page">${buildHtml()}</div></div>${whole}</div>`;
@@ -230,8 +253,8 @@ registerModule(
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
       return `${top}<div class="st-mid">${pic}<div class="st-side"><ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
-        + `<div class="st-row">${btn('season', 'Next season', 'is-go')}${was ? btn('undo', 'Take that back') : ''}<small>${many(S.seasonsLeft(g), 'season')} until the battery is flat</small></div>`
-        + `<div class="st-row st-pages">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
+        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${was ? btn('undo', 'Take that back') : ''}</span><small>${many(S.seasonsLeft(g), 'season')} until the battery is flat</small></div>`
+        + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
         + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div>${whole}</div>`;
     }
     function render() {
@@ -246,6 +269,7 @@ registerModule(
       const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
       if (lit) walk.light(find(lit));
       if (focused) { try { find(focused)?.focus({ preventScroll: true }); } catch { /* gone */ } }
+      tellBar();
     }
 
     const onClick = (e) => {
@@ -280,7 +304,7 @@ registerModule(
     const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats]);
 
     return {
-      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
         mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');
@@ -288,12 +312,16 @@ registerModule(
         root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave);
         walk = createControlWalk(root);
         offs.push(bindWalk(bus, TYPE, walk));
+        for (const v of ['next', 'prev', 'select']) offs.push(bus.subscribe(`${TYPE}/${v}`, tellBar));      // after the walk has moved, so the bar shows which is lit
         read(state?.get?.()); render();
         offs.push(state?.subscribe?.((row) => { const now = shape(); read(row); if (shape() !== now) { facts = null; render(); } }));
         words.load().then(() => { facts = null; }).catch(() => {});
         offs.push(words.subscribe(() => { facts = null; if (page === 'place') render(); }));
         Promise.resolve().then(ctx.getIndex || sharedResearch).then((ix) => { index = ix; if (!dead && g && page === 'place') render(); }, (err) => console.warn('stranded: the news', err));
       },
+      barButtons,
+      barPress(key) { if (lent().some((b) => b.dataset.act === key && !b.disabled)) act(key); },
+      barCarries(on) { if (carried !== !!on) { carried = !!on; tellBar(); } },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;
