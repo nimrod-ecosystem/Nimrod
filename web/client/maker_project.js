@@ -34,9 +34,19 @@ export const FORMAT_2 = 'nimrod.project.v2';
 export const FORMAT_3 = 'nimrod.project.v3';
 // And a fourth: codes that are pictures, that change, clues that follow them, hints, and a story.
 export const FORMAT_4 = 'nimrod.project.v4';
-const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4], known = (f) => FORMATS.includes(f);
-const formatOf = (does, story) => FORMATS[levelOf(does, story) - 1];
-const stamped = (p) => ({ ...p, format: formatOf(p.does, p.story) });
+// And a fifth: a module opened in it (maker_opened.js).
+export const FORMAT_5 = 'nimrod.project.v5';
+const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5], known = (f) => FORMATS.includes(f);
+const formatOf = (does, story, module) => (module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
+const stamped = (p) => ({ ...p, format: formatOf(p.does, p.story, p.module) });
+export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
+/** The module opened in a project, made safe: { type, panel, copy, set }, or null. Pure. */
+export function cleanModule(m) {
+  if (!m || typeof m !== 'object' || !/^\w[\w-]{0,59}$/.test(m.type || '')) return null;
+  let set = m.set && typeof m.set === 'object' && !Array.isArray(m.set) ? m.set : {};
+  try { const text = JSON.stringify(set); set = text.length <= SET_MOST ? JSON.parse(text) : {}; } catch { set = {}; }
+  return { type: m.type, panel: typeof m.panel === 'string' ? m.panel.slice(0, 80) : '', copy: m.copy === true, set };
+}
 const cleanStory = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, STORY_MOST) : '');
 export const KEPT = 'kept_';
 export const PROJECTS_MAX = 30;       // about ten kilobytes each, and a row holds two megabytes (server storage_line.py). A list longer than this is hard to use
@@ -57,8 +67,8 @@ export function readProject(p) {
   const place = readPlace(p.place);
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
-  const does = cleanDoes(p.does), story = cleanStory(p.story);
-  return { format: formatOf(does, story), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}) };
+  const does = cleanDoes(p.does), story = cleanStory(p.story), module = cleanModule(p.module);
+  return { format: formatOf(does, story, module), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}) };
 }
 
 /**
@@ -95,12 +105,20 @@ export function brokenWires(wires, kindOf, has = () => true) {
 /**
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
-export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
+export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
   let project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {};       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const newer = () => { const p = read().project; return !!p && ((typeof p.format === 'string' && !known(p.format)) || isNewer(p.place)); };
-  const ends = () => endsOfPlace(project.place, brickRow(), project.does);
+  /** The address the open module runs under, so wires find it as they find a panel. */
+  const moduleAt = () => `${project.place.id}.m`;
+  const ends = () => {
+    const m = project.module;
+    if (!m) return endsOfPlace(project.place, brickRow(), project.does);
+    const all = portsOfPanel(m.type);
+    return [{ id: moduleAt(), name: `${titleOf(m.type)} here`, kind: `module:${m.type}`, type: m.type, room: project.room, part: {}, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }];
+  };
+  const typeAt = (id) => (project.module && id === moduleAt() ? project.module.type : panelOf(id)?.type);
   const panelOf = (id) => panels().find((p) => p.id === id) || null;
   const allEnds = () => [{ id: DAY, name: 'The time of day', kind: DAY, sends: DAY_PORTS, takes: [] }, ...ends(),
     ...panels().map((p) => { const all = portsOfPanel(p.type); return { id: p.id, name: p.name || p.type, kind: `panel:${p.type}`, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }; })
@@ -201,7 +219,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   function play() {
     if (playing || dead) return;
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
-    const all = ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
+    const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
       const p = createPorts({ rootBus, instanceId: e.id, manifest: { ports: [...e.sends, ...e.takes] } });
@@ -211,7 +229,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const wires = project.wires.filter((w) => !bad.has(linkId(w)));
     // A button in a panel beside this one is pressed as a switch would press it (screen_links.js does the same for a dashboard's own wires).
     const presses = new Map(wires.filter((w) => w.to.port.startsWith(DO)).map((w) => [`${w.to.instance}/${w.to.port}`, w.to]));
-    for (const to of presses.values()) offs.push(rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, panelOf(to.instance)?.type, to.port.slice(DO.length))));
+    for (const to of presses.values()) offs.push(rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, typeAt(to.instance), to.port.slice(DO.length))));
     runner = createLinkRunner({ rootBus, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === id); return e ? [...e.sends, ...e.takes] : []; } });
     runner.start(); sayDay(); tell('all');
     send(`${project.place.id}.${project.place.rooms[inside].id}`, 'entered');       // somebody is in the first room as soon as it starts
@@ -251,6 +269,19 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const got = readProject(read()[KEPT + id]);
     return got ? swap(got) : no('That one could not be read. It is still kept.');
   }
+  /** A module in a project of its own. */
+  const openModule = (module, name) => { const m = cleanModule(module); return !!m && swap({ ...newProject(+clock()), name: String(name).slice(0, 60), module: m }); };
+  const setModule = (more, say) => !!project.module && change({ module: cleanModule({ ...project.module, ...more }) }, say);
+  /** Its settings, in a copy. `quiet`: the module wrote it itself, which is not a step to undo, and goes on while playing. */
+  function moduleSet(patch, { quiet = false } = {}) {
+    if (!project.module) return false;
+    const set = { ...project.module.set, ...patch };
+    let fits = false; try { fits = JSON.stringify(set).length <= SET_MOST; } catch { fits = false; }
+    if (!fits) return false;
+    if (!quiet) return change({ module: { ...project.module, set } });
+    if (JSON.stringify(set) !== JSON.stringify(project.module.set)) { project = { ...project, module: cleanModule({ ...project.module, set }) }; save(); }
+    return true;
+  }
   /** A new one from a scene to start from. */
   function start(kind, make = STARTS[kind]?.make) {
     const blank = newProject(+clock()), from = make ? make(blank.id) : {};
@@ -283,7 +314,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */
     setDoes(key, more) { const { [key]: had, ...rest } = project.does || {}, one = cleanOne({ ...had, ...more }); return change({ does: Object.keys(one).length ? { ...rest, [key]: one } : rest }); },
-    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => canFinish(project), setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => (project.module ? null : canFinish(project)), openModule, setModule, moduleSet, moduleAt, setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
     destroy() { if (dead) return; stop(); dead = true; try { offRow?.(); } catch { /* gone */ } subs.clear(); },
   };
 }

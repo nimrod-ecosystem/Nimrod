@@ -2716,6 +2716,8 @@ export async function mountKiosk(root, {
     rootBus: bus, instanceId: mod.id,
     // The other panels here, by name, for one that wires things to them (row 2.878: maker_project.js).
     screenPanels: () => (arr.profile()?.modules || []).filter((m) => m && m.id && m.id !== mod.id).map((m) => ({ id: m.id, type: m.type, name: arr.recFor?.(m.id)?.title || getManifest(m.type)?.title || m.type })),
+    // One of them, as the edit card has it: its settings are its own (maker_opened.js, which says so to whoever changes them).
+    panelRec: (id) => { const r = arr.recFor?.(id); return r ? { id, type: r.def?.type || r.type, title: r.title, state: r.state || null, instance: r.instance || null } : null; },
     // What a note made in Nimrod's notes says about where it was made (modules/nimrod.js noteContext).
     // `person` (2026-10-07, row 2.54): who this screen is for, when it knows (the people bar's name).
     noteContext: () => {

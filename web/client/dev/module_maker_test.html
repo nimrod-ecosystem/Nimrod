@@ -20,14 +20,17 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4 } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, SET_MOST } from '../maker_project.js';
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
-import { mountModule, getManifest } from '../module.js';
+import { mountModule, getManifest, registerModule } from '../module.js';
+import { mayOpen, settingsOnly } from '../maker_opened.js';
+import { createPorts } from '../ports.js';
+import { linkTopic } from '../links.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
 import { createMaker } from '../world_things.js';
 import { allPortsOf } from '../wires.js';
@@ -44,6 +47,8 @@ function check(name, cond, detail = '') {
   out.append(d);
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+// The same whatever order its parts are written in: reading a place puts them in an order of its own.
+const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const J = JSON.stringify, near = (a, b, by = 0.02) => Math.abs(a - b) <= by;
 const kept = (row = {}) => { const subs = new Set(); return { writes: 0, get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {},
   set(p) { this.writes += 1; row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
@@ -74,8 +79,6 @@ try {
   }
 
   section('the project');
-  // The same whatever order its parts are written in: reading a place puts them in an order of its own.
-  const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
   const noon = () => new Date(2026, 5, 1, 12, 0, 0);
   const made = (state = kept(), more = {}) => { const bus = createBus(); const p = createProject({ state, rootBus: bus, clock: noon, setTimer: () => 0, clearTimer: () => {}, ...more }); return { p, bus, state }; };
   const at = (p, r, t) => `${p.get().place.id}.${p.get().place.rooms[r].id}${t ? `.${t}` : ''}`;
@@ -255,14 +258,14 @@ try {
 
   section('the panels');
   {
-    const bus = createBus(), rows = { module_maker: kept(), brick_builder: kept() }, frames = []; let ids = 0;
+    const bus = createBus(), rows = { module_maker: kept(), brick_builder: kept() }, frames = []; let ids = 0, here = [], recs = {};
     const find = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => find(k, name)).find(Boolean));
     let root = null;
     const makeScene = (canvas, o) => { root = o.root; queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: (n) => find(root, n) || null, replace(r) { root = r; }, render() {}, ready: () => true,
       spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
     const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
-      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, screenPanels: () => [], reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, screenPanels: () => here, panelRec: (x) => recs[x] || null, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
         press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
     const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
     await new Promise((r) => setTimeout(r, 20));
@@ -318,6 +321,39 @@ try {
     v.press('board'); check('Open it big, where there is no screen to change, says so', /works on a screen/.test(v.el.querySelector('[data-said]').textContent));
     const offBig = bus.subscribe('dashboard/go', (p) => p.claim()); v.press('undo'); v.press('redo'); v.press('board'); check('... and where there is one, says nothing', !/works on a screen/.test(v.el.querySelector('[data-said]').textContent)); offBig();
     v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');
+    // ---- any module, opened ----
+    { const runs = []; let up = 0;
+      registerModule({ type: 'test_tool', title: 'Test tool', settings: [{ key: 'speed', label: 'Speed', kind: 'number', min: 1, max: 9, step: 1, default: 1 }, { key: 'loud', label: 'Loud', kind: 'toggle', default: false }],
+        ports: [{ id: 'poked', direction: 'out', class: 'event', type: 'signal', label: 'Poked' }, { id: 'poke', direction: 'in', class: 'event', type: 'signal', label: 'Poke it' }] }, (ctx) => { const got = { ctx, pokes: 0 }; let off = null, ports = null;
+        return { init() { up += 1; runs.push(got); ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: getManifest('test_tool') }); got.ports = ports; ports.on('poke', () => { got.pokes += 1; }); off = ctx.state.subscribe((x) => { ctx.mount.innerHTML = `<p>Speed ${x.speed ?? 1}, place ${x.place ?? 0}</p>`; }); }, destroy() { up -= 1; off?.(); ports.dispose(); ctx.mount.innerHTML = ''; } }; });
+      const wait = () => new Promise((f) => setTimeout(f, 20)), mid = () => v.el.querySelector('.mk-mod').textContent, st = kept({ speed: 4, place: 7, other: 'x' }), which = () => t.el.querySelector('.mk-which')?.textContent || '';
+      here = [{ id: 'p9', type: 'test_tool', name: 'Test tool' }]; recs = { p9: { id: 'p9', type: 'test_tool', title: 'Test tool', state: st, instance: null } };
+      const pickOne = async (label) => { v.press('side:projects'); v.press('module'); const li = document.querySelector('.chp-dialog'), b = [...li.querySelectorAll('[data-chp-pick]')].find((x) => x.textContent.includes(label)); b.click(); await wait(); v.press('side:projects'); };
+      check('calls, people, pages, and the maker itself are not opened', ['call', 'people', 'devices', 'page_home', 'module_maker', 'maker_wires', 'dashboard'].every((x) => !mayOpen(x)) && mayOpen('clock') && !mayOpen('settings_menu', { chrome: 'menu' }));
+      check('its settings are its settings, and not its place in a game', J(settingsOnly(st.get(), getManifest('test_tool'))) === J({ speed: 4 }));
+      const n0 = Object.keys(rows.module_maker.get()).filter((k) => k.startsWith('kept_') && rows.module_maker.get()[k]).length;
+      await pickOne('(on this dashboard)');
+      check('*** a panel on the dashboard opens, and runs in the middle with its settings ***', /Speed 4, place 7/.test(mid()) && up === 1 && v.el.querySelector('.mk-stage').hidden && !v.all('.mk-spot').length, mid());
+      check('... and what was open before is kept', Object.keys(rows.module_maker.get()).filter((k) => k.startsWith('kept_') && rows.module_maker.get()[k]).length === n0 + 1);
+      check('*** it says it is the real one ***', /This is the real one/.test(which()) && /dashboard/.test(which()), which());
+      const up1 = () => [...t.el.querySelectorAll('[data-em-step="1"]')].find((x) => x.dataset.emKey === 'speed').click();
+      up1(); check('*** a change there changes the dashboard’s, and what runs here ***', st.get().speed === 5 && /Speed 5/.test(mid()), J(st.get()));
+      const writes = st.writes; runs.at(-1).ctx.state.set({ place: 8 }); check('*** what is done in the middle is not written to the dashboard ***', st.get().place === 7 && st.writes === writes && /place 8/.test(mid()), J(st.get()));
+      t.press('copyit'); check('*** a copy says so, and starts the same ***', /This is your copy/.test(which()) && /Speed 5/.test(mid()) && up === 1, `${which()} ${mid()} ${up}`);
+      up1(); check('*** a change to it leaves the dashboard as it was ***', st.get().speed === 5 && project().module.set.speed === 6 && /Speed 6/.test(mid()), J([st.get(), project().module]));
+      v.press('undo'); check('... and Undo takes it back', project().module.set.speed === 5 && /Speed 5/.test(mid())); v.press('redo');
+      runs.at(-1).ctx.state.set({ place: 3 }); check('a copy keeps its own place too, with nothing to undo', project().module.set.place === 3 && project().module.set.speed === 6);
+      check('*** kept so an older page leaves it alone, and the same when read again ***', project().format === FORMAT_5 && sorted(readProject(JSON.parse(J(project())))) === sorted(project()));
+      t.press('putback'); check('*** its settings go to the dashboard only when that is pressed, and its place does not ***', st.get().speed === 6 && st.get().place === 7, J(st.get()));
+      check('what it sends and takes is listed', /It sends\s*Poked/.test(n.el.textContent) && /Poke it/.test(n.el.textContent), n.el.textContent);
+      // A wire from it, to the one on the dashboard.
+      const at = `${project().place.id}.m`; const wiresTo = [...w.el.querySelectorAll('[data-wire-act="add"]')][0]; wiresTo.click();
+      const say = (a, id) => [...w.el.querySelectorAll(`[data-wire-act="${a}"]`)].find((b) => b.dataset.id === id).click(); say('who', at); say('says', 'poked'); say('then', 'p9'); say('does', 'poke');
+      check('a wire from it to the dashboard’s', project().wires.length === 1 && w.all('.se-wires li').length === 1, J(project().wires)); let heard = 0; const offP = bus.subscribe(linkTopic(bus, { instance: 'p9', port: 'poke' }), () => { heard += 1; });
+      runs.at(-1).ports.emit('poked', true); check('wires wait for Play', heard === 0); v.press('play'); check('it goes on running while playing', up === 1 && v.all('[data-act="go:up"]').length === 0); runs.at(-1).ports.emit('poked', true); check('*** and then it goes through ***', heard === 1, heard); v.press('stop'); offP();
+      t.press('usereal'); check('back to the real one', /This is the real one/.test(which()) && up === 1); here = []; recs = {}; v.press('side:things'); v.press('side:things'); v.m.impl.onHide(); rows.module_maker.set({ project: { ...project(), name: 'Again' } }); check('*** its panel gone from the dashboard: it is a copy, and says so ***', /This is your copy/.test(which()) && up === 1, which());
+      const big = 'x'.repeat(SET_MOST); runs.at(-1).ctx.state.set({ big }); check('too much to keep is not kept, and it still runs', !project().module.set.big && /Speed/.test(mid()));
+      v.press('side:projects'); const back = v.all('[data-act^="open:"]')[0]; back.click(); await wait(); check('*** another project opened: the module is gone, and the place is there ***', up === 0 && !v.el.querySelector('.mk-stage').hidden && v.all('.mk-spot').length > 0 && t.all('[data-act="add"]').length === 1, up); v.press('side:projects'); }
     for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
   }
 } catch (err) {
