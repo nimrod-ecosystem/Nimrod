@@ -1,8 +1,8 @@
 // maker_lists.js — A MODULE THAT IS A LIST, TAKEN APART: its parts and its rules, each one a thing to change (row 2.878, 2026-12-28).
 //
 // Mike, 2026-12-28: "You should be able to basically open up and visually dissect and change however you want." Most modules are code, and maker_opened.js shows their
-// outside. These are not: a Game Maker game, a story written ahead, and a brick adventure (maker_brick.js) are lists already, and
-// the module that plays them is not changed by any of this. It is handed the list (`ctx.givenGame`, `ctx.writtenStories`, `ctx.givenAdventure`).
+// outside. These are not: a Game Maker game, a story written ahead, a brick adventure (maker_brick.js), and a world for Stranded in Time (maker_stranded.js) are lists already, and
+// the module that plays them is not changed by any of this. It is handed the list (`ctx.givenGame`, `ctx.writtenStories`, `ctx.givenAdventure`, `ctx.givenWorld`).
 //
 // ONE SHAPE FOR ALL OF THEM, so the pane that shows it (modules/module_maker.js) knows nothing about games or stories:
 //   part    { title, rows: [row] }           row   { say: ['words', box, ...], acts: [press | choose], rule?: true when `say` is one sentence }
@@ -17,6 +17,7 @@ import { PICTURE_NAMES } from './game_pieces.js';
 import { EXAMPLES } from './game_examples.js';
 import { ADVENTURE_SCHEMA, CHOICES_MAX, LABEL_MAX, NODES_MAX, checkAdventure, loadWrittenStories } from './adventure_written.js';
 import { BRICK_STORIES } from './maker_brick.js';
+import { STRANDED_WORLDS } from './maker_stranded.js';
 import { MAX_CAST, MAX_PAGE_CHARS, STORY_ROLES } from './stories.js';
 import { PLACES } from './town.js';
 
@@ -151,5 +152,5 @@ const STORIES = {
 };
 
 /** By module type. */
-export const LISTS = Object.freeze({ game_maker: GAMES, adventure: STORIES, brick_adventure: BRICK_STORIES });
+export const LISTS = Object.freeze({ game_maker: GAMES, adventure: STORIES, brick_adventure: BRICK_STORIES, stranded: STRANDED_WORLDS });
 export const listsOf = (type) => (Object.hasOwn(LISTS, type) ? LISTS[type] : null);
