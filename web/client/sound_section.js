@@ -24,6 +24,7 @@
 import { PANEL_VOLUME_KEY, PANEL_VOLUME_FIELD, panelVolumeFrom, toggleMutePatch } from './panel_sound.js';
 import { gameVoiceKeys } from './game_voice.js';
 import { getManifest } from './module.js';
+import { createBarMenu } from './bar_menu.js';
 
 export const SOUND_ACT = 'sound';
 // The steps are the panel's own volume choices, so a level set here is one its settings can show. Without 0: Quieter stops at the
@@ -151,6 +152,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
   mix.setAttribute('role', 'group');
   mix.setAttribute('aria-label', 'the sound of each panel');
   root.append(mix);
+  const room = createBarMenu(root, mix);             // over the panels, and not at their expense
 
   const own = ownSounds(bus, () => paint());
   const rowsNow = () => { try { return soundRows(model(), audio, own.heard); } catch (err) { console.error('sound section', err); return []; } };
@@ -193,8 +195,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
       const on = lit.has(c.dataset.id);
       if (on !== c.hasAttribute('data-sounding')) c.toggleAttribute('data-sounding', on);
     }
-    mix.hidden = !open;
-    if (!open) return;
+    if (!open) { room.show(false); return; }
     const next = JSON.stringify(rows.map((r) => [r.rec.id, r.name, !!r.own]));
     if (next !== sig || !mix.childElementCount) { sig = next; build(rows); }    // else the same buttons stay, with the focus on them
     for (const r of rows) {
@@ -226,6 +227,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
         el.title = `${r.name}: ${on ? onWords : off}`;
       }
     }
+    room.show(true);               // last, so it is measured with everything in it
   }
   const unwatch = audio.watch?.(() => paint());
   const api = {
@@ -233,7 +235,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     isOpen: () => open,
     fold() { if (open) { open = false; paint(); } },
     paint,
-    destroy() { dead = true; own.destroy(); try { unwatch?.(); } catch { /* gone */ } opener.remove(); mix.remove(); },
+    destroy() { dead = true; own.destroy(); try { unwatch?.(); } catch { /* gone */ } opener.remove(); room.destroy(); mix.remove(); },
   };
   paint();
   own.ask();      // answered at once by whoever is there, so last
