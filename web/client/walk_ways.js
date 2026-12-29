@@ -72,7 +72,7 @@ export function reachFrom(g, at) {
   return been;
 }
 /**
- * The way that costs least, or null when there is none: { points: [[x, y, z], ...], cost, long }. Only where it turns or climbs is a point. `from` and `to` are
+ * The way that costs least, or null when there is none: { points: [[x, y, z], ...], cost, long }. Only where it turns or climbs is a point. `cost` is the squares' own. `from` and `to` are
  * anywhere: it starts and ends at the nearest place they can stand, or only within `within` of `to` (somebody going to a chair does not have to stand in it).
  * A square of path at half the cost is worth walking twice as far for: that is all "preferred" is. Pure.
  */
@@ -95,9 +95,30 @@ export function wayTo(g, from, to, { within = Infinity } = {}) {
   }
   if (!cost.has(z)) return null;
   const line = [z]; while (came.has(line[0])) line.unshift(came.get(line[0]));
-  const all = line.map((k) => g.spots[k]), way = (p, q) => [Math.sign(q.i - p.i), Math.sign(q.j - p.j)].join(), flat = (p, q) => Math.abs(p.y - q.y) < NEAR;
-  const keep = all.filter((s, n) => !n || n === all.length - 1 || way(all[n - 1], s) !== way(s, all[n + 1]) || !flat(all[n - 1], s) || !flat(s, all[n + 1]));
-  return { points: keep.map((s) => [s.x, s.y, s.z]), cost: cost.get(z), long: all.slice(1).reduce((m, s, n) => m + apart(all[n], s), 0) };
+  // Squares go eight ways only, so a slant comes out as a staircase, and somebody walking it wobbles (seen on a screen, 2026-12-29). It is pulled straight as far
+  // as a straight line is all on level ground they can stand on and costs no more: past a sidewalk's edge it would, so they stay on it.
+  const all = [g.spots[a]];
+  for (let i = 0; i < line.length - 1;) {
+    let j = i + 1;
+    while (j + 1 < line.length && straight(g, g.spots[line[i]], g.spots[line[j + 1]]) <= (cost.get(line[j + 1]) - cost.get(line[i])) * (1 + 1e-3)) j += 1;
+    all.push(g.spots[line[j]]); i = j;
+  }
+  return { points: all.map((s) => [s.x, s.y, s.z]), cost: cost.get(z), long: all.slice(1).reduce((m, s, n) => m + apart(all[n], s), 0) };
+}
+/** What a straight line between two spots costs, or Infinity when some of it is no place for them. Every square it touches must be one they can stand on. */
+function straight(g, a, b) {
+  const far = apart(a, b), level = g.who.step / 8, n = Math.ceil(far / (Math.min(g.sx, g.sz) / 2));      // an eighth of a step: over a rug's edge, and not up a stair
+  let sum = 0;
+  for (let k = 0; k <= n; k++) {
+    const i = a.i + ((b.i - a.i) * k) / n, j = a.j + ((b.j - a.j) * k) / n; let most = 0;
+    for (const q of new Set([Math.floor(i + NEAR), Math.ceil(i - NEAR)])) for (const r of new Set([Math.floor(j + NEAR), Math.ceil(j - NEAR)])) {
+      const s = g.at[r * g.nx + q]?.find((t) => Math.abs(g.spots[t].y - a.y) <= level);
+      if (s === undefined) return Infinity;
+      most = Math.max(most, g.spots[s].cost);
+    }
+    sum += k && k < n ? most : most / 2;
+  }
+  return (sum / n) * far;
 }
 // A heap, least first: with a plain list, looking for the next square would take longer than everything else.
 function push(h, it) { let k = h.push(it) - 1; while (k) { const up = (k - 1) >> 1; if (h[up][0] <= it[0]) break; h[k] = h[up]; k = up; } h[k] = it; }

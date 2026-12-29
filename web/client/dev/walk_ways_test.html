@@ -31,6 +31,7 @@ try {
   const go = (solids, from, to, who, more = {}) => wayTo(groundFor({ size, solids, ...more }, who), from, to);
   const straight = go([], [-2, 0, 0], [2, 0, 0]);
   check('*** an empty room: straight there, two points ***', straight.points.length === 2 && Math.abs(straight.long - 4) < 0.25, J(straight));
+  const slant = go([], [-2, 0, -1], [2, 0, 1.2]); check('*** on a slant: one straight line, and no staircase ***', slant.points.length === 2 && Math.abs(slant.long - Math.hypot(4, 2.2)) < 0.25, J(slant));
   const wall = box('wall', 0, -0.6, 0.3, 4.8, 2), round = go([wall], [-2, 0, -2], [2, 0, -2]);
   check('*** a wall in the way: around its open end ***', round && round.long > 6 && round.points.some((p) => p[2] > 1.8 + PERSON.wide / 2 - 0.12), J(round));
   check('no way at all: null', go([box('wall', 0, 0, 0.3, 6, 2)], [-2, 0, 0], [2, 0, 0]) === null);

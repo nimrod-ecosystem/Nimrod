@@ -91,7 +91,7 @@ const CSS = `
 .wb-bar{max-height:46cqh;overflow:auto;padding:8px 10px 10px;border-top:1px solid var(--border)}
 .wb{container-type:size}
 .wb-bar p[role=status]:empty{display:none}
-.wb-rules{height:100%;overflow:auto;padding:12px}
+.wb-rules{height:100%;overflow:auto;padding:12px}.wb-rules .wb-row + .wb-row{margin-top:8px}
 .wb-dot{display:inline-block;width:1.3em;height:1.3em;margin-right:.5em;border-radius:50%;border:1px solid var(--border);vertical-align:-.3em}
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
