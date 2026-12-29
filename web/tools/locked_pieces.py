@@ -82,8 +82,15 @@ def read(client=CLIENT):
     return {p.relative_to(client).as_posix(): p.read_text(encoding='utf-8') for d in ('', 'modules') for p in sorted((client / d).glob('*.js'))}
 
 
-def owned(src):
-    """{module file: every file only it uses, itself included}, and {file: who imports it}. PURE."""
+def shared_parts():
+    """The files register.py's parts list names. A thing in one of those is in the pool already, whoever uses it so far."""
+    sys.path.insert(0, str(HERE.parent / 'server'))
+    import register
+    return {row[2] for row in register.PARTS}
+
+
+def owned(src, shared=()):
+    """{module file: every file only it uses, itself included}, and {file: who imports it}. A shared part is nobody's. PURE."""
     uses = {k: {posixpath.normpath(posixpath.join(posixpath.dirname(k), x)) for x in IMPORT.findall(s)} for k, s in src.items()}
     back = defaultdict(set)
     for k, v in uses.items():
@@ -94,7 +101,7 @@ def owned(src):
         own[m], todo = {m}, [m]
         while todo:
             for f in uses.get(todo.pop(), ()):
-                if f in src and f not in own[m] and not f.startswith('modules/') and back[f] <= own[m]:
+                if f in src and f not in own[m] and f not in shared and not f.startswith('modules/') and back[f] <= own[m]:
                     own[m].add(f)
                     todo.append(f)
     return own, back
@@ -199,7 +206,7 @@ def families(rows):
 
 def look(client=CLIENT):
     src = read(client)
-    own, back = owned(src)
+    own, back = owned(src, shared_parts())
     rows = private(src, own, back)
     css = {p.name: p.read_text(encoding='utf-8') for p in sorted(client.glob('*.css'))}
     frames, ways = motion(src, css, own)

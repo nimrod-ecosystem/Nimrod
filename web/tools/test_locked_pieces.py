@@ -40,6 +40,12 @@ class Locked(unittest.TestCase):
         self.assertIn('only_game.js', self.own['modules/game.js'])
         self.assertNotIn('both.js', self.own['modules/game.js'])
 
+    def test_a_file_on_the_parts_list_is_in_the_pool_whoever_uses_it(self):
+        own, back = L.owned(SRC, {'only_game.js'})
+        self.assertNotIn('only_game.js', own['modules/game.js'])
+        self.assertNotIn('dealCards', {r['name'] for r in L.private(SRC, own, back)})
+        self.assertIn('rng.js', L.shared_parts())
+
     def test_a_piece_nobody_else_uses_is_locked_and_one_in_use_is_not(self):
         self.assertIn('rollDie', self.by)
         self.assertIn('dealCards', self.by)
