@@ -2,7 +2,8 @@
 //
 // Every building is plain bricks on the 40 mm grid, in the shape and colors of its time and place (stranded_buildings.js), drawn by brick_builder.js `buildSvg`: the same bricks as the Brick Builder,
 // so one of them can be opened there later. The trees are three bricks each, since there can be more than a hundred (brick_models.js has bigger ones).
-import { GRID, buildSvg, viewBounds, floorPoint, CORNER } from './brick_builder.js';
+import { GRID, buildSvg, viewBounds, viewFrom, pointFrom, floorPoint, CORNER } from './brick_builder.js';
+import { flatView } from './orbit3d.js';
 import { mulberry32 } from './rng.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
 import { LAND, RIVER, ROAD, TREE, FIELD, MACHINE, eraById, buildingById, groundOf, inTheWay, goodSpot, standing, cutting, treeAt, nameIn, seasonName } from './stranded.js';
@@ -70,6 +71,15 @@ export function campWords(g) {
 }
 
 // WHERE IT IS SEEN FROM is orbit3d.js's, the same as the Brick Builder's and the maps' (row 2.884): `see` is one of its flatViews, and `box` the part of the picture shown.
+// buildSvg draws the sides that face the eye within one quarter turn, so past that the bricks are turned and not the eye, as the Brick Builder does (`viewFrom`). `campView` keeps
+// both: itself for where things are, and `near` and `k` for drawing.
+export function campView(turn, tilt) { const k = Math.floor(turn / 90) % 4; return { ...flatView(turn, tilt, CORNER.scale), k, near: flatView(turn - 90 * k, tilt, CORNER.scale) }; }
+/** buildSvg from any side, in the same places on the picture as `see.project` says. */
+function drawFrom(parts, { floor = null, see, box, title = '' }) {
+  const k = see.k || 0; if (!k) return buildSvg(parts, { floor, sockets: false, rough: true, title, see: see.near || see, box });
+  const seen = viewFrom(parts, FLOOR, k), [x, y] = see.near.project(...pointFrom([0, 0, 0], FLOOR, k));
+  return buildSvg(seen.parts, { floor: floor && seen.floor, sockets: false, rough: true, title, see: see.near, box }).replace(/^(<svg[^>]*>)([\s\S]*)(<\/svg>)$/, `$1<g data-turned="${k}" transform="translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})">$2</g>$3`);
+}
 export const CLOSE = 13;                 // cells each way from the middle, close up: the clearing and the trees round it. A guess at what reads well on a phone.
 /** All the land, as a part of the picture. Pure. */
 export const wholeBox = (see = CORNER) => viewBounds(FLOOR, [], 8 * GRID, see);
@@ -79,7 +89,7 @@ export function spanFor(w, h, close = false, see = CORNER) {
   return (Math.max(b.w / w, b.h / h) * Math.min(w, h)) / see.scale;
 }
 /** The picture. Pure. */
-export const campSvg = (g, { see = CORNER, box = null } = {}) => buildSvg(campParts(g), { floor: FLOOR, sockets: false, rough: true, title: campWords(g), see, box: box || wholeBox(see) });
+export const campSvg = (g, { see = CORNER, box = null } = {}) => drawFrom(campParts(g), { floor: FLOOR, title: campWords(g), see, box: box || wholeBox(see) });
 export const boxText = (b) => [b.x, b.y, b.w, b.h].map((n) => n.toFixed(1)).join(' ');
 
 const isoOf = (a, y = 0, see = CORNER) => [[a.x, a.z], [a.x + a.w, a.z], [a.x + a.w, a.z + a.d], [a.x, a.z + a.d]].map(([x, z]) => see.project(x * GRID, y, z * GRID).map((v) => v.toFixed(1)).join(','));
@@ -91,7 +101,7 @@ export function handSvg(g, hand, { see = CORNER, box = null, trees = standing(g)
   if (!hand) return `<svg viewBox="${v}" aria-hidden="true">${mark}</svg>`;
   const pts = isoOf(groundOf(hand), 0, see), cut = hand.id === 'cut', bad = !cut && inTheWay(g, hand, trees), out = [];
   if (!cut) STRANDED_BUILDINGS[hand.id].draw(pile('hand', hand, out), lookOf(eraById(g.era), seasonName(g)));
-  const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(buildSvg(out, { sockets: false, rough: true, see, box: box || wholeBox(see) }))[1] : '';
+  const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(drawFrom(out, { see, box: box || wholeBox(see) }))[1] : '';
   return `<svg viewBox="${v}" aria-hidden="true">${mark}<polygon class="st-ground${bad ? ' is-bad' : ''}" points="${pts.join(' ')}"/><g opacity="${bad ? 0.35 : 0.8}">${body}</g>${bad ? `<path class="st-cross" d="M${pts[0]}L${pts[2]}M${pts[1]}L${pts[3]}"/>` : ''}</svg>`;
 }
 /** Where something is when the middle of it is over a point of the picture. Pure. */

@@ -30,8 +30,8 @@ import { esc } from '../esc.js';
 import * as S from '../stranded.js';
 import { catImageURL } from '../cat_guide.js';
 import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
-import { campSvg, planSvg, handSvg, handAt, spotWords, boxText, wholeBox, spanFor, FLOOR, CLOSE } from '../stranded_map.js';
-import { createOrbit, flatView, MOVES, VIEWS, LOOK_TOPIC } from '../orbit3d.js';
+import { campSvg, planSvg, handSvg, handAt, spotWords, boxText, campView, wholeBox, spanFor, FLOOR, CLOSE } from '../stranded_map.js';
+import { createOrbit, MOVES, VIEWS, LOOK_TOPIC } from '../orbit3d.js';
 import { CORNER, GRID } from '../brick_builder.js';
 
 export const TYPE = 'stranded';
@@ -183,7 +183,7 @@ registerModule(
       limits() { const [w, h] = sizeNow(); return { lo: [0, 0, 0], hi: [FLOOR.w, GRID, FLOOR.d], near: NEAREST, far: spanFor(w || 1, h || 1, false, see) }; },
       onChange(rough) {
         if (!aiming) own = true;
-        const s = orbit.state(), was2 = see; if (s.turn !== spin.turn || s.tilt !== spin.tilt) { spin = s; see = s.turn === VIEWS.corner.turn && s.tilt === VIEWS.corner.tilt ? CORNER : flatView(s.turn, s.tilt, CORNER.scale); }
+        const s = orbit.state(), was2 = see; if (s.turn !== spin.turn || s.tilt !== spin.tilt) { spin = s; see = s.turn === VIEWS.corner.turn && s.tilt === VIEWS.corner.tilt ? CORNER : campView(s.turn, s.tilt); }
         if (see === was2) { show(); return; }
         // While it is being turned, no more than one drawing to a frame, however fast the mouse is.
         if (!rough) { cancelAnimationFrame(frame); frame = 0; drawPic(); } else if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawPic(); });
@@ -290,7 +290,7 @@ registerModule(
         case 'page': if (!PAGES.some(([id]) => id === arg)) return; front = arg; if (LOWER.includes(arg)) low = arg; else { page = arg; drop(); note = ''; } break;
         case 'job': g = S.setJob(g, arg, Number(by)); keep(); break;
         case 'put': front = 'build'; take(arg); note = ''; break;
-        case 'move': if (hand) move(Number(arg), Number(by)); break;
+        case 'move': if (hand) { let d = [Number(arg), Number(by)]; for (let i = 0; i < (see.k || 0); i++) d = [d[1], -d[0]]; move(...d); } break;      // the way the arrow points, from whichever side it is seen
         case 'spot': if (hand && spots?.length) { const i = spots.findIndex((s) => s.x === hand.x && s.z === hand.z && s.turn === hand.turn); hand = { ...spots[(i + 1) % spots.length] }; follow(); } break;
         case 'turn': if (hand) { hand = { ...hand, turn: hand.turn ? 0 : 1 }; spots = S.someSpots(g, hand.id, { turn: hand.turn }); move(0, 0); } break;
         case 'steps': big = !big; break;
