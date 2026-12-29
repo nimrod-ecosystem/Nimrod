@@ -460,7 +460,7 @@ brick 0 2 3 6 1 1 4
 brick 0 2 2 1 1 1 4
 brick 5 2 2 1 1 1 4
 brick 1 2 2 4 2 1 3
-brick 6 1 2 2 1 1 2`, { is: ['vehicle', 'container'], of: 'oak', by: { 3: ['crop', 'leaves'], 5: ['wheel', 'oak'], p1: ['floor', 'oak'] } }],
+brick 6 1 2 2 1 1 2`, { is: ['vehicle', 'container'], of: 'oak', by: { 3: ['food', 'fruit'], 5: ['wheel', 'oak'], p1: ['floor', 'oak'] } }],
   ['stall', 'building', `name: Market stall
 brick 0 0 2 6 2 2 2
 brick 0 0 0 1 5 1 5
@@ -475,7 +475,7 @@ brick 4 5 0 1 1 5 3
 brick 5 5 0 1 1 5 4
 brick 1 2 3 1 1 1 3
 brick 3 2 3 1 1 1 1
-brick 4 2 2 1 1 1 4`, { is: ['building'], of: 'oak', by: { 2: ['table', 'oak'], 3: ['roof', 'cloth'], 4: ['roof', 'cloth'], 5: ['pillar', 'oak'], p12: ['food', 'leaves'], p13: ['food', 'leaves'], p14: ['food', 'leaves'] } }],
+brick 4 2 2 1 1 1 4`, { is: ['building'], of: 'oak', by: { 2: ['table', 'oak'], 3: ['roof', 'cloth'], 4: ['roof', 'cloth'], 5: ['pillar', 'oak'], p12: ['food', 'fruit'], p13: ['food', 'fruit'], p14: ['food', 'fruit'] } }],
   ['fence', 'building', `name: Fence
 brick 0 0 0 1 5 1 2
 brick 3 0 0 1 5 1 2
