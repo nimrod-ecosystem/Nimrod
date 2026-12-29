@@ -86,6 +86,8 @@ function usable(el, root) {
   // Inside a closed fold, only its summary is drawn.
   const fold = el.closest('details');
   if (fold && !fold.open && !(el.tagName === 'SUMMARY' && el.parentElement === fold)) return false;
+  // On the bar just now, and put away here (panel_buttons.js createMarkedButtons): the bar shows the light, and a press still reaches it.
+  if (el.matches('[data-bar-carried] [data-bar]')) return true;
   // Not drawn at all (display:none anywhere above it), or drawn invisible.
   if (!el.getClientRects().length) return false;
   try { if (el.ownerDocument.defaultView.getComputedStyle(el).visibility === 'hidden') return false; } catch { /* no styles */ }
