@@ -257,7 +257,7 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
       }
     }
     const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound + (musicOn ? 3 : 0)] : String(tilegames::gameName(item));
-    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? "In a game, hold: send" : "Press: choose"); }
+    if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? SEND_HINT : "Press: choose"); }
     delay(10);
   }
   prefs.end();

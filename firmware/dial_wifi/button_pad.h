@@ -24,7 +24,6 @@ void light(int n, uint8_t r, uint8_t g, uint8_t b) {
 void again() { litFor = units::bbSetups - 1; }   // something else has set the lights since
 // Only the ones that do something here. `which`: a bit for each.
 void menuLights(uint8_t which) { for (int n = 0; n < 8; n++) light(n, 0, which >> n & 1 ? 40 : 0, which >> n & 1 ? 25 : 0); }
-// Every button works on the first screen: the dim blue of the sketch's byteButton().
 // A button's own word, exactly as the sketch's byteButton() sends it. The face says how it went either way: whoever held it
 // is waiting to know.
 void send(int n) {
@@ -53,6 +52,7 @@ bool waitForDial() {
   M5Dial.update();
   return false;
 }
+// Every button works on the first screen: the dim blue of the sketch's byteButton().
 // Back on the first screen, where a press is sent at once: so is one that is still down from the menus.
 void firstScreen() {
   again();
