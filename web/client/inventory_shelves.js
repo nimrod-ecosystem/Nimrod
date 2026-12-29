@@ -6,10 +6,9 @@
 // NOTHING IS LISTED HERE TWICE: each shelf reads the one list its things are already kept in. A list is only fetched when its shelf is opened (`import()`),
 // because the room pieces alone are a large file, and a phone showing what somebody carries needs none of them.
 //
-// NO DICE SHELF YET. Dice are being taken out of the games to stand on their own (row 2.878, Mike: "no game should have like dice as its asset"). The shelf is one
-// `addShelf` in the file they come to live in.
+// A module with things of its own brings its own shelf, with one `addShelf` and a `draw`: the dice are in modules/dice.js.
 
-import { addShelf, kindOf, nameOf } from './inventory.js';
+import { addShelf, kindOf, nameOf, shelfOf } from './inventory.js';
 import { UNLOCKABLES, LINES } from './unlockables.js';
 
 const svg = (body, box = '0 0 100 100') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -36,8 +35,9 @@ const DRAW = {
 /** The drawing for a key like 'hold:apple', as our own markup, or ''. Never throws. */
 export async function drawingOf(key) {
   const kind = kindOf(key);
-  if (!Object.hasOwn(DRAW, kind)) return '';
-  try { return await DRAW[kind](nameOf(key)); } catch (err) { console.error('inventory: a drawing', err); return ''; }
+  const draw = Object.hasOwn(DRAW, kind) ? DRAW[kind] : shelfOf(kind)?.draw;
+  if (typeof draw !== 'function') return '';
+  try { return (await draw(nameOf(key))) || ''; } catch (err) { console.error('inventory: a drawing', err); return ''; }
 }
 
 addShelf({ id: 'unlocked', title: 'Things to unlock', about: 'What you can earn by playing, from every game.',
