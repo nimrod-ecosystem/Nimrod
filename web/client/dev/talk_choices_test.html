@@ -22,6 +22,7 @@ import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
 import { createFileTalk, forgetTalkFile, isFileTalk, keepTalkFile, keptTalkFile, talkFromText } from '../talk_file.js';
 import { TALKS, eitherOf } from '../maker_talk.js';
+import { QUICK, mountChat } from '../chat.js';
 import { REPLY_PLACES, repliesTo } from '../response_tree.js';
 import * as storyAI from '../story_ai.js';
 
@@ -212,6 +213,9 @@ title: Deck
   const ft = createFileTalk(f.conversation), f1 = await ft.start(), f2 = await ft.choose(0);
   check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: Very\./.test(f1.say) && f1.written, f1.say);
   { const looks = talkFromText('title: Start\n---\nAnn: <color=#ff0000>Red</color> and <i>slow</i>, <sigh> it is 3 < 4.\n===\n'); check('*** how words look in another program is left out, and said; a word of somebody\'s own is not ***', looks.ok && looks.conversation.nodes.Start.say === 'Red and slow, sigh it is 3 4.' && looks.notes.some((n) => /Text effects/.test(n)), J([looks.conversation?.nodes.Start.say, looks.notes])); }
+  { const own = talkFromText('title: Start\n---\nAnn: <shake=2>Look</shake> <sigh> <wave><b>up</b></wave>!\n===\n'); check('*** a mark with a name of a game\'s own goes too, when it is closed again ***', own.conversation?.nodes.Start.say === 'Look sigh up!' && own.notes.some((n) => /Text effects/.test(n)), J(own.conversation?.nodes.Start.say)); }
+  { const ends = createFileTalk(talkFromText('title: Start\n---\nAnn: Coming?\n-> Why?\n    Ben: It is late.\n-> Yes\n    Ann: Good.\n-> Ask Ben\n    Ben: Ask her.\n    <<jump Start>>\n===\n').conversation); await ends.start(); const back = await ends.choose(2), asks = await ends.choose(0), over = await ends.choose(0);
+    check('*** somebody else has the last word, or answers and it goes back: it is theirs, not the first one\'s ***', back.say === 'Ben: Ask her.' && asks.say === 'Ann: Coming?' && over.say === 'Ben: It is late.' && ends.ended(), J([back.say, asks.say, over.say])); }
   check('it is played to its end', /Oh dear/.test(f2.say) && ft.ended() && isFileTalk(ft.toJSON()) && !isTownTalk(ft.toJSON()), J(f2));
   check('changed words are another story', talkFromText(FILE.replace('wet', 'dry')).conversation?.id !== f.conversation?.id && talkFromText(FILE).conversation?.id === f.conversation?.id);
   const cantPlay = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);
@@ -247,7 +251,7 @@ title: Deck
   const act = (page, label, ...ways) => { const a = TALKS.parts(mk).find((p) => p.title.startsWith(page)).rows.flatMap((r) => r.acts).filter((x) => x && x.label === label).at(-1); if (!a) throw new Error(`${page}: no "${label}"`); let got = a.options ? a : a.go();
     for (const w of ways) { const o = got.options().find((x) => x.label.includes(w)); if (!o) throw new Error(`${label}: no "${w}" in ${got.options().map((x) => x.label).join('; ')}`); got = got.go(o.value); } const g = TALKS.shape(got); if (!g.list) throw new Error(g.why); mk = g.list; };
   act('Page 1', 'New choice', 'A new page'); act('Page 3', 'Not an ending');
-  check('*** half made: kept, and says which page ***', TALKS.wrong(mk).problems.some((p) => /^Page 3: 0 choices/.test(p)) && TALKS.given(mk).givenTalk === null, J(TALKS.wrong(mk).problems));
+  check('*** half made: kept, and says which page ***', TALKS.wrong(mk).problems.some((p) => p === 'Page 3 has no choices, and is not an ending.') && TALKS.given(mk).givenTalk === null, J(TALKS.wrong(mk).problems));
   act('Page 3', 'New choice', 'Page 1'); act('Page 1', 'Say something else when…', 'was picked', 'Choice 2'); act('Page 1', 'Only when…', 'have not been', 'Page 3');
   const mt = createConversation(TALKS.given(mk).givenTalk); mt.start(); mt.choose(1); const m2 = mt.choose(0);
   check('*** made here, it remembers: other words the second time, and a choice that is gone ***', m2.say === 'What is said then?' && m2.choices.length === 1, J([m2, mk]));
@@ -281,6 +285,34 @@ title: Deck
   check('words kept for "yes" are not said to a thank you', J(said('Thanks!', { saved: { agree: 'Yep' } })) === J(said('Thanks!')));
   check('what is kept for anything else fills in, where nothing nearer is kept', said('I love you', { saved: { everyday: 'Ha!' } }).at(-1) === 'Ha!');
   check('*** a person\'s own words come first at their place ***', said('Is it raining?', { saved: { agree: 'Yep' } })[0] === 'Yep');
+  // In Messages, in the person's own words (row 2.345).
+  const wait = async (fn, ms = 3000) => { const t = performance.now(); while (!fn() && performance.now() - t < ms) await new Promise((z) => setTimeout(z, 10)); return !!fn(); };
+  const AT = '2026-12-29T12:00:00Z', words = { pat: { thanks: 'My pleasure' }, sam: { source: 'mine', thanks: 'De nada' } };
+  let letPat = () => {}; const patRead = new Promise((z) => { letPat = z; });
+  const psOf = (whose, key) => { let v = {}; return { get: () => v, subscribe: () => () => {}, startPolling() {}, load: async () => { if (whose === 'pat') await patRead; v = (key === 'reply-words' && words[whose]) || {}; }, destroy() {} }; };
+  const chatFor = async (personId, ctx, more = {}, text = 'Thank you so much', byMe = false) => {
+    const h = document.createElement('div'); document.body.append(h);
+    const msgs = [{ id: 1, mine: byMe, text, at: AT }], json = (b) => new Response(J(b), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const v = mountChat(h, { personId, withId: 'z1', ctx, fetchImpl: async (url) => json(/\/chats$/.test(url) ? { why: '', people: [{ id: 'z1', name: 'Zed', may: true }], chats: [] } : /\/seen$/.test(url) ? {} : { messages: msgs, more: false, may: true }), keep: { store: { get: async () => null } }, ...more });
+    await v.ready; await wait(() => v.__probe().rows.length === 1);
+    return { up: () => [...h.querySelectorAll('[data-cv-act="quick"]')].map((b) => b.textContent.trim()), done() { v.destroy(); h.remove(); } };
+  };
+  const ours = said('Thank you so much'), ctxOf = (whose) => ({ personId: whose, makePersonState: psOf });
+  const c1 = await chatFor('pat', ctxOf('pat'));
+  check('*** Messages: none are offered until it is known whose words they want ***', c1.up().length === 0, J(c1.up()));
+  letPat(); await wait(() => c1.up().length);
+  check('*** ...and then their own ***', J(c1.up()) === J(['My pleasure']), J(c1.up())); c1.done();
+  const c2 = await chatFor('sam', ctxOf('sam')); await wait(() => c2.up().length);
+  check('only mine: only theirs', J(c2.up()) === J(['De nada']), J(c2.up())); c2.done();
+  const c3 = await chatFor('sam', ctxOf('sam'), {}, 'We saw a heron'); await new Promise((z) => setTimeout(z, 100));
+  check('...and nothing, where they keep none', c3.up().length === 0, J(c3.up())); c3.done();
+  const c4 = await chatFor('kim', ctxOf('kim')); await wait(() => c4.up().length);
+  check('*** no words of their own: the same as ever ***', J(c4.up()) === J(ours), J(c4.up())); c4.done();
+  const c5 = await chatFor('kim', ctxOf('pat')); await wait(() => c5.up().length); await new Promise((z) => setTimeout(z, 100));
+  check('*** a chat for somebody else does not use the words of whoever is signed in ***', J(c5.up()) === J(ours), J(c5.up())); c5.done();
+  const c6 = await chatFor('pat', null), c7 = await chatFor('pat', ctxOf('pat'), { quick: ['Your turn'] }), c8 = await chatFor('kim', ctxOf('kim'), {}, 'Hello', true); await wait(() => c8.up().length);
+  check('nothing handed over: the suggested ones; a game\'s own stay its own; and after your own message, the everyday ones', J(c6.up()) === J(ours) && J(c7.up()) === J(['Your turn']) && J(c8.up()) === J([...QUICK]), J([c6.up(), c7.up(), c8.up()]));
+  c6.done(); c7.done(); c8.done();
   check('always as many as asked for, and no two alike', ['Hi', 'thanks', 'a or b?', 'ok', 'when?', '???', 'I love you'].every((s) => { const l = said(s); return l.length === 4 && new Set(l).size === 4; }) && said('hi', { most: 2 }).length === 2);
   check('love is only said back', said('I love this song').every((x) => !/love/i.test(x)) && said('Love you!')[0] === 'Love you too');
   check('the rules read the same words as Brick Adventure', holdsWhen('a !b has:c', { flag: (f) => f === 'a', has: (i) => i === 'c', seen: () => false }) && wordsNow([['b', 'no'], ['', 'yes']], { flag: () => false }) === 'yes');

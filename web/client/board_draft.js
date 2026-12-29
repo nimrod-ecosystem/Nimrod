@@ -224,6 +224,7 @@ export function createUndo(max = DRAFT_UNDO_MAX) {
     push(board) { stack.push(JSON.stringify(board)); while (stack.length > max) stack.shift(); },
     back() { const s = stack.pop(); return s ? normalizeBoard(JSON.parse(s)) : null; },
     size: () => stack.length,
+    boards: () => stack.map((s) => JSON.parse(s)),      // what Undo could still bring back
     clear() { stack.length = 0; },
   };
 }

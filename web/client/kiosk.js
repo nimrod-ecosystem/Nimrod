@@ -37,6 +37,7 @@ import { createAutomation } from './automation.js';
 import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
 import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } from './audio_bus.js';
 import { createSoundSection } from './sound_section.js';
+import { createMusicSection } from './music_section.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
@@ -249,6 +250,7 @@ import { createMediaSourcesClient } from './media_sources.js';                  
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
+import { attachPressFeel, PRESS_MOVE_FIELD, PRESS_SOUND_FIELD } from './press_feel.js';
 import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
@@ -303,6 +305,7 @@ import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
 import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
+import { replyWordsPage, REPLY_WORDS_KEY } from './reply_words.js';   // (rows 2.345, 2.899) a person's own words for things to say back
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
 import { openAskMore, ASK_LABEL, ASK_MENU_TYPES } from './ask_more.js';
@@ -1578,6 +1581,7 @@ export async function mountKiosk(root, {
   // Their routes join input_speech's own when speech attaches; their actions are registered and their
   // bindings added at runtime (never written into the person's bindings record).
   let musicFavs = null;
+  const playlistsNow = () => { try { return musicFavs?.list?.() || []; } catch { return []; } };      // the bar's Music (music_section.js)
   let myThemes = null;   // the person's own themes (watchOwnThemes)
   let musicRoutes = {};
   let offMusicActions = null;
@@ -1936,6 +1940,7 @@ export async function mountKiosk(root, {
   // their actions and runtime bindings, and re-attaches speech (only if the spoken names changed - the
   // signature above). No person, no favourites: `watchFavourites` returns null and nothing is added.
   function applyMusic(list, extra = null) {
+    try { musicSection?.paint(); if (useDashboard) bus.publish(SHELL_STATE, { playlists: true }); } catch { /* the bar is not built yet: it reads them when it is */ }
     let made = {};
     // play on: "play on this screen" and "play on <Spotify speaker>" ride with the favourites (music_favourites.js).
     try { made = musicSpeechRoutes(list || [], { speakers: extra?.speakers || [] }).routes || {}; } catch (err) { console.error('kiosk: music routes', err); made = {}; }
@@ -3977,6 +3982,8 @@ export async function mountKiosk(root, {
   offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
+  // A button moves, and clicks if the screen says so, when it is pressed (press_feel.js). The screen's row, read at each press.
+  const pressFeel = attachPressFeel(kioskEl, { settings: () => settings.get() || {}, level: () => shortSoundLevel(audio) });
   const applyFit = (s) => {
     const v = s?.[FIT_KEY] === false ? 'off' : 'on', was = kioskEl.dataset.fitPanels;
     kioskEl.dataset.fitPanels = v;
@@ -5230,9 +5237,12 @@ export async function mountKiosk(root, {
   hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
-  let soundSection = null;
+  let soundSection = null, musicSection = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
-    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } } });
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) musicSection?.fold(); } });
+  // "Music ▸": the person's playlists, or a mood (music_section.js).
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) soundSection?.fold(); },
+    hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
@@ -5744,7 +5754,7 @@ export async function mountKiosk(root, {
   const DEVICE_ROW_IDS = new Set(['restart-open', `set:${ALL_SOUND_ROW}`, 'speaker-test', 'mic-test', 'user-folders', 'go-desktop',
     'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
   const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
-  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
+  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity', REPLY_WORDS_KEY]);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
   const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
@@ -5804,6 +5814,7 @@ export async function mountKiosk(root, {
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
       { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
+      { rank: 0.6, id: 'replies-head', label: 'Things to say back', has: /^reply-words$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
   };
@@ -6492,6 +6503,7 @@ export async function mountKiosk(root, {
   const SOUND_FIELDS = () => [
     ...MASTER_FIELDS,
     { ...GAME_MUSIC_SITE_FIELD, options: GAME_MUSIC_SITE_FIELD.options.map((o) => ({ ...o })) },
+    { ...PRESS_SOUND_FIELD },                    // off to begin with (press_feel.js argues it)
     { ...MUTE_ALARMS_FIELD },                    // what the bar's Mute leaves sounding (audio_bus.js argues it)
     ...MIXER_FIELDS.map((f) => ({ ...f, level: 'advanced' })),
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
@@ -6516,7 +6528,7 @@ export async function mountKiosk(root, {
   //     copy is the place's choice and WINS over the person's (avatar_display.js argues the precedence).
   //   * "Warn before games that can flash" (row 2.124, 2026-10-25) sits under the flash limit: the same question, and
   //     the note is how somebody who never opened this tab learns the limit is there (flash_warning.js argues it).
-  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, AVATAR_MOTION_FIELD,
+  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, PRESS_MOVE_FIELD, AVATAR_MOTION_FIELD,
     ...OTHERS_AVATAR_FIELDS];
 
   // THE ROOM ON THIS SCREEN, if any: the focused panel when it is a room, else the first room mounted.
@@ -7111,6 +7123,10 @@ export async function mountKiosk(root, {
   }));
   const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
+  // (rows 2.345, 2.899, beta) THEIR OWN WORDS FOR THINGS TO SAY BACK, a page: nineteen boxes would bury the rest of the tab.
+  const replyWordsCtx = () => (embedded ? { get personId() { return menuPid(); }, makePersonState: embedPersonState } : childCtx({ id: REPLY_WORDS_KEY }));
+  const replyWordsItems = () => (!menuPerson()?.set || !menuPid() ? [] : [{ kind: 'item', id: REPLY_WORDS_KEY, page: REPLY_WORDS_KEY, label: 'Whose words to offer (beta)',
+    hint: 'your own words for each kind of message, for the communication boards', ...MENU_TAB.people(3) }]);
   function usualStartItems() {
     const pid = menuPid();
     if (!pid || torn) return [];
@@ -8108,7 +8124,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold();
+      soundSection?.fold(); musicSection?.fold();
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
@@ -9108,7 +9124,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -9646,6 +9662,7 @@ export async function mountKiosk(root, {
       // LESSON TOPICS (moved here from the Settings panel's own list, 2026-10-03; its id 'sc-mode' kept, so the
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
       get 'sc-mode'() { return lessonTopicsPage(); },
+      get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
       get 'holiday-looks'() { return holidayLooksPage(); },   // (row 2.241) `holidayLooksPage` argues it
       // A PAGE SET UP SOMEWHERE ELSE, ON A SCREEN (2026-10-04; page_links.js): the address and a code to scan,
       // instead of opening /claude.html or /reviews.html over the dashboard. Back is the menu's own.
@@ -11982,7 +11999,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
   offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => soundSection?.destroy());
+  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -12523,6 +12540,7 @@ export async function mountKiosk(root, {
           shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          playlists: () => playlistsNow(),     // the bar's Music (then SHELL_STATE `playlists`: they changed)
           pickedBar: () => pickedBarState(),   // the picked panel's own few buttons (then SHELL_STATE `pickedBar`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)
@@ -13000,6 +13018,7 @@ export async function mountKiosk(root, {
     destroy() {
       moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
+      try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
       try { voiceGate?.destroy?.(); pieceGate?.destroy?.(); } catch { /* already gone */ }

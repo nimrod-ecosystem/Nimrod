@@ -270,7 +270,7 @@ try {
 
   section('joined to the rest of the site');
   const m = getManifest(TYPE);
-  check('settings are data: keys, labels, a level and a default the module uses', SETTINGS.every((s) => s.key in DEFAULTS && s.label && s.level && s.default === DEFAULTS[s.key]) && SETTINGS.length === Object.keys(DEFAULTS).length);
+  check('settings are data: keys, labels, a level and a default the module uses', ((own) => own.every((s) => s.key in DEFAULTS && s.label && s.level && s.default === DEFAULTS[s.key]) && own.length === Object.keys(DEFAULTS).length && SETTINGS.length === own.length + 1)(SETTINGS.filter((s) => s.key !== 'buttonsAt')));      // "Its buttons" is every panel's (panel_buttons.js)
   check('the verbs in actions.js are the ones it listens to', J(verbsFor(TYPE)) === J(VERBS) || Object.keys(VERBS).every((v) => J(verbsFor(TYPE)).includes(v)), J(verbsFor(TYPE)));
   check('*** every spoken phrase is one the speech layer can use ***', Object.keys(moduleVoiceTable(VOICE, { verbs: Object.keys(VERBS) })).length === Object.keys(VOICE).length, J(moduleVoiceTable(VOICE, { verbs: Object.keys(VERBS) })));
   const c = CATALOG.find((x) => x.type === TYPE);
