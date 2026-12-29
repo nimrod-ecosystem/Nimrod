@@ -108,6 +108,8 @@
 
 import { YES_WORDS, NO_WORDS } from './word_games_words.js';
 import { esc } from './esc.js';
+import { shuffle } from './rng.js';
+export { shuffle };   // the shared one, handed on: the question games ask for it here
 import { gameMusicFields } from './game_music_host.js';
 import { ADVANCE_DEFAULTS, readingMs, speechBackstopMs, waitsForNext, createAfterWait } from './advance.js';
 export { readingMs, speechBackstopMs, waitsForNext, createAfterWait };   // THE WAIT AFTER AN ANSWER: advance.js (row 2.207)
@@ -336,15 +338,6 @@ export function fillHtml(template, htmlVals = {}) {
     const m = /^\{(\w+)\}$/.exec(p);
     return m ? (htmlVals[m[1]] == null ? '' : htmlVals[m[1]]) : esc(p);
   }).join('').replace(/\s{2,}/g, ' ').trim();
-}
-
-export function shuffle(items, rand = Math.random) {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 const firstToken = (t) => t.split(' ')[0] || '';
