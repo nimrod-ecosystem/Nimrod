@@ -147,6 +147,7 @@ export const HEALTH_EXPECT = {
   hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
   indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },
+  buildpieces: { idle: true },   // row 2.898: a model waits for as long as it takes
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
   brickmosaic: { idle: true },
