@@ -2784,6 +2784,8 @@ export async function mountKiosk(root, {
     // screen's settings row (a later `const`), and a read before then is null, not a ReferenceError.
     get hidePolicy() { try { return hideSound; } catch { return null; } },
     micOwner,
+    // Is this dashboard on somebody else's login, and shared with this one? A module that keeps something the site would not (a board) asks.
+    sharedHere: () => { try { return !!arr.profile()?.theirs; } catch { return false; } },
     // WHERE SOMEBODY IS POINTING, for a module that wants a position rather than a verb -
     // `comet.js` is the reason it exists. A getter for the same reason `output` is: the input
     // runtime is built further down, and a module mounted before it would capture undefined
@@ -3169,7 +3171,7 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey), mod.type), mod.type),
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: sayBoardNotKept } : {}), mod.type), mod.type),
       mod.fixed), mod.type),
       { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
@@ -7365,6 +7367,13 @@ export async function mountKiosk(root, {
     const ms = Math.max(LOCK_NOTE_MIN_MS, Math.round((words * 60000) / LOCK_NOTE_WPM));
     lockNoteT = setTimeout(() => { if (lockNoteEl) lockNoteEl.hidden = true; }, ms);
     return text;
+  }
+  // A board somebody made on a dashboard shared with them, and the site did not keep. The board says so before it is edited
+  // (board.js `theirs`), so this is for a page opened before that, or before the dashboard was shared. Boards only: a game's
+  // row leaves things out of an ordinary save too, and nobody there has lost any work.
+  const BOARD_WORK = ['board', 'moreBoards', 'boardDraft'];
+  function sayBoardNotKept(names) {
+    if (names.some((n) => BOARD_WORK.includes(n))) sayNote('That board was not saved. This dashboard is shared with you, and its boards can only be changed on the login it is on.');
   }
   function hostSwitch() {
     if (!hostPage || typeof hostPage.press !== 'function' || typeof hostPage.barItems !== 'function') return false;
