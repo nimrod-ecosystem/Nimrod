@@ -190,6 +190,21 @@ try {
     for (let i = 0; i < 40 && !(p.probe().lit?.act === 'page' && p.probe().lit.arg === '1'); i++) p.pub('next');
     p.pub('select');
     check('and gets to the next page', p.probe().page === 1 && cards()[0].dataset.arg !== first);
+    p.pub('page-prev'); check('the page verbs turn it too', p.probe().page === 0);
+    const bar = p.inst.impl, keys = () => J((bar.barButtons() || []).map((b) => [b.key, !!b.off])), turners = () => p.el.querySelectorAll('[data-act="page"]').length;
+    check('with no bar to carry them, the page buttons are on the panel', turners() === 2 && bar.barWith === 'picked');
+    bar.barCarries(true);
+    check('the bar has them: they are off the panel, which still says where it is', turners() === 0 && /1 of \d/.test(p.text()) && keys() === J([['page-prev', true], ['page-next', false]]), keys());
+    bar.barPress('page-next'); check('the bar’s press turns the page', p.probe().page === 1 && keys().startsWith('[["page-prev",false]'), keys());
+    bar.barPress('page-prev');
+    const last = () => cards().at(-1).dataset.arg, end = last();
+    for (let i = 0; i < 40 && p.probe().lit?.arg !== end; i++) p.pub('next');
+    p.pub('next'); check('a switch going on past the last thing is on the next page', p.probe().page === 1 && p.probe().lit?.arg === cards()[0].dataset.arg, J(p.probe().lit));
+    p.pub('prev'); check('and back again', p.probe().page === 0 && p.probe().lit?.arg === end, J(p.probe().lit));
+    let turns = 0; for (let i = 0; i < 400 && !(turns && p.probe().page === 0); i++) { p.pub('next'); if (p.probe().page) turns++; }
+    check('past the last page is the first again', turns > 0 && p.probe().page === 0 && p.probe().lit?.arg === cards()[0].dataset.arg, J([turns, p.probe().page, p.probe().lit]));
+    bar.barCarries(false);
+    check('the bar gone, they are on the panel again', turners() === 2);
     const q = p.el.querySelector('[data-q]');
     let leaked = 0; const spy = () => { leaked++; }; document.addEventListener('keydown', spy);
     q.value = 'apple'; q.dispatchEvent(new Event('input', { bubbles: true })); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));

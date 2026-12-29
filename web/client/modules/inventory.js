@@ -7,6 +7,10 @@
 //
 // PICKING a thing shows it large, sends its name out of the `picked` port (so it can be wired to anything), and says so on the bus (PICKED_TOPIC). Only a
 // carried thing can be USED, because only a game knows what using it does.
+//
+// PREVIOUS AND NEXT PAGE ARE ON THE BAR while this panel is the picked one (panel_buttons.js), not on the panel. They say "page" because the bar's own
+// Back and Next move the light here. Where no bar can carry them the panel draws them. A switch working the panel itself has no button to turn the page
+// with then, so going on past the last thing turns it (`stepOn`).
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
@@ -15,6 +19,7 @@ import { createUnlockGate } from '../unlocks.js';
 import { filterWith, searchBoxHTML, chipsHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { createCarried, shelves, shelfOf, lockOf, PICKED_TOPIC } from '../inventory.js';
 import { drawingOf } from '../inventory_shelves.js';
+import { createPanelButtons, PANEL_BUTTONS_KEY, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'inventory';
@@ -23,13 +28,14 @@ export const INVENTORY_PORTS = [
   { id: 'picked', direction: 'out', class: 'event', type: 'text', label: 'Something is picked' },
 ];
 // `many`: twelve is three rows of four on a panel, and at most a dozen turns of one switch before Next.
-export const DEFAULTS = Object.freeze({ show: 'all', many: 12, locked: true });
+export const DEFAULTS = Object.freeze({ show: 'all', many: 12, locked: true, [PANEL_BUTTONS_KEY]: PANEL_BUTTONS_FIELD.default });
 export const settingsNow = () => [
   { key: 'show', label: 'What it holds', kind: 'choice', default: DEFAULTS.show, level: 'essential',
     options: [{ value: 'all', label: 'Everything, a bag at a time' }, { value: 'carried', label: 'What you carry in a game' }, ...shelves().map((s) => ({ value: s.id, label: s.title }))] },
   { key: 'many', label: 'How many at a time', kind: 'choice', default: DEFAULTS.many, level: 'standard',
     options: [6, 12, 24, 48].map((n) => ({ value: n, label: String(n) })), note: 'Fewer are bigger, and quicker to go through with a switch.' },
   { key: 'locked', label: 'Things you have not unlocked yet', default: DEFAULTS.locked, level: 'standard', onLabel: 'Shown, with how to earn them', offLabel: 'Left out' },
+  PANEL_BUTTONS_FIELD,
 ];
 
 const CARRIED = 'carried:';       // a carried bag's chip: 'carried:<bag>'. A shelf's is its own id
@@ -70,6 +76,13 @@ registerModule(
     }
     const shown = () => filterWith(cfg.locked ? things : things.filter((t) => !t.locked), { query, text: (t) => `${t.label} ${t.group || ''} ${t.what || ''}` });
     const pages = () => Math.max(1, Math.ceil(shown().length / cfg.many));
+
+    const own = createPanelButtons(ctx, {
+      items: () => (!dead && root && pages() > 1 ? [{ key: 'page-prev', label: 'Previous page', title: 'the things before these', off: !page },
+        { key: 'page-next', label: 'Next page', title: 'more of what is in this bag', off: page >= pages() - 1 }] : []),
+      press: (key) => act('page', key === 'page-prev' ? -1 : 1),
+      redraw: () => render(),
+    });
 
     async function go(to = bag) {
       const list = bagsHere();
@@ -118,8 +131,8 @@ registerModule(
       const about = !bag ? EMPTY_CARRIED : loadedFor !== bag ? 'Getting them…' : c ? (c.things.length ? '' : 'Nothing in this bag yet.') : shelfOf(bag)?.about || '';
       put('[data-about]', esc(about));
       put('[data-things]', all.slice(page * cfg.many, (page + 1) * cfg.many).map(cardHtml).join('') || (query ? '<p>Nothing by that name in this bag.</p>' : ''));
-      put('[data-pages]', pages() > 1 ? `<button type="button" class="n-btn" data-act="page" data-arg="-1"${page ? '' : ' disabled'}>Previous</button><span>${page + 1} of ${pages()}</span>`
-        + `<button type="button" class="n-btn" data-act="page" data-arg="1"${page < pages() - 1 ? '' : ' disabled'}>Next</button>` : '');
+      const turn = (by, label, off) => (own.here() ? `<button type="button" class="n-btn" data-act="page" data-arg="${by}"${off ? ' disabled' : ''}>${label}</button>` : '');
+      put('[data-pages]', pages() > 1 ? `${turn(-1, 'Previous page', !page)}<span>${page + 1} of ${pages()}</span>${turn(1, 'Next page', page >= pages() - 1)}` : '');
       put('[data-open]', openHtml());
       put('[data-said]', esc(said));
       if (was && !walk.current()) {
@@ -127,6 +140,22 @@ registerModule(
         if (same) walk.light(same);
       }
       drawArt();
+      own.changed();
+    }
+
+    /** One step of the light. With the page buttons on the bar, on past the last thing is the next page, and back from the first is the one before. */
+    function stepOn(dir) {
+      const lit = walk.current(), cards = () => walk.stops().filter((b) => b.dataset.act === 'thing');
+      if (!own.here() && pages() > 1 && lit) {
+        const more = page + dir >= 0 && page + dir < pages();
+        if (dir > 0 && lit === walk.stops().at(-1)) {
+          act('page', more ? 1 : -page);                                         // past the last page is the first again, from the top
+          walk.light(more ? cards()[0] : walk.stops()[0]);
+          return;
+        }
+        if (dir < 0 && more && lit === cards()[0]) { act('page', -1); walk.light(cards().at(-1)); return; }
+      }
+      if (dir > 0) walk.next(); else walk.prev();
     }
 
     async function use() {
@@ -165,6 +194,7 @@ registerModule(
     }
 
     return {
+      ...own.impl,
       __probe: () => ({ bag, page, open, query, said, busy, cfg: { ...cfg }, things: things.map((t) => ({ ...t })), lit: walk?.current()?.dataset || null }),
       __ready: () => ready,
       init() {
@@ -177,7 +207,9 @@ registerModule(
         root.addEventListener('input', onInput);
         root.addEventListener('keydown', onKey);
         walk = createControlWalk(root);
-        offs.push(bindWalk(bus, TYPE, walk));
+        offs.push(bindWalk(bus, TYPE, { next: () => stepOn(1), prev: () => stepOn(-1), select: () => walk.select() }));
+        offs.push(bus.subscribe(`${TYPE}/page-next`, () => act('page', 1)));
+        offs.push(bus.subscribe(`${TYPE}/page-prev`, () => act('page', -1)));
         offs.push(bus.subscribe(`${TYPE}/back`, () => { if (open) act('close'); else if (page) act('page', -1); }));
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: INVENTORY_PORTS } });
         if (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function') {
@@ -186,8 +218,9 @@ registerModule(
         }
         carried = createCarried(ctx);
         readSettings(state?.get?.());
+        own.set(state?.get?.());
         offs.push(carried.subscribe(() => { if (!bag || !bagsHere().some((b) => b.id === bag)) go(); else if (carriedNow()) { things = carriedNow().things; render(); } else render(); }));
-        const off = state?.subscribe?.((s) => { if (readSettings(s)) go(); else render(); });
+        const off = state?.subscribe?.((s) => { own.set(s); if (readSettings(s)) go(); else render(); });
         if (typeof off === 'function') offs.push(off);
         // What is carried is asked for first, so a panel beside a game opens on its bag and not on a shelf.
         ready = Promise.allSettled([carried.load(), gate?.load?.()]).then(() => {
