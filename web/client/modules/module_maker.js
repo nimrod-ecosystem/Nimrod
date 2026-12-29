@@ -347,7 +347,7 @@ function mountNumbers(el, project) {
 function mountWires(el, project, root) {
   el.innerHTML = '<div data-held></div><div data-list></div><div data-mine></div><div data-happened></div>';
   const [held, list, mine, past] = el.children, own = mountBarList(mine, project, { btn }); let pastWas = '';
-  const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
+  const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.notes(), set: (n) => project.setNotes(n) }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
   return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = mine.hidden = on || project.looking() !== null; if (!on) { panel.refresh(); own.draw(); } paintPast(); },
     act(a, by) { if (own.act(a, by)) return; const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
