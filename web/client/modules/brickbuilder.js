@@ -171,7 +171,7 @@ registerModule(
     function freshName() { refreshList(); return nextName(saved); }
 
     // ---- the host's own rows (models, files) -----------------------------------------------------------------
-    const SIZE_TIMES = [1, 2, 4];      // each twice the last (brick_print.js); at 8 a small house is over two meters, and more pieces than a model holds
+    const SIZE_TIMES = [0.5, 1, 2, 4];      // each twice the last (brick_print.js); at 8 a small house is over two meters, and more pieces than a model holds
     const DOWELS = [['none', 'None'], ['practical', 'Enough to hold it'], ['all', 'Every joined hole'], ['own', 'Place my own']];
     const btn = (act, label) => `<button type="button" class="n-btn is-tool bb-btn" data-act="${act}">${label}</button>`;
     const EXTRA = '<div class="bb-row" data-group="print"><p class="bb-lab">To print</p>'
@@ -304,17 +304,17 @@ registerModule(
     }
     /** The sizes this model can be printed at, the one nearest what was asked for said. Only the lengths: the pieces are worked out on a press. */
     function syncSizes(b) {
-      const root = view.el, want = Number(root.querySelector('[data-want]').value) || 0, rows = b.parts.length ? sizesOf(b, want) : null;
+      const root = view.el, want = Number(root.querySelector('[data-want]').value) || 0, rows = b.parts.length ? sizesOf(b, want, { bed: cfg.bedMm }) : null;
       root.querySelector('[data-group="sizes"]').hidden = !b.parts.length;
       for (const t of SIZE_TIMES) {
-        const el = root.querySelector(`[data-act="size:${t}"]`), r = rows?.find((x) => x.times === t);
+        const el = root.querySelector(`[data-act="size:${t}"]`), r = rows?.find((x) => x.times === t && x.made);
         el.hidden = !r;
         const say = r ? `${r.long} mm${r.near ? ' (closest)' : ''}` : '';
         if (el.textContent !== say) el.textContent = say;
       }
       root.querySelector('[data-want]').closest('label').hidden = !rows;
-      const small = rows?.find((r) => !r.made), note = !rows ? 'Sizes work for models made of bricks on the 40 mm grid, with plates only on the ground.'
-        : `Measured along its longest side. Each size takes about eight times the plastic of the one before. ${small.long} mm would need a smaller brick, and there isn't one yet.`;
+      const small = rows?.find((r) => r.times < 1 && !r.made), note = !rows ? 'Sizes work for models made of bricks on the 40 mm grid, with plates only on the ground.'
+        : `Measured along its longest side. Each size takes about eight times the plastic of the one before.${small ? ` ${small.long} mm would need a smaller brick, and there isn't one yet.` : ''}`;
       const el = root.querySelector('[data-size-note]');
       if (el.textContent !== note) el.textContent = note;
     }
