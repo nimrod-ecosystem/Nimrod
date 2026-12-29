@@ -787,6 +787,7 @@
   {"key":"tutor","label":"Ask the AI during a lesson","kind":"choice","default":"auto","options":[{"value":"auto","label":"When this device’s AI is strong enough"},{"value":"on","label":"On, with any AI"},{"value":"off","label":"Off"}]},
   {"key":"tutorMinB","label":"A local AI counts as strong enough from","kind":"choice","default":7,"options":[{"value":3,"label":"3 billion parameters"},{"value":7,"label":"7 billion parameters"},{"value":14,"label":"14 billion parameters"},{"value":30,"label":"30 billion parameters"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
   {"key":"questionsTo","label":"The lessons’ questions also play in","kind":"choice","default":"both","options":[{"value":"both","label":"Trivia and Word Forge"},{"value":"trivia","label":"Trivia only"},{"value":"wordforge","label":"Word Forge only"},{"value":"none","label":"Neither"}]}
  ],
  "lessons": [
@@ -812,6 +813,7 @@
   {"key":"tutor","label":"Ask the AI during a lesson","kind":"choice","default":"auto","options":[{"value":"auto","label":"When this device’s AI is strong enough"},{"value":"on","label":"On, with any AI"},{"value":"off","label":"Off"}]},
   {"key":"tutorMinB","label":"A local AI counts as strong enough from","kind":"choice","default":7,"options":[{"value":3,"label":"3 billion parameters"},{"value":7,"label":"7 billion parameters"},{"value":14,"label":"14 billion parameters"},{"value":30,"label":"30 billion parameters"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
   {"key":"questionsTo","label":"The lessons’ questions also play in","kind":"choice","default":"both","options":[{"value":"both","label":"Trivia and Word Forge"},{"value":"trivia","label":"Trivia only"},{"value":"wordforge","label":"Word Forge only"},{"value":"none","label":"Neither"}]}
  ],
  "library": [
@@ -939,7 +941,8 @@
  "night_sky": [
   {"key":"everyMs","label":"Go to the next thing every","kind":"choice","default":60000,"options":[{"value":0,"label":"Only when Next is pressed"},{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
-  {"key":"lines","label":"Lines between the stars","kind":"choice","default":"one","options":[{"value":"one","label":"On the shape being shown"},{"value":"all","label":"On every shape"},{"value":"none","label":"None, as it looks outside"}]}
+  {"key":"lines","label":"Lines between the stars","kind":"choice","default":"one","options":[{"value":"one","label":"On the shape being shown"},{"value":"all","label":"On every shape"},{"value":"none","label":"None, as it looks outside"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "nimrod": [
   {"key":"tree","label":"Show the map of where you are","kind":"toggle","default":true,"on":"Yes, as a list","off":"No"},
@@ -1390,7 +1393,8 @@
   {"key":"stepMs","label":"By itself: time on each letter","kind":"number","default":3000,"min":1000,"max":15000},
   {"key":"sayAloud","label":"Say each letter aloud","kind":"toggle","default":true,"on":"On","off":"Off (shown only)"},
   {"key":"sayWholeFirst","label":"Say the whole thing before spelling it","kind":"toggle","default":true,"on":"On","off":"Off"},
-  {"key":"capitals","label":"Say which letters are capitals","kind":"toggle","default":false,"on":"On","off":"Off (an email does not care)"}
+  {"key":"capitals","label":"Say which letters are capitals","kind":"toggle","default":false,"on":"On","off":"Off (an email does not care)"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "spelling": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
