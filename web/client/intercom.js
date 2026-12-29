@@ -229,8 +229,9 @@ export function intercomOptionsFrom(values = {}) {
  * them). Returns { account, name, personId } or null. Fails closed: no stamp, no entry. With no row in the options (an
  * older caller of this file), only the older list decides who may - exactly as before.
  *
- * `ring`: may they RING instead, for somebody here to answer? That is "May call"; the server relays an offer only from
- * somebody who can reach these screens, which is the `reach` it takes as given.
+ * `ring`: may they RING instead, for somebody here to answer? That is "May call", and it takes the server's word on this
+ * very offer (`byMayCall`, app.py; a page's own is removed). Without it nothing rings: a caller the server did not confirm,
+ * or an older server that says nothing, is refused here too, so the server's check is not the only one.
  *
  * THE NAME (2026-11-01): the server's `byName` FIRST - the same lookup a call uses (app.py `_caller_on_screen`: the
  * caller's card as this screen's person knows them, else the owner's name for them on the list, else their display
@@ -245,7 +246,8 @@ export function admitFor(o, sig, { ring = false } = {}) {
   const listed = admits((o || {}).allowed, by);
   const row = o && o.row;
   if (!row || typeof row !== 'object') return listed && !ring ? named(listed.name) : null;
-  const p = permsFor(row, by, sig.byOwner === true ? by : null, { reach: true });
+  if (ring && sig.byMayCall !== true) return null;
+  const p = permsFor(row, by, sig.byOwner === true ? by : null, { reach: ring });
   if (!(ring ? p.call : p.intercom)) return null;
   if (listed) return named(listed.name);
   const ent = (Array.isArray(row.screenPeople) ? row.screenPeople : []).find((e) => e && e.account === by);
@@ -716,7 +718,7 @@ export function createIntercomReceiver({
     // Two different "no"s, so the phone says the true one: another intercom is open, or the room is on a call.
     if (s) { send(session, 'bye', { reason: 'busy' }); return; }
     if (busy()) { send(session, 'bye', { reason: 'in-a-call' }); return; }
-    const sess = { session, by: sig.by, byOwner: sig.byOwner === true, name: entry.name, personId: entry.personId || null,
+    const sess = { session, by: sig.by, byOwner: sig.byOwner === true, byMayCall: sig.byMayCall === true, name: entry.name, personId: entry.personId || null,
                    phase: 'claiming', since: now(), sdp: sig.sdp,
                    wantVideo: !!check.video, videoStream: null, cam: null,
                    pc: null, mic: null, micHeld: false, el: null, warn: null, stall: null, limit: null, ask: null };
@@ -797,7 +799,7 @@ export function createIntercomReceiver({
     /** The person's row changed: somebody taken off the list while talking is cut off now, not later. */
     recheck() {
       if (!s) return false;
-      const who = { by: s.by, byOwner: !!s.byOwner };
+      const who = { by: s.by, byOwner: !!s.byOwner, byMayCall: !!s.byMayCall };
       const ok = admitFor(options() || {}, who)
         || ((s.phase === 'asking' || s.answeredByHand) && admitFor(options() || {}, who, { ring: true }));
       return ok ? false : end('not-approved');

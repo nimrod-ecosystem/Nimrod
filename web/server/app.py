@@ -2765,12 +2765,14 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     # every offer (read fresh, so switching one off stops the next ring): a call needs "May call", the
                     # intercom needs that or Auto answer, a phone joining as a microphone needs drive (as it always
                     # did). A refused offer rings nothing; the one who rang is told why on their own socket.
+                    rings = False
                     if sig.get("kind") == "offer":
                         purpose = sig.get("purpose")
                         if purpose == "intercom":
                             # Without Auto answer it is a call (Mike, 2026-12-29): it rings, and the room says yes. The
                             # ROOM decides which from the person's own row (client/intercom.js), so a caller's page can't.
-                            ok, why = _intercom_allowed(user, person_id) or _may_call(user, person_id), "not-approved"
+                            rings = _may_call(user, person_id)
+                            ok, why = rings or _intercom_allowed(user, person_id), "not-approved"
                         elif purpose == "checkin":
                             # the silent check-in (2026-10-14): "May check in quietly", its own permission.
                             ok, why = _check_in_allowed(user, person_id), "not-allowed"
@@ -2806,6 +2808,9 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     # intercom offer - the name the room should show (the list's, else their display name).
                     stamped["signal"]["byOwner"] = user == room_key
                     stamped["signal"]["byScreen"] = from_screen   # row 2.167: placed from a screen, so it rings
+                    # 2026-12-29: an intercom with no Auto answer rings only on the server's word that its sender may call.
+                    if sig.get("purpose") == "intercom":
+                        stamped["signal"]["byMayCall"] = bool(rings)
                     # row 2.167 (2026-11-02): a check is answered only on the server's word that its sender may drive.
                     if sig.get("purpose") == "check":
                         stamped["signal"]["byDrive"] = bool(can_drive)

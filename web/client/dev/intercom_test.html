@@ -114,6 +114,9 @@ function fakeRoom({ stamp = true, arbiter = true, names = {} } = {}) {
         if (stamp) copy.by = account; else delete copy.by;
         // 2026-10-14: the server also says whether the sender owns these screens (app.py `byOwner`), never the page.
         if (stamp && role === 'driver') copy.byOwner = account === 'owner@x'; else delete copy.byOwner;
+        // 2026-12-29: ...and, on an intercom offer, whether the sender may call (app.py `byMayCall`). The real one refuses eve
+        // before any screen hears it; this fake passes the offer on, so the screen's own check is what is tested.
+        if (stamp && role === 'driver' && s.kind === 'offer') copy.byMayCall = account !== 'eve@x'; else delete copy.byMayCall;
         delete copy.byName; delete copy.byPerson;
         if (stamp && role === 'driver' && names[account]) Object.assign(copy, names[account]);
         if (arbiter && arb(s)) {
@@ -297,6 +300,13 @@ try {
       admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike', autoAnswer: true }] }), { by: 'mike@x' })?.name === 'Mike'
       && admitFor(intercomOptionsFrom({ ...row, screenPeople: [{ account: 'mike@x', autoAnswer: false }] }), { by: 'mike@x' }) === null
       && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: false }] }), { by: 'own@x', byOwner: true }) === null);
+    const ringRow = intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike' }] });
+    check('*** to ring: the server\'s word that they may call, on this offer - without it nobody rings, listed or not ***',
+      admitFor(ringRow, { by: 'mike@x', byMayCall: true }, { ring: true })?.name === 'Mike'
+      && admitFor(ringRow, { by: 'mike@x' }, { ring: true }) === null && admitFor(ringRow, { by: 'eve@x' }, { ring: true }) === null
+      && admitFor(ringRow, { by: 'own@x', byOwner: true }, { ring: true }) === null
+      && admitFor(ringRow, { byMayCall: true }, { ring: true }) === null);
+    check('...and that word opens nothing by itself', admitFor(ringRow, { by: 'mike@x', byMayCall: true }) === null);
     check('calling gives no intercom: a call-only person is not admitted', admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'c@x', call: true }] }), { by: 'c@x' }) === null);
   }
   for (const [video, shown] of [['off', false], ['theirs', true]]) {
@@ -401,7 +411,7 @@ try {
   }
   {
     const r = rig({ allowed: [] });
-    const p = r.phone('eve@x', { claim: 'owner@x' });
+    const p = r.phone('cal@x', { claim: 'owner@x' });
     await p.s.start(); await flush(); r.clock.advance(5000); await flush();
     check('*** nobody has Auto answer: somebody who may call rings, and no microphone opens without an Answer ***',
       r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0 && !r.screenLink.sent.some((x) => x.kind === 'answer'));
@@ -502,6 +512,7 @@ try {
     note.verb('select'); await flush();
     check('*** answered by switch: it opens, and nothing is lit, so a second press ends nothing ***',
       r.recv.open() && note.lit() === null && (note.verb('select'), r.recv.open()));
+    p.peers.last().fire('connected'); r.peers.last().fire('connected');     // or the stall window ends it before the switch returns
     note.verb('next');
     check('open: End is the first stop', note.lit() === 'end' && holds.at(-1) === true);
     note.verb('next');
@@ -551,7 +562,8 @@ try {
     const screenPc = r.peers.last();
     check('*** the room sends its microphone back (two-way) ***', screenPc.senders.length === 1 && screenPc.senders[0].track.kind === 'audio');
     check('the answer went to the phone', r.screenLink.sent.some((s) => s.kind === 'answer' && s.session === p.s.session));
-    check('*** "Intercom open: Mike", for the whole time ***', notice.text() === 'Intercom open: Mike' && r.recv.open());
+    check('*** "Intercom open: Mike", and that they can hear this room, for the whole time ***',
+      notice.text() === 'Intercom open: Mike. They can hear this room.' && r.recv.open(), notice.text());
     check('*** the caller\'s voice is on the CALL tier (music pauses under it) ***', r.audio.reg.intercom?.tier === 'call' && r.audio.active.intercom === true);
     screenPc.fireTrack(track(), [new FakeStream()]);
     check('the caller is played in the room', r.els.length === 1 && !!r.els[0].srcObject && r.els[0].playing === 1);

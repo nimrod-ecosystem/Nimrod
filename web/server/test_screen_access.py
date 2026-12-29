@@ -598,11 +598,13 @@ with ws_for("pat", "screen") as P:
     with ws_for("pat", "driver") as OWNP:
         drain(OWNP)
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
-                                                       "session": "ic-00000000000000a9"}}))
+                                                       "session": "ic-00000000000000a9", "byMayCall": False}}))
         drain(OWNP)
         sigs = of(drain(P), "signal")
         check("*** no Auto answer, but may call: the offer reaches the screen, which rings (client/intercom.js decides) ***",
               sigs and sigs[-1]["signal"]["session"] == "ic-00000000000000a9", str(sigs))
+        check("*** ...with the server's own word that they may call (byMayCall), whatever the page wrote ***",
+              sigs and sigs[-1]["signal"].get("byMayCall") is True, str(sigs))
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "intercom", "session": "ic-00000000000000a9"}}))
         drain(OWNP)
         drain(P)
@@ -616,6 +618,18 @@ with ws_for("pat", "screen") as P:
               and "byName" in sigs[-1]["signal"], str(sigs))
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "intercom", "session": "ic-00000000000000aa"}}))
         drain(OWNP)
+    drain(P)
+    set_row({"screenPeople": [{"account": "carl", "name": "Carl", "autoAnswer": True, "call": False}]})
+    with ws_for("carl", "driver") as CARL:
+        drain(CARL)
+        CARL.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
+                                                       "session": "ic-00000000000000ab", "byMayCall": True}}))
+        drain(CARL)
+        sigs = of(drain(P), "signal")
+        check("*** Auto answer but not 'May call': relayed, and a page claiming byMayCall is overruled ***",
+              sigs and sigs[-1]["signal"]["session"] == "ic-00000000000000ab" and sigs[-1]["signal"].get("byMayCall") is False, str(sigs))
+        CARL.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "intercom", "session": "ic-00000000000000ab"}}))
+        drain(CARL)
     drain(P)
 
     section("*** nobody is given lasting access on a call, a guardian included (Mike, 2026-12-29) ***")
