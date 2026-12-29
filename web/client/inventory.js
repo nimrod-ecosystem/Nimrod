@@ -109,9 +109,10 @@ export function createBag(ctx, { id, title, use = '', onUse = null } = {}) {
     if (torn || !ready || !no || no === seen) return;
     seen = no;
     if (!now || !use || typeof onUse !== 'function') return;
-    did = no;
-    if (!now.some((t) => t.key === item)) said = 'That is not in the bag any more.';
-    else { try { said = words(onUse(item), 300) || 'Done.'; } catch (err) { console.error('inventory: use', err); said = 'That did not work.'; } }
+    let what = 'That is not in the bag any more.';
+    if (now.some((t) => t.key === item)) { try { what = words(onUse(item), 300) || 'Done.'; } catch (err) { console.error('inventory: use', err); what = 'That did not work.'; } }
+    // Only now: a game takes a used thing out of the bag inside `onUse`, and that write would carry this answer's number before it has any words.
+    did = no; said = what;
     write();
   }
   const fromRow = (doc) => answer(obj(doc)[ASK + name]);
@@ -212,5 +213,5 @@ export const shelfOf = (id) => SHELVES.get(id) || null;
 export function lockOf(key, gate) {
   let c = null;
   try { c = gate?.check?.(key) || null; } catch { c = null; }
-  return c?.locked ? { locked: true, how: words(c.earn?.how || '', 300) } : { locked: false, how: '' };
+  return c?.locked ? { locked: true, how: words(c.earn || '', 300) } : { locked: false, how: '' };
 }

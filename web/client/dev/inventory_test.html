@@ -29,6 +29,8 @@ import { normalizeField } from '../settings_fields.js';
 import { cleanThings, cleanBag, bagsIn, createBag, createCarried, addShelf, shelves, lockOf, NO_ANSWER, PICKED_TOPIC, THINGS_MOST } from '../inventory.js';
 import { drawingOf } from '../inventory_shelves.js';
 import { UNLOCKABLES } from '../unlockables.js';
+import { lockState } from '../unlocks.js';
+import { applyTheme } from '../theme.js';
 import { TYPE, DEFAULTS, settingsNow } from '../modules/inventory.js';
 
 const out = document.getElementById('results');
@@ -147,7 +149,7 @@ try {
     })());
     for (const k of ['hold:apple', 'furniture:sofa', 'furniture:brickStar', 'brick:brick.80.40.40']) check(`${k} has a drawing`, (await drawingOf(k)).includes('<s'));
     check('a drawing that is not there, or a name that is a trick, is no drawing', !(await drawingOf('hold:nope')) && !(await drawingOf('hold:constructor')) && !(await drawingOf('constructor:x')) && !(await drawingOf('')));
-    const gate = { check: (k) => (k === 'hold:baton' ? { locked: true, earn: UNLOCKABLES[k].earn.how } : { locked: false }) };
+    const gate = { check: (k) => lockState(k, { flags: { game: true, learning: false } }) };      // the real answer, with the game on
     check('a locked thing says how to earn it, in the words of the unlocks list', lockOf('hold:baton', gate).how === UNLOCKABLES['hold:baton'].earn.how && !lockOf('hold:apple', gate).locked, J(lockOf('hold:baton', gate)));
     check('with no gate nothing is locked', !lockOf('hold:baton', null).locked);
     const drop = addShelf({ id: 'dice', title: 'Dice', things: () => [{ key: 'dice:d6', label: 'Six sides' }] });
@@ -227,6 +229,7 @@ try {
   let have = [{ ...KEY }, { ...APPLE, n: 3 }];
   const game = createBag(real, { id: 'demo', title: 'A small game', use: 'Use it', onUse: (k) => { have = have.map((t) => (t.key === k ? { ...t, n: (t.n || 1) - 1 } : t)).filter((t) => (t.n ?? 1) > 0); game.set(have); return 'You used it.'; } });
   game.set(have); await game.ready();
+  applyTheme(document.getElementById('live'), 'default');      // the bricks are drawn in the theme's own brick colors
   await panel(real, { host: document.getElementById('live') });
 } catch (err) {
   check('the suite ran to the end without throwing', false, String(err && err.stack || err));
