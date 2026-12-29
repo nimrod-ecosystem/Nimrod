@@ -23,7 +23,7 @@ import { flashLimit } from '../flash_limit.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { mountBarList } from '../maker_bar_view.js';
 import { MADE_MAX, makeMade, listMade, createMadeRows } from '../maker_made.js';
-import { btn, putStyle, createPlaying } from '../maker_play.js';
+import { btn, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { SHARED_KEY } from '../brick_models.js';

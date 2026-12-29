@@ -51,6 +51,8 @@ ${waitCss('.mk-stage', '', { what: 'picture' })}
 .mk .mk-word :is(input,select){text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-dial svg{display:block;height:min(9em,26vh);max-width:100%;margin:auto}.mk-wheels .n-btn[data-act^="dial"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
+/* A narrow panel: the guide's step fits beside its button, with no line cut in half at the edge. */
+@container (max-width:480px){.mk-guide{gap:6px;padding:4px 8px;max-height:42cqh;font-size:.9375rem;line-height:1.35}.mk-guide [data-gbtn] .n-btn{padding:.3em .6em;font-size:.875rem;max-width:6.5em}}
 /* A short panel is for the picture: one line of smaller buttons where they fit. */
 @container (max-height:360px){.mk-top .n-btn,.mk-own .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
 .mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}

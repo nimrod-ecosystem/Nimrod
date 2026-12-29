@@ -88,7 +88,7 @@ export function mountLine(el, project, { btn, stopFirst }) {
     let out = '<h2>Over time</h2><p>Numbers here change by themselves once somebody presses Play: a lamp that fades, or a wall that changes color. Things can happen at a moment, too.</p>';
     if (l) {
       out += number('at', 'The moment, in seconds', at, TICK, 0, long(), 1)
-        + (seen ? `<p role="status">The picture shows ${l.tracks.length ? `the numbers at ${secondsWords(at)}` : secondsWords(at)}.${l.moments ? ' Things happen only while it plays.' : ''}</p><div class="mk-row">${btn('unsee', 'Done looking')}</div>` : '')
+        + (seen ? `<p role="status">The picture shows ${secondsWords(at)}.${l.moments ? ' Things happen only while it plays.' : ''}</p><div class="mk-row">${btn('unsee', 'Done looking')}</div>` : '')
         + l.tracks.map((x, i) => { const a = about(x.to); return `<div class="mk-part">${btn(`track:${i}`, a.words, ` aria-pressed="${x === t}"`)}${strip(x, a.port)}</div>`; }).join('');
     }
     if (t) {
