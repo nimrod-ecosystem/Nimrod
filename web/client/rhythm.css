@@ -93,6 +93,8 @@
 .rh-song b{font-size:clamp(16px,3.8cqmin,30px)}
 .rh-songs .rh-levels{justify-content:flex-end}
 .rh-songs-row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}
+.rh-places button{display:inline-flex;align-items:center;gap:.5em}
+.rh-places img{width:1.7em;height:1.7em}
 .rh-own-note,.rh-songs p{margin:.3rem 0;font-size:clamp(14px,3.2cqmin,24px)}
 .rh-songs input[type="search"]{width:100%;min-height:44px;padding:0 .7em;border-radius:10px;border:2px solid var(--border);
   background:var(--surface);color:var(--text);font:600 clamp(16px,3.5cqmin,26px)/1.1 var(--font, inherit)}

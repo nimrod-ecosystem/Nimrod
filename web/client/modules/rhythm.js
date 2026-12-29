@@ -83,13 +83,14 @@ import { boundByPerson, isTyping } from '../input_keyboard.js';
 import { createSongRun, tileOfNote, targetsFor, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
-  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, overScene, withPieces, piecesReady, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
+  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, songScene, overScene, withPieces, piecesReady, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
   POP_MS, TARGET_LIT_MS, BURST_MS,
 } from '../rhythm_stage.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
+import { SETS, pieceFile } from '../play_pieces.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
 import { hourAt, turnsOf, lookAt, bandFor, LOOKS, BAND_EARLY_MS } from '../rhythm_turns.js';
 import { createMidiPlay } from '../midi_in.js';
@@ -208,7 +209,9 @@ export const DEFAULTS = Object.freeze({
   follow: 'speed',
   laneKeys: LANE_KEYS,
   showLate: 0,
-  backdrop: 'theme',
+  // Each song in a place of its own. FOR the theme's own scene: it matches the rest of the screen. AGAINST, and it decides it: every song then
+  // looks the same, and Mike asked for them to differ. Whoever has chosen the theme's scene keeps it.
+  backdrop: 'song',
   backdropMotion: 'gentle',
   backdropShift: 'slow',
   // The band changes where the song turns (rhythm_turns.js). FOR the song as it was written: it is what people know. AGAINST, and it decides it:
@@ -307,8 +310,9 @@ const SETTINGS = [
       { value: 'slide', label: 'Slide in' },
       { value: 'ring', label: 'Nothing moves: a ring fills' },
     ] },
-  { key: 'backdrop', label: 'Behind a song', kind: 'choice', default: 'theme', level: 'essential',
-    options: [{ value: 'theme', label: 'The scene this screen\'s theme has' }, { value: 'clear', label: 'My own background' }, { value: 'plain', label: 'Plain and dark' }, ...listScenes()] },
+  { key: 'backdrop', label: 'The place you play in', kind: 'choice', default: 'song', level: 'essential',
+    note: 'Only for this game. "Place", at the top of the game, changes it too.',
+    options: [{ value: 'song', label: 'Each song has its own' }, { value: 'theme', label: 'The scene this screen\'s theme has' }, { value: 'clear', label: 'My own background' }, { value: 'plain', label: 'Plain and dark' }, ...listScenes()] },
   { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
     options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
     note: 'It is still by itself on a device that asks for less motion.' },
@@ -414,7 +418,7 @@ registerModule(
     let check = null;             // the tap-along test: { part: 'ear' | 'eye', from, taps, ear, notes, lights }
     // ---- the list of songs, and the person's own levels ----
     const lib = ctx.rhythmLibrary || library;
-    let songsEl = null, resultEl = null, songsOpen = false, walk = null;
+    let songsEl = null, resultEl = null, songsOpen = false, walk = null, choosing = '';     // choosing a place: 'list' from the songs, 'top' from the button above
     let own = { state: 'none', dir: null, levels: [], more: false, said: '', busy: false, asked: false }, scan = 0, find = '', shown = LIST_PAGE;
     const fingers = new Set();    // what is held down now, so leaving the page lets all of it go
     const readZip = ctx.readMapZip || readMapZip;
@@ -437,7 +441,7 @@ registerModule(
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const demoRun = () => !!run && run.demo === true;
     const songFirst = () => cfg.startWith !== 'beat';
-    const startLine = () => (songsOpen ? 'Pick a song.' : demo && !demoRested ? START_LINES.demo : START_LINES.still);
+    const startLine = () => (choosing ? 'Pick a place.' : songsOpen ? 'Pick a song.' : demo && !demoRested ? START_LINES.demo : START_LINES.still);
 
     const now = () => clock.now();
     const beatAt = (k) => run.origin + k * run.interval;
@@ -703,7 +707,7 @@ registerModule(
     function paintSkin() {
       const own = { left: cfg.noteLeft, right: cfg.noteRight };
       const page = (mount.ownerDocument || document).documentElement.getAttribute('data-live-scene');
-      const scene = sceneFor(cfg.backdrop, page);
+      const scene = sceneFor(cfg.backdrop, page, map);
       stageSkin = cfg.backdrop === 'plain' ? skinFor(themeAt(mount), own) : overScene(skinFor(scene || themeAt(mount), own), scene);
       if (scene && cfg.pieces !== 'simple') stageSkin = withPieces(stageSkin, scene);
       piecesReady(stageSkin);        // asked for now, so they are drawn by the time the first note comes
@@ -905,8 +909,9 @@ registerModule(
     }
     const kitName = () => (kitOn() ? pads?.list().find(([k]) => k === cfg.pressSound)?.[1] || 'Drums' : 'the song\'s own notes');
     const midiBtn = (act, label, more = '') => `<button type="button" data-rh-act="${act}"${more}>${label}</button>`;
-    function openSongs() {
+    function openSongs(what = '') {
       if (dead || songsOpen) return;
+      choosing = what;
       if (song) stopSong();
       if (run) stop();
       if (check) stopCheck('');
@@ -931,7 +936,7 @@ registerModule(
     }
     function closeSongs() {
       if (!songsOpen) return;
-      songsOpen = false;
+      songsOpen = false; choosing = '';
       walk?.destroy(); walk = null;
       songsEl.hidden = true; songsEl.innerHTML = '';
     }
@@ -972,7 +977,16 @@ registerModule(
       scanFolder(dir);
     }
     const matches = () => filterWith(own.levels, { query: find, text: (l) => `${l.title} ${l.artist} ${l.mapper}` });
-    const backName = () => ({ theme: 'your theme', clear: 'my own background', plain: 'plain' }[cfg.backdrop] || listScenes().find((x) => x.value === cfg.backdrop)?.label || 'your theme');
+    const PLACE_NAMES = { song: 'each song has its own', theme: 'the same as your theme', clear: 'my own background', plain: 'plain and dark' };
+    const placeName = (k) => PLACE_NAMES[k] || listScenes().find((x) => x.value === k)?.label || PLACE_NAMES.theme;
+    const sceneName = (id) => (id ? listScenes().find((x) => x.value === id)?.label || '' : '');
+    // Every place there is, one press each, with the button you would press there as its picture.
+    function placesHtml() {
+      const all = [...BACKDROPS, ...listScenes().map((x) => x.value)];
+      const pic = (id) => (Object.prototype.hasOwnProperty.call(SETS, id) ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(pieceFile(SETS[id].button))}">` : '');
+      return '<div class="rh-songs-row"><button type="button" data-rh-close>Back</button></div><h3>The place you play in</h3><p>Only for this game. Your theme stays as it is.</p>'
+        + `<div class="rh-songs-row rh-places" role="group" aria-label="The place you play in">${all.map((k) => { const n = placeName(k); return `<button type="button" data-rh-place="${esc(k)}" aria-pressed="${cfg.backdrop === k}">${pic(k)}${esc(n[0].toUpperCase() + n.slice(1))}</button>`; }).join('')}</div>`;
+    }
     const levelWords = (d) => { const base = d.difficulty === 'ExpertPlus' ? 'Expert+' : d.difficulty; const n = d.label || base;
       return d.characteristic && d.characteristic !== 'Standard' ? `${n} (${d.characteristic})` : n; };
     function levelsHtml() {
@@ -986,6 +1000,7 @@ registerModule(
     }
     function paintSongs() {
       if (!songsOpen || !songsEl) return;
+      if (choosing) { songsEl.innerHTML = placesHtml(); songsEl.hidden = false; return; }
       const pressed = (on) => ` aria-pressed="${on ? 'true' : 'false'}"`;
       const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut', sixteen: 'Sixteen' };
       const best = (id, level) => Number(stats[bestKey(id, level, cfg.playMode)]) || 0;
@@ -997,8 +1012,8 @@ registerModule(
         + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}${midi?.on() ? '' : `<span role="status">${esc(midiSaid)}</span>`}</div>`
-        + `<div class="rh-songs-row"><button type="button" data-rh-back-next>Behind it: ${esc(backName())}. Change</button></div>`
-        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}</span></div>`
+        + `<div class="rh-songs-row"><button type="button" data-rh-places>Place: ${esc(placeName(cfg.backdrop))}. Change</button></div>`
+        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(songScene({ own: t.id })))}` : ''}</span></div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
         + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
           + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my levels folder</button>' : ''}`
@@ -1028,14 +1043,16 @@ registerModule(
       if (dead || !b || !songsEl.contains(b)) return;
       if (!armed) { armed = true; tones?.resume(); }
       const d = b.dataset;
-      if (d.rhClose != null) { backFromSongs(); return; }
-      if (d.rhCheck != null) { startCheck(); return; }
-      if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
-      if (d.rhBackNext != null) {       // one press to the next, round all of them: the settings row is there for going straight to one
-        const all = [...BACKDROPS, ...listScenes().map((x) => x.value)];
-        state?.set?.({ backdrop: all[(all.indexOf(cfg.backdrop) + 1) % all.length] });
+      if (d.rhClose != null) { if (choosing === 'list') { choosing = ''; paintSongs(); wantStatus(''); } else backFromSongs(); return; }
+      if (d.rhPlaces != null) { choosing = 'list'; paintSongs(); songsEl.scrollTop = 0; wantStatus(''); return; }
+      if (d.rhPlace != null) {          // chosen: back to where the choice was asked for
+        const from = choosing; choosing = '';
+        state?.set?.({ backdrop: d.rhPlace });
+        if (from === 'list') { paintSongs(); wantStatus(''); } else { backFromSongs(); wantStatus(`The place you play in: ${placeName(d.rhPlace)}.`); }
         return;
       }
+      if (d.rhCheck != null) { startCheck(); return; }
+      if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
       if (d.rhKitNext != null) {
         const all = ['song', ...(pads?.list() || []).map(([k]) => k)];
         state?.set?.({ pressSound: all[(all.indexOf(cfg.pressSound) + 1) % all.length] });
@@ -1183,6 +1200,7 @@ registerModule(
     function onMapClick(e) {
       if (dead || !(e.target instanceof Element)) return;
       if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) backFromSongs(); else openSongs(); return; }
+      if (e.target.closest('[data-rh-places-open]')) { if (songsOpen) { choosing = 'list'; paintSongs(); songsEl.scrollTop = 0; wantStatus(''); } else openSongs('top'); return; }
       if (e.target.closest('[data-rh-open]')) { try { fileEl?.click(); } catch (err) { console.error('rhythm: open', err); } return; }
       if (e.target.closest('[data-rh-forget]')) {
         forgetMap(); paintMap(); sayMap(''); showResult(null);
@@ -1516,7 +1534,7 @@ registerModule(
         mount.innerHTML = `${cssHref ? `<link rel="stylesheet" data-rh-css href="${esc(cssHref)}">` : ''}`
           + '<div class="rh-wrap gs-host" data-rh-root><div class="rh" data-rh>'
           // The map's row is on top: the Start button (game_start.js) sits along the bottom of a panel and would cover it.
-          + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
+          + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-places-open>Place…</button><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
           + '<input type="file" accept=".zip,application/zip" data-rh-file hidden aria-label="A Beat Saber map, as a .zip">'
           + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Close the map</button>'
           + '<span class="rh-map-say" data-rh-map-say role="status" aria-live="polite" hidden></span></div>'
