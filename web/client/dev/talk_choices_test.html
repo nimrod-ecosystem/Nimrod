@@ -179,6 +179,8 @@ title: Deck
     check(`...${who} knows somebody who has been before`, (() => { const p = createConversation(talk), a = p.start().say; return p.start({ before: { ...p.toJSON(), seen: ['Goodbye'] } }).say !== a; })());
     check(`...${who} speaks as the one drawn`, Object.values(talk.people).length === 1 && Object.values(talk.people)[0].like === who);
   }
+  check('Jack, whose box was fixed last time, does not say it still plays backward', (() => { const p = createConversation(talks.get('jack')); p.start();
+    const s = p.start({ before: { ...p.toJSON(), seen: ['Hello', 'Fixed'], flags: ['fixed'] } }).say; return /you fixed/.test(s) && !/backward/.test(s); })());
   const tt = createTownTalk(talks.get('king'));
   const h1 = await tt.start(), h2 = await tt.choose(0);
   check('Adventure\'s shape: ok, say, choices, and a save it knows', h1.ok && h1.choices.length === 4 && h2.ok && isTownTalk(tt.toJSON()) && !isTownTalk({ format: 'nimrod-story', kind: 'talk' }));

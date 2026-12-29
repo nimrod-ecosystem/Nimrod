@@ -7,6 +7,8 @@ about: He is at his bench, mending a music box that plays its tune backward.
 ---
 <<if visited("Goodbye")>>
     Jack: Hello again! I left the bench just as it was.
+<<elseif $fixed>>
+    Jack: Hello again! The music box you fixed is still going. Forward, too.
 <<else>>
     Jack: Hello! Good timing, I need another pair of eyes. This music box plays its tune backward.
 <<endif>>
