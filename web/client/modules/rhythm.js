@@ -91,6 +91,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
+import { createMidiPlay } from '../midi_in.js';
 import { createLiveSong, liveEnough } from '../live_song.js';
 import { createPart, asAudio } from '../rhythm_part.js';
 import { createJam } from '../rhythm_jam.js';
@@ -197,6 +198,7 @@ export const DEFAULTS = Object.freeze({
   missedNote: 'soft',
   missesDull: true,
   jam: false,
+  pressSound: 'song',            // or a kit of the Drum pads panel, by its name (rhythm_sampler.js)
   // *** THE SONG'S SPEED FOLLOWS THE PLAYER, on Nimrod's own songs (rhythm_follow.js), and that is the default. ***
   //   FOR 'same': a song always sounds as it was written, and a best score was always made at one speed.
   //   FOR 'both': a level that is too hard is not fixed by a slower song alone. AGAINST it: somebody chose Easy for a reason.
@@ -263,6 +265,9 @@ const SETTINGS = [
     note: 'It opens up again as soon as you hit two. Not used when the song is kept whole.' },
   { key: 'jam', label: 'Just play along, with no score', default: false, level: 'essential', onLabel: 'On', offLabel: 'Off',
     note: 'In Nimrod\'s own songs, the tune is left out and the buttons are yours to play, low notes on the left. With one button, each press plays the next note of the tune. The song goes round until a whole time through with no press. A device too slow to play songs live gets the usual game.' },
+  { key: 'pressSound', label: 'What your presses play', kind: 'choice', default: 'song', level: 'standard',
+    options: [{ value: 'song', label: 'The song\'s own notes' }, { value: 'kit:drums', label: 'Drums' }, { value: 'kit:junk', label: 'Junkyard' }, { value: 'kit:marimba', label: 'Marimba notes' }],
+    note: 'A sampler: each button is a pad, in Nimrod\'s own songs. Kits you made in Drum pads, with your own recordings, are under Songs. With one button, the pad goes with how high the tune is. Not used on a device too slow to play songs live.' },
   { key: 'follow', label: 'As you do well, a song gets', kind: 'choice', default: 'speed', level: 'standard',
     options: [{ value: 'speed', label: 'A little faster, and slower when you miss' }, { value: 'both', label: 'The same, and the next song can be harder or easier' }, { value: 'same', label: 'No different' }],
     note: 'For Nimrod\'s own songs. The speed goes up or down by a quarter at most, and the notes stay in tune. How close to the beat counts stays the same. On a device too slow to play songs live, only the next song changes. Not used when the song waits for you.' },
@@ -409,11 +414,14 @@ registerModule(
     const makeSongAudio = ctx.makeSongAudio || null;
     // A song of Nimrod's is played LIVE (live_song.js) where the device can keep up, so a press can be its note; if not, mixed whole.
     const makeLiveSong = ctx.makeLiveSong || (makeSongAudio ? null : createLiveSong);
+    let pads = null, padsAsked = null, sampler = null, struck = null, midi = null;     // the kits, once wanted (rhythm_sampler.js); the song on one; the real pad just hit
+    const kitOn = () => cfg.pressSound !== 'song';
+    const wantsLive = () => cfg.jam || kitOn() || cfg.missedNote !== 'whole';
     let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
     // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
-    const playsLive = () => !!map?.own && liveOk === true && armed && !!makeLiveSong && (cfg.jam || cfg.missedNote !== 'whole' || !map.url);
+    const playsLive = () => !!map?.own && liveOk === true && armed && !!makeLiveSong && (wantsLive() || !map.url);
     const songSink = { setSink(id) { sinkId = id; song?.setSink(id); } };
     const mapReady = () => (!!map?.url || playsLive()) && !!map.notes?.length;
     const report = createPlayReporter(bus, ctx);
@@ -531,6 +539,7 @@ registerModule(
       song = made;
       jam = jamming ? createJam({ song: live, parts: partsOf(map.own), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
+      sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
       follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom, set: live ? (x) => live.speed(x) : null }) : null;
       if (sinkId != null) song.setSink(sinkId);
       // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
@@ -558,7 +567,7 @@ registerModule(
     function stopSong() {
       const s = song;
       if (follow) followFrom = follow.state().speed;
-      song = null; part = null; jam = null; follow = null; lit = null; round = null; fingers.clear();
+      song = null; part = null; jam = null; follow = null; sampler = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
@@ -641,6 +650,7 @@ registerModule(
         return;
       }
       if (round) round.presses++;
+      sampler?.aim(tile ?? (cfg.playMode === 'two' ? side : null), struck || {});
       if (jam) {                                    // no right or wrong: whatever was pressed is played
         const at = jam.press(tile ?? (cfg.playMode === 'two' ? side : null));
         if (at && lightTarget(at.tile)) bursts.push({ target: at.tile, side: at.tile >= targetsFor(cfg.playMode) / 2 ? 1 : 0, at: now() });
@@ -649,6 +659,7 @@ registerModule(
       }
       const j = song.press({ tile, side, by });
       part?.press(j);
+      sampler?.sound();
       follow?.press(j);
       const lightOn = lightTarget(j ? (tile ?? side ?? j.tile) : (tile ?? side ?? 0));
       if (!j) { render(); return; }                 // nowhere near a note: not an answer
@@ -848,6 +859,29 @@ registerModule(
 
     // ---- the list of songs ----------------------------------------------------------------------------
     const isOwnOpen = () => cfg.mapButton !== false;
+    // THE PADS, wanted by whoever plays on them: a kit in place of the song's notes, sixteen buttons (the number pad is sixteen), or MIDI.
+    // The kits bring the synths with them, so they are loaded only then.
+    function getPads() {
+      padsAsked ||= import('../rhythm_sampler.js').then(async (s) => { pads = s.createPads(ctx); buttonOfPad = s.buttonOfPad; await pads.loaded; return pads; })
+        .catch((err) => { padsAsked = null; throw err; });
+      return padsAsked;
+    }
+    let buttonOfPad = null;
+    /** A real pad, 0 to 15, hit this hard: the button it is, and its own sound. */
+    function padPress(i, level, by) {
+      const at = i < 0 ? null : buttonOfPad(i, targetsFor(cfg.playMode)), two = cfg.playMode === 'two';
+      if (song) fingers.add(by);
+      struck = { pad: i < 0 ? null : i, level };
+      try { press(two ? null : at, two ? at : null, by); } finally { struck = null; }
+    }
+    function onMidi(note, level) {
+      if (!pads || songsOpen) return null;
+      const by = `midi:${note}`;
+      padPress(pads.padOfMidi(cfg.pressSound, note), level, by);       // a note that is no pad, on a keyboard, is a press like a switch's
+      return { stop: () => letGo(by) };
+    }
+    const kitName = () => (kitOn() ? pads?.list().find(([k]) => k === cfg.pressSound)?.[1] || 'Drums' : 'the song\'s own notes');
+    const midiBtn = (act, label, more = '') => `<button type="button" data-rh-act="${act}"${more}>${label}</button>`;
     function openSongs() {
       if (dead || songsOpen) return;
       if (song) stopSong();
@@ -856,6 +890,7 @@ registerModule(
       clearRest();
       demoStage = null; songsOpen = true; shown = LIST_PAGE;
       paintSongs(); render(); ensureLoop();
+      getPads().then(() => paintSongs()).catch((err) => console.error('rhythm: pads', err));       // the kits' names
       walk = createControlWalk(songsEl, { keep: true });
       if (isOwnOpen() && !own.asked) {
         own.asked = true;
@@ -927,6 +962,7 @@ registerModule(
         + '<button type="button" data-rh-beat>Just the beat</button></div>'
         + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
+        + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-back-next>Behind it: ${esc(backName())}. Change</button></div>`
         + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}</span></div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
@@ -966,6 +1002,13 @@ registerModule(
         state?.set?.({ backdrop: all[(all.indexOf(cfg.backdrop) + 1) % all.length] });
         return;
       }
+      if (d.rhKitNext != null) {
+        const all = ['song', ...(pads?.list() || []).map(([k]) => k)];
+        state?.set?.({ pressSound: all[(all.indexOf(cfg.pressSound) + 1) % all.length] });
+        paintSongs();
+        return;
+      }
+      if (d.rhAct === 'midi') { getPads().then(() => midi?.press()).catch((err) => console.error('rhythm: midi', err)); return; }
       if (d.rhJam != null) { state?.set?.({ jam: cfg.jam !== true }); paintSongs(); return; }
       if (d.rhWay) { state?.set?.({ playMode: d.rhWay }); paintSongs(); return; }
       if (d.rhOwn) {
@@ -1005,6 +1048,9 @@ registerModule(
     function onLaneKey(e) {
       if (dead || hidden || !song || e.ctrlKey || e.altKey || e.metaKey || !song.state().playing) return;
       const key = String(e.key || '').toLowerCase();
+      // The number pad is the sixteen pads (or the keys somebody gave them), where there are pads to play.
+      const pad = pads && !isTyping(e.target) && !boundByPerson(e) && (kitOn() || cfg.playMode === 'sixteen') ? pads.padOfKey(cfg.pressSound, e.code) : -1;
+      if (pad >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) padPress(pad, 1, `key:${key}`); return; }
       const at = keysFor(cfg.playMode, cfg.laneKeys).indexOf(key);
       if (at < 0 || isTyping(e.target) || boundByPerson(e)) return;
       e.preventDefault(); e.stopPropagation();       // the screen's own shortcut on that letter waits until the song is over
@@ -1074,11 +1120,15 @@ registerModule(
         paintMap();
         return;
       }
-      if (m.own && makeLiveSong && armed && (cfg.jam || cfg.missedNote !== 'whole') && liveOk === null) {
+      if (m.own && (kitOn() || cfg.playMode === 'sixteen')) {
+        try { await (await getPads()).ready(cfg.pressSound); } catch (err) { console.error('rhythm: pads', err); }      // no kit: the song's own notes
+        if (dead || map !== m) return;
+      }
+      if (m.own && makeLiveSong && armed && wantsLive() && liveOk === null) {
         try { liveOk = (await (ctx.liveEnough || liveEnough)()).ok === true; } catch { liveOk = false; }
         if (dead || map !== m) return;
       }
-      if (!m.url && !(m.own && liveOk === true && armed && (cfg.jam || cfg.missedNote !== 'whole'))) {
+      if (!m.url && !(m.own && liveOk === true && armed && wantsLive())) {
         let blob = null;
         try { blob = await m.read.song(); } catch (err) { console.error('rhythm: song', err); }
         if (dead || map !== m) return;
@@ -1419,6 +1469,7 @@ registerModule(
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
         follow: follow ? follow.state() : null, nextLevel,
+        sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
         jam: jam ? { presses: jam.presses, scale: jam.scale } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
@@ -1474,6 +1525,8 @@ registerModule(
         tones = createGameTones({ audio, audioId: `${GAME}:${ctx.instanceId || 'rh'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
 
+        midi = createMidiPlay({ state, tell: wantStatus, draw: () => paintSongs(), onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
+        if (state?.get?.()?.midi === true) getPads().then(() => midi?.start()).catch((err) => console.error('rhythm: midi', err));
         const applyCfg = (snap) => {
           const s = snap || {};
           const was = cfg;
@@ -1482,6 +1535,7 @@ registerModule(
           next.tempo = clampBpm(next.tempo);
           if (!TRACKS.some((t) => t.id === next.ownSong)) next.ownSong = DEFAULTS.ownSong;
           next.ownLevel = oneOf(next.ownLevel, TRACK_LEVELS, DEFAULTS.ownLevel);
+          if (!/^(song|kit:[\w-]{1,40})$/.test(next.pressSound)) next.pressSound = DEFAULTS.pressSound;
           next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
           if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
@@ -1501,6 +1555,11 @@ registerModule(
             paintSkin(); stagePainted = false;
           }
           if (songsOpen && next.backdrop !== was.backdrop) paintSongs();
+          // Another kit in the middle of a song: once its sounds are in memory, from the top. Back to the song's own notes needs nothing.
+          if (song && next.pressSound !== was.pressSound) {
+            if (!kitOn()) return true;
+            getPads().then((p) => p.ready(next.pressSound)).then(() => { if (song && !dead && cfg.pressSound === next.pressSound) restart(); }).catch((err) => console.error('rhythm: pads', err));
+          }
           return rows.some((k) => next[k] !== was[k]);
         };
         applyCfg(state?.get?.());
@@ -1559,14 +1618,14 @@ registerModule(
       },
       onResize() {},
       onHide() {
-        hidden = true;
+        hidden = true; midi?.show(false);
         if (song) { stopSong(); render('hidden'); }
         if (check) stopCheck('');
         if (run) stop(run.demo ? '' : 'hidden');
         try { state?.flush?.(); } catch { /* nothing */ }
       },
       // Back on screen, still waiting: the demo picks up again (unless it had already run its time).
-      onShow() { hidden = false; if (!started && demo && !demoRested && !run && !songsOpen) { if (demoStage) ensureLoop(); else startDemo(); } render(); },
+      onShow() { hidden = false; midi?.show(true); if (!started && demo && !demoRested && !run && !songsOpen) { if (demoStage) ensureLoop(); else startDemo(); } render(); },
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         forgetMap();          // the map goes when the panel does: nothing of it is kept
@@ -1578,6 +1637,7 @@ registerModule(
         fileEl?.removeEventListener('change', onMapFile);
         mount.removeEventListener('pointerdown', onPointerDown);
         walk?.destroy(); walk = null;
+        midi?.destroy(); midi = null; pads?.destroy();
         backdrop?.destroy(); backdrop = null;
         songsEl?.removeEventListener('click', onSongsClick);
         songsEl?.removeEventListener('change', onSongsChange);
