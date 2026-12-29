@@ -18,7 +18,7 @@ server needed: the rows are fakes.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { shareableKeys, withSharedLayer, OWN_FLAG, sharedRowKey, DEVICE_KEY_RE, setupFields,
+import { shareableKeys, withSharedLayer, OWN_FLAG, sharedRowKey, setupRowKey, DEVICE_KEY_RE, setupFields,
   SETUP_KEY, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, NEW_ON_KEY, SETUP_VERSION_KEY, setupForNew, startOnMySetup } from '../shared_settings.js';
 import { getManifest } from '../module.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
@@ -136,6 +136,8 @@ function fakeRow(initial = {}) {
     const ownP = fakeRow(), ownQ = fakeRow({ level: 8 });
     const P = withSharedLayer(ownP, main, { keys, openSetup }), Q = withSharedLayer(ownQ, main, { keys, openSetup });
     let pSaw = 0; P.subscribe(() => { pSaw++; });
+    check('*** a named setup has a row name the server takes, and not the main one ***', /^[A-Za-z0-9_-]{1,64}$/.test(setupRowKey('page_notifications', 'smy90g0yxhwsu'))
+      && setupRowKey('clock', 'a') !== sharedRowKey('clock'), setupRowKey('clock', 'a'));      // every module's, sent to the real server: test_row_names.py
     check('a panel says where it is kept: the main setup', P.get()[SETUP_FROM_KEY] === 'main' && P.currentSetup() === null && P.setups().length === 0);
     const f0 = setupFields(P, 'Trivia');
     check('the choice offers the main setup and just this panel', f0.length === 1 && f0[0].key === SETUP_FROM_KEY

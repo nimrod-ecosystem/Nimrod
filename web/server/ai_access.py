@@ -372,7 +372,7 @@ class AiAccess:
             scope = self.person_scope(p["person_id"])
             setup = own.get(SETUP_KEY)
             if isinstance(setup, str) and re.fullmatch(r"[a-z0-9]{1,32}", setup):
-                out.append(self._data(account, scope, f"module-{x['type']}~{setup}"))
+                out.append(self._data(account, scope, f"module-{x['type']}--{setup}"))
             out.append(self._data(account, scope, f"module-{x['type']}"))
         return out
 

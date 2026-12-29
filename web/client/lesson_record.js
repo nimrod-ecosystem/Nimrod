@@ -11,6 +11,12 @@
 // WHERE IT IS KEPT: row `lesson-record`, one shape everywhere (asked_memory.js's pattern, argued there):
 //   { players: { [playerId]: { [lessonKey]: { t: title, f: [finished at, ...], q: { [hash]: QUESTION } } } } }
 //   QUESTION = { q: its words (cut at Q_WORDS), r: right, x: wrong, s: shown (nobody answered), last, at }
+// QUESTIONS WITH THE SAME WORDS (2026-12-29): "How many are there?" comes five times in Numbers 0 to 9, about five pictures, and all five were kept as one
+// question, so the end said "0 of 1 right" to somebody who had answered three. Each now has an entry of its own, `<hash>.<n>`, n from 1 in the order they come.
+// A question asked in words of its own is under `<hash>`, as it always was. A row kept before is read as it is and nothing in it is changed: its one entry
+// for all five counts as one question, as it did, until one of them is answered again, and stays in the row after that (`countedIn`).
+// AGAINST, by number and not by what each one shows: a lesson changed to ask them in another order swaps their scores. FOR: a record is not given the choices
+// and answers (below), and two can be alike in everything but the picture.
 // A player who is a person from this login (`person:<id>`) keeps it on their OWN row (ctx.makePersonState), so it
 // follows them to every screen; a guest (`name:<x>`) or the unnamed screen's player keeps it on the screen's row.
 // lessonKey: a course's class is `course:<id>#<n>`, a lesson its id (the same topic lessons.js logs as watched).
@@ -34,14 +40,14 @@ export const RESULTS = Object.freeze(['right', 'wrong', 'shown']);
 const clone = (d) => (d && typeof d === 'object' ? d : {});
 const lessonOf = (doc, pid, key) => clone(clone(clone(doc).players)[pid])[key] || null;
 
-/** The document with one answer added for `pid` (result: 'right' | 'wrong' | 'shown'). PURE. */
-export function withAnswer(doc, pid, key, { title = '', question = '', result = 'shown', at = Date.now() } = {}) {
+/** The document with one answer added for `pid` (result: 'right' | 'wrong' | 'shown'). `nth`: which of the lesson's questions in these same words, from 1; 0 for the only one. PURE. */
+export function withAnswer(doc, pid, key, { title = '', question = '', nth = 0, result = 'shown', at = Date.now() } = {}) {
   if (!pid || !key || !question || !RESULTS.includes(result)) return clone(doc);
   const d = clone(doc);
   const players = { ...clone(d.players) };
   const mine = { ...clone(players[pid]) };
   const l = { t: title || mine[key]?.t || '', f: [...(mine[key]?.f || [])], q: { ...clone(mine[key]?.q) } };
-  const h = askedHash(question);
+  const h = `${askedHash(question)}${nth > 0 ? `.${nth}` : ''}`;
   const was = clone(l.q[h]);
   const n = (k) => (Number(was[k]) || 0);
   l.q[h] = { q: String(question).slice(0, Q_WORDS), r: n('r') + (result === 'right'), x: n('x') + (result === 'wrong'),
@@ -84,6 +90,13 @@ export function recordMerge(base, mine, theirs) {
 }
 export const RECORD_STATE_OPTIONS = Object.freeze({ merge: recordMerge });
 
+/** The entries that each stand for a question: all but one kept for several questions in the same words, once one of those has an answer of its own since. PURE. */
+function countedIn(l) {
+  const all = Object.entries(clone(l?.q)), since = new Map(), at = (x) => Number(x?.at) || 0;
+  for (const [h, x] of all) { const [words, nth] = h.split('.'); if (nth) since.set(words, Math.max(since.get(words) || 0, at(x))); }
+  return all.filter(([h, x]) => !since.has(h) || at(x) > since.get(h)).map(([, x]) => x);
+}
+
 /**
  * One player's lessons, newest first: [{ key, title, finished, lastAt, asked, right, wrong, unanswered, score }].
  * `asked`: the questions answered or shown at least once; `score`: right of those answered by their LAST answer
@@ -93,7 +106,7 @@ export function lessonsTaken(doc, pid) {
   const mine = clone(clone(clone(doc).players)[pid]);
   const out = [];
   for (const [key, l] of Object.entries(mine)) {
-    const qs = Object.values(clone(l?.q));
+    const qs = countedIn(l);
     const right = qs.filter((x) => x?.last === 'right').length;
     const wrong = qs.filter((x) => x?.last === 'wrong').length;
     const unanswered = qs.filter((x) => x?.last === 'shown').length;
@@ -106,7 +119,7 @@ export function lessonsTaken(doc, pid) {
 
 /** The words of a lesson's questions this player has not got right yet (wrong, or nobody answered). PURE. */
 export function stillToGet(doc, pid, key) {
-  return Object.values(clone(lessonOf(doc, pid, key)?.q)).filter((x) => x && x.last !== 'right').map((x) => x.q);
+  return [...new Set(countedIn(lessonOf(doc, pid, key)).filter((x) => x && x.last !== 'right').map((x) => x.q))];
 }
 
 /** Where a player's record is kept: their own row for a person of this login, else the screen's. PURE. */

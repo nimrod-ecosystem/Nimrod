@@ -16,7 +16,7 @@
 //
 // *** SETUPS: "SAVE AS" (Mike, 2026-11-26: "When editing modules, there should be a save as option, so people can have
 // different setups if they want.") *** Beside the main set, a person may keep NAMED setups of a module ("Bedtime",
-// "Big and slow"), each its own row (`module-<type>~<id>`, setupRowKey), listed on the main row (SETUPS_KEY). A panel
+// "Big and slow"), each its own row (`module-<type>--<id>`, setupRowKey), listed on the main row (SETUPS_KEY). A panel
 // follows the main setup, one named setup (SETUP_KEY on its own row), or just itself. "Save as a new setup" copies what
 // the panel shows now into a new setup and the panel follows it from then on, so nothing it shows changes at the press.
 // Argued both ways: FOR a named setup over "Just this panel", two panels (the bedroom's and the kitchen's evening clock)
@@ -57,7 +57,9 @@ export const FOR_NEW_KEY = '__setupForNew';
 export const SETUP_VERSION_KEY = '__setupVersion';
 const VIRTUAL = [SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY];
 export const sharedRowKey = (type) => `module-${type}`;
-export const setupRowKey = (type, id) => `module-${type}~${id}`;
+// Letters, numbers, _ and -, 64 at most: the server refuses any other row name (app.py ID_RE), and until 2026-12-29 this one had a ~ in it, so no
+// named setup was ever kept. No module's type has a - in it, so this is never another module's main row. ai_access.py builds the same name.
+export const setupRowKey = (type, id) => `module-${type}--${id}`;
 /**
  * WHERE ITS PIECES ARE (face.js) goes with a NAMED setup, and never with the main one (row 2.878, 2026-12-29; "Clock, Steampunk" is its settings and its
  * look). FOR sharing it with the main one too: one rule for everything. AGAINST, and it won: a piece moved to fit one panel would move on every panel of

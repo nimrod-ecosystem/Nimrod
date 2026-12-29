@@ -30,7 +30,10 @@ import { createScene3d } from '../scene3d.js';
 import { attachHandles3d } from '../handles3d.js';
 import { PRESS, middleOf, canOf, askOf } from '../world_handles.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
-import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
+import { SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
+import { createOrbit, flatView, LOOK_TOPIC } from '../orbit3d.js';
+import { createBrickEye } from '../brick_model_window.js';
+import { linksOpenHere, pageAddress } from '../page_links.js';
 import { WALL, WALLS, TURN_STEP, nextSize, nextTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material, hued } from '../materials.js';
@@ -65,7 +68,7 @@ const CSS = `
 .wb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .wb .n-btn{touch-action:manipulation}
 .wb-page{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;height:100%;padding:12px}
-.wb-model{min-height:0;display:grid;place-items:center;overflow:hidden}.wb-model svg{display:block;width:100%;height:100%;max-height:100%}
+.wb-model{min-height:0;display:grid;place-items:center;overflow:hidden}.wb-model{touch-action:none;cursor:grab}.wb-model svg{display:block;width:100%;height:100%;max-height:100%}
 .wb-in{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
 .wb-stage{position:relative;overflow:hidden;isolation:isolate;min-height:0;background:var(--surface-alt,var(--surface));text-shadow:none}
 .wb-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.wb-stage canvas[hidden]{display:none}
@@ -87,11 +90,11 @@ const CSS = `
 .wb[data-plain="1"] .wb-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
 .wb[data-plain="1"] .wb-spot[aria-pressed="true"]{border-color:var(--accent)}
 .wb[data-plain="1"] .wb-spot > span{position:static;translate:none;opacity:1;padding:0}
-.wb-plan{display:grid;place-items:center;container-type:size;background:var(--surface)}
+.wb-plan{touch-action:none;display:grid;place-items:center;container-type:size;background:var(--surface)}
 .wb-sheet{position:relative;width:min(100cqw,calc(100cqh*var(--r)));aspect-ratio:var(--r)}
 .wb-sheet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .wb-plan .wb-spot{translate:-50% -50%}
-.wb-spot[data-room]{touch-action:manipulation}.wb-spot[data-room] > span{opacity:.95}.wb-spot[data-room][aria-pressed="true"] > span{opacity:.95}
+.wb-spot[data-room]{touch-action:none}.wb-spot[data-room] > span{opacity:.95}.wb-spot[data-room][aria-pressed="true"] > span{opacity:.95}
 .wb-spot[data-wall]{border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);cursor:grab}
 .wb-plan .wb-spot:is([data-wall],[data-door])[aria-pressed="true"]{border:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 70%,var(--surface))}
 .wb-plan .wb-spot[data-door] > span{opacity:0}.wb-plan .wb-spot[data-door]:is(:hover,:focus-visible,.is-scan) > span{opacity:1}
@@ -104,6 +107,7 @@ const CSS = `
 .wb-rules{height:100%;overflow:auto;padding:12px}.wb-rules .wb-row + .wb-row{margin-top:8px}
 .wb-dot{display:inline-block;width:1.3em;height:1.3em;margin-right:.5em;border-radius:50%;border:1px solid var(--border);vertical-align:-.3em}
 `;
+const MOVES_PAGE = '/movements.html';
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 const pick = (act, looks, now) => looks.map((l) => `<button type="button" class="n-btn" data-act="${esc(`${act}:${l.id}`)}" aria-pressed="${l.id === now}">${l.color ? `<span class="wb-dot" style="background:${l.color}"></span>` : ''}${esc(l.label)}${l.id === now ? ' ✓' : ''}</button>`).join('');
 // Under every list of materials. In a tab of its own, so the house stays as it is; not a stop for a switch, which couldn't come back from there.
@@ -128,7 +132,34 @@ registerModule(
     let walks = null;                // somebody seen walking it: { from, timer }
     let play = null;                 // inside, things seen moving: { from, only, timer }. `only` one thing, while its movement is being chosen
     let frame = null;                // the part of the plan that is seen, held still while something is dragged
-    let side = 0, cut = true, sure = 0, note = '';
+    let cut = true, sure = 0, note = '';
+    // Looking at the house in bricks, and at its plan: orbit3d.js, so both are got around as the Brick Builder and the maps are (row 2.884). Each stays as it was
+    // left while this panel is open. `looks`: its buttons are out; they are folded away, since a switch goes past every one.
+    let looks = false, bricksNow = null, unbind = null, watchPlan = null, fitted = null;
+    const modelBox = { querySelector: (s) => q('.wb-model')?.querySelector(s) || null, getBoundingClientRect: () => q('.wb-model').getBoundingClientRect() };
+    const houseEye = createBrickEye({ build: () => bricksNow, board: modelBox, redraw: () => { if (!dead && page === 'model' && q('.wb-model')) q('.wb-model').innerHTML = houseSvg(); } });
+    const houseSvg = () => houseEye.picture(bricksNow.parts, { sockets: false, title: `${place.name}, in bricks` });
+    /** The plan, flat: x right and z down, in cells. No farther than all of it, and no nearer than about a door's own width across. */
+    const planEye = createOrbit({ turns: false, onChange: () => { if (!drag) layPlan(); },
+      bounds: () => ({ lo: [fitted.x, 0, fitted.z], hi: [fitted.x + fitted.w, 0, fitted.z + fitted.d] }),
+      framing: () => ({ at: [fitted.x + fitted.w / 2, 0, fitted.z + fitted.d / 2], span: planSpan() }),
+      limits: () => ({ lo: [fitted.x, 0, fitted.z], hi: [fitted.x + fitted.w, 0, fitted.z + fitted.d], near: 4, far: planSpan() }) });
+    /** How many cells the shorter side of the picture shows when all of the plan is in it. */
+    const planSpan = () => { const s = q('.wb-stage'), w = Math.max(1, s.clientWidth), h = Math.max(1, s.clientHeight); return Math.min(w, h) * Math.max(fitted.w / w, fitted.d / h); };
+    const lookEye = () => (page === 'model' ? (q('.wb-model') ? houseEye.orbit : null) : page === 'plan' ? planEye : null);
+    /** The button for them, and them. */
+    const lookBtns = () => btn('looks', 'More ways to look', ` aria-expanded="${looks}"`) + (looks ? (page === 'model' ? houseEye.orbit : planEye).html((act, label, more) => (/:(in|out)$/.test(act) ? '' : btn(act, label, more))) : '');
+    /** The mouse and fingers, on the picture that is there now. */
+    function bindLook() {
+      unbind?.(); unbind = null; watchPlan?.disconnect(); watchPlan = null;
+      if (page === 'model' && q('.wb-model')) unbind = houseEye.orbit.bind(q('.wb-model'), { empty: () => true });
+      if (page !== 'plan') return;
+      // A room is what is behind its walls, doors, and points: dragged, the view slides, and pressed, it is chosen as before.
+      unbind = planEye.bind(q('.wb-stage'), { empty: (e) => !e.target.closest?.('.wb-spot:is([data-wall],[data-door],[data-point])'), onTake: letGo });
+      if (win.ResizeObserver) { watchPlan = new win.ResizeObserver(() => { if (!dead && !drag && planEye.state().at) layPlan(); }); watchPlan.observe(q('.wb-stage')); }
+    }
+    /** A second finger came down: what the first had hold of goes back. */
+    function letGo() { if (!drag?.plan) return; const d = drag; drag = null; if (!d.on) return; if (d.door) mark = { door: d.arg }; note = ''; bar(); layPlan(); }
     let offOnce = '', picker = null;       // a brought-in model somebody pressed once to take off this device; and what chooses files
     let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
     let sel = null, panel = '';      // the thing chosen, or a door's id; what the bar shows: '' | walls | floor | add | list | one of OF_ONE
@@ -191,9 +222,10 @@ registerModule(
     // ---- the model ----------------------------------------------------------------------------------------------------------------------
     function modelPage() {
       if (newer()) return `<div class="wb-page"><div><h2>${TITLE}</h2><p role="status">${NEWER}</p></div></div>`;
-      return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${modelSvg(modelOf(dressed(place, { row: brickRow() }), { cut, base: false }), { side, floor: true, sockets: false, title: `${place.name}, in bricks` })}</div>`
+      bricksNow = modelOf(dressed(place, { row: brickRow() }), { cut, base: false });
+      return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${houseSvg()}</div>`
         + `<div class="wb-row">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
-        + `${btn('side', 'Turn it')}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('plan', 'Change the rooms')}${btn('rules', 'Find and replace')}${btn('copy', 'Put a copy in the Brick Builder')}`
+        + `${btn('side', 'Turn it')}${btn('look:in', '+ Closer')}${btn('look:out', '− Farther')}${lookBtns()}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('plan', 'Change the rooms')}${btn('rules', 'Find and replace')}${btn('copy', 'Put a copy in the Brick Builder')}`
         + `${btn('fresh', sure > now() ? 'Press again to start over' : 'Start over')}</div></div>`;
     }
     // ---- find and replace -----------------------------------------------------------------------------------------------------------------
@@ -296,7 +328,8 @@ registerModule(
       const all = Object.entries(plan.rooms), sheet = q('.wb-sheet'), box = q('.wb-spots'), r1 = (n) => Math.round(n * 1000) / 1000;
       if (!drag) {                          // two cells round the house: a door outside is seen to lead there, and a wall has somewhere to go
         const x = Math.min(...all.map(([, r]) => r.x)) - 3, z = Math.min(...all.map(([, r]) => r.z)) - 3;
-        frame = { x, z, w: Math.max(...all.map(([, r]) => r.x + r.w)) + 3 - x, d: Math.max(...all.map(([, r]) => r.z + r.d)) + 3 - z };
+        fitted = { x, z, w: Math.max(...all.map(([, r]) => r.x + r.w)) + 3 - x, d: Math.max(...all.map(([, r]) => r.z + r.d)) + 3 - z };
+        const s = q('.wb-stage'); frame = s.clientWidth && s.clientHeight ? planEye.frame(flatView(0, 90), s.clientWidth, s.clientHeight) : null; frame = frame ? { x: frame.x, z: frame.y, w: frame.w, d: frame.h } : fitted;
       }
       const f = frame, c = place.cell;
       sheet.style.setProperty('--r', String(r1(f.w / f.d)));
@@ -319,6 +352,8 @@ registerModule(
       }
       // The door under a finger keeps its button, whatever place it has come to: taken out of the page, it would let go of the finger.
       if (!way) for (const d of plan.doors) list.push({ act: `gate:${drag?.door && mark?.door === doorKey(d) ? drag.arg : doorKey(d)}`, words: gateWord(plan, d), kind: 'door', on: mark?.door === doorKey(d), x: d.x, z: d.z, w: d.along === 'x' ? d.n : 1, d: d.along === 'x' ? 1 : d.n });
+      // What is out of the picture has no button: a keyboard that went to one would scroll the picture away. "See all of it" brings them back.
+      if (!drag && frame !== fitted) list.splice(0, list.length, ...list.filter((t) => t.x + t.w > f.x && t.x < f.x + f.w && t.z + t.d > f.z && t.z < f.z + f.d));
       const old = new Map([...box.children].map((b) => [b.dataset.act, b])), pc = (v, all2) => `${r1((v / all2) * 100)}%`;
       box.toggleAttribute('data-walk-skip', !!(mark || panel || way));
       list.forEach((t, i) => {
@@ -343,7 +378,7 @@ registerModule(
       if (mark?.wall) return say(`${nameOf(mark.room)}: ${SIDE[mark.wall].toLowerCase()}.`) + row(btn(`room:${mark.room}`, '◀ Back', ' is-go'), btn('shift:1', 'Move it out'), btn('shift:-1', 'Move it in'), btn('newdoor', 'Put a door here'), btn('newroom', 'Add a room here'), back);
       if (mark?.room) return say(`${nameOf(mark.room)}. Choose one of its walls to move it, or to add a door or a room.`)
         + row(btn('unmark', 'Done', ' is-go'), ...WALLS.map((w) => btn(`wall:${w}`, SIDE[w])), btn('panel:names', 'Name this room'), btn(`enter:${mark.room}`, 'Go inside'), btn('noroom', 'Take this room away', Object.keys(plan.rooms).length < 2 ? ' disabled' : ''), back);
-      return say(note ? '' : 'Choose a room, or a door.') + row(btn('model', 'Back to the model', ' is-go'), btn('ways', 'Routes'), back);
+      return say(note ? '' : 'Choose a room, or a door.') + row(btn('model', 'Back to the model', ' is-go'), btn('ways', 'Routes'), btn('look:in', '+ Closer'), btn('look:out', '− Farther'), lookBtns(), back);
     }
     /** What is chosen, if it is still there. */
     function keepMark() {
@@ -434,6 +469,9 @@ registerModule(
       return roads.list;
     }
     const thingsNow = () => { walkers(); if (!roads.things.has(room)) roads.things.set(room, seenAs(room)); return roads.things.get(room); };
+    /** Every movement there is, the site's own too, on their own page, opened at the one this person is doing (`id`). A screen on a wall does not leave what it shows, so there it is an address (page_links.js). */
+    let links = false;
+    const allMoves = (id) => { const words = 'See every movement'; return `<p>${links ? `<a href="${MOVES_PAGE}${id ? `?id=${encodeURIComponent(id)}` : ''}" target="_blank" rel="noopener" data-walk-skip>${words}</a>` : `${words}: open ${esc(pageAddress(MOVES_PAGE))} on your phone or computer.`}</p>`; };
     const anyMoves = () => place.rooms[room].things.some((t) => t.move) || (place.routes || []).some((r) => r.who && !r.off);
     /** The room, and with things moving, whoever comes into it from another one: out of sight until they do. */
     function seenNow() {
@@ -548,7 +586,7 @@ registerModule(
       if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
       if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
       if (panel === 'brickas' && t) return say + row(shut, pick('brickas', BRICK_LOOKS, t.look));
-      if (panel === 'moves' && t) return say + row(shut, came('moveas', !t.move, 'Stand still'), pick('moveas', movesOf(t), t.move)) + (myModels.about(mineId(t.of))?.body ? '<p>You can bring in more: a .bvh file, or a .glb of another person. Their movements will be here too.</p>' : '');
+      if (panel === 'moves' && t) return say + row(shut, came('moveas', !t.move, 'Stand still'), pick('moveas', movesOf(t), t.move)) + (myModels.about(mineId(t.of))?.body ? '<p>You can bring in more: a .bvh file, or a .glb of another person. Their movements will be here too.</p>' : '') + allMoves(t.move);
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
       if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go'), btn('bring', 'Bring in your own'), ...(myModels.list().length ? [btn('panel:mine', 'Take one off this device')] : [])) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
@@ -590,6 +628,7 @@ registerModule(
     function draw() {
       if (dead || !el) return;
       watchSky(page === 'in');
+      if (page !== 'model' && page !== 'plan') { unbind?.(); unbind = null; watchPlan?.disconnect(); watchPlan = null; }
       if (page !== 'in') { playOff(); handles?.destroy(); handles = null; }
       if (page === 'model' || page === 'rules') {
         const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
@@ -599,12 +638,13 @@ registerModule(
         el.innerHTML = page === 'rules' ? rulesPage() : modelPage(); barWas = '';
         if (top && step === ruleStep) el.querySelector('.wb-rules').scrollTop = top;      // a choice made far down the list leaves the list where it was
         ruleStep = step;
+        bindLook();
         const all = [...el.querySelectorAll('[data-act]')];
         if (act) (all.find((b) => b.dataset.act === act && !b.disabled) || all[0])?.focus({ preventScroll: true });
         if (lit) { light.restart(); for (let i = Math.max(0, light.stops().findIndex((b) => b.dataset.act === lit)); i > 0; i--) light.next(); }
       } else if (page === 'plan') {
         eye?.destroy(); eye = scene = null; for (const k of ['plain', 'wait', 'gliding']) delete el.dataset[k];
-        el.innerHTML = planPage(); barWas = ''; bar(); layPlan();
+        el.innerHTML = planPage(); barWas = ''; bar(); layPlan(); bindLook();
       } else { el.innerHTML = inPage(); barWas = ''; open(); bar(); lay(); }
     }
 
@@ -659,7 +699,8 @@ registerModule(
     const facing = () => (eye.on() && at !== 'above' ? at : 'north');
     const DO = {
       enter(id) { if (place.rooms[id]) enter(id, 'north'); },
-      side() { side = (side + 1) % 4; draw(); },
+      side() { houseEye.orbit.quarter(); },
+      looks() { looks = !looks; if (page === 'model') draw(); else bar(); },
       cut() { cut = !cut; draw(); },
       rules() { stopGoing(); back = page === 'in' ? room : ''; page = 'rules'; ask = null; askTo = ''; sel = mark = null; panel = ''; note = ''; draw(); },
       norules() { const to = back; ask = null; askTo = ''; if (to && place.rooms[to]) enter(to, at); else leave(); },
@@ -678,7 +719,7 @@ registerModule(
         change(next, 'Those things are changed now, for good. Undo brings it back.'); draw(); },
       drop(id) { change(removeRule(place, id), 'Taken away. Undo brings it back.'); draw(); },
       model() { leave(); },
-      plan() { const here = el.contains(doc.activeElement); page = 'plan'; mark = null; way = null; panel = ''; note = ''; draw(); if (here) el.querySelector('.wb-bar button')?.focus({ preventScroll: true }); },
+      plan() { const here = el.contains(doc.activeElement); planEye.fit(); page = 'plan'; mark = null; way = null; panel = ''; looks = false; note = ''; draw(); if (here) el.querySelector('.wb-bar button')?.focus({ preventScroll: true }); },
       room(id) { if (!place.rooms[id]) return; mark = { room: id }; panel = ''; note = ''; bar(); layPlan(); },
       wall(w) { if (!mark?.room || !WALL[w]) return; mark = { room: mark.room, wall: w }; panel = ''; note = ''; bar(); layPlan(); },
       gate(key) { if (!planOf(place).doors.some((d) => doorKey(d) === key)) return; mark = { door: key }; panel = ''; note = ''; bar(); layPlan(); },
@@ -757,7 +798,9 @@ registerModule(
         if (sel && !thingIn(place, room, sel) && !gateOf(sel)) { sel = null; if (OF_ONE.includes(panel)) panel = ''; }
         bar(); redo();
       },
-      look(way) { note = ''; turn(views[at][way] || 'north'); },
+      look(way) {
+        const o = lookEye(); if (o) { const said = o.go(way); if (!said) return; note = said; if (page === 'plan') bar(); else q('[role=status]').textContent = said; return; }
+        note = ''; turn(views[at][way] || 'north'); },
       above() { note = ''; turn(at === 'above' ? 'north' : 'above'); },
       panel(p) { panel = p; note = ''; bar(); lay(); layPlan(); },
       close() { panel = ''; note = ''; bar(); lay(); layPlan(); },
@@ -798,8 +841,8 @@ registerModule(
       add(of) {
         const wall = forWall(of, brickRow()), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
-        const t = openSpot(r.place, room, thingIn(r.place, room, r.id), (x) => maker.get(x).size);
-        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the room. Move it where you like.');
+        const asked = thingIn(r.place, room, r.id), t = openSpot(r.place, room, asked, (x) => maker.get(x).size);
+        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? (t === asked ? "There is no free spot on this wall, so it's in the middle. Move it where you want it." : 'It is on the wall. Move it where you like.') : 'It is in the room. Move it where you like.');
         sel = r.id; panel = ''; bar(); redo();
       },
       move(way) {
@@ -844,7 +887,7 @@ registerModule(
       DO[word](arg);
     }
     // A key held down on a button is one press; the ones that move a thing may repeat.
-    const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && !/^(move|shift|slide|nudge):/.test(e.target.closest?.('[data-act]')?.dataset.act || 'move:')) e.preventDefault(); };
+    const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && !/^(move|shift|slide|nudge):/.test(e.target.closest?.('[data-act]')?.dataset.act || 'move:')) e.preventDefault(); const o = !drag && lookEye(), to = o && o.keyWay(e); if (to) { e.preventDefault(); e.stopPropagation(); DO.look(to); } };
 
     // ---- dragging: the thing's own foot follows the finger, so holding it by the top is the same ---------------------------------------------------
     function onDown(e) {
@@ -929,9 +972,11 @@ registerModule(
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         offLight = bindWalk(bus, TYPE, light);
         load(); draw();
+        linksOpenHere({ isScreen: ctx.isScreen === true }).then((yes) => { links = yes; if (!dead && page === 'in' && panel === 'moves') bar(); });
         myModels.load().then((all) => { if (!dead && all.length && page === 'in') bar(); });
         const told = bus?.subscribe?.('weather/now', (p) => { if (!p || typeof p !== 'object') return; reading = { ...p, at: Number.isFinite(p.at) ? p.at : now() }; if (page === 'in') lookOut(); });
         if (typeof told === 'function') offs.push(told);
+        const aloud = bus?.subscribe?.(LOOK_TOPIC, (p) => { if (!dead && lookEye() && !newer() && el.getClientRects().length) DO.look(p?.way); }); if (typeof aloud === 'function') offs.push(aloud);
         try { bus?.publish?.('weather/ask', {}); } catch { /* no Weather panel here: the time of day is enough */ }
         const sub = (h, fn) => { const off = h?.subscribe?.(fn); if (typeof off === 'function') offs.push(off); };
         // Changed on another device: shown when nobody is inside. Inside, what this person is doing wins.
@@ -947,12 +992,12 @@ registerModule(
       destroy() {
         if (play) clearT(play.timer); play = null;
         dead = true; stopGoing(); walkOff(); watchSky(false);
-        offLight(); light?.destroy(); handles?.destroy(); eye?.destroy(); eye = scene = null;
+        unbind?.(); watchPlan?.disconnect(); offLight(); light?.destroy(); handles?.destroy(); eye?.destroy(); eye = scene = null;
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, play, panel, note, place, undo: undo.length, going: going != null, picker, brought, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
+      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, play, panel, note, place, undo: undo.length, going: going != null, picker, brought, cut, side: Math.floor(houseEye.orbit.state().turn / 90) % 4, looks: lookEye()?.state() || null, frame, sky, on3d: !!eye?.on(), scene, views, size }),
     };
   },
 );

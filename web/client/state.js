@@ -71,8 +71,13 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // could not be kept, so the caller can say so. Omit both and the rebase is
                                // exactly what it always was.
                                merge = null, onLost = null,
+                               // `onRefused(status)`: the server answered a write, and the answer is no (a bad name, too big, not
+                               // allowed). Asking again will not change it, so the person can be told. Not a server that is busy, down,
+                               // or away, nor a sign-in that ran out: those are tried again and have their own words.
+                               onRefused = null,
                                // On a dashboard shared with this login the site keeps some things and not others (seats.py).
-                               // `onNotKept(names)`: a write went in, without these top-level keys of it.
+                               // `onNotKept(names)`: a write went in, without these top-level keys of it. This handle then holds
+                               // what the site has, so the next write does not send them again.
                                onNotKept = null }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
@@ -233,6 +238,15 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
         if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
+          try {
+            const got = await fetchServer();
+            // Not over a change made while that read was out: still to send, being sent (`writing` counts this write too), or sent.
+            if (!dirty && writing === 1 && got.version >= version) {
+              data = got.data; serverData = data; version = got.version;
+              if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
+              notify();
+            }
+          } catch { /* the next read brings it */ }
           try { onNotKept(body.not_kept); } catch (err) { console.error('state: onNotKept', err); }
         }
         return;
@@ -280,6 +294,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       }
 
       pending = { ...sending, ...pending }; dirty = true;
+      if (typeof onRefused === 'function' && res.status >= 400 && res.status < 500 && ![401, 408, 429].includes(res.status)) {
+        try { onRefused(res.status); } catch (err) { console.error('state: onRefused', err); }
+      }
       throw httpError(res, `PUT ${url} -> ${res.status}`);
     } finally {
       writing--;

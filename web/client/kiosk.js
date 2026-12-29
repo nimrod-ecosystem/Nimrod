@@ -3139,7 +3139,8 @@ export async function mountKiosk(root, {
       let h = null;
       try {
         const key = setup ? setupRowKey(type, setup) : sharedRowKey(type);
-        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push });
+        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push,
+          onRefused: () => { sayNote('That setting was not saved. It will be back to how it was the next time this page is opened.'); } });
       } catch (err) { console.error('kiosk: a shared settings row', err); h = null; }
       if (!h) return null;
       e = { h, n: 0, pid };
@@ -3174,7 +3175,7 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: sayBoardNotKept } : {}), mod.type), mod.type),
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: (names) => sayBoardNotKept(names, mod.id) } : {}), mod.type), mod.type),
       mod.fixed), mod.type),
       { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
@@ -7377,7 +7378,8 @@ export async function mountKiosk(root, {
   // (board.js `theirs`), so this is for a page opened before that, or before the dashboard was shared. Boards only: a game's
   // row leaves things out of an ordinary save too, and nobody there has lost any work.
   const BOARD_WORK = ['board', 'moreBoards', 'boardDraft'];
-  function sayBoardNotKept(names) {
+  function sayBoardNotKept(names, id) {
+    try { bus.publish('board/not-kept', { id, names }); } catch (err) { console.error('kiosk: board not kept', err); }      // its editor said "Saved"
     if (names.some((n) => BOARD_WORK.includes(n))) sayNote('That board was not saved. This dashboard is shared with you, and its boards can only be changed on the login it is on.');
   }
   function hostSwitch() {
@@ -8135,6 +8137,7 @@ export async function mountKiosk(root, {
   function foldArrange(both = false) {
     try {
       soundSection?.fold(); musicSection?.fold();
+      for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }

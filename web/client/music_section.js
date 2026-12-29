@@ -22,6 +22,7 @@
 import { MOODS, MOOD_TOPICS, moodFor } from './moods.js';
 import { SPEECH_OPEN_TOPIC } from './input_speech.js';
 import { stepVolume, VOLUME_STEPS } from './sound_section.js';
+import { createBarMenu } from './bar_menu.js';
 
 export const MUSIC_ACT = 'music';
 // music_player.js MUSIC_TOPICS, written out: a screen with no Music panel need not load the player and Spotify's part of it to draw its bar.
@@ -112,6 +113,7 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
   typed.append(form);
   mix.append(top, lists, moods, typed);
   root.append(mix);
+  const room = createBarMenu(root, mix);             // over the panels, and not at their expense: as Sound's does
 
   /* ---------- typing keeps the bar up, for a while ---------- */
   function doneTyping() { if (!typing) return; clearTimer(typing); typing = null; try { hold?.(false); } catch (err) { console.error('music section: hold', err); } }
@@ -211,8 +213,7 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
     const what = now.playing ? (now.name || 'a playlist') : moodOn() ? mood.name : '';
     opener.title = what ? `playing: ${what}. Open this to change or stop it` : 'play one of your playlists, or music in a mood';
     opener.setAttribute('aria-label', what ? `Music, playing ${what}` : 'Music');
-    mix.hidden = !open;
-    if (!open) return;
+    if (!open) { room.show(false); return; }
     set(say, news || (wanted && now.message) || (now.playing ? `Playing: ${what}.` : mood.say || 'Nothing is playing.'));
     yes.hidden = !(wanted && now.asking);
     openMusic.hidden = !needs;
@@ -226,6 +227,7 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
     const all = favs();
     choices(lists, 'list', 'Playlists', all, now.playing ? all.find((f) => f.name === now.name)?.id : null, startList, 'None yet. Add some in a Music panel, or on the Media page.');
     choices(moods, 'mood', 'Moods', MOODS, moodOn() ? mood.id : null, (m) => startMood({ id: m.id }));
+    room.show(true);               // last, so it is measured with everything in it
   }
 
   const offs = [
@@ -248,7 +250,7 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
     isOpen: () => open,
     fold() { if (open) { open = false; doneTyping(); paint(); } },
     paint,
-    destroy() { doneTyping(); forget(); dead = true; for (const off of offs) { try { off?.(); } catch { /* gone */ } } opener.remove(); mix.remove(); },
+    destroy() { doneTyping(); forget(); dead = true; for (const off of offs) { try { off?.(); } catch { /* gone */ } } opener.remove(); room.destroy(); mix.remove(); },
   };
   paint();
   send(MOOD_TOPICS.ask);           // answered at once, so last

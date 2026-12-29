@@ -757,6 +757,10 @@ export function paintPickedBar(actionsEl, s, send) {
     st.textContent = '[data-picked-bar]{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:0 8px;border-inline:1px solid rgba(255,255,255,.3)}'
       + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:#f3f7f4}'
       + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
+      // On a phone a long name took the room of a button and a half. It is whole in the group's own label and its title.
+      + '[data-picked-narrow] [data-picked-name]{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      // ...and the group needs no edges there, being whole rows. With both, a panel's own keep to two rows in a wide font as well.
+      + '[data-picked-narrow] [data-picked-bar]{gap:6px;padding:0;border:0}[data-picked-narrow] [data-picked-bar] button{padding-inline:10px}'
       + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
     (doc.head || doc.documentElement).append(st);
   }
@@ -772,9 +776,13 @@ export function paintPickedBar(actionsEl, s, send) {
   }
   el.hidden = !items.length;
   actionsEl.toggleAttribute('data-picked-nav', !!(items.length && s.nav));
+  // 480: where kiosk.css says a phone begins. The screen's own width, not the window's, for a screen can be shown small in a page.
+  if (items.length) actionsEl.toggleAttribute('data-picked-narrow', (actionsEl.closest('.kiosk') || doc.documentElement).clientWidth <= 480);
   if (!items.length) { el.innerHTML = ''; delete el.dataset.for; return; }
   const sig = JSON.stringify([s.id, items.map((it) => it.key)]);
   if (el.dataset.for !== sig) {
+    // The keyboard stays on the button that is still there: a fold's own (panel_buttons.js data-bar-fold) changes all those after it.
+    const had = el.contains(doc.activeElement) ? doc.activeElement.dataset.picked : null;
     el.dataset.for = sig;
     el.innerHTML = '';
     const name = doc.createElement('span');
@@ -786,8 +794,10 @@ export function paintPickedBar(actionsEl, s, send) {
       b.dataset.picked = it.key;
       b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
       el.append(b);
+      if (had === it.key) b.focus({ preventScroll: true });
     }
   }
+  el.querySelector('[data-picked-name]').title = s.name || '';
   el.setAttribute('aria-label', s.name || BAR_GROUP_NAMES.picked);
   el.querySelector('[data-picked-name]').textContent = s.name || '';
   items.forEach((it) => {
@@ -796,6 +806,7 @@ export function paintPickedBar(actionsEl, s, send) {
     b.title = it.title || it.label;
     b.disabled = !!it.off;
     if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));
+    if (it.expanded == null) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!!it.expanded));
     b.dataset.on = it.on ? '1' : '0';
   });
 }

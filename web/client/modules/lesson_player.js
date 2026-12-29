@@ -684,6 +684,11 @@ function lessonsModule(ctx) {
       for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
       return playerAt(ps, n);
     }
+    /** Which of the lesson's questions in these same words this one is, from 1; 0 when no other has them ("How many are there?" comes five times in one lesson). */
+    function nthInWords(i = at) {
+      const same = beats.flatMap((b, k) => (b?.beat?.ask && b.beat.ask.question === beats[i]?.beat?.ask?.question ? [k] : []));
+      return same.length > 1 ? same.indexOf(i) + 1 : 0;
+    }
     const splitNow = () => begun && canSplit(beats[at]?.beat) && picked == null && !maker && !tutorUI && !recordView && !!lesson && form() !== 'read';
     /** The beat as it is showing: whole, or the step it is on. */
     const askedAbout = () => ASKED_ABOUT.includes(showFor(beats[at]?.beat?.show, look())?.kind);
@@ -921,16 +926,19 @@ function lessonsModule(ctx) {
       if (ms == null) return;
       after.start({ cfg: { afterBeatMs: ms }, text: words, spoken: done, onDone: () => {
         if (dead || paused || beats[at]?.beat !== b || picked != null) return;
-        picked = 'shown'; render(); sayResult(b);
+        picked = 'shown'; render(); keepAnswer(b); sayResult(b);
       } });
+    }
+    const howOf = (b) => (picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong');
+    /** (2026-12-13) The answer just given, kept for the one whose turn it was (lesson_record.js). Once, as it is given: Repeat, and play after a pause, say it again and add nothing. */
+    function keepAnswer(b) {
+      const how = howOf(b);
+      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, nth: nthInWords(), result: how }); }
+      catch (e) { console.error('lessons: could not keep the answer', e); }
     }
     /** The answer to the question showing, said (with why), then in Watch on to the next. */
     function sayResult(b) {
-      const how = picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong';
-      // (2026-12-13) Kept for the one whose turn it was (lesson_record.js).
-      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, result: how }); }
-      catch (e) { console.error('lessons: could not keep the answer', e); }
-      const words = verdictWords(b, how);
+      const words = verdictWords(b, howOf(b));
       thenNext(words, say(words));
     }
     // Start: from the lesson's name to its part, said. False when it had already started.
@@ -1143,6 +1151,7 @@ function lessonsModule(ctx) {
       hush();
       picked = a;
       render();
+      keepAnswer(b);
       sayResult(b);
     }
     function act(name) {

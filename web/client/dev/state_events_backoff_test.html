@@ -58,15 +58,37 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
     {
       const heard = [];
       let answer = { version: 1, not_kept: ['board'] };
-      window.fetch = async () => new Response(JSON.stringify(answer), { status: 200 });
+      const sent = [];
+      window.fetch = async (url, opts = {}) => { if (opts.method === 'PUT') sent.push(JSON.parse(opts.body).data);
+        return new Response(JSON.stringify(opts.method === 'PUT' ? answer : { data: { cols: 3 }, version: 1 }), { status: 200 }); };
       const s = createState({ url: '/fake', user: 'u', debounceMs: 1, onNotKept: (n) => heard.push(n) });
       s.set({ cols: 3, board: {} });
       await sleep(60);
       check('*** the names are handed on ***', JSON.stringify(heard) === '[["board"]]', JSON.stringify(heard));
+      check('*** ...and it holds what the site has now ***', JSON.stringify(s.get()) === '{"cols":3}', JSON.stringify(s.get()));
       answer = { version: 2 };
       s.set({ cols: 4 });
       await sleep(60);
+      check('...so the next write does not send the board again', JSON.stringify(sent.at(-1)) === '{"cols":4}', JSON.stringify(sent));
       check('...and a write kept whole says nothing', heard.length === 1, JSON.stringify(heard));
+      s.destroy();
+      window.fetch = realFetch;
+    }
+    // The read after such a write is slow, and something is changed meanwhile. `second`: how long that change takes to send.
+    for (const [second, when] of [[300, 'still being sent'], [5, 'already sent']]) {
+      let puts = 0;
+      window.fetch = async (url, opts = {}) => {
+        if (opts.method !== 'PUT') { await sleep(150); return new Response(JSON.stringify({ data: { cols: 3 }, version: 1 }), { status: 200 }); }
+        const n = ++puts;
+        if (n > 1) await sleep(second);
+        return new Response(JSON.stringify(n === 1 ? { version: 1, not_kept: ['board'] } : { version: n }), { status: 200 });
+      };
+      const s = createState({ url: '/fake', user: 'u', debounceMs: 1, onNotKept: () => {} });
+      s.set({ cols: 3, board: {} });
+      await sleep(50);
+      s.set({ cols: 9 });
+      await sleep(500);
+      check(`*** a change made while that read is out stays, ${when} when the read comes back ***`, puts === 2 && s.get().cols === 9, JSON.stringify({ puts, now: s.get() }));
       s.destroy();
       window.fetch = realFetch;
     }
@@ -113,6 +135,25 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
       const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
       check('every gap stays close to the base pollMs — no drift, no creeping slowdown for a healthy poll',
         avg < 60, `avg gap ${avg.toFixed(1)}ms for base 25ms`);
+    }
+
+    // ===================================================================================
+    section('*** state.js: a write the server says no to is told to whoever asked ***');
+    {
+      const said = [], log = console.error;
+      const put = async (status) => {
+        window.fetch = async (u, o) => (o?.method === 'PUT' ? new Response('{}', { status }) : new Response('{"data":{},"version":0}', { status: 200 }));
+        const s = createState({ url: '/fake', user: 'u', onRefused: (n) => said.push(n) });
+        s.set({ a: 1 }); let threw = false; try { await s.flush(); } catch { threw = true; }
+        const has = s.get().a === 1; s.destroy(); return threw && has;
+      };
+      console.error = () => {};
+      try {
+        const no = [await put(400), await put(413)];
+        check('*** a bad name, or too big: told, with the change still on the page ***', no.every(Boolean) && said.join() === '400,413', said.join());
+        const later = [await put(500), await put(503), await put(429), await put(401)];
+        check('... a server that is down or busy, or a sign-in that ran out, is not that', later.every(Boolean) && said.length === 2, said.join());
+      } finally { console.error = log; window.fetch = realFetch; }
     }
 
     // ===================================================================================

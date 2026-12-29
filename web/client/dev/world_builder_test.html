@@ -597,6 +597,24 @@ try {
     rows = { world_builder: kept({ home: { place: free, updated: 5 } }), brick_builder: kept() }; start(); press('enter:a'); press('thing:t2'); press('bigger'); press('spin'); check('Bigger and Turn it go to the next step', J(two(saved())) === '[45,1.5]' && saved().format === 'nimrod.place.v1', J(two(saved()))); m.destroy();
   }
 
+  section('getting around the model and the plan');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); const width = () => q('.wb-model svg').viewBox.baseVal.width, poke = (b, type, x, y, more = {}) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, button: 0, clientX: x, clientY: y, ...more }));
+    const w0 = width(); press('look:in'); check('*** the house in bricks: closer ***', width() < w0 * 0.95 && /Closer/.test(q('[role=status]').textContent), J([w0, width()])); check('the rest of the buttons are folded away', !has('look:top') && has('looks').getAttribute('aria-expanded') === 'false');
+    press('looks'); press('look:top'); check('from the top', p().looks.tilt === 90 && !!has('look:fit') && all('[data-act="look:in"]').length === 1); press('look:corner'); check('... and back as it was', p().side === 0 && Math.abs(width() - w0) < 1, J([w0, width()]));
+    const pic = q('.wb-model'), r0 = pic.getBoundingClientRect(), [cx, cy] = [r0.x + r0.width / 2, r0.y + r0.height / 2]; poke(pic, 'pointerdown', cx, cy, { button: 2 }); poke(pic, 'pointermove', cx + 50, cy); poke(pic, 'pointerup', cx + 50, cy, { button: 2 }); check('*** the right button turns it ***', Math.abs(p().looks.turn - 25) < 0.01, J(p().looks));
+    const at0 = p().looks.at; poke(pic, 'pointerdown', cx, cy); poke(pic, 'pointermove', cx + 50, cy); poke(pic, 'pointerup', cx + 50, cy); check('... and dragged, it slides', !near(p().looks.at, at0, 1) && Math.abs(p().looks.turn - 25) < 0.01);
+    press('cut'); check('its walls changed, it is still seen from there', Math.abs(p().looks.turn - 25) < 0.01 && q('.wb-model') !== pic);
+    press('plan'); const all0 = copy(p().frame), spots = all('.wb-spot').length; check('the plan: all of it', p().looks.at === null && !has('look:fit') && !!has('looks'));
+    press('look:in'); press('look:in'); await new Promise((yes) => setTimeout(yes, 80)); const f1 = copy(p().frame), cell = q('.wb-stage').clientWidth / f1.w; check('*** closer, and it fills the picture ***', f1.w < all0.w && Math.abs(q('.wb-sheet').clientWidth - q('.wb-stage').clientWidth) < 2, J([all0, f1]));
+    const b = has('room:a'), r = q('.wb-stage').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; poke(b, 'pointerdown', x, y); poke(b, 'pointermove', x - 60, y); poke(b, 'pointerup', x - 60, y); b.click();
+    check('*** a room dragged slides the plan, and is not chosen ***', Math.abs(p().frame.x - f1.x - 60 / cell) < 0.05 && !p().mark, J([f1, p().frame, cell, p().mark])); await new Promise((yes) => setTimeout(yes, 5)); b.click(); check('... and pressed, it is', p().mark?.room === 'a'); press('unmark');
+    press('looks'); for (let i = 0; i < 12; i++) press('look:in'); for (let i = 0; i < 30; i++) press('look:slideLeft');
+    check('very close, at its right edge: what is out of the picture has no button', all('.wb-spot').length < spots && p().looks.span >= 4, J([spots, all('.wb-spot').length, p().looks.span]));
+    press('look:fit'); check('*** and all of it again ***', J(p().frame) === J(all0) && all('.wb-spot').length === spots && !has('look:turnLeft'), J([p().frame, all0])); check('looking changes nothing in the house', !saved());
+    bus.publish('view3d/look', { way: 'in' }); check('said aloud too', p().frame.w < all0.w || p().frame.d < all0.d); m.destroy();
+  }
+
   section('a free spot on a wall');
   {
     const home = starterHouse('h1'), maker = createMaker(), box = (t) => maker.get(t).size, hang = (p, of, wall, y = forWall(of).up) => { const r = addThing(p, 'a', of, { wall, y }), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
@@ -606,6 +624,9 @@ try {
     const bare = { ...home, rooms: { ...home.rooms, a: { ...home.rooms.a, things: [] } } }; check('on an empty wall, the middle', hang(bare, 'picture', 'north')[1].along === 0);
     const behind = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ ...home.rooms.a.things[4], x: 0 }] } } }, [, e] = hang(behind, 'picture', 'north'); check('not behind a bookcase', Math.abs(e.along) >= (box(home.rooms.a.things[4])[0] + box(e)[0]) / 2 - 1e-3, J(e));
     const wide = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ id: 't1', of: 'picture', wall: 'north', along: 0, y: 1.6, size: 9, mat: '', look: '' }] } } }; check('no room anywhere: where it was asked to', hang(wide, 'picture', 'north')[1].along === 0);
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); const said = [];
+    for (let i = 0; i < 20 && !/no free spot/.test(said.at(-1) || ''); i++) { if (i) press('done'); press('panel:add'); press('add:picture'); said.push(q('.wb-bar').textContent); }
+    check('*** a full wall is said, once it is full and not before ***', said.length > 1 && /It is on the wall/.test(said[0]) && /no free spot on this wall/.test(said.at(-1)) && thingIn(p().place, 'a', p().sel).along === 0, J(said.map((s) => s.slice(0, 90)))); m.destroy();
   }
 
   section('handles on the chosen thing');
@@ -649,8 +670,8 @@ try {
     const things = saved().rooms.a.things.length; await p().brought([bvh]); const hop = myModels.list().find((x) => x.name === 'Test hop 7');
     check('*** a recorded movement: kept, and nothing is put in the room ***', hop?.only && saved().rooms.a.things.length === things && /ready/.test(q('.wb-bar').textContent) && !shelf()[0].items.some((i) => i.label === 'Test hop 7'), J(hop));
     const things2 = saved().rooms.a.things.length; await p().brought([gltf('Another name.gltf')]); const twin = saved().rooms.a.things.at(-1); check('*** the same file again, by another name: another one in the room, of the same model ***', saved().rooms.a.things.length === things2 + 1 && twin.of === mineOf(hero.id) && !myModels.list().some((x) => x.name === 'Another name'), J(twin)); press('take'); press('panel:list'); press(`thing:${id}`);
-    press('panel:moves'); check('its own, and the other one’s', !!has(`moveas:${hero.id}.0`) && /^Test hop 7$/.test(has(`moveas:${hop.id}.0`)?.textContent));
-    press(`moveas:${hero.id}.0`); check('it is kept with the thing', thingIn(saved(), 'a', id).move === `${hero.id}.0` && thingIn(readPlace(JSON.parse(J(saved()))), 'a', id).move === `${hero.id}.0`);
+    press('panel:moves'); check('its own, and the other one’s', !!has(`moveas:${hero.id}.0`) && /^Test hop 7$/.test(has(`moveas:${hop.id}.0`)?.textContent)); check('*** and a link to every movement there is, in a new tab ***', q('.wb-bar a')?.getAttribute('href') === '/movements.html' && q('.wb-bar a').target === '_blank' && q('.wb-bar a').hasAttribute('data-walk-skip'));
+    press(`moveas:${hero.id}.0`); check('... opened at the one being done', q('.wb-bar a')?.getAttribute('href') === `/movements.html?id=${encodeURIComponent(`${hero.id}.0`)}`, q('.wb-bar a')?.href); check('it is kept with the thing', thingIn(saved(), 'a', id).move === `${hero.id}.0` && thingIn(readPlace(JSON.parse(J(saved()))), 'a', id).move === `${hero.id}.0`);
     check('*** and it is seen at once ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
     press(`moveas:${hop.id}.0`); check('*** ... and the one made for another body ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
     press('close'); check('it stands still again, with nothing left running', foot() === stood && timers.length < 2 && !p().play, J([foot(), stood, timers.length]));

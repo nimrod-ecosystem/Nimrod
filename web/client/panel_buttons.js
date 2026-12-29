@@ -76,6 +76,11 @@ export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
 //   data-bar-has            the bar has one of its own already (Settings, Full screen): put away with the others, and not sent. Also for the
 //                           row they stand in, when every button in it is marked, so no empty row is left
 // They are hidden in the game only while the bar shows them, and control_walk.js still walks them, so a switch has one thing to scan.
+//   data-bar-fold="Time of day"   on each of several: ON THE BAR they stand behind one button by that name, and in the panel nothing changes.
+//                           Pressed, it comes first, reads "◂ Time of day", and has only those after it; pressed again, the others are back.
+//                           So one switch goes in, along, and out by the same button. They stay open after a choice, since the same one
+//                           may be wanted again, and fold when the bar goes away. One alone is not folded. For a panel with more buttons
+//                           than two rows on a phone: nine of Hello from somewhere's were half the screen (2026-12-29). AGAINST: one press more.
 //   data-bar-does="next"    (or "prev") as `does` above: the bar's own Next would only do the same, so it stands down
 // A PANEL THAT IS NOT A GAME (2026-12-29) marks its buttons the same way and says `picked: true`: they join the usual bar while it is the
 // picked one, as createPanelButtons' do, and `set(settings)` follows its row "Its buttons" (PANEL_BUTTONS_FIELD).
@@ -103,6 +108,7 @@ export function barWords(el) {
  *   `onCarry(on)` the bar took them or gave them back, for a game that lays itself out differently
  */
 export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null, picked = false, moves = [], walks = () => true } = {}) {
+  let open = '';      // the fold that is open on the bar, by its name
   let root = null, watch = null, carried = false, said = '', walked = false, away = false, at = PANEL_BUTTONS_FIELD.default, offs = [];
   const onBar = () => !picked || at === 'bar';
   /** Every marked button that is there now, with its key: two that say the same are told apart. */
@@ -114,9 +120,20 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
       return { el, key: n ? `${base}#${n + 1}` : base };
     });
   }
-  const list = () => (onBar() ? marked() : []).map(({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
+  const foldKey = (name) => `fold:${name}`;
+  function list() {
+    const all = onBar() ? marked() : [], folds = new Map();
+    for (const m of all) { const f = m.el.dataset.barFold; if (f) folds.set(f, [...(folds.get(f) || []), m]); }
+    const several = (f) => (folds.get(f)?.length || 0) > 1;
+    const opener = (f) => ({ key: foldKey(f), label: f === open ? `◂ ${f}` : `${f} ▸`, title: f === open ? 'back to the other buttons' : `more buttons: ${f}`,
+      ...(folds.get(f).some((m) => lit(m.el)) ? { on: true } : {}), off: false, expanded: f === open });
+    if (open && !several(open)) open = '';
+    if (open) return [opener(open), ...folds.get(open).map(item)];
+    return all.flatMap((m) => { const f = m.el.dataset.barFold; return !several(f) ? [item(m)] : folds.get(f)[0] === m ? [opener(f)] : []; });
+  }
+  const item = ({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
     ...(el.hasAttribute('aria-pressed') ? { chosen: el.getAttribute('aria-pressed') === 'true' } : {}), ...(el.hasAttribute('data-bar-near') ? { near: true } : {}),
-    ...(el.dataset.barDoes ? { does: el.dataset.barDoes } : {}) }));
+    ...(el.dataset.barDoes ? { does: el.dataset.barDoes } : {}) });
   function changed() {
     const now = JSON.stringify(list());
     if (now === said) return;
@@ -144,7 +161,7 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
       }
       watch = new (doc.defaultView.MutationObserver)(changed);
       watch.observe(root, { childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['class', 'disabled', 'hidden', 'aria-pressed', 'aria-label', 'data-bar', 'data-bar-key', 'data-bar-near', 'data-bar-does'] });
+        attributeFilter: ['class', 'disabled', 'hidden', 'aria-pressed', 'aria-label', 'data-bar', 'data-bar-key', 'data-bar-near', 'data-bar-does', 'data-bar-fold'] });
       paint(); changed();
     },
     changed,
@@ -157,11 +174,16 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
     impl: {
       ...(picked ? { barWith: 'picked' } : {}),
       barButtons: () => { const l = list(); return l.length ? l : null; },
-      barPress: (key) => { const it = marked().find((m) => m.key === key); if (it && !it.el.disabled) it.el.click(); },
+      barFold: () => { if (open) { open = ''; changed(); } },
+      barPress: (key) => {
+        const fold = list().find((x) => x.key === key && x.expanded != null);
+        if (fold) { open = fold.expanded ? '' : key.slice(foldKey('').length); changed(); return; }
+        const it = marked().find((m) => m.key === key); if (it && !it.el.disabled) it.el.click();
+      },
       barCarries: (on) => {
         if (carried === !!on) return;
         carried = !!on;
-        if (!carried) walked = false;
+        if (!carried) { walked = false; open = ''; }
         follow();
       },
     },
