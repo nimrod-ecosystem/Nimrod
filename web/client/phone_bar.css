@@ -13,7 +13,7 @@
 .pb-bar h2 { font-size:.8rem; margin:0 0 4px; opacity:.85; }
 .pb-keys { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
 .pb .n-btn { font:700 1rem/1.15 var(--font); padding:6px 8px; white-space:normal; overflow-wrap:anywhere; touch-action:manipulation; }
-.pb .n-btn[aria-pressed="true"] { outline:3px solid var(--accent); outline-offset:-3px; }
+.pb .n-btn[aria-pressed="true"] { box-shadow:inset 0 0 0 3px var(--text); }
 .pb-pad { flex:1.2 1 0; min-height:0; display:grid; grid-template-rows:1fr auto; gap:8px; }
 .pb-pad[hidden], .pb-bar[hidden] { display:none; }
 .pb-touch { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border:2px solid var(--border); border-radius:14px; background:var(--surface);
