@@ -42,6 +42,7 @@ import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
   go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords,
 } from '../brick_adventure.js';
+import { turnWords } from '../turns.js';
 
 export const GAME = 'brick_adventure';
 export const STEP_MS = 170;           // one space of walking: quick, and the steps can still be seen
@@ -355,7 +356,7 @@ registerModule(
         return `${top}<h2 class="ba-end">${esc(adventureNow(g).endings[g.end].title)}</h2>${line}<p class="ba-say">${esc(earned || 'There are other ways it can end.')}</p>`
           + `<div class="ba-do">${button('setup', 'Play again', { main: true, bar: true })}</div>`;
       }
-      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(p.name)}, your turn` : 'Your hearts'}${hearts(p)}</p>` : '';
+      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(turnWords(p))}` : 'Your hearts'}${hearts(p)}</p>` : '';
       const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
         : placesNow(g).map((x, i) => { const label = `${x.spot.who ? 'Talk to ' : ''}${x.spot.label}`; return button('go', `${esc(label)}${foeHearts(g, x.spot) ? '<small>you can fight it</small>' : ''}`, { arg: x.spot.id, main: !i, say: label, bar: true }); });
       return `${top}${line}${turn}${spot ? '' : '<p class="ba-bag">Where to?</p>'}<div class="ba-do${spot ? '' : ' ba-go'}">${list.join('')}</div>${bag ? `<p class="ba-bag">You have: ${esc(bag)}.</p>` : ''}`

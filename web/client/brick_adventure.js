@@ -14,12 +14,13 @@
 // NOBODY LOSES: there is no end but the good ones, nothing is taken away, and what a fight has done stays done.
 // WALKING IS FREE, any distance the steps allow. Argued: a move limit makes a board more of a puzzle (FOR), and makes most turns
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
-// TURNS: with one player there are none. With more, doing something ends a turn; walking and talking do not.
+// TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
 import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
 import { readLevels } from './brick_levels.js';
 import { ADVENTURES, adventureById } from './brick_adventures.js';
+import { goodTurns, passTurn, whoseTurn } from './turns.js';
 
 export const TITLE = 'Brick Adventure';
 export const DIE = 6;
@@ -57,7 +58,7 @@ export function boardOf(adventure, id) {
 
 export const adventureNow = (g) => adventureById(g.adventure);
 export const sceneNow = (g) => adventureNow(g).boards[g.board];
-export const playerNow = (g) => g.players[g.turn];
+export const playerNow = whoseTurn;
 
 /** Does `when` hold? Words with a space between: a flag, '!flag', 'has:item'. All of them have to. PURE. */
 export const holds = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => {
@@ -186,7 +187,7 @@ export function choose(g, id, rand = Math.random) {
   if (id === 'on') { p.at = null; p.shield = false; g.line = ''; return 'on'; }
   if (id === 'shield') {
     p.shield = true; g.line = `${nameOf(p)} ${p.name ? 'holds' : 'hold'} up a shield. The next swing is easier, and nothing can reach you through it.`;
-    nextTurn(g); return 'yes';
+    passTurn(g); return 'yes';
   }
   if (id === 'swing') return swing(g, spot, p, mine.need, rand);
   const c = spot.choices.find((x) => x.id === id), tryId = `${spot.id}.${id}`;
@@ -196,7 +197,7 @@ export function choose(g, id, rand = Math.random) {
     if (g.die < mine.need) {
       g.misses[tryId] = (g.misses[tryId] || 0) + 1;
       g.line = `${rolled}${c.miss}${needFor(g, tryId) < mine.need ? ' It will be a bit easier next time.' : ''}`;
-      nextTurn(g); return 'miss';
+      passTurn(g); return 'miss';
     }
   }
   for (const f of c.set || []) if (!g.flags.includes(f)) g.flags.push(f);
@@ -205,12 +206,12 @@ export function choose(g, id, rand = Math.random) {
   if (c.go) {
     const was = g.board; g.board = c.go;
     arrive(g, was); g.line = sceneNow(g).say;
-    nextTurn(g); return 'go';
+    passTurn(g); return 'go';
   }
   g.line = `${rolled}${c.say}`;
-  if (c.sleep) { putToSleep(g, spot); nextTurn(g); return 'sleep'; }
+  if (c.sleep) { putToSleep(g, spot); passTurn(g); return 'sleep'; }
   if (c.talk) return 'talk';
-  nextTurn(g);
+  passTurn(g);
   return 'yes';
 }
 function putToSleep(g, spot) {
@@ -226,7 +227,7 @@ function swing(g, spot, p, need, rand) {
     g.misses[tryId] = 0;
     g.foes[spot.id] = Math.max(0, heartsOf(g, spot) - (g.die === DIE ? 2 : 1));
     if (!g.foes[spot.id]) {
-      putToSleep(g, spot); nextTurn(g);
+      putToSleep(g, spot); passTurn(g);
       g.line = `${line}${words.beat}`;
       return 'sleep';
     }
@@ -244,10 +245,9 @@ function swing(g, spot, p, need, rand) {
     }
   }
   g.line = line;
-  nextTurn(g);
+  passTurn(g);
   return hit ? 'hit' : 'miss';
 }
-const nextTurn = (g) => { g.turn = (g.turn + 1) % g.players.length; };
 
 // ---- for the panel ----
 /** Everybody and everything drawn on the board now: [{ kind, id, x, z, y, ... }], the back first. PURE. */
@@ -282,7 +282,7 @@ export function gameFrom(saved) {
   try {
     const g = JSON.parse(JSON.stringify(saved)), a = ADVENTURES.find((x) => x.id === g.adventure);
     if (g.v !== 1 || !a || !a.boards[g.board] || !MODES.includes(g.mode) || !LUCK[g.luck] || g.end) return null;
-    if (!Array.isArray(g.players) || !g.players.length || g.players.length > PLAYERS_MAX || !g.players[g.turn]) return null;
+    if (!Array.isArray(g.players) || !g.players.length || g.players.length > PLAYERS_MAX || !goodTurns(g)) return null;
     if (![g.flags, g.bag].every((l) => Array.isArray(l) && l.every((s) => typeof s === 'string')) || typeof g.line !== 'string') return null;
     if (![g.misses, g.foes].every((o) => o && typeof o === 'object')) return null;
     const { tops, start } = boardOf(a, g.board);

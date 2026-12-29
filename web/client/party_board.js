@@ -12,9 +12,10 @@
 // THE END (Mike): after so many rounds, or once somebody has so many stars. Either way the round is played out, so everybody has
 // had as many turns. No clock: a game that ends by the clock rewards whoever plays slowly.
 // NOBODY LOSES ANYTHING: no space takes a star away, or sends anybody back.
-// TURNS are teams.js `turnOrder` with every member taking one, so a team of one and a team of two get as many turns.
+// TURNS are turns.js's, with every member of a team taking one, so a team of one and a team of two get as many turns.
 
-import { hasTeams, turnOrder, teamTally } from './teams.js';
+import { hasTeams, teamTally } from './teams.js';
+import { goodTurns, isLastTurn, newTurns, passTurn, turnWords, whoseTurn } from './turns.js';
 
 /** The name people see. Everything else says `party_board`, so a new name is this one line and the module lists' words. */
 export const TITLE = 'Brick Road';
@@ -73,11 +74,11 @@ const whole = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.
  */
 export function newGame({ players = [], picks = {}, end = 'rounds', rounds = LENGTH.rounds, goal = LENGTH.goal, road = null, board = '' } = {}) {
   const list = players.map((p, i) => ({ ...p, index: i, play: playOf(picks[p.id]), at: 0, stars: 0 }));
-  return { v: 1, ...(goodRoad(road) ? { road, board } : {}), players: list, order: turnOrder(list, { memberTurns: true }).map((t) => t[0].index),
-    end: ENDS.includes(end) ? end : 'rounds', rounds: whole(rounds, LENGTH.min, LENGTH.max, LENGTH.rounds), goal: whole(goal, LENGTH.min, LENGTH.max, LENGTH.goal), round: 1, turn: 0, phase: list.length ? 'roll' : 'over', die: null, stepsLeft: 0, challenge: null, news: null };
+  return { v: 1, ...(goodRoad(road) ? { road, board } : {}), players: list, ...newTurns(list),
+    end: ENDS.includes(end) ? end : 'rounds', rounds: whole(rounds, LENGTH.min, LENGTH.max, LENGTH.rounds), goal: whole(goal, LENGTH.min, LENGTH.max, LENGTH.goal), phase: list.length ? 'roll' : 'over', die: null, stepsLeft: 0, challenge: null, news: null };
 }
 
-export const playerNow = (g) => g?.players?.[g.order[g.turn]] || null;
+export const playerNow = whoseTurn;
 export const spaceAt = (at, road = LOOP) => road[at]?.kind || 'start';
 /** The ways on from where this player is: more than one only where the road splits. PURE. */
 export const waysNow = (g) => roadOf(g)[playerNow(g)?.at]?.next || [];
@@ -145,10 +146,7 @@ export function next(g) {
   const again = g.news?.again === true;
   g.die = null; g.news = null; g.phase = 'roll';
   if (again) return g.phase;
-  g.turn += 1;
-  if (g.turn < g.order.length) return g.phase;
-  g.turn = 0;
-  if (g.end === 'stars' ? table(g)[0].stars >= g.goal : g.round >= g.rounds) { g.turn = g.order.length - 1; g.phase = 'over'; } else g.round += 1;
+  if (isLastTurn(g) && (g.end === 'stars' ? table(g)[0].stars >= g.goal : g.round >= g.rounds)) g.phase = 'over'; else passTurn(g);
   return g.phase;
 }
 
@@ -174,7 +172,7 @@ export const earnedWords = (name, items = []) => (items.length ? `${name} earned
 /** The line for where the game is, shown and said. `challenge` is the words for what is about to be played. PURE. */
 export function lineFor(g, { challenge = '' } = {}) {
   const p = playerNow(g), you = !p?.name, who = nameOf(p);
-  if (g.phase === 'roll') return you ? 'Your turn. Roll the die.' : `${who}, your turn. Roll the die.`;
+  if (g.phase === 'roll') return `${turnWords(p)}. Roll the die.`;
   if (g.phase === 'move') return `${who} rolled ${g.die}.`;
   if (g.phase === 'fork') return `${you ? 'Which' : `${who}, which`} way? ${g.stepsLeft} ${g.stepsLeft === 1 ? 'space' : 'spaces'} to go.`;
   if (g.phase === 'ready') return `${who} rolled ${g.die}. A challenge${g.challenge?.worth > STARS_MAX ? ` worth ${starWords(g.challenge.worth)}` : ''}: ${challenge || PLAY_WORDS[g.challenge?.kind] || ''}.`;
@@ -197,11 +195,11 @@ export function lineFor(g, { challenge = '' } = {}) {
 export function gameFrom(saved) {
   try {
     const g = JSON.parse(JSON.stringify(saved));
-    const n = g.players.length, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
     if (g.road !== undefined && !goodRoad(g.road)) return null;
-    if (g.v !== 1 || !n || !g.order.length || !g.order.every((i) => int(i, 0, n - 1))) return null;
+    if (g.v !== 1 || !g.order.length || !goodTurns(g)) return null;
     if (!g.players.every((p) => p.id && int(p.at, 0, roadOf(g).length - 1) && int(p.stars, 0, 9999))) return null;
-    if (!int(g.turn, 0, g.order.length - 1) || !ENDS.includes(g.end) || !int(g.rounds, LENGTH.min, LENGTH.max) || !int(g.goal, LENGTH.min, LENGTH.max)
+    if (!ENDS.includes(g.end) || !int(g.rounds, LENGTH.min, LENGTH.max) || !int(g.goal, LENGTH.min, LENGTH.max)
       || !int(g.round, 1, g.end === 'stars' ? Infinity : g.rounds)) return null;
     if (g.phase === 'playing') g.phase = 'ready';
     if (g.phase === 'ready' && !g.challenge?.kind) return null;
