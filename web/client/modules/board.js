@@ -2151,6 +2151,22 @@ registerModule(
         catch (err) { console.error('board: a version', err); return false; }
       });
     }
+    /** Boards that are gone for good: their versions go too, and the recordings only those used. Nothing on the screen could reach them any more. This device's:
+     *  another device that saved versions of the same board still has its own. */
+    function forgetVersions(kepts) {
+      if (!kepts.length) return;
+      keeping = keeping.then(async (was) => {
+        for (const kept of kepts) {
+          const id = versionId(kept), gone = [];
+          try {
+            await versionsNow().list(id);                    // the Nimrod folder's too, when it can be read now
+            for (const v of await versionsNow().things(id)) if (await versionsNow().remove(id, v.at)) gone.push(v);
+          } catch (err) { console.error('board: versions of a board that is gone', err); }
+          tidySounds([...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))]);
+        }
+        return was;
+      });
+    }
     /** What the Versions list shows of the board at `key`, read ahead of the press: { list, now } with `now` whether the newest one is the board as it is saved. */
     function lookForVersions(key) {
       const mine = versionsFor = {}, saved = key && !isBuiltIn(key) ? ownAt(key) : null;
@@ -2291,7 +2307,7 @@ registerModule(
       return put.key;
     }
     /** Every change to somebody's boards goes through here: written once, and the sounds nothing uses any more taken away.
-     *  A deleted board keeps its sounds while it can still be put back. */
+     *  A deleted board keeps its sounds and its versions while it can still be put back. */
     function writeRow(patch) {
       const was = state?.get?.() || {};
       const next = { ...was, ...patch };
@@ -2300,6 +2316,8 @@ registerModule(
         const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
         const had = [...[...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]), ...(drafting?.fresh || [])];
         if (drafting) drafting.fresh = null;      // the draft ends with this write, and its Undo
+        const ids = (row) => new Set(all(row).map((b) => b?.kept).filter(Boolean)), still = ids(next);
+        forgetVersions([...ids(was)].filter((k) => !still.has(k)));
         tidySounds([...new Set(had)].filter((f) => !used.has(f)));
       } catch (err) { console.error('board: tidying sounds', err); }
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
@@ -2568,9 +2586,10 @@ registerModule(
         return out;
       }
       if (drafting.ask === 'delete') {
-        const gone = dropBoard(state?.get?.() || {}, drafting.key);
+        const row = state?.get?.() || {}, gone = dropBoard(row, drafting.key), last = row.deletedBoard?.board;
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
           help: `Delete your board “${gone?.board.name || d.name}”? This panel will show “${boardFor(gone?.next).name}” instead. You can put it back until you delete another one.`
+            + (last ? ` ${last.name ? `“${last.name}”` : 'The board'}, which you deleted before, can no longer be put back once you do this, and its old versions are deleted too.` : '')
             + (stepFor(d, drafting.key) === 'nothing' ? '' : ' Changes you have not saved are not kept.'),
           actions: [{ id: 'delete-yes', at: 'put-back', label: 'Delete it', run: () => { deleteBoard(); } }, cancel] });
         return out;

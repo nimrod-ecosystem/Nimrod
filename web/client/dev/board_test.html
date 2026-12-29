@@ -1171,6 +1171,20 @@ try {
     await until(() => { if (!stuck.whole().asking) stuck.press('versions'); else if (stuck.acts().includes('versions-look')) stuck.press('versions-look'); return stuck.acts().includes('versions-drop'); });
     stuck.press('versions-drop'); stuck.press('drop-9'); stuck.press('drop-yes'); await until(() => /could not/.test(stuck.whole().help));
     check('one that cannot be deleted is said', /One version could not be deleted/.test(stuck.whole().help), stuck.whole().help); stuck.end();
+
+    // A board that can no longer be put back takes its versions with it.
+    const gin = { file: 'old-ginger.webm', from: 'recorded' }, has = async (k) => (await real.things(`b-ver7-${k}`)).length;
+    for (const k of ['vone', 'vtwo']) await real.save(`b-ver7-${k}`, 'Mine', at([['Ginger', k === 'vone' ? gin : jam]]));
+    const two = row('One', 'vone'); two.moreBoards = [{ id: 'o2', name: 'Second', kept: 'vtwo', cells: [{ id: 'a', word: 'Two' }] }];
+    const z = await open(two, 'b-ver7');
+    z.press('delete'); check('the first one deleted: nothing else is said to go', !/no longer be put back/.test(z.whole().help), z.whole().help);
+    z.press('delete-yes'); await sleep(150);
+    check('*** a deleted board that can be put back keeps its versions and their recordings ***', (await has('vone')) === 1 && !removed.includes(gin.file));
+    z.press('delete');
+    check('*** deleting another says the first can no longer be put back ***', /“Mine”, which you deleted before, can no longer be put back once you do this, and its old versions are deleted too/.test(z.whole().help), z.whole().help);
+    z.press('delete-yes'); await until(() => removed.includes(gin.file));
+    check('*** then the first one\'s versions go, and the recording only they used; the second\'s stay ***', (await has('vone')) === 0 && (await has('vtwo')) === 1 && removed.includes(gin.file) && !removed.includes(jam.file), removed.join());
+    z.end();
     indexedDB.deleteDatabase(dbName);
   }
 
