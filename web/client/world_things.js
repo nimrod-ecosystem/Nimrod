@@ -71,8 +71,8 @@ const LIES = 0.02;       // a rug is made 8 mm up, or it and the floor would be 
 const known = (of) => (Object.prototype.hasOwnProperty.call(THINGS, of) ? THINGS[of] : null);
 export const isBrick = (of) => of.startsWith(BRICK);
 const modelOf = (of, row) => modelById(of.slice(BRICK.length), row);
-/** A shelf's own word on a thing for a wall: { up }, or null for one that stands on the floor. */
-export const forWall = (of) => (known(of)?.wall ? { up: known(of).up } : null);
+/** A shelf's own word on a thing for a wall: { up }, or null for one that stands on the floor. A brick model says it itself (its plan's `hangs`). `row`: the person's own models. */
+export const forWall = (of, row = null) => (known(of)?.wall ? { up: known(of).up } : (isBrick(of) && modelOf(of, row)?.wall) || null);
 /** Is it only its frame that takes another material, and not what it is made of? A window. */
 export const wearsFrame = (of) => known(of)?.wears === 'frame';
 export const canWear = (t) => isBrick(t.of) || !!known(t.of)?.wears;
@@ -193,12 +193,13 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     get(t) {
       const found = isBrick(t.of) ? modelOf(t.of, row()) : null, model = found?.build?.parts.length ? found : null;
       const mine = isMine(t.of) && !!myModels.look(mineId(t.of), later);
-      const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
+      const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', !!t.wall, ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
         const make = raw({ ...t, hue: undefined, lighthue: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
-        const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
+        // A brick model on a wall has its back at 0. Whether it is on one is asked of the thing: a brick picture that was stood on a floor before they could hang stays there.
+        const off = k?.wall ? [mid(0), mid(1), 0] : t.wall ? [mid(0), mid(1), -b.lo[2]] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
         got = { off, size: b.hi.map((v, a) => v - b.lo[a]), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }

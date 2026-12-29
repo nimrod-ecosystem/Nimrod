@@ -33,6 +33,7 @@ import { classifyPatch } from '../links.js';
 import { drawOutside, scatter, skyOf, WINDOW_VIEWS } from '../window_view.js';
 import { nextSize, nextTurn, freeTurn, freeSize, isNewer, FORMAT_FREE, WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
+import { canTurn } from '../place_rules.js';
 import { THINGS, shelf, labelOf, canWear, canHue, hasLight, HUES, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
 import { myModels, mineOf, createModelsKept } from '../models_kept.js';
@@ -222,6 +223,16 @@ try {
     check('a lamp gives light', !!maker.get({ of: 'floorlamp', mat: '', look: '' }).light && !maker.get({ of: 'sofa', mat: '', look: '' }).light);
     check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS, ...CLOTH_LOOKS].every((l) => material(l.id) && /^#[0-9a-f]{6}$/i.test(l.color) && l.label));
     check('what hangs on a wall knows how high', forWall('window').up > 1 && forWall('sofa') === null && forWall('brick:base-bed') === null && forWall('constructor') === null);
+    check('*** a brick picture, clock, and blackboard say how high they hang, as the smooth ones ***', [['picture', 'picture'], ['wallclock', 'wallclock'], ['wallboard', 'blackboard']].every(([a, b]) => forWall(`brick:base-${a}`)?.up === forWall(b).up) && forWall('brick:base-chair') === null && forWall('brick:gone') === null && forWall('mine:x') === null);
+    {
+      const on = (o) => boundsOf(maker.get({ of: 'brick:base-picture', mat: '', look: '', ...o }).node('t')), hung = on({ wall: 'north' }), stood = on({});
+      check('*** on a wall it is kept by its middle, with its back to the wall ***', near([hung.lo[0] + hung.hi[0], hung.lo[1] + hung.hi[1], hung.lo[2]], [0, 0, 0], 0.01) && hung.hi[2] > 0.05, J(hung));
+      check('*** one that was stood on a floor stays as it was ***', near([stood.lo[1], stood.lo[2] + stood.hi[2]], [0, 0], 0.01) && near(on({ wall: 'north' }).lo, hung.lo), J(stood));
+      check('one on a wall that was deleted is a box, by its middle too', (() => { const b = boundsOf(maker.get({ of: 'brick:gone', mat: '', look: '', wall: 'east' }).node('t')); return near([b.lo[1] + b.hi[1], b.lo[2]], [0, 0]); })());
+      const clock = { wall: 'north', of: 'wallclock' }, sofa1 = { of: 'sofa' }, to = (thing) => ({ thing });
+      check('*** find and replace: a smooth clock can become a brick one, and not a chair ***', canTurn(clock, to('brick:base-wallclock')) && !canTurn(clock, to('brick:base-chair')) && !canTurn(sofa1, to('wallclock')));
+      check('... and a rule from before that stands one on the floor still does', canTurn(sofa1, to('brick:base-picture')) && canTurn(sofa1, to('brick:base-chair')));
+    }
     const groups = shelf();
     check('the shelf has our things and the brick models', groups.flatMap((g) => g.items).some((i) => i.of === 'tallclock' && i.label === 'Grandfather clock') && groups.find((g) => g.group === 'Brick models').items.length >= 12, J(groups.map((g) => [g.group, g.items.length])));
     const bed = modelById('base-bed').build, rough = brickNode(bed, { cell: 0.15 }), smooth = brickNode(bed, { cell: 0.15, smooth: true, mat: 'oak' });
@@ -431,6 +442,7 @@ try {
     press('panel:add'); press('add:window'); const w = p().sel;
     check('a window goes on the wall you look at', thingIn(saved(), 'a', w).wall === 'north' && !!has('nextwall') && !has('spin'));
     press('nextwall'); check('and to the next, and you look there', thingIn(saved(), 'a', w).wall === 'east' && p().at === 'east'); press('take');
+    press('panel:add'); press('add:brick:base-picture'); check('*** a brick picture goes on the wall too ***', thingIn(saved(), 'a', p().sel).wall === 'east' && thingIn(saved(), 'a', p().sel).y === 1.6 && !!has('nextwall') && !has('spin'), J(thingIn(saved(), 'a', p().sel))); press('take');
     {
       press('panel:add'); press('add:window'); const id = p().sel, w0 = maker.get(thingIn(saved(), 'a', id)).size;
       press('panel:shape'); press('shape:tall'); press('close'); press('panel:mat'); press('mat:steel'); press('close'); press('panel:cloth'); press('cloth:none'); press('close'); press('panel:view'); press('view:stars'); press('close');

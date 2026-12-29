@@ -208,7 +208,7 @@ registerModule(
       }
       const all = found(place, ask, { row: r }).all;
       if (askTo) {
-        const things = shelf(r).map((g) => group(g.group, g.items.filter((i) => all.some((x) => x.thing && canTurn(x.thing, { thing: i.of }))).map((i) => btn(`tothing:${i.of}`, i.label)))).join('');
+        const things = shelf(r).map((g) => group(g.group, g.items.filter((i) => all.some((x) => x.thing && canTurn(x.thing, { thing: i.of }, r))).map((i) => btn(`tothing:${i.of}`, i.label)))).join('');
         return page1(say(`${findWords(ask)}: turn it into what?`), row(btn('tofind', '◀ Back', ' is-go'), btn(`turnto:${askTo === 'looks' ? 'things' : 'looks'}`, askTo === 'looks' ? 'Another thing instead' : 'Another material instead'))
           + (askTo === 'looks' ? row(pick('tolook', TO_LOOKS, '')) : things || '<p>None of these can be another thing. A wall or a floor can be another material.</p>'));
       }
@@ -801,7 +801,7 @@ registerModule(
         if (dead) return; if (!myModels.list().length) panel = 'add'; bar(); redo();
       },
       add(of) {
-        const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
+        const wall = forWall(of, brickRow()), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
         const t = openSpot(r.place, room, thingIn(r.place, room, r.id), (x) => maker.get(x).size);
         change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the room. Move it where you like.');
