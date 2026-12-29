@@ -19,7 +19,7 @@
 import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
 import { readLevels } from './brick_levels.js';
-import { ADVENTURES, adventureById } from './brick_adventures.js';
+import { ADVENTURES, adventureById, lendAdventure } from './brick_adventures.js';
 
 export const TITLE = 'Brick Adventure';
 export const DIE = 6;
@@ -316,4 +316,34 @@ export function problemsIn(a) {
     }
   }
   return out;
+}
+
+/**
+ * A story played many ways by somebody who tries what they have not tried: { games, stuck, endings, never }. `stuck` is the board somebody was left on, or ''; `endings` the
+ * ones nobody got to, and `never` the choices that never came up, as [board, spot, choice]. For a story somebody has changed (maker_brick.js); it is only as sure as many tries are.
+ * ONE PLAYER, NOTHING ROLLED: a miss changes nothing but the next roll, and a fight is a second way past what a choice gets past, so neither can be what makes a story end.
+ * TWENTY GAMES, 1500 PRESSES, argued: the longest of ours takes a few hundred, and somebody waits for this after every change. So `ms` is how long it may go on for: past it, no new
+ * game is begun, and `games` says how many there were. A slow device tries fewer, and does not stand still.
+ */
+export function playThrough(a, { games = 20, presses = 1500, ms = Infinity, clock = () => performance.now() } = {}) {
+  const giveBack = lendAdventure(a = { ...a, like: a.like || a.id, id: 'play-through' }), begun = clock();      // `like`: its own boards, and not the last one's that was played through
+  let r = 20261228; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const seen = new Map(), ends = new Set(), count = (m, k) => m.get(k) || 0, least = (l, m, f) => { const n = Math.min(...l.map((x) => count(m, f(x)))); return l.filter((x) => count(m, f(x)) === n); };
+  let stuck = '', n = 0;
+  try {
+    for (; n < games && !stuck && (!n || clock() - begun < ms); n++) {
+      const g = newGame({ adventure: a.id, mode: 'story' }), tried = new Map();
+      for (let k = 0; !g.end && k < presses; k++) {
+        const at = playerNow(g).at, here = choicesNow(g), l = here.length ? here : placesNow(g), f = (x) => (here.length ? `${g.board}/${at}/${x.id}` : `${g.board}/${x.spot.id}`);
+        if (!l.length) break;
+        let some = least(l, tried, f); if (n % 2) some = least(some, seen, f);
+        const x = some[Math.floor(rnd() * some.length)], key1 = f(x);
+        tried.set(key1, count(tried, key1) + 1); seen.set(key1, count(seen, key1) + 1);
+        if (here.length) choose(g, x.id, rnd); else go(g, x.spot.id);
+      }
+      if (g.end) ends.add(g.end); else stuck = g.board;
+    }
+  } finally { giveBack(); }
+  return { games: n, stuck, endings: Object.keys(a.endings).filter((e) => !ends.has(e)),
+    never: Object.entries(a.boards).flatMap(([b, { spots }]) => spots.flatMap((s) => s.choices.filter((c) => !seen.has(`${b}/${s.id}/${c.id}`)).map((c) => [b, s, c]))) };
 }
