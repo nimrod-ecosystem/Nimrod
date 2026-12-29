@@ -91,7 +91,7 @@ export function tagsOf(t, row = null) {
 /** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
 export function shelf(row = null) {
   const groups = new Map(), put = (g, it) => groups.set(g, [...(groups.get(g) || []), it]);
-  for (const m of myModels.list()) put('Models you brought in', { of: mineOf(m.id), label: m.name });
+  for (const m of myModels.list()) if (!m.only) put('Models you brought in', { of: mineOf(m.id), label: m.name });
   for (const [of, t] of Object.entries(THINGS)) put(t.group, { of, label: t.label });
   for (const m of modelsFor({ row })) put(m.own ? 'Models you built' : 'Brick models', { of: BRICK + m.id, label: m.name });
   return [...groups].map(([group, items]) => ({ group, items }));

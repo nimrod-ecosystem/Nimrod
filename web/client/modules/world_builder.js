@@ -37,7 +37,7 @@ import { WINDOW_VIEWS } from '../window_view.js';
 import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS, BRICK_LOOKS } from '../world_things.js';
 import { dressed, found, choices, addRule, changeRule, removeRule, settle, canTurn, matWord, findWords, ruleWords, TO_LOOKS } from '../place_rules.js';
 import { IS } from '../model_tags.js';
-import { myModels, mineOf } from '../models_kept.js';
+import { myModels, mineOf, mineId, isMine } from '../models_kept.js';
 import { GO, shapePoints, addRoute, changeRoute, removeRoute, changePoint, addPoint, dropPoint, trackOf, whereAt, walkerOf, ontoFloor } from '../place_routes.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
@@ -121,6 +121,7 @@ registerModule(
     let mark = null;                 // on the plan, what is chosen: { room } | { room, wall } | { door }
     let way = null;                  // on the plan, the routes: { id, n } the one chosen and which of its points, either may be null
     let walks = null;                // somebody seen walking it: { from, timer }
+    let play = null;                 // inside, things seen moving: { from, only, timer }. `only` one thing, while its movement is being chosen
     let frame = null;                // the part of the plan that is seen, held still while something is dragged
     let side = 0, cut = true, sure = 0, note = '';
     let offOnce = '', picker = null;       // a brought-in model somebody pressed once to take off this device; and what chooses files
@@ -141,7 +142,7 @@ registerModule(
     };
     // The sky outside, for a window that looks out on it. A room that a finger is changing, or that is being left, is made again after that.
     let reading = null, sky = null, ticking = null, late = false;
-    const again3d = () => { if (dead || page !== 'in') return; if (drag || going != null) late = true; else { late = false; redo(); } };
+    const again3d = () => { if (dead || page !== 'in') return; roads.place = null; if (drag || going != null) late = true; else { late = false; redo(); } };
     const maker = createMaker({ row: brickRow, five, sky: () => sky, later: again3d });
     function lookOut() {
       const { time, weather, ground = null } = skyFrom(reading, { now: now() }), next = { time, weather, ground };
@@ -367,7 +368,7 @@ registerModule(
       eye = createLook3d({ stage: q('.wb-stage'), views, still, onLay: lay, ...(ctx.now3d ? { now: ctx.now3d } : {}),
         makeScene: (c, o) => (scene = (ctx.makeScene || createScene3d)(c, o)),
         onState(s) { if (!dead && el) for (const [k, v] of Object.entries(s)) el.dataset[k] = v ? '1' : '0'; } });
-      const s = roomScene(place, room, maker);
+      const s = seenNow();
       size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
       eye.build({ root: s.root, room: s.size, view: at, light: lightFor(lamp, at), pose: ceiling() });
       eye.show({ view: at, pose: ceiling() });
@@ -376,11 +377,81 @@ registerModule(
     function redo() {
       if (!eye?.on() || !scene) { lay(); return; }
       eye.settle();
-      const s = roomScene(place, room, maker);
+      const s = seenNow();
       size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
       try { scene.replace(s.root, s.size); } catch (err) { console.error('world builder: the room', err); return; }
       eye.put(ceiling()); scene.camera(views[at]);
       eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); eye.settle();
+      playOn();
+    }
+
+    // ---- inside: things that move -----------------------------------------------------------------------------------------------------------------
+    // FOR always moving: a house with somebody walking about in it is alive. AGAINST, and it wins while somebody is building: a thing that will not stand still
+    // is hard to choose, a switch's light would have to follow it, and a small computer would never rest. So it is a button, and nothing is chosen meanwhile.
+    /** A thing as find and replace has it. */
+    const seenAs = (id) => dressed(place, { row: brickRow(), room: id }).rooms[id].things;
+    let roads = { place: null, list: [], things: new Map() };
+    /** Everybody who walks a route, and it worked out, once for a house as it is: { r, road, home, t }. */
+    function walkers() {
+      if (roads.place !== place) {
+        roads = { place, things: new Map(), list: [] };
+        for (const r of place.routes || []) {
+          const home = !r.off && r.who && letterOf(r.who.room), t = home && seenAs(home).find((x) => x.id === r.who.thing);
+          if (!t || t.wall || roads.list.some((w) => w.home === home && w.t.id === t.id)) continue;       // nobody is in two places: their first route is the one
+          const road = trackOf(place, r, maker, { who: walkerOf(place, r, maker) }); if (road) roads.list.push({ r, road, home, t });
+        }
+      }
+      return roads.list;
+    }
+    const thingsNow = () => { walkers(); if (!roads.things.has(room)) roads.things.set(room, seenAs(room)); return roads.things.get(room); };
+    const anyMoves = () => place.rooms[room].things.some((t) => t.move) || (place.routes || []).some((r) => r.who && !r.off);
+    /** The room, and with things moving, whoever comes into it from another one: out of sight until they do. */
+    function seenNow() {
+      const s = roomScene(place, room, maker);
+      if (play && !play.only) for (const w of walkers()) if (w.home !== room && w.road.steps.some((x) => x.room === room)) s.root.kids.push(Object.assign(maker.get(w.t).node(`way.${w.r.id}`), { show: false, scale: w.t.size }));
+      return s;
+    }
+    const WALKS = /walk/i, WAITS = /idle|stand|breath/i;
+    /** A brought-in model in the pose it has now. `walk`: { moving, speed } for one on a route. Its movement, or null when there is none or it is still being read. */
+    function posed(t, name, seconds, walk = null) {
+      if (!isMine(t.of)) return null;
+      const id = mineId(t.of), own = (is) => { const n = (myModels.about(id)?.moves || []).findIndex((x) => is.test(x)); return n < 0 ? '' : `${id}.${n}`; };
+      const rest = walk && !walk.moving ? own(WAITS) : '', what = rest || t.move || (walk ? own(WALKS) : ''); if (!what) return null;
+      const go = myModels.mover(id, what); if (!go) return null;
+      // Feet that keep up with the floor. Between half and twice as fast: past that it looks like a film run wrong, and sliding looks better.
+      const rate = walk?.moving && go.pace > 0 ? Math.min(2, Math.max(0.5, walk.speed / (go.pace * t.size))) : 1;
+      // One that waits, with no movement for it, stands as its walk begins: how it was made is mostly with both arms out.
+      scene.reshape(`${name}.it`, go.parts(walk && !walk.moving && !rest ? 0 : seconds === null ? go.long / 4 : seconds * rate));
+      return go;
+    }
+    function playOff() {
+      if (!play) return;
+      clearT(play.timer); const { only } = play; play = null;
+      const t = only && scene && page === 'in' && thingsNow().find((x) => x.id === only), look = t && isMine(t.of) && myModels.look(mineId(t.of));
+      if (look) { scene.reshape(`${only}.it`, look.parts); eye.draw(); }
+    }
+    /** Everything where it is at this moment, and again soon. */
+    function playOn() {
+      if (!play) return;
+      clearT(play.timer); play.timer = null;
+      if (dead || page !== 'in' || !eye?.on() || !scene) { playOff(); return; }
+      const from = win.performance.now(), seconds = (now() - play.from) / 1000, walking = play.only ? [] : walkers(); let done = false;
+      const along = (w, name) => {
+        const n = scene.node(name), at = whereAt(w.road, seconds); if (!n) return;
+        n.show = at.room === room; if (!n.show) return;
+        const go = posed(w.t, name, seconds, { moving: at.moving, speed: w.r.speed });
+        n.at = at.at; n.turn = [0, at.turn - (go?.front || 0), 0];
+      };
+      for (const t of thingsNow()) {
+        if (play.only && play.only !== t.id) continue;
+        const w = walking.find((x) => x.home === room && x.t.id === t.id);
+        if (w) along(w, t.id); else if (t.move) done = !!posed(t, t.id, play.only && still() ? null : seconds);
+      }
+      for (const w of walking) if (w.home !== room) along(w, `way.${w.r.id}`);
+      eye.draw();
+      if (play.only && still() && done) return;       // less motion asked for: one picture of it says which one it is
+      // Thirty pictures a second at most, and never busy more than a third of the time: on a small computer it moves in steps, and a press still lands at once.
+      play.timer = setT(playOn, Math.max(1000 / 30, (win.performance.now() - from) * 2));
     }
     /** Look another way in the same room. */
     function turn(to) { at = to; bar(); eye.show({ view: at, pose: ceiling(), light: lightFor(lamp, at) }); }
@@ -391,14 +462,14 @@ registerModule(
       return new Map(all.map(([id, l]) => { if (count.get(l) < 2) return [id, l]; seen.set(l, (seen.get(l) || 0) + 1); return [id, `${l} ${seen.get(l)}`]; }));
     };
     const DIM = 0.25;                // four steps from as bright as it is down to a quarter: few enough to press through
-    const OF_ONE = ['shape', 'mat', 'hue', 'light', 'frame', 'view', 'cloth', 'brickas'];        // what the bar shows that belongs to the thing or the door that is chosen
+    const OF_ONE = ['shape', 'mat', 'hue', 'light', 'frame', 'view', 'cloth', 'brickas', 'moves'];        // what the bar shows that belongs to the thing or the door that is chosen
     const gateOf = (id) => (id && doorsOf(place, room).find((d) => d.id === id)) || null;
     const doorWord = (d) => (d.to ? `Door to: ${place.rooms[d.to].name}` : d.wall === 'south' ? 'Front door' : 'Door outside');
     /** The buttons over the picture, each on its thing. */
     function lay() {
       if (dead || page !== 'in' || !eye) return;
       const box = q('.wb-spots'), stage = q('.wb-stage'), on = eye.on(), W = stage.clientWidth, H = stage.clientHeight, names = labels();
-      const all = [...doorsOf(place, room).map((d) => ({ q: `door:${d.id}`, node: d.id, words: doorWord(d), door: 1 })), ...place.rooms[room].things.map((t) => ({ q: `thing:${t.id}`, node: t.id, words: names.get(t.id), door: 0 }))];
+      const all = [...doorsOf(place, room).map((d) => ({ q: `door:${d.id}`, node: d.id, words: doorWord(d), door: 1 })), ...(play && !play.only ? [] : place.rooms[room].things).map((t) => ({ q: `thing:${t.id}`, node: t.id, words: names.get(t.id), door: 0 }))];
       const list = all.map((t) => ({ t, r: on ? eye.rectOf(t.node) : { x: 0, y: 0, w: 1, h: 1 } })).filter((x) => x.r);
       if (on) list.sort((a, b) => (a.r.x + a.r.w / 2) - (b.r.x + b.r.w / 2) || a.r.y - b.r.y);      // left to right, as a person reads
       const old = new Map([...box.children].map((b) => [b.dataset.act, b]));
@@ -429,6 +500,7 @@ registerModule(
     // ---- inside: the buttons under it ---------------------------------------------------------------------------------------------------------
     function barHtml() {
       const r = place.rooms[room], t = sel && thingIn(place, room, sel), gate = t ? null : gateOf(sel), one = t || gate, say = `<p role="status">${esc(note)}</p>`;
+      if (play && !play.only) return say + row(btn('play', 'Stop', ' is-go'), ...(at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above'), btn('model', 'Back to the model'));
       const on = !!eye?.on(), look = on ? [btn('above', at === 'above' ? 'Stand up in the room' : 'Look from above')] : [];
       if (panel === 'walls') return say + row(btn('close', '◀ Done', ' is-go'), btn('panel:wallhue', 'Color'), pick('walls', WALL_LOOKS, r.walls)) + UP_CLOSE;
       if (panel === 'floor') return say + row(btn('close', '◀ Done', ' is-go'), btn('panel:floorhue', 'Color'), pick('floor', FLOOR_LOOKS, r.floor)) + UP_CLOSE;
@@ -445,6 +517,7 @@ registerModule(
       if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
       if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
       if (panel === 'brickas' && t) return say + row(shut, pick('brickas', BRICK_LOOKS, t.look));
+      if (panel === 'moves' && t) return say + row(shut, came('moveas', !t.move, 'Stand still'), pick('moveas', movesOf(t), t.move)) + (myModels.about(mineId(t.of))?.body ? '<p>You can bring in more: a .bvh file, or a .glb of another person. Their movements will be here too.</p>' : '');
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
       if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go'), btn('bring', 'Bring in your own'), ...(myModels.list().length ? [btn('panel:mine', 'Take one off this device')] : [])) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
@@ -458,16 +531,20 @@ registerModule(
           ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
             : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
           btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
-          ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('panel:brickas', 'Bricks or smooth')] : []),
+          ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('panel:brickas', 'Bricks or smooth')] : []), ...(on && movesOf(t).length ? [btn('panel:moves', 'Movement')] : []),
           btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
       }
       return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
-        btn('panel:add', 'Add something'), btn('panel:list', 'Things and doors here'), btn('rules', 'Find and replace'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
+        btn('panel:add', 'Add something'), btn('panel:list', 'Things and doors here'), ...(on && anyMoves() ? [btn('play', 'See them move')] : []), btn('rules', 'Find and replace'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
     }
+    const movesOf = (t) => (isMine(t.of) ? myModels.movesFor(mineId(t.of), () => { if (!dead && page === 'in') bar(); }).map((m) => ({ id: m.id, label: m.from ? `${m.name}, from ${m.from}` : m.name })) : []);
     const gone0 = () => (undo.length ? '' : ' disabled');
     let barWas = '', ruleStep = '';
     function bar() {
       if (page === 'model' || page === 'rules') return;
+      const shows = page === 'in' && panel === 'moves' && sel && thingIn(place, room, sel)?.move ? sel : null;       // the one being chosen is seen at once
+      if (play?.only && play.only !== shows) playOff();
+      if (shows && !play && eye?.on()) { play = { from: now(), only: shows, timer: null }; playOn(); }
       const html = page === 'plan' ? planBar() : barHtml(), box = q('.wb-bar'), mode = `${page}|${panel}|${sel}|${at === 'above'}|${mark?.room}|${mark?.wall}|${!!mark?.door}|${way ? `${way.id}.${way.n != null}` : ''}`;
       if (box.dataset.html === html) return;
       const had = doc.activeElement?.closest?.('[data-act]'), act = had && box.contains(had) ? had.dataset.act : null, lit = light.current(), litAct = lit && box.contains(lit) ? lit.dataset.act : null;
@@ -482,6 +559,7 @@ registerModule(
     function draw() {
       if (dead || !el) return;
       watchSky(page === 'in');
+      if (page !== 'in') playOff();
       if (page === 'model' || page === 'rules') {
         const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
         eye?.destroy(); eye = scene = null;
@@ -677,7 +755,7 @@ registerModule(
       },
       /** A file from the person's own computer. It stays there: models_kept.js. */
       bring() {
-        picker = doc.createElement('input'); picker.type = 'file'; picker.multiple = true; picker.accept = '.glb,.gltf,.bin,.vrm,.obj,.mtl,.stl,image/*';
+        picker = doc.createElement('input'); picker.type = 'file'; picker.multiple = true; picker.accept = '.glb,.gltf,.bin,.vrm,.obj,.mtl,.stl,.bvh,image/*';
         const mine = picker; mine.addEventListener('change', () => brought([...mine.files])); mine.click();
       },
       async offdevice(id) {
@@ -710,6 +788,8 @@ registerModule(
       },
       bigger() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + 1)] }); },
       smaller() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.max(0, SIZES.indexOf(t.size) - 1)] }); },
+      moveas(m) { const t = thingIn(place, room, sel); if (t && isMine(t.of) && (t.move || '') !== (m || '')) alter({ move: m || undefined }); },
+      play() { if (play && !play.only) { playOff(); bar(); redo(); return; } if (!eye?.on()) return; playOff(); sel = null; panel = ''; note = ''; play = { from: now(), only: null, timer: null }; bar(); redo(); },
       brickas(l) { const t = thingIn(place, room, sel); if (t && t.look !== (l || '')) alter({ look: l || '' }); },
       take() { if (!thingIn(place, room, sel)) return; change(removeThing(place, room, sel), 'Taken away. Undo brings it back.'); sel = null; panel = ''; bar(); redo(); },
     };
@@ -719,8 +799,8 @@ registerModule(
       const { added, notes } = await myModels.add(files, { most: [w / 2, h, d / 2] });       // half the room at most each way: there is still a way past it
       if (dead) return;
       if (page !== 'in' || room !== here) { note = notes.join(' '); if (page === 'in') bar(); return; }
-      for (const m of added) DO.add(mineOf(m.id));
-      note = [added.length ? 'It is in the room, and stays on this device.' : '', ...notes].filter(Boolean).join(' '); bar();
+      const seen = added.filter((m) => !m.only); for (const m of seen) DO.add(mineOf(m.id));
+      note = [seen.length ? 'It is in the room, and stays on this device.' : '', added.length > seen.length ? 'The movements are ready, and stay on this device. Choose a person you brought in, then Movement.' : '', ...notes].filter(Boolean).join(' '); bar();
     }
     function onClick(e) {
       const b = e.target.closest?.('[data-act]');
@@ -827,20 +907,21 @@ registerModule(
         const again = () => { if (dead || page !== 'model') return; if ((Number(read(shared || state).home?.updated) || 0) > updated) { load(); undo = []; draw(); } };
         sub(state, (s) => { apply(s); again(); });
         if (shared && shared !== state) sub(shared, again);
-        const off = bus?.subscribe?.(`${TYPE}/back`, () => { if (page === 'model') return; if (page === 'rules') { if (askTo) DO.tofind(); else if (ask) DO.norule(); else DO.norules(); return; } if (panel) DO.close(); else if (page === 'plan' && way) { if (way.n != null) DO.way(way.id); else if (way.id) DO.ways(); else DO.noways(); } else if (page === 'plan' && mark) { if (mark.wall) DO.room(mark.room); else DO.unmark(); } else if (sel) DO.done(); else leave(); });
+        const off = bus?.subscribe?.(`${TYPE}/back`, () => { if (page === 'model') return; if (page === 'rules') { if (askTo) DO.tofind(); else if (ask) DO.norule(); else DO.norules(); return; } if (play && !play.only) DO.play(); else if (panel) DO.close(); else if (page === 'plan' && way) { if (way.n != null) DO.way(way.id); else if (way.id) DO.ways(); else DO.noways(); } else if (page === 'plan' && mark) { if (mark.wall) DO.room(mark.room); else DO.unmark(); } else if (sel) DO.done(); else leave(); });
         if (typeof off === 'function') offs.push(off);
       },
       onResize() {},                  // look_around3d.js watches its own size
-      onHide() { stopGoing(); walkOff(); watchSky(false); drag = null; light?.sleep(); if (page === 'in') redo(); else layPlan(); },
-      onShow() { if (page === 'in') watchSky(true); },
+      onHide() { stopGoing(); walkOff(); watchSky(false); drag = null; light?.sleep(); const was = play; if (was) clearT(was.timer); play = null; if (page === 'in') redo(); else layPlan(); play = was; },
+      onShow() { if (page === 'in') { watchSky(true); if (play) redo(); } },
       destroy() {
+        if (play) clearT(play.timer); play = null;
         dead = true; stopGoing(); walkOff(); watchSky(false);
         offLight(); light?.destroy(); eye?.destroy(); eye = scene = null;
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, panel, note, place, undo: undo.length, going: going != null, picker, brought, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
+      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, play, panel, note, place, undo: undo.length, going: going != null, picker, brought, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
     };
   },
 );

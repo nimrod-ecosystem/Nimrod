@@ -62,7 +62,7 @@ function fakeScene(canvas, { root }) {
   };
   return {
     camera(c) { cam = { ...cam, ...c }; }, eye: () => ({ ...cam }), light() {}, node: (n) => by.get(n) || null, repaint() {}, ready: () => true, render() { draws++; },
-    replace(r) { fill(r); puts++; }, spotOf, destroy() {}, names: () => [...by.keys()], count: () => ({ draws, puts }),
+    replace(r) { fill(r); puts++; }, reshape(n, parts) { const it = by.get(n); if (!it || it.parts.length !== parts.length) return false; it.parts = parts; return true; }, spotOf, destroy() {}, names: () => [...by.keys()], count: () => ({ draws, puts }),
     rectOf(q) { const n = by.get(q); if (!n) return null; const s = spotOf([n.at[0], n.at[1] + 0.4, n.at[2]]); return s && s[0] > 0 && s[0] < canvas.clientWidth && s[1] > 0 && s[1] < canvas.clientHeight ? { x: s[0] - 30, y: s[1] - 30, w: 60, h: 60, far: s[2] } : null; },
   };
 }
@@ -570,6 +570,42 @@ try {
     press('done'); press('panel:add'); press('panel:mine'); press(`offdevice:${mine.id}`); check('taking it off the device asks once more', !!myModels.about(mine.id) && /Press again/.test(has(`offdevice:${mine.id}`).textContent));
     press(`offdevice:${mine.id}`); await new Promise((r) => setTimeout(r, 300)); check('... and then it is gone', !myModels.about(mine.id) && !(await (async () => { const k = createModelsKept(); await k.load(); return k.about(mine.id); })()));
     m.destroy();
+  }
+
+  section('things that move');
+  {
+    // A person of three joints whose hips go up 1 m over a second, and a recorded one of the same three that goes along.
+    const F = (...v) => new Float32Array(v), bits = [F(0, 0, 0, 0.4, 0, 0, 0, 1, 0), new Uint8Array(12), new Uint8Array([255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0]), F(0, 1), F(0, 0.5, 0, 0, 1.5, 0)], bytes = bits.flatMap((b) => [...new Uint8Array(b.buffer)]); let from = 0;
+    const views = bits.map((b) => { const v = { buffer: 0, byteOffset: from, byteLength: b.byteLength }; from += b.byteLength; return v; });
+    const gltf = (name) => new File([J({ asset: { version: '2.0' }, buffers: [{ byteLength: from, uri: `data:application/octet-stream;base64,${btoa(String.fromCharCode(...bytes))}` }], bufferViews: views,
+      accessors: [[5126, 3, 'VEC3'], [5121, 3, 'VEC4'], [5121, 3, 'VEC4'], [5126, 2, 'SCALAR'], [5126, 2, 'VEC3']].map(([componentType, count, type], i) => ({ bufferView: i, componentType, count, type, ...(i === 2 ? { normalized: true } : {}) })),
+      scenes: [{ nodes: [0, 1] }], nodes: [{ mesh: 0, skin: 0 }, { name: 'Hips', translation: [0, 0.5, 0], children: [2, 3] }, { name: 'LeftUpLeg', translation: [0.1, 0, 0] }, { name: 'RightUpLeg', translation: [-0.1, 0, 0] }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } }] }], skins: [{ joints: [1, 2, 3] }], animations: [{ name: 'Walk', channels: [{ sampler: 0, target: { node: 1, path: 'translation' } }], samplers: [{ input: 3, output: 4 }] }] })], name);
+    const leg = (n, x) => `JOINT ${n}\n{\nOFFSET ${x} 0 0\nCHANNELS 0\nEnd Site\n{\nOFFSET 0 -50 0\n}\n}\n`, bvh = new File([`HIERARCHY\nROOT Hips\n{\nOFFSET 0 0 0\nCHANNELS 3 Xposition Yposition Zposition\n${leg('LeftUpLeg', 10)}${leg('RightUpLeg', -10)}}\nMOTION\nFrames: 2\nFrame Time: 1\n0 50 0\n0 100 0\n`], 'Test hop 7.bvh');
+    // The sky outside is looked at once a minute while somebody is inside: that is the one timer there may be.
+    const soon = async (yes) => { for (let i = 0; i < 100 && !yes(); i++) { await new Promise((r) => setTimeout(r, 30)); wait(40); } return !!yes(); };
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); check('with nothing that moves there is no button for it', !has('play'));
+    await p().brought([gltf('Test walker 7.gltf')]); const id = p().sel, hero = myModels.list().find((x) => x.name === 'Test walker 7'), foot = () => p().scene.node(`${id}.it`).parts[0].shape.p[1], stood = foot();
+    check('a person you brought in has a button for its movements', !!hero?.body && hero.moves.join() === 'Walk' && !!has('panel:moves'), J([hero, q('.wb-bar').textContent.slice(0, 200)]));
+    const things = saved().rooms.a.things.length; await p().brought([bvh]); const hop = myModels.list().find((x) => x.name === 'Test hop 7');
+    check('*** a recorded movement: kept, and nothing is put in the room ***', hop?.only && saved().rooms.a.things.length === things && /ready/.test(q('.wb-bar').textContent) && !shelf()[0].items.some((i) => i.label === 'Test hop 7'), J(hop));
+    press('panel:moves'); check('its own, and the other one’s', !!has(`moveas:${hero.id}.0`) && /from Test hop 7/.test(has(`moveas:${hop.id}.0`)?.textContent));
+    press(`moveas:${hero.id}.0`); check('it is kept with the thing', thingIn(saved(), 'a', id).move === `${hero.id}.0` && thingIn(readPlace(JSON.parse(J(saved()))), 'a', id).move === `${hero.id}.0`);
+    check('*** and it is seen at once ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
+    press(`moveas:${hop.id}.0`); check('*** ... and the one made for another body ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
+    press('close'); check('it stands still again, with nothing left running', foot() === stood && timers.length < 2 && !p().play, J([foot(), stood, timers.length]));
+    press('done'); press('play'); check('*** everything moves: things are not to be chosen meanwhile, and doors are ***', p().play && !all('.wb-spot[data-act^="thing:"]').length && all('.wb-spot[data-door]').length && !has('panel:walls') && await soon(() => foot() > stood + 0.1));
+    press('play'); check('... and Stop puts it all back', !p().play && timers.length < 2 && foot() === stood && all('.wb-spot[data-act^="thing:"]').length);
+    m.destroy();
+    // Somebody whose route goes from this room to the bedroom.
+    const home = saved(), [ra, rb] = [home.rooms.a.id, home.rooms.b.id], spotIn = (k) => { const t = home.rooms[k]; return { room: t.id, x: k === 'a' ? -1 : 0, z: 1 }; };
+    rows.world_builder = kept({ home: { place: { ...home, format: 'nimrod.place.v2', routes: [{ id: 'w900', name: 'Round', go: 'back', speed: 1, who: { room: ra, thing: id }, points: [spotIn('a'), spotIn('b')] }], last: 901 }, updated: 5 } }); start(); press('enter:a'); press('play');
+    const here = () => p().scene.node(id).show, x0 = [...p().scene.node(id).at]; wait(700); check('*** somebody on a route walks in the room ***', !near(p().scene.node(id).at, x0, 0.05), J([x0, p().scene.node(id).at]));
+    let gone = 0; for (; gone < 60 && here(); gone++) wait(500); check('*** ... goes out through the door ***', !here() && gone < 60, J(gone));
+    press('model'); check('leaving stops it', !p().play && !timers.length); press('enter:b'); press('play'); let came = 0; const guest = () => p().scene.node('way.w900'); for (; came < 60 && !guest()?.show; came++) wait(500);
+    check('*** ... and is seen coming into the next one ***', guest()?.show && came < 60, J([came, ra, rb])); press('play'); check('... and is not there when things stand still', !guest() && timers.length < 2); m.destroy();
+    less = true; start(); press('enter:a'); press('panel:list'); press(`thing:${id}`); press('panel:moves'); await soon(() => foot() !== stood); check('less motion asked for: one picture of it, and no more', timers.length < 2 && foot() !== stood, J([timers.length, foot(), stood])); less = false; m.destroy();
+    await myModels.remove(hero.id); await myModels.remove(hop.id);
   }
 
   section('find and replace');

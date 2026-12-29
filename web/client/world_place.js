@@ -174,6 +174,7 @@ function cleanThing(t, i, taken) {
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
   const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  if (t.of.startsWith('mine:') && typeof t.move === 'string' && /^[\w-]{1,40}\.\d{1,4}$/.test(t.move)) both.move = t.move;        // which movement of whose: models_kept.js
   const said = readTags(t.tags); if (Object.keys(said).length) both.tags = said;
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
