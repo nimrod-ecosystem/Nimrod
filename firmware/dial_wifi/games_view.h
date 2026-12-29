@@ -27,6 +27,8 @@
 //   FOOT_MS 4000       the face's last line takes turns, how to leave and how to send: long enough to read, not a flicker.
 //   GAME_IDLE_MS 120000 untouched for two minutes, the sign comes back. LIST_IDLE_MS 30000 as the settings menu's.
 //   FACE_MS 500        the round face is redrawn at most twice a second: a redraw takes the loop's time from the game.
+//   QUIET_MS 50        the speaker's task is cleared away by the system when it is next idle, so a moment for that before the
+//                      memory is read. Too short to notice on leaving a game.
 //   KEY_MS 150         long enough to be seen by a few pictures, shorter than two presses in a row.
 #pragma once
 #include <HeldButton.h>
@@ -37,6 +39,7 @@
 namespace gamesview {
 
 const uint32_t GAME_EXIT_MS = 3000, GAME_IDLE_MS = 120000, LIST_IDLE_MS = 30000, FACE_MS = 500, KEY_MS = 150, FOOT_MS = 4000;
+const uint32_t QUIET_MS = 50;
 const uint8_t SOUND_LEVELS[] = {0, 70, 180};                    // the Puzzle board's own
 const char *const SOUND_NAMES[] = {"Off", "Quiet", "Loud"};
 
@@ -80,6 +83,19 @@ void buttonLights(bool again) {
 
 void waitForKnob() { while (M5Dial.BtnA.isPressed()) { M5Dial.update(); delay(5); } M5Dial.update(); }
 
+// The speaker, put away after a game. The first game on Mike's Dial took 13 KB and kept it (2026-12-28: 117,728 bytes free,
+// then 104,632). Read in M5Unified, not measured: the first tone takes 8 KB of sound buffers and 2.5 KB for a task, and only
+// end() gives them back; stop() just silences it. Nothing else in this program makes a sound, and the next tone starts it
+// again. FOR keeping it: no starting again, which could click (listen for that on a Dial). AGAINST, and it decides it: the
+// sign's connection has more use for the memory. The pin is then held low, as M5Unified does after its other kind of
+// speaker, so the buzzer is not left switched on.
+void quiet() {
+  if (!M5Dial.Speaker.isRunning()) return;
+  M5Dial.Speaker.end();
+  const int pin = M5Dial.Speaker.config().pin_data_out;
+  if (pin >= 0) { m5gfx::gpio_lo(pin); m5gfx::pinMode(pin, m5gfx::pin_mode_t::output); }
+  delay(QUIET_MS);
+}
 // For the first hour on a Dial: whether a game costs memory it does not give back. Only the numbers, on the USB line.
 void memoryLine(const char *when) {
   Serial.printf("games: %s a game: free heap %u, largest block %u\n", when, (unsigned)ESP.getFreeHeap(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
@@ -209,8 +225,8 @@ void play(int32_t &knobAt, int32_t stepsPerClick) {
         memoryLine("before");
         const bool called = run(item, stepsPerClick, best);
         keepBest(item, best);
+        quiet();
         memoryLine("after");
-        M5Dial.Speaker.stop();
         giveBack();
         for (int n = 0; n < 8 && units::now.bb; n++) units::bbColour(n, 0, 0, 40);   // as dial_wifi's byteButton()
         if (called) break;   // not waiting for the knob: the sketch does not time a hold it did not see begin (dial_wifi.ino)
