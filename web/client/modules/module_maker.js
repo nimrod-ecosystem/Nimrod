@@ -35,6 +35,7 @@ import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
 import { mountMakerView } from '../maker_view.js';
+import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
@@ -48,7 +49,9 @@ const CSS = `
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
-.mk-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%}
+.mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
+.mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--accent)}
 .mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
 .mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side.has-parts{flex-basis:min(460px,46%)}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
@@ -110,7 +113,8 @@ function begin(project, kind, sure) {
     if (bringRoom(kind.room, 'x')) project.start('', (id) => bringRoom(kind.room, id)); else project.tell('That room could not be read. It is still in the Escape room maker.');
     return;
   }
-  if (project.start(kind) && kind === 'house') firstWires(project);
+  if (!project.start(kind)) return;
+  if (kind === 'house') firstWires(project); else if (Object.hasOwn(GUIDES, kind)) project.setGuide({ id: kind, project: project.get().id, played: false, away: false });
 }
 
 /** The shared project for a module's context, made the first time any of the four asks. */
@@ -376,7 +380,7 @@ function mountProjects(el, project) {
   const saves = createSaveView({ saved: project.saved, doc: el.ownerDocument, btn, redraw: () => draw(), others: () => project.list().map((p) => p.name),
     now: () => { const p = project.get(); return { id: p.id, name: p.name, thing: readProject(p) || p }; },         // its parts in one order, so the same project is seen to be the same
     goBack: (thing, v) => (!readProject(thing) ? 'A newer Module Maker saved that version. Reload the page and try again.' : project.putBack(thing, `Version ${v.n} is back.`) ? `Version ${v.n} is back. Undo gives you what you had.` : `It is the same as Version ${v.n} already.`),
-    saveAs: (name) => { const was = project.get().name; return project.copyAs(name) ? `This is “${name}” now. “${was}” is kept as it was.` : project.note(); } });
+    saveAs: (name) => { const was = project.get().name, g = readGuide(project.guide()), with1 = g?.project === project.get().id; const made = project.copyAs(name); if (made && with1) project.setGuide({ ...g, project: project.get().id }); return made ? `This is “${name}” now. “${was}” is kept as it was.` : project.note(); } });
   /** What somebody was on stays where they were, when the buttons are made again. */
   function draw() {
     const at = el.contains(el.ownerDocument.activeElement) ? el.ownerDocument.activeElement : null, key = at?.dataset.act, box = at?.matches('[data-svname]') ? [at.selectionStart, at.selectionEnd] : null;
@@ -405,12 +409,19 @@ function mountProjects(el, project) {
       <label class="mk-word"><span>What it says when Play starts</span><input type="text" data-story maxlength="${STORY_MOST}" value="${esc(project.get().story || '')}" autocomplete="off"></label>
       ${finishHtml()}
       ${saves.html()}
+      ${guideHtml(others)}
       <h3>Start a new one</h3><div class="mk-row">${Object.entries(STARTS).map(([k, s]) => btn(`new:${k}`, s.label)).join('')}</div>
       <h3>Open a file</h3><p>One you downloaded, or somebody gave you. It opens as another project.</p><div class="mk-row">${btn('file', 'Choose a file')}</div><p role="status" data-filesaid>${esc(fileSaid)}</p>
       <h3>Open a module</h3><p>It runs here, with its settings and wires beside it.</p><div class="mk-row">${btn('module', 'Choose a module', ' aria-haspopup="dialog"')}</div>
       ${others.length ? `<h3>Your others</h3>${others.map((p) => `<div class="mk-row mk-kept"><span>${esc(p.name)}</span>${p.ok ? btn(`open:${p.id}`, 'Open', ` aria-label="Open ${esc(p.name)}"`) : ''}${btn(`drop:${p.id}`, sure === p.id ? 'Delete it?' : 'Delete', ` aria-label="${sure === p.id ? 'Press again to delete' : 'Delete'} ${esc(p.name)}"`)}</div>`).join('')}` : ''}
       ${rooms.length ? `<h3>From the Escape room maker</h3>${rooms.map((r) => `<div class="mk-row mk-kept"><span>${esc(r.name)}</span>${btn(`copy:${r.id}`, 'Copy it here', ` aria-label="Copy ${esc(r.name)} here"`)}</div>`).join('')}` : ''}
       <p>This one is kept when you start or open another.</p>`;
+  }
+  /** A guide somebody left, while the project it is for is still here. */
+  function guideHtml(others) {
+    const g = readGuide(project.guide()), here = g?.project === project.get().id;
+    if (!g || (here && !g.away) || (!here && !others.some((p) => p.id === g.project && p.ok))) return '';
+    return `<h3>The guide</h3><p>“${esc(GUIDES[g.id].label)}” is where you left it.</p><div class="mk-row">${btn('guideon', 'Go on with the guide')}</div>`;
   }
   /** Only where there is something to get out of: a house is not finished by anybody. */
   function finishHtml() {
@@ -424,6 +435,7 @@ function mountProjects(el, project) {
       const shut = () => { project.choosing = null; };
       project.choosing = openChoiceDialog({ title: 'Open a module', value: '', options: project.canOpen(), onCancel: shut, onPick: (v) => { shut(); const [k, id] = v.split(/:(.*)/s);
         project.ready.then((ok) => { if (!ok) project.tell('Your other projects could not be checked, so nothing was opened. Try again when the connection is back.'); else if (!project.opened.open(k === 'panel' ? { panel: id } : { type: id })) project.tell('That one could not be opened here.'); }); } });
+    } else if (a === 'guideon') { calm(); const g = readGuide(project.guide()); if (g && (g.project === project.get().id || project.open(g.project))) project.setGuide({ ...g, away: false });
     } else if (a === 'copy') { calm(); const room = project.old?.get?.()?.[ROOM_PREFIX + arg]; project.ready.then((ok) => begin(project, { room: room || {} }, ok)); } else if (a === 'new') { calm(); project.ready.then((ok) => begin(project, arg, ok)); } else if (a === 'open') { calm(); project.open(arg); } else if (a === 'drop') {
       if (sure === arg) { calm(); project.remove(arg); } else { calm(); sure = arg; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
       draw();
@@ -447,7 +459,7 @@ const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'W
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
@@ -462,6 +474,8 @@ function make(type, pane) {
         let took = false; root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => { took = true; } });
         if (!took) say('That works on a screen. Press Use it here to put the Module Maker on one, then press Open it big there.');   // the Modules page has no dashboards to change
       },
+      guideaway() { project.setGuide({ ...readGuide(project.guide()), away: true }); project.tell('The guide is put away. It is in Projects when you want it.'); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
+      guidedone() { project.setGuide(null); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
       go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
       again() { project.stop(); DO.play(); },
@@ -506,6 +520,7 @@ function make(type, pane) {
         + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
+      guide?.draw();
       if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
       if (lit && !el.contains(light.current())) light.restart();
     }
@@ -566,7 +581,7 @@ function make(type, pane) {
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
         held = projectFor(ctx); project = held.project;
         mount.innerHTML = pane ? `<div class="mk"><div class="mk-pane" data-pane="${pane}"></div></div>`
-          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
+          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
         el = mount.firstElementChild;
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
@@ -589,7 +604,8 @@ function make(type, pane) {
         openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-        offs.push(project.subscribe((what) => { if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
+        guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn });
+        offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
         offs.push(bus.subscribe(`${type}/back`, () => { if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
         bars();
@@ -599,7 +615,7 @@ function make(type, pane) {
       destroy() {
         if (dead) return; dead = true;
         for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
-        if (project) { project.choosing?.close(); project.choosing = null; } light?.destroy(); side?.destroy?.(); only?.destroy?.(); try { inst?.destroy(); } catch { /* gone */ } inst = null; project?.opened?.live(null); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';
+        if (project) { project.choosing?.close(); project.choosing = null; } light?.destroy(); guide?.destroy(); side?.destroy?.(); only?.destroy?.(); try { inst?.destroy(); } catch { /* gone */ } inst = null; project?.opened?.live(null); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';
       },
     };
   };

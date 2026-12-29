@@ -43,7 +43,11 @@ import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
-import { createMaker } from '../world_things.js';
+import { createMaker, timeOf } from '../world_things.js';
+import { GUIDES, guideSays, readGuide, clocksOf } from '../maker_guide.js';
+import { portsOfThing } from '../world_ports.js';
+import { roomScene } from '../world_room3d.js';
+import { handTurns } from '../props3d.js';
 import { allPortsOf } from '../wires.js';
 import '../modules/counter.js';
 import { verbTarget } from '../actions.js';
@@ -365,6 +369,31 @@ try {
     check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
   }
 
+  section('a clock that tells the time, and the guide to making one');
+  {
+    check('hours as a wire has them, as a clock has them', J([timeOf(15.7), timeOf(0), timeOf(24), timeOf(11.9999), timeOf(-1)]) === '[[15,42],[0,0],[0,0],[12,0],[23,0]]', J([timeOf(15.7), timeOf(24), timeOf(11.9999), timeOf(-1)]));
+    const has = (of, more) => portsOfThing({ of, ...more }).some((x) => x.id === 'time'); check('a clock takes the time, and a lamp does not', has('wallclock', { wall: 'north' }) && has('tallclock') && !has('floorlamp'));
+    const { p } = made(); p.start('clock'); const G = GUIDES.clock, g = { id: 'clock', project: p.get().id, played: false, away: false };
+    check('*** the scene it starts from can be read again, and has no clock yet ***', sorted(readProject(JSON.parse(J(p.get())))?.place) === sorted(p.get().place) && clocksOf(p.get()).length === 0 && p.get().name === 'My clock' && sizeOf(p.get().place, 'a').join() === '3.5,2.5,3', J(p.get().place));
+    let now = guideSays(g, p.get()); const say = (more = {}) => { now = guideSays({ ...g, ...more.g }, p.get(), { before: now.done, was: now.said, ...more }); return now; };
+    check('it says first that it was written ahead, and asks for the clock', now.said === G.hello && now.step === 'up', J(now));
+    p.change({ name: 'Another name' }); check('something that is no step is left alone', say().step === 'up' && now.said === G.hello);
+    const put = addThing(p.get().place, 'a', 'wallclock', { wall: 'north', y: 1.8 }); p.change({ place: put.place }); const clock = `${p.get().place.id}.${p.get().place.rooms.a.id}.${put.id}`;
+    check('*** a clock put up: what happened, then the next step ***', say().said === G.steps[0].did && now.step === 'wire', J(now));
+    p.change({ place: changeThing(p.get().place, 'a', put.id, { size: 1.5 }) }); check('*** a later step done first is taken as done, and it still asks for the one that is left ***', say().said === G.steps[2].did && now.step === 'wire', J(now));
+    p.undo(); check('undone: it says so', say().said === G.steps[2].undid && now.step === 'wire', J(now));
+    check('... and the wire', p.addWire({ from: { instance: 'day', port: 'hour' }, to: { instance: clock, port: 'time' } }).ok && say().step === 'look', J(now));
+    p.play(); const live = p.nowIn('a')[put.id]?.time; check('*** playing, the clock is brought the time ***', live === 12, live);
+    const maker = createMaker(), scene = (nowIn) => { const look = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => look(k, name)).find(Boolean)), r = roomScene(p.get().place, 'a', maker, { now: nowIn }).root; return ['hour', 'minute'].map((h) => look(r, `${put.id}.it.${h}`)?.turn); };
+    check('*** ... and its hands go there: ten past ten before, and noon now ***', J(scene({})) === J(Object.values(handTurns(10, 10))) && J(scene(p.nowIn('a'))) === J(Object.values(handTurns(12, 0))) && J(scene({ [put.id]: { time: 15.7 } })) === J(Object.values(handTurns(15, 42))), J([scene({}), scene(p.nowIn('a'))]));
+    check('played early, it says Press Stop before the step that is left', /^Press Stop\. /.test(say({ playing: true, g: { played: true } }).ask) && now.said === G.steps[3].did, J(now)); p.stop();
+    p.change({ place: changeThing(p.get().place, 'a', put.id, { hue: 200 }) }); check('*** all of it done: over ***', say({ g: { played: true } }).over && now.ask === G.over && now.said === G.steps[2].did, J(now));
+    p.change({ place: removeThing(p.get().place, 'a', put.id) }); check('the clock taken away: it goes back to the start of it', say({ g: { played: true } }).step === 'up' && now.said === G.steps[0].undid, J(now));
+    check('opened again partway, it says how far', /^You were partway through\. 1 of 4/.test(guideSays({ ...g, played: true }, p.get()).said));
+    check('a kept guide is made safe', readGuide({ id: 'toString', project: 'x' }) === null && readGuide({ id: 'clock' }) === null && readGuide(null) === null && J(readGuide({ id: 'clock', project: 'h1', played: 1, more: 2 })) === '{"id":"clock","project":"h1","played":false,"away":false}');
+    p.destroy();
+  }
+
   section('the panels');
   {
     const bus = createBus(), rows = { module_maker: kept(), brick_builder: kept() }, frames = []; let ids = 0, here = [], recs = {};
@@ -403,7 +432,7 @@ try {
     v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
     key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
     const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
-    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 3);
+    v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 4);
     v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
     { const pl = project().place, idOf = (of) => pl.rooms.a.things.find((t) => t.of === of).id, spotOf = (id) => v.all('.mk-spot').find((b) => b.dataset.name === id), said = () => v.el.querySelector('[data-said]').textContent;
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`); n.el.querySelector('[data-act="choose:kind"]').click(); const li = document.querySelector('.chp-dialog'); check('what a code is made of is picked from the shared list', li && /Levers/.test(li.textContent)); [...li.querySelectorAll('[data-chp-pick]')].find((x) => /Levers/.test(x.textContent)).click(); check('*** picked, and the list is gone ***', project().does[`${pl.id}.${pl.rooms.a.id}.${idOf('plant')}`]?.kind === 'levers' && !document.querySelector('.chp-dialog'), J(project().does)); n.el.querySelector('[data-act="nocode"]').click();
@@ -438,6 +467,19 @@ try {
       tap('c', 'chest'); through('c', 'b'); through('b', 'a'); check('*** back at the inn, the lantern is there ***', tap('a', 'lantern') && /warm again/.test(said()), said());
       tap('a', 'cat'); check('*** the cat says something else now ***', /Much better/.test(said()), said()); through('a', null); check('*** and out, to the end ***', /The end/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('stop');
       t.press(`pick:${pl.id}.${pl.rooms.a.id}.${pl.rooms.a.things.find((x) => x.of === 'cat').id}`); const w2 = n.el.querySelector('[data-word="later"]'); w2.value = 'Purr'; w2.dispatchEvent(new Event('change', { bubbles: true })); check('what it says later is typed too', Object.values(project().does).some((d) => d.later === 'Purr')); }
+    // ---- the guide, in the panel by itself ----
+    { const wait = () => new Promise((r) => setTimeout(r, 20)), line = (k) => v.el.querySelector(`[data-g${k}]`)?.textContent || '', ringed = () => v.all('.mk-here').map((b) => b.dataset.act || b.dataset.spot || `${b.dataset.wireAct}:${b.dataset.id}`).join(), wireBtn = (a, id = '') => v.all('[data-wire-act]').find((b) => b.dataset.wireAct === a && b.dataset.id === id)?.click();
+      const others = rows.module_maker.get(), from = v.el.querySelector('.mk-guide').textContent; v.press('side:projects'); v.press('new:clock'); await wait();
+      check('*** the guide starts with its project, and points at the first button ***', !from && !others.guide && project().name === 'My clock' && /written ahead of time/.test(line('said')) && /^Put up a clock/.test(line('ask')) && ringed() === 'side:things', J([line('ask'), ringed()]));
+      v.press('side:things'); await wait(); check('... then the next one in there', ringed() === 'add', ringed()); v.press('add'); await wait(); check('... and the next', ringed() === 'add:wallclock', ringed());
+      v.press('add:wallclock'); await wait(); check('*** the clock is up, and it goes on to the wire ***', /^The clock is up/.test(line('said')) && ringed() === 'side:wires', J([line('said'), ringed()]));
+      const clock = clocksOf(project())[0].id; v.press('side:wires'); await wait(); const rings = [ringed()]; for (const [a, id] of [['add', ''], ['who', 'day'], ['says', 'hour'], ['then', clock], ['does', 'time']]) { wireBtn(a, id); await wait(); rings.push(ringed()); }
+      check('*** every button of the wire is pointed at in its turn ***', J(rings.slice(0, 5)) === J(['add:', 'who:day', 'says:hour', `then:${clock}`, 'does:time']) && /^Change how/.test(line('ask')), J(rings));
+      v.press('guideaway'); check('*** left: it is gone, with nothing pointed at, and says where it is ***', !v.el.querySelector('.mk-guide').textContent && !ringed() && /in Projects/.test(v.el.querySelector('[data-said]').textContent) && clocksOf(project()).length === 1);
+      v.press('side:projects'); v.press('guideon'); await wait(); check('*** and it goes on from there ***', /2 of 4 steps/.test(line('said')) && /^Change how/.test(line('ask')), J([line('said'), line('ask')])); v.press('side:projects'); await wait();
+      v.all('.mk-spot').find((b) => b.dataset.spot === clock).click(); v.press('side:numbers'); await wait(); check('Size is pointed at', ringed() === 'step:size:0.25', ringed()); v.all('.mk-side [data-act="step:size:0.25"]')[0].click(); await wait(); check('... then Play', ringed() === 'play' && line('ask') === 'Press Play.', J([line('ask'), ringed()]));
+      v.press('play'); go(0.1); check('*** played: the whole clock is made ***', /^The hands went/.test(line('said')) && /whole clock/.test(line('ask')) && rows.module_maker.get().guide.played === true, J([line('said'), line('ask')])); v.press('stop'); check('... and stays so', /whole clock/.test(line('ask')));
+      v.press('guidedone'); check('closed for good', rows.module_maker.get().guide === null && !v.el.querySelector('.mk-guide').textContent); v.press('side:numbers'); }
     v.press('board'); check('Open it big, where there is no screen to change, says so', /works on a screen/.test(v.el.querySelector('[data-said]').textContent));
     const offBig = bus.subscribe('dashboard/go', (p) => p.claim()); v.press('undo'); v.press('redo'); v.press('board'); check('... and where there is one, says nothing', !/works on a screen/.test(v.el.querySelector('[data-said]').textContent)); offBig();
     v.press('side:things'); check('one panel alone opens the others beside it', v.all('.mk-side [data-act="add"]').length === 1); v.press('side:things');
