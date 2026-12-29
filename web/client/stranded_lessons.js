@@ -22,11 +22,11 @@ export const LESSONS = Object.freeze([
   { id: 'parts', words: () => `Here's how a part gets made. People gathering cut trees for wood. People making goods turn wood into goods. Then people fixing the machine use one wood and one of the goods for each part.` },
   { id: 'build', page: 'build', point: 'put:', when: (g) => !g.making, words: () => 'Buildings make all of that easier. Open Build and pick one, then put it anywhere it fits. If trees are in the way, people gathering can cut them.', done: (g) => !!g.making || !!g.built.length },
   { id: 'builder', page: 'people', point: 'job:build:1', when: (g) => !!g.making && !g.jobs.build, words: () => 'It needs somebody to put it up. Open People, take one person off another job, and add them to Build.', done: (g) => !!g.making && g.jobs.build > 0 },
-  { id: 'season', point: 'season', words: () => 'Nothing happens until you say so. Press Next season, and everybody does their job for one season: spring, summer, fall, or winter. What happened is listed after.', done: (g, was) => g.season > was.season },
+  { id: 'season', point: 'season', words: () => 'Everybody does their job for one season at a time: spring, summer, fall, or winter. Press Next season to jump ahead to the next one. What happened is listed after.', done: (g, was) => g.season > was.season },
   { id: 'trouble', when: (g) => g.season > 0, words: () => 'The box that starts "This season" tells you what\'s coming before it comes. Read it before you press Next season. If a season goes badly, Take that back gives you one more try at it.' },
   { id: 'neighbors', when: (g) => ['Summer', 'Fall'].includes(seasonName(g)), words: (g) => `You're guests on this land. In fall the neighbors come for ${shareOf(g)}, in goods or food. If you can't pay, they trust you less, and ${g.trust === 1 ? 'one more time' : `${n(g.trust, 'time')}`} would end the game.` },
   { id: 'winter', when: (g) => seasonName(g) === 'Fall', words: () => `Winter is next. Nothing grows, and people burn wood to stay warm: one wood for every ${NUMBERS.warm} people. Keep some back.` },
-  { id: 'end', when: (g) => g.season > 2, words: () => 'That\'s all of it. Charts shows where your people and your food are going. You can hear this again from This place. Good luck!' },
+  { id: 'end', when: (g) => g.season > 2, words: () => 'That\'s all of it. Charts shows where your people and your food are going. You can hear this again from This place. If time is moving too fast, press Pause, or pick another speed on This place. Good luck!' },
 ].map(Object.freeze));
 
 /** The lesson for now, or null: the first one not had yet that is some use now. The last one ends them. `had`: ids. Pure. */

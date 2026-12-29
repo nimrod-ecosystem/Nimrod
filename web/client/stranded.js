@@ -32,6 +32,13 @@ export const NUMBERS = Object.freeze({
 });
 export const LEVELS = Object.freeze({ gentle: { label: 'Gentle', need: 6, harm: 0.5 }, regular: { label: 'Regular', need: NUMBERS.need, harm: 1 } });
 
+/** HOW LONG A GAME IS (Mike, 2026-12-28: "the length of the game", and a quick campaign). `need` is a share of the level's machine parts, so that a short game can be won
+ *  and a long one is not over early; the shares come from playing hundreds of each (the table is on row 2.881). */
+export const LENGTHS = Object.freeze({
+  quick: { label: 'Quick, 2 years', seasons: 8, need: 0.6 }, regular: { label: 'Regular, 3 years', seasons: NUMBERS.seasons, need: 1 }, long: { label: 'Long, 5 years', seasons: 20, need: 2 },
+});
+export const partsFor = (level, length) => Math.max(1, Math.round(LEVELS[level].need * LENGTHS[length].need));
+
 export const JOBS = Object.freeze([
   { id: 'farm', label: 'Farm', does: 'Grows food, and the harvest is in fall.' },
   { id: 'gather', label: 'Gather', does: 'Cuts one tree each for wood, which opens up land, and finds a little wild food except in winter.' },
@@ -191,11 +198,11 @@ function drawOffers(g) {
 }
 
 /** A new landing. `carry`: what came along from the last one. Pure. */
-export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', carry = null, jumps = 0 } = {}) {
-  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular';
+export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', length = 'regular', carry = null, jumps = 0 } = {}) {
+  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular', T = Object.hasOwn(LENGTHS, length) ? length : 'regular';
   const people = N.people + (gives.people || 0);
-  const g = { v: 2, era: eraById(era).id, seed: seed >>> 0, level: L, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
-    parts: 0, need: LEVELS[L].need + (gives.need || 0), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0 }, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
+  const g = { v: 2, era: eraById(era).id, seed: seed >>> 0, level: L, length: T, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
+    parts: 0, need: Math.max(1, partsFor(L, T) + (gives.need || 0)), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0 }, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
   g.jobs.gather += people - N.people;
   g.next = drawEvent(g, 0); g.offers = drawOffers(g);
   return g;
@@ -231,7 +238,9 @@ export const idle = (g) => g.people - working(g);
 export const has = (g, id) => g.built.some((b) => b.id === id);
 export const seasonName = (g) => SEASONS[g.season % 4];
 export const yearNo = (g) => Math.floor(g.season / 4) + 1;
-export const seasonsLeft = (g) => Math.max(0, NUMBERS.seasons - g.season);
+/** How many seasons the battery lasts, from the start. A game saved before there were lengths is a regular one. Pure. */
+export const seasonsIn = (g) => (LENGTHS[g.length] || LENGTHS.regular).seasons;
+export const seasonsLeft = (g) => Math.max(0, seasonsIn(g) - g.season);
 /** What the neighbors are owed this year. Pure. */
 export const shareOf = (g) => NUMBERS.share + (yearNo(g) - 1) * NUMBERS.shareMore;
 
@@ -323,7 +332,7 @@ export function season(before) {
   g.season += 1;
   if (g.parts >= g.need) g.over = 'away';
   else if (g.people < 2 || g.trust <= 0) g.over = 'stayed';
-  else if (g.season >= N.seasons) g.over = 'flat';
+  else if (g.season >= seasonsIn(g)) g.over = 'flat';
   g.next = drawEvent(g, g.season);
   if (!g.making) g.offers = drawOffers(g);
   g.told = told.length ? told : ['A quiet season.'];

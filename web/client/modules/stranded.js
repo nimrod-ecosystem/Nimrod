@@ -8,7 +8,12 @@
 // `st-carry` goes: Next season, the pages, the map's size, and everything for placing. They stay in the panel, out of sight, so one switch walks the same controls in the
 // same order, and the bar shows which is lit. NOT the ones that belong to a line of words: who does what job, what to build, the years, and what to take along.
 //
-// NOTHING RUNS ON A CLOCK, and one press of Next season can be taken back, since it is easy to press by accident and there is no other undo.
+// TIME KEEPS MOVING, IF YOU LIKE (Mike, 2026-12-28: time that keeps moving, speeds to pick, and next season as a fast forward). `pace` is how long a season takes, and
+// Next season still jumps ahead. ON to start with, ARGUED: he asked for a camp that lives while you watch. AGAINST: a game that moves by itself can run past somebody who is
+// slow to press. So it waits by itself while something is being placed, while a lesson is up, while the panel can't be seen, and after two seasons with nobody
+// pressing anything; Pause is always there; and "Only when I say" is the game as it was before.
+//
+// WAS: NOTHING RUNS ON A CLOCK, and one press of Next season can be taken back, since it is easy to press by accident and there is no other undo.
 // THE CHARTS are of this game and are drawn here. ARGUED, against sending them to the Data dashboard's own panels (data_hub.js): that hub is one choice to a page
 // and holds somebody's own records, and its dates have no BC. A way for a panel to offer its numbers to Charts is the better answer, and is a change to those files.
 // THE NEWS is from the checked research (history_hub.js `historyItems`), facts only, and says its own date: a line near the year, not made up for the game.
@@ -30,8 +35,16 @@ export const TYPE = 'stranded';
 export const TITLE = 'Stranded in Time';
 // `level` gentle, ARGUED: the first game somebody plays should be one they can win while they learn it. AGAINST: somebody who plays these a lot will want Regular, and
 // it is one press away. `news` on: it is the history in it.
-export const DEFAULTS = Object.freeze({ level: 'gentle', news: true, sayAloud: false });
+/** Seconds in a season. GUESSED, not timed with people: Steady makes a regular game nine minutes, and Slow is time to read everything and use one switch. */
+export const PACES = Object.freeze({ still: { label: 'Only when I say', seconds: 0 }, slow: { label: 'Slow', seconds: 120 }, steady: { label: 'Steady', seconds: 45 }, fast: { label: 'Fast', seconds: 20 } });
+/** Seasons that may go by with nobody pressing anything before time waits. Two, so that a camp can be watched for a while, and one left alone is not lost. */
+export const ALONE = 2;
+export const DEFAULTS = Object.freeze({ length: 'regular', pace: 'steady', level: 'gentle', news: true, sayAloud: false });
 export const SETTINGS = [
+  { key: 'pace', label: 'How fast time moves', kind: 'choice', default: 'steady', level: 'essential', options: Object.entries(PACES).map(([value, p]) => ({ value, label: p.seconds ? `${p.label}, ${p.seconds} seconds a season` : p.label })),
+    note: 'Time waits while you are placing something, while a lesson is up, and when nobody has pressed anything for two seasons.' },
+  { key: 'length', label: 'How long a game is', kind: 'choice', default: 'regular', level: 'essential', options: Object.entries(S.LENGTHS).map(([value, l]) => ({ value, label: l.label })),
+    note: 'It counts from the next landing.' },
   { key: 'level', label: 'How hard', kind: 'choice', default: 'gentle', level: 'essential', options: Object.entries(S.LEVELS).map(([value, l]) => ({ value, label: l.label })),
     note: 'Gentle needs fewer machine parts, and trouble does half the harm. It counts from the next landing.' },
   { key: 'news', label: 'Real history from about that year', default: true, level: 'standard', onLabel: 'Show', offLabel: 'Hide' },
@@ -47,10 +60,10 @@ export function barsHtml(rows, { most = Math.max(1, ...rows.map((r) => r.n)) } =
   return `<div class="st-bars">${rows.map((r) => `<div class="st-bar" title="${esc(`${r.label}: ${r.n}`)}"><span>${esc(r.label)}</span><i><b style="width:${((100 * r.n) / most).toFixed(1)}%"></b></i><em>${r.n}</em></div>`).join('')}</div>`;
 }
 /** One line over the seasons played. Pure. */
-export function lineSvg(log, key, label) {
-  const W = 320, H = 110, L = 30, R = 10, T = 10, B = 24, all = S.NUMBERS.seasons, top = Math.max(4, ...log.map((r) => r[key]));
+export function lineSvg(log, key, label, seasons = S.NUMBERS.seasons) {
+  const W = 320, H = 110, L = 30, R = 10, T = 10, B = 24, all = seasons, top = Math.max(4, ...log.map((r) => r[key]));
   const x = (i) => L + ((W - L - R) * i) / (all - 1), y = (v) => H - B - ((H - T - B) * v) / top;
-  const years = [0, 4, 8].filter((i) => i < all).map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="st-grid"/><text x="${x(i)}" y="${H - 7}">Year ${i / 4 + 1}</text>`).join('');
+  const years = [0, 4, 8, 12, 16].filter((i) => i < all).map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="st-grid"/><text x="${x(i)}" y="${H - 7}">Year ${i / 4 + 1}</text>`).join('');
   return `<svg class="st-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${label}, season by season: ${log.map((r) => r[key]).join(', ')}`)}">${years}`
     + `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="st-base"/><text x="${L - 5}" y="${y(0) + 4}" class="st-end">0</text><text x="${L - 5}" y="${y(top) + 8}" class="st-end">${top}</text>`
     + `<polyline points="${log.map((r, i) => `${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ')}"/>`
@@ -63,7 +76,7 @@ export function chartsHtml(g) {
   const head = `<h3>Who is doing what</h3>${barsHtml(work)}`;
   if (!g.log.length) return `${head}<p>The other charts start after the first season.</p>`;
   return `${head}<h3>Where the food went</h3>${barsHtml([{ label: 'Came in', n: sum('came') }, { label: 'Eaten', n: sum('ate') }, { label: 'Lost or given', n: sum('lost') }])}`
-    + `<h3>Food in store</h3>${lineSvg(g.log, 'food', 'Food in store')}<h3>Machine parts</h3>${lineSvg(g.log, 'parts', 'Machine parts')}`
+    + `<h3>Food in store</h3>${lineSvg(g.log, 'food', 'Food in store', S.seasonsIn(g))}<h3>Machine parts</h3>${lineSvg(g.log, 'parts', 'Machine parts', S.seasonsIn(g))}`
     + `<details><summary>The numbers</summary><div class="st-scroll"><table><tr><th>Season</th><th>People</th><th>Food</th><th>Wood</th><th>Goods</th><th>Parts</th></tr>`
     + g.log.map((r, i) => `<tr><th>${S.SEASONS[i % 4]}, year ${Math.floor(i / 4) + 1}</th>${['people', 'food', 'wood', 'goods', 'parts'].map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join('') + '</table></div></details>';
 }
@@ -80,6 +93,7 @@ registerModule(
     let page = 'people', hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
     let index = null, facts = null, root = null, walk = null, spoken = null, dead = false, carried = false, barWas = '';
     let teach = true, had = [];                  // the lessons: on until they are done or stopped, and the ids had
+    let gone = 0, alone = 0, paused = false, woke = false, ticker = null;     // the clock: seconds into this season, seasons since anybody pressed anything, and Pause
     const offs = [];
 
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('stranded: save', err); } };
@@ -87,7 +101,7 @@ registerModule(
     function read(row) {
       const r = row || {};
       cfg = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, r[k] === undefined ? DEFAULTS[k] : r[k]]));
-      if (!S.LEVELS[cfg.level]) cfg.level = DEFAULTS.level;
+      for (const [k, from] of [['level', S.LEVELS], ['length', S.LENGTHS], ['pace', PACES]]) if (!Object.hasOwn(from, cfg[k])) cfg[k] = DEFAULTS[k];
       g = S.readSaved(r.game); was = g ? S.readSaved(r.before) : null;
       carry = S.CARRY.some((c) => c.id === r.carry) ? r.carry : null; jumps = Number.isInteger(r.jumps) && r.jumps > 0 ? r.jumps : 0;
       stats = keepStats(stats, r.stats); been = Array.isArray(r.been) ? r.been.filter((id) => S.ERAS.some((e) => e.id === id)) : [];
@@ -95,6 +109,28 @@ registerModule(
       had = Array.isArray(r.had) ? r.had.filter((id) => LESSONS.some((l) => l.id === id)) : [];
       if (hand && (!g || g.over || (hand.id !== 'cut' && (g.making || !g.offers.includes(hand.id))))) drop();
     }
+    // ---- the clock ----
+    const secs = () => PACES[cfg.pace].seconds;
+    /** Why time is not moving, in words, or '' when it is. */
+    function waiting() {
+      if (!g || g.over || !secs()) return '';
+      return paused ? 'Paused' : alone >= ALONE ? 'Waiting for you. Press Go on' : hand ? 'Time waits while you choose' : lesson() ? 'Time waits while you read' : '';
+    }
+    function drawClock() {
+      const el = root?.querySelector('.st-clock'); if (!el) return;
+      const why = waiting(), left = Math.max(0, Math.ceil(secs() - gone)), text = why || `${S.SEASONS[(g.season + 1) % 4]} in ${left}`;
+      el.querySelector('b').style.width = `${Math.min(100, (100 * gone) / secs()).toFixed(1)}%`;
+      if (el.querySelector('span').textContent !== text) el.querySelector('span').textContent = text;
+    }
+    /** `s` seconds went by. A panel nobody can see does not count them. */
+    function tick(s = 1) {
+      if (dead || !g || g.over || !secs() || waiting() || document.hidden || !root.getClientRects().length) return;
+      gone += s;
+      if (gone < secs()) { drawClock(); return; }
+      alone += 1; const before = lesson()?.id; nextSeason();
+      const l = lesson(); if (l && l.id !== before) say(l.words(g));
+    }
+
     // ---- the bar's side ----
     const lent = () => (dead || !root ? [] : [...root.querySelectorAll('.st-carry [data-act]')]);
     function barButtons() {
@@ -141,8 +177,8 @@ registerModule(
     }
 
     function land(eraId) {
-      g = S.newGame({ era: eraId, seed: Math.floor(rand() * 0xffffffff), level: cfg.level, carry, jumps });
-      was = null; carry = null; page = 'people'; note = ''; typed = '';
+      g = S.newGame({ era: eraId, seed: Math.floor(rand() * 0xffffffff), level: cfg.level, length: cfg.length, carry, jumps });
+      gone = 0; alone = 0; paused = false; was = null; carry = null; page = 'people'; note = ''; typed = '';
       if (!been.includes(eraId)) been = [...been, eraId];
       stats = keepStats(stats, { landings: (stats.landings || 0) + 1 });
       keep(); render();
@@ -154,14 +190,16 @@ registerModule(
       land(some[Math.floor(rand() * some.length)].id);
     }
     function nextSeason() {
-      was = g; g = S.season(g); drop(); note = '';
+      gone = 0; was = g; g = S.season(g); drop(); note = '';
       if (g.over === 'away') { jumps += 1; stats = keepStats(stats, { jumps: (stats.jumps || 0) + 1, inARow: jumps }); }
       keep(); render();
       say([...g.told, g.over ? S.ENDINGS[g.over].title : `Now it is ${S.seasonName(g).toLowerCase()}. ${S.warningOf(g)}`].join(' '));
     }
     function act(key) {
-      const from = g, before = lesson()?.id;
+      const from = g, before = lesson()?.id, slept = alone >= ALONE;
+      alone = 0; woke = slept;
       act1(key);
+      if (slept && !dead) render();
       if (dead || !g || !teach) return;
       const now = from ? lessonsAfter(g, from, had) : had;
       if (now.length !== had.length) { had = now; keep(); render(); }
@@ -175,6 +213,8 @@ registerModule(
       if (!g) {
         if (what === 'random') { randomEra(); return; }
         if (what === 'era') { land(arg); return; }
+        if (what === 'length' && S.LENGTHS[arg]) { cfg.length = arg; save({ length: arg }); }
+        if (what === 'pace' && PACES[arg]) { cfg.pace = arg; save({ pace: arg }); }
         if (what === 'pick') picking = !picking;
         if (what === 'teach') { teach = !teach; had = []; keep(); }
         if (what === 'year') {
@@ -186,7 +226,9 @@ registerModule(
       }
       switch (what) {
         case 'season': if (!g.over) nextSeason(); return;
-        case 'undo': if (was) { drop(); if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
+        case 'pause': paused = woke ? false : !paused; break;
+        case 'pace': if (PACES[arg]) { cfg.pace = arg; gone = 0; save({ pace: arg }); } break;
+        case 'undo': if (was) { drop(); gone = 0; if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
         case 'had': { const l = lesson(); if (l) { had = [...had, l.id]; if (l.id === 'end') teach = false; keep(); } break; }
         case 'teach': teach = !teach; had = []; keep(); if (teach) page = 'people'; break;
         case 'page': page = arg; drop(); note = ''; break;
@@ -215,11 +257,13 @@ registerModule(
         + (took ? `<p>You are between years, with ${esc(took.label.toLowerCase())}. ${jumps > 1 ? `That is ${jumps} jumps in a row.` : ''} Where to?</p>`
           : '<p>Your time machine has broken down, and it is about to drop you in some year of history. Look after your people through the seasons, get on with the neighbors, and make the parts to jump again.</p>')
         + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}${btn('teach', 'Teach me as I play', ` aria-pressed="${teach}"`)}</div>`
+        + `<h3>How long</h3><div class="st-row">${Object.entries(S.LENGTHS).map(([id, l]) => btn(`length:${id}`, l.label, ` aria-pressed="${cfg.length === id}"`)).join('')}</div>${paceHtml()}`
         + (picking ? `<div class="st-eras">${S.ERAS.map((e) => btn(`era:${e.id}`, `<b>${esc(e.when)}</b> ${esc(e.place)}${been.includes(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
           + `<div class="st-row"><label>Or type any year <input type="text" maxlength="12" value="${esc(typed)}" placeholder="1200 BC"></label>${btn('year', 'Go to the nearest one')}</div>` : '')
         + (note ? `<p role="status">${esc(note)}</p>` : '')
         + (stats.jumps ? `<p>${many(stats.jumps, 'jump')} made, and ${been.length} of ${S.ERAS.length} places seen.</p>` : '') + '</div>';
     }
+    const paceHtml = () => `<h3>How fast time moves</h3><div class="st-row">${Object.entries(PACES).map(([id, p]) => btn(`pace:${id}`, p.label, ` aria-pressed="${cfg.pace === id}"`)).join('')}</div>`;
     function peopleHtml() {
       const free = S.idle(g);
       return `<p>${free ? `<b>${many(free, 'person has', 'people have')} nothing to do.</b>` : 'Everybody has something to do.'}</p>`
@@ -256,7 +300,7 @@ registerModule(
         + (item ? `<h3>Around that time</h3><p>${esc(itemLine(item))} <small>(${esc(whenKnownWords(item.when))})</small></p>` : '')
         + `<p><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.page)}" target="_blank" rel="noopener">Read about it on Wikipedia</a></p>`
         + '<p>The place and the date are real. Your camp, its weather, and the neighbors’ share are made up for the game.</p>'
-        + `<div class="st-row">${teach ? '' : btn('teach', 'Teach me how to play')}${btn('over', sure ? 'Press again to leave this camp for good' : 'Start over somewhere else')}</div>`;
+        + paceHtml() + `<div class="st-row">${teach ? '' : btn('teach', 'Teach me how to play')}${btn('over', sure ? 'Press again to leave this camp for good' : 'Start over somewhere else')}</div>`;
     }
     function endHtml() {
       const end = S.ENDINGS[g.over];
@@ -266,7 +310,7 @@ registerModule(
     }
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
-      const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}</div>`;
+      const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}${secs() && !g.over ? '<span class="st-clock"><i><b></b></i><span></span></span>' : ''}</div>`;
       const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far st-carry">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
       if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div>${whole}</div>`;
       // While something is being placed, that is all there is beside the map: it stays in view on a phone, and one switch has less to go through.
@@ -275,7 +319,7 @@ registerModule(
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
       return `${top}<div class="st-mid">${pic}<div class="st-side">${teachHtml()}<ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
-        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
+        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${secs() ? btn('pause', paused || alone >= ALONE ? 'Go on' : 'Pause') : ''}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
         + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
         + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div>${whole}</div>`;
     }
@@ -291,6 +335,7 @@ registerModule(
       const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
       // What the lesson is about is outlined, on the page it is on.
       const l = g && !hand && lesson(); if (l?.point) for (const b of root.querySelectorAll(`[data-act^="${l.point}"],[data-act="page:${l.page}"]:not([aria-pressed="true"])`)) b.classList.add('st-point');
+      drawClock();
       if (lit) walk.light(find(lit));
       if (focused) { try { find(focused)?.focus({ preventScroll: true }); } catch { /* gone */ } }
       tellBar();
@@ -328,7 +373,8 @@ registerModule(
     const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats, teach, had]);
 
     return {
-      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __tick: (s) => tick(s),
+      __probe: () => ({ gone, alone, paused, waiting: waiting(), page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
         mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');
@@ -338,7 +384,9 @@ registerModule(
         offs.push(bindWalk(bus, TYPE, walk));
         for (const v of ['next', 'prev', 'select']) offs.push(bus.subscribe(`${TYPE}/${v}`, tellBar));      // after the walk has moved, so the bar shows which is lit
         read(state?.get?.()); render();
-        offs.push(state?.subscribe?.((row) => { const now = shape(); read(row); if (shape() !== now) { facts = null; render(); } }));
+        offs.push(state?.subscribe?.((row) => { const now = shape(), at = g?.season; read(row); if (g?.season !== at) gone = 0;      // the same camp open on another screen moved on, so this one does not move it again
+          if (shape() !== now) { facts = null; render(); } }));
+        ticker = setInterval(tick, 1000, 1);
         words.load().then(() => { facts = null; }).catch(() => {});
         offs.push(words.subscribe(() => { facts = null; if (page === 'place') render(); }));
         Promise.resolve().then(ctx.getIndex || sharedResearch).then((ix) => { index = ix; if (!dead && g && page === 'place') render(); }, (err) => console.warn('stranded: the news', err));
@@ -348,7 +396,7 @@ registerModule(
       barCarries(on) { if (carried !== !!on) { carried = !!on; tellBar(); } },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
-        dead = true;
+        dead = true; clearInterval(ticker);
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy(); words.destroy(); } catch { /* gone */ }
         root?.removeEventListener('click', onClick); root?.removeEventListener('input', onInput); root?.removeEventListener('keydown', onKey);

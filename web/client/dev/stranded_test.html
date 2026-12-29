@@ -274,6 +274,23 @@ try {
     check('somebody who has played before is not taught unasked', !mount({ saved: { game: at(), stats: { landings: 2 } } }).probe().teach);
   }
 
+  section('time, and how long a game is');
+  {
+    check('a quick game is shorter and needs fewer parts, and a long one more', S.newGame({ length: 'quick' }).need === 5 && S.seasonsLeft(S.newGame({ length: 'quick' })) === 8 && S.newGame({ length: 'long', level: 'gentle' }).need === 12 && S.seasonsLeft(S.newGame({ length: 'long' })) === 20);
+    const old = S.newGame({ seed: 2 }); delete old.length; check('a game saved before there were lengths is a regular one', S.seasonsLeft(S.readSaved(old)) === 12);
+    let q = S.newGame({ seed: 3, length: 'quick', level: 'regular' }), k = 0; while (!q.over && k++ < 40) q = S.season({ ...q, trust: 9, food: 99, wood: 99, jobs: { ...q.jobs, machine: 0 } }); check('and it ends when its own battery is flat', q.over === 'flat' && q.season === 8);
+    const t = mount({ saved: { teach: false, game: at({ food: 200 }) } }), tick = (n) => t.inst.impl.__tick(n); await styled(t);
+    tick(44); check('time moves by itself', t.probe().game.season === 0 && t.probe().gone === 44); tick(1); check('and the season goes by', t.probe().game.season === 1 && t.probe().gone === 0);
+    tick(10); t.press('season'); check('Next season jumps ahead', t.probe().game.season === 2 && t.probe().gone === 0);
+    t.press('pause'); tick(99); check('Pause stops it', t.probe().game.season === 2 && t.probe().waiting === 'Paused'); t.press('pause');
+    t.press('put:cut'); tick(99); check('it waits while something is being placed', t.probe().game.season === 2); t.press('cancel');
+    tick(45); tick(45); const s = t.probe().game.season; tick(45); check('with nobody there it waits', t.probe().alone === 2 && t.probe().game.season === s && s === 4, J([s, t.probe().alone]));
+    t.press('pause'); check('one press goes on', t.probe().waiting === '' && !t.probe().paused); tick(45); check('and it does', t.probe().game.season === 5);
+    t.press('page:place'); t.press('pace:still'); tick(500); check('only when I say', t.probe().game.season === 5 && !t.el('pause') && t.probe().cfg.pace === 'still');
+    const l = mount({ saved: { game: at() } }); await styled(l); l.inst.impl.__tick(99); check('it waits while a lesson is up', l.probe().game.season === 0 && /read/.test(l.probe().waiting));
+    const n = mount({ saved: {} }); n.press('length:quick'); n.press('pace:fast'); n.press('random'); check('the length and the speed are picked before landing', n.probe().game.length === 'quick' && n.probe().cfg.pace === 'fast');
+  }
+
   section('settings and charts');
   const audit = () => auditFields(SETTINGS.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
   check('the settings pass the audit, and their defaults agree', !audit().length && SETTINGS.every((f) => f.default === DEFAULTS[f.key]), J(audit()));

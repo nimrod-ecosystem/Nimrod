@@ -15,6 +15,8 @@
 .st-eras{display:grid;gap:8px;margin:.5em 0}.st-eras .n-btn{text-align:left;height:auto;white-space:normal}.st small{display:block;font-size:.875em}.st-row small{display:inline}
 .st input{min-height:44px;width:8em;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .6em}
 .st-warn{padding:.5em .7em;border-left:4px solid var(--accent);background:var(--surface-alt,transparent)}
+/* The clock: how far into the season it is, and what comes next. */
+.st-clock{display:inline-flex;gap:8px;align-items:center;margin-left:auto}.st-clock i{width:72px;height:8px;border:1px solid var(--text);border-radius:4px;overflow:hidden}.st-clock b{display:block;height:100%;background:var(--text)}
 /* The lessons: who is talking, what about, and an outline on what is meant. */
 .st-teach{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border:2px solid var(--border);border-radius:12px;background:var(--surface-alt,transparent)}.st-teach img{width:56px;height:56px}.st-teach p{margin:0}
 .st .st-point{border:2px dashed var(--text-strong,var(--text))}

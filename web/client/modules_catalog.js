@@ -1602,7 +1602,7 @@ export const CATALOG = [
     needs: 'Nothing. Seven real places and times are built in, from 7000 BC to 1943.',
     why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks wherever they fit, cutting trees to make room. Nimrod can teach you as you play. Charts show who is doing what and where the food goes. '
       + 'Trouble is announced a season ahead, and the neighbors come for their share every fall. Pick a year or land anywhere, and take one thing with you when you go. '
-      + 'Nothing runs on a clock, the last season can be taken back, and all of it can be done with one switch.',
+      + 'Time moves by itself at the speed you pick, or only when you say. The last season can be taken back, and all of it can be done with one switch.',
   },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
