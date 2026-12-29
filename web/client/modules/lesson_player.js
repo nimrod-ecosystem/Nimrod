@@ -683,6 +683,11 @@ function lessonsModule(ctx) {
       for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
       return ps[n % ps.length];
     }
+    /** Which of the lesson's questions in these same words this one is, from 1; 0 when no other has them ("How many are there?" comes five times in one lesson). */
+    function nthInWords(i = at) {
+      const same = beats.flatMap((b, k) => (b?.beat?.ask && b.beat.ask.question === beats[i]?.beat?.ask?.question ? [k] : []));
+      return same.length > 1 ? same.indexOf(i) + 1 : 0;
+    }
     const splitNow = () => begun && canSplit(beats[at]?.beat) && picked == null && !maker && !tutorUI && !recordView && !!lesson && form() !== 'read';
     /** The beat as it is showing: whole, or the step it is on. */
     const askedAbout = () => ASKED_ABOUT.includes(showFor(beats[at]?.beat?.show, look())?.kind);
@@ -927,7 +932,7 @@ function lessonsModule(ctx) {
     function sayResult(b) {
       const how = picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong';
       // (2026-12-13) Kept for the one whose turn it was (lesson_record.js).
-      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, result: how }); }
+      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, nth: nthInWords(), result: how }); }
       catch (e) { console.error('lessons: could not keep the answer', e); }
       const words = verdictWords(b, how);
       thenNext(words, say(words));
