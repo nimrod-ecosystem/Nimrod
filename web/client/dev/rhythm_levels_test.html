@@ -21,6 +21,9 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="summary">running…</div>
 <script type="module">
 import { createPart, openAfter, asAudio } from '../rhythm_part.js';
+import { createSampler, buttonOfPad, padOfButton, padByHeight, PAD_SOUNDS } from '../rhythm_sampler.js';
+import { readyKit } from '../drum_kits.js';
+import { createLiveSong } from '../live_song.js';
 import { createFollow, levelAfter, SLOWEST, FASTEST, LOOK_AT } from '../rhythm_follow.js';
 import { partsOf } from '../rhythm_tracks.js';
 import '../modules/rhythm.js';
@@ -668,7 +671,10 @@ try {
       const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
         ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
         parts: {}, played: [], part: (name, v) => { s.parts[name] = v; }, noteAt: (ms) => notes.reduce((b, n) => (Math.abs(n.ms - ms) < Math.abs(b.ms - ms) ? n : b)),
-        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); s.played.push(n.midi); return { stop() {} }; },
+        instrument: (part, inst) => { s.inst = inst; }, heard: [],
+        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); s.played.push(n.midi);
+          if (s.inst) { const ac = new OfflineAudioContext(1, 3200, 32000); s.heard.push(!!s.inst.play(ac, ac.destination, { midi: n.midi, at: 0, long: null, level: 1, dull: !!how.missed })); }
+          return { stop() {} }; },
         open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, speeds: [], speed: (x) => { s.speeds.push(x); return x; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
       lives.push(s); return s;
     };
@@ -773,6 +779,57 @@ try {
         t = mount({ saved, extra: live() }); t.pub('select'); await until(() => t.probe().song?.playing);
         check(`${why}: it keeps one speed`, !t.probe().follow && !lives.at(-1).speeds.length); t.inst.destroy();
       }
+    }
+
+    // ---- on a sampler ----
+    {
+      const has = [0, 1, 2, 5];
+      check('*** sixteen buttons are the sixteen pads, and fewer are the pads with a sound ***', padOfButton(9, 16, has) === 9 && [0, 1, 2, 3].map((i) => padOfButton(i, 4, has)).join() === '0,1,2,5');
+      check('real pads: four lanes are the four columns, two are the halves, one is any', [0, 5, 15].map((i) => buttonOfPad(i, 4)).join() === '0,1,3' && [0, 5, 6, 15].map((i) => buttonOfPad(i, 2)).join() === '0,0,1,1' && buttonOfPad(7, 1) === null && buttonOfPad(11, 16) === 11);
+      const some = [{ midi: 60 }, { midi: 72 }];
+      check('one button goes through the whole kit, low to high', padByHeight(60, some, has) === 0 && padByHeight(72, some, has) === 5 && padByHeight(66, some, has) === 2);
+      // The song itself: a pressed note is a pad, on the engine as it is.
+      const hits = [], kit = readyKit('drums');
+      const real = createLiveSong({ id: TRACKS[0].id, fx: null, makeContext: () => new OfflineAudioContext(1, 3200, 32000) });
+      const sam = createSampler({ song: real, lead: partsOf(TRACKS[0].id).lead, kit, buttons: 4, play: { play: (ac, to, n) => { hits.push(n); return { stop() {} }; } } });
+      sam.aim(2); real.press(real.notes[0], { missed: true }); sam.sound();
+      check('*** a press is its pad, once, at full strength though it was off the beat ***', J(hits.map((x) => [x.hit, x.level])) === J([['pad3', 1]]), J(hits));
+      sam.aim(1, { pad: 13, level: 0.4 }); sam.sound();
+      check('*** a press that answered no note is heard too: a real pad by its own sound, as hard as it was hit ***', J(hits.slice(1).map((x) => [x.hit, x.level])) === J([['pad14', 0.4]]), J(hits));
+      real.destroy();
+      check('a kit with nothing in it leaves the song its own notes', createSampler({ song: real, lead: 'bell', kit: readyKit('empty'), play: {} }) === null);
+      check('the recordings are the Drum pads panel\'s own', (await (await fetch('../modules/drum_pads.js')).text()).includes(`'${PAD_SOUNDS}'`));
+
+      const mine = { id: 'k1abc', name: 'My kit 1', updated: 1, pads: readyKit('drums').pads.map((p, i) => (i === 3 ? { name: 'Recording', file: 'gone.webm' } : p)) };
+      const shelf = { makeState: () => ({ load: async () => {}, get: () => ({ kit_k1abc: mine }), destroy() {} }), padSounds: { blob: async () => null } };
+      let ear = null; const midi = { state: () => 'on', names: () => ['Pads'], turnOn: async () => 'on', resume: async () => 'on', listen: (e) => { ear = e; return () => { ear = null; }; } };
+      t = mount({ saved: { playMode: 'sixteen', pressSound: 'kit:drums', midi: true }, extra: live(true, { ...shelf, midi }) }); await until(() => !!ear);
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = lives.at(-1);
+      const one = chartOf(TRACKS[0].id, 'Easy')[0], pad = tileOfNote(one, 'sixteen');
+      s.at = one.ms; ear.message({ edge: 'press', note: 36 + pad, level: 0.7, channel: 9 }, 'a');
+      check('*** in the game: a MIDI pad is its button, and the kit is heard ***', t.probe().sampler?.has === 16 && t.probe().round.hits === 1 && J(s.heard) === J([true]), J([t.probe().sampler, t.probe().round, s.heard]));
+      check('its buttons wear the pads\' numbers', t.probe().labels?.join() === Array.from({ length: 16 }, (_, i) => i + 1).join(), J(t.probe().labels));
+      s.at = one.ms + 700; ear.message({ edge: 'press', note: 38, level: 1, channel: 9 }, 'a');
+      check('...and is heard between the notes', s.heard.length === 2 && t.probe().round.hits === 1);
+      const was = t.probe().round.presses;
+      dispatchEvent(new KeyboardEvent('keydown', { key: '5', code: 'Numpad5' })); dispatchEvent(new KeyboardEvent('keyup', { key: '5', code: 'Numpad5' }));
+      check('the number pad is the pads too', t.probe().round.presses === was + 1 && s.heard.length === 3);
+      btn(t, '[data-rh-songs-open]').click(); await until(() => /Drums\. Change/.test(t.host.textContent));
+      const next = () => { btn(t, '[data-rh-kit-next]').click(); return t.state.get().pressSound; };
+      check('*** the list goes round the kits, somebody\'s own too ***', J([next(), next(), next(), next(), next()]) === J(['kit:junk', 'kit:marimba', 'kit:k1abc', 'song', 'kit:drums']), t.state.get().pressSound);
+      check('MIDI is turned off and on there', !!btn(t, '[data-rh-act="midi"]') && t.probe().midi);
+      t.inst.destroy(); check('...and let go with the panel', ear === null);
+      t = mount({ extra: live(true, { ...shelf, midi: { ...midi, state: () => 'refused', turnOn: async () => 'refused' } }) });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      btn(t, '[data-rh-songs-open]').click(); await until(() => t.probe().pads);
+      t.clock.tick(1000); t.clock.tick(16);
+      check('the list says to pick a song, not what was playing', t.say() === 'Pick a song.', t.say());
+      btn(t, '[data-rh-act="midi"]').click(); await until(() => /did not allow MIDI/.test(t.host.textContent), 2000);
+      check('*** a browser that will not allow MIDI is said, there in the list ***', /did not allow MIDI/.test(btn(t, '[data-rh-songs]').textContent));
+      t.inst.destroy();
+      t = mount({ saved: { pressSound: 'kit:k1abc', playMode: 'four' }, extra: live(true, shelf) }); t.pub('select'); await until(() => t.probe().song?.playing);
+      check('a recording that is not on this device leaves its pad out', t.probe().sampler?.has === 15, J(t.probe().sampler)); t.inst.destroy();
     }
 
     const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
