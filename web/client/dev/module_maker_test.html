@@ -623,6 +623,15 @@ try {
       check('*** added, the light is on the new one, to move it ***', lit()?.dataset.act === to, lit()?.dataset.act); press(); await new Promise((r) => setTimeout(r, 30)); check('... and stays there for the next press', lit()?.dataset.act === to, lit()?.dataset.act);
     }
     check('both are a second later', first && row.get().project.line.moments[0].at === 1 && row.get().project.line.views[0].at >= 1, J(row.get().project.line)); u.press('undo'); u.end();
+    // ... and in the other lists the light stays on what was pressed.
+    u = await open();
+    for (const [side, want] of [['things', /^add/], ['things', /^pick:/], ['numbers', /^step:/], ['numbers', /^(light|take)$/], ['projects', /^\w/]]) {
+      if (!u.el.querySelector(`.mk-side:not([hidden])[data-pane="${side}"]`)) u.press(`side:${side}`);
+      const here = () => lit()?.closest('[data-pane]')?.dataset.pane === side; for (let i = 0; i < 120 && !(here() && want.test(lit().dataset.act || '')); i++) next();
+      const a = lit()?.dataset.act; check(`the light gets to ${want} in ${side}`, here(), a); press(); await new Promise((r) => setTimeout(r, 30)); const same = [...u.el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a && !b.disabled);
+      check('*** pressed: the light is still there, on the same button when there is one ***', !!lit() && (!same || lit().dataset.act === a), J([a, lit()?.dataset.act]));
+    }
+    u.end();
     // A wall filled up with pictures.
     u = await open(); u.press('side:things'); const said = () => /no free spot on this wall/.test(u.el.querySelector('.mk-bottom').textContent), hung = () => row.get().project.place.rooms.a.things.filter((t) => t.of === 'picture' && t.wall === 'north'), one = () => { u.press('add'); u.press('add:picture'); };
     one(); check('a new picture where there is a spot: nothing to say', hung().length > 0 && !said()); let n = 1; while (n < 25 && !said()) { one(); n += 1; }

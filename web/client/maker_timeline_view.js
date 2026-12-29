@@ -128,10 +128,8 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
     if (project.playing()) { was = ''; el.innerHTML = `<h2>Over time</h2>${stopFirst}`; return; }
     at = moment(project.seen() ?? at, long());
     const next = html(); if (next === was) return;
-    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line, lit = light()?.current(), litAct = lit && el.contains(lit) ? lit.dataset.act : '';
+    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line;
     was = next; el.innerHTML = next;
-    // By what it does: a button more or less above it would put the light on its neighbor.
-    if (litAct) light().lightOn([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === litAct));
     // A button that went with what it did leaves somebody on the first one of its kind, not at the top of the page.
     if (had) (box ? el.querySelector(`[data-line="${box}"]`) : [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === act) || el.querySelector('[data-act^="track:"],[data-act]'))?.focus({ preventScroll: true });
   }

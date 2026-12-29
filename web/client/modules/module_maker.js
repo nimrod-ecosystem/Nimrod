@@ -502,12 +502,20 @@ function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
     let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, speak: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, hand = null;        // hand: playing it (maker_play.js)
-    const act = (b) => {
+    /** Draw again, and somebody stepping through with a switch keeps their place: on the button that does the same, or on what is where it was. By place alone, a button more
+     *  or less above it would put the light on its neighbor. */
+    const keepLight = (draw) => {
+      const lit = light?.current(), key = lit?.dataset?.act, home = lit?.closest('[data-pane]')?.dataset.pane, n = lit ? light.stops().indexOf(lit) : -1;
+      draw();
+      if (!lit || dead || !light.awake() || light.current()) return;
+      const all = light.stops(); light.lightOn((key && all.find((b) => b.dataset.act === key && b.closest('[data-pane]')?.dataset.pane === home)) || all[Math.max(0, Math.min(n, all.length - 1))]);
+    };
+    const act = (b) => keepLight(() => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
       (DO[a] || hand?.acts[a])?.(rest.join(':'));
-    };
+    });
     const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
     const DO = {
       play() { hand.play(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
@@ -531,7 +539,7 @@ function make(type, pane) {
       hand.fresh();
       if (project.playing()) { project.choosing?.close(); project.choosing = null; }
       if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
-      const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act, asking = hand.settle();
+      const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), asking = hand.settle();
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
         : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'View', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
@@ -542,7 +550,6 @@ function make(type, pane) {
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root, () => light); side.draw(); }
       guide?.draw();
       if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
-      if (lit && !el.contains(light.current())) light.restart();
     }
     let shown = null, inst = null;
     /** What is in the middle: the place, or the module that is open. */
@@ -594,7 +601,7 @@ function make(type, pane) {
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));
         if (pane) {
           only = PANES[pane](el.firstChild, project, root);
-          only.draw(); offs.push(project.subscribe((what) => { if (what !== 'now') only.draw(); }));
+          only.draw(); offs.push(project.subscribe((what) => { if (what !== 'now') keepLight(() => only.draw()); }));
           if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
           return;
         }
@@ -607,7 +614,7 @@ function make(type, pane) {
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
         marked.attach(el);
         guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
-        offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
+        offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } keepLight(() => { bars(); side?.draw(); }); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
         offs.push(bus.subscribe(`${type}/back`, () => { if (hand.unwarn()) return; if (project.choosing) project.choosing.back?.(); else if (hand.back()) return; else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
         bars();
