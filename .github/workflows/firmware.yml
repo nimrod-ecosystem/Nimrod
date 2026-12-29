@@ -121,6 +121,26 @@ jobs:
             - source-path: ./firmware/nimrod_sign
           enable-deltas-report: false
 
+  tilt_stick:
+    # (2026-12-29) An AtomS3R answering as a Joystick 2, by tilt (firmware/tilt_stick): its sums tried, then compiled.
+    name: Tilt stick (AtomS3R)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror firmware/tilt_stick/test/test_tilt.cpp -o /tmp/tilt && /tmp/tilt
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_atoms3r
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/tilt_stick
+          libraries: |
+            - name: M5Unified
+            - name: M5GFX
+          enable-deltas-report: false
+
   protocol:
     # The wire format is the thing both ends copy from, so it is checked on every push
     # regardless of which board changed. No dependencies, no board, about a second.
