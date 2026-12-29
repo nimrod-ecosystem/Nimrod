@@ -1,4 +1,4 @@
-// town_talks.js — TALKING WITH THE FOUR PEOPLE IN TOWN, WITH NO AI (row 2.894, beta). Each talk is a file in conversations/, written as Yarn
+// town_talks.js — TALKING WITH THE FOUR PEOPLE IN TOWN, WITH NO AI (row 2.899, beta). Each talk is a file in conversations/, written as Yarn
 // (conversation_yarn.js) and played by conversation.js. modules/adventure.js shows them.
 //
 // CHECKED FIRST: "Talk to King Kenny" was there, and on a screen with no AI it opened a page about setting one up. Now it opens a talk. A device whose

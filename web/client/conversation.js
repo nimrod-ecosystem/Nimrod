@@ -1,4 +1,4 @@
-// conversation.js — A CONVERSATION WITH CHOICES, FOR ANYTHING ON THE SITE (row 2.894, beta). Somebody says something, there are things to say
+// conversation.js — A CONVERSATION WITH CHOICES, FOR ANYTHING ON THE SITE (row 2.899, beta). Somebody says something, there are things to say
 // back, and each one leads somewhere. No DOM, no clock, and no AI: the rules only.
 //
 // Mike, 2026-12-29: "Adventure and Brick Adventure, each have their own ... neither of those should have their own ... find a best central

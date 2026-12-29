@@ -1,4 +1,4 @@
-// conversation_yarn.js — A CONVERSATION AS YARN, READ AND WRITTEN (row 2.894). Yarn is a plain text format for branching talk, used with Unity and
+// conversation_yarn.js — A CONVERSATION AS YARN, READ AND WRITTEN (row 2.899). Yarn is a plain text format for branching talk, used with Unity and
 // Godot (Yarn Spinner, MIT: https://github.com/YarnSpinnerTool/YarnSpinner). None of its code is here: this reads the part of the format that
 // conversation.js can play, from https://docs.yarnspinner.dev (version 3, read 2026-12-29).
 //

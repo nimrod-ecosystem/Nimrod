@@ -155,7 +155,7 @@ export function writtenLines(story, theme = 'nimrod') {
   return [...out];
 }
 
-/** A checked story as conversation.js plays it (row 2.894): the same pages, with nobody in particular speaking. PURE. */
+/** A checked story as conversation.js plays it (row 2.899): the same pages, with nobody in particular speaking. PURE. */
 export const asConversation = (story) => ({ id: story.id, version: story.version, title: story.title, start: story.start, people: {}, flags: [],
   nodes: Object.fromEntries(Object.entries(story.nodes).map(([id, n]) => [id, { say: n.text, choices: n.choices, ...(n.end ? { end: true } : {}) }])) });
 

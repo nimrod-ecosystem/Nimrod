@@ -32,7 +32,7 @@ import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
 export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
-// (row 2.894, beta) THEY FIT WHAT WAS JUST SAID when the last message is the other person's (response_tree.js repliesTo, on this device, no AI). A game that
+// (row 2.899, beta) THEY FIT WHAT WAS JUST SAID when the last message is the other person's (response_tree.js repliesTo, on this device, no AI). A game that
 // gives its own keeps its own.
 // A PRESS JUST AFTER THEY CHANGED IS ASKED FOR AGAIN: a message can arrive as somebody is pressing, and "Yes." is not what they meant to send. 1.5 seconds,
 // argued: longer than it takes to finish a press already begun, and short enough that somebody answering is seldom asked twice.

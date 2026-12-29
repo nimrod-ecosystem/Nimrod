@@ -75,7 +75,7 @@ export function optionsAt(id, { source = SOURCE_DEFAULT, saved = [], suggested =
   return mine.length ? mine : theirs;
 }
 
-// ---- SOMEBODY SAID THIS, SO HERE ARE THINGS TO SAY BACK (row 2.894) ----
+// ---- SOMEBODY SAID THIS, SO HERE ARE THINGS TO SAY BACK (row 2.899) ----
 // Mike, 2026-12-29: "if this person says that, here's some things you might say back to them", "something you would have in the messaging app".
 // Messages use it (chat.js), and the communication boards can. NO AI, AND NOTHING LEAVES THE DEVICE: a short list of ways people open a sentence, read
 // from the top, the first that fits. When none fits, the everyday ones do. An AI's own ideas would join through `suggested`, as they do in optionsAt.

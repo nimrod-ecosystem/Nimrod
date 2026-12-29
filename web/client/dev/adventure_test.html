@@ -281,7 +281,7 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
     HT.p().view === 'setup' && /taking too long/.test(HT.mount.textContent) && !!HT.mount.querySelector('[data-adv-act="written"]'), HT.p().view);
   HT.inst.destroy(); HT.mount.remove();
 
-  // ---- (row 2.894) talking with somebody in town, with no AI ----
+  // ---- (row 2.899) talking with somebody in town, with no AI ----
   const talkStore = memStore();
   const HN = host({ ai: null, id: 'advtestN', state0: { lightMoves: 'off' }, extra: { writtenTalks: undefined, aiStorage: talkStore } });
   await until(() => /with no AI, too/.test(HN.mount.textContent), 8000);

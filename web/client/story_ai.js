@@ -116,7 +116,7 @@ export const MIN_CHOICES = 2;
 export const FALLBACK_LINE = 'The storyteller isn’t answering; here are the choices again.';
 export const REFUSE_LINE = 'Let’s not take the story that way. Here are some other things to do.';
 export const NO_AI_LINE = 'No storyteller is set up on this device yet.';
-// The one check that never waits on a model (see the top) is conversation.js's since row 2.894, for every conversation on the site.
+// The one check that never waits on a model (see the top) is conversation.js's since row 2.899, for every conversation on the site.
 export { CARE_LINE, needsCare };
 
 // ---------------------------------------------------------------------------------------------------

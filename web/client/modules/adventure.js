@@ -52,7 +52,7 @@ import { kindFolder, handleStore } from '../user_folders.js';
 import { registerTownTalk } from '../town_talk.js';
 // (row 2.235, note FK 1) Stories written ahead, for a screen with no AI: adventure_written.js checks and plays them.
 import { createWrittenStory, loadWrittenStories, WRITTEN_FORMAT, END_ANOTHER, END_BACK } from '../adventure_written.js';
-// (row 2.894) Talking with the people in town, written ahead too: town_talks.js. The rules are conversation.js's.
+// (row 2.899) Talking with the people in town, written ahead too: town_talks.js. The rules are conversation.js's.
 import { readHeard } from '../conversation.js';
 import { createTownTalk, isTownTalk, loadTownTalks, TALK_AGAIN } from '../town_talks.js';
 const TIMEOUT_LINE = 'The storyteller is taking too long to answer.';
@@ -145,7 +145,7 @@ const SETTINGS = [
 ];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// What a spoken or typed line means here is conversation.js's since row 2.894, for every conversation on the site.
+// What a spoken or typed line means here is conversation.js's since row 2.899, for every conversation on the site.
 export { readHeard };
 
 const STYLE_ID = 'adventure-style';
@@ -412,7 +412,7 @@ registerModule(
       announceGrammar();
       return r;
     }
-    // (row 2.894) What each person in town remembers, on this device: one small record each, beside the story being told.
+    // (row 2.899) What each person in town remembers, on this device: one small record each, beside the story being told.
     const talkKey = (who) => `${saveKey()}.talk.${who}`;
     const forgetTalks = () => { for (const who of CHARACTER_IDS) forgetStoryLocal(talkKey(who)); };
     const endChoices = () => [storyKind === 'talk' ? TALK_AGAIN : END_ANOTHER, END_BACK];
@@ -508,7 +508,7 @@ registerModule(
         render(); speak(say); announceGrammar();
         return;
       }
-      // (row 2.894) A talk written ahead: the same one, where it was.
+      // (row 2.899) A talk written ahead: the same one, where it was.
       if (isTownTalk(saved)) {
         const c = talks.get(saved.character);
         if (!c) { note = 'That talk is not on this site any more.'; view = 'home'; render(); return; }
@@ -711,7 +711,7 @@ registerModule(
           writtenList = Array.isArray(list) ? list : [];
           if (view !== 'story') render();
         }, () => {});
-        // (row 2.894) The talks written ahead: a Map of who to what they say. A suite may hand its own.
+        // (row 2.899) The talks written ahead: a Map of who to what they say. A suite may hand its own.
         Promise.resolve(ctx.writtenTalks ? ctx.writtenTalks() : loadTownTalks()).then((map) => {
           if (torn) return;
           talks = map instanceof Map ? map : new Map();
