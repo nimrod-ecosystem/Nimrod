@@ -160,6 +160,14 @@
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"points","label":"Play points for each vine grown past the garden","kind":"number","default":1,"min":0,"max":20}
  ],
+ "bedtime": [
+  {"key":"song","label":"The song","kind":"choice","default":"twinkle","options":[{"value":"twinkle","label":"Twinkle, Twinkle, Little Star"},{"value":"brahms","label":"Brahms’s Lullaby"}]},
+  {"key":"minutes","label":"How long until the last window is out","kind":"choice","default":10,"options":[{"value":3,"label":"3 minutes"},{"value":5,"label":"5 minutes"},{"value":10,"label":"10 minutes"},{"value":15,"label":"15 minutes"},{"value":20,"label":"20 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"}]},
+  {"key":"volume","label":"How loud","kind":"number","default":40,"min":10,"max":100},
+  {"key":"sound","label":"Played on","kind":"choice","default":"ready:musicbox","options":[{"value":"ready:musicbox","label":"Music box"},{"value":"ready:keys","label":"Piano"},{"value":"ready:kalimba","label":"Thumb piano"},{"value":"ready:flute","label":"Flute"},{"value":"ready:vibes","label":"Soft bells"}]},
+  {"key":"backdrop","label":"Behind the house","kind":"choice","default":"theme","options":[{"value":"theme","label":"The panel's own background"},{"value":"night","label":"A night sky"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "board": [
   {"key":"boardId","label":"Which board","kind":"choice","default":"yesno","options":[{"value":"yesno","label":"Yes / No / Other"},{"value":"core","label":"Core words — 36 everyday words"},{"value":"care","label":"Care board — an example (16 words)"},{"value":"meals","label":"Meals — an example, not reviewed by a speech-language person (12 words)"},{"value":"reactions","label":"Quick reactions — a strip of six (mm-hmm, ha!, really?…)"}]},
   {"key":"showBoards","label":"Show the row for changing boards","kind":"toggle","default":false,"on":"Yes — a row of boards above the cards","off":"No"},
@@ -454,6 +462,15 @@
   {"key":"from","label":"What it charts","kind":"choice","default":"auto","options":[{"value":"auto","label":"The chosen data if a Data manager panel is here, else this dashboard’s plays"},{"value":"screen","label":"This dashboard, on this device"},{"value":"folder","label":"Everything in the Nimrod folder: every device, every dashboard"},{"value":"data","label":"The data chosen in a Data manager panel"}]},
   {"key":"dataShow","label":"Chosen data shown as","kind":"choice","default":"together","options":[{"value":"together","label":"Stacked on one time line, with medicines and visits"},{"value":"lines","label":"A line over time for each"},{"value":"latest","label":"The latest of each, as a list"},{"value":"count","label":"How many, by who (for a to-do list: open tasks by person)"}]},
   {"key":"dataMany","label":"How many charts at once","kind":"choice","default":6,"options":[{"value":2,"label":"2"},{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":9,"label":"9"},{"value":12,"label":"12"}]}
+ ],
+ "clips": [
+  {"key":"press","label":"A press","kind":"choice","default":"loop","options":[{"value":"loop","label":"Starts it, and it goes round until the next press"},{"value":"hold","label":"Plays it while it is held"},{"value":"once","label":"Plays it once"}]},
+  {"key":"at","label":"Clips start and stop","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the next bar"},{"value":"beat","label":"On the next beat"},{"value":"now","label":"At once"}]},
+  {"key":"tempo","label":"How fast","kind":"number","default":76,"min":40,"max":160},
+  {"key":"open","label":"How bright","kind":"number","default":100,"min":0,"max":100},
+  {"key":"home","label":"Its key","kind":"choice","default":0,"options":[{"value":0,"label":"C"},{"value":1,"label":"C sharp"},{"value":2,"label":"D"},{"value":3,"label":"E flat"},{"value":4,"label":"E"},{"value":5,"label":"F"},{"value":6,"label":"F sharp"},{"value":7,"label":"G"},{"value":8,"label":"A flat"},{"value":9,"label":"A"},{"value":10,"label":"B flat"},{"value":11,"label":"B"}]},
+  {"key":"stopAfter","label":"Stop by itself after","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"Half an hour"},{"value":60,"label":"An hour"},{"value":180,"label":"Three hours"},{"value":0,"label":"Never"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "clock": [
   {"key":"hour12","label":"Clock style","kind":"toggle","default":true,"on":"12-hour (2:30 PM)","off":"24-hour (14:30)"},
@@ -1437,6 +1454,31 @@
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
   {"key":"linePoints","label":"Play points for each tower built to the line","kind":"number","default":1,"min":0,"max":20}
  ],
+ "stems": [
+  {"key":"song","label":"The song","kind":"choice","default":"lantern-street","options":[{"value":"lantern-street","label":"Lantern Street"},{"value":"paper-rockets","label":"Paper Rockets"},{"value":"night-train","label":"Night Train Home"},{"value":"cloud-harbor","label":"Cloud Harbor"},{"value":"pocket-robots","label":"Pocket Robots"},{"value":"copper-canyon","label":"Copper Canyon"},{"value":"scrapyard-parade","label":"Scrapyard Parade"}]},
+  {"key":"pace","label":"How fast","kind":"number","default":100,"min":50,"max":150},
+  {"key":"open","label":"How bright, all of it","kind":"number","default":100,"min":0,"max":100},
+  {"key":"tuneLevel","label":"Tune: how loud","kind":"number","default":100,"min":0,"max":100},
+  {"key":"chordsLevel","label":"Chords: how loud","kind":"number","default":100,"min":0,"max":100},
+  {"key":"bassLevel","label":"Bass: how loud","kind":"number","default":100,"min":0,"max":100},
+  {"key":"drumsLevel","label":"Drums: how loud","kind":"number","default":100,"min":0,"max":100},
+  {"key":"trumpetLevel","label":"Trumpet: how loud","kind":"number","default":0,"min":0,"max":100},
+  {"key":"fluteLevel","label":"Flute: how loud","kind":"number","default":0,"min":0,"max":100},
+  {"key":"stringsLevel","label":"Strings: how loud","kind":"number","default":0,"min":0,"max":100},
+  {"key":"choirLevel","label":"Ghost choir: how loud","kind":"number","default":0,"min":0,"max":100},
+  {"key":"sparkleLevel","label":"Music box: how loud","kind":"number","default":0,"min":0,"max":100},
+  {"key":"tuneTone","label":"Tune: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"chordsTone","label":"Chords: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"bassTone","label":"Bass: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"drumsTone","label":"Drums: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"trumpetTone","label":"Trumpet: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"fluteTone","label":"Flute: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"stringsTone","label":"Strings: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"choirTone","label":"Ghost choir: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"sparkleTone","label":"Music box: muffled to thin","kind":"number","default":0,"min":-100,"max":100},
+  {"key":"stopAfter","label":"Stop by itself after","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"Half an hour"},{"value":60,"label":"An hour"},{"value":180,"label":"Three hours"},{"value":0,"label":"Never"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "story": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"on","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
@@ -1458,6 +1500,10 @@
   {"key":"news","label":"Real history from about that year","kind":"toggle","default":true,"on":"Show","off":"Hide"},
   {"key":"turnMap","label":"Turn the camp to see another side","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"sayAloud","label":"Say what happened each season","kind":"toggle","default":false,"on":"Yes","off":"No"}
+ ],
+ "studio": [
+  {"key":"aloud","label":"Say each control out loud","kind":"toggle","default":true,"on":"On","off":"Off"},
+  {"key":"back","label":"Move the desk’s own faders and lights","kind":"toggle","default":true,"on":"On","off":"Off"}
  ],
  "switchboard": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
