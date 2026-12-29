@@ -42,6 +42,19 @@ export const GATES = ['both', 'moderator', 'participant'];       // who may act 
 // blaming it on the person at the screen would send somebody hunting for a broken switch.
 export const SENDER_KINDS = ['local', 'remote', 'system'];
 
+// *** SOMEBODY IN THE ROOM OPENS THE ROOM'S MICROPHONE AND CAMERA (Mike, 2026-12-29: "any sort of call where my mic or camera
+// is leaving the room, I think needs my permission"). *** Whoever may control a screen from elsewhere could ring it and
+// then press Answer themselves. So a press that came over the network cannot answer a call, place one, lend this screen,
+// unmute the microphone, show the camera, or say yes to subtitles. It can still decline, mute, and hang up.
+// A FLAG AROUND THE PRESS, NOT `meta`, argued: FOR `meta`, it already names the sender; AGAINST, and it wins, a press can
+// reach Answer through a menu row or a button's own click, which publish afresh and drop it. A bus runs its sinks before
+// it returns, so everything one press sets off happens inside `asRemotePress`. Something started later (a timer) is not.
+// THE COST, on Mike's list: a phone used as a controller in the same room cannot answer either; the wire does not say
+// where it is. The page's own code could still forge this, as the header says of every sender.
+let remoteDepth = 0;
+export function asRemotePress(fn) { remoteDepth += 1; try { return fn(); } finally { remoteDepth -= 1; } }
+export const remotePressNow = () => remoteDepth > 0;
+
 export const DEFAULT_REMOTE_ROLE = 'moderator';
 
 // The sender assumed when a publisher says nothing. It is `local` and `universal` on
