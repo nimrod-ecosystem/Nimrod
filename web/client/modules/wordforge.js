@@ -46,7 +46,7 @@
 // deterministic in tests, the same injection pattern director.js uses.
 
 import { registerModule } from '../module.js';
-import { createPointsLedger } from '../points.js';
+import { createPointsLedger, streakBonus } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { createAdaptiveSession, adaptiveSettings, openPersonLadder } from '../adaptive_play.js';
@@ -63,6 +63,8 @@ import { packCredit } from '../definition_credit.js';
 import { createPlayWatch } from '../game_start.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { shuffle } from '../rng.js';
+export { shuffle };
 
 export const GAME = 'wordforge';
 
@@ -287,15 +289,6 @@ export const CONCEPT_PAIRS = 'sentence quality';
 // ---------- pure helpers ----------
 
 // Fisher–Yates with an injectable rand, so a test can pin the order.
-export function shuffle(items, rand = Math.random) {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // A round is a shuffled mix of word items (two kinds), sentence pairs, and — 2026-09-23 —
 // any pre-formed multiple-choice questions a lesson pack has routed here (`given`; see
 // lessons.js's own `questionsTo` setting and `TRIVIA_LESSON_QUESTIONS`/
@@ -479,7 +472,7 @@ export function othersSaid(q) {
 export function scoreFor({ correct, streak = 0, spent = 0, cfg = DEFAULTS }) {
   if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
   const base = cfg.guessMode === 'multi' ? mcqWorth(spent, cfg.correctPoints) : cfg.correctPoints;
-  const bonus = (cfg.streakEvery > 0 && streak > 0 && streak % cfg.streakEvery === 0) ? cfg.streakBonus : 0;
+  const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
   return { base, bonus, total: base + bonus };
 }
 

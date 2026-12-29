@@ -477,6 +477,9 @@
   .tb-actions.tb-game button:disabled{opacity:.6;font-weight:400;border-style:dashed;cursor:default}
   .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
   .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
+  /* The one chosen now (a page, a mode): a tick as well as the thicker edge. */
+  .tb-actions.tb-game button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px currentColor}
+  .tb-actions.tb-game button[aria-pressed="true"]:not([data-lit="1"])::before{content:"\2713\00a0"}
   .view > .v-dock-left,.view > .v-dock-right{position:absolute;top:0;bottom:0;width:min(420px,60%);
     z-index:var(--z-transport);pointer-events:none}
   .view > .v-dock-left{left:0}

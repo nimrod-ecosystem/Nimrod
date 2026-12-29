@@ -46,7 +46,7 @@
 // not fixed (`autoGapMs`), and the screen's flash limit sets a floor under it. WHEN A RING FILLS (rhythm_stage.js, with motion off) is
 // worked out once, ahead (`lightTimes`), and does not depend on the presses, so a run of presses can never make them come faster.
 import { noteWindowMs, WINDOWS, WINDOW_MAX_FRACTION } from './rhythm_beat.js';
-import { createSongScore } from './rhythm_score.js';
+import { createSongScore, tempoTimes, TEMPO_WORTH_DEFAULT } from './rhythm_score.js';
 import { thinNotes, LANES } from './beatmap.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
 import { maxPerMinute, minFlashPeriodMs, normalizeFlashLimit, FLASH_LIMIT_DEFAULT } from './flash_limit.js';
@@ -211,7 +211,7 @@ export function createSongRun({
   waits = false, waitMs = WAIT_DEFAULT, giveUpAfter = GIVE_UP_DEFAULT,
   wallNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   onWait = null, onWaitOver = null, onGiveUp = null, onHeld = null, smooth = false,
-  speed = () => 1, fastest = 1,
+  speed = () => 1, fastest = 1, tempoWorth = TEMPO_WORTH_DEFAULT,
 } = {}) {
   const m = PLAY_MODES.includes(mode) ? mode : PLAY_MODE_DEFAULT;
   const list = fitNotes(thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit, fastest })), m);
@@ -226,7 +226,7 @@ export function createSongRun({
     const ownNotes = own.map((i) => list[i]);
     own.forEach((i, k) => { most[i] = noteWindowMs(ownNotes, k, Infinity); });
   }
-  const points = createSongScore(list.length);
+  const points = createSongScore(list.length, { pace: () => tempoTimes(speed(), tempoWorth) });
   const holding = new Map();      // who -> the long note they are holding ('auto:i' when nobody will say it was let go)
   const lights = lightTimes(list, { leadMs, window: windowSetting, offsetMs, flashLimit, fastest });
   const answered = new Map();     // i -> verdict: a press has been judged against this note

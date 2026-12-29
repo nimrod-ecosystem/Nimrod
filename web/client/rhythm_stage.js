@@ -41,9 +41,23 @@ export function skinFor(themeId, { left = NOTE_LEFT_DEFAULT, right = NOTE_RIGHT_
 }
 // BEHIND A SONG (Mike, 2026-12-27: *"I'd also like different backgrounds for it as opposed to something plain. Maybe even just use the
 // different themes"*): the site's own moving scenes (livescene.js), or whatever is behind the panel.
-export const BACKDROPS = Object.freeze(['theme', 'clear', 'plain']);     // ...and every scene's own id
-/** The scene to draw: its id, or null for none. `page`: the scene the screen's theme has up. PURE. */
-export const sceneFor = (choice, page) => (choice === 'clear' || choice === 'plain' ? null : choice === 'theme' || !choice ? page || 'nimrod' : choice);
+export const BACKDROPS = Object.freeze(['song', 'theme', 'clear', 'plain']);     // ...and every scene's own id
+// EACH SONG'S OWN PLACE (Mike, 2026-12-28: *"have the songs all have like a different background"*; the first two they played were both winter,
+// because the theme was). Nimrod's songs have one that goes with their name and feel. A level somebody brings gets one of `ANY_PLACE` by its
+// name, the same one every time; the holidays are left out of those, since nobody asked for a holiday.
+const SONG_SCENES = Object.freeze({ 'lantern-street': 'cozy', 'paper-rockets': 'spring', 'night-train': 'night', 'cloud-harbor': 'ocean', 'pocket-robots': 'cyberpunk', 'copper-canyon': 'medieval', 'scrapyard-parade': 'steampunk' });
+const ANY_PLACE = Object.freeze(['fall', 'ocean', 'cyberpunk', 'spring', 'night', 'medieval', 'summer', 'steampunk', 'cozy', 'winter', 'harvest', 'nimrod']);
+/** The place that goes with a song: one of Nimrod's by its id, any other by its name. null for none. PURE. */
+export function songScene(song) {
+  if (song?.own) return Object.prototype.hasOwnProperty.call(SONG_SCENES, song.own) ? SONG_SCENES[song.own] : null;
+  if (!song?.name) return null;
+  let n = 7;
+  for (const ch of String(song.name)) n = (Math.imul(n, 31) + ch.codePointAt(0)) >>> 0;
+  return ANY_PLACE[n % ANY_PLACE.length];
+}
+/** The scene to draw: its id, or null for none. `page`: the scene the screen's theme has up. `song`: { own, name }, the one playing. PURE. */
+export const sceneFor = (choice, page, song = null) => (choice === 'clear' || choice === 'plain' ? null
+  : choice === 'theme' || choice === 'song' || !choice ? (choice === 'song' && songScene(song)) || page || 'nimrod' : choice);
 /**
  * The skin over a scene: the scene's own when there is one (steampunk, cyberpunk, halloween), else the plain one with the scene's drawing.
  * THE SHADE, argued: a scene can be as bright as a noon sky, and the notes have to read from a bed. FOR none: more to look at. AGAINST:
@@ -663,10 +677,10 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.globalAlpha = 0.25; c.fillRect(0, 0, w, Math.max(4, h * 0.012));
     c.globalAlpha = 0.9; c.fillRect(0, 0, w * Math.max(0, Math.min(1, hud.done || 0)), Math.max(4, h * 0.012));
     // Along the bottom, under the lanes' keys: at the top it lay over the last lane on a phone, where the notes come in.
-    const words = [hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${hud.times}` : ''].filter(Boolean).join('   ');
+    const words = [hud.said || '', hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${Math.round(hud.times * 10) / 10}` : ''].filter(Boolean).join('   ');
     c.textBaseline = 'bottom'; c.textAlign = 'center';
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
-    if (words) { c.font = `800 ${size}px ${font}`; say(words, w / 2, h - size * 0.2, size); }
+    if (words) { const fits = Math.min(size, Math.floor((w * 0.94) / (words.length * 0.56))); c.font = `800 ${fits}px ${font}`; say(words, w / 2, h - size * 0.2, fits); }
     c.restore();
   }
 }

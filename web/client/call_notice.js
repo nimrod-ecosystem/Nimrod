@@ -58,7 +58,7 @@ export const CALL_NOTICE_FIELD = Object.freeze({
     { value: 'off', label: 'Don’t ring here' },
   ],
   note: 'A screen with a Call panel on it rings in the panel either way. The notice waits for somebody to '
-      + 'press Answer, except for people you let drop in (on the Remote page): their calls answer by themselves '
+      + 'press Answer, except for people you gave Auto answer (on the Remote page): their calls answer by themselves '
       + 'after a short countdown, with Decline on the screen.',
 });
 

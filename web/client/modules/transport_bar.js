@@ -273,6 +273,7 @@ registerModule(
         };
         for (const it of gameBar.items) {
           add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' })).disabled = !!it.off;
+          if (it.chosen != null) gameEl.lastElementChild.setAttribute('aria-pressed', String(!!it.chosen));     // one of several, and which it is now
         }
         if (!callState) {
           const m = add('more', moreOpen ? '◂ Less' : 'More ▸', false, () => { moreOpen = !moreOpen; draw(); });

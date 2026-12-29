@@ -37,6 +37,14 @@
  * and the still frame is written into the drawing itself as plain transform attributes.
  * The format is shaped like DragonBones' bones and keyframes (Code's note, 2026-11-02) so an importer
  * for that, or for side-view angles from motion-capture BVH files, can write it later.
+ *
+ * TWO AT ONCE, AND NOBODY IN STEP (2026-12-29)
+ *   A body is seven PARTS (below). A motion takes the parts its tracks move, or says so with `parts: ['face']`.
+ *   layerMotions(motion, layers) puts others on top: each layer takes its whole parts, and the one under it keeps the rest. So
+ *   a thumbs up plays on a walk: figureSvg(look, { motion: 'walk', layers: ['thumbsUp'] }); a yawn without its arms:
+ *   { motion: 'yawn', parts: ['head', 'face'] }. Each keeps its own length, so nothing is rewritten for a pair.
+ *   speed (1 = as written), start (0..1, how far in it begins) and clock (seconds, so a redraw goes on where it was) belong
+ *   to whoever plays a motion, not to the motion. A motion that plays once ignores start and clock: it begins at its beginning.
  * --------------------------------------------------------------------------------------------- */
 
 import { MOTION_LIBRARY } from './motion_library.js';
@@ -91,6 +99,24 @@ export const MOTIONS = {
       tail: { rot: [[0, -6], [0.5, 6], [1, -6]] },
     },
   },
+  /* Written on the site, 2026-12-29 (Mike: "this is check your watch, ... this is thumbs up", "facial expressions, smiling").
+     thumbsUp and checkWatch have poses of their own in character_kit.js: a thumb, and a watch. */
+  thumbsUp: {
+    id: 'thumbsUp', name: 'Thumbs up', words: ['good', 'great', 'like it', 'well done'], tags: ['aac', 'emote', 'gesture'],
+    target: 'body', duration: 1800, loop: true, still: 0, face: 'happy', pose: 'thumbsUp',
+    tracks: { elbowR: { rot: [[0, 0], [0.15, 9], [0.35, -4], [0.5, 0], [1, 0]] } },
+  },
+  checkWatch: {
+    id: 'checkWatch', name: 'Check your watch', words: ['time', 'late', 'when', 'wait'], tags: ['emote', 'gesture'],
+    target: 'body', duration: 3600, loop: true, still: 0.4, face: 'neutral', pose: 'checkWatch',
+    tracks: {
+      shoulderL: { rot: [[0, -11], [0.18, 0], [0.7, 0], [0.88, -11], [1, -11]] },
+      elbowL: { rot: [[0, 133], [0.18, 0], [0.7, 0], [0.88, 133], [1, 133]] },
+      neck: { faceX: [[0, 0], [0.2, -5], [0.68, -5], [0.85, 0], [1, 0]], faceY: [[0, 0], [0.2, 8], [0.68, 8], [0.85, 0], [1, 0]] },
+    },
+  },
+  /* A face and nothing else, so it goes on top of anything. */
+  smile: { id: 'smile', name: 'Smile', words: ['smile', 'happy'], tags: ['emote', 'face'], target: 'body', duration: 1000, loop: true, still: 0, face: 'happy', parts: ['face'], tracks: {} },
   /* A PIECE motion: moves the whole drawing on its stage. Plays on anything, a person, a cart or a cloud. */
   enterLeft: {
     id: 'enterLeft', name: 'Enter from the left', words: ['enter', 'arrive', 'come in'], tags: ['move', 'piece'],
@@ -112,6 +138,40 @@ export const MOTIONS = {
 };
 /* chat's drafts that Design kept (motionLibrary.js); the core seven above win on a clash */
 for (const [k, v] of Object.entries(MOTION_LIBRARY)) if (!MOTIONS[k]) MOTIONS[k] = v;
+
+/* ---- the parts of a body, and playing several motions at once ---- */
+export const MOTION_PARTS = {
+  face: [], head: ['neck'], armL: ['shoulderL', 'elbowL', 'wristL'], armR: ['shoulderR', 'elbowR', 'wristR'],
+  body: ['root', 'waist'], legs: ['hipL', 'kneeL', 'hipR', 'kneeR'], tail: ['tail'],
+};
+const PART_NAMES = Object.keys(MOTION_PARTS);
+/* The parts a motion takes: its own list, or those its tracks move, a hand it holds something in, and the face if it has one. */
+export function partsOf(m) {
+  if (m.parts) return m.parts;
+  const held = Object.keys(m.props || {});
+  return PART_NAMES.filter((p) => (p === 'face' ? !!m.face : MOTION_PARTS[p].some((j) => (m.tracks || {})[j] || held.includes(j))));
+}
+/* [{ motion, parts, base, speed, start, clock }], bottom first. Every part belongs to one of them, the topmost that takes it, and
+   each motion comes back with only the tracks it still owns: no two ever write to the same joint. A layer is a motion, its id, or
+   { motion, parts, speed, start }; what it leaves out it takes from `timing`. An id nobody knows is left out. */
+export function layerMotions(motion, layers = [], timing = {}) {
+  const find = (m) => (typeof m === 'string' ? (Object.hasOwn(MOTIONS, m) ? MOTIONS[m] : null) : m);
+  const items = [{ motion, base: true }, ...layers.map((l) => (l && typeof l === 'object' && l.motion ? l : { motion: l }))]
+    .map((l) => ({ ...timing, ...l, motion: find(l.motion) })).filter((l) => l.motion);
+  const owner = {};
+  for (const it of items) for (const p of it.parts || partsOf(it.motion)) owner[p] = it;
+  return items.map((it) => {
+    const parts = PART_NAMES.filter((p) => owner[p] === it), mine = parts.flatMap((p) => MOTION_PARTS[p]);
+    return { ...it, parts, motion: { ...it.motion, tracks: Object.fromEntries(Object.entries(it.motion.tracks || {}).filter(([j]) => mine.includes(j))) } };
+  });
+}
+/* How long one round takes and where it begins, as the end of a CSS animation. Everything that moves together uses this. */
+export function motionTiming(motion, { speed = 1, start = 0, clock = 0 } = {}) {
+  const dur = Math.max(1, Math.round(motion.duration / (speed > 0 ? speed : 1)));
+  if (!motion.loop) return `${dur}ms ease-in-out 1 both`;
+  const into = Math.round(((((clock || 0) * 1000 + (start || 0) * dur) % dur) + dur) % dur) % dur;
+  return `${dur}ms ease-in-out ${into ? `${-into}ms ` : ''}infinite`;
+}
 
 /* ---- maths ---- */
 export function valueAt(keys, t) {
@@ -151,13 +211,13 @@ export function stillAttrs(motion, pivots) {
 }
 
 /* CSS for one drawing (scoped by its id). Animates the .m-<joint> groups and .m-face. */
-export function motionCss(scope, motion, pivots, { speed = 1 } = {}) {
+export function motionCss(scope, motion, pivots, timing = {}) {
   if (!motion) return '';
-  const dur = Math.round(motion.duration / (speed || 1)), loop = motion.loop ? 'infinite' : '1 both';
+  const time = motionTiming(motion, timing);
   const rules = [], frames = [];
   const add = (cls, name, steps) => {
     frames.push(`@keyframes ${name}{${steps.join('')}}`);
-    rules.push(`#${scope} .${cls}{transform-origin:0 0;animation:${name} ${dur}ms ease-in-out ${loop}}`);
+    rules.push(`#${scope} .${cls}{transform-origin:0 0;animation:${name} ${time}}`);
   };
   for (const [j, tr] of Object.entries(motion.tracks || {})) {
     if (!pivots[j]) continue;
@@ -179,23 +239,23 @@ export function motionCss(scope, motion, pivots, { speed = 1 } = {}) {
    wrist rotation) at every moment. `side` is 'R' or 'L'. Returns { css, still } for the .m-prop<side> group, which
    sits at the hand's centre (so it turns about 0 0). `keep` (0 to 1) is how much of the turn is undone: 1 keeps it
    fully upright, 0.8 lets it tip a little toward the mouth, which reads as drinking. */
-export function uprightProp(scope, motion, side, { keep = 1, animated = true } = {}) {
+export function uprightProp(scope, motion, side, { keep = 1, animated = true, ...timing } = {}) {
   const tr = motion && motion.tracks ? motion.tracks : {}, js = ['shoulder', 'elbow', 'wrist'].map((j) => tr[j + side]).filter((t) => t && t.rot);
   if (!js.length) return { css: '', still: '' };
   const angle = (t) => -keep * js.reduce((a, t2) => a + valueAt(t2.rot, t), 0);
   const st = r2(angle(motion.still ?? 0));
   if (!animated) return { css: '', still: st ? `rotate(${st})` : '' };
   const times = [...new Set(js.flatMap((t) => t.rot.map((k) => k[0])).concat([0, 1]))].sort((a, b) => a - b);
-  const dur = Math.round(motion.duration), loop = motion.loop ? 'infinite' : '1 both', name = `${scope}-prop${side}`;
-  return { still: st ? `rotate(${st})` : '', css: `<style>@media (prefers-reduced-motion: no-preference){@keyframes ${name}{${times.map((t) => `${r2(t * 100)}%{transform:rotate(${r2(angle(t))}deg)}`).join('')}}#${scope} .m-prop${side}{transform-origin:0 0;animation:${name} ${dur}ms ease-in-out ${loop}}}</style>` };
+  const time = motionTiming(motion, timing), name = `${scope}-prop${side}`;
+  return { still: st ? `rotate(${st})` : '', css: `<style>@media (prefers-reduced-motion: no-preference){@keyframes ${name}{${times.map((t) => `${r2(t * 100)}%{transform:rotate(${r2(angle(t))}deg)}`).join('')}}#${scope} .m-prop${side}{transform-origin:0 0;animation:${name} ${time}}}</style>` };
 }
 
 /* Play a PIECE motion on any drawing: wraps the markup in a root group. `foot` is the piece's pivot. */
-export function playOnPiece(inner, motion, { foot = [0, 0], animated = true, id } = {}) {
+export function playOnPiece(inner, motion, { foot = [0, 0], animated = true, id, ...timing } = {}) {
   if (!motion) return inner;
   const scope = id || 'mp' + Math.random().toString(36).slice(2, 8);
   const st = stillAttrs(motion, { root: foot });
-  return `<g id="${scope}">${animated ? motionCss(scope, motion, { root: foot }) : ''}<g class="m-root"${st.root ? ` transform="${st.root}"` : ''}${st.rootOpacity != null && st.rootOpacity !== 1 ? ` opacity="${st.rootOpacity}"` : ''}>${inner}</g></g>`;
+  return `<g id="${scope}">${animated ? motionCss(scope, motion, { root: foot }, timing) : ''}<g class="m-root"${st.root ? ` transform="${st.root}"` : ''}${st.rootOpacity != null && st.rootOpacity !== 1 ? ` opacity="${st.rootOpacity}"` : ''}>${inner}</g></g>`;
 }
 
 /* Check a motion before it is kept (for chat's bulk drafts): returns a list of problems, empty if fine. */
@@ -204,6 +264,7 @@ export function checkMotion(m, knownJoints = ['root', 'waist', 'neck', 'shoulder
   if (!m || typeof m !== 'object') return ['not an object'];
   for (const k of ['id', 'name', 'target', 'duration', 'tracks']) if (m[k] == null) p.push(`missing ${k}`);
   if (m.target && !['body', 'piece'].includes(m.target)) p.push(`target must be body or piece`);
+  if (m.parts && !(Array.isArray(m.parts) && m.parts.every((x) => PART_NAMES.includes(x)))) p.push(`parts must be from ${PART_NAMES.join(', ')}`);
   if (m.still != null && (m.still < 0 || m.still > 1)) p.push('still must be 0..1');
   for (const [j, tr] of Object.entries(m.tracks || {})) {
     if (!knownJoints.includes(j)) p.push(`unknown joint ${j}`);

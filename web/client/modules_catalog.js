@@ -1424,6 +1424,26 @@ export const CATALOG = [
     needs: 'A wire, from another panel on the same dashboard. Make one with Edit panel, then Wires.',
     why: 'Wire a button to it and it counts the presses. Wire the clock to it and it shows the hour. Wire Did you know to it and it shows the same fact, bigger.',
   },
+  // row 2.878 (2026-12-29): out of the games they were locked inside, for anything to use.
+  {
+    type: 'dice',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Roll one to five dice, with 4 to 20 sides.',
+    needs: 'Nothing. Press it to roll.',
+    why: 'For a board game at the table, or a game you are making. One press or one switch rolls, and it can say the number aloud. '
+      + 'Wire it to something else and the roll makes that happen.',
+  },
+  {
+    type: 'hearts',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How many hearts are left in a game.',
+    needs: 'Nothing. Use its buttons, or wire a game to it.',
+    why: 'Keep one for each player at the table. In a game you are making, wire in what costs a heart, and wire out what happens when there are none left.',
+  },
   // row 2.772 (2026-12-24): round two of the jam, anything but a game.
   {
     type: 'how_big',
@@ -1608,12 +1628,12 @@ export const CATALOG = [
     type: 'stranded',
     stage: 'beta',
     group: 'practice',
-    use: 'touch',
+    use: 'answer',
     lead: 'Your time machine breaks down in some year of history. Look after a small camp, season by season, and make the parts to jump again.',
     needs: 'Nothing. Seven real places and times are built in, from 7000 BC to 1943.',
-    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks. Charts show who is doing what and where the food goes. '
+    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks wherever they fit, cutting trees to make room. Nimrod can teach you as you play. Charts show who is doing what and where the food goes. '
       + 'Trouble is announced a season ahead, and the neighbors come for their share every fall. Pick a year or land anywhere, and take one thing with you when you go. '
-      + 'Nothing runs on a clock, the last season can be taken back, and all of it can be done with one switch.',
+      + 'Time moves by itself at the speed you pick, or only when you say. The last season can be taken back, and all of it can be done with one switch.',
   },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
@@ -1871,6 +1891,19 @@ export const CATALOG = [
     why: 'At the easy levels the next part is offered as two or three pictures that light in turn: one press takes the '
       + 'lit one and the right one snaps into place, so one switch can build every model. A wrong one just is not '
       + 'offered again. From the middle level the model is built in the brick builder and checked as it goes.',
+  },
+  // Row 2.898 (2026-12-29): a real thing from so many pieces, then free build.
+  {
+    type: 'buildpieces',
+    stage: 'beta',
+    title: 'Build from pieces',   // title-casing the type would say "Buildpieces"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Build a stool, a train, a spice rack, and more from just their own pieces, then change them any way you like.',
+    needs: 'Nothing. What you build is kept for you.',
+    why: 'Seven things to build, from easy to hard. The finished one is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
+      + 'it takes, and it says how many are where they go. If you would like to be shown, it goes together a step at a time. When it is built, free build '
+      + 'opens, with every part, size, and color. Two switches can build all of it: pick a piece, then a place.',
   },
   // brick games (2026-10-10, row 2.76): a one-press tower game, and a picture built from bricks.
   {
@@ -2189,6 +2222,7 @@ export const PAGE_STAGES = Object.freeze({
   'phone_mic.html': 'beta',     // a phone as the room's microphone
   'play.html': 'beta',          // play together from a phone
   'pad.html': 'beta',           // a phone as a controller (row 2.785)
+  'phone_bar.html': 'beta',     // a phone as a screen's own bar and trackpad (row 2.795)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
   'search_keys.html': 'beta',   // search by name with a key of your own

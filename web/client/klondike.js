@@ -24,6 +24,7 @@
 //     — every digital Klondike does this, and a separate "turn it over" press is a press for nothing.
 //   * The stock recycles without limit. A limit is how a game ends in a fail screen, and this one
 //     has none (spec: the person is offered Undo or New game, never told they lost).
+import { mulberry32, shuffle } from './rng.js';
 
 export const SUITS = Object.freeze([
   Object.freeze({ id: 'S', name: 'spades', symbol: '♠', color: 'black' }),
@@ -48,16 +49,8 @@ export const cardShort = (c) => (c ? `${RANK_LABEL[c.r]}${SUIT[c.s].symbol}` : '
 // THE DEAL
 // ---------------------------------------------------------------------------------------
 
-/** mulberry32: a small, well-mixed seeded generator. The same seed is the same deal, everywhere. */
-export function rng(seed) {
-  let a = (Number(seed) >>> 0) || 1;
-  return () => {
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/** The shared seeded generator, started at 1 when there is no seed. The same seed is the same deal, everywhere. */
+export const rng = (seed) => mulberry32((Number(seed) >>> 0) || 1);
 
 export function newDeck() {
   const d = [];
@@ -65,15 +58,9 @@ export function newDeck() {
   return d;
 }
 
-/** The 52 cards in the order `seed` shuffles them (Fisher-Yates). */
+/** The 52 cards in the order `seed` shuffles them. */
 export function shuffled(seed) {
-  const d = newDeck();
-  const rand = rng(seed);
-  for (let i = d.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [d[i], d[j]] = [d[j], d[i]];
-  }
-  return d;
+  return shuffle(newDeck(), rng(seed));
 }
 
 export const drawCount = (d) => (d === 3 || d === 'three' ? 3 : 1);

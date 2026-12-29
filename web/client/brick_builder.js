@@ -611,7 +611,9 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       const next = api.movedTo(dx, dz);
       return next ? step(next, 'move') : false;
     },
-    turnSelected() { const mine = chosen(); return mine.length ? turnSome(mine, 'turn') : false; },
+    /** The same for `n` quarter turns, clockwise from above. */
+    turnedTo(n) { let mine = chosen(); for (let i = 0; i < ((int(n) % 4) + 4) % 4; i++) mine = turnTogether(mine); return land(mine, without(sel)); },
+    turnSelected(n = 1) { const next = int(n) % 4 ? api.turnedTo(n) : null; return next ? step(next, 'turn') : false; },
     removeSelected() { return sel.size ? step({ parts: settle(without(sel)) }, 'remove') : false; },
     colourSelected(c) {
       const colour = normalizeColour(c);
@@ -837,8 +839,8 @@ const depthKey = (b, under) => b.x0 + b.z0 + (under ? -b.y1 : b.y0);
 
 /**
  * The boxes in drawing order, back to front (pure). Only boxes whose pictures overlap are ordered against each other,
- * so a big model sorts in O(n^2) rather than brick_parts.js's O(n^3) one-part sort; a tie (which cannot happen between
- * boxes that do not overlap) is broken by depth.
+ * so a big model sorts in O(n^2) rather than brick_parts.js's O(n^3) one-part sort. Where nothing says which is first,
+ * the deeper is.
  */
 export function orderBoxes(boxes, see = CORNER) {
   const n = boxes.length; const under = below(see);
@@ -851,9 +853,9 @@ export function orderBoxes(boxes, see = CORNER) {
       const r = rects[i]; const s = rects[j];
       if (!(r.x0 < s.x1 - 0.01 && s.x0 < r.x1 - 0.01 && r.y0 < s.y1 - 0.01 && s.y0 < r.y1 - 0.01)) continue;
       const ij = behind(boxes[i], boxes[j], under); const ji = behind(boxes[j], boxes[i], under);
-      if (ij && !ji) { after[i].push(j); indeg[j]++; } else if (ji && !ij) { after[j].push(i); indeg[i]++; } else if (ij && ji) {
-        if (deep[i] <= deep[j]) { after[i].push(j); indeg[j]++; } else { after[j].push(i); indeg[i]++; }
-      }
+      if (ij && !ji) { after[i].push(j); indeg[j]++; } else if (ji && !ij) { after[j].push(i); indeg[i]++; }
+      // Both ways (one farther left, the other farther back): neither can hide the other, so either may be drawn first. Until 2026-12-29 the deeper was
+      // put first all the same, and round a hole that made a ring of rules with no first one: an end of the sink's rim was drawn over.
     }
   }
   const ready = [];
@@ -861,7 +863,7 @@ export function orderBoxes(boxes, see = CORNER) {
   const out = [];
   const done = new Array(n).fill(false);
   while (out.length < n) {
-    if (!ready.length) {   // a cycle (should not happen): take the deepest left and carry on
+    if (!ready.length) {   // a real knot (three bars, each over the next): no order draws it right without cutting one. The deepest left, and carry on
       let k = -1;
       for (let i = 0; i < n; i++) if (!done[i] && (k < 0 || deep[i] < deep[k])) k = i;
       ready.push(k); indeg[k] = 0;

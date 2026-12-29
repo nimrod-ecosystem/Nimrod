@@ -10,6 +10,7 @@
 
 import { makePuzzle, squares, fillIn, showSquare, isDone, cellsOf } from './crossword.js';
 import { canMake } from './word_builder_words.js';
+import { shuffle } from './rng.js';
 
 /** Two-letter words are poor finds (word_builder.js argues it), so three is the shortest here as well. */
 export const MIN_WORD = 3;
@@ -36,15 +37,10 @@ const SETS_TRIED = 60;
 const keyOf = (letters) => [...letters].sort().join('');
 export const lettersOnly = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^a-z]/g, '');
 
-function shuffled(list, rand) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 /** The letters in another order: never the one they are in now, nor one that spells `root`. */
 export function remix(letters, rand = Math.random, root = '') {
   const now = letters.join('');
-  for (let i = 0; i < 20; i++) { const a = shuffled(letters, rand); if (a.join('') !== now && a.join('') !== root) return a; }
+  for (let i = 0; i < 20; i++) { const a = shuffle(letters, rand); if (a.join('') !== now && a.join('') !== root) return a; }
   return [...letters.slice(1), letters[0]];
 }
 
@@ -52,7 +48,7 @@ export function remix(letters, rand = Math.random, root = '') {
 function chosen(root, words, lv, rand) {
   const out = [root];
   let short = 0;
-  for (const w of shuffled(words, rand)) {
+  for (const w of shuffle(words, rand)) {
     if (out.length >= lv.want) break;
     if (out.some((x) => x.startsWith(w) || w.startsWith(x))) continue;
     if (w.length === MIN_WORD && (short += 1) > lv.want * SHORT_PART) continue;
@@ -72,7 +68,7 @@ export function makeTrellis({ level = 'medium', common = [], less = [], rare = [
   const roots = (lv.rare ? less : common).filter((w) => w.length === lv.letters);
   const lately = new Set(avoid);
   const fresh = roots.filter((w) => !lately.has(keyOf(w)));
-  const from = shuffled(fresh.length ? fresh : roots, rand).slice(0, SETS_TRIED);
+  const from = shuffle(fresh.length ? fresh : roots, rand).slice(0, SETS_TRIED);
   let best = null;
   for (const root of from) {
     const made = words.filter((w) => canMake(w, [...root]));

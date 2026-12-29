@@ -30,7 +30,7 @@ switch and by keys. Needs the server (it fetches the published desk).</p>
 import { PART_GROUPS, PART_IDS, groupOf } from '../brick_parts.js';
 import {
   SCHEMA, MAX_PARTS, HISTORY_MAX, HAND_DEFAULT, normalizePart, normalizeBuild, footprint,
-  worldBoxes, restingY, settle, topAt, heightAt, createEditor, newBuild, buildSvg, orderBoxes, modelBoxes, pickAt, matchBuilds,
+  worldBoxes, restingY, settle, topAt, heightAt, createEditor, newBuild, buildSvg, orderBoxes, modelBoxes, pickAt, matchBuilds, viewFrom, CORNER,
   toFile, fromFile, fromAssembly, fileNameFor, exampleBuild, colourCss, normalizeColour, roomItemFor, roomBoxFor, freshRoomBuilds,
 } from '../brick_builder.js';
 import { mountRoomScene, isFloor, isContent, itemBox } from '../room_scene.js';
@@ -187,6 +187,23 @@ try {
     check('*** back to front: the part behind is drawn first ***', J(order) === J(['back', 'front']), J(order));
     const stack = settle([normalizePart(brick(0, 0, 40, 40, 40, { id: 'low' })), normalizePart(brick(0, 0, 40, 40, 40, { id: 'high' }))]);
     check('...and a part under another first', J(orderBoxes(modelBoxes([...stack].reverse())).map((b) => b.pid)) === J(['low', 'high']));
+    // A sink: a rim of four round a hole, on a cupboard. Said of any two whose pictures overlap: the one that is only behind is drawn first.
+    const wrongPairs = (parts) => {
+      const o = orderBoxes(modelBoxes(parts)); const bad = [];
+      const pic = (b) => { const xs = []; const ys = []; for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) { const [u, v] = CORNER.project(x, y, z); xs.push(u); ys.push(v); } return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
+      const isBehind = (a, b) => a.x1 <= b.x0 || a.z1 <= b.z0 || a.y1 <= b.y0;
+      const pics = o.map(pic);
+      for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) {
+        const [p, q] = [pics[i], pics[j]];
+        if (p[0] < q[1] - 0.1 && q[0] < p[1] - 0.1 && p[2] < q[3] - 0.1 && q[2] < p[3] - 0.1 && isBehind(o[j], o[i]) && !isBehind(o[i], o[j])) bad.push(`${o[i].pid} before ${o[j].pid}`);
+      }
+      return bad;
+    };
+    const sink = settle([[0, 0, 240, 160, 40], [0, 0, 40, 160, 160], [200, 0, 40, 160, 160], [40, 0, 160, 40, 160], [40, 120, 80, 40, 160], [120, 120, 80, 40, 160], [40, 40, 160, 80, 40],
+      [0, 0, 240, 40, 40], [0, 120, 240, 40, 40], [0, 40, 40, 80, 40], [200, 40, 40, 80, 40], [80, 0, 80, 40, 80], [80, 40, 80, 40, 40]]
+      .map(([x, z, w, l, h], i) => normalizePart({ ...brick(x, z, w, l, h, { id: `s${i + 1}` }), y: [0, 40, 40, 40, 40, 40, 160, 200, 200, 200, 200, 240, 280][i], ...(i === 6 ? { to: 's2' } : i === 12 ? { to: 's12' } : {}) })));
+    const sides = [0, 1, 2, 3].flatMap((k) => wrongPairs(viewFrom(sink, { w: 240, d: 160 }, k).parts).map((t) => `side ${k}: ${t}`));
+    check('*** a rim round a hole: no end of it is drawn over, from any of the four sides ***', !sides.length, sides.join(', '));
     const many = [];
     for (let i = 0; i < MAX_PARTS; i++) many.push(brick((i % 15) * 40, Math.floor(i / 15) % 15 * 40, 40, 40, 40, { id: `m${i}` }));
     const t0 = performance.now();

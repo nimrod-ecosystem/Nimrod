@@ -119,6 +119,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   brickdrop: ['games'],   // brick games (2026-10-09): Brick Drop, a wall of Nimrod bricks
   history: ['learning'], history_map: ['learning', 'visual'], history_choose: ['learning'], history_notes: ['learning'],   // row 2.714
   readout: ['tools'],   // row 2.878: Readout
+  dice: ['games', 'tools'], hearts: ['games', 'tools'],   // row 2.878
   how_big: ['learning'],   // row 2.772: How big is it?
   lighthouse: ['games'],   // row 2.304 (game jam): Little Lighthouse
   night_sky: ['learning', 'visual'],   // the jam, round two (2026-12-25)
@@ -153,7 +154,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   charts: ['tracking', 'visual'],   // (2026-10-07, row 2.62) what played, drawn: keeping track, and something to look at
   play_objects: ['tracking', 'visual'],   // (2026-10-07, row 2.62 step 4) the same, as a stack, a pie or posters in a room
   bricks: ['3d', 'visual'],   // bricks module (row 2.76): every Nimrod part, one module, under the 3D chip
-  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'],   // brick builder (2026-10-09): make a model; Build it
+  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'], buildpieces: ['games', '3d', 'learning'],   // brick builder (2026-10-09): make a model; Build it
   electronics: ['games', 'learning', 'tools'],   // row 2.758: wire an ESP32 on the screen
   synth: ['learning', 'tools'],   // row 2.873: wire up a sound and play it
   instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
