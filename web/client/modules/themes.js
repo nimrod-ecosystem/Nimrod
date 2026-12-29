@@ -42,6 +42,7 @@ import { mountChoicePicker } from '../choice_picker.js';
 import { listThemes, applyTheme, DEFAULT_THEME } from '../theme.js';
 import { watchMyThemes } from '../custom_themes.js';
 import { mountThemeEditor } from '../theme_editor.js';
+import { followPerson } from '../person_known.js';
 
 export const THEMES_TYPE = 'themes';
 export const THEMES_TITLE = 'Themes';
@@ -124,6 +125,29 @@ registerModule(
     let host = null;          // where the list (or the editor) is drawn
     let mine = null;          // the person's own themes (watchMyThemes), with a person
     let editor = null;        // the open editor (theme_editor.js)
+    let mineFor = null;       // whose they are
+    /** Opens a person's own themes in place of whoever's were open. */
+    async function openMine(pid) {
+      try { mine?.destroy(); } catch { /* gone */ }
+      mine = null; mineFor = pid || null;
+      if (!mineFor || typeof ctx.makePersonState !== 'function') return;
+      try {
+        const w = watchMyThemes({ makePersonState: ctx.makePersonState, personId: mineFor,
+          onChange: () => { if (torn || mine !== w) return; drawBar(); try { editor?.repaint(); } catch { /* closing */ } } });
+        mine = w;
+        await w?.ready;
+      } catch (err) { console.error('themes: your own', err); }      // offline: none yet
+    }
+    /** The screen is somebody else's now: the first person's themes, and one they were making, are not the second's to change. */
+    function handOver(pid) {
+      if (torn || (pid || null) === mineFor) return;
+      try { editor?.destroy(); } catch { /* gone */ }
+      editor = null;
+      closeList(); lightBar(-1);
+      const theirs = openMine(pid);
+      drawBar();
+      theirs.then(() => { if (torn || mineFor !== (pid || null)) return null; drawBar(); return showList(); }).catch((err) => console.error('themes: the list', err));
+    }
 
     function drawBar() {
       const bar = rootEl?.querySelector('[data-themes-bar]');
@@ -210,14 +234,8 @@ registerModule(
         // own, so the theme a tile sets is what shows behind the tiles (each tile keeps its own card, for reading).
         ensureClearCss(mount.ownerDocument || document);
         // The person's own themes: registered here too (the gallery lists them), and the bar to make and change them.
-        if (ctx.personId && typeof ctx.makePersonState === 'function') {
-          try {
-            mine = watchMyThemes({ makePersonState: ctx.makePersonState, personId: ctx.personId,
-              onChange: () => { if (torn) return; drawBar(); try { editor?.repaint(); } catch { /* closing */ } } });
-          } catch (err) { console.error('themes: your own', err); mine = null; }
-          if (mine) { try { await mine.ready; } catch { /* offline: none yet */ } }
-          if (torn) return;
-        }
+        await openMine(ctx.personId);
+        if (torn) return;
         rootEl.addEventListener('click', (ev) => {
           const b = ev.target.closest?.('[data-themes-make],[data-themes-edit],[data-themes-undo],[data-themes-redo]');
           if (!b) return;
@@ -227,6 +245,7 @@ registerModule(
         });
         drawBar();
         await showList();
+        if (!torn) offs.push(followPerson(ctx, handOver));
       },
       onResize() {},
       onHide() {},

@@ -382,7 +382,8 @@ registerModule(
           try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('relay_run: no points ledger', err); }
           if (typeof ctx.makeState === 'function') {
             try {
-              gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null });
+              gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, who: ctx });
+              gate.subscribe(() => { if (rootEl) render(); });      // theirs came in, or the screen is somebody else's now
               gateReady = gate.load().then(() => render(), (err) => console.error('relay_run: unlocks', err));
             } catch (err) { gate = null; console.error('relay_run: no unlocks', err); }
           }

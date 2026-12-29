@@ -68,6 +68,7 @@ import {
 import { createUnlockGate, lockWords } from '../unlocks.js';
 import { DEFAULT_CHARACTERS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
+import { followPerson } from '../person_known.js';
 
 // *** THE MAKE-YOUR-OWN PROMPTS — chat's draft (room-as-home notes §7.4), unchanged in substance. ***
 export const PROMPT_PHOTO = [
@@ -226,11 +227,11 @@ registerModule(
 
     // ---- what is locked (unlocks.js; nothing is unless the Nimrod Game is on) --------------
     // Opened with the dressing room and closed with the panel. Until it answers, and without a host, nothing is locked.
-    let gate = null;
+    let gate = null, offWho = null;
     function openGate() {
       if (gate || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
       try {
-        gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: personIdNow() });
+        gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, who: ctx });
         gate.load().then(() => { if (!dead && view === 'make') render(); }, () => { /* offline: nothing locked */ });
       } catch (e) { gate = null; console.error('avatar: unlocks', e); }
     }
@@ -755,6 +756,9 @@ registerModule(
         applyCfg(state?.get?.());
         state?.subscribe?.((s) => { applyCfg(s); render(); });
         ensureStore();
+        // The screen is somebody else's now: a character half made for the first person is not saved as the second's.
+        let first = true;
+        offWho = followPerson(ctx, () => { if (first || dead) { first = false; return; } closePicker(); castDrafts = {}; openBefore = null; ensureStore(); toShow(); });
         bus.subscribe('avatar/next', () => moveLit(1));
         bus.subscribe('avatar/prev', () => moveLit(-1));
         bus.subscribe('avatar/select', () => selectLit());
@@ -770,6 +774,7 @@ registerModule(
         mount.removeEventListener('input', onInput);
         closePicker();
         images.releaseAll();
+        try { offWho?.(); } catch { /* gone */ }
         closeStore();
         try { gate?.destroy(); } catch { /* gone */ }
         gate = null;

@@ -112,6 +112,7 @@
 // =====================================================================================================
 
 import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
+import { forWhoever } from './person_known.js';
 import { createPointsLedger, pointsEvents, pointsValue, currencyOf, fmtPoints, planSpend,
          DEFAULT_CURRENCIES, REWARD_TYPE, EXCHANGE_TYPE } from './points.js';
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
@@ -382,7 +383,9 @@ export function lockWords(state, label = 'This', mode = 'game') {
 // `makeState(key)` and `makeEvents(key, opts)` are a module's ctx.makeState / ctx.makeEvents (profile-
 // scoped), or Home's equivalents for its own dashboard. Never throws into a caller: a write that fails
 // rejects its own promise, and everything else reads what it has.
-export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4000, makePersonState = null, personId = null } = {}) {
+// Whose row of what they have earned: `who` (a module's ctx) is whoever the screen is for, and changes when that does, so nothing one
+// person earns is put on another's row. `personId` is one named person for as long as the gate lives (a player, at the end of a game).
+export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4000, makePersonState = null, personId = null, who = null } = {}) {
   if (typeof makeState !== 'function' || typeof makeEvents !== 'function') {
     throw new Error('createUnlockGate: makeState and makeEvents are required');
   }
@@ -390,10 +393,14 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
   const log = makeEvents(UNLOCKS_STREAM, { limit: 1000, pollMs });
   const ledger = createPointsLedger({ makeEvents, bus, pollMs });
   // Decision 9: the person's row of what they have earned, or this dashboard's when nobody is chosen (or offline).
-  let earnedRow = null;
-  try { earnedRow = personId && typeof makePersonState === 'function' ? makePersonState(personId, EARNED_KEY) : null; }
-  catch (err) { console.error('unlocks: the person’s row', err); }
-  earnedRow = earnedRow || makeState(EARNED_KEY);
+  const openEarned = (pid) => {
+    let row = null;
+    try { row = pid && typeof makePersonState === 'function' ? makePersonState(pid, EARNED_KEY) : null; }
+    catch (err) { console.error('unlocks: the person’s row', err); }
+    return row || makeState(EARNED_KEY);
+  };
+  let earnedRow = who ? null : openEarned(personId);      // with `who`: null until theirs is read
+  let polling = false;
   const subs = new Set();
   const paidHere = new Set();      // steps paid by THIS handle, before the append is back in the window
   const offs = [];
@@ -404,7 +411,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
   const flags = () => gameFlagsFrom(values());
   const mode = () => modeOfFlags(flags());
   const prefs = () => gameSettingsFrom(values());
-  const earnedDoc = () => { try { return earnedRow.get() || {}; } catch { return {}; } };
+  const earnedDoc = () => { try { return earnedRow?.get() || {}; } catch { return {}; } };
   const unlocked = () => new Set([...unlockedFrom(logEvents()), ...earnedKeys(earnedDoc())]);
   const balances = () => { try { return ledger.balances(); } catch { return {}; } };
   const events = () => { try { return ledger.events(); } catch { return []; } };
@@ -412,14 +419,24 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     score: scoreFor(flags(), events(), { prefs: prefs(), balances: balances() }) });
   const notify = () => { if (torn) return; const s = snapshot(); for (const f of [...subs]) { try { f(s); } catch (err) { console.error('unlocks: subscriber', err); } } };
   for (const h of [settings, log, ledger, earnedRow]) {
-    try { const off = h.subscribe?.(notify); if (typeof off === 'function') offs.push(off); } catch { /* no subscribe */ }
+    try { const off = h?.subscribe?.(notify); if (typeof off === 'function') offs.push(off); } catch { /* no subscribe */ }
   }
   const publish = (topic, payload) => { try { bus?.publish?.(topic, payload); } catch (err) { console.error('unlocks: publish', err); } };
   const check = (item) => lockState(item, { flags: flags(), unlocked: unlocked(), prefs: prefs(), balances: balances() });
 
+  const kept = who ? forWhoever(who, {
+    open: openEarned,
+    arrived: (row) => { earnedRow = row; if (polling) row?.startPolling?.(); notify(); return row?.subscribe?.(notify); },
+    left: () => { earnedRow = null; notify(); },
+  }) : null;
+  /** Whoever it is, their row has been read: a write before that would be put over what is in it. */
+  const theirs = async () => { await kept?.ready(); };
+
   async function writeEarned(row) {
-    earnedRow.set({ counts: row.counts, earned: row.earned });
-    await earnedRow.flush?.();
+    const to = earnedRow;
+    if (!to) return;                 // the panel closed before it was read
+    to.set({ counts: row.counts, earned: row.earned });
+    await to.flush?.();
   }
 
   async function writeSettings(patch) {
@@ -442,7 +459,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
 
   return {
     async load() {
-      await Promise.allSettled([settings.load(), log.load(), ledger.load(), earnedRow.load?.()]);
+      await Promise.allSettled([settings.load(), log.load(), ledger.load(), kept ? kept.ready() : earnedRow.load?.()]);
       notify();
       return snapshot();
     },
@@ -465,6 +482,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     /** A free single unlock. { ok, reason }: 'already' when it was never locked, 'free-off' when the
      *  setting is off. */
     async unlockFree(item) {
+      await theirs();
       const c = check(item);
       if (!c.locked) return { ok: true, reason: 'already' };
       if (!c.canFree) return { ok: false, reason: 'free-off' };
@@ -498,6 +516,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     /** What a game just did (decision 9): `played('relay_run', { legs: 1 })`. Returns the items this earned, as
      *  [{ key, label, what }] (usually none). Counted whatever the switches say. */
     async played(game, counts = {}) {
+      await theirs();
       const { row, earned } = withPlayed(earnedDoc(), game, counts, new Date().toISOString());
       await writeEarned(row);
       for (const key of earned) publish(UNLOCK_TOPIC, { item: key, how: 'played' });
@@ -524,12 +543,13 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     /** The card's numbers (scoreFor), or null when both switches are off. */
     score() { return scoreFor(flags(), events(), { prefs: prefs(), balances: balances() }); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
-    startPolling() { try { settings.startPolling?.(); log.startPolling?.(); ledger.startPolling(); earnedRow.startPolling?.(); } catch { /* offline */ } },
+    startPolling() { polling = true; try { settings.startPolling?.(); log.startPolling?.(); ledger.startPolling(); earnedRow?.startPolling?.(); } catch { /* offline */ } },
     destroy() {
       torn = true;
       subs.clear();
       for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
-      for (const h of [settings, log, ledger, earnedRow]) { try { h.destroy?.(); } catch { /* gone */ } }
+      kept?.destroy();
+      for (const h of [settings, log, ledger, kept ? null : earnedRow]) { try { h?.destroy?.(); } catch { /* gone */ } }
     },
   };
 }
