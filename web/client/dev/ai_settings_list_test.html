@@ -15,7 +15,7 @@
 <h1>ai_settings_list.js</h1>
 <div id="results"></div>
 <div id="summary">running…</div>
-<p>What belongs in <code>web/client/module_settings.json</code>:</p>
+<p>What belongs in <code>web/client/module_settings.json</code> (<code>py -3.13 web/tools/make_module_settings.py</code> puts it there):</p>
 <textarea id="made" readonly></textarea>
 <script type="module">
 import { settingData, settingsList, settingsText, everyManifest } from '../ai_settings_list.js';
@@ -42,7 +42,7 @@ try {
   check('it is JSON', JSON.parse(text).modules._dashboard[0].key === 'theme');
   const kept = (await (await fetch('../module_settings.json', { cache: 'no-store' })).text()).replace(/\r/g, '');
   const a = kept.split('\n'), b = text.split('\n'), at = b.findIndex((l, i) => l !== a[i]);
-  check('*** module_settings.json has what the modules declare now (copy the box below into it) ***', kept === text, `line ${at + 1} should be: ${(b[at] || '').slice(0, 200)}`);
+  check('*** module_settings.json has what the modules declare now ***', kept === text, `run  py -3.13 web/tools/make_module_settings.py  and commit the file; line ${at + 1} should be: ${(b[at] || '').slice(0, 200)}`);
 } catch (e) { check('nothing broke on the way', false, e.stack); }
 const s = document.getElementById('summary');
 s.textContent = `${pass} passed, ${fail} failed`;

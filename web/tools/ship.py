@@ -13,6 +13,9 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
      OpenAI, AWS, Slack and Google API keys), and no file may be named like a secret (.env, *.pem, team_key.txt,
      credentials.json). A key in the repo is never fixed by a later commit: it stays in the history.
   3. SIZES: GitHub refuses a file over 100 MiB. Anything over 95 MiB fails; over 50 MiB is said.
+     Then THE LIST OF EVERY MODULE'S SETTINGS, when client code changed: make_module_settings.py makes it again. When it was out of
+     date this stops, and says to commit it: that takes seconds, and finding out from the full run takes the full run. When it
+     cannot be made here (no Chrome), that is said and the push goes on; the suite ai_settings_list still checks it.
   4. TESTS: the client suites that touch what changed (each changed suite; each suite that imports a changed client file;
      the core set: kiosk, speech, modules_catalog, screen_controls), run headless against a FRESH throwaway server with
      its own scratch database; and the Python tests beside any changed Python (web/team's unittest modules, web/tools'
@@ -157,6 +160,22 @@ def suites_for(files: list[str]) -> list[str]:
         names |= set(HUB_SUITES) if len(users) > SUITE_CAP else users
         names |= set(FOLLOWS.get(n, ()))
     return sorted(n for n in names if (DEV / f'{n}_test.html').exists())
+
+
+SETTINGS_LIST = 'web/client/module_settings.json'
+
+
+def settings_list_stale(files: list[str], sha: str) -> tuple[bool, str]:
+    """(stop, what to say). Any client script can hold a setting's words, so any of them asks; a suite alone does not."""
+    if not any(f.startswith('web/client/') and '/dev/' not in f and f.endswith(('.js', 'home.html', 'module_settings.json')) for f in files):
+        return False, ''
+    r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'make_module_settings.py')], cwd=str(ROOT),
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        return False, 'not checked here: ' + ((r.stdout + r.stderr).strip()[-300:] or 'no answer')
+    # Against the commit, not the disk: made again and never committed is still out of date.
+    differs = subprocess.run(['git', '-C', str(ROOT), 'diff', '--quiet', sha, '--', SETTINGS_LIST], capture_output=True).returncode
+    return (True, f'{SETTINGS_LIST} was out of date. It is made again; commit it, and run this again.') if differs else (False, 'up to date')
 
 
 SAID: list[str] = []     # what the report page said in this run
@@ -387,6 +406,12 @@ def main(argv=None):
         note(a.note, ['3. A file too big for GitHub:', '; '.join(bad)])
         return 1
     print('3. sizes: fine' + (f' (large: {"; ".join(said)})' if said else ''))
+    stale, said = settings_list_stale(files, sha)
+    if stale:
+        note(a.note, ["3. The list of every module's settings:", said])
+        return 1
+    if said:
+        print(f"   the list of every module's settings: {said}")
     if not a.skip_suites:
         suites = suites_for(files) if any(f.startswith('web/client/') for f in files) else []
         away = a.on_github and any(f.startswith('web/') or f == '.github/workflows/web.yml' for f in files)   # what web.yml runs for
