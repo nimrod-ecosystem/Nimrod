@@ -22,11 +22,11 @@
 
 import { PROGRESS } from './ai_office.js';
 import { DND_THEMES, HOLIDAY_SEASON } from './dnd_art.js';
+import { clamp01 } from './clamp.js';
 
 const ink = '#2a1e12';
 const FONT = "ui-rounded,'Segoe UI',system-ui,sans-serif";
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const clamp01 = (v) => Math.max(0, Math.min(1, +v || 0));
 
 // Design's numbers, each a setting of the office module where a person would want another (modules/ai_office.js):
 //   fullLateDays 7: a week late is as big as the puddle gets. waitFromDays 5 / fullWaitDays 21: a task starts to pile up

@@ -19,6 +19,7 @@ const inWords = (s, c) => (c === GAP ? 'a gap' : s.kinds[c].name);
 /** The paddle and the ball go back to how they were with the next wall. A ball somebody was given is theirs. */
 const doesWords = (g) => (g ? `When it goes: ${GIVES[g].label.toLowerCase()}${g === 'ball' ? '' : ', until the next wall'}. Its mark is ${GIVES[g].mark}.` : 'When it goes, nothing else happens.');
 
+// KEPT HERE: it is what the Module Maker shows of a set of walls, through maker_lists.js. The walls themselves are brick_walls.js, for any game.
 function wallParts(s) {
   const words = (label, at, k, most, long) => ({ label, v: at(s)[k] || '', most, long, set: (v) => edit(s, (x) => { at(x)[k] = v; }) });
   const number = (label, at, k) => ({ label, v: at(s)[k], number: true, set: (v) => edit(s, (x) => { at(x)[k] = Number(v); }) });

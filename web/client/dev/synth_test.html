@@ -27,6 +27,7 @@ import { PRESS_MS, LETTERS } from '../piano_keys.js';
 import { TYPE, nextName } from '../modules/synth.js';
 import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
 import { mountModule, getManifest } from '../module.js';
+import { createSaved } from '../save_as.js';
 import { createBus } from '../bus.js';
 import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
@@ -231,6 +232,7 @@ try {
     const audio = { on: null, gain: null, register: (_, o) => { audio.gain = o.onGain; }, setActive: (_, on) => { audio.on = on; }, unregister() {} };
     const ctx = { mount: host, bus, state, personId: null, instanceId: 's1', profileId: 'p', audio, makeState: (k) => { made.push(k); return shared; },
       makeAudioContext: () => { const a = new OfflineAudioContext(1, RATE, RATE); a.resume = async () => {}; acs.push(a); return a; } };
+    const vdb = `test-sound-versions-${Date.now()}`; ctx.soundVersions = createSaved({ kind: 'sound', dbName: vdb, folder: false, ask: false });
     const inst = mountModule(TYPE, ctx); await inst.init();
     const p = () => inst.impl.__probe(); const view = inst.impl.__view();
     const act = (a) => host.querySelector(`[data-act="${a}"]`).click();
@@ -307,6 +309,20 @@ try {
     host.style.width = '360px'; host.style.height = '640px'; await sleep(60);
     check('nothing is wider than a phone but the rack, which scrolls', view.el.scrollWidth <= 361 && host.querySelector('[data-rack]').scrollWidth > 360);
     host.style.width = ''; host.style.height = '';
+
+    // versions
+    {
+      const until = async (fn) => { for (let i = 0; i < 150 && !fn(); i++) await sleep(20); return !!fn(); };
+      const id = savedSounds(shared.get())[0].id, backs = () => [...host.querySelectorAll('[data-act^="back:"]')], saved = () => savedSounds(shared.get())[0].blocks.find((b) => b.id === 'b3').set.cutoff;
+      act(`mine:${id}`); await sleep(60); check('one Save: no earlier versions to show', backs().length === 0 && saved() === 60);
+      act('more:b3.cutoff'); const up = cut(); act('save');
+      check('*** a second Save: the sound as it was is an earlier version ***', saved() === up && await until(() => backs().length === 1) && /Version 1,/.test(backs()[0].textContent), backs().map((b) => b.textContent).join());
+      backs()[0].click(); await until(() => cut() === 60);
+      check('*** going back puts it on the bench, and the saved sound waits for Save ***', cut() === 60 && saved() === up && p().patch.id === id && p().patch.name === 'My sound 1' && /Press Save/.test(p().say), p().say);
+      await until(() => backs().length === 1); backs()[0].click(); await sleep(30);
+      check('*** with a change not saved, it asks first ***', !!host.querySelector('[data-aip-yes]')); host.querySelector('[data-aip-yes]')?.click(); await sleep(30);
+      act('save'); check('...and Save keeps it: nothing in the list was written over', saved() === 60 && await until(() => backs().length === 2), backs().map((b) => b.textContent).join());
+    }
 
     act('key:0'); inst.impl.onHide(); check('off the screen it is silent', p().sounding === 0 && audio.on === false); inst.impl.onShow();
     const bench = J(p().patch.blocks); inst.destroy(); check('destroy empties the place', host.innerHTML === '');

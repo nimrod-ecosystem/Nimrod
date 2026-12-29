@@ -48,6 +48,10 @@ const whenTo = (when) => when.split(' ').filter(Boolean).map((w) => {
   return `${not ? 'not ' : ''}${t.startsWith('has:') ? `has("${t.slice(4)}")` : t.startsWith('seen:') ? `visited("${t.slice(5)}")` : `$${t}`}`;
 }).join(' and ');
 
+// The look other programs put on words, as Unity writes it: <b>, </i>, <color=#ff0000>. Not a word in < > that is somebody's own, and not a <<command>>.
+const LOOKS = /(?<![<\\])<\/?(?:align|allcaps|alpha|b|big|br|color|cspace|em|font|i|indent|link|lowercase|mark|material|nobr|p|quad|rotate|s|size|small|smallcaps|span|sprite|strong|style|sub|sup|u|uppercase|voffset|width)(?:[\s=][^<>]*)?\/?>(?!>)/gi;
+const plainWords = (s) => s.replace(LOOKS, (m) => (/^<br/i.test(m) ? ' ' : ''));
+
 /** A line without its // note and #tags, and its trailing <<commands>>. */
 function cutLine(raw) {
   let s = raw.replace(/(^|[^\\:])\/\/.*$/, '$1').trimEnd();       // not the // of an address
@@ -58,9 +62,10 @@ function cutLine(raw) {
 
 /**
  * Read a .yarn file: { ok, problems: [sentence], notes: [sentence], conversation }. `problems` are why it can't be played, `notes` what was left out.
- * `id`, `title`: used when the file has none of its own. PURE.
+ * `id`, `title`: used when the file has none of its own. `onlyReached`: read only the pages the first one leads to, for a file from another program: a
+ * game often starts its pages by name, so many have nothing leading to them. It starts at the page called Start, Yarn's own habit, or else the first. PURE.
  */
-export function readYarn(text, { id = 'conversation', title = '' } = {}) {
+export function readYarn(text, { id = 'conversation', title = '', onlyReached = false } = {}) {
   const problems = [], notes = [], no = (m) => { if (!problems.includes(m)) problems.push(m); }, note = (m) => { if (!notes.includes(m)) notes.push(m); };
   if (typeof text !== 'string' || !text.trim()) return { ok: false, problems: ['There is nothing in it.'], notes, conversation: null };
   if (text.length > YARN_MOST) return { ok: false, problems: ['It is too long to read here.'], notes, conversation: null };
@@ -76,7 +81,12 @@ export function readYarn(text, { id = 'conversation', title = '' } = {}) {
       if (m) { page ||= { head: {}, body: [], line: i + 1 }; if (!Object.hasOwn(page.head, m[1])) page.head[m[1]] = m[2].replace(/\s*\/\/.*$/, '').trim(); }
       else if (t && !t.startsWith('//') && !t.startsWith('#')) no(`Line ${i + 1}: words outside of a page.`);
     } else if (t === '===') { pages.push(page); page = null; inBody = false; }
-    else page.body.push({ raw: raw.replace(/\t/g, '    '), n: i + 1 });
+    else {
+      // Before anything else is read: the # in <color=#ff0000> would be taken for a tag.
+      const line = raw.replace(/\t/g, '    '), plain = plainWords(line);
+      if (plain !== line) note('Text effects in < > were left out.');
+      page.body.push({ raw: plain, n: i + 1 });
+    }
   });
   if (page) { if (inBody) pages.push(page); else no('The last page has no words. It needs --- under its title.'); }
   if (!pages.length) return { ok: false, problems: problems.length ? problems : ['No page was found. A page starts with title: and ends with ===.'], notes, conversation: null };
@@ -187,6 +197,8 @@ export function readYarn(text, { id = 'conversation', title = '' } = {}) {
       if (!say.at(-1)[1] && (before.length || after.length)) say.pop();
     }
     if (who && !Object.hasOwn(people, who)) people[who] = { name: who };
+    // Everybody who speaks, not only whoever speaks first on a page: with two, a page says who (talk_file.js). Not "Warning!:" or an address, which nobody is called.
+    for (const l of parts.flatMap((p) => (Array.isArray(p) ? p.flatMap(([, x]) => x) : [p]))) if (l.who && /^[A-Za-z][\w-]{0,59}$/.test(l.who) && !Object.hasOwn(people, l.who)) people[l.who] = { name: l.who };
     return { who, say, did, next: i };
   }
 
@@ -227,17 +239,29 @@ export function readYarn(text, { id = 'conversation', title = '' } = {}) {
     return c;
   }
 
-  const seenTitles = new Set();
+  const bodies = new Map();
   for (const p of pages) {
     const t = p.head.title;
     if (!t || !new RegExp(`^${NAME}$`).test(t)) { no(`Line ${p.line}: a page needs a title of letters, digits, and _, starting with a letter.`); continue; }
-    if (seenTitles.has(t)) { no(`Two pages are called ${t}.`); continue; }
-    seenTitles.add(t);
-    pageFrom(t, treeOf(p.body), null, p.head);
+    if (bodies.has(t)) { no(`Two pages are called ${t}.`); continue; }
+    bodies.set(t, p);
+    // What starts out true may be said on a page that is not read below.
+    for (const { raw } of p.body) { const m = new RegExp(`^\\s*<<declare\\s+\\$(${NAME})\\s*=\\s*true\\b`).exec(raw); if (m) flags.add(m[1]); }
   }
+  const start = onlyReached && !pages[0].head.conversation && bodies.has('Start') ? 'Start' : pages[0].head.title;
+  const reached = new Set();
+  for (const next = onlyReached ? [start] : [...bodies.keys()]; next.length;) {
+    const t = next.shift(), p = bodies.get(t);
+    if (!p || reached.has(t)) continue;
+    const before = new Set(Object.keys(nodes));
+    reached.add(t); pageFrom(t, treeOf(p.body), null, p.head);
+    if (onlyReached) for (const id of Object.keys(nodes)) if (!before.has(id)) for (const c of nodes[id].choices) if (c.to) next.push(c.to);
+  }
+  const spare = bodies.size - reached.size;
+  if (onlyReached && spare > 0) note(spare === 1 ? 'A page nothing leads to was left out.' : `${spare} pages nothing leads to were left out.`);
   if (problems.length) return { ok: false, problems, notes, conversation: null };
   const head = pages[0].head, r = checkConversation({ schema: CONVERSATION_SCHEMA, id: head.conversation || id, version: Number(head.version) || 1,
-    title: head.name || title || head.title.replace(/_/g, ' '), start: head.title, people, flags: [...flags], nodes: { ...nodes } });
+    title: head.name || title || head.title.replace(/_/g, ' '), start, people, flags: [...flags], nodes: { ...nodes } });
   return { ...r, notes };
 }
 
