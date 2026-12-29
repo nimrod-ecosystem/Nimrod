@@ -6,6 +6,7 @@
 //
 //   PAGE_EFFECTS               the pool: a name, the words somebody would ask for it by, and what it does. A new one is a row here.
 //   effectRule(sel, id, opts)  the CSS for "things matching `sel` arrive this way". It goes in the page's own style.
+//   PAGE_LOOPS, loopRule(...)  the same for what goes on and on: a branch that sways, a star that glows. For scenes and rooms.
 //   PAGE_PRESETS               effects put together under one name: "text comes in", "on to the next". Also rows of data.
 //   arrive(el, preset)         plays one on something just drawn. No CSS needed in the page.
 //   ensurePageMotion(doc)      puts the pool's keyframes in the page, once. Whoever uses an effect calls it.
@@ -39,6 +40,37 @@ export const PAGE_EFFECTS = {
     frames: '0%,100%{background:transparent}50%{background:var(--accent,currentColor);text-shadow:none;color:var(--surface,#fff)}' },
 };
 // The usual lengths are close to what the pages had when they were gathered here: long enough to see, short enough not to wait for.
+
+/**
+ * WHAT GOES ON AND ON (row 2.901): there and back, for as long as it is shown. The scenes and the rooms each wrote the same six. What only one thing
+ * does stays with that thing: a leaf falling all the way down, a balloon crossing once in a while.
+ * `vars` are where it goes from and to, written as CSS. Each property is one a screen moves without drawing the page again (scene_motion_test.html).
+ * The names begin with pl- and not pm-: `arrive` waits for every pm- one inside a thing to end, and these never do.
+ */
+export const PAGE_LOOPS = {
+  sway: { name: 'Sway', words: ['swing', 'rock', 'wind', 'branch', 'hang'], ms: 8000, vars: { from: '-2.5deg', to: '2.5deg' }, prop: 'transform', does: (v) => `rotate(${v})` },   // about its own transform-origin
+  drift: { name: 'Drift from side to side', words: ['mist', 'cloud', 'slide'], ms: 26000, vars: { from: '-3%', to: '3%' }, prop: 'transform', does: (v) => `translateX(${v})` },
+  bob: { name: 'Bob up and down', words: ['float', 'boat', 'dust', 'hover'], ms: 9000, vars: { from: '0px', to: '-16px' }, prop: 'transform', does: (v) => `translateY(${v})` },
+  glow: { name: 'Glow and dim', words: ['twinkle', 'star', 'light', 'pulse', 'shimmer'], ms: 5000, vars: { from: '.3', to: '.9' }, prop: 'opacity', does: (v) => v },
+  swell: { name: 'Swell and settle', words: ['breathe', 'flame', 'candle', 'wing', 'flap'], ms: 4200, vars: { from: '1, 1', to: '1, 1.045' }, prop: 'transform', does: (v) => `scale(${v})` },   // wide, tall
+  spin: { name: 'Turn around and around', words: ['gear', 'wheel', 'turn', 'fan'], ms: 20000, vars: {}, ease: 'linear', round: true, frames: 'to{transform:rotate(360deg)}' },
+};
+const loopCss = ([id, l]) => `@keyframes pl-${id}{${l.frames || `from{${l.prop}:${l.does('var(--pl-from)')}}to{${l.prop}:${l.does('var(--pl-to)')}}`}}`;
+
+/**
+ * "Things matching `sel` go on doing this", as CSS. PURE.
+ *   from, to   the loop's own ends, above. A light that dims this way is slow: how fast one may flash is flash_limit.js's to say
+ *   ms         how long one way takes. 0 leaves it to the thing's own inline animation-duration, as the scenes do, each at its own pace
+ *   asked      true: the caller has already asked about motion
+ */
+export function loopRule(sel, id, { from, to, ms, asked = false } = {}) {
+  const l = PAGE_LOOPS[id];
+  if (!l) { console.error(`page_motion: no loop called "${id}"`); return ''; }
+  const vars = l.vars.from === undefined ? '' : `--pl-from:${from ?? l.vars.from};--pl-to:${to ?? l.vars.to};`;
+  const time = (ms ?? l.ms) || 0;
+  const rule = `${sel}{${vars}animation:pl-${id} ${time ? `${time}ms ` : ''}${l.ease || 'ease-in-out'} infinite${l.round ? '' : ' alternate'}}`;
+  return asked ? rule : `@media (prefers-reduced-motion: no-preference){${rule}}`;
+}
 
 /**
  * EFFECTS PUT TOGETHER (Mike, 2026-12-29: "preset combinations"; the atoms above, then the compound). Each is a short list of parts:
@@ -75,9 +107,9 @@ export function presetCss(id) {
   }).join('\n');
 }
 
-/** The pool as CSS: the keyframes, named pm-<id>, and the presets. PURE. */
+/** The pool as CSS: the keyframes, named pm-<id> and pl-<id>, and the presets. PURE. */
 export const pageMotionCss = () => [...Object.entries(PAGE_EFFECTS)
-  .map(([id, e]) => { const k = `@keyframes pm-${id}{${e.frames || `from{${e.from}}`}}`; return e.needs ? `@supports (${e.needs}){${k}}` : k; }), ...Object.keys(PAGE_PRESETS).map(presetCss)].join('\n');
+  .map(([id, e]) => { const k = `@keyframes pm-${id}{${e.frames || `from{${e.from}}`}}`; return e.needs ? `@supports (${e.needs}){${k}}` : k; }), ...Object.entries(PAGE_LOOPS).map(loopCss), ...Object.keys(PAGE_PRESETS).map(presetCss)].join('\n');
 
 /**
  * "Things matching `sel` arrive this way", as CSS. PURE.

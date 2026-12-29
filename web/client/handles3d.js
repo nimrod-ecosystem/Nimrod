@@ -63,8 +63,9 @@ const half = (d) => { const x = (((d % 360) + 540) % 360) - 180; return x === -1
 /** The way a line goes on the screen, in words. */
 const wayWords = ([x, y]) => { const s = Math.abs(x) > Math.abs(y) * 0.4 ? (x > 0 ? 'right' : 'left') : '', u = Math.abs(y) > Math.abs(x) * 0.4 ? (y > 0 ? 'down' : 'up') : ''; return [u, s].filter(Boolean).join(' and '); };
 
-/** The handles to draw, each { id, kind, axis, dir, x, y (px from the middle), label }. `can`: { move: 'xz', turn, scale }. Pure. */
-export function layHandles(lines, can = {}) {
+/** The handles to draw, each { id, kind, axis, dir, x, y (px from the middle), label }. `can`: { move: 'xz', turn, scale }.
+ *  `was`: { <knob's id>: its angle } before, for the same thing: a knob stays in its corner while no arrow has come there. Pure. */
+export function layHandles(lines, can = {}, was = {}) {
   const longest = Math.max(1e-9, ...AXES.map((k) => (lines[k] ? Math.hypot(...lines[k]) : 0))), out = [];
   // The longest line first: seen from low down two lines can lie along each other, and then only the one that is easier to follow gets arrows.
   const order = AXES.filter((k) => lines[k] && String(can.move || '').includes(k)).sort((a, b) => Math.hypot(...lines[b]) - Math.hypot(...lines[a]));
@@ -82,6 +83,7 @@ export function layHandles(lines, can = {}) {
     const used = out.map((h) => Math.atan2(h.y, h.x)).sort((a, b) => a - b);
     let at = -Math.PI / 4, wide = 0;
     used.forEach((a, i) => { const next = i + 1 < used.length ? used[i + 1] : used[0] + 2 * Math.PI; if (next - a > wide + 1e-6) { wide = next - a; at = (a + next) / 2; } });
+    if (Number.isFinite(was[id]) && out.every((h) => Math.hypot(h.x - Math.cos(was[id]) * FAR, h.y - Math.sin(was[id]) * FAR) >= TOUCHING)) at = was[id];
     out.push({ id, kind, axis: '', dir, x: Math.cos(at) * FAR, y: Math.sin(at) * FAR, label });
   };
   if (can.turn && groundTurn(lines, 1, 0) !== null) knob('turn', 'turn', 1, 'Turn it');
@@ -135,14 +137,20 @@ export function attachHandles3d({ host, project, can = { move: 'xz', turn: true,
   const el = doc.createElement('div'); el.className = HANDLES3D; el.hidden = true; el.setAttribute('role', 'group');
   el.innerHTML = '<svg aria-hidden="true"></svg>'; host.append(el);
   const svg = el.firstElementChild;
-  let item = null, drag = null, unclick = false, laid = [];
+  let last, item = null, drag = null, unclick = false, laid = [], corners = {};         // `corners`: where the knobs are on this thing, so that they stay there
 
   function place() {
     const mid = item && project(item.at);
     el.hidden = !mid; if (!mid) return;
     el.setAttribute('aria-label', `Move, turn, and size: ${item.name || 'the chosen thing'}`);
     // While one is held the others stay as they were laid, and go along: a knob must not jump to another gap under the finger.
-    if (!drag) { laid = layHandles(linesAt(project, item.at, unit), item.can || can); if (host.clientWidth) laid = fitHandles(laid, mid, host.clientWidth, host.clientHeight); }
+    if (!drag) {
+      const lines = linesAt(project, item.at, unit), W = host.clientWidth, H = host.clientHeight, knob = (h) => h.kind !== 'move';
+      const seen = (h) => !W || (mid[0] + h.x >= 0 && mid[0] + h.x <= W && mid[1] + h.y >= 0 && mid[1] + h.y <= H);
+      const lay = (was) => { const all = layHandles(lines, item.can || can, was); laid = W ? fitHandles(all, mid, W, H) : all; return all; };
+      let all = lay(corners); if (!laid.every((h) => !knob(h) || seen(h))) all = lay({});       // out of reach there: wherever there is room now
+      corners = Object.fromEntries(all.filter(knob).map((h) => [h.id, Math.atan2(h.y, h.x)]));
+    }
     svg.innerHTML = laid.filter((h) => h.kind === 'move').map((h) => `<line x1="${mid[0]}" y1="${mid[1]}" x2="${mid[0] + h.x}" y2="${mid[1] + h.y}"/>`).join('');
     const had = new Map([...el.querySelectorAll('button')].map((b) => [b.dataset.h3, b]));
     for (const h of laid) {
@@ -203,7 +211,7 @@ export function attachHandles3d({ host, project, can = { move: 'xz', turn: true,
   return {
     el, place, cancel, busy: () => !!drag?.on,
     /** On this thing, or on none. The page says so again after every change it makes. */
-    show(next) { if (drag && next?.id !== item?.id) cancel(); item = next; place(); },
+    show(next) { if (drag && next?.id !== item?.id) cancel(); if (next && next.id !== last) { corners = {}; last = next.id; } item = next; place(); },
     destroy() { drag = null; el.remove(); },
   };
 }

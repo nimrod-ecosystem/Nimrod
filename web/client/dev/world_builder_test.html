@@ -597,6 +597,17 @@ try {
     rows = { world_builder: kept({ home: { place: free, updated: 5 } }), brick_builder: kept() }; start(); press('enter:a'); press('thing:t2'); press('bigger'); press('spin'); check('Bigger and Turn it go to the next step', J(two(saved())) === '[45,1.5]' && saved().format === 'nimrod.place.v1', J(two(saved()))); m.destroy();
   }
 
+  section('a free spot on a wall');
+  {
+    const home = starterHouse('h1'), maker = createMaker(), box = (t) => maker.get(t).size, hang = (p, of, wall, y = forWall(of).up) => { const r = addThing(p, 'a', of, { wall, y }), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
+    const clear = (p, t) => p.rooms.a.things.every((o) => o.id === t.id || o.wall !== t.wall || Math.abs(o.along - t.along) >= (box(o)[0] * o.size + box(t)[0] * t.size) / 2 - 1e-3 || Math.abs(o.y - t.y) >= (box(o)[1] * o.size + box(t)[1] * t.size) / 2 - 1e-3);
+    const [p1, a] = hang(home, 'picture', 'north'), [p2, b] = hang(p1, 'brick:base-picture', 'north'); check('*** a new picture does not go over the one that hangs there ***', a.along !== 0 && clear(p1, a) && a.y === 1.6, J(a)); check('... nor the next', clear(p2, b) || b.along === 0, J(b));
+    const gate = doorsOf(home, 'a').find((o) => o.wall === 'east'), [, c] = hang(home, 'wallclock', 'east', 1.5); check('*** nor over a door ***', Math.abs(c.along - gate.along) >= (gate.wide + box(c)[0]) / 2 - 1e-3, J([c, gate]));
+    const bare = { ...home, rooms: { ...home.rooms, a: { ...home.rooms.a, things: [] } } }; check('on an empty wall, the middle', hang(bare, 'picture', 'north')[1].along === 0);
+    const behind = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ ...home.rooms.a.things[4], x: 0 }] } } }, [, e] = hang(behind, 'picture', 'north'); check('not behind a bookcase', Math.abs(e.along) >= (box(home.rooms.a.things[4])[0] + box(e)[0]) / 2 - 1e-3, J(e));
+    const wide = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ id: 't1', of: 'picture', wall: 'north', along: 0, y: 1.6, size: 9, mat: '', look: '' }] } } }; check('no room anywhere: where it was asked to', hang(wide, 'picture', 'north')[1].along === 0);
+  }
+
   section('handles on the chosen thing');
   {
     rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); const h = (k) => q(`.h3 [data-h3="${k}"]`), it = (id) => thingIn(p().place, 'a', id);

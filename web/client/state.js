@@ -70,7 +70,10 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // `mergeSettingsDoc`). `onLost(lost)` hears any part of a local change that
                                // could not be kept, so the caller can say so. Omit both and the rebase is
                                // exactly what it always was.
-                               merge = null, onLost = null }) {
+                               merge = null, onLost = null,
+                               // On a dashboard shared with this login the site keeps some things and not others (seats.py).
+                               // `onNotKept(names)`: a write went in, without these top-level keys of it.
+                               onNotKept = null }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
   // the common ancestor a `merge` needs. Kept for every handle; read only when `merge` is given.
@@ -229,6 +232,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         serverData = sent;
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
+        if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
+          try { onNotKept(body.not_kept); } catch (err) { console.error('state: onNotKept', err); }
+        }
         return;
       }
 

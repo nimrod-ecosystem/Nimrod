@@ -188,6 +188,13 @@ asked = lambda u, *f: req("POST", u, "/api/board-sounds/used", {"files": list(f)
 check("*** a shared dashboard's own recording is in use for the login it is on ***", asked(NEW, "tea-shared1.webm", "kin-other1.webm") == ["tea-shared1.webm", "kin-other1.webm"])
 check("a helper is not shown the board that names it (if that changes, the question has to look at shared dashboards too)",
       st(MAK, aac)["data"] == {"cols": 3}, st(MAK, aac))
+put = sput(MAK, aac, {"cols": 3, "board": {"cells": [{"word": "Milk", "sound": {"file": "milk-helper1.webm", "from": "recorded"}}]}})
+check("*** ...and the answer to that save names what was left out, and nothing that is hidden there ***",
+      put.status_code == 200 and put.json().get("not_kept") == ["board"] and "Tea" not in put.text and "tea-shared1" not in put.text, put.text)
+check("...a save that is kept whole says nothing of it, a helper's or the person's own",
+      "not_kept" not in sput(MAK, aac, {"cols": 3}).json() and "not_kept" not in sput(NEW, aac, BOARD).json())
+check("*** a board a helper saves there is not kept, so no shared board can use a helper's recording (if that changes, the question has to look there too) ***",
+      st(NEW, aac)["data"] == BOARD and asked(NEW, "milk-helper1.webm") == [], st(NEW, aac)["data"])
 check("*** a helper asking about a word in a hidden note gets the same answer as for one that is not there ***",
       asked(MAK, "secretword", "s") == ["secretword", "s"] and asked(MAK, "notinthere", "q") == ["notinthere", "q"]
       and asked(MAK, "note-hidden1.webm", "note-hidden2.webm") == asked(MAK, "note-absent1.webm", "note-absent2.webm") == [])

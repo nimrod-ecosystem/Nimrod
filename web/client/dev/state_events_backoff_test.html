@@ -54,6 +54,22 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
   const realFetch = window.fetch.bind(window);
   try {
     // ===================================================================================
+    section('state.js: a write the site kept only part of (a dashboard shared with this login) says which part');
+    {
+      const heard = [];
+      let answer = { version: 1, not_kept: ['board'] };
+      window.fetch = async () => new Response(JSON.stringify(answer), { status: 200 });
+      const s = createState({ url: '/fake', user: 'u', debounceMs: 1, onNotKept: (n) => heard.push(n) });
+      s.set({ cols: 3, board: {} });
+      await sleep(60);
+      check('*** the names are handed on ***', JSON.stringify(heard) === '[["board"]]', JSON.stringify(heard));
+      answer = { version: 2 };
+      s.set({ cols: 4 });
+      await sleep(60);
+      check('...and a write kept whole says nothing', heard.length === 1, JSON.stringify(heard));
+      s.destroy();
+      window.fetch = realFetch;
+    }
     section('*** state.js: the real polling loop backs off on failure ***');
     {
       const { calls, fetchImpl } = timedFailingFetch(3, {

@@ -311,6 +311,15 @@ class Screen:
         theirs = translate(sent, self.row["id"], self.profile["person_id"])
         return panel_put(t, stored, theirs, f"person:{self.profile['person_id']}")
 
+    def not_kept(self, key: str, sent) -> list:
+        """The names, out of what this login just sent for a panel, that `state_put` left out. Worked out from what it sent and
+        nothing else, so it says nothing about what is stored there and hidden."""
+        t = self.reads(key)
+        if self.mine or t in (None, SETTINGS_ROW):
+            return []
+        kept = panel_view(t, translate(sent, self.row["id"], self.profile["person_id"]), f"person:{self.profile['person_id']}")
+        return sorted(str(k) for k in _obj(sent) if k not in kept)
+
     def events_view(self, stream: str, got: dict) -> dict:
         if self.mine:
             return got

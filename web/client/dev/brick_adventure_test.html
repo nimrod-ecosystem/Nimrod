@@ -36,7 +36,7 @@ import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
 import { STEP_MM } from '../brick_dungeon.js';
 import { mapRows } from '../brick_board.js';
 import { levelBuild, readLevels } from '../brick_levels.js';
-import { ADVENTURES, metIn } from '../brick_adventures.js';
+import { ADVENTURES, lendAdventure, metIn } from '../brick_adventures.js';
 import { THINGS } from '../brick_adventure_art.js';
 import { CHARACTER_POOL, poolCharacter } from '../character_pool.js';
 import { LOOKS, lookBody } from '../player_looks.js';
@@ -164,6 +164,31 @@ try {
     check('*** somebody met says what fits what you carry ***', line([], []).startsWith('Tendril puts down') && line([], ['bluebells', 'daisies', 'lavender']).startsWith('“You found all three!”'), g.line);
     const spots = A.boards[A.start].spots, odd = { ...A, like: A.id, boards: { ...A.boards, [A.start]: { ...A.boards[A.start], spots: spots.map((s, i) => (i ? s : { ...s, when: '!seen:well' })) } } };
     check('a word only a conversation with pages knows is found by the checker', R.problemsIn(odd).some((p) => p.includes('seen:')) && !R.problemsIn(A).length, J(R.problemsIn(odd)));
+    // What a choice did when this game carried it out itself: every choice of every story, from many bags and memories, has to leave the same behind.
+    const old = (g, c) => ({ flags: [...new Set([...g.flags, ...(c.set || [])])], bag: [...g.bag.filter((i) => !(c.take || []).includes(i)), ...(c.give || []).filter((i) => !g.bag.includes(i))] });
+    const wrong = [], came = new Set(); let done = 0, all = 0;
+    for (const a of ADVENTURES) for (const [board, b] of Object.entries(a.boards)) for (const s of b.spots) for (const c of s.choices) {
+      all += 1;
+      const words = [s.when, c.when].join(' ').split(/\s+/).filter(Boolean), need = words.filter((w) => w[0] !== '!'), not = words.filter((w) => w[0] === '!').map((w) => w.slice(1)), items = Object.keys(a.items);
+      for (let k = 0; k < 6; k++) {
+        const h = R.newGame({ adventure: a.id, mode: 'story' });
+        h.board = board; R.playerNow(h).at = s.id;
+        h.flags = [...new Set([...need.filter((w) => !w.startsWith('has:')), ...(c.set || []).filter(() => rnd() < 0.5), 'other'])].filter((f) => !not.includes(f) && f !== s.id);
+        h.bag = [...new Set([...need.filter((w) => w.startsWith('has:')).map((w) => w.slice(4)), ...items.filter(() => rnd() < 0.4)])].filter((i) => !not.includes(`has:${i}`));
+        if (!R.choicesNow(h).some((x) => x.id === c.id)) continue;
+        const want = old(h, c); if (c.sleep && !want.flags.includes(s.id)) want.flags.push(s.id);
+        R.choose(h, c.id); done += 1; came.add(c);
+        if (J([h.flags, h.bag]) !== J([want.flags, want.bag])) wrong.push([a.id, s.id, c.id, h.flags, want.flags, h.bag, want.bag]);
+      }
+    }
+    check(`*** every choice leaves the same behind as it did (${came.size} of ${all} choices, ${done} tried) ***`, came.size > all * 0.9 && !wrong.length, J(wrong.slice(0, 3)));
+    const wipe = { id: 'wipe', label: 'Wipe', clear: ['wet'], say: 'Dry.' }, back = lendAdventure({ ...A, like: A.id, id: 'wiping', boards: { ...A.boards, [A.start]: { ...A.boards[A.start], spots: [{ id: 'cloth', label: 'A cloth', on: spots[0].on, choices: [wipe] }] } } });
+    const w = R.newGame({ adventure: 'wiping' }); w.flags = ['wet', 'met']; R.playerNow(w).at = 'cloth';
+    check('a choice can clear something remembered, as in any conversation', R.choose(w, 'wipe') === 'yes' && w.flags.join() === 'met', J(w.flags)); back();
+    // A story put down before the change: opened, and gone on with where it was.
+    const kept = { ...JSON.parse(J(R.newGame({ mode: 'story' }))), flags: ['met'], bag: ['bluebells', 'daisies', 'lavender'] }, on = R.gameFrom(kept);
+    R.playerNow(on).at = 'tendril'; R.choose(on, 'tie');
+    check('*** a story kept before goes on where it was ***', J(Object.keys(on)) === J(Object.keys(kept)) && on.bag.join() === 'posy' && on.flags.join() === 'met,posy' && !!R.gameFrom(on), J([on.flags, on.bag]));
   }
   section('*** played without fights ***');
   {
