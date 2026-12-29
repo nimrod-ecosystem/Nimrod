@@ -8,6 +8,8 @@
 // NOT folder_source.js's list of folders, argued. FOR: one list. AGAINST, and it wins: everything in that list is offered to the photo
 // panels as a place pictures come from, and a folder of levels has a cover picture in each.
 //
+// AND SONGS AS MIDI FILES (.mid; midi_song.js), in the same folder and the same list: a song is a song, and nobody should have to know two places.
+//
 // *** NOTHING HERE LEAVES THE DEVICE. *** The folder's handle is in this browser's own storage; names, songs and notes are read into
 // memory for the list and forgotten with the panel. Nothing is copied, sent, or kept in the panel's settings.
 //
@@ -15,6 +17,8 @@
 // ask once with "Allow on every visit". Firefox, Safari and phones cannot, so there the files are chosen each time (`levelsFromFiles`).
 
 import { readMapZip, readMapFolder, whyNot } from './beatmap.js';
+import { isMidi } from './midi_file.js';
+import { readMidiSong } from './midi_song.js';
 import { rememberFolder, recallFolder, forgetFolder } from './fs_sink.js';
 import { available, pickToRead, permissionOf, allowAgain } from './user_folders.js';
 
@@ -29,6 +33,8 @@ const AT_ONCE = 4;
 
 const isZip = (name) => /\.zip$/i.test(name);
 const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+/** One file, whichever kind it is: a map in a zip, or a MIDI song. */
+const readSong = (file, name) => (isMidi(name) ? readMidiSong(file) : readMapZip(file));
 const nameOf = (file) => String(file || '').replace(/^.*\//, '').replace(/\.zip$/i, '') || 'A level';
 
 /** One level for the list, from what beatmap.js read. `open` is that reading, kept so choosing it reads nothing twice. PURE. */
@@ -68,11 +74,11 @@ export async function levelsIn(dir, opts = {}) {
     for await (const [name, h] of d.entries()) {
       if (name.startsWith('.')) continue;
       if (h.kind === 'directory') dirs.push([name, h]);
-      else { files.set(name.toLowerCase(), () => h.getFile()); if (isZip(name)) zips.push([name, h]); }
+      else { files.set(name.toLowerCase(), () => h.getFile()); if (isZip(name) || isMidi(name)) zips.push([name, h]); }
     }
     if (files.has('info.dat') && depth > 0) { found.push({ id: at, file: at, get: () => readMapFolder(files) }); return; }
     if (files.has('info.dat')) found.push({ id: d.name || 'level', file: d.name || 'A level', get: () => readMapFolder(files) });   // the level's own folder was picked
-    for (const [name, h] of zips) found.push({ id: at ? `${at}/${name}` : name, file: name, maybe: true, get: async () => readMapZip(await h.getFile()) });
+    for (const [name, h] of zips) found.push({ id: at ? `${at}/${name}` : name, file: name, maybe: isZip(name), get: async () => readSong(await h.getFile(), name) });
     if (depth >= DEPTH_MAX) return;
     for (const [name, h] of dirs) {
       if (found.length > LEVELS_MAX || opts.stopped?.()) return;
@@ -90,7 +96,7 @@ export async function levelsFromFiles(files, opts = {}) {
   const folders = new Map();
   for (const f of [...(files || [])]) {
     const path = f.webkitRelativePath || f.name || '';
-    if (isZip(path)) { found.push({ id: path, file: path, get: () => readMapZip(f) }); continue; }
+    if (isZip(path) || isMidi(path)) { found.push({ id: path, file: path, get: () => readSong(f, path) }); continue; }
     const at = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
     if (!folders.has(at)) folders.set(at, new Map());
     folders.get(at).set(path.slice(at ? at.length + 1 : 0).toLowerCase(), async () => f);

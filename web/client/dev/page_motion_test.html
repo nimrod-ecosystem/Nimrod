@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>page_motion: how things arrive on a page</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>page_motion.js: one pool of ways to arrive</h1>
+<p>Each effect is held at its first frame and at its end, and read there. Nothing here waits for real time.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { PAGE_EFFECTS, effectRule, ensurePageMotion, pageMotionCss, prefersStill } from '../page_motion.js';
+import { reducedMotionOf } from '../game_kit.js';
+
+const { check, section, finish } = harness();
+const host = document.getElementById('host');
+// `asked` everywhere something is played: this suite has to pass on a computer that asks for less motion too.
+function play(id, opts = {}, inner = '') {
+  const box = document.createElement('div');
+  box.innerHTML = `<style>${effectRule(`.t-${id}`, id, { asked: true, ...opts })}</style><div class="t-${id}" style="width:100px;height:20px;opacity:.8">${inner}</div>`;
+  host.append(box);
+  const el = box.querySelector(`.t-${id}`);
+  const an = el.getAnimations()[0];
+  an?.pause();
+  return { el, an, box, at: (ms) => { an.currentTime = ms; return getComputedStyle(el); } };
+}
+const moved = (cs) => { const m = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform); return [m.a, m.e, m.f].map((n) => Math.round(n * 100) / 100).join(); };
+
+try {
+  section('the pool');
+  ensurePageMotion(document); ensurePageMotion(document);
+  check('its keyframes are put in the page once', document.querySelectorAll('#page-motion-css').length === 1);
+  const ids = Object.keys(PAGE_EFFECTS);
+  check('every effect has a name, words to find it by, a length, and one way of moving',
+    ids.every((id) => { const e = PAGE_EFFECTS[id]; return e.name && e.words.length && e.ms > 0 && e.ease && !!e.from !== !!e.frames; }));
+  const rules = [...document.getElementById('page-motion-css').sheet.cssRules].map((r) => r.name);
+  check('*** the browser reads every one of them ***', rules.join() === ids.map((i) => `pm-${i}`).join(), rules.join());
+  check('every variable a frame uses has a usual value, and none is spare', ids.every((id) => {
+    const used = new Set([...(PAGE_EFFECTS[id].from || PAGE_EFFECTS[id].frames).matchAll(/--pm-(\w+)/g)].map((m) => m[1]));
+    return [...used].sort().join() === Object.keys(PAGE_EFFECTS[id].vars).sort().join();
+  }));
+
+  section('each starts where it says and ends as the page drew it');
+  const first = { fade: ['0', '1,0,0'], rise: ['0', '1,0,12'], slide: ['0', '1,-24,0'], grow: ['0', '0.6,0,0'], stretch: ['0.8', '0,0,0'] };
+  for (const [id, [see, place]] of Object.entries(first)) {
+    const t = play(id), a = t.at(0), from = [a.opacity, moved(a)];
+    check(`${id}: the first frame`, from[0] === see && from[1] === place, from.join(' '));
+    t.an.finish();
+    const z = getComputedStyle(t.el);
+    check(`*** ${id}: at the end it is the page's own (this one is drawn at .8), with nothing held ***`, z.opacity === '0.8' && z.transform === 'none', `${z.opacity} ${z.transform}`);
+    t.box.remove();
+  }
+  {
+    const t = play('light'), at = (ms) => t.at(ms).backgroundColor;
+    const a = at(0), b = at(450);
+    check('light: it lights in the middle and goes back', a === 'rgba(0, 0, 0, 0)' && b !== a, `${a} ${b}`);
+    t.box.remove();
+  }
+
+  section('what a page may say');
+  {
+    const t = play('rise', { ms: 200, far: '100%', see: 0.5, delay: '300ms' });
+    const a = t.at(0);
+    check('how long, how far, how much shows, and when', t.an.effect.getTiming().duration === 200 && t.an.effect.getTiming().delay === 300 && a.opacity === '0.5' && moved(a) === '1,0,20',
+      `${a.opacity} ${moved(a)}`);
+    t.box.remove();
+    const outer = play('rise', { far: '50px', see: 0.3 }, `<style>${effectRule('.t-in', 'rise', { asked: true })}</style><p class="t-in">x</p>`);
+    const inner = outer.el.querySelector('.t-in'), an = inner.getAnimations()[0];
+    an.pause(); an.currentTime = 0;
+    check('*** one inside another keeps its own distance ***', moved(getComputedStyle(inner)) === '1,0,12' && getComputedStyle(inner).opacity === '0', moved(getComputedStyle(inner)));
+    outer.box.remove();
+  }
+  {
+    const was = console.error; let said = 0;
+    console.error = () => { said++; };
+    let out; try { out = effectRule('.x', 'no-such'); } finally { console.error = was; }
+    check('a name that is not in the pool: no rule, and it says so', out === '' && said === 1);
+  }
+
+  section('less motion');
+  check('*** a rule keeps to reduced motion unless the page has asked already ***',
+    effectRule('.x', 'fade').startsWith('@media (prefers-reduced-motion: no-preference){') && !effectRule('.x', 'fade', { asked: true }).includes('@media'));
+  const says = (matches) => ({ matchMedia: () => ({ matches }) });
+  check('prefersStill asks the device, and a window that cannot say is not asking', prefersStill(says(true)) && !prefersStill(says(false)) && !prefersStill({}) && !prefersStill(null)
+    && !prefersStill({ matchMedia() { throw new Error('no'); } }));
+  check('the games ask the same way, and the host may still say', reducedMotionOf({})() === prefersStill() && reducedMotionOf({ reducedMotion: true })() === true && reducedMotionOf({ reducedMotion: false })() === false);
+
+  section('the pages that use it name effects that exist');
+  for (const f of ['subtitles.css', 'modules.css', 'modules/lesson_player.js', 'modules/word_trellis.js', 'modules/paint_pots.js', 'modules/hello_window.js']) {
+    const text = await fetch(`../${f}`).then((r) => r.text());
+    const named = [...text.matchAll(/animation:\s*pm-([\w-]+)/g), ...text.matchAll(/effectRule\([^\n]*?', '(\w+)'/g)].map((m) => m[1]);
+    check(`${f}: ${named.join(', ')}`, named.length > 0 && named.every((n) => PAGE_EFFECTS[n]), named.join());
+  }
+  check('the keyframes are plain CSS with nothing left to fill in', !/undefined|\$\{/.test(pageMotionCss()));
+} catch (err) { check('no exception', false, err.stack || err.message); }
+finish();
+</script>
+</body>
+</html>

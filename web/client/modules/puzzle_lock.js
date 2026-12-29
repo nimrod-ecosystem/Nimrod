@@ -246,7 +246,8 @@ registerModule(
         unbind = bindWalk(bus, TYPE, walk);
         if (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function') {
           try {
-            gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null });
+            gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, who: ctx });
+            gate.subscribe(() => { if (!dead && view === 'pick') draw(); });      // theirs came in, or the screen is somebody else's now
             gate.load().then(() => { if (!dead && view === 'pick') draw(); }, (err) => console.error(`${TYPE}: unlocks`, err));
           } catch (err) { gate = null; console.error(`${TYPE}: no unlocks`, err); }
         }

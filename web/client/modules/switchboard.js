@@ -35,6 +35,7 @@ import {
   SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
   bulbsLine, countLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
 } from '../switchboard.js';
+import { forWhoever } from '../person_known.js';
 
 export const GAME = 'switchboard';
 export const TITLE = 'Switchboard';
@@ -211,7 +212,7 @@ registerModule(
     let cfg = { ...DEFAULTS }, g = null, progress = normalizeProgress({});
     let started = false, paused = false, resting = false, armed = false, dead = false, hidden = false;
     let quietMs = 0, line = '', timer = null, last = null, solvedHere = 0;
-    let row = null, ownRow = false, ready = Promise.resolve();
+    let row = null, kept = null, looking = false;      // `looking`: whose progress it is, or the progress itself, is still being read
     let rootEl = null, signEl = null, cellEl = null, boardEl = null, svgEl = null, sayEl = null, scoreEl = null, startEl = null;
     let score = null, tones = null;
     const drawn = { board: null, sign: null, say: null, score: null };
@@ -239,6 +240,7 @@ registerModule(
       try { return row ? row.get?.() : (state?.get?.() || {}).progress; } catch { return null; }
     }
     function save() {
+      if (looking) return;      // `adopt` saves it once theirs is read
       try {
         if (row) { row.set({ ...progress }); row.flush?.()?.catch?.(() => {}); } else state?.set?.({ progress: { ...progress } });
       } catch (err) { console.error(`${GAME}: save`, err); }
@@ -521,7 +523,7 @@ registerModule(
       __probe: () => ({ game: g, cfg: { ...cfg }, started, paused, resting, armed, line, quietMs, progress: { ...progress },
         pending: timer != null, playing: plays.playing(), mode: mode() }),
       __step: (dt) => { const ev = advance(dt); render(); return ev; },
-      __ready: () => ready,
+      __ready: () => kept?.ready(),
       init() {
         const doc = mount.ownerDocument || document;
         ensureStartStyle(doc);
@@ -561,18 +563,20 @@ registerModule(
         apply(state?.get?.() || {});
 
         // Progress: the person's row when there is a person, else the dashboard's (unlocks.js's order).
-        try {
-          if (ctx.personId && typeof ctx.makePersonState === 'function') row = ctx.makePersonState(ctx.personId, PROGRESS_KEY);
-          if (!row && typeof ctx.makeState === 'function') row = ctx.makeState(PROGRESS_KEY);
-          ownRow = !!row;
-        } catch (err) { row = null; console.error(`${GAME}: progress row`, err); }
-        const first = readSaved();
-        if (first && typeof first === 'object' && Object.keys(first).length) progress = normalizeProgress(first);
+        // When the screen turns out to be somebody else's, theirs is opened on a board of their own: one person's is never saved over another's.
+        looking = true;
         g = newBoard({ level: progress.level, size: cfg.size, rand });
         line = startLine(g);
-        if (row && typeof row.load === 'function') {
-          ready = Promise.resolve().then(() => row.load()).then(() => adopt(readSaved()), (err) => console.error(`${GAME}: progress`, err));
-        }
+        kept = forWhoever(ctx, {
+          open: (who) => (who && typeof ctx.makePersonState === 'function' && ctx.makePersonState(who, PROGRESS_KEY))
+            || (typeof ctx.makeState === 'function' ? ctx.makeState(PROGRESS_KEY) : null),
+          arrived: (h) => { row = h; looking = false; const was = readSaved(); if (was && Object.keys(was).length) adopt(was); else if (solvedHere) save(); },
+          left: () => {
+            row = null; looking = true; solvedHere = 0; progress = normalizeProgress({});
+            if (dead) return;
+            catchUp(); g = newBoard({ level: progress.level, size: cfg.size, rand }); line = startLine(g); after();
+          },
+        });
         state?.subscribe?.((s) => { catchUp(); apply(s || {}); after(); });
 
         bus.subscribe(`${GAME}/select`, () => onePress());
@@ -606,8 +610,7 @@ registerModule(
         try { plays.destroy(); } catch { /* gone */ }
         try { tones?.destroy(); } catch { /* gone */ } tones = null;
         try { score?.destroy(); } catch { /* gone */ } score = null;
-        if (ownRow) { try { row?.flush?.()?.catch?.(() => {}); row?.destroy?.(); } catch { /* gone */ } }
-        row = null;
+        kept?.destroy(); row = null;      // what was saved is still sent
       },
     };
   },

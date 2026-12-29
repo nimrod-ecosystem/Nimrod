@@ -18,6 +18,7 @@
 // it never flashes.
 
 import { reducedMotionOf } from '../game_kit.js';
+import { ensurePageMotion } from '../page_motion.js';      // modules.css fades the answer with it
 import { registerModule } from '../module.js';
 import { crystalBallBack } from '../ask_ball_art.js';
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
@@ -144,6 +145,7 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
   let torn = false;
   let thinking = false;
   let last = null;           // { question, branch, text }
+  ensurePageMotion(mount?.ownerDocument);
   const cfg = () => ballConfig(state?.get?.() || {});
   function render() {
     if (torn || !mount) return;

@@ -25,6 +25,7 @@ that ladder exactly as the game itself would. Settings, the table and its points
 <script type="module">
 import { harness, rig, sleep, liveRow, peopleRows, quizMusicChecks } from './quiz_test_rig.js';
 import { getManifest, listManifests } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import '../modules/quiz_mix.js';
 import { GAME, DEFAULTS, LINES, USE_KEYS, pickRound, scoreWords, ROUND_TAU_HOURS } from '../modules/quiz_mix.js';
 import { pickQuestion, fitOf, turnPoints, ladderChooser, FIT_DEFAULTS, chanceOf } from '../question_pick.js';
@@ -319,6 +320,22 @@ try {
     const f = fieldsFor(getManifest('quiz_mix'), noone.inst).find((x) => x.key === 'myStart');
     check('a screen with no person says the row changes nothing there', /no person of its own/.test(f?.note || ''), f?.note);
     noone.inst.destroy();
+  }
+  {
+    // THE SCREEN TURNS OUT TO BE SOMEBODY ELSE'S: one person's starting level is never written to another.
+    const people = peopleRows({ 'one:ratings': { start: 'hard', startMark: 'm1' }, 'two:ratings': { start: 'easy', startMark: 'm2' } });
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const r = M({ players: [{ kind: 'self' }], ...ONLY('math') }, { extra: { personKnown: known, makePersonState: people.make } });
+    await sleep(40);
+    check('the first person\'s usual level is in the menu', r.stored().myStart === 'hard', r.stored().myStart);
+    known.settle('two', 'found');
+    r.setCfg({ sayChoice: r.stored().sayChoice });
+    await sleep(40);
+    const start = (who) => people.row(who).get().start;
+    check('*** the second person\'s is in the menu, and the first\'s was not written over it ***', r.stored().myStart === 'easy' && start('two') === 'easy', JSON.stringify([r.stored().myStart, start('two')]));
+    r.setCfg({ myStart: 'medium' }); await sleep(10);
+    check('*** a change goes to the second person only ***', start('two') === 'medium' && start('one') === 'hard', JSON.stringify([start('one'), start('two')]));
+    r.inst.destroy(); known.destroy();
   }
   {
     // GUESTS: "Guests start at: hard" puts a new guest at the top of each game's own levels.

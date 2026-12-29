@@ -82,6 +82,7 @@ import { personWhoField } from './name_that.js';
 // Builder; the numbers are argued there and re-exported here, where the suites have always read them.
 import { createTogether, scoreWords, playPath as togetherPath, LOBBY_MS, REMOTE_TURN_MS, NOTE_MS, CALL_ASK_JOIN_MS,
   PLAY_PAGE } from '../game_together.js';
+import { followPerson } from '../person_known.js';
 
 export { LOBBY_MS, REMOTE_TURN_MS, NOTE_MS, CALL_ASK_JOIN_MS, PLAY_PAGE, scoreWords };
 export const GAME = 'quiz_mix';
@@ -306,15 +307,22 @@ registerModule(
     // once their row is in; a change made elsewhere (the People tab, another screen) is copied back into the row.
     let lastMy;
     let usualLoaded = false;
-    const usual = openUsualStart({ makePersonState: rows.ctx.makePersonState, personId: ctx.personId || null,
-      onChange: () => {
-        if (dead) return;
-        usualLoaded = true;
-        const s = usual?.values().start;
-        if (!s || s === lastMy || typeof ctx.state?.set !== 'function') return;
-        lastMy = s;   // first, so the panel's echo of this is not read as somebody changing it
-        try { ctx.state.set({ myStart: s }); } catch (err) { console.error('quiz mix: start copy', err); }
-      } });
+    // When the screen turns out to be somebody else's, theirs is opened, and nothing is written to it until it has been read.
+    let usual = null;
+    const offWho = followPerson(ctx, (personId) => {
+      try { usual?.destroy(); } catch { /* gone */ }
+      usualLoaded = false;
+      const mine = openUsualStart({ makePersonState: rows.ctx.makePersonState, personId,
+        onChange: () => {
+          if (dead || usual !== mine) return;
+          usualLoaded = true;
+          const s = mine?.values().start;
+          if (!s || s === lastMy || typeof ctx.state?.set !== 'function') return;
+          lastMy = s;   // first, so the panel's echo of this is not read as somebody changing it
+          try { ctx.state.set({ myStart: s }); } catch (err) { console.error('quiz mix: start copy', err); }
+        } });
+      usual = mine;
+    });
     let contests = null;
     try {
       contests = typeof ctx.makeEvents === 'function' ? createContests({ makeEvents: ctx.makeEvents, bus: ctx.bus }) : null;
@@ -880,6 +888,7 @@ registerModule(
         for (const s of sources.values()) { try { s.destroy(); } catch { /* gone */ } }
         sources.clear();
         try { asked?.destroy(); } catch { /* gone */ }
+        offWho();
         try { usual?.destroy(); } catch { /* gone */ }
         rows.close();
         try { contests?.destroy?.(); } catch { /* gone */ }

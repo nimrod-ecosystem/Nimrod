@@ -225,8 +225,8 @@ registerModule(
         Promise.resolve(ledger.award({ amount: per, source: GAME, type: 'Play', tags: [GAME], note: `${TITLE}: a leg run` }))
           .catch((err) => console.error('relay_run: points', err));
       }
-      // After the first read, so a leg finished quickly is added to the person's count and does not replace it.
-      gateReady?.then(() => gate?.played(GAME, { legs: 1 })).then((got) => {
+      // Now, not after the first read: it is for whoever the screen is for now, and the gate waits for their count itself.
+      gate?.played(GAME, { legs: 1 }).then((got) => {
         if (dead || !got?.length) return;
         earned = got;
         // Time to read it, from when it shows: as long as the baton takes to change hands.
@@ -382,7 +382,8 @@ registerModule(
           try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('relay_run: no points ledger', err); }
           if (typeof ctx.makeState === 'function') {
             try {
-              gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null });
+              gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, who: ctx });
+              gate.subscribe(() => { if (rootEl) render(); });      // theirs came in, or the screen is somebody else's now
               gateReady = gate.load().then(() => render(), (err) => console.error('relay_run: unlocks', err));
             } catch (err) { gate = null; console.error('relay_run: no unlocks', err); }
           }

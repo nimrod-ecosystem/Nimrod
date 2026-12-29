@@ -17,8 +17,10 @@ import { createPorts } from '../ports.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { createUnlockGate } from '../unlocks.js';
 import { filterWith, searchBoxHTML, chipsHTML, ensureSortFilterCss } from '../sort_filter.js';
+import { forWhoever } from '../person_known.js';
 import { createCarried, shelves, shelfOf, lockOf, PICKED_TOPIC } from '../inventory.js';
 import { drawingOf } from '../inventory_shelves.js';
+import { unlockableOf } from '../unlockables.js';
 import { createPanelButtons, PANEL_BUTTONS_KEY, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { esc } from '../quiz_flow.js';
 
@@ -39,6 +41,7 @@ export const settingsNow = () => [
 ];
 
 const CARRIED = 'carried:';       // a carried bag's chip: 'carried:<bag>'. A shelf's is its own id
+const LOOKING = 'Getting what you have…';
 const EMPTY_CARRIED = 'You are not carrying anything. Start a game that gives you things, on this screen or another one, and they show here.';
 
 registerModule(
@@ -51,6 +54,7 @@ registerModule(
     let cfg = { ...DEFAULTS }, root = null, walk = null, ports = null, gate = null, carried = null, dead = false;
     let bag = null, page = 0, open = null, query = '', said = '', busy = false;
     let things = [], loadedFor = null, asked = 0, ready = null;
+    let chosen = false, gates = null, gateDone = false;
     const offs = [];
     const $ = (s) => root.querySelector(s);
 
@@ -69,7 +73,12 @@ registerModule(
       const shelf = shelfOf(bag), mine = ++asked, want = bag;
       if (!shelf) { things = []; loadedFor = bag; return; }
       let got = [];
-      try { got = await shelf.things({ gate }); } catch (err) { console.error('inventory: a shelf', err); said = 'That did not load. Try it again.'; }
+      try {
+        got = await shelf.things({ gate });
+        // Only a shelf with things to unlock waits to hear what is unlocked; bricks and songs are there at once.
+        // `while`: the screen can be handed to somebody else during the wait.
+        while (!dead && !gateDone && Array.isArray(got) && got.some((t) => unlockableOf(t.key))) { await gates.ready(); got = await shelf.things({ gate }); }
+      } catch (err) { console.error('inventory: a shelf', err); said = 'That did not load. Try it again.'; }
       if (dead || mine !== asked || want !== bag) return;
       things = (Array.isArray(got) ? got : []).map((t) => ({ ...t, ...lockOf(t.key, gate) }));
       loadedFor = bag;
@@ -128,7 +137,7 @@ registerModule(
       put('[data-bags]', list.length > 1 ? chipsHTML({ options: list, value: bag, attrOf: (o) => `data-act="bag" data-arg="${esc(o.id)}"` }) : '');
       const find = $('[data-find]'), long = things.length > cfg.many;
       if (long !== !!find.firstChild) find.innerHTML = long ? searchBoxHTML({ attr: 'data-q data-walk-skip', label: 'Find a thing', placeholder: 'Find a thing', value: query }) : '';
-      const about = !bag ? EMPTY_CARRIED : loadedFor !== bag ? 'Getting them…' : c ? (c.things.length ? '' : 'Nothing in this bag yet.') : shelfOf(bag)?.about || '';
+      const about = !bag ? (carried?.looking() ? LOOKING : EMPTY_CARRIED) : loadedFor !== bag ? 'Getting them…' : c ? (c.things.length ? '' : 'Nothing in this bag yet.') : shelfOf(bag)?.about || '';
       put('[data-about]', esc(about));
       put('[data-things]', all.slice(page * cfg.many, (page + 1) * cfg.many).map(cardHtml).join('') || (query ? '<p>Nothing by that name in this bag.</p>' : ''));
       const turn = (by, label, off) => (own.here() ? `<button type="button" class="n-btn" data-act="page" data-arg="${by}"${off ? ' disabled' : ''}>${label}</button>` : '');
@@ -170,7 +179,7 @@ registerModule(
     }
     function act(what, arg) {
       if (dead) return;
-      if (what === 'bag') { go(arg); return; }
+      if (what === 'bag') { chosen = true; go(arg); return; }
       if (what === 'page') { page = Math.max(0, Math.min(pages() - 1, page + Number(arg))); open = null; render(); return; }
       if (what === 'close') { open = null; said = ''; render(); return; }
       if (what === 'use') { use(); return; }
@@ -212,23 +221,43 @@ registerModule(
         offs.push(bus.subscribe(`${TYPE}/page-prev`, () => act('page', -1)));
         offs.push(bus.subscribe(`${TYPE}/back`, () => { if (open) act('close'); else if (page) act('page', -1); }));
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: INVENTORY_PORTS } });
-        if (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function') {
-          try { gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null }); }
-          catch (err) { console.error('inventory: unlocks', err); gate = null; }
-        }
+        // What is unlocked is kept on the person, and a screen that has just started does not know who that is yet.
+        // When the screen turns out to be somebody else's, what is unlocked is asked again, and the first person's is off the panel meanwhile.
+        gates = forWhoever(ctx, {
+          open: (who) => (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function'
+            ? createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: who }) : null),
+          arrived: (g) => {
+            gate = g; gateDone = true;
+            const off = gate?.subscribe(() => { if (!dead && bag && !carriedNow()) { loadedFor = null; go(); } });
+            gate?.startPolling?.();
+            return off;
+          },
+          left: () => {
+            gate = null; gateDone = false;
+            if (dead || !bag || carriedNow() || (loadedFor === bag && !things.some((t) => unlockableOf(t.key)))) return;
+            things = []; loadedFor = null; open = null; said = '';
+            go();
+          },
+        });
         carried = createCarried(ctx);
         readSettings(state?.get?.());
         own.set(state?.get?.());
-        offs.push(carried.subscribe(() => { if (!bag || !bagsHere().some((b) => b.id === bag)) go(); else if (carriedNow()) { things = carriedNow().things; render(); } else render(); }));
+        offs.push(carried.subscribe((bags) => {
+          if (carried.looking() && !bags.length) {      // the screen changed hands: wait for theirs, and do not open a shelf for them meanwhile
+            if (bag?.startsWith(CARRIED)) { bag = null; page = 0; open = null; query = ''; said = ''; things = []; loadedFor = null; }
+            render();
+          } else if (!bag || !bagsHere().some((b) => b.id === bag)) go(); else if (carriedNow()) { things = carriedNow().things; render(); } else render();
+        }));
         const off = state?.subscribe?.((s) => { own.set(s); if (readSettings(s)) go(); else render(); });
         if (typeof off === 'function') offs.push(off);
-        // What is carried is asked for first, so a panel beside a game opens on its bag and not on a shelf.
-        ready = Promise.allSettled([carried.load(), gate?.load?.()]).then(() => {
-          if (dead) return null;
-          if (gate) { offs.push(gate.subscribe(() => { if (!dead && bag && !carriedNow()) { loadedFor = null; go(); } })); gate.startPolling?.(); }
-          loadedFor = null;
-          return go(bagsHere()[0]?.id);
+        // DRAWN AT ONCE (2026-12-29: on the live site it was blank for 7 seconds, while it waited to know whose screen it was and what they had).
+        // The names of the bags are there to press meanwhile. What is carried is still asked for before a bag is opened for somebody, so a panel
+        // beside a game opens on its bag and not on a shelf; one they opened themselves stays open. A panel set to one shelf has nothing to wait for.
+        if (shelfOf(cfg.show)) go(); else render();
+        const opened = carried.load().catch((err) => console.error('inventory: carried', err)).then(() => {
+          return dead ? null : go(chosen ? bag : bagsHere()[0]?.id);
         });
+        ready = Promise.all([opened, gates.ready()]);
       },
       onResize() {},
       onHide() {},
@@ -236,7 +265,7 @@ registerModule(
         dead = true;
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         root?.removeEventListener('click', onClick); root?.removeEventListener('input', onInput); root?.removeEventListener('keydown', onKey);
-        for (const h of [walk, carried, gate]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, carried, gates]) { try { h?.destroy?.(); } catch { /* gone */ } }
         ports?.dispose(); ports = null;
         mount.innerHTML = '';
       },
