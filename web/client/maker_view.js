@@ -104,7 +104,6 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     framing: () => ({ at: [0, size[1] * 0.3, 0], span: Math.hypot(size[0], size[2]) * 0.95 }),
     onChange: (rough) => aim(rough),
   });
-  orbit.turnBy(0, 0);
   /** The picked thing, when it stands in this room and somebody is building: { key, t }. */
   function chosen() {
     const key = project.picked(), t = !project.playing() && !back() && key && place().rooms[room()].things.find((x) => keyOf(x.id) === key);
@@ -124,6 +123,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     onCancel() { late = false; show(); } });
   // Numbers has a button for each of these. A switch that went through both would have twice as far to go.
   handles.el.setAttribute('data-walk-skip', '');
+  orbit.turnBy(0, 0);            // it lays the page, so not before the handles are there
   /** On the picked thing, while it is in sight and is not being slid. */
   function layHandles() {
     const got = scene && !drag ? chosen() : null, r = got && scene.rectOf(got.t.id), at = r && middleOf(size, got.t, boxOf(got.t)), mid = at && scene.spotOf(at);
