@@ -242,6 +242,7 @@ export const SUITES = [
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
   'module_maker',
+  'made',         // row 2.878: something built, as a module of its own
   'stranded',     // row 2.881: Stranded in Time
   'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place

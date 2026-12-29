@@ -25,6 +25,7 @@ import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
 import { labelOf } from './world_things.js';
 import { linkId, pressIn, DO } from './wires.js';
+import { placeWires } from './maker_names.js';
 import { cleanDoes, cleanOne, puzzlePorts, locks, canFinish, levelOf, dealCode, withCode, codeWords, cleanCode, STORY_MOST, STARTS } from './maker_puzzles.js';
 
 export const ROW = 'module_maker';
@@ -143,7 +144,9 @@ export function brokenWires(wires, kindOf, has = () => true) {
 /**
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
-export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), lessMotion = () => false, flashLimit = () => Infinity }) {
+export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), lessMotion = () => false, flashLimit = () => Infinity, apart = '' }) {
+  // `apart`: one that plays beside others (maker_made.js) has a time of day of its own, or each would hear every one's.
+  const dayAt = apart ? `${apart}.${DAY}` : DAY;
   let along = 0, beatAt = 0, slowed = null;        // the line of time while it plays: seconds along it, when that was last looked at, and how much slower it goes
   let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {}, trace = null, step = null, began = 0, seen = null, beat = null;       // seen: the moment on the line being looked at.       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
@@ -302,15 +305,15 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
-      const p = createPorts({ rootBus, instanceId: e.id, manifest: { ports: [...e.sends, ...e.takes] } });
+      const p = createPorts({ rootBus, instanceId: e.id === DAY ? dayAt : e.id, manifest: { ports: [...e.sends, ...e.takes] } });
       ports.set(e.id, p);
       if (used.has(e.id)) for (const t of e.takes) offs.push(p.on(t.id, (v, env) => took(e, t.id, env)));
     }
-    const wires = project.wires.filter((w) => !bad.has(linkId(w)));
+    const ours = project.wires.filter((w) => !bad.has(linkId(w))), wires = apart ? placeWires(ours, apart, [DAY]) : ours;
     // A button in a panel beside this one is pressed as a switch would press it (screen_links.js does the same for a dashboard's own wires).
     const presses = new Map(wires.filter((w) => w.to.port.startsWith(DO)).map((w) => [`${w.to.instance}/${w.to.port}`, w.to]));
     for (const to of presses.values()) offs.push(rootBus.subscribe(linkTopic(rootBus, to), () => pressIn(rootBus, to.instance, typeAt(to.instance), to.port.slice(DO.length))));
-    runner = createLinkRunner({ rootBus, onCarry: trace.carry, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === id); return e ? [...e.sends, ...e.takes] : []; } });
+    runner = createLinkRunner({ rootBus, onCarry: trace.carry, store: { all: () => wires }, portsOf: (id) => { const e = allEnds().find((x) => x.id === (id === dayAt ? DAY : id)); return e ? [...e.sends, ...e.takes] : []; } });
     runner.start(); sayDay(); tell('all'); runLine();       // after: the picture has somebody in it first
     send(`${project.place.id}.${project.place.rooms[inside].id}`, 'entered');       // somebody is in the first room as soon as it starts
   }
@@ -385,6 +388,12 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   /** Whether somebody has been asked if they want a guide. Once they have answered, or started one, they are not asked again. */
   const wasOffered = () => (state ? read().offered === true : offered);
   function noGuide() { offered = true; try { state?.set?.({ offered: true }); } catch (err) { console.error('module maker: the guide', err); } tell('all'); }
+  /** Something of it kept beside the projects, or with null taken away (maker_made.js). False, and it says why, when it can't be. */
+  function keepBeside(key, value) {
+    if (newer()) return no('A newer Module Maker saved the project that is open. Reload the page first.');
+    try { state?.set?.({ [key]: value }); } catch (err) { console.error('module maker: save', err); return no('That could not be saved.'); }
+    return true;
+  }
   const remove = (id) => { if (!read()[KEPT + id]) return false; state?.set?.({ [KEPT + id]: null }); return no('Deleted.') || true; };
   /** Once what is kept has come, and is known to be the last of it: true, or false when it could not be asked. */
   const ready = Promise.resolve(state?.load?.()).then(() => (state?.answered ? state.answered() : true)).catch(() => false);
@@ -405,7 +414,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     },
     /** What it starts with is not a step somebody took: nothing to undo, and nothing to say about it. */
     settled() { undo = []; redo = []; note = ''; tell('all'); },
-    guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide,
+    guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide, keepBeside, kept: read,
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
     play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,

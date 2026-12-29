@@ -20,7 +20,7 @@ import { noEvents } from './memory_state.js';
 
 export const OPENS_REAL = true;
 /** Not opened: the ones no wire may reach (calls, people, devices), a site page, a part of the screen itself (its bar, its menu), and whatever holds others or is the maker. */
-export const mayOpen = (type, manifest = null) => !!type && !manifest?.chrome && !NO_WIRES_IN.includes(type) && !/^(page_|maker_)/.test(type) && !['module_maker', 'dashboard', 'view'].includes(type);
+export const mayOpen = (type, manifest = null) => !!type && !manifest?.chrome && !NO_WIRES_IN.includes(type) && !/^(page_|maker_)/.test(type) && !['module_maker', 'made', 'dashboard', 'view'].includes(type);
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
