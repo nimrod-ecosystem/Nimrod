@@ -189,6 +189,10 @@ try {
     check('*** the instructions have every line, picture, sound, and kind in them, and what was asked for ***', !missing.length, missing.join(', '));
     check('and the example in them works', !!checkGame(JSON.parse(/A GAME THAT WORKS\n([\s\S]+?)\n\nAnswer with/.exec(said)[1])).game);
     check('they fit in one message to any AI', said.length < 12000, said.length);
+    // The same words as a page, for an AI that reads the site itself (connect_ai.html, llms.txt). Changed the instructions? Put what
+    // `instructions({ example: CATCH_THE_STAR })` gives in web/client/game_maker_ai.txt.
+    const page = (await (await fetch('../game_maker_ai.txt', { cache: 'no-store' })).text()).replace(/\r/g, '');
+    check('*** the page of them that an AI reads says the same ***', page === instructions({ example: CATCH_THE_STAR }), `${page.length} letters`);
   }
 
   section('the module');
