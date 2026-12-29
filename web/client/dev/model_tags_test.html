@@ -27,6 +27,7 @@ import { dressed, found, choices, addRule, changeRule, removeRule, settle, findW
 const out = document.getElementById('results'); let done = 0, failed = 0;
 function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
 const J = (v) => JSON.stringify(v);
+const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));      // whatever order they were written in
 try {
   // ---- every model of ours has them: THIS IS THE CHECK A NEW MODEL MEETS ----
   const whole = (t) => t.is?.length && t.is.every((w) => Object.hasOwn(IS, w)) && t.of && material(t.of);
@@ -82,7 +83,7 @@ try {
   const one = put(home, { of: 'wood' }, { of: 'snow' }), seen = dressed(one.place);
   check('*** all the wood is snow: the floors and the furniture, and not the fireplace ***', seen.rooms.a.floor === 'snow' && seen.rooms.b.floor === 'snow' && thingIn(seen, 'a', 't5').mat === 'snow' && thingIn(seen, 'a', 't3').mat === '' && seen.rooms.a.walls === 'greenwall', J(seen.rooms.a));
   check('*** ... and nothing in the house itself was changed ***', J(one.place.rooms) === J(home.rooms) && dressed(home) === home);
-  check('kept, read again, the same; and an older page is told a newer one wrote it', one.place.format === FORMAT_RULES && J(readPlace(copy(one.place))) === J(one.place) && !isNewer(one.place) && isNewer({ format: 'nimrod.place.v9' }));
+  check('kept, read again, the same; and an older page is told a newer one wrote it', one.place.format === FORMAT_RULES && sorted(readPlace(copy(one.place))) === sorted(one.place) && !isNewer(one.place) && isNewer({ format: 'nimrod.place.v9' }));
   check('off, and it is as it was; and a wire can switch it', dressed(changeRule(one.place, one.id, { off: true })).rooms.a.floor === 'floorboards' && dressed(one.place, { now: { [one.id]: { on: false } } }).rooms.a.floor === 'floorboards'
     && dressed(changeRule(one.place, one.id, { off: true }), { now: { [one.id]: { on: true } } }).rooms.a.floor === 'snow');
   check('the last one taken away, it is a house any page can open', removeRule(one.place, one.id).format === FORMAT && !('rules' in removeRule(one.place, one.id)));

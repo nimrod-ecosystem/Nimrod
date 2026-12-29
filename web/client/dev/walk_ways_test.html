@@ -26,6 +26,7 @@ import { createWalker } from '../walker.js';
 const out = document.getElementById('results'); let done = 0, failed = 0;
 function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
 const J = (v) => JSON.stringify(v), r2 = (v) => Math.round(v * 100) / 100;
+const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));      // whatever order they were written in
 try {
   const size = [6, 3, 6], box = (id, x, z, w, d, h, more = {}) => ({ id, x, z, y: 0, w, d, h, ...more });
   const go = (solids, from, to, who, more = {}) => wayTo(groundFor({ size, solids, ...more }, who), from, to);
@@ -59,6 +60,7 @@ try {
   const pond = box('pond', 0, 0, 2, 5, 0.02, { walk: { how: 'swim', cost: 1 } });
   check('*** around a pond, and a duck goes across ***', go([pond], a, b).points.some((p) => Math.abs(p[2]) > 2.4) && go([pond], a, b, { wide: 0.2, tall: 0.3, does: ['walk', 'swim'] }).long < 4.3, J(go([pond], a, b)));
   const fire = box('fire', 0, 0, 1, 1, 0.1, { walk: { how: 'no', cost: 1 } }), hot = groundFor({ size, solids: [fire] });
+  const thin = groundFor({ size, solids: [box('puddle', 0, 0, 2, 2, 0, { walk: { how: 'no', cost: 1 } }), box('mat', 2, 2, 1, 1, 0, { walk: { how: 'walk', cost: 0.5 } })] }); check('*** what lies flat with no thickness counts too, and not the floor under it ***', !thin.spots.some((s) => Math.abs(s.x) < 0.99 && Math.abs(s.z) < 0.99) && thin.spots.some((s) => s.on === 'mat' && s.cost === 0.5));
   check('nobody stands in a fire', !hot.spots.some((s) => Math.abs(s.x) < 0.49 && Math.abs(s.z) < 0.49) && !!wayTo(hot, a, b));
   check('no floor, only what floats in it', groundFor({ size, floor: null, solids: [box('raft', 0, 0, 2, 2, 0.1)] }).spots.every((s) => s.on === 'raft'));
   check('the nearest place to stand, and how near is near enough', nearestSpot(hot, [0, 0, 0]) >= 0 && wayTo(hot, a, [0, 0, 0], { within: 0.1 }) === null && !!wayTo(hot, a, [0, 0, 0]));
@@ -97,7 +99,7 @@ try {
   // ---- routes ----
   const [ra, rb] = [home.rooms.a.id, home.rooms.b.id], same = (p, q, near = 0.12) => Math.hypot(p[0] - q[0], p[2] - q[2]) < near;
   const beat = addRoute(home, { name: 'Night guard', go: 'back', points: [{ room: ra, x: -1, z: 1, wait: 2 }, { room: rb, x: 0, z: 1, wait: 3, face: 90 }] }), track = trackOf(beat.place, beat.place.routes[0], maker), at = (s) => whereAt(track, s);
-  check('*** kept, and read again the same; without it the house opens anywhere ***', J(readPlace(JSON.parse(J(beat.place)))) === J(beat.place) && beat.place.format !== home.format && removeRoute(beat.place, beat.id).format === home.format, J(beat.place.routes));
+  check('*** kept, and read again the same; without it the house opens anywhere ***', sorted(readPlace(JSON.parse(J(beat.place)))) === sorted(beat.place) && beat.place.format !== home.format && removeRoute(beat.place, beat.id).format === home.format, J(beat.place.routes));
   check('*** there, a wait, back, a wait, and again ***', at(1).room === 'a' && !at(1).moving && at(3).moving && at(track.stops[1].t + 1).room === 'b' && !at(track.stops[1].t + 1).moving && at(track.stops[1].t + 1).turn === 90 && same(at(track.long + 1).at, at(1).at) && at(track.long + 1).stop.lap === 1, J(track.stops));
   check('*** the same at any moment, however long nobody looked ***', J(at(track.long * 5000 + 3.5).at.map(r2)) === J(at(3.5).at.map(r2)) && at(track.long * 5000 + 3.5).room === at(3.5).room);
   let jump = 0; for (let s = 0; s < track.long * 2; s += 0.05) { const p = at(s), q = at(s + 0.05); if (p.room === q.room && Math.hypot(p.at[0] - q.at[0], p.at[2] - q.at[2]) > 0.05 * 1.2 + 0.13) jump += 1; }

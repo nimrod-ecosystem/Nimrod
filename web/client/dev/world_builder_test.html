@@ -548,7 +548,7 @@ try {
     press('walk'); wait(100); const dot = q('.wb-walks'), was = dot.getAttribute('cx'); wait(3000); check('*** a dot walks it ***', dot.getAttribute('visibility') === 'visible' && q('.wb-walks').getAttribute('cx') !== was && p().walks, was);
     press('walk'); check('... and stops, with nothing left running', !p().walks && !timers.length);
     press('walk'); press('ways'); press('newway:square'); press('ways'); press('newway:circle'); check('a square has four points and a circle twelve', saved().routes.map((k) => k.points.length).join() === '2,4,12' && !timers.length, saved().routes.map((k) => k.points.length).join());
-    check('the house opens again with its routes', J(readPlace(copy(saved()))) === J(saved()));
+    check('the house opens again with its routes', sorted(readPlace(copy(saved()))) === sorted(saved()));
     press('noway'); check('taken away', saved().routes.length === 2); press(`way:${id}`); press('pt:0'); for (let i = 0; i < 3; i++) bus.publish(`${TYPE}/back`); check('Back goes out one step at a time: the point, the route, the routes', p().page === 'plan' && !p().way && !!has('room:a'), J(p().way));
     m.destroy(); check('and it leaves nothing running', !timers.length);
   }
@@ -563,7 +563,7 @@ try {
     press('findis:floor'); press('turnto:looks'); check('then what to turn it into', !!has('tolook:snow') && !!has('turnto:things'));
     press('tolook:snow'); const rule = saved()?.rules?.[0];
     check('*** a rule is kept, and nothing in the house is changed ***', J(rule?.find) === '{"of":"wood"}' && rule.to.of === 'snow' && saved().rooms.a.floor === 'floorboards' && /now snow/.test(q('.wb').textContent), J(saved()));
-    check('a house with a rule opens again as it was left', J(readPlace(copy(saved()))) === J(saved()));
+    check('a house with a rule opens again as it was left', sorted(readPlace(copy(saved()))) === sorted(saved()));
     press('norules'); press('enter:a'); press('thing:t5'); check('inside, a thing says why it looks as it does', /find and replace changes/.test(q('.wb-bar').textContent), q('.wb-bar').textContent); press('done');
     press('rules'); press(`flip:${rule.id}`); check('*** off, and on ***', saved().rules[0].off === true && has(`flip:${rule.id}`).textContent === 'Switch it on'); press(`flip:${rule.id}`); check('... again', !saved().rules[0].off);
     press(`settle:${rule.id}`); check('*** made permanent: the house is changed, and the rule is gone ***', saved().rooms.a.floor === 'snow' && !saved().rules && thingIn(saved(), 'a', 't5').mat === 'snow' && saved().format === house.format, J(saved()));

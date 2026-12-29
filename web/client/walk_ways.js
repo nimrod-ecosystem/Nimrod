@@ -37,12 +37,14 @@ export function groundFor({ size, floor = PLAIN, solids = [] }, who = PERSON) {
     if (Math.abs(x) > w / 2 - half + sx / 2 || Math.abs(z) > d / 2 - half + sz / 2) continue;               // as near a wall as they are wide
     const near = solids.filter((b) => Math.abs(x - b.x) < b.w / 2 + half - NEAR && Math.abs(z - b.z) < b.d / 2 + half - NEAR), under = near.filter((b) => Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2);
     // What is climbed is held on to, not stood in the middle of: a ladder is a hand deep, and nobody could get close enough to it otherwise.
-    const tops = [...(floor ? [{ y: 0, way: byWay(floor), id: null }] : []), ...near.filter((b) => climbs(b) || under.includes(b)).map((b) => ({ y: b.y + b.h, way: byWay(b.walk), id: b.id ?? null }))];
+    // The last thing put there first, and the floor last: a rug or a pond may be made with no thickness at all, and what lies on top is what is stood on.
+    const tops = [...near.filter((b) => climbs(b) || under.includes(b)).map((b) => ({ y: b.y + b.h, way: byWay(b.walk), id: b.id ?? null })).reverse(), ...(floor ? [{ y: 0, way: byWay(floor), id: null }] : [])], had = [];
     for (const t of tops) {
+      if (had.some((y) => Math.abs(y - t.y) < NEAR)) continue;
+      had.push(t.y);
       if (!W.does.includes(t.way.how) || t.y + W.tall > high + NEAR) continue;
       if (under.some((b) => b.y + b.h > t.y + NEAR && b.y < t.y + W.tall - NEAR && b.y <= t.y + NEAR)) continue;        // something else is lying on this
       if (near.some((b) => !climbs(b) && b.y + b.h > t.y + W.step + NEAR && b.y < t.y + W.tall - NEAR)) continue;                     // no space for them here
-      if (at[j * nx + i].some((s) => Math.abs(spots[s].y - t.y) < NEAR)) continue;
       at[j * nx + i].push(spots.length); spots.push({ i, j, x, z, y: t.y, how: t.way.how, cost: t.way.cost, on: t.id });
     }
   }

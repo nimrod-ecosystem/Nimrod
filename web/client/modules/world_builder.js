@@ -254,7 +254,9 @@ registerModule(
       const line = (pts, more) => `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width=".16" stroke-linejoin="round"${more}/>`;
       if (drag?.pt) return line([...points, ...(routeNow().go === 'around' ? points.slice(0, 1) : [])], ' stroke-dasharray=".3 .3"');
       const at = (room, v) => onPlan(plan, { room: place.rooms[room].id, x: v[0], z: v[2] });
-      return (track()?.steps || []).filter((s) => !s.still).map((s) => line([at(s.room, s.from), at(s.room, s.to)], ' stroke-linecap="round"')).join('') + '<circle class="wb-walks" r=".3" fill="var(--accent)" stroke="var(--surface)" stroke-width=".1" visibility="hidden"/>';
+      const steps = (track()?.steps || []).filter((s) => !s.still);
+      // Through a door, the line goes on from where the last room left it: a gap there looked as if there were no way.
+      return steps.map((s, i) => line([...(i && steps[i - 1].room !== s.room ? [at(steps[i - 1].room, steps[i - 1].to)] : []), at(s.room, s.from), at(s.room, s.to)], ' stroke-linecap="round"')).join('') + '<circle class="wb-walks" r=".3" fill="var(--accent)" stroke="var(--surface)" stroke-width=".1" visibility="hidden"/>';
     }
     /** The dot, where they are now. Ten times a second: it is a dot, and this runs on small computers too. */
     function walkOn() {
