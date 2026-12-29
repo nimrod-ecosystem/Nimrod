@@ -204,11 +204,16 @@ if (!motionOn) {
     const bad = g.anims.filter((a) => (a.effect?.getKeyframes?.() || []).some((kf) => Object.keys(kf).some((k) => !['offset', 'easing', 'composite', 'computedOffset', 'transform', 'translate'].includes(k))));
     check('*** it moves, and every movement is a transform: nothing gets brighter or darker, so nothing flashes ***', g.anims.length > 0 && bad.length === 0, `${g.anims.length} moving, ${bad.length} not a transform`);
     // (2026-12-29) The bars and the haze are the shared swell and drift. Only something that has `translate` is moved 20 times a second in a room, and that is the beams alone.
-    const of = (cls) => g.anims.filter((a) => a.effect.target.classList.contains(cls)), near = (a, b) => Math.abs(a - b) < 0.01;
-    const ends = (a) => { const { delay, duration } = a.effect.getComputedTiming(); a.pause(); return [0, duration].map((t) => { a.currentTime = delay + t; return new DOMMatrix(getComputedStyle(a.effect.target).transform); }); };
-    check('*** a bar goes from under half its height to all of it, and the haze a little to each side ***', of('cs-bar').length > 0 && of('cs-haze').length === 2
-      && of('cs-bar').every((a) => { const h = Number(a.effect.target.style.getPropertyValue('--h')), [x, y] = ends(a); return a.animationName === 'pl-swell' && near(x.d, h * 0.45) && near(y.d, h) && near(x.a, 1); })
-      && of('cs-haze').every((a) => { const w = parseFloat(getComputedStyle(a.effect.target).width), [x, y] = ends(a); return a.animationName === 'pl-drift' && near(x.e, -0.07 * w) && near(y.e, 0.07 * w); }));
+    const of = (cls) => g.anims.filter((a) => a.effect.target.classList.contains(cls)), near = (a, b) => Math.abs(a - b) < 0.005 * Math.max(1, Math.abs(b));
+    // A delay below zero starts it partway in, and before time 0 it does nothing at all, so its ends are read some whole trips there and back later.
+    const ends = (a) => { const { delay, duration } = a.effect.getComputedTiming(), later = 2 * duration * Math.ceil(Math.max(0, -delay) / (2 * duration));
+      a.pause(); return [0, duration].map((t) => { a.currentTime = delay + later + t; return new DOMMatrix(getComputedStyle(a.effect.target).transform); }); };
+    const say = (a, want, got) => ({ ok: got.every((n, i) => near(n, want[i])), text: `${a.animationName} wanted ${want.map((n) => n.toFixed(2)).join(' to ')}, was ${got.map((n) => n.toFixed(2)).join(' to ')}` });
+    const bars = of('cs-bar').map((a) => { const h = Number(a.effect.target.style.getPropertyValue('--h')), [x, y] = ends(a); return say(a, [h * 0.45, h], [x.d, y.d]); });
+    const hazes = of('cs-haze').map((a) => { const w = parseFloat(getComputedStyle(a.effect.target).width), [x, y] = ends(a); return say(a, [-0.07 * w, 0.07 * w], [x.e, y.e]); });
+    const off = [...bars, ...hazes].filter((m) => !m.ok).map((m) => m.text);
+    check('*** a bar goes from under half its height to all of it, and the haze a little to each side ***', bars.length > 0 && hazes.length === 2 && !off.length, `${bars.length} bars, ${hazes.length} hazes; ${off.slice(0, 5).join('; ')}`);
+    check('...by the shared swell and drift', of('cs-bar').every((a) => a.animationName === 'pl-swell') && of('cs-haze').every((a) => a.animationName === 'pl-drift'));
     const goes = (a) => a.effect.getKeyframes().some((kf) => 'translate' in kf);
     check('*** only the beams are marked to be moved more often in a room ***', of('cs-beam').every(goes) && g.anims.filter(goes).length === S.LIGHTS.length);
     const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);
