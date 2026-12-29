@@ -28,6 +28,7 @@ import { mountWiresPanel } from '../wires_panel.js';
 import { ROW, createProject, openProject } from '../maker_project.js';
 import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, wheelOf, faceOf, wants, locks } from '../maker_puzzles.js';
 import { startDial, dialButtons, pressDial, dialPicture } from '../safe_dial.js';
+import { borrowKnob } from '../knob_lend.js';
 import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
@@ -559,6 +560,8 @@ function make(type, pane) {
         offs.push(project.subscribe((what) => { if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
         offs.push(bus.subscribe(`${type}/back`, () => { if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
+        // A safe's dial being turned: the real Dial's knob turns it too.
+        offs.push(borrowKnob(bus, () => (ask?.dial && !dead ? { next: () => DO.dial(1), prev: () => DO.dial(-1), select: () => DO.dial(0), back: () => DO.leave() } : null)));
         bars();
       },
       onResize() {},

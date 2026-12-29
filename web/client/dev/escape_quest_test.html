@@ -259,6 +259,24 @@ try {
       check('in every room', !missing.length, `${seen} looked at. ${missing.join(', ')}`);
     }
 
+    section('*** the real Dial turns the safe ***');
+    {
+      const { createDialHost } = await import('../dial_host.js'); let at = 9e5;
+      choose = 'point'; row = { room: 'office' }; m = make(); await until(() => p().three);
+      const host = createDialHost({ bus, now: () => new Date(at), setTimer: () => 0, clearTimer: () => {} }), dial = (w) => bus.publish(`dial/${w}`), g = () => p().three.game(), menu = () => host.state.index;
+      dial('next'); check('before Start the knob is the menu\'s', menu() === 1 && p().phase === 'waiting');
+      bus.publish(`${GAME}/select`, {}); dial('next'); check('... and in the room, until the safe is looked at', menu() === 2 && g().state.safe[0] === 0);
+      p().three.press('thing:to_safe'); dial('next'); dial('next'); dial('prev');
+      check('*** a click is a number, both ways, and the menu stays where it was ***', g().state.safe[0] === 1 && menu() === 2 && /at 1/.test(line()), line());
+      p().three.press('notes'); at += 5000; dial('next'); check('with the notebook open it does not turn', g().state.safe[0] === 1); p().three.press('close');
+      const kept = menu(); dial('back'); check('*** a hold steps back from the safe, and then the menu has the knob ***', g().view === 'west' && (at += 5000, dial('next'), menu() === kept + 1) && g().state.safe[0] === 1);
+      p().three.press('thing:to_safe'); m.impl.onHide(); at += 5000; dial('next'); check('hidden, it does not take the knob', g().state.safe[0] === 1); m.impl.onShow(); bus.publish(`${GAME}/resume`, {});
+      const place = menu(); for (const n of g().deal.safe.answer) { for (let k = 0; k < 10 && g().state.safe[0] !== n; k++) dial('next'); dial('select'); }
+      check('*** the safe is opened with the knob alone ***', g().solved.join() === 'safe' && g().view === 'insafe', line());
+      dial('next'); dial('select'); check('... and the clicks that come late press nothing', menu() === place && host.state.at === 'menu' && g().view === 'insafe');
+      host.destroy(); m.destroy(); choose = 'step';
+    }
+
     section('a person with a mouse, and the bar at the bottom');
     {
       const { createPlay3d } = await import('../escape_play3d.js'), pack = packs.find((x) => x.f.id === 'clockmaker').pack, d = document.createElement('div');

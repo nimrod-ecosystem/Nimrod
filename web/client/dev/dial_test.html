@@ -29,7 +29,8 @@ import { CATALOG } from '../modules_catalog.js';
 import { scenesRing, sceneRing, modsRing, moduleRing, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC,
   DIAL_NOTIFY, DND_ASK_START_TOPIC, DND_ASK_LABEL } from '../dial_menu.js';
 import { musicHere } from '../modules/dial.js';
-import { createDialHost, resolveScenes, DIAL_TOPICS } from '../dial_host.js';
+import { borrowKnob } from '../knob_lend.js';
+import { createDialHost, resolveScenes, DIAL_TOPICS, KNOB_SETTLE_MS } from '../dial_host.js';
 import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_CHOICES } from '../dial_popup.js';
 import { createBus } from '../bus.js';
 import { mountModule } from '../module.js';
@@ -294,6 +295,24 @@ try {
     check('*** resolved: names, the message that shows each (with its settings), the modules; a deleted dashboard left out ***',
       J(r[0].items.map((x) => x.name)) === J(['Words', 'My room']) && J(r[0].items[0].action.payload.settings) === J({ show: 'word' })
       && r[0].items[0].modules[0].id === 'voice:didyouknow' && J(r[0].items[1].modules) === J([{ id: 'm1', type: 'photos', name: 'Photos' }]), J(r));
+  }
+
+  section('the knob, lent to what is on the screen');
+  {
+    const bus = createBus(), did = []; let t = 50000, wants = null, uses = 0;
+    const host = createDialHost({ bus, now: () => new Date(t), setTimer: () => 0, clearTimer: () => {}, onUsed: () => { uses += 1; } }), at = () => host.state.index;
+    const off = borrowKnob(bus, () => wants), off2 = borrowKnob(bus, () => wants);
+    bus.publish('dial/next'); check('nobody wants it: the menu, as always', at() === 1 && uses === 1 && !did.length);
+    wants = { next: () => did.push('n'), select: () => did.push('s'), back: () => { did.push('b'); wants = null; } };
+    for (const w of ['next', 'next', 'select']) bus.publish(`dial/${w}`);
+    check('*** wanted: each word goes there, once, and the menu keeps its place and is not shown ***', did.join('') === 'nns' && at() === 1 && host.state.at === 'menu' && uses === 1, `${did} ${at()}`);
+    bus.publish('dial/prev'); check('a word it has no use for does not press anything in the menu a moment later', at() === 1);
+    bus.publish('dial/back'); check('a hold lets go of it', did.join('') === 'nnsb');
+    bus.publish('dial/next'); bus.publish('dial/select'); check('*** the last clicks of a quick turn do not walk the menu ***', at() === 1 && host.state.at === 'menu');
+    t += KNOB_SETTLE_MS; bus.publish('dial/next'); check('*** and then the knob is the menu\'s again ***', at() === 2 && uses === 2);
+    wants = { next: () => { throw new Error('test'); } }; const was = console.error; console.error = () => {}; bus.publish('dial/next'); console.error = was;
+    wants = null; t += KNOB_SETTLE_MS; bus.publish('dial/next'); check('one that fails does not break the Dial', at() === 3);
+    wants = { next: () => did.push('x') }; off(); off2(); bus.publish('dial/next'); check('one that has gone has no knob', at() === 4 && !did.includes('x')); host.destroy();
   }
 
   section('the screen\'s Dial brain (dial_host.js), and a Dial panel showing it');

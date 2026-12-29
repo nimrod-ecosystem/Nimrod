@@ -25,6 +25,7 @@ import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { borrowKnob } from '../knob_lend.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
@@ -363,6 +364,13 @@ registerModule(
       if (phase === 'on' && three && !three.over()) { happened = []; if (three.back()) { sound('go'); pressAt = ringAt = now(); after(); return; } }
       pause();
     }
+    /** The Dial's knob, while something here is turned by one (a safe looked at closely). A hold steps back from it, and the menu has the knob again. */
+    function knob() {
+      const k = !dead && !hidden && (phase === 'on' || phase === 'resting') && three?.knob();
+      if (!k) return null;
+      const does = (id) => () => act(() => pressFull(`thing:${id}`));
+      return { next: does(k.next), prev: does(k.prev), select: does(k.select), back: goBack };
+    }
     function pause() { if (dead || phase === 'waiting' || phase === 'paused') return; phase = 'paused'; plays.pause(); after(); }
     function resume() { if (!dead && phase !== 'on') { woke(); after(); } }
 
@@ -497,6 +505,7 @@ registerModule(
         const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
           back: goBack, pause, resume };
         for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
+        borrowKnob(bus, knob);
         startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && phase === 'waiting',
           start: () => { phase = 'resting'; draw(); },
           wait: () => { plays.pause(); draw(); } });   // a game waiting for Start tells the shell it is not playing

@@ -17,7 +17,7 @@
 //     is also in words in the notebook, so the room can still be finished.
 import { createLook3d, GLIDE_MS } from './look_around3d.js';
 import { esc } from './quiz_flow.js';
-import { startQuest, resumeQuest, thingsHere, waysHere, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
+import { startQuest, resumeQuest, thingsHere, waysHere, knobOf, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
 
 const SPOT_MIN = 48;               // a finger's width: a small thing far away can still be hit
 
@@ -252,7 +252,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     /** Where a node is in the picture, as in look_around3d.js. For a test that something is not covered. */
     rectOf: (q) => eye.rectOf(q),
     /** `words`: what the picture shows, for a screen reader only. */
-    line: () => line, words: () => words, over: () => go.out, game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
+    line: () => line, words: () => words, over: () => go.out, knob: () => (open || go.out ? null : knobOf(room, go)), game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
     /** Every stop the ring goes to, and the one it starts on: the first thing in the picture. */
     first: () => (open ? book.querySelector('button') : spots.firstElementChild || tools.querySelector('button')),
     destroy() {
