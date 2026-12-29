@@ -1,6 +1,7 @@
 // NimrodUnits.cpp - see NimrodUnits.h.
 #include "NimrodUnits.h"
 #include "ButtonRest.h"
+#include "StickRest.h"
 
 namespace units {
 
@@ -12,7 +13,8 @@ State now, before;
 uint8_t turn = 0;
 uint32_t bbSetups = 0;
 static bool allowedHere = false;
-static int restX = 128, restY = 128;
+static StickRest stickRest;                  // the stick's middle, kept when it is lost and found (StickRest.h)
+static bool stickHeld = false;               // its button at the last good read, kept through a missed one
 static ButtonRest bbRest;                    // kept when the unit goes away: the level does not change
 static uint32_t lookedAt = 0;
 static bool stickOther = false;              // (2026-12-27) the joystick is another task's (stick())
@@ -59,13 +61,13 @@ static bool bbSetup() {
   return true;
 }
 
-// Found, with where it rests taken as the middle.
+// Found, with its middle taken or kept (StickRest.h: a push held as it is found again is not the middle).
 static bool findStick() {
   Hold h;
   if (!M5.Ex_I2C.scanID(JOY, HZ)) return false;
   uint8_t x = 128, y = 128;
   if (!(read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1))) return false;
-  restX = x; restY = y;
+  stickRest.found(x, y);
   return true;
 }
 
@@ -76,7 +78,7 @@ static bool readStick(float &jx, float &jy, bool &down) {
   Hold h;
   uint8_t x, y, btn;
   if (!(read(JOY, 0x10, &x, 1) && read(JOY, 0x11, &y, 1) && read(JOY, 0x20, &btn, 1))) return false;
-  int dx = (int)x - restX, dy = (int)y - restY;
+  int dx = (int)x - stickRest.x, dy = (int)y - stickRest.y;
   for (int k = 0; k < (turn & 3); k++) { int t = dx; dx = -dy; dy = t; }
   jx = norm(dx);
   jy = norm(dy);
@@ -95,8 +97,9 @@ Stick stick() {
     if (!findStick()) return s;
     stickFound = true;
   }
-  if (readStick(s.jx, s.jy, s.down)) s.here = true;
-  else { stickFound = false; stickLookedAt = millis(); s = Stick(); }
+  if (readStick(s.jx, s.jy, s.down)) { s.here = true; stickHeld = s.down; stickRest.answered(); }
+  else if (!stickRest.missed()) { s = Stick(); s.here = true; s.down = stickHeld; }   // a hiccup: no move, button as it was
+  else { stickFound = false; stickLookedAt = millis(); stickHeld = false; s = Stick(); }
   return s;
 }
 
@@ -133,7 +136,9 @@ void poll() {
   now.key = 0;
   if (!allowedHere) return;
   if (now.joy && !stickOther) {
-    if (!readStick(now.jx, now.jy, now.joyDown)) { now.joy = false; now.jx = now.jy = 0; now.joyDown = false; }
+    if (readStick(now.jx, now.jy, now.joyDown)) stickRest.answered();
+    else if (!stickRest.missed()) now.jx = now.jy = 0;   // a hiccup (StickRest.h): no move, joyDown as it was
+    else { now.joy = false; now.jx = now.jy = 0; now.joyDown = false; }
   }
   if (now.kb) {
     uint8_t c = 0;
