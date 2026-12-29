@@ -6,6 +6,7 @@ Run from web/:  py -3.13 -m unittest team.test_office -v      (127.0.0.1 only, n
 import json
 import re
 import tempfile
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -14,7 +15,7 @@ from pathlib import Path
 from team.office import station_of, office_view
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting
 
 
 def J(i, kind, status, t, finished=None):
@@ -97,6 +98,32 @@ class ThreadsTest(unittest.TestCase):
         got = [threads_view([SE(1, st, age)], self.NOW, 's') for st, age in (
             ('busy', 5), ('waiting', 5), ('idle', 5), ('idle', FINISHED_S + 1), ('busy', STALE_S + 1), ('new word', 5))]
         self.assertEqual([g[0]['state'] if g else None for g in got], ['working', 'waiting', 'finished', 'resting', None, None])
+
+    def test_a_session_that_asked_waits_until_it_works_again_or_is_answered(self):
+        with tempfile.TemporaryDirectory() as d:
+            box, mark = Path(d, 'waiting'), 'abcdef12-3456'
+            see = lambda st, age: threads_view([{**SE(1, st, age), 'sessionId': mark}], self.NOW, 's', asked=asked_now(box))[0]['state']
+            self.assertEqual(see('idle', 5), 'finished')                     # no folder yet
+            self.assertTrue(say_waiting(mark, True, box))
+            self.assertEqual([see('idle', 5), see('idle', FINISHED_S + 1), see('busy', 5)], ['waiting', 'waiting', 'working'])
+            self.assertTrue(say_waiting(mark, False, box) and say_waiting(mark, False, box))
+            self.assertEqual(see('idle', 5), 'finished')
+            for bad in ('', None, '../../somewhere', 'a/b'):
+                self.assertFalse(say_waiting(bad, True, box))
+            self.assertEqual(asked_now(box), set())
+
+    def test_the_mark_goes_when_the_session_starts_working_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            box, ids, now = Path(d, 'waiting'), ['session-one', 'session-two', 'session-three'], time.time()
+            for i in ids:
+                say_waiting(i, True, box)
+            # one began before its mark (the turn that asked), one after it, one has stopped
+            for n, (i, st, since) in enumerate(zip(ids, ('busy', 'busy', 'idle'), (now - 60, now + 60, now + 60))):
+                Path(d, f'{n}.json').write_text(json.dumps({'pid': 1, 'sessionId': i, 'status': st, 'statusUpdatedAt': since * 1000}), encoding='utf-8')
+            co = Coordinator(TeamStore(), threads=Threads(d, alive=lambda pid: True, words=[], waiting=box))
+            co.sweep()
+            self.assertEqual(asked_now(box), {'session-one', 'session-three'})
+            co.store.close()
 
     def test_nothing_but_a_state_a_kind_and_a_made_up_id(self):
         v = threads_view([SE(7, 'idle', 5), SE(8, 'busy', 5, 'Secret title about a game')], self.NOW, 'salt')
