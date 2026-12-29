@@ -34,6 +34,9 @@ function worldParts(w) {
   const parts = [{ title: 'The world', rows: [
     { say: [words('Its name', (x) => x, 'name', TEXT.name)], acts: [] }, { say: [words('One line about it', (x) => x, 'about', TEXT.about, true)], acts: [] }, { say: [words('How it starts', (x) => x, 'intro', TEXT.intro, true)], acts: [] },
     { say: [w.real ? 'This is real history, so its places and inventions keep the words that were checked.' : 'This is a made-up world, so no dates or history are shown.'], acts: [w.real && { label: 'Make it a made-up world', go: () => edit(w, (x) => { x.real = false; }) }] },
+    // What the parts are for. Real history keeps its time machine, as it keeps its other words.
+    ...(w.real ? [] : [{ say: [words('What needs new parts', (x) => x.goal, 'name', TEXT.name), words('Its name on the map', (x) => x.goal, 'label', TEXT.name)], acts: [] },
+      { say: [words('What went wrong', (x) => x.goal, 'broken', TEXT.does), words('What runs out. {n} is how many more seasons', (x) => x.goal, 'power', TEXT.does)], acts: [] }]),
     { say: ['A camp starts with', ...Object.keys(START).map((k) => number(START[k].label, (x) => x.start, k))], acts: [] }] }];
   for (const p of inOrder(w.places)) {
     const at = (x) => x.places[p.id], tree = w.research[p.id], rows = [w.real ? { say: [`${p.when}. ${p.about}`], acts: [] } : { say: [words('Its name', at, 'place', TEXT.place)], acts: [like(at)] }];
