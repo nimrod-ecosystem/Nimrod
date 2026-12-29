@@ -196,4 +196,70 @@ brick 3 6 2 2 2 1 1
 brick 2 6 0 1 2 2 5
 brick 2 6 3 1 2 2 5
 brick 2 6 2 1 3 1 1`],
+  // Batch 2, 2026-12-29. No rug: it is thin plates, and a plan has only bricks.
+  ['fridge', 'furniture', `name: Fridge
+brick 0 0 0 4 1 4 5
+brick 0 1 0 4 6 1 2
+brick 0 1 1 1 6 2 2
+brick 3 1 1 1 6 2 2
+brick 0 1 3 4 6 1 2
+brick 0 7 0 4 1 4 5
+brick 0 8 0 4 2 1 2
+brick 0 8 1 1 2 2 2
+brick 3 8 1 1 2 2 2
+brick 0 8 3 4 2 1 2
+brick 0 10 0 4 1 4 5
+brick 3 3 4 1 3 1 4
+brick 3 8 4 1 1 1 4`],
+  ['sink', 'furniture', `name: Kitchen sink
+brick 0 0 0 6 1 4 5
+brick 0 1 0 1 4 4 2
+brick 5 1 0 1 4 4 2
+brick 1 1 0 4 4 1 2
+brick 1 1 3 2 4 1 4
+brick 3 1 3 2 4 1 4
+brick 1 4 1 4 1 2 3
+brick 0 5 0 6 1 1 5
+brick 0 5 3 6 1 1 5
+brick 0 5 1 1 1 2 5
+brick 5 5 1 1 1 2 5
+brick 2 6 0 2 2 1 1
+brick 2 7 1 2 1 1 1`],
+  ['fireplace', 'furniture', `name: Fireplace
+brick 0 0 0 6 1 4 5
+brick 0 1 0 1 5 3 3
+brick 5 1 0 1 5 3 3
+brick 1 1 0 4 5 1 5
+brick 1 5 1 4 1 2 3
+brick 0 6 0 6 1 3 2
+brick 1 7 0 4 2 1 3
+brick 2 1 1 2 1 1 2
+brick 2 2 1 1 2 1 4
+brick 3 2 1 1 1 1 4`],
+  ['tallclock', 'furniture', `name: Grandfather clock
+brick 0 0 0 3 2 2 5
+brick 0 2 0 3 6 1 2
+brick 0 2 1 1 6 1 2
+brick 2 2 1 1 6 1 2
+brick 1 3 1 1 1 1 4
+brick 0 8 0 3 3 1 5
+brick 0 8 1 3 3 1 4
+brick 1 9 2 1 1 1 5
+brick 0 11 0 3 1 2 5
+brick 1 12 0 1 1 1 4`],
+  ['safe', 'furniture', `name: Safe
+brick 0 0 0 4 1 4 5
+brick 0 1 0 4 3 1 2
+brick 0 1 1 1 3 2 2
+brick 3 1 1 1 3 2 2
+brick 0 1 3 4 3 1 2
+brick 0 4 0 4 1 4 5
+brick 1 2 4 1 1 1 4
+brick 3 1 4 1 2 1 3`],
+  ['smalltable', 'furniture', `name: Small table
+brick 0 0 0 1 3 1 2
+brick 3 0 0 1 3 1 2
+brick 0 0 2 1 3 1 2
+brick 3 0 2 1 3 1 2
+brick 0 3 0 4 1 3 4`],
 ]);
