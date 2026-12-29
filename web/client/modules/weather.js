@@ -467,9 +467,9 @@ registerModule(
       const more = rowLength() > wide(), hours = showing() === 'hours';
       const what = hours ? 'hours' : 'days';
       return [
-        ...(more ? [{ key: 'prev', label: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
+        ...(more ? [{ key: 'prev', label: `◂ Previous ${what}`, short: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
         { key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' },
-        ...(more ? [{ key: 'next', label: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
+        ...(more ? [{ key: 'next', label: `Next ${what} ▸`, short: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
       ];
     }
     const own = createPanelButtons(ctx, { items: () => buttonsNow(), press: (key) => press(key),
@@ -544,7 +544,7 @@ registerModule(
 
     function ownButtonsHtml() {
       const list = buttonsNow();
-      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.label)}</button>`).join('')}</div>` : '';
+      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.short || b.label)}</button>`).join('')}</div>` : '';
     }
 
     function forecastHtml(g) {

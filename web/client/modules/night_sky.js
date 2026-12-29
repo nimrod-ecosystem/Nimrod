@@ -231,7 +231,7 @@ registerModule(
         root.className = 'nsk';
         root.innerHTML = `<div class="nsk-sky"><canvas role="img"></canvas><p class="nsk-when" data-when></p></div>
           <div class="nsk-card"><div class="nsk-words"><h3 data-name></h3><p class="nsk-where" data-where></p><p data-story></p></div>
-          <div class="nsk-acts"><button type="button" data-act="next" data-bar>Next</button><button type="button" data-act="say" data-bar>Read it</button><button type="button" data-act="prev" data-bar>Back</button>${myPlace ? '<button type="button" data-act="where" hidden>Set my location</button>' : ''}</div></div>`;
+          <div class="nsk-acts"><button type="button" data-act="next" data-bar="Next in the sky">Next</button><button type="button" data-act="say" data-bar>Read it</button><button type="button" data-act="prev" data-bar="Back in the sky">Back</button>${myPlace ? '<button type="button" data-act="where" hidden>Set my location</button>' : ''}</div></div>`;
         mount.append(style, root);
         canvas = root.querySelector('canvas');
         const acts = { next: () => go(1), prev: () => go(-1), say, where: askWhere };
