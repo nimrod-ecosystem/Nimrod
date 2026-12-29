@@ -184,7 +184,7 @@ try {
   check('the next town: the map goes there, as close as it was', Math.abs(mapped().look.lon - here().lon) < 0.01 && mapped().level === 2);
   // A mouse on it (row 2.884): the shared view's ways, on a map.
   const world = a.q('.hw-map canvas'), wr = world.getBoundingClientRect(), town = a.p().at;
-  const ev = (type, x, y, more = {}) => { const e = new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: wr.left + x, clientY: wr.top + y, ...more }); world.dispatchEvent(e); return e; };
+  const ev = (type, x, y, more = {}) => { const at = world.getBoundingClientRect(), e = new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: at.left + x, clientY: at.top + y, ...more }); world.dispatchEvent(e); return e; };
   const [cx, cy] = [wr.width / 2, wr.height / 2], l0 = mapped().look, under = (x) => mapped().look.lon + (x - cx) / mapped().look.per;
   ev('pointerdown', cx, cy); ev('pointermove', cx - 40, cy); ev('pointerup', cx - 40, cy);
   check('*** dragged, the map goes with it, and no town is chosen ***', Math.abs(nearLon(mapped().look.lon, l0.lon) - l0.lon - 40 / l0.per) < 0.01 && a.p().at === town, J([l0, mapped().look]));

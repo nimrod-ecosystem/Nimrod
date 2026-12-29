@@ -118,6 +118,7 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     applyTheme(document.documentElement, 'default');
     const host = document.createElement('div'); host.style.cssText = 'width:1100px;height:640px'; document.getElementById('show').append(host);
     document.getElementById('show').style.display = 'block';
+    document.body.prepend(document.getElementById('show'));      // over the results: each new line of those would push it down between two presses
     let data = {}; const state = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
     const bus = createBus();
     const inst = mountModule('brickbuilder', { mount: host, bus, state, personId: null, instanceId: 'b', profileId: 'p', makeState: () => state });

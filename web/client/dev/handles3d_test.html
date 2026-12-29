@@ -38,6 +38,7 @@ try {
   check('only what it can do', ids(layHandles(linesAt(from(45, 35), [0, 0, 0]), { move: 'x' })) === 'x+,x-' && !layHandles(linesAt(from(45, 35), [0, 0, 0]), {}).length);
   check('each says the way it goes', lay.find((h) => h.id === 'x+').label === 'Move it down and right' && lay.find((h) => h.id === 'y+').label === 'Move it higher', J(lay.map((h) => h.label)));
 
+  document.body.prepend(document.getElementById('host'));      // over the results: each new line of those would push it down in the middle of a drag
   const host = document.getElementById('host'), see = from(0, 90); let seen = [], got = [], off = 0, at = [0, 0, 0];
   const h = attachHandles3d({ host, project: see, unit: 10, step: { turn: 90 }, onPreview: (c) => { seen.push(c); return c.move ? { at: at.map((v, i) => v + c.move[i]) } : null; }, onCommit: (c) => { got.push(c); if (c.move) { at = at.map((v, i) => v + c.move[i]); h.show({ id: 'a', name: 'the chair', at }); } }, onCancel: () => off++ });
   const q = (id) => h.el.querySelector(`[data-h3="${id}"]`), mid = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
