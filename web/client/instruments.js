@@ -11,11 +11,13 @@
 import { READY, BLOCKS, cleanValue, heardBlocks, normalizePatch } from './synth.js';
 
 export const KINDS = Object.freeze([
-  { id: 'keys', label: 'Keys', keys: ['keys', 'organ'] },
-  { id: 'struck', label: 'Struck and plucked', keys: ['bell', 'musicbox', 'marimba', 'pluck'] },
-  { id: 'blown', label: 'Bowed and blown', keys: ['strings', 'flute', 'brass'] },
-  { id: 'low', label: 'Low', keys: ['bass'] },
-  { id: 'strange', label: 'Slow and strange', keys: ['pad', 'wind', 'space', 'robot'] },
+  { id: 'keys', label: 'Keys', keys: ['keys', 'epiano', 'harpsichord', 'organ', 'accordion'] },
+  { id: 'struck', label: 'Struck and plucked', keys: ['bell', 'musicbox', 'marimba', 'vibes', 'kalimba', 'pluck'] },
+  { id: 'blown', label: 'Bowed and blown', keys: ['strings', 'cello', 'flute', 'brass', 'lead'] },
+  { id: 'low', label: 'Low', keys: ['bass', 'sub', 'wobbass', 'growl'] },
+  { id: 'drone', label: 'Drones that keep changing', keys: ['pad', 'tide', 'floating', 'choir', 'engine', 'wind'] },
+  { id: 'self', label: 'They play by themselves', keys: ['lights', 'night', 'squelch', 'clockwork'] },
+  { id: 'strange', label: 'Strange', keys: ['space', 'robot', 'whale', 'talker', 'marbles', 'radio'] },
 ]);
 /** Every ready-made one, in the order of the page. `start` (One tone) is for wiring from, not for playing, so it is only on the bench. */
 export const INSTRUMENTS = Object.freeze(KINDS.flatMap((k) => k.keys));
@@ -23,7 +25,13 @@ export const INSTRUMENTS = Object.freeze(KINDS.flatMap((k) => k.keys));
 // What each plays when it is picked: [key, when, how long], in seconds. Short, because somebody going through them all hears every one.
 // A slow sound gets a chord it has time to grow into, and wind has no tune to it.
 const RUN = [[60, 0, 0.25], [64, 0.25, 0.25], [67, 0.5, 0.25], [72, 0.75, 0.8]];
-const PHRASES = { pad: [[55, 0, 2.2], [60, 0, 2.2], [64, 0, 2.2]], strings: [[55, 0, 1.6], [60, 0, 1.6], [64, 0, 1.6]], organ: [[55, 0, 1.4], [60, 0, 1.4], [64, 0, 1.4]], wind: [[60, 0, 2.4]] };
+// The ones that go on changing get one long note: four seconds is enough to hear it move, and a person going through them all is not kept.
+const LONG = (...keys) => keys.map((k) => [k, 0, 4]);
+const LOW = [[48, 0, 0.45], [48, 0.5, 0.2], [51, 0.75, 0.45], [43, 1.25, 0.9]];
+const PHRASES = { cello: [[48, 0, 0.8], [55, 0.8, 0.8], [52, 1.6, 1.2]], bass: LOW, sub: LOW, wobbass: [[48, 0, 1.3], [43, 1.3, 1.3]], growl: [[48, 0, 1.3], [43, 1.3, 1.3]],
+  tide: LONG(48, 55), floating: LONG(60), choir: LONG(55, 60), engine: LONG(48), whale: LONG(62), lights: LONG(60), night: LONG(48), squelch: LONG(48), clockwork: LONG(60),
+  talker: LONG(52), marbles: LONG(60), radio: LONG(64),
+  pad: [[55, 0, 2.2], [60, 0, 2.2], [64, 0, 2.2]], strings: [[55, 0, 1.6], [60, 0, 1.6], [64, 0, 1.6]], organ: [[55, 0, 1.4], [60, 0, 1.4], [64, 0, 1.4]], wind: [[60, 0, 2.4]] };
 export const phraseOf = (key) => (Object.hasOwn(PHRASES, key) ? PHRASES[key] : RUN);
 export const phraseSeconds = (phrase) => Math.max(...phrase.map(([, at, long]) => at + long));
 
@@ -64,17 +72,26 @@ export function sayFeel(key, step) {
 export const readyName = (key) => READY[key].name;
 
 // What fits with what (Mike, 2026-12-27: "so we can know what themes work with other"), in the names the phrases of the background music
-// use too: schema nimrod.music.v1, whose list of tags these come from. `role` is where it usually goes, and is no limit. `range` is
+// use too: music_schema.js, whose list of tags these come from. `role` is where it usually goes, and is no limit. `range` is
 // [lowest, highest] midi note it is good at, by its octaves; a guess, for ears.
 const FACTS = { keys: [36, 96, 'warm'], organ: [36, 84, 'calm', 'warm'], bell: [60, 96, 'calm', 'bright'], musicbox: [60, 96, 'playful', 'calm'], marimba: [48, 96, 'playful', 'warm'],
   pluck: [40, 88, 'bright', 'playful'], strings: [36, 88, 'warm', 'calm'], flute: [60, 96, 'calm'], brass: [40, 82, 'bright', 'driving'], bass: [36, 60, 'driving'],
+  epiano: [36, 96, 'warm', 'dreamy'], harpsichord: [36, 88, 'bright', 'grand'], accordion: [48, 88, 'happy', 'playful'], vibes: [48, 96, 'calm', 'dreamy'], kalimba: [52, 96, 'playful', 'soft'],
+  cello: [36, 76, 'warm', 'sad'], lead: [48, 96, 'bright', 'driving'], sub: [36, 60, 'dark', 'soft'], wobbass: [36, 60, 'dark', 'driving'], growl: [36, 60, 'dark', 'tense'],
+  tide: [36, 72, 'calm', 'dreamy'], floating: [48, 84, 'dreamy', 'soft'], choir: [48, 76, 'mysterious', 'dreamy'], engine: [36, 60, 'dark', 'mysterious'], whale: [48, 84, 'strange', 'calm'],
+  lights: [48, 84, 'bright', 'driving'], night: [36, 60, 'driving', 'dark'], squelch: [36, 60, 'driving', 'strange'], clockwork: [48, 84, 'playful', 'mysterious'],
+  talker: [40, 72, 'strange', 'playful'], marbles: [48, 84, 'playful', 'strange'], radio: [48, 84, 'strange', 'tense'],
   pad: [36, 84, 'calm', 'warm'], wind: [36, 84, 'calm', 'strange'], space: [48, 96, 'strange', 'calm'], robot: [36, 84, 'strange', 'playful'] };
+/** The keys of what a sound plays to be heard that begin it: what "Keep it going" holds down. */
+export const droneKeys = (key) => phraseOf(key).filter(([, at]) => at === 0).map(([midi]) => midi);
 /** Does a long note keep sounding, or die away by itself? From how it is wired. PURE. */
 export function isHeld(patch) {
   const heard = heardBlocks(patch); const envs = patch.blocks.filter((b) => b.type === 'envelope' && heard.has(b.id));
   return !envs.length || envs.some((b) => b.set.sustain >= 0.3);
 }
-const ROLES = { keys: 'keys', organ: 'chords', bell: 'bells', musicbox: 'bells', marimba: 'bells', pluck: 'keys', strings: 'chords', bass: 'bass', pad: 'chords' };
+// The low ones are here to be picked. Nothing that chooses music by itself may take these: Mike asked for no low hum under the games.
+export const LOW_HUM = Object.freeze(['sub', 'wobbass', 'growl', 'engine']);
+const ROLES = { keys: 'keys', organ: 'chords', bell: 'bells', musicbox: 'bells', marimba: 'bells', pluck: 'keys', strings: 'chords', bass: 'bass', pad: 'chords', epiano: 'keys', harpsichord: 'keys', accordion: 'chords', vibes: 'bells', kalimba: 'bells', cello: 'chords', sub: 'bass', wobbass: 'bass', growl: 'bass', tide: 'chords' };
 /** { family, range, held, tags, role? } of a sound: `key` is a ready-made one's, or null for one somebody made. PURE. */
 export function factsOf(patch, key = null) {
   const [low, high, ...tags] = (key && Object.hasOwn(FACTS, key) && FACTS[key]) || [36, 96];
