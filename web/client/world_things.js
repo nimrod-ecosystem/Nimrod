@@ -96,7 +96,7 @@ export function shelf(row = null) {
 
 /** A brick model as one node, its lowest middle at 0,0,0. `mat` a material's name for all of it, or '' for its own colors;
  *  `five` the theme's brick colors, for the parts that follow it. `hue` turns its own colors, all to that one: light and dark ones still differ. */
-export function brickNode(build, { name = '', cell = CELL_M.own, mat = '', smooth = false, five = PLAIN_FIVE, hue = null } = {}) {
+export function brickNode(build, { name = '', cell = CELL_M.own, mat = '', smooth = false, holes = !smooth, five = PLAIN_FIVE, hue = null } = {}) {
   const k = cell / GRID, parts = [], colors = new Map(), all = build.parts.map((p) => [p, worldBoxes(p)]), every = all.flatMap(([, b]) => b);
   const paint = (c) => {
     if (mat) return mat;
@@ -109,7 +109,7 @@ export function brickNode(build, { name = '', cell = CELL_M.own, mat = '', smoot
     const s = [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0], bevel = smooth ? 0 : Math.min(1.2, Math.min(...s) / 4) * k;
     parts.push(part(box(s[0] * k, s[1] * k, s[2] * k, bevel), paint(p.colour), at([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2])));
   }
-  if (!smooth) {
+  if (holes) {
     // The holes you can see: not those another part closes, and not those underneath.
     const shut = new Set(jointsOf(build.parts).map((j) => j.at.join(',')));
     const covered = (v) => every.some((b) => v[0] > b.x0 && v[0] < b.x1 && v[1] > b.y0 && v[1] < b.y1 && v[2] > b.z0 && v[2] < b.z1);
@@ -179,7 +179,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     return worn.get(name);
   }
   function raw(t, model) {
-    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat, t.hue), smooth: t.look === 'smooth', five: five(), hue: !t.mat && Number.isFinite(t.hue) ? t.hue : null });
+    if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat, t.hue), smooth: t.look === 'smooth', holes: !t.look, five: five(), hue: !t.mat && Number.isFinite(t.hue) ? t.hue : null });
     const k = known(t.of);
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted: a plain box, to take away
     return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
@@ -222,5 +222,8 @@ export const THING_LOOKS = named([['oak', 'Oak'], ['pine', 'Pine'], ['walnut', '
 export const CLOTH_LOOKS = named([['linen', 'Linen'], ['redcloth', 'Red'], ['bluecloth', 'Blue'], ['greencloth', 'Green'], ['white', 'White'], ['yellow', 'Yellow'], ['pink', 'Pink'], ['fabric', 'Woven blue'], ['felt', 'Felt'], ['yarn', 'Knitted']]);
 /** Ten hues with a name each. Not even steps: people have more words between red and green than between green and blue. */
 export const HUES = Object.freeze([[0, 'Red'], [25, 'Orange'], [48, 'Yellow'], [85, 'Lime'], [130, 'Green'], [175, 'Teal'], [200, 'Sky blue'], [225, 'Blue'], [270, 'Purple'], [325, 'Pink']].map(([h, label]) => Object.freeze({ id: String(h), label, color: hued('#b04a4a', h) })));
+/** How a brick model is drawn. Mike, 2026-12-29: "because this is just being rendered for a game, just remove all the holes". `whole` still has each brick's
+ *  edges, so it is plainly made of bricks; smooth has no edges either. Only a picture: the model is not changed, and prints as it did. */
+export const BRICK_LOOKS = words([['', 'Bricks'], ['whole', 'Bricks with no holes'], ['smooth', 'Smooth']]);
 export const DOOR_LOOKS = words([['panel', 'Paneled'], ['arch', 'Arched'], ['glass', 'Glass'], ['round', 'Low and round']]);
 export const WINDOW_LOOKS = words([['square', 'Square'], ['arch', 'Arched'], ['round', 'Round'], ['tall', 'Tall']]);

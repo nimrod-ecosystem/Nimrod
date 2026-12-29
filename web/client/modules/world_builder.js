@@ -33,7 +33,7 @@ import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom
 import { material, hued } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
 import { WINDOW_VIEWS } from '../window_view.js';
-import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
+import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS, BRICK_LOOKS } from '../world_things.js';
 import { dressed, found, choices, addRule, changeRule, removeRule, settle, canTurn, matWord, findWords, ruleWords, TO_LOOKS } from '../place_rules.js';
 import { IS } from '../model_tags.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
@@ -330,7 +330,7 @@ registerModule(
       return new Map(all.map(([id, l]) => { if (count.get(l) < 2) return [id, l]; seen.set(l, (seen.get(l) || 0) + 1); return [id, `${l} ${seen.get(l)}`]; }));
     };
     const DIM = 0.25;                // four steps from as bright as it is down to a quarter: few enough to press through
-    const OF_ONE = ['shape', 'mat', 'hue', 'light', 'frame', 'view', 'cloth'];        // what the bar shows that belongs to the thing or the door that is chosen
+    const OF_ONE = ['shape', 'mat', 'hue', 'light', 'frame', 'view', 'cloth', 'brickas'];        // what the bar shows that belongs to the thing or the door that is chosen
     const gateOf = (id) => (id && doorsOf(place, room).find((d) => d.id === id)) || null;
     const doorWord = (d) => (d.to ? `Door to: ${place.rooms[d.to].name}` : d.wall === 'south' ? 'Front door' : 'Door outside');
     /** The buttons over the picture, each on its thing. */
@@ -383,6 +383,7 @@ registerModule(
       if (panel === 'mat' && one) return say + row(shut, came('mat', !one.mat, t && isBrick(t.of) ? 'Its own colors' : undefined), pick('mat', THING_LOOKS, one.mat)) + UP_CLOSE;
       if (panel === 'frame' && gate) return say + row(shut, came('frame', !gate.frame), pick('frame', THING_LOOKS, gate.frame)) + UP_CLOSE;
       if (panel === 'shape' && one) return say + row(shut, pick('shape', gate ? DOOR_LOOKS : WINDOW_LOOKS, one.shape || 'square'));
+      if (panel === 'brickas' && t) return say + row(shut, pick('brickas', BRICK_LOOKS, t.look));
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
       if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go')) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
@@ -395,7 +396,7 @@ registerModule(
           ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
             : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
           btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
-          ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('smooth', t.look ? 'Show the bricks' : 'Smooth, no holes')] : []),
+          ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('panel:brickas', 'Bricks or smooth')] : []),
           btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
       }
       return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
@@ -602,7 +603,7 @@ registerModule(
       },
       bigger() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + 1)] }); },
       smaller() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.max(0, SIZES.indexOf(t.size) - 1)] }); },
-      smooth() { const t = thingIn(place, room, sel); if (t) alter({ look: t.look ? '' : 'smooth' }); },
+      brickas(l) { const t = thingIn(place, room, sel); if (t && t.look !== (l || '')) alter({ look: l || '' }); },
       take() { if (!thingIn(place, room, sel)) return; change(removeThing(place, room, sel), 'Taken away. Undo brings it back.'); sel = null; panel = ''; bar(); redo(); },
     };
     function onClick(e) {

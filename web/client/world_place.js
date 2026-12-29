@@ -27,7 +27,7 @@
 //        and, only where somebody chose it: hue, 0 to 359, its material turned to that color; and of a lamp, off: true, its light is out;
 //        lighthue, its light in that color; brightness, 0 to 1, where 1 is as it came
 //        tags: { is, of, walk }, what a person says it is, over what we say (model_tags.js)
-//     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
+//     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  how a brick model is drawn: '', 'whole' (no holes), or 'smooth' (no edges either)
 //
 // A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
 // more places to stand. world_plan.js moves the walls, and keeps every room a rectangle.
@@ -85,6 +85,7 @@ export const HOME = 'home';
 export const houseId = (now = Date.now()) => `h${Math.round(now).toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
 
 // ---- ids that last --------------------------------------------------------------------------------------------------------------
+const BRICK_AS = ['whole', 'smooth'];
 const isId = (kind, v) => typeof v === 'string' && v[0] === kind && /^.[1-9]\d{0,8}$/.test(v);
 /** The highest number used in a place, by what is in it now or by what was. */
 export function lastOf(place) {
@@ -158,7 +159,7 @@ function cleanThing(t, i, taken) {
   let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
   const said = readTags(t.tags); if (Object.keys(said).length) both.tags = said;
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
