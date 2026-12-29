@@ -228,7 +228,7 @@ import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
 import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
-import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
+import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
@@ -3215,7 +3215,7 @@ export async function mountKiosk(root, {
       const setting = String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default);
       if (!embedded && shouldWarn({ canFlash: !!man?.canFlash, setting, limit: flashLimitNow(), seen: flashSeen(mod.type) })) {
         markFlashSeen(mod.type);
-        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings); } catch { /* no menu */ } } });
+        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu */ } } });
       }
     } catch (err) { console.error('kiosk: flash warning', err); }
     state.startPolling(); events.startPolling();
@@ -11987,7 +11987,7 @@ export async function mountKiosk(root, {
     const rec = panelSubject() || menuPanelRecs()[0];
     if (rec) bus.publish(PLACE_MODULE_TOPIC, { id: rec.id, type: p.module, from: 'voice' });
   }));
-  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); }));
+  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } } }));       // `row`: the one to open at
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
   // `shell/bar-scan` hands THE bar (the placed one when it carries the bar, else this plain one) the switch.

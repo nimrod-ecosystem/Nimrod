@@ -20,7 +20,7 @@ import { bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createWalkLight, walkLightFields, scanningOn, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
-import { shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from '../flash_warning.js';
+import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from '../flash_warning.js';
 import { flashesFast, flashRate } from '../maker_timeline.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { reducedMotionOf } from '../game_kit.js';
@@ -497,15 +497,17 @@ function make(type, pane) {
     };
     const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
     let warned = null;        // the note that is asked before something that can flash is played
-    const calm = () => { const w = warned; warned = null; if (!w) return; const had = w.el?.contains(doc.activeElement); w.dismiss(); if (had) el?.querySelector('.mk-top button')?.focus({ preventScroll: true }); };
+    const calm = () => warned?.dismiss();
+    const playButton = () => el?.querySelector('.mk-top [data-act="play"]');
     /** True: it can flash fast, nobody has said to play it here yet, and it is being asked. Nothing plays until somebody says so, and a project that was put in its place meanwhile, or made faster, is asked about itself. */
     const askedFirst = () => {
       calm(); const { place, name } = project.get(), key = `maker:${place.id}`, rate = flashRate(project.get().line, project.pace());
       if (!shouldWarn({ canFlash: flashesFast(project.get().line, project.pace()), setting: ctx.flashWarning || 'first', limit: flashLimit(ctx), seen: flashAgreed(key, rate) })) return false;
-      const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings); } catch { /* no menu here */ } },
-        onPlay: () => { warned = null; if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { DO.play(); return; } agreeFlash(key, rate); start(); } });
+      const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu here */ } },
+        onClose: (had) => { warned = null; const b = playButton(); if (had) b?.focus({ preventScroll: true }); light?.lightOn(b); },       // back to what asked it
+        onPlay: () => { if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { DO.play(); return; } agreeFlash(key, rate); start(); } });
       // "Don't play" has the focus, so that a second press on Play's key does not start it.
-      warned = w; [...(w.el?.querySelectorAll('button') || [])].at(-1)?.focus({ preventScroll: true });
+      warned = { ...w, of: place.id }; const no = w.el?.querySelector('button'); no?.focus({ preventScroll: true }); light?.lightOn(no);
       return true;
     };
     const start = () => { project.play(); if (!project.get().module) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); };
@@ -554,7 +556,8 @@ function make(type, pane) {
       if (!el || pane) return;
       stand();
       const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
-      if (project.playing()) { calm(); project.choosing?.close(); project.choosing = null; }
+      if (warned && (project.playing() || warned.of !== project.get().place.id)) calm();       // about another project now
+      if (project.playing()) { project.choosing?.close(); project.choosing = null; }
       if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
@@ -633,7 +636,7 @@ function make(type, pane) {
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
         const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
-        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => (warned?.el?.isConnected ? warned.el : null) });
         // An open list gets the presses: it lies over the page.
         const on = () => project.choosing || light;
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));
