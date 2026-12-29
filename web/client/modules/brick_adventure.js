@@ -31,7 +31,7 @@ import { LOOKS, lookOf, lookFace, lookBody } from '../player_looks.js';
 import { renderFigure, COURT_ROLES } from '../avatar_figure.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { poolSvg } from '../character_pool.js';
-import { ADVENTURES, adventureById, boardsIn, metIn } from '../brick_adventures.js';
+import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../brick_adventures.js';
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
@@ -65,10 +65,10 @@ const HEADROOM = 56;                  // room above the back row for somebody st
 const pictures = new Map();
 /** A board drawn once: { svg, x, y, w, h }, the box its points are in. */
 function pictureOf(adventure, id) {
-  const k = `${adventure.id}/${id}`;
+  const k = `${adventure.like || adventure.id}/${id}`;
   if (!pictures.has(k)) {
     const { build } = boardOf(adventure, id);
-    const drawn = buildSvg(build.parts, { floor: build.floor, sockets: false, title: adventure.boards[id].name });
+    const drawn = buildSvg(build.parts, { floor: build.floor, sockets: false, title: adventureById(adventure.like || adventure.id).boards[id].name });      // ours: the picture is kept, and a copy's own words are not for the next one
     const [x, y, w, h] = /viewBox="([^"]+)"/.exec(drawn)[1].split(/\s+/).map(Number);
     const box = { x, y: y - HEADROOM, w, h: h + HEADROOM };
     pictures.set(k, { ...box, svg: drawn.replace(/viewBox="[^"]+"/, `viewBox="${box.x} ${box.y} ${box.w} ${box.h}"`) });
@@ -153,13 +153,16 @@ registerModule(
     let root = null, body = null, walk = null, tones = null, avatars = null, unSpeaker = null, dead = false, hidden = false;
     let stage = '', walking = null, walkTimer = null, lightTimer = null, laps = 0, lastSaid = null, earned = '';
     const offs = [];
+    /** A changed copy to play, from the Module Maker (../maker_lists.js), and no other. Nothing of it is kept and nothing is earned: it is being made. */
+    const given = ctx.givenAdventure ? { ...ctx.givenAdventure, id: `given-${ctx.instanceId || 'x'}` } : null;
+    if (given) offs.push(lendAdventure(given));
     const plays = createPlayWatch(bus, ctx);
 
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null }).slice(0, PLAYERS_MAX); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
     /** One game kept for each adventure, so starting another loses nothing. */
-    const keep = () => { kept = gameFrom(g); games = { ...games, [g.adventure]: kept }; save({ games }); };
-    const chosen = () => adventureById(cfg.adventure);
+    const keep = () => { if (given) return; kept = gameFrom(g); games = { ...games, [g.adventure]: kept }; save({ games }); };
+    const chosen = () => given || adventureById(cfg.adventure);
     /** Does this person step through choices? Their own setting, read each time: it can change. */
     const steps = () => { try { return chooseModeOf(typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode) === 'step'; } catch { return false; } };
     function sound(id) { if (cfg.sounds && !hidden && TONES[id]) tones?.tone(TONES[id][0], TONES[id][1], { type: TONES[id][2], level: 0.6 }); }
@@ -240,6 +243,7 @@ registerModule(
     /** An ending, on each player's own row (unlocks.js; what it earns is in unlockables.js). A guest has no row and keeps nothing. */
     function countGame() {
       const of = g; earned = '';
+      if (given) return;
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
         const id = p.personId || (p.id === 'player' ? ctx.personId : null);
@@ -330,10 +334,10 @@ registerModule(
     }
     function setupHtml() {
       const ps = players(), a = chosen(), many = ps.length > 1;
-      return `<div class="ba-page">${ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
+      return `<div class="ba-page">${!given && ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
         + `<div class="ba-row">${ps.map((p) => button('look', `<span class="ba-who">${faceOf(p)}<span>${many ? `${esc(p.name)}: ` : 'You are '}${esc(lookNow(p) === 'own' ? (many ? 'own avatar' : 'yourself') : LOOKS.find((l) => l.id === lookNow(p)).name)}<small>Change</small></span></span>`, { arg: p.id })).join('')}</div>`
         + `<div class="ba-row" role="group" aria-label="How to play">${MODES.map((m) => button('mode', MODE_WORDS[m], { arg: m, pressed: m === cfg.mode })).join('')}</div><p>${MODE_NOTES[cfg.mode]}</p>`
-        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept })}${button('own', 'Build your own')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
+        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept })}${given ? '' : button('own', 'Build your own')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
     }
     function looksHtml() {
       const ps = players(), p = ps.find((x) => x.id === looking), mine = lookNow(p), taken = new Set(ps.filter((x) => x !== p).map((x) => lookNow(x)));

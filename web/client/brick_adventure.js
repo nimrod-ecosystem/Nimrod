@@ -47,7 +47,7 @@ const nameOf = (p) => p?.name || 'You';
 const read = new Map();
 /** A board as it is walked: { build, start, tops: Map(cell -> mm), problems }. */
 export function boardOf(adventure, id) {
-  const k = `${adventure.id}/${id}`;
+  const k = `${adventure.like || adventure.id}/${id}`;      // a changed copy has the boards of the one it is like
   if (!read.has(k)) {
     const b = adventure.boards[id], r = readLevels(b);
     read.set(k, { ...r, tops: new Map(r.cells.map((c) => [key(c.x, c.z), c.y])) });

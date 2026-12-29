@@ -28,7 +28,10 @@ import { LIBRARY } from './adventures/library.js';
 import { MILL } from './adventures/mill.js';
 
 export const ADVENTURES = [BELL, CASTLE, ROAD, LIBRARY, MILL];      // not frozen: the test page tries one that is still being written (?quest=<file>)
-export const adventureById = (id) => ADVENTURES.find((a) => a.id === id) || ADVENTURES[0];
+/** One that is only on loan, for as long as a panel plays it: a copy somebody changed in the Module Maker (maker_brick.js). It is in no list, and no game of it is kept. */
+const LENT = new Map();
+export function lendAdventure(a) { LENT.set(a.id, a); return () => { if (LENT.get(a.id) === a) LENT.delete(a.id); }; }
+export const adventureById = (id) => LENT.get(id) || ADVENTURES.find((a) => a.id === id) || ADVENTURES[0];
 /** How many boards it has, for the start page. */
 export const boardsIn = (a) => Object.keys(a.boards).length;
 /** The characters met in it, so nobody plays as somebody they are about to meet. */

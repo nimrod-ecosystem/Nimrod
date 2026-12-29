@@ -28,6 +28,8 @@ import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
+import * as R from '../brick_adventure.js';
+import { ADVENTURES } from '../brick_adventures.js';
 import { listsOf } from '../maker_lists.js';
 import { checkGame, sentence } from '../game_file.js';
 import { checkAdventure } from '../adventure_written.js';
@@ -264,7 +266,7 @@ try {
   section('a module that is a list, taken apart');
   {
     // Everything that can be pressed, picked, or typed, once each, on every one there is: what comes back is a list its own checker reads, or is turned away with words.
-    for (const type of ['game_maker', 'adventure']) {
+    for (const type of ['game_maker', 'adventure', 'brick_adventure']) {
       const L = listsOf(type), all = await L.all({ game_abc: { game: { ...(await L.all({}))[0].list, name: 'Mine' }, updated: 3 }, other: 1 });
       check(`${type}: there are some to start from`, all.length >= 3 && all.every((x) => x.name && L.shape(x.list).list && !L.wrong(L.shape(x.list).list).problems.length), all.map((x) => x.name).join());
       let tried = 0, changed = 0, refused = 0, mute = 0, same = 0, played = 0; const bad = [];
@@ -296,6 +298,20 @@ try {
     act('Scene “play”', 'Take out', 'Only if'); act('Scene “play”', 'Take out', 'go to the scene'); check('... and either can come out again', !g.scenes.play.rules.at(-1).if && J(g.scenes.play.rules.at(-1).do) === '["play win"]', J(g.scenes.play.rules.at(-1)));
     const S = listsOf('adventure'); let s = S.shape((await S.all())[0].list).list; const n0 = Object.keys(s.nodes).length, more = S.parts(s)[1].rows.flatMap((r) => r.acts).find((a) => a && a.label === 'New choice');
     if (more) { s = S.shape(more.go('')).list; check('*** a story: a new choice with a page of its own, and it can still be played ***', Object.keys(s.nodes).length === n0 + 1 && checkAdventure(s).ok, J(S.wrong(s).problems)); }
+    { const B = listsOf('brick_adventure'), all = await B.all(), nasty = '<img src=x onerror="window.__brick=1">'; const every = [];
+      for (const { list } of all) {
+        // Every line in it changed at once, and something more to say everywhere: the same boards, the same way through.
+        let l = list; for (const p of B.parts(l)) for (const r of p.rows) for (const a of r.acts) if (/^Add something/.test(a?.label || '')) l = B.shape({ ...l, more: { ...l.more, ...a.go().more } }).list;
+        const n = B.parts(l).flatMap((p) => p.rows.flatMap((r) => r.say)).filter((x) => typeof x !== 'string').length;
+        for (const p of B.parts(list)) for (const r of p.rows) for (const b of r.say) if (typeof b !== 'string') { const got = b.set(nasty); l = B.shape({ ...l, words: { ...l.words, ...got.words } }).list; }
+        const a = B.given(l).givenAdventure, ours = ADVENTURES.find((x) => x.id === list.base); every.push(R.problemsIn(a).length === 0 && a.title === nasty && ours.title !== nasty && a.art === ours.art && n > 40 && !Object.values(a.boards).some((b) => b.spots.some((s) => s.choices.length > ours.boards[Object.keys(a.boards).find((k) => a.boards[k] === b)].spots.find((x) => x.id === s.id).choices.length + 1)));
+        check(`*** ${list.base}: small to keep, with no drawing in it ***`, J(l).length < SET_MOST && !/<svg/.test(J(l)), J(l).length);
+      }
+      check('*** every line in every brick adventure can be changed, and it still holds together; ours stay as they are ***', every.length >= 5 && every.every(Boolean), J(every));
+      const s = B.shape({ ...all[0].list, words: { title: 'Mine', 'garden/nobody/label': 'x', title2: 'y' }, more: { 'garden/tally': [{ label: 'Hi', say: 'Hi.' }], 'no/where': [{ label: 'a', say: 'b' }] }, art: { x: '<svg onload=1>' } }).list; check('what is not in the story is let go', J(s) === J({ schema: s.schema, base: 'bell', words: { title: 'Mine' }, more: { 'garden/tally': [{ label: 'Hi', say: 'Hi.' }] } }), J(s));
+      check('one whose story is gone says so', !B.shape({ ...s, base: 'gone' }).list && !!B.shape({ ...s, base: 'gone' }).why);
+      const back = B.parts(s)[0].rows[0].acts.find((a) => a?.label === 'Put our words back'); check('and our words come back', !('title' in back.go().words));
+    }
     check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
   }
 
