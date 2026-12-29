@@ -10,8 +10,10 @@
 //   one goes gray, and the floor shows where the wall is anyway.
 import { createScene3d, node, part, box, ball, lathe } from './scene3d.js';
 import { createOrbit } from './orbit3d.js';
-import { roomScene, pointAt } from './world_room3d.js';
-import { WALL, WALLS, doorsOf, keepIn, reach, thingIn, changeThing } from './world_place.js';
+import { roomScene, poseOf, pointAt } from './world_room3d.js';
+import { attachHandles3d } from './handles3d.js';
+import { PRESS, middleOf, canOf, askOf } from './world_handles.js';
+import { WALL, WALLS, TURN_STEP, doorsOf, keepIn, reach, thingIn, changeThing } from './world_place.js';
 import { isButton, labelOf } from './world_things.js';
 import { createWalker, WALK } from './walker.js';
 import { locks } from './maker_puzzles.js';
@@ -81,13 +83,14 @@ export function stageOf(place, room, maker, { now = {}, playing = false } = {}) 
 
 /**
  * The picture in `el`. `project` is maker_project.js's; `maker` world_things.js's. `still()`: nothing should glide or swing.
- * `row()` the person's own brick models, for names. Gives { ways, go(way), press, jump, hold(way, on), refresh, on, destroy }.
+ * `row()` the person's own brick models, for names. `snap()`: a turn and a size go by steps when they are dragged. Gives { ways, go(way), press, jump, hold(way, on), refresh, on, destroy }.
  */
-export function mountMakerView(el, { project, maker, row = () => null, still = () => false, raf = (f) => requestAnimationFrame(f), dropRaf = (h) => cancelAnimationFrame(h), pads = () => navigator.getGamepads?.() || [], makeScene = createScene3d, onSay = () => {}, onAsk = () => {} } = {}) {
+export function mountMakerView(el, { project, maker, row = () => null, still = () => false, snap = () => true, raf = (f) => requestAnimationFrame(f), dropRaf = (h) => cancelAnimationFrame(h), pads = () => navigator.getGamepads?.() || [], makeScene = createScene3d, onSay = () => {}, onAsk = () => {} } = {}) {
 
   el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="mk-spots"></div>';
   const canvas = el.querySelector('canvas'), spots = el.querySelector('.mk-spots');
   let size = [1, 1, 1], scene = null, light = null, dead = false, frame = null, last = 0, drag = null, stale = false, swing = 0, walker = null, padJump = false, padUse = false, opened = new Map(), wantRoom = false, resting = false;
+  let handles = null, late = false;               // the arrows and knobs on the picked thing (Build only); `late`: something changed while one was held
   const held = new Set(), nudges = [];
   const room = () => project.room(), place = () => project.get().place, now = () => (project.playing() ? project.nowIn(room()) : {});
   const boxOf = (t) => maker.get(t).size, keyOf = (id) => (id[0] === 'd' ? `${place().id}.${id}` : `${place().id}.${place().rooms[room()].id}.${id}`);
@@ -102,8 +105,35 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     onChange: (rough) => aim(rough),
   });
   orbit.turnBy(0, 0);
+  /** The picked thing, when it stands in this room and somebody is building: { key, t }. */
+  function chosen() {
+    const key = project.picked(), t = !project.playing() && key && place().rooms[room()].things.find((x) => keyOf(x.id) === key);
+    return t ? { key, t } : null;
+  }
+  const pulled = (t, c) => { const next = { ...t, ...askOf(t, c, { snap: snap() !== false }) }; return keepIn(place(), room(), next, boxOf(next)); };
+  handles = attachHandles3d({ host: el, unit: PRESS.up, step: { move: PRESS.along, turn: TURN_STEP },
+    project: (p) => { const s = scene?.spotOf(p); return s ? [s[0], s[1]] : null; },
+    onPreview(c) {
+      const t = chosen()?.t, n = t && scene?.node(t.id); if (!n) return null;
+      const next = pulled(t, c); Object.assign(n, poseOf(size, next)); scene.render({ rough: true }); return { at: middleOf(size, next, boxOf(next)) };
+    },
+    onCommit(c) {
+      const t = chosen()?.t, kept = !!t && project.change({ place: changeThing(place(), room(), t.id, pulled(t, c)) });
+      if (late || (c.by === 'drag' && !kept)) { late = false; show(); }
+    },
+    onCancel() { late = false; show(); } });
+  // Numbers has a button for each of these. A switch that went through both would have twice as far to go.
+  handles.el.setAttribute('data-walk-skip', '');
+  /** On the picked thing, while it is in sight and is not being slid. */
+  function layHandles() {
+    const got = scene && !drag ? chosen() : null, r = got && scene.rectOf(got.t.id), at = r && middleOf(size, got.t, boxOf(got.t)), mid = at && scene.spotOf(at);
+    const seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= el.clientWidth && mid[1] <= el.clientHeight;
+    handles.show(seen ? { id: got.key, at, name: nameOf(got.t.id, labelOf(got.t.of, row())), can: canOf(got.t) } : null);
+  }
   function show() {
     if (dead) return;
+    // One is held: the picture is made again when it is let go. Unless what it is on is gone, or somebody pressed Play: then it is let go now.
+    if (handles.busy()) { if (chosen()) late = true; else handles.cancel(); return; }
     const made = stageOf(place(), room(), maker, { now: now(), playing: project.playing() });
     size = made.size; light = made.light;
     if (!scene) { try { scene = makeScene(canvas, { root: made.root, light, room: size, onReady: () => aim(), onLost: () => aim(), onFail: (e) => { console.error('module maker: the picture', e); scene = null; el.dataset.plain = '1'; lay(); } }); } catch (e) { console.error('module maker: the picture', e); scene = null; } }
@@ -132,7 +162,8 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   }
   /** Real buttons over what can be pressed, so a finger, a keyboard, a screen reader, and one switch press the same thing. */
   function lay() {
-    if (dead || drag) return;
+    if (dead || drag || handles.busy()) return;
+    layHandles();
     const playing = project.playing(), base = `${place().id}.${place().rooms[room()].id}`, list = [];
     const is = now();
     for (const t of place().rooms[room()].things) if (!playing || (presses(t.id, t.of) && is[t.id]?.shown !== false)) list.push({ id: `${base}.${t.id}`, name: t.id, label: nameOf(t.id, labelOf(t.of, row())) });
@@ -164,7 +195,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (!drag.going && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_FROM) return;
     const p = floorAt(e, drag.t.y);
     if (!p || !drag.from) return;
-    if (!drag.going) { drag.going = true; project.pick(drag.b.dataset.spot); }
+    if (!drag.going) { drag.going = true; project.pick(drag.b.dataset.spot); handles.show(null); }
     // To half a square, and to anywhere with Alt held: a grid is a help, and sometimes it is in the way.
     const snap = (v) => (e.altKey ? v : Math.round(v / (GRID_M / 2)) * (GRID_M / 2));
     drag.to = keepIn(place(), room(), { ...drag.t, x: snap(drag.t.x + p[0] - drag.from[0]), z: snap(drag.t.z + p[2] - drag.from[2]) }, boxOf(drag.t));
@@ -270,13 +301,13 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
 
   let was = false;
   const offProject = project.subscribe((what) => {
-    if (what === 'pick') { lay(); return; }
+    if (what === 'pick') { if (handles.busy()) handles.cancel(); lay(); return; }        // what was held is not the picked one now
     if (project.playing() !== was) { was = !was; if (was) begin(); else end(); return; }
     // Many wires can move in one moment, and each would make the room again: while playing it is made once a frame.
     if (project.playing() && what === 'now') { stale = true; return; }
     show();
   });
-  const offOrbit = orbit.bind(el, { onTake: offDrag });
+  const offOrbit = orbit.bind(el, { onTake() { handles.cancel(); offDrag(); } });
   const on = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: offDrag, click };
   for (const [k, f] of Object.entries(on)) el.addEventListener(k, f);
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => aim()) : null; watch?.observe(el);
@@ -298,7 +329,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
       if (dead) return; dead = true;
       if (frame != null) dropRaf(frame); clearTimeout(shut); for (const h of opened.values()) clearTimeout(h);
       offProject(); offOrbit(); watch?.disconnect(); for (const [k, f] of Object.entries(on)) el.removeEventListener(k, f);
-      scene?.destroy(); scene = null; el.innerHTML = '';
+      handles.destroy(); scene?.destroy(); scene = null; el.innerHTML = '';
     },
   };
 }

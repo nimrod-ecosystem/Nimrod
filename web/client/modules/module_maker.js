@@ -60,7 +60,7 @@ const CSS = `
 /* Settings of an open module, in a narrow side: what changes a setting goes under its name. */
 .mk .em-rows{grid-template-columns:minmax(0,1fr)}@container (max-width:260px){.mk .em-row{grid-template-columns:minmax(0,1fr)}.mk .em-c{grid-column:1;grid-row:auto;flex-wrap:wrap}}
 .mk-stage[hidden]{display:none}.mk-mod{position:relative;flex:1;min-width:0;overflow:auto}.mk-mod[hidden]{display:none}.mk-which{border:2px solid var(--accent);border-radius:8px;padding:8px;margin:0 0 .6em}
-.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
+.mk .h3{z-index:900}.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
 .mk-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
 .mk-spot[hidden]{display:none}.mk-stage[data-plain="1"] .mk-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
 .mk-spot>span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;opacity:0;pointer-events:none;text-shadow:none}
@@ -465,7 +465,7 @@ const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'W
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
@@ -594,7 +594,7 @@ function make(type, pane) {
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
-        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; };
+        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
         // An open list gets the presses: it lies over the page.
@@ -609,7 +609,7 @@ function make(type, pane) {
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
+        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
         guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn });
@@ -629,7 +629,8 @@ function make(type, pane) {
   };
 }
 const settings = walkLightFields();
-registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings,
+registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
+  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, ...settings],
   description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
 registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));

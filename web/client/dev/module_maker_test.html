@@ -42,6 +42,7 @@ import '../modules/brickbreaker.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
+import { canOf, askOf } from '../world_handles.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
 import { createMaker, timeOf } from '../world_things.js';
 import { GUIDES, guideSays, readGuide, clocksOf } from '../maker_guide.js';
@@ -279,6 +280,9 @@ try {
   }
   check('*** a typed size and turn are kept as typed, inside what there is ***', fitNumber('size', 1.1) === 1.1 && fitNumber('size', 9) === 2 && fitNumber('size', 0) === 0.5 && fitNumber('turn', 50) === 50 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
   check('*** + and - go to the next step from wherever it is ***', J([[1.1, 1], [1.1, -1], [2, 1], [0.5, -1], [1, 1]].map(([v, by]) => stepNumber('size', v, by * 0.25))) === J([1.25, 1, 2, 0.5, 1.25]) && J([[50, 1], [50, -1], [45, -1], [0, -1], [315, 1]].map(([v, by]) => stepNumber('turn', v, by * 45))) === J([90, 45, 0, 315, 0]) && stepNumber('x', 0.1, 0.25) === 0.35, J([stepNumber('size', 1.1, 0.25), stepNumber('turn', 50, -45)]));
+  { const f = { x: 1, y: 0, z: 2, turn: 350, size: 1 }, on = { wall: 'east', along: 0.5, y: 1.5, size: 1 }, east = askOf(on, { kind: 'move', by: 'drag', move: [0.4, 0, 0.25] });
+    check('*** what a handle asks for: a drag goes anywhere, a press by a step, and on a wall only along it ***', J(askOf(f, { kind: 'move', by: 'drag', move: [0.13, 0, 0] })) === J({ x: 1.13, y: 0, z: 2 }) && askOf(f, { kind: 'move', by: 'press', move: [0, 0.25, 0] }).y === 0.1 && near(east.along, 0.75) && !('x' in east) && canOf(on).move === 'yz' && !canOf(on).turn, J(east));
+    check('a turn past the whole way round, and a size, by steps or not', askOf(f, { kind: 'turn', by: 'drag', turn: 20 }).turn === 0 && askOf(f, { kind: 'turn', by: 'drag', turn: 20 }, { snap: false }).turn === 10 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }).size === 1.5 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }, { snap: false }).size === 1.4 && askOf(f, { kind: 'scale', by: 'press', scale: 0.9 }).size === 0.75); }
   { const w = starterHouse('hsteps'), t = w.rooms.a.things.find((x) => !x.wall), odd = changeThing(w, 'a', t.id, { size: 1.1, turn: 50 }), back = readProject({ ...newProject(), place: odd }); const g = back?.place.rooms.a.things.find((x) => x.id === t.id); check('*** a project keeps any size and turn ***', g?.size === 1.1 && g?.turn === 50, J(g)); }
 
   section('a module that is a list, taken apart');
@@ -402,10 +406,10 @@ try {
     const find = (n, name) => (n.name === name ? n : (n.kids || []).map((k) => find(k, name)).find(Boolean));
     let root = null;
     const makeScene = (canvas, o) => { root = o.root; queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: (n) => find(root, n) || null, replace(r) { root = r; }, render() {}, ready: () => true,
-      spotOf: () => ({ x: 50, y: 50 }), rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+      spotOf: ([x, y, z]) => [400 + x * 60 + z * 25, 300 - y * 60 + z * 40, 4], rectOf: (n) => (find(root, n)?.show === false ? null : { x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const io = { makeScene, raf: (f) => { frames.push(f); return ++ids; }, dropRaf: () => { frames.length = 0; }, pads: () => [] };
     const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
-      const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => rows[k], makerIO: io, screenPanels: () => here, panelRec: (x) => recs[x] || null, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, all: (s) => [...el.querySelectorAll(s)],
+      const st = kept(), m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: st, makeState: (k) => rows[k], makerIO: io, screenPanels: () => here, panelRec: (x) => recs[x] || null, reducedMotion: true, chooseMode: () => 'point' }); m.init(); return { el, m, st, all: (s) => [...el.querySelectorAll(s)],
         press(act) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); } }; };
     const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'), w = mount(MAKER_TYPES.wires, 'm4');
     await new Promise((r) => setTimeout(r, 20));
@@ -419,6 +423,26 @@ try {
     const box = n.el.querySelector('[data-num="x"]'); box.value = '0.5'; box.dispatchEvent(new Event('change', { bubbles: true }));
     check('*** type where it goes, and it goes there ***', near(sofa().x, 0.5), J(sofa()));
     n.press('step:size:0.25'); check('one press makes it a size bigger', sofa().size === 1.25); v.press('undo'); check('Undo is for all of them', sofa().size === 1);
+    {
+      const h = (k) => v.el.querySelector(`.h3 [data-h3="${k}"]`), shown = () => !v.el.querySelector('.h3').hidden, was = { ...sofa() }, writes = () => J(sofa());
+      const mid = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, poke = (b, type, [x, y]) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, button: 0, clientX: x, clientY: y }));
+      const drop = () => new Promise((r) => setTimeout(r, 5)), node = () => find(root, was.id);
+      const pull = (k, by, last = 'pointerup') => { const b = h(k), a = mid(b), to = [a[0] + by[0], a[1] + by[1]]; poke(b, 'pointerdown', a); poke(b, 'pointermove', to); poke(b, last, to); };
+      check('*** the picked thing has handles: along the floor, up, a turn, and a size ***', shown() && ['x+', 'x-', 'y+', 'turn', 'scale+', 'scale-'].every(h), v.all('.h3 button').map((b) => b.dataset.h3).join());
+      check('a switch does not go through them as well: Numbers has each', !!v.el.querySelector('.h3').closest('[data-walk-skip]') && ['step:x:0.25', 'step:turn:45', 'step:size:0.25'].every((a) => n.all(`[data-act="${a}"]`).length === 1), n.all('[data-act^="step:"]').map((b) => b.dataset.act).join());
+      const a = h('x+'), from = mid(a); poke(a, 'pointerdown', from); poke(a, 'pointermove', [from[0] - 30, from[1]]);
+      check('while one is held it is seen to move, and nothing is kept', node().at[0] < was.x - 0.3 && writes() === J(was), J([node().at, was.x])); poke(a, 'pointerup', [from[0] - 30, from[1]]);
+      check('*** let go: half a meter along that line, and no other ***', near(sofa().x, was.x - 0.5) && sofa().z === was.z && sofa().y === was.y && sofa().turn === was.turn, J([was, sofa()]));
+      check('... and Numbers says so', near(Number(n.el.querySelector('[data-num="x"]').value), sofa().x)); v.press('undo'); check('*** one Undo, and it is back ***', writes() === J(was), writes()); await drop();
+      pull('x-', [-40, 0], 'pointercancel'); check('called off: as it was, in the picture too', writes() === J(was) && near(node().at[0], was.x), J(node().at));
+      h('turn').click(); h('scale+').click(); check('pressed: one step of each', sofa().turn === (was.turn + 45) % 360 && sofa().size === 1.25, writes()); v.press('undo'); v.press('undo');
+      const wider = (k) => { const b = h('scale+'), l = v.el.querySelector('.h3 line'); return [(parseFloat(b.style.left) - Number(l.getAttribute('x1'))) * k, (parseFloat(b.style.top) - Number(l.getAttribute('y1'))) * k]; };        // the arrows begin at the thing's middle
+      pull('scale+', wider(0.33)); check('dragged bigger, by the steps', [1.25, 1.5].includes(sofa().size), writes()); v.press('undo'); await drop();
+      v.st.set({ snap: false }); pull('scale+', wider(0.33)); check('*** with the steps turned off, any size ***', near(sofa().size, 1.33, 0.011), writes()); v.press('undo'); v.st.set({ snap: true }); await drop();
+      { const b = h('x+'), g = mid(b); poke(b, 'pointerdown', g); poke(b, 'pointermove', [g[0] - 30, g[1]]); v.press('play'); check('*** Play pressed with one held: let go of, nothing kept, and no handles while playing ***', !shown() && writes() === J(was), writes()); v.press('stop'); check('... and back after Stop, on what is picked', shown() === !!v.all('.mk-spot[aria-pressed="true"]').length); }
+      v.all('.mk-spot').find((b) => b.dataset.name === 't10').click(); check('*** a picture on the wall: no turn, and not into the room ***', shown() && !h('turn') && !!h('y+') && !(h('x+') && h('z+')), v.all('.h3 button').map((b) => b.dataset.h3).join());
+      v.all('.mk-spot').find((b) => /door/i.test(b.textContent)).click(); check('a door has none', !shown()); v.all('.mk-spot').find((b) => b.dataset.spot === id).click(); check('... and the sofa has them again', shown() && writes() === J(was), writes());
+    }
     n.press('take'); check('taken away', !sofa()); v.press('undo');
     t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));
     check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
