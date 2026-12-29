@@ -25,7 +25,7 @@
 // so on one screen it is at once. THE ANSWER IS THE POINT: a game that is closed cannot answer, and then the panel says so, where a press that does
 // nothing would look broken. An ask from before the game opened is never acted on.
 
-import { personOf, whenPersonKnown } from './person_known.js';
+import { personOf, whenPersonKnown, followPerson } from './person_known.js';
 
 export const ROW = 'inventory';
 export const BAG_TOPIC = 'inventory/bag';         // { id, bag }: a game's bag changed (bag: null when it is put away)
@@ -73,11 +73,57 @@ export function bagsIn(row) {
     .filter(Boolean).sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 
-/** The row, on the person or the dashboard, once the screen knows whose it is: a game and a panel that opened at different moments have to land on
- *  the same one. `ctx` is a module's own. Null where a host can keep nothing. */
-export async function openRow(ctx) {
-  await whenPersonKnown(ctx);
-  const { makeState = null, makePersonState = null } = ctx || {}, personId = personOf(ctx);
+/**
+ * SOMETHING KEPT FOR WHOEVER THE SCREEN IS FOR, AND KEPT RIGHT WHEN THAT CHANGES. A screen is told whose it is after it has started, can be told late (it
+ * goes on as nobody's until then), and can be handed to somebody else. Reading once kept the first person's things on the second person's screen.
+ *   open(who)      makes the handle for a person, or for nobody (null): anything with load, and flush and destroy if it has them. May return null
+ *   arrived(h)     it is read, and it is still theirs. May return an off()
+ *   left(h, was)   the screen is somebody else's now. `was`: it had arrived. Called before the next one is opened; what it writes to `h` is still saved
+ * `ready()` is a promise of the newest one having arrived. Who it is, and when that changes, is person_known.js's; this adds only the handing over.
+ */
+export function forWhoever(ctx, { open, arrived, left = null }) {
+  let turn = 0, h = null, who, was = false, off = null, torn = false, done = null;
+  const quiet = () => { try { off?.(); } catch { /* gone */ } off = null; };
+  const close = (x) => Promise.resolve().then(() => x?.flush?.()).catch(() => null).then(() => { try { x?.destroy?.(); } catch { /* gone */ } });
+  function start() {
+    const mine = ++turn;
+    done = whenPersonKnown(ctx).then(async () => {
+      if (torn) return null;
+      if (mine !== turn) return done;
+      who = personOf(ctx); was = false;
+      try { h = open(who) || null; } catch (err) { console.error('inventory: opening', err); h = null; }
+      try { await h?.load?.(); } catch { /* without it, what the bus brings still shows */ }
+      if (torn) return null;
+      if (mine !== turn) return done;      // the screen changed hands while this was read
+      was = true;
+      try { const o = arrived(h); if (typeof o === 'function') off = o; } catch (err) { console.error('inventory: arrived', err); }
+      return null;
+    });
+  }
+  start();
+  const unfollow = followPerson(ctx, () => {
+    if (torn || who === undefined || personOf(ctx) === who) return;      // `who` is undefined until it has been read: `start` reads the newest
+    const old = h, had = was;
+    quiet(); h = null; who = undefined; was = false;
+    try { left?.(old, had); } catch (err) { console.error('inventory: left', err); }
+    close(old);
+    start();
+  });
+  return {
+    ready: () => done,
+    destroy() {
+      if (torn) return;
+      torn = true; quiet();
+      try { unfollow(); } catch { /* gone */ }
+      done.then(() => close(h));
+    },
+  };
+}
+
+/** The row, on the person or the dashboard: a game and a panel that opened at different moments have to land on the same one. `ctx` is a module's own.
+ *  Null where a host can keep nothing. */
+function rowOf(ctx, personId) {
+  const { makeState = null, makePersonState = null } = ctx || {};
   let row = null;
   try { row = personId && typeof makePersonState === 'function' ? makePersonState(personId, ROW) : null; } catch (err) { console.error('inventory: the person’s row', err); }
   try { return row || (typeof makeState === 'function' ? makeState(ROW) : null); } catch (err) { console.error('inventory: the row', err); return null; }
@@ -89,6 +135,8 @@ export async function openRow(ctx) {
  *   bag.set([{ key: 'my_game:key', label: 'Brass key' }]);      // whenever what is carried changes; the same again writes nothing
  *   bag.putAway();                                                // the game is over
  *   bag.destroy();                                                // in the module's destroy()
+ * THE BAG GOES WITH THE GAME: when the screen turns out to be somebody else's, it is taken out of the first row and put in theirs, because it is the same
+ * game going on. A game that keeps a story for each person calls `set` with the new person's.
  * `use`: the words on the button, '' where things are only carried. `onUse(key)` returns what happened, in words, and only ever gets a key that is in the bag.
  */
 export function createBag(ctx, { id, title, use = '', onUse = null } = {}) {
@@ -116,26 +164,32 @@ export function createBag(ctx, { id, title, use = '', onUse = null } = {}) {
     write();
   }
   const fromRow = (doc) => answer(obj(doc)[ASK + name]);
-  const start = () => {
-    if (torn) return;
+  const arrived = (r) => {
+    row = r;
     const doc = obj(row?.get?.());
     seen = words(obj(doc[ASK + name]).no, 40) || null;      // asked before this game was open
     last = JSON.stringify(doc[BAG + name] ?? null);
     ready = true;
-    try { const off = row?.subscribe?.(fromRow); if (typeof off === 'function') offs.push(off); row?.startPolling?.(); } catch { /* this screen only */ }
+    let off = null;
+    try { off = row?.subscribe?.(fromRow); row?.startPolling?.(); } catch { /* this screen only */ }
     write();
+    return off;
+  };
+  const left = (r, was) => {
+    ready = false; row = null; did = ''; said = '';      // an answer was for whoever asked
+    if (was && last !== 'null') { try { r?.set?.({ [BAG + name]: null }); } catch (err) { console.error('inventory: a bag', err); } }
   };
   try { const off = bus?.subscribe?.(ASK_TOPIC, (a) => { if (obj(a).id === name) answer(a); }); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ }
-  const loaded = openRow(ctx).then((r) => { row = r; return torn ? null : row?.load?.(); }).catch(() => null).then(start);
+  const kept = forWhoever(ctx, { open: (who) => rowOf(ctx, who), arrived, left });
   return {
-    ready: () => loaded,
+    ready: () => kept.ready(),
     set(things) { now = cleanThings(things); write(); },
     putAway() { now = null; did = ''; said = ''; write(); },
     destroy() {
       torn = true;
       for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
       // What was carried stays in the row, as the game itself is kept: it is there again when the game is.
-      loaded.then(() => row?.flush?.()).catch(() => null).then(() => { try { row?.destroy?.(); } catch { /* gone */ } });
+      kept.destroy();
     },
   };
 }
@@ -146,7 +200,7 @@ export const NO_ANSWER = 'The game did not answer. It has to be open on a screen
 /** WHAT A PANEL READS: the carried bags, live, and a way to use what is in one. */
 export function createCarried(ctx, { setTimer = setTimeout, clearTimer = clearTimeout, rand = Math.random, waitMs = NO_ANSWER_MS } = {}) {
   const bus = ctx?.bus || null;
-  let row = null, opened = null;
+  let row = null, kept = null, looking = true;
   const subs = new Set(), waiting = new Map(), offs = [];
   let doc = {}, torn = false;
   const tell = () => { for (const f of [...subs]) { try { f(bagsIn(doc)); } catch (err) { console.error('inventory: subscriber', err); } } };
@@ -162,16 +216,27 @@ export function createCarried(ctx, { setTimer = setTimeout, clearTimer = clearTi
     const off = bus?.subscribe?.(BAG_TOPIC, (m) => { const id = bagId(obj(m).id); if (id) took({ ...doc, [BAG + id]: obj(m).bag }); });
     if (typeof off === 'function') offs.push(off);
   } catch { /* no bus */ }
+  function arrived(r) {
+    row = r; looking = false;
+    let off = null;
+    try { off = row?.subscribe?.((d) => took(obj(d))); row?.startPolling?.(); } catch { /* this screen only */ }
+    took({ ...doc, ...obj(row?.get?.()) });
+    return off;
+  }
+  function dropAsks() {
+    for (const w of waiting.values()) { clearTimer(w.timer); w.done({ ok: false, said: '' }); }
+    waiting.clear();
+  }
+  function left() { row = null; looking = true; doc = {}; dropAsks(); tell(); }
   return {
     async load() {
-      opened = openRow(ctx).then((r) => { row = r; return row?.load?.(); }).catch(() => null);      // without it, what the bus brings still shows
-      await opened;
-      if (torn) return [];
-      try { const off = row?.subscribe?.((d) => took(obj(d))); if (typeof off === 'function') offs.push(off); row?.startPolling?.(); } catch { /* this screen only */ }
-      took({ ...doc, ...obj(row?.get?.()) });
-      return bagsIn(doc);
+      kept = kept || forWhoever(ctx, { open: (who) => rowOf(ctx, who), arrived, left });
+      await kept.ready();
+      return torn ? [] : bagsIn(doc);
     },
     bags: () => bagsIn(doc),
+    /** Is it still being found out what is carried? Again while the screen changes hands: subscribers are told, with no bags, and told again when it is known. */
+    looking: () => looking,
     /** Ask the game to use a thing. Resolves { ok, said }, and always resolves: a game that is closed gets `NO_ANSWER`. */
     use(id, item) {
       if (torn || !bagsIn(doc).some((b) => b.id === id && b.use)) return Promise.resolve({ ok: false, said: NO_ANSWER });
@@ -187,10 +252,9 @@ export function createCarried(ctx, { setTimer = setTimeout, clearTimer = clearTi
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     destroy() {
       torn = true; subs.clear();
-      for (const w of waiting.values()) { clearTimer(w.timer); w.done({ ok: false, said: '' }); }
-      waiting.clear();
+      dropAsks();
       for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
-      Promise.resolve(opened).then(() => row?.flush?.()).catch(() => null).then(() => { try { row?.destroy?.(); } catch { /* gone */ } });
+      kept?.destroy();
     },
   };
 }

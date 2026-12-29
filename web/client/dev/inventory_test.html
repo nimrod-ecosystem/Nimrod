@@ -30,6 +30,7 @@ import { cleanThings, cleanBag, bagsIn, createBag, createCarried, addShelf, shel
 import { drawingOf } from '../inventory_shelves.js';
 import { UNLOCKABLES } from '../unlockables.js';
 import { lockState } from '../unlocks.js';
+import { createPersonKnown } from '../person_known.js';
 import { applyTheme } from '../theme.js';
 import { TYPE, DEFAULTS, settingsNow } from '../modules/inventory.js';
 
@@ -182,6 +183,65 @@ try {
     check('then it opens on what is carried, unless a bag was picked', left.probe().bag === 'carried:x' && all.probe().bag === 'songs' && all.text().includes('A game'), J([left.probe().bag, all.probe().bag]));
     check('and what is unlocked is the person’s, not the screen’s', held.probe().things.find((t) => t.key === 'hold:baton')?.locked === false, J(held.probe().things.find((t) => t.key === 'hold:baton')));
     for (const p of [all, quick, left, held]) p.end();
+  }
+
+  // The same steps twice: the answer comes after the screen went on without it, and the screen is handed to somebody else.
+  for (const [how, first] of [['the answer comes late', null], ['the screen is handed to somebody else', 'p1']]) {
+    section(how);
+    const acct = login(), known = createPersonKnown({ timeoutMs: 0 }), one = screenOf(acct, 'one', null);
+    Object.defineProperty(one, 'personId', { enumerable: true, get: () => known.get().personId });
+    one.personKnown = known;
+    known.settle(first, first ? 'screen-row' : 'timeout');
+    acct.dash('one')('settings').set({ gameOn: true });
+    // Whoever it was first has the baton and a bag; p2 has a brick star and another bag.
+    const was = (key) => (first ? acct.person(first, key) : acct.dash('one')(key)), theirs = (key) => acct.person('p2', key);
+    was('unlockables').set({ counts: {}, earned: { 'hold:baton': { at: null, how: 'played' } } });
+    theirs('unlockables').set({ counts: {}, earned: { 'furniture:brickStar': { at: null, how: 'played' } } });
+    was('inventory').set({ bag_old: { title: 'Old', things: [APPLE] } });
+    theirs('inventory').set({ bag_new: { title: 'New', things: [{ key: 'game:rope', label: 'Rope' }] } });
+    const earned = () => J([was('unlockables').get(), theirs('unlockables').get()]), before = earned();
+    const used = [], bag = createBag(one, { id: 'g', title: 'Game', use: 'Use it', onUse: (k) => { used.push(k); return 'It opens.'; } });
+    bag.set([KEY]); await bag.ready();
+    const ids = (h) => bagsIn(h('inventory').get()).map((b) => b.id).join();
+    const bags = await panel(one, { saved: { show: 'carried' } }), shelf = await panel(one, { saved: { show: 'unlocked' } }), all = await panel(one);
+    const mine = () => shelf.probe().things.filter((t) => t.mine).map((t) => t.key).join();
+    const names = (p) => [...p.el.querySelectorAll('[data-act="bag"]')].map((b) => b.dataset.arg).filter((a) => a.startsWith('carried:')).join();
+    check('first it is as it was', mine() === 'hold:baton' && names(bags) === 'carried:g,carried:old' && ids(was) === 'g,old', J([mine(), names(bags), ids(was)]));
+    all.press('bag', 'carried:old'); bags.press('bag', 'carried:old'); await later(20);
+    bags.press('thing', APPLE.key);
+    check('(setup) a thing of theirs is open', bags.probe().open === APPLE.key);
+    known.settle('p2', 'found');
+    check('at once, nothing of the first person’s is on it', !mine() && !names(bags) && !bags.probe().things.length && !bags.probe().open && !names(all), J([mine(), names(bags), bags.probe().things]));
+    check('then it is the new person’s bags', await until(() => names(bags) === 'carried:g,carried:new') && names(all) === 'carried:g,carried:new' && !bags.text().includes('Old'), J([names(bags), names(all)]));
+    check('and it opens on one of them, not on a shelf', await until(() => all.probe().bag?.startsWith('carried:')), String(all.probe().bag));
+    check('what is unlocked is the new person’s', await until(() => mine() === 'furniture:brickStar') && shelf.probe().things.find((t) => t.key === 'hold:baton').locked === true, mine());
+    check('the game’s bag went with the game, and the first person’s other bag is still theirs', ids(theirs) === 'g,new' && ids(was) === 'old', J([ids(theirs), ids(was)]));
+    check('nothing earned was written, for either', earned() === before, earned());
+    bags.press('bag', 'carried:g'); await later(20); bags.press('thing', KEY.key); bags.press('use');
+    check('a thing is used, once, and the answer comes', await until(() => bags.probe().said === 'It opens.') && used.length === 1, J([bags.probe().said, used]));
+    bag.set([KEY, APPLE]);
+    was('inventory').set({ bag_late: { title: 'Late', things: [KEY] }, ask_g: { item: KEY.key, no: 'late' } });
+    await later(40);
+    check('and what is written to the first person’s afterward reaches neither the panel nor the game', names(bags) === 'carried:g,carried:new' && used.length === 1 && ids(was) === 'late,old', J([names(bags), used, ids(was)]));
+    for (const p of [bags, shelf, all]) p.end();
+    bag.destroy(); known.destroy();
+  }
+  {
+    // Handed over while the first person's row is still being read: only the second's is shown and written.
+    const acct = login(), known = createPersonKnown({ timeoutMs: 0 }), one = screenOf(acct, 'one', null);
+    Object.defineProperty(one, 'personId', { enumerable: true, get: () => known.get().personId });
+    let go; const slow = new Promise((r) => { go = r; });
+    one.personKnown = known;
+    one.makePersonState = (pid, key) => ({ ...acct.person(pid, key), load: () => (pid === 'p1' ? slow : Promise.resolve()) });
+    acct.person('p1', 'inventory').set({ bag_old: { title: 'Old', things: [APPLE] } });
+    acct.person('p2', 'inventory').set({ bag_new: { title: 'New', things: [KEY] } });
+    known.settle('p1', 'screen-row');
+    const bag = createBag(one, { id: 'g', title: 'Game' }); bag.set([KEY]);
+    const p = await panel(one, { wait: false });
+    await later(20); known.settle('p2', 'found'); await later(20); go(); await p.inst.impl.__ready(); await bag.ready(); await later(20);
+    const ids = (pid) => bagsIn(acct.person(pid, 'inventory').get()).map((b) => b.id).join();
+    check('handed over while it was still loading: the second person’s, and nothing written to the first', p.probe().bag === 'carried:g' && !p.text().includes('Old') && ids('p2') === 'g,new' && ids('p1') === 'old', J([p.probe().bag, ids('p1'), ids('p2')]));
+    p.end(); bag.destroy(); known.destroy();
   }
 
   section('the panel');
