@@ -1056,18 +1056,21 @@ try {
       const em = createEditMode({ bus: b4, recs: () => [{ id: 'b-n', type: 'board', title: 'Board', el, instance: it, state: row }], boxOf: () => cell });
       em.enter('b-n'); em.select(null); await sleep(20);
       const said = () => cell.querySelector('[data-em-help]')?.textContent || '';
+      let offered = '';
       const saveAs = async (name) => {
         cell.querySelector('[data-em-run="save-as"]').click(); await sleep(10);
+        offered = cell.querySelector('[data-em-text="asName"]').value;
         cell.querySelector('[data-em-text="asName"]').value = name;
         cell.querySelector('[data-em-run="as-typed"]').click(); await sleep(80);
       };
       await saveAs('Evening');
+      check('*** Save as, in the editor: its box has a name ready ***', / 2$/.test(offered), offered);
       check('*** a board the site did not keep: the editor says it was not saved, and not "Saved as" ***', /was not saved/.test(said()) && !/Saved as/.test(said()), said());
       check('...it is still there to look at, and the panel is back on the board it showed', it.impl.__draft()?.of === null && row.get().boardId === 'care', JSON.stringify(row.get().boardId));
       b4.publish('board/not-kept', { id: 'another', names: ['board'] });
       keeps = true;
       await saveAs('Evening two');
-      check('...one that is kept says it is saved, whatever another panel hears', /Saved as “Evening two”/.test(said()), said());
+      check('*** ...one that is kept is saved under the name typed, and says so ***', /Saved as “Evening two”/.test(said()), said());
       em.leave(); it.destroy(); cell.remove();
     }
     let stopped = 0;
