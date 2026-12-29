@@ -116,6 +116,11 @@ try {
     v = await open('made', row, { state: kept({ what: built.id }), more: { output, gameVoice: off } }); check('*** somebody whose games are not read aloud only sees it ***', !said.length && v.el.querySelector('[data-said]').textContent === 'Good morning', J(said)); v.end();
     v = await open('made', row, { state: kept({ what: built.id, speak: true }), more: { output, gameVoice: off } }); check('... unless this one is turned on', said.join() === 'Good morning', J(said)); v.end();
     v = await open('made', row, { state: kept({ what: built.id, speak: false }), more: { output } }); check('... and off is off', said.length === 1); v.end();
+    // A page nobody has touched: the browser lets nothing be spoken, and nothing says when it is over.
+    for (const [how, say] of [['says nothing back', () => undefined], ['throws', () => { throw new Error('not allowed'); }]]) {
+      v = await open('made', row, { state: kept({ what: built.id }), more: { output: { say, cancel() { throw new Error('nothing to stop'); } } } }); const shown = () => v.el.querySelector('[data-said]').textContent;
+      check(`*** a voice that ${how}: the words are there all the same ***`, v.playing() && shown() === 'Good morning', shown()); [...v.el.querySelectorAll('.mk-spot')].find((b) => /Button/i.test(b.textContent)).click(); check('... and it goes on', v.playing() && shown() !== 'Good morning', shown()); v.end();
+    }
   }
   section('saved again from another handle');
   {

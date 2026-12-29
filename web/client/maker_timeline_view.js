@@ -39,8 +39,8 @@ export function paceWords(line, { held, limit, slow, lit }) {
   return say;
 }
 
-/** `btn(act, label, more)` makes a button, as everywhere in the Module Maker. */
-export function mountLine(el, project, { btn, stopFirst }) {
+/** `btn(act, label, more)` makes a button, as everywhere in the Module Maker. `light()`: the light of somebody stepping through with a switch (walk_light.js), or null. */
+export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
   const doc = el.ownerDocument;
   if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
   let at = 0, chosen = null, which = -1, shot = -1, was = '', held = null;
@@ -128,8 +128,10 @@ export function mountLine(el, project, { btn, stopFirst }) {
     if (project.playing()) { was = ''; el.innerHTML = `<h2>Over time</h2>${stopFirst}`; return; }
     at = moment(project.seen() ?? at, long());
     const next = html(); if (next === was) return;
-    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line;
+    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line, lit = light()?.current(), litAct = lit && el.contains(lit) ? lit.dataset.act : '';
     was = next; el.innerHTML = next;
+    // By what it does: a button more or less above it would put the light on its neighbor.
+    if (litAct) light().lightOn([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === litAct));
     // A button that went with what it did leaves somebody on the first one of its kind, not at the top of the page.
     if (had) (box ? el.querySelector(`[data-line="${box}"]`) : [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === act) || el.querySelector('[data-act^="track:"],[data-act]'))?.focus({ preventScroll: true });
   }
@@ -142,7 +144,9 @@ export function mountLine(el, project, { btn, stopFirst }) {
   function act(a, arg) {
     const l = line(), t = mine();
     if (a === 'add') { const e = project.ends().find((x) => x.id === project.picked()), p = e?.takes.find((x) => x.id === arg); if (p) put(plainly(project.get().place, e, p), { instance: e.id, port: p.id }); return; }
-    const put1 = (what) => keepMoment(addMoment(l, { at, ...what }), FULL);
+    // What was just added has its buttons before the one that added it: a whole time round, one step at a time. The keyboard stays, so a second Enter does what the first did.
+    const toNew = (q) => { const b = el.querySelector(`[data-act="${q}"]`); if (b) light()?.lightOn(b); };
+    const put1 = (what) => { const got = addMoment(l, { at, ...what }); keepMoment(got, FULL); if (got) toNew('when:1'); };
     if (a === 'saying') { put1({ say: HELLO }); return; }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
     if (a === 'happen') { const id = project.picked(); if (id) put1({ to: { instance: id, port: arg } }); return; }
@@ -150,7 +154,7 @@ export function mountLine(el, project, { btn, stopFirst }) {
       const { room, turn, tilt, at: to, span } = project.eye() || {}, got = putView(l?.views, a === 'shoot' ? { at, room, turn, tilt, to, span } : { at, back: true });
       if (!got) { project.tell(FULL); return; }
       shot = got.i; if (keep(withViews(l, got.views))) see(at); else { was = ''; draw(); }
-      return;
+      toNew('shotat:1'); return;
     }
     if (!l) return;
     if (a === 'shot') { shot = Number(arg); const v = l.views?.[shot]; if (v) see(v.at); }

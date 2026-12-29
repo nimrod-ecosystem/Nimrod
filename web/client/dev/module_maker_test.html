@@ -282,7 +282,7 @@ try {
     const makeScene = (canvas, o) => { root = o.root; return { camera(c) { cam = c; }, light() {}, eye: () => cam, node: (n) => find(root, n), replace(r) { root = r; }, render(o1) { sharp = !o1?.rough; }, ready: () => true, spotOf: () => [100, 100, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
     const p = createProject({ state: kept(), rootBus: createBus(), clock: () => new Date(2026, 5, 1, 12, 0, 0, ms), setTimer: (f, n) => { if (n < 1000) beats.push(f); return beats.length; }, clearTimer: () => {}, lessMotion: () => calm });
     const el = document.createElement('div'); el.style.cssText = 'width:600px;height:400px;position:relative'; stage.append(el); const view = mountMakerView(el, { project: p, maker: createMaker(), makeScene, raf: (f) => { frames.push(f); return frames.length; }, dropRaf() { frames = []; }, pads: () => [] });
-    const go = (s) => { const to = Math.round(s * 1000); while (ms < to) { ms = Math.min(to, ms + 50); const b = beats.pop(); beats = []; b?.(); const f = frames.pop(); frames = []; f?.(ms); } }, eye = () => cam.eye.map((x) => Math.round(x * 100) / 100).join(), spots = () => el.querySelectorAll('.mk-spot').length, who = () => find(root, 'who');
+    const go = (s) => { const to = Math.round(s * 1000); while (ms < to) { ms = Math.min(to, ms + 50); const b = beats.pop(); beats = []; b?.(); const f = frames.pop(); frames = []; f?.(ms); } }, eye = () => cam.eye.map((x) => Math.round(x * 5) / 5).join(), spots = () => el.querySelectorAll('.mk-spot').length, who = () => find(root, 'who');
     const from = p.eye(), start = eye(); check('*** the picture says where it is seen from ***', from.room === 'a' && from.turn === 45 && from.span > 1, J(from));
     view.orbit.look('front'); const front = eye(), f1 = p.eye(); view.orbit.look('right'); const right = eye(), r1 = p.eye(), put = (at, e) => ({ at, room: e.room, turn: e.turn, tilt: e.tilt, to: e.at, span: e.span }); view.orbit.look('corner');
     const line = { long: 4, again: false, tracks: [], views: cleanViews([put(1, f1), { ...put(3, r1), glide: true }]) }; p.change({ line });
@@ -616,6 +616,13 @@ try {
     u = await open({ flashWarning: 'always' }); u.press('play'); check('a screen that warns every time asks again', !!u.note() && !u.playing()); u.end(); check('and it goes with the panel', !document.querySelector('[data-flash-warning]'));
     forgetFlashSeenForTest(); u = await open({ flashLimitPerSecond: 3 }); u.press('play'); check('*** with a flash limit it is played slower, and nothing is asked ***', u.playing() && !u.note()); u.press('stop'); u.end();
     first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end();
+    // One switch: what was just added has the light.
+    u = await open(); u.press('side:time');
+    for (const [add, to] of [['saying', 'when:1'], ['shoot', 'shotat:1']]) {
+      for (let i = 0; i < 80 && lit()?.dataset.act !== add; i++) next(); check(`the light gets to ${add}`, lit()?.dataset.act === add, lit()?.dataset.act); press(); await new Promise((r) => setTimeout(r, 30));
+      check('*** added, the light is on the new one, to move it ***', lit()?.dataset.act === to, lit()?.dataset.act); press(); await new Promise((r) => setTimeout(r, 30)); check('... and stays there for the next press', lit()?.dataset.act === to, lit()?.dataset.act);
+    }
+    check('both are a second later', first && row.get().project.line.moments[0].at === 1 && row.get().project.line.views[0].at >= 1, J(row.get().project.line)); u.press('undo'); u.end();
     // A wall filled up with pictures.
     u = await open(); u.press('side:things'); const said = () => /no free spot on this wall/.test(u.el.querySelector('.mk-bottom').textContent), hung = () => row.get().project.place.rooms.a.things.filter((t) => t.of === 'picture' && t.wall === 'north'), one = () => { u.press('add'); u.press('add:picture'); };
     one(); check('a new picture where there is a spot: nothing to say', hung().length > 0 && !said()); let n = 1; while (n < 25 && !said()) { one(); n += 1; }

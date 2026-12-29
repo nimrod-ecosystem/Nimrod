@@ -143,6 +143,8 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     else { scene.replace(made.root, size); scene.light(light); }
     el.dataset.plain = scene ? '0' : '1';
     if (project.playing() && walker) walker.world({ size: hereSize(), solids: solidsOf(place(), here(), project.nowIn(here()), boxOf) });
+    // What was held when the picture went to another room is let go: it is not somebody asking for it back.
+    if (room() !== shownRoom && elsewhere()) { held.clear(); nudges.length = 0; }
     shownRoom = room(); follow(); pose(); aim();
   }
   /** Building, a moment on the line is looked at: the eye goes where the line has it, and can be turned on from there. Done looking, it is back where it was. */
@@ -292,7 +294,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     const dt = last ? Math.min(0.25, (ms - last) / 1000) : 0; last = ms;
     if (stale) { stale = false; show(); }
     const v = onLine(), key = v ? JSON.stringify(v) : '', turned = key !== lineEye;
-    if (turned) { lineEye = key; if (room() !== shownRoom) { held.clear(); nudges.length = 0; show(); } }
+    if (turned) { lineEye = key; if (room() !== shownRoom) show(); }
     const was = JSON.stringify(walker.state().at), s = walker.step(dt, asked(dt));
     if (s.moving) swing += dt * 9;
     const d = s.bumped && doorAt(place(), here(), hereSize(), s.at, s.bumped);
