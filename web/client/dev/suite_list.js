@@ -213,6 +213,7 @@ export const SUITES = [
   'mini_games',
   // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
   'recipe_book',
+  'save_as',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.

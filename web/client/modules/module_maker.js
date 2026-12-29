@@ -8,7 +8,7 @@
 // added only the first), the picture's own bar opens the other three beside it, so nothing here needs four panels.
 //
 // What it stands on is in maker_project.js, maker_view.js, walker.js, wires_panel.js, and world_*.js. NOT HERE YET: rules, making a room's shape (the World Builder's
-// floor plan does it), a project from an AI, and files to give somebody.
+// floor plan does it), and a project from an AI. Saving, versions, and opening a file are save_as.js.
 //
 //   KEYS WORK ONLY WHILE PLAYING, and only while the picture has the keyboard: W A S D and the arrows walk, Space jumps, E presses, Escape stops. Everywhere else Space
 //   is still play and pause (Mike's ruling of 2026-10-02), and in Step through it is still Next.
@@ -25,7 +25,10 @@ import { getManifest } from '../module.js';
 import { allPortsOf, SET } from '../wires.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
-import { ROW, createProject, openProject } from '../maker_project.js';
+import { ROW, createProject, openProject, readProject, fromFile } from '../maker_project.js';
+import { createSaved, readSaved, FILE_MOST } from '../save_as.js';
+import { freeName } from '../home_dashboard.js';
+import { createSaveView } from '../save_as_view.js';
 import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, wheelOf, faceOf, wants, locks } from '../maker_puzzles.js';
 import { startDial, dialButtons, pressDial, dialPicture } from '../safe_dial.js';
 import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
@@ -368,14 +371,42 @@ function mountWires(el, project, root) {
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
 function mountProjects(el, project) {
-  let sure = '', timer = null;
+  let sure = '', timer = null, fileSaid = '';
+  project.saved ||= createSaved({ kind: 'project' });
+  const saves = createSaveView({ saved: project.saved, doc: el.ownerDocument, btn, redraw: () => draw(), others: () => project.list().map((p) => p.name),
+    now: () => { const p = project.get(); return { id: p.id, name: p.name, thing: readProject(p) || p }; },         // its parts in one order, so the same project is seen to be the same
+    goBack: (thing, v) => (!readProject(thing) ? 'A newer Module Maker saved that version. Reload the page and try again.' : project.putBack(thing, `Version ${v.n} is back.`) ? `Version ${v.n} is back. Undo gives you what you had.` : `It is the same as Version ${v.n} already.`),
+    saveAs: (name) => { const was = project.get().name; return project.copyAs(name) ? `This is “${name}” now. “${was}” is kept as it was.` : project.note(); } });
+  /** What somebody was on stays where they were, when the buttons are made again. */
   function draw() {
+    const at = el.contains(el.ownerDocument.activeElement) ? el.ownerDocument.activeElement : null, key = at?.dataset.act, box = at?.matches('[data-svname]') ? [at.selectionStart, at.selectionEnd] : null;
+    paint();
+    if (box) { const b = el.querySelector('[data-svname]'); if (b) { b.focus({ preventScroll: true }); b.setSelectionRange(...box); return; } }
+    if (key || box) ([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === key) || (/^sv:/.test(key || 'sv:') ? el.querySelector('[data-act="sv:save"]') : null))?.focus({ preventScroll: true });
+  }
+  function openFile() {
+    const pick = Object.assign(el.ownerDocument.createElement('input'), { type: 'file', accept: '.json,application/json' });
+    pick.addEventListener('change', () => { if (pick.files[0]) takeFile(pick.files[0]); });
+    pick.click();
+  }
+  async function takeFile(file) {
+    let text = '';
+    if (file.size <= FILE_MOST * 4) { try { text = await file.text(); } catch { text = ''; } }
+    const got = readSaved(text), r = got?.kind === 'project' ? fromFile(got.thing, { may: (type) => !!getManifest(type) && mayOpen(type, getManifest(type)) }) : { project: null, why: 'That is not a file of a saved project.' };
+    if (r.project && !await project.ready) { r.project = null; r.why = 'Your other projects could not be checked, so nothing was opened. Try again when the connection is back.'; }
+    if (r.project) { const taken = [project.get().name, ...project.list().map((p) => p.name)]; r.project.name = freeName(got.name, taken); if (!project.takeIn(r.project)) { r.project = null; r.why = project.note(); } }
+    fileSaid = r.project ? `“${r.project.name}” is open.${r.left.length ? ` Left out, because a file can come from anybody: ${r.left.join(' and ')}.` : ''}` : r.why;
+    draw();
+  }
+  function paint() {
     if (project.playing()) { el.innerHTML = `<h2>Projects</h2>${STOP_FIRST}`; return; }
     const others = project.list(), rooms = savedRooms(project.old?.get?.());
     el.innerHTML = `<h2>Projects</h2><label class="mk-word"><span>The name of this one</span><input type="text" data-pname maxlength="60" value="${esc(project.get().name)}" autocomplete="off"></label>
       <label class="mk-word"><span>What it says when Play starts</span><input type="text" data-story maxlength="${STORY_MOST}" value="${esc(project.get().story || '')}" autocomplete="off"></label>
       ${finishHtml()}
+      ${saves.html()}
       <h3>Start a new one</h3><div class="mk-row">${Object.entries(STARTS).map(([k, s]) => btn(`new:${k}`, s.label)).join('')}</div>
+      <h3>Open a file</h3><p>One you downloaded, or somebody gave you. It opens as another project.</p><div class="mk-row">${btn('file', 'Choose a file')}</div><p role="status" data-filesaid>${esc(fileSaid)}</p>
       <h3>Open a module</h3><p>It runs here, with its settings and wires beside it.</p><div class="mk-row">${btn('module', 'Choose a module', ' aria-haspopup="dialog"')}</div>
       ${others.length ? `<h3>Your others</h3>${others.map((p) => `<div class="mk-row mk-kept"><span>${esc(p.name)}</span>${p.ok ? btn(`open:${p.id}`, 'Open', ` aria-label="Open ${esc(p.name)}"`) : ''}${btn(`drop:${p.id}`, sure === p.id ? 'Delete it?' : 'Delete', ` aria-label="${sure === p.id ? 'Press again to delete' : 'Delete'} ${esc(p.name)}"`)}</div>`).join('')}` : ''}
       ${rooms.length ? `<h3>From the Escape room maker</h3>${rooms.map((r) => `<div class="mk-row mk-kept"><span>${esc(r.name)}</span>${btn(`copy:${r.id}`, 'Copy it here', ` aria-label="Copy ${esc(r.name)} here"`)}</div>`).join('')}` : ''}
@@ -387,8 +418,8 @@ function mountProjects(el, project) {
     return !f ? '' : `<p role="status">${f.ok ? 'It can be finished.' : `<b>It can’t be finished:</b> ${esc(f.say)}`}</p>`;
   }
   const calm = () => { clearTimeout(timer); timer = null; sure = ''; };
-  function act(a, arg) {
-    if (a === 'module') {
+  function act(a, arg, arg2) {
+    if (a === 'sv') { calm(); fileSaid = ''; saves.act(arg, arg2); } else if (a === 'file') { calm(); openFile(); } else if (a === 'module') {
       calm(); if (project.choosing) return;
       const shut = () => { project.choosing = null; };
       project.choosing = openChoiceDialog({ title: 'Open a module', value: '', options: project.canOpen(), onCancel: shut, onPick: (v) => { shut(); const [k, id] = v.split(/:(.*)/s);
@@ -403,8 +434,10 @@ function mountProjects(el, project) {
   const named = (ev) => {
     if (ev.target.matches?.('[data-story]')) { project.setStory(ev.target.value); return; }
     if (ev.target.matches?.('[data-pname]') && !project.rename(ev.target.value)) draw(); };
-  el.addEventListener('change', named);
-  return { draw, act, destroy() { calm(); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
+  const typed = (ev) => { if (ev.target.matches?.('[data-svname]')) saves.typed(ev.target.value); };
+  const enter = (ev) => { if (ev.key === 'Enter' && ev.target.matches?.('[data-svname]')) { ev.preventDefault(); saves.act('asgo'); } };
+  el.addEventListener('change', named); el.addEventListener('input', typed); el.addEventListener('keydown', enter);
+  return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
 const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, projects: mountProjects };
 const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', projects: 'Projects' };

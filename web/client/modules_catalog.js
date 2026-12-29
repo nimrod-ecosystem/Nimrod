@@ -1580,7 +1580,8 @@ export const CATALOG = [
     why: 'Drag things along a grid, or type exactly where they go. Wire one thing to another: a button turns on a lamp, or the time of day colors a wall. '
       + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it. '
       + 'Anything can say something when it is pressed, or be locked with a code, so you can build an escape room or an adventure. There is one of each to start from. '
-      + 'Most other modules can be opened in it too, with their settings. A Game Maker game, a written story, or a brick adventure can be taken apart, and its parts changed in a copy.',
+      + 'Most other modules can be opened in it too, with their settings. A Game Maker game, a written story, or a brick adventure can be taken apart, and its parts changed in a copy. '
+      + 'Save keeps a version you can go back to, on your device and in your Nimrod folder, and Save as makes another project from this one.',
   },
   {
     type: 'maker_things',
