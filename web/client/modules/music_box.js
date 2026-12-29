@@ -316,7 +316,7 @@ registerModule(
       const set = (key, node, text) => { if (drawn[key] !== text) { node.textContent = text; drawn[key] = text; } };
       set('name', el.name, drum.name);
       set('play', el.play, running ? 'Stop' : 'Play');
-      const onBar = running ? 'Stop the music box' : 'Play the music box';      // the bar has a Play of its own beside it
+      const onBar = running ? 'Stop the box' : 'Play the box';      // the bar has a Play of its own beside it; short, so a phone keeps to two rows
       if (el.play.dataset.bar !== onBar) el.play.dataset.bar = onBar;
       set('clear', el.clear, given ? 'Put them as they were' : undo ? 'Put them back' : 'Take them out');
       el.clear.hidden = given ? !moved() : !mine || (!count && !undo);

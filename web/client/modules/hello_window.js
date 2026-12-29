@@ -163,6 +163,7 @@ registerModule(
 
     function mapButtons() {
       put(el.map, map ? 'Back to the window' : 'On the map');
+      el.map.dataset.bar = map ? 'Close the map' : '';      // shorter on the bar, so a phone keeps to two rows
       el.closer.hidden = el.farther.hidden = !map;
       el.closer.disabled = map?.level() === ZOOMS;
       el.farther.disabled = map?.level() === 0;
@@ -231,7 +232,8 @@ registerModule(
       __probe: () => ({ at, map: map ? { level: map.level(), look: map.look() } : null, kept: [...kept], cfg: { ...cfg }, planned: timer != null, lit: walk?.current()?.dataset.act || null }),
       __tick: tick,
       init() {
-        const btn = (act, label) => `<button type="button" data-bar data-act="${act}">${esc(label)}</button>`;
+        const FOLDS = { map: 'This town', closer: 'This town', farther: 'This town', keep: 'This town', ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, 'Time of day'])) };
+        const btn = (act, label) => `<button type="button" data-bar${FOLDS[act] ? ` data-bar-fold="${FOLDS[act]}"` : ''} data-act="${act}">${esc(label)}</button>`;
         ensurePageMotion(doc);
         mount.innerHTML = `<style>${CSS}</style><div class="hw"><div class="hw-top"><div class="hw-pane"><div class="hw-view"></div><div class="hw-map" hidden></div></div>
           <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p><p class="hw-fact" hidden></p></div></div>
