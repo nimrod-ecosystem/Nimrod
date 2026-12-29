@@ -107,3 +107,14 @@ export function spotWords(g, hand, trees = standing(g)) {
   const likes = buildingById(hand.id).likes, beside = likes === 'woods' ? 'trees' : `the ${likes}`;
   return goodSpot(g, hand, trees) ? `It fits, and it is beside ${beside}, so it goes up a season of work faster.` : `It fits. Beside ${beside} it would go up a season of work faster.`;
 }
+
+/** The whole camp from straight above, small and flat: trees, the river, the road, and what is built, numbered. Theme roles only, and a few shapes instead of hundreds of
+ *  bricks, so it costs almost nothing beside the camp itself. Only to look at. Pure. */
+export function planSvg(g) {
+  const box = (cls, a, more = '') => `<rect class="${cls}" x="${a.x}" y="${a.z}" width="${a.w}" height="${a.d}"${more}/>`, up = [...g.built, ...(g.making ? [g.making] : [])];
+  return `<svg class="st-plan" viewBox="0 0 ${LAND.w} ${LAND.d}" role="img" aria-label="The camp from above: ${standing(g).length} trees, and ${up.length} built or being built.">`
+    + box('st-p-land', { x: 0, z: 0, w: LAND.w, d: LAND.d }) + box('st-p-river', { x: 0, z: 0, w: RIVER, d: LAND.d }) + box('st-p-road', { x: RIVER, z: LAND.d - ROAD, w: LAND.w - RIVER, d: ROAD })
+    + standing(g).map((i) => { const a = treeAt(i); return `<circle class="st-p-tree" cx="${a.x + a.w / 2}" cy="${a.z + a.d / 2}" r="1.4"/>`; }).join('')
+    + box('st-p-field', FIELD) + `<text x="${FIELD.x + FIELD.w / 2}" y="${FIELD.z + FIELD.d / 2}">Field</text>` + box('st-p-made', MACHINE) + `<text x="${MACHINE.x + MACHINE.w / 2}" y="${MACHINE.z + MACHINE.d / 2}">Machine</text>`
+    + up.map((b, i) => { const a = groundOf(b); return box('st-p-made', a, b === g.making ? ' stroke-dasharray="1 .6"' : '') + `<text class="st-p-n" x="${a.x + a.w / 2}" y="${a.z + a.d / 2}">${i + 1}</text>`; }).join('') + '</svg>';
+}

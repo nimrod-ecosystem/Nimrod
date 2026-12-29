@@ -20,7 +20,8 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { sharedResearch } from '../research_load.js';
-import { itemLine, whenKnownWords } from '../research_index.js';
+import { itemLine, whenKnownWords, extentOf } from '../research_index.js';
+import { barSvg, lineSvg } from './charts.js';
 import { historyItems } from '../history_hub.js';
 import { createWordLevel } from '../word_filter.js';
 import { keepStats } from '../kept_stats.js';
@@ -29,7 +30,7 @@ import { esc } from '../esc.js';
 import * as S from '../stranded.js';
 import { catImageURL } from '../cat_guide.js';
 import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
-import { campSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
+import { campSvg, planSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
 
 export const TYPE = 'stranded';
 export const TITLE = 'Stranded in Time';
@@ -50,35 +51,36 @@ export const SETTINGS = [
   { key: 'news', label: 'Real history from about that year', default: true, level: 'standard', onLabel: 'Show', offLabel: 'Hide' },
   { key: 'sayAloud', label: 'Say what happened each season', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
-export const PAGES = Object.freeze([['people', 'People'], ['build', 'Build'], ['charts', 'Charts'], ['place', 'This place']]);
+// THE LAYOUT (Mike, 2026-12-28): "the big module with the two side modules": the camp, and beside it what to decide, over what to look at, which flips "between data and
+// timelines, and maybe even like a map view". Where there is no room for two panels there is one, and it shows whichever was asked for last.
+export const PAGES = Object.freeze([['people', 'People'], ['build', 'Build'], ['place', 'This place'], ['charts', 'Charts'], ['timeline', 'Timeline'], ['map', 'Map']]);
+export const LOWER = Object.freeze(['charts', 'timeline', 'map']);
+/** Room for both panels, in pixels. GUESSED from what each needs to be read: a panel about 300 wide and 260 tall, twice, beside a camp twice as wide. */
+export const ROOM = Object.freeze({ w: 900, h: 560 });
 
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${label}</button>`;
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
-/** One bar a row, all in one color, each with its number. `rows`: [{ label, n, note? }]. Pure. */
-export function barsHtml(rows, { most = Math.max(1, ...rows.map((r) => r.n)) } = {}) {
-  return `<div class="st-bars">${rows.map((r) => `<div class="st-bar" title="${esc(`${r.label}: ${r.n}`)}"><span>${esc(r.label)}</span><i><b style="width:${((100 * r.n) / most).toFixed(1)}%"></b></i><em>${r.n}</em></div>`).join('')}</div>`;
-}
-/** One line over the seasons played. Pure. */
-export function lineSvg(log, key, label, seasons = S.NUMBERS.seasons) {
-  const W = 320, H = 110, L = 30, R = 10, T = 10, B = 24, all = seasons, top = Math.max(4, ...log.map((r) => r[key]));
-  const x = (i) => L + ((W - L - R) * i) / (all - 1), y = (v) => H - B - ((H - T - B) * v) / top;
-  const years = [0, 4, 8, 12, 16].filter((i) => i < all).map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="st-grid"/><text x="${x(i)}" y="${H - 7}">Year ${i / 4 + 1}</text>`).join('');
-  return `<svg class="st-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${label}, season by season: ${log.map((r) => r[key]).join(', ')}`)}">${years}`
-    + `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="st-base"/><text x="${L - 5}" y="${y(0) + 4}" class="st-end">0</text><text x="${L - 5}" y="${y(top) + 8}" class="st-end">${top}</text>`
-    + `<polyline points="${log.map((r, i) => `${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ')}"/>`
-    + log.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r[key]).toFixed(1)}" r="4"><title>${esc(`${S.SEASONS[i % 4]}, year ${Math.floor(i / 4) + 1}: ${r[key]}`)}</title></circle>`).join('') + '</svg>';
-}
-/** The whole Charts page. Pure. */
+/** The whole Charts page, drawn with the site's own charts (modules/charts.js). Each picture is out of a screen reader's way, and the table says all of it. Pure. */
 export function chartsHtml(g) {
-  const sum = (k) => g.log.reduce((n, r) => n + r[k], 0);
-  const work = S.JOBS.map((j) => ({ label: j.label, n: g.jobs[j.id] })).concat(S.idle(g) ? [{ label: 'Nothing yet', n: S.idle(g) }] : []);
-  const head = `<h3>Who is doing what</h3>${barsHtml(work)}`;
+  const sum = (k) => g.log.reduce((n, r) => n + r[k], 0), when = (i) => `${S.SEASONS[i % 4]}, year ${Math.floor(i / 4) + 1}`;
+  const line = (k) => lineSvg({ buckets: g.log.map((r, i) => ({ label: `${S.SEASONS[i % 4]} ${Math.floor(i / 4) + 1}`, value: r[k] })) });
+  const work = S.JOBS.map((j) => ({ label: j.label, value: g.jobs[j.id] })).concat(S.idle(g) ? [{ label: 'Nothing yet', value: S.idle(g) }] : []);
+  const head = `<h3>Who is doing what</h3>${barSvg(work, { numbered: false })}<p class="st-sr">${work.map((r) => `${esc(r.label)}: ${r.value}`).join('. ')}.</p>`;
   if (!g.log.length) return `${head}<p>The other charts start after the first season.</p>`;
-  return `${head}<h3>Where the food went</h3>${barsHtml([{ label: 'Came in', n: sum('came') }, { label: 'Eaten', n: sum('ate') }, { label: 'Lost or given', n: sum('lost') }])}`
-    + `<h3>Food in store</h3>${lineSvg(g.log, 'food', 'Food in store', S.seasonsIn(g))}<h3>Machine parts</h3>${lineSvg(g.log, 'parts', 'Machine parts', S.seasonsIn(g))}`
-    + `<details><summary>The numbers</summary><div class="st-scroll"><table><tr><th>Season</th><th>People</th><th>Food</th><th>Wood</th><th>Goods</th><th>Parts</th></tr>`
-    + g.log.map((r, i) => `<tr><th>${S.SEASONS[i % 4]}, year ${Math.floor(i / 4) + 1}</th>${['people', 'food', 'wood', 'goods', 'parts'].map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join('') + '</table></div></details>';
+  return `${head}<h3>Food in store</h3>${line('food')}<h3>Machine parts</h3>${line('parts')}`
+    + `<h3>Where the food went</h3>${barSvg([{ label: 'Came in', value: sum('came') }, { label: 'Eaten', value: sum('ate') }, { label: 'Lost or given', value: sum('lost') }], { numbered: false })}`
+    + `<details><summary>The numbers</summary><div class="st-scroll"><table><tr><th>Season</th><th>People</th><th>Food</th><th>Came in</th><th>Eaten</th><th>Lost or given</th><th>Wood</th><th>Goods</th><th>Parts</th></tr>`
+    + g.log.map((r, i) => `<tr><th>${when(i)}</th>${['people', 'food', 'came', 'ate', 'lost', 'wood', 'goods', 'parts'].map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join('') + '</table></div></details>';
+}
+/** What is known from about a year, for the timeline: the nearest hundred years, and wider only while that has fewer than twelve things in it (a guess at a line worth looking along). Pure. */
+export function around(index, year) {
+  let items = [];
+  for (const by of [50, 200, 1000, 5000, Infinity]) {
+    items = (index?.items || []).filter((it) => { if (!it.when) return false; const e = extentOf(it.when); return e.a <= year + by && e.b >= year - by && e.b - e.a <= 4 * by; });
+    if (items.length >= 12) break;
+  }
+  return { ...index, items };
 }
 
 registerModule(
@@ -90,7 +92,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let cfg = { ...DEFAULTS }, g = null, was = null, stats = {}, been = [];
-    let page = 'people', hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
+    let page = 'people', low = 'charts', front = 'people', both = false, line = null, sizes = null, hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
     let index = null, facts = null, root = null, walk = null, spoken = null, dead = false, carried = false, barWas = '';
     let teach = true, had = [];                  // the lessons: on until they are done or stopped, and the ids had
     let gone = 0, alone = 0, paused = false, woke = false, ticker = null;     // the clock: seconds into this season, seasons since anybody pressed anything, and Pause
@@ -178,7 +180,7 @@ registerModule(
 
     function land(eraId) {
       g = S.newGame({ era: eraId, seed: Math.floor(rand() * 0xffffffff), level: cfg.level, length: cfg.length, carry, jumps });
-      gone = 0; alone = 0; paused = false; was = null; carry = null; page = 'people'; note = ''; typed = '';
+      gone = 0; alone = 0; paused = false; was = null; carry = null; page = 'people'; front = 'people'; note = ''; typed = '';
       if (!been.includes(eraId)) been = [...been, eraId];
       stats = keepStats(stats, { landings: (stats.landings || 0) + 1 });
       keep(); render();
@@ -230,10 +232,10 @@ registerModule(
         case 'pace': if (PACES[arg]) { cfg.pace = arg; gone = 0; save({ pace: arg }); } break;
         case 'undo': if (was) { drop(); gone = 0; if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
         case 'had': { const l = lesson(); if (l) { had = [...had, l.id]; if (l.id === 'end') teach = false; keep(); } break; }
-        case 'teach': teach = !teach; had = []; keep(); if (teach) page = 'people'; break;
-        case 'page': page = arg; drop(); note = ''; break;
+        case 'teach': teach = !teach; had = []; keep(); if (teach) { page = 'people'; front = 'people'; } break;
+        case 'page': if (!PAGES.some(([id]) => id === arg)) return; front = arg; if (LOWER.includes(arg)) low = arg; else { page = arg; drop(); note = ''; } break;
         case 'job': g = S.setJob(g, arg, Number(by)); keep(); break;
-        case 'put': take(arg); note = ''; break;
+        case 'put': front = 'build'; take(arg); note = ''; break;
         case 'move': if (hand) move(Number(arg), Number(by)); break;
         case 'spot': if (hand && spots?.length) { const i = spots.findIndex((s) => s.x === hand.x && s.z === hand.z && s.turn === hand.turn); hand = { ...spots[(i + 1) % spots.length] }; follow(); } break;
         case 'turn': if (hand) { hand = { ...hand, turn: hand.turn ? 0 : 1 }; spots = S.someSpots(g, hand.id, { turn: hand.turn }); move(0, 0); } break;
@@ -308,35 +310,61 @@ registerModule(
         + (g.over === 'away' ? `<div class="st-eras">${S.CARRY.map((c) => btn(`carry:${c.id}`, `<b>${esc(c.label)}</b> ${esc(c.does)}`)).join('')}</div>` : `<div class="st-row st-carry">${btn('again', 'Start again', 'is-go')}</div>`)
         + `<div class="st-row st-carry">${was ? btn('undo', 'Take the last season back') : ''}</div>${chartsHtml(g)}`;
     }
+    const pageHtml = (id) => ({ people: peopleHtml, build: buildHtml, place: placeHtml, charts: () => chartsHtml(g), map: mapHtml,
+      timeline: () => (cfg.news ? `<p>What was going on in the world around ${esc(S.eraById(g.era).when)}:</p><div class="st-tl"></div>` : '<p>Real history is turned off in this game’s settings.</p>') })[id]();
+    function mapHtml() {
+      const up = [...g.built, ...(g.making ? [g.making] : [])];
+      return `${planSvg(g)}<ol class="st-key">${up.map((b) => `<li>${esc(S.nameIn(S.eraById(g.era), b.id))}${b === g.making ? ', being built' : ''}</li>`).join('')}</ol>${up.length ? '' : '<p>What you build is numbered here.</p>'}`;
+    }
+    /** The site's own timeline (modules/timeline.js), kept from one drawing to the next, so where somebody is on it stays. */
+    function drawLine() {
+      const at = root.querySelector('.st-tl'); if (!at || !index) return;
+      if (line?.era !== g.era) {
+        line?.panel?.destroy(); const mine = line = { era: g.era, el: document.createElement('div'), panel: null }, year = S.eraById(g.era).year;
+        let row = { source: 'research', showSource: true };
+        import('./timeline.js').then((m) => {
+          if (dead || line !== mine) return;
+          let went = false;
+          mine.panel = m.mountTimeline(mine.el, { getIndex: async () => around(index, year), wordsAllowed: () => words.get(), say: (text) => { try { ctx.output?.say?.(text, { source: TYPE }); } catch { /* no voice here */ } },
+            state: { get: () => row, set: (patch) => { row = { ...row, ...patch }; } }, onChoose: () => { if (!went) { went = true; mine.panel?.goYear(year); } } });
+        }).catch((err) => { console.error('stranded: timeline', err); mine.el.textContent = 'The timeline did not load. Pick Timeline again to try again.'; line = null; });
+      }
+      at.append(line.el);
+    }
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
       const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}${secs() && !g.over ? '<span class="st-clock"><i><b></b></i><span></span></span>' : ''}</div>`;
       const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far st-carry">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
       if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div>${whole}</div>`;
       // While something is being placed, that is all there is beside the map: it stays in view on a phone, and one switch has less to go through.
-      if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side"><div class="st-page">${buildHtml()}</div></div>${whole}</div>`;
+      if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side"><div class="st-page">${buildHtml()}</div></div>${both ? `<div class="st-low">${pageHtml(low)}</div>` : ''}${whole}</div>`;
       const news = (g.log.length ? g.told : [`You are in ${S.eraById(g.era).place}. ${S.eraById(g.era).about}`]).map((t) => `<li>${esc(t)}</li>`).join('');
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
       return `${top}<div class="st-mid">${pic}<div class="st-side">${teachHtml()}<ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
         + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${secs() ? btn('pause', paused || alone >= ALONE ? 'Go on' : 'Pause') : ''}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
-        + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
-        + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div>${whole}</div>`;
+        + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${both ? id === page || id === low : id === front}"`)).join('')}</div>`
+        + `<div class="st-page">${pageHtml(both ? page : front)}</div></div>${both ? `<div class="st-low" role="group" aria-label="${PAGES.find(([id]) => id === low)[1]}">${pageHtml(low)}</div>` : ''}${whole}</div>`;
     }
     function render() {
       if (dead || !root) return;
       const at = (el) => (!el || !root.contains(el) ? null : el.dataset?.act || (el.tagName === 'INPUT' ? 'input' : null));
-      const lit = at(walk?.current()), focused = at(document.activeElement), top = root.querySelector('.st-side')?.scrollTop || 0;
-      const seen = `${g ? g.over || page : 'start'}|${hand?.id || ''}`, same = root.dataset.view === seen;
+      const lit = at(walk?.current()), focused = at(document.activeElement), tops = ['.st-side', '.st-low'].map((s) => root.querySelector(s)?.scrollTop || 0);
+      // On the timeline, whose buttons are its own: they are put back as they were, and so is the light.
+      const inLine = (el) => (el && line?.el.contains(el) ? el : null), litLine = inLine(walk?.current()), focusLine = inLine(document.activeElement);
+      const seen = `${g ? g.over || `${both ? page : front} ${low}` : 'start'}|${hand?.id || ''}`, same = root.dataset.view === seen;
       root.dataset.view = seen; shown = '';
+      root.toggleAttribute('data-both', both && !!g && !g.over);
       root.innerHTML = g ? gameHtml() : startHtml();
-      const side = root.querySelector('.st-side'); if (side && same) side.scrollTop = top;
+      if (g && !g.over) drawLine();
+      if (same) ['.st-side', '.st-low'].forEach((s, i) => { const el = root.querySelector(s); if (el) el.scrollTop = tops[i]; });
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
       const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
       // What the lesson is about is outlined, on the page it is on.
       const l = g && !hand && lesson(); if (l?.point) for (const b of root.querySelectorAll(`[data-act^="${l.point}"],[data-act="page:${l.page}"]:not([aria-pressed="true"])`)) b.classList.add('st-point');
       drawClock();
-      if (lit) walk.light(find(lit));
+      if (litLine?.isConnected) walk.light(litLine); else if (lit || litLine) walk.light(find(lit));
+      if (focusLine?.isConnected) focusLine.focus({ preventScroll: true });
       if (focused) { try { find(focused)?.focus({ preventScroll: true }); } catch { /* gone */ } }
       tellBar();
     }
@@ -374,10 +402,13 @@ registerModule(
 
     return {
       __tick: (s) => tick(s),
-      __probe: () => ({ gone, alone, paused, waiting: waiting(), page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __probe: () => ({ low, front, both, gone, alone, paused, waiting: waiting(), page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
-        mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
+        mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../charts.css', import.meta.url).href)}"><link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');
+        const fit = () => { const now = root.clientWidth >= ROOM.w && root.clientHeight >= ROOM.h; if (now === both) return; both = now; render(); };
+        both = root.clientWidth >= ROOM.w && root.clientHeight >= ROOM.h;
+        sizes = new ResizeObserver(fit); sizes.observe(root);
         root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey);
         root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave);
         walk = createControlWalk(root);
@@ -388,15 +419,15 @@ registerModule(
           if (shape() !== now) { facts = null; render(); } }));
         ticker = setInterval(tick, 1000, 1);
         words.load().then(() => { facts = null; }).catch(() => {});
-        offs.push(words.subscribe(() => { facts = null; if (page === 'place') render(); }));
-        Promise.resolve().then(ctx.getIndex || sharedResearch).then((ix) => { index = ix; if (!dead && g && page === 'place') render(); }, (err) => console.warn('stranded: the news', err));
+        offs.push(words.subscribe(() => { facts = null; if (page === 'place') render(); line?.panel?.refresh(); }));
+        Promise.resolve().then(ctx.getIndex || sharedResearch).then((ix) => { index = ix; if (!dead && g) render(); }, (err) => console.warn('stranded: the news', err));
       },
       barButtons,
       barPress(key) { if (lent().some((b) => b.dataset.act === key && !b.disabled)) act(key); },
       barCarries(on) { if (carried !== !!on) { carried = !!on; tellBar(); } },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
-        dead = true; clearInterval(ticker);
+        dead = true; clearInterval(ticker); sizes?.disconnect(); line?.panel?.destroy();
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy(); words.destroy(); } catch { /* gone */ }
         root?.removeEventListener('click', onClick); root?.removeEventListener('input', onInput); root?.removeEventListener('keydown', onKey);

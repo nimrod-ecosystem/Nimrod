@@ -28,11 +28,11 @@ import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import * as S from '../stranded.js';
-import { campParts, campSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
+import { campParts, campSvg, planSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
 import { LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
 import { CORNER } from '../brick_builder.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
-import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml } from '../modules/stranded.js';
+import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml, around } from '../modules/stranded.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -291,11 +291,26 @@ try {
     const n = mount({ saved: {} }); await styled(n); n.press('length:quick'); n.press('pace:fast'); const look = (k) => getComputedStyle(n.el(k)).boxShadow, picked = look('length:quick') !== look('length:long') && look('pace:fast') !== look('pace:slow') && /on/.test(n.el('teach').textContent); n.press('random'); check('the length and the speed are picked before landing, and it shows which', picked && n.probe().game.length === 'quick' && n.probe().cfg.pace === 'fast');
   }
 
+  section('the two panels');
+  {
+    const t = mount({ size: [1300, 800], saved: { teach: false, game: at() } }); await styled(t); await new Promise((r) => setTimeout(r, 60)); t.press('page:people');
+    const box = (q) => t.host.querySelector(q).getBoundingClientRect(), pic = box('.st-pic'), up = box('.st-side'), down = box('.st-low');
+    check('with room there is a big camp and two panels beside it, one over the other', t.probe().both && pic.width > up.width * 1.7 && up.left >= pic.right - 1 && down.top >= up.bottom - 1 && down.left === up.left && down.height > 200, J([pic.width, up.width, down.height]));
+    check('the charts are the site\'s own', !!t.host.querySelector('.st-low .pc-svg') && !!t.el('job:farm:1'));
+    t.press('page:map'); check('the lower one flips to a map, and the upper one stays', !!t.host.querySelector('.st-low .st-plan') && !!t.el('job:farm:1'));
+    t.press('page:timeline'); await new Promise((r) => setTimeout(r, 400)); check('and to the timeline', t.probe().low === 'timeline' && !!t.host.querySelector('.st-low .st-tl'));
+    t.press('page:build'); check('the upper one changes by itself too', t.probe().low === 'timeline' && t.probe().page === 'build');
+    const s = mount({ size: [480, 640], saved: { teach: false, game: at() } }); await styled(s); s.press('page:charts'); check('with no room there is one, with what was asked for last', !s.probe().both && !s.host.querySelector('.st-low') && !!s.host.querySelector('.st-page .pc-svg') && !s.el('job:farm:1')); s.press('page:people'); check('and back', !!s.el('job:farm:1'));
+    const it = (id, y) => ({ id, when: { from: String(y), to: String(y), precision: 'year' } }), ix = { items: [...Array(14)].map((_, i) => it(`n${i}`, 1090 + i)).concat(it('far', 1900)) };
+    check('the timeline is about the years around the camp, and wider when little is known', around(ix, 1100).items.length === 14 && around({ items: [it('a', 1100), it('b', 1900)] }, 1100).items.length === 2);
+    check('the plan shows every tree and building', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = planSvg(g); return d.querySelectorAll('circle').length === S.standing(g).length && d.querySelectorAll('.st-p-n').length === g.built.length + (g.making ? 1 : 0); })());
+  }
+
   section('settings and charts');
   const audit = () => auditFields(SETTINGS.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
   check('the settings pass the audit, and their defaults agree', !audit().length && SETTINGS.every((f) => f.default === DEFAULTS[f.key]), J(audit()));
   check('it is there under its name', getManifest(TYPE)?.title === 'Stranded in Time' && getManifest(TYPE).core === 'new');
-  check('the charts have a table with every season in it', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = chartsHtml(g); return d.querySelectorAll('tr').length === g.log.length + 1 && d.querySelectorAll('svg[role="img"]').length === 2; })());
+  check('the charts have a table with every season in it', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = chartsHtml(g); return d.querySelectorAll('tr').length === g.log.length + 1 && d.querySelectorAll('svg.pc-svg').length === 4; })());
 
   for (const i of open) i.destroy();
   check('a closed panel leaves nothing behind', open.every((i) => true) && !document.querySelector('.st'));
