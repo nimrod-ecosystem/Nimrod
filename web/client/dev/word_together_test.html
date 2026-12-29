@@ -198,6 +198,18 @@ try {
     await until(() => B.tog().room?.phase === 'in' && A.tog().room?.seats.length === 2);
     check('*** the other screen joins with the code ***', B.tog().room?.role === 'guest' && /Bob\s+on Bob's screen/.test(A.host.querySelector('[data-seats]')?.textContent || ''));
   }
+  {
+    // At 650 wide the longest of these ran off the edge, and the whole panel got a sideways scrollbar.
+    const outside = (width) => {
+      A.host.style.width = `${width}px`;
+      const sheet = A.host.querySelector('[data-qm-sheet="lobby"]'), edge = sheet.getBoundingClientRect(), all = [...sheet.querySelectorAll('.wg-btn')];
+      return { long: all.some((b) => /connected to this login/.test(b.textContent)), over: sheet.scrollWidth - sheet.clientWidth,
+        out: all.filter((b) => { const r = b.getBoundingClientRect(); return r.left < edge.left - 1 || r.right > edge.right + 1 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent) };
+    };
+    const wide = outside(650), phone = outside(340); A.host.style.width = '';
+    check('*** the lobby in a panel 650 wide: every button inside it, and no scrolling sideways ***', wide.long && !wide.out.length && wide.over <= 1, JSON.stringify(wide));
+    check('... and every button inside one as narrow as a phone', phone.long && !phone.out.length, JSON.stringify(phone));
+  }
   let annWord = '', bobWord = '';
   {
     A.host.querySelector('[data-qm="start"]').click();
