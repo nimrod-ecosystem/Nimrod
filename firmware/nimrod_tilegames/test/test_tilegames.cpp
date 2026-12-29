@@ -124,7 +124,8 @@ static void heldButtons() {
   HeldButton d; check(callsIn(d, 0, 0, CALL_MS * 3) == 0, "nothing held is no call");
   HeldButton f; callsIn(f, 4, 0, CALL_MS - 5); f.look(0, CALL_MS - 5);   // one failed read: every button reads as let go
   check(callsIn(f, 4, CALL_MS, CALL_MS * 2 - 5) == 0 && callsIn(f, 4, CALL_MS * 2 - 5, CALL_MS * 2 + 10) == 1, "after a failed read the hold starts again");
-  HeldButton e; check(callsIn(e, 1, 0xFFFFFFFFu - 1000, 0xFFFFFFFFu - 10) == 0 && e.look(1, 2000) == -1 && e.look(1, 3100) == 0, "the clock starting over does not matter");
+  const uint32_t late = 0xFFFFFFFFu - CALL_MS / 2;   // the clock starts over halfway through the hold
+  HeldButton e; check(callsIn(e, 1, late, 0xFFFFFFFFu - 10) == 0 && e.look(1, late + CALL_MS - 1) == -1 && e.look(1, late + CALL_MS) == 0, "the clock starting over does not matter");
 }
 // Which level is a press, whichever way round the unit is and whatever is held as it is found.
 static void buttonRest() {

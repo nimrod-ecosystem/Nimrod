@@ -11,7 +11,7 @@
 // THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
 //   the knob       moves across. Its press acts. Held in GAME_EXIT_MS, it leaves (the face says when to let go).
 //   Byte Button    any button acts; Beat Rain's eight lanes; in Sky Shield 1-2 up, 3-4 down, 5-8 a burst. Lit to match.
-//                  ONE HELD ON ITS OWN FOR 4 SECONDS is not the game's: its usual word goes to the screen, as from the
+//                  ONE HELD ON ITS OWN FOR 3 SECONDS is not the game's: its usual word goes to the screen, as from the
 //                  sketch's byteButton(), and the game ends, so every button works as usual again. Somebody may use them
 //                  to ask for help and not know a game is open (HeldButton.h). In the list a press is sent at once.
 //   the stick      moves, and its button acts. SET AS A USB MOUSE it stays the computer's (only the mouse's task reads it,
@@ -23,7 +23,7 @@
 // THE NUMBERS (Rule 1, argued):
 //   GAME_EXIT_MS 3000  the same hold as the one that opens the settings, so there is one to learn. Shorter would end a game
 //                      in the middle of a long note or a held jump.
-//   CALL_MS 4000       a button held that long is sent: argued in firmware/nimrod_tilegames/src/HeldButton.h, beside its test.
+//   CALL_MS 3000       a button held that long is sent: argued in firmware/nimrod_tilegames/src/HeldButton.h, beside its test.
 //   FOOT_MS 4000       the face's last line takes turns, how to leave and how to send: long enough to read, not a flicker.
 //   GAME_IDLE_MS 120000 untouched for two minutes, the sign comes back. LIST_IDLE_MS 30000 as the settings menu's.
 //   FACE_MS 500        the round face is redrawn at most twice a second: a redraw takes the loop's time from the game.
@@ -94,7 +94,7 @@ void sendButton(int n, bool say) {
   snprintf(w, sizeof w, "b%d", n + 1);
   sender::post("bytebutton", w, String("Button ") + (n + 1), say, 3000);
 }
-const char *const SEND_HINT = "Hold button 4 s: send";   // CALL_MS
+const char *const SEND_HINT = "Hold button 3 s: send";   // CALL_MS
 
 // One game, until the person leaves it. True when a button was held and sent, which leaves the games altogether.
 bool run(int g, int32_t stepsPerClick, int &best) {
