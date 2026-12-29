@@ -61,6 +61,7 @@ import sign_status   # (2026-12-27) what a sign beside a person's screens says: 
 import ask_more
 import links
 import notes
+import made_modules
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import come_asks   # "come here when you have a minute", to somebody with their own login (row 2.831)
@@ -3338,6 +3339,31 @@ def put_account_look(body: StatePut, request: Request, user: str = Depends(curre
     status, result = store.put_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW, row, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _push.publish(user, request.url.path)
+    return result
+
+
+# (row 2.878) what somebody saved as a module in the Module Maker, for every dashboard on the login. Why the login's, and why a
+# screen only reads it: made_modules.py. The signed-in login's own row and no other: neither route takes an id.
+@app.get("/api/me/made")
+def get_made_modules(user: str = Depends(current_user)):
+    return store.get_state(user, ACCOUNT_SCOPE, made_modules.MADE_ROW)
+
+
+@app.put("/api/me/made")
+def put_made_modules(body: StatePut, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
+    try:
+        row = made_modules.clean_made(body.data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _storage_line_state(made_modules.MADE_ROW, row)
+    adding = _state_growth(user, ACCOUNT_SCOPE, made_modules.MADE_ROW, row)
+    _room_for(user, adding, "saved modules")
+    status, result = store.put_state(user, ACCOUNT_SCOPE, made_modules.MADE_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _usage.added(user, adding)
     _push.publish(user, request.url.path)
     return result
 

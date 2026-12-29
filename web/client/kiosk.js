@@ -2972,6 +2972,11 @@ export async function mountKiosk(root, {
     makeNotifyGroups: () => (profiles.notifyGroupsURL && !makeState
       ? createState({ url: profiles.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, push })
       : null),
+    // (row 2.878) What was saved as a module in the Module Maker, for every dashboard on the login (maker_made.js createMadeRows).
+    // Null signed out and in the suites. A dashboard live on Home is given `makeState` and is still the site's, so it has it.
+    makeMadeRow: (opts = {}) => (user && profiles?.madeModulesURL && (!makeState || embedded)
+      ? createState({ url: profiles.madeModulesURL(), user, cacheKey: `account:${user}:made-modules`, push, ...opts })
+      : null),
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
     // knows them now; empty is the screen's person alone. `self()`: the screen's person. `subscribe(fn)`: told when
