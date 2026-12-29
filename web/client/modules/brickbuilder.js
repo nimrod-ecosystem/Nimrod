@@ -47,6 +47,7 @@ import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, pr
 import { sizesOf, buildAt } from '../brick_print.js';
 import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
 import { SHARED_KEY, BUILD_PREFIX, modelsFor, modelById, modelSvg, readPlan, planWords, askForModel } from '../brick_models.js';
+import { BUILDING_IDS, TIME_IDS, pastBuilding } from '../brick_buildings.js';
 import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
 import { createAI } from '../ai.js';
 import { SUBFOLDERS, kindFolder, allowAgain, subfolder, handleStore } from '../user_folders.js';
@@ -134,6 +135,7 @@ registerModule(
     let lastSaved = '';
     const ours = modelsFor();   // the models anybody can start from (brick_models.js)
     let oursAt = 0;
+    let pastAt = [0, 0];        // the building and the time shown (brick_buildings.js)
     let asking = null;          // an AI is being asked: how to cancel it
     const offs = [];
     const now = () => (typeof ctx.now === 'function' ? ctx.now() : Date.now());
@@ -194,6 +196,8 @@ registerModule(
       + `<div class="bb-row" data-group="move-tiles"><p class="bb-lab">Move the tiles</p><div data-tiles style="flex-basis:100%;display:grid;gap:.35rem;max-width:18rem"></div><p data-tiles-note style="flex-basis:100%;margin:0"></p>${btn('tileTurn', '↻ Turn this tile')}</div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
+      + '<div class="bb-row" data-group="past"><p class="bb-lab">Buildings from other times</p><div data-past style="flex:0 0 140px;height:120px"></div><p data-past-name style="flex:1 1 9rem;margin:0"></p>'
+      + `${btn('pastPrev', '◀ Building')}${btn('pastNext', 'Building ▶')}${btn('timePrev', '◀ Time')}${btn('timeNext', 'Time ▶')}${btn('pastUse', 'Start from this building')}</div>`
       + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
       + '<label class="bb-own" style="flex:1 1 100%">Build <input type="text" data-ask maxlength="200" style="flex:1;min-width:0" placeholder="a rowing boat"></label>'
       + `${btn('askMine', 'Ask my AI')}${btn('askCopy', 'Copy the question for another AI')}`
@@ -220,6 +224,7 @@ registerModule(
       const road = boardWords(b); const roadEl = root.querySelector('[data-board-note]');
       if (roadEl.textContent !== road) roadEl.textContent = road;
       syncOurs();
+      syncPast();
       syncTiles(b);
       view.render();
     }
@@ -233,6 +238,26 @@ registerModule(
         el.firstChild.style.cssText = 'width:100%;height:100%';
       }
       view.el.querySelector('[data-act="askMine"]').textContent = asking ? 'Stop asking' : 'Ask my AI';
+    }
+    const pastNow = () => pastBuilding(BUILDING_IDS[pastAt[0]], TIME_IDS[pastAt[1]]);
+    const pastWords = (m) => `${m.name}, ${m.when}, ${m.place}`;
+    function syncPast() {
+      const el = view.el.querySelector('[data-past]'); const at = pastAt.join();
+      if (el.dataset.past === at) return;      // drawn already: this runs after every change to the model
+      const m = pastNow();
+      el.dataset.past = at;
+      el.innerHTML = modelSvg(m.build, { sockets: false });
+      el.firstChild.style.cssText = 'width:100%;height:100%';
+      view.el.querySelector('[data-past-name]').textContent = pastWords(m);
+    }
+    /** The next building (which 0) or the next time (1), round to the first again. */
+    function stepPast(which, by) {
+      const n = [BUILDING_IDS, TIME_IDS][which].length;
+      pastAt[which] = (pastAt[which] + by + n) % n;
+      syncPast();
+      const m = pastNow();
+      view.tell(`${pastWords(m)}: ${count(m.build.parts.length, 'part')}.`);
+      return true;
     }
     const wanted = () => view.el.querySelector('[data-ask]').value.trim();
     function askNote(problems = []) {
@@ -610,6 +635,9 @@ registerModule(
         return true;
       }
       if (act === 'oursUse') return openMade({ ...modelById(ours[oursAt].id).build, id: null }, 'It is your own model now.');
+      if (act === 'pastPrev' || act === 'pastNext') return stepPast(0, act === 'pastNext' ? 1 : -1);
+      if (act === 'timePrev' || act === 'timeNext') return stepPast(1, act === 'timeNext' ? 1 : -1);
+      if (act === 'pastUse') return openMade({ ...pastNow().build, id: null }, 'It is your own model now.');
       if (act === 'askMine') { askMine(); return true; }
       if (act === 'askCopy') { askCopy(); return true; }
       if (act === 'askBuild') return askBuild();
