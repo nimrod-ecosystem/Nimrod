@@ -44,6 +44,7 @@ import {
 import { LOOK_TOPIC } from '../orbit3d.js';
 import { mountBuilderView } from '../brick_builder_view.js';
 import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printPieces, DOWEL_ID } from '../brick_joints.js';
+import { sizesOf, buildAt } from '../brick_print.js';
 import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
 import { SHARED_KEY, BUILD_PREFIX, modelsFor, modelById, modelSvg, readPlan, planWords, askForModel } from '../brick_models.js';
 import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
@@ -170,11 +171,15 @@ registerModule(
     function freshName() { refreshList(); return nextName(saved); }
 
     // ---- the host's own rows (models, files) -----------------------------------------------------------------
+    const SIZE_TIMES = [1, 2, 4];      // each twice the last (brick_print.js); at 8 a small house is over two meters, and more pieces than a model holds
     const DOWELS = [['none', 'None'], ['practical', 'Enough to hold it'], ['all', 'Every joined hole'], ['own', 'Place my own']];
     const btn = (act, label) => `<button type="button" class="n-btn is-tool bb-btn" data-act="${act}">${label}</button>`;
     const EXTRA = '<div class="bb-row" data-group="print"><p class="bb-lab">To print</p>'
       + '<ul data-print style="flex-basis:100%;margin:0;padding-left:1.2em"></ul><p data-print-note style="flex-basis:100%;margin:0"></p>'
       + `${btn('copyList', 'Copy the list')}${btn('stl', 'Download as one object (STL)')}</div>`
+      + '<div class="bb-row" data-group="sizes"><p class="bb-lab">Pick a size to print</p>'
+      + '<label class="bb-own">About how big, in mm <input type="number" data-want min="40" max="10000" step="10" inputmode="numeric" style="width:6rem"></label>'
+      + `${SIZE_TIMES.map((t) => btn(`size:${t}`, '')).join('')}<p data-size-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="dowels"><p class="bb-lab">Dowels</p>${DOWELS.map(([m, l]) => btn(`dowels:${m}`, l)).join('')}`
       + `${btn('holePrev', '◀ Hole')}${btn('holeNext', 'Hole ▶')}${btn('joint', 'Dowel here')}${btn('holes', 'Show the holes')}</div>`
       + '<div class="bb-row" data-group="steps"><p class="bb-lab">Put it together</p><div data-step-pics style="flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.35rem"></div>'
@@ -211,6 +216,7 @@ registerModule(
         del.textContent = deleteArmed > now() ? 'Press again to delete it' : 'Delete this model';
       }
       syncPrint(b);
+      syncSizes(b);
       const road = boardWords(b); const roadEl = root.querySelector('[data-board-note]');
       if (roadEl.textContent !== road) roadEl.textContent = road;
       syncOurs();
@@ -295,6 +301,32 @@ registerModule(
       el('holes').textContent = holes ? 'Back to building' : 'Show the holes';
       el('joint').textContent = plan.on.has(plan.joints[holeAt]?.key) ? 'Take this dowel out' : 'Dowel here';
       el('copyList').disabled = el('stl').disabled = !b.parts.length;
+    }
+    /** The sizes this model can be printed at, the one nearest what was asked for said. Only the lengths: the pieces are worked out on a press. */
+    function syncSizes(b) {
+      const root = view.el, want = Number(root.querySelector('[data-want]').value) || 0, rows = b.parts.length ? sizesOf(b, want) : null;
+      root.querySelector('[data-group="sizes"]').hidden = !b.parts.length;
+      for (const t of SIZE_TIMES) {
+        const el = root.querySelector(`[data-act="size:${t}"]`), r = rows?.find((x) => x.times === t);
+        el.hidden = !r;
+        const say = r ? `${r.long} mm${r.near ? ' (closest)' : ''}` : '';
+        if (el.textContent !== say) el.textContent = say;
+      }
+      root.querySelector('[data-want]').closest('label').hidden = !rows;
+      const small = rows?.find((r) => !r.made), note = !rows ? 'Sizes work for models made of bricks on the 40 mm grid, with plates only on the ground.'
+        : `Measured along its longest side. Each size takes about eight times the plastic of the one before. ${small.long} mm would need a smaller brick, and there isn't one yet.`;
+      const el = root.querySelector('[data-size-note]');
+      if (el.textContent !== note) el.textContent = note;
+    }
+    /** The model at a size, as a model of its own: cut for the build plate, on a base, with dowels. The one it came from is kept. */
+    function pickSize(times) {
+      const from = view.editor.get(), made = SIZE_TIMES.includes(times) ? buildAt(from, times, { bed: cfg.bedMm }) : null;
+      if (!made) { view.tell('That size is too big, or takes too many pieces, for the Brick builder. Try a smaller one.'); return false; }
+      persist(from);
+      openBuild(made, { isNew: true });
+      const { inv } = toPrint();
+      view.tell(`${made.name}: ${count(inv.parts, 'piece')} and ${count(inv.dowels, 'dowel')}, on a base, cut to fit a ${cfg.bedMm} mm build plate. The one you had is still in your models.`);
+      return true;
     }
     /** The tiles from above, each a button: press one to pick it up, another to change them over. */
     function syncTiles(b) {
@@ -507,6 +539,7 @@ registerModule(
         return true;
       }
       if (act === 'copySteps') { copyText(stepsText(buildSteps(view.editor.get(), toPrint().plan)), 'the steps'); return true; }
+      if (act.startsWith('size:')) return pickSize(Number(act.slice(5)));
       if (act.startsWith('set:')) {
         const b = setBuild(act.slice(4));
         if (!b) return false;
@@ -657,6 +690,7 @@ registerModule(
     }
     function mountView(b, hand = null) {
       view = mountBuilderView(mount, { doc, build: b, hand, sockets: cfg.sockets, sides: cfg.sides, select: true, look: true, solid: notSolid, extraHtml: EXTRA, onAct, marks, onChange: (x) => persist(x) });
+      view.el.querySelector('[data-want]')?.addEventListener('input', () => { syncSizes(view.editor.get()); });
       const nameEl = view.el.querySelector('[data-name]');
       nameEl?.addEventListener('change', () => { if (view.editor.rename(nameEl.value)) persist(view.editor.get()); });
       const fileEl = view.el.querySelector('[data-file]');
