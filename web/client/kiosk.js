@@ -249,6 +249,7 @@ import { createMediaSourcesClient } from './media_sources.js';                  
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
+import { attachPressFeel, PRESS_MOVE_FIELD, PRESS_SOUND_FIELD } from './press_feel.js';
 import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
@@ -3965,6 +3966,8 @@ export async function mountKiosk(root, {
   offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
+  // A button moves, and clicks if the screen says so, when it is pressed (press_feel.js). The screen's row, read at each press.
+  const pressFeel = attachPressFeel(kioskEl, { settings: () => settings.get() || {}, level: () => shortSoundLevel(audio) });
   const applyFit = (s) => {
     const v = s?.[FIT_KEY] === false ? 'off' : 'on', was = kioskEl.dataset.fitPanels;
     kioskEl.dataset.fitPanels = v;
@@ -6480,6 +6483,7 @@ export async function mountKiosk(root, {
   const SOUND_FIELDS = () => [
     ...MASTER_FIELDS,
     { ...GAME_MUSIC_SITE_FIELD, options: GAME_MUSIC_SITE_FIELD.options.map((o) => ({ ...o })) },
+    { ...PRESS_SOUND_FIELD },                    // off to begin with (press_feel.js argues it)
     { ...MUTE_ALARMS_FIELD },                    // what the bar's Mute leaves sounding (audio_bus.js argues it)
     ...MIXER_FIELDS.map((f) => ({ ...f, level: 'advanced' })),
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
@@ -6504,7 +6508,7 @@ export async function mountKiosk(root, {
   //     copy is the place's choice and WINS over the person's (avatar_display.js argues the precedence).
   //   * "Warn before games that can flash" (row 2.124, 2026-10-25) sits under the flash limit: the same question, and
   //     the note is how somebody who never opened this tab learns the limit is there (flash_warning.js argues it).
-  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, AVATAR_MOTION_FIELD,
+  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, PRESS_MOVE_FIELD, AVATAR_MOTION_FIELD,
     ...OTHERS_AVATAR_FIELDS];
 
   // THE ROOM ON THIS SCREEN, if any: the focused panel when it is a room, else the first room mounted.
@@ -12982,6 +12986,7 @@ export async function mountKiosk(root, {
     destroy() {
       moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
+      try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
       try { voiceGate?.destroy?.(); pieceGate?.destroy?.(); } catch { /* already gone */ }
