@@ -2640,7 +2640,7 @@ registerModule(
         const sure = (at, which) => () => { drafting.ask = 'left-sure'; drafting.left = { at, which }; applyConfig(); };
         const help = !leftovers ? 'Looking at the recordings on this device…'
           : leftovers.failed ? 'It could not be checked which recordings are in use, so none are shown. Make sure you are signed in and online, then press Look again.'
-            : (all.length ? 'These are recordings of yours that no board uses, and no old version on this device does. Press one to hear it or delete it.'
+            : (all.length ? 'These are recordings of yours that none of the boards you can open use, and no old version on this device does. Press one to hear it or delete it.'
               : 'There are no recordings of yours here that nothing uses.') + notMarked(leftovers.unmarked);
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {}, help,
           actions: [
