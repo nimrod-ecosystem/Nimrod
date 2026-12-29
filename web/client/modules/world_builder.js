@@ -30,7 +30,7 @@ import { createScene3d } from '../scene3d.js';
 import { attachHandles3d } from '../handles3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, nextSize, nextTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material, hued } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
@@ -51,8 +51,10 @@ export const UNDO_MOST = 50;       // steps kept. Each is a few kilobytes
 const DRAG_FROM = 8;               // px a finger moves before it is a drag and not a press by a hand that is not steady
 const SPOT_MIN = 48;               // as the escape rooms: a small thing far away can still be hit
 
-export const DEFAULTS = Object.freeze({ ...WALK_LIGHT_DEFAULTS });
-export const SETTINGS = [...walkLightFields()];
+export const DEFAULTS = Object.freeze({ snap: true, ...WALK_LIGHT_DEFAULTS });
+export const SETTINGS = [
+  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' },
+  ...walkLightFields()];
 
 const STYLE_ID = 'world-builder-style';
 const CSS = `
@@ -386,9 +388,10 @@ registerModule(
       handles.el.setAttribute('data-walk-skip', '');
       eye.show({ view: at, pose: ceiling() });
     }
-    /** What a handle asks for, as a change to the thing. Moving goes anywhere; a turn and a size go by the steps the buttons have, which are the ones kept. */
+    /** What a handle asks for, as a change to the thing. Moving goes anywhere; a turn and a size go by the steps the buttons have, unless somebody turned that off. */
     function asks(t, c) {
       if (c.by === 'press' && c.kind !== 'move') return c.kind === 'turn' ? { turn: nextTurn(t.turn) } : { size: nextSize(t.size, c.scale > 1 ? 1 : -1) };
+      if (cfg.snap === false && c.kind !== 'move') return c.kind === 'turn' ? { turn: freeTurn(t.turn + c.turn) } : { size: freeSize(t.size * c.scale) };
       if (c.kind === 'turn') return { turn: (((Math.round((t.turn + c.turn) / TURN_STEP) * TURN_STEP) % 360) + 360) % 360 };
       if (c.kind === 'scale') {
         const far = (s) => Math.abs(Math.log(s / (t.size * c.scale))); return { size: SIZES.reduce((a, b) => (far(b) < far(a) ? b : a)) };
