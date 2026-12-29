@@ -27,6 +27,7 @@ import { auditFields } from '../settings_audit.js';
 import { fieldsFor } from '../settings_fields.js';
 import { createBus } from '../bus.js';
 import { MODULE_VERBS, SYSTEM_TOPICS } from '../actions.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -180,7 +181,8 @@ try {
   {
     const g = R.newGame({ mode: 'fight' });
     R.go(g, 'watch1');
-    check('the kind ways are still there beside the fight', acts(g).join() === 'talk,swing,shield,on', J(acts(g)));
+    check('*** the fight is first where fights were asked for, and the kind ways are still there ***', acts(g).join() === 'swing,shield,talk,on' && g.line.endsWith('is ready to fight, with 2 hearts.'), J([acts(g), g.line]));
+    check('every foe in every story can be got past without a fight', ADVENTURES.every((a) => R.foesIn(a).every((s) => s.choices.length > 0)) && R.foesIn(A).length === 3);
     check('a shield up: the next swing is easier, and the swing back does nothing', R.choose(g, 'shield') === 'yes' && R.choicesNow(g).find((c) => c.id === 'swing').need === 1 && R.choose(g, 'swing', roll(5)) === 'hit' && R.playerNow(g).hearts === 3, g.line);
     check('it has one heart left, and a 6 is more than enough', R.foeHearts(g, R.spotNow(g)) === 1 && R.choose(g, 'swing', roll(6)) === 'sleep' && g.flags.includes('watch1'));
     const h = R.newGame({ mode: 'fight', luck: 'hard' }); R.go(h, 'watch1');
@@ -265,13 +267,16 @@ try {
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
     r.press('[data-act="look"]');
     check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="be"][data-arg="${id}"]`)));
-    r.press('[data-act="be"][data-arg="gloss"]'); r.press('[data-act="mode"][data-arg="fight"]'); r.press('[data-act="start"]');
+    r.press('[data-act="be"][data-arg="gloss"]'); check('no fights: nothing is said of who will fight', !/to fight|will fight/.test(r.q('[data-mode-note]').textContent));
+    r.press('[data-act="mode"][data-arg="fight"]'); check('*** with fights: it says how many there are ***', r.q('[data-mode-note]').textContent.includes('There are 3 to fight'), r.q('[data-mode-note]').textContent);
+    r.press('[data-act="start"]');
+    check('who can be fought is said on the way to them', r.q('.ba-side [data-arg="watch1"] small')?.textContent === 'you can fight it' && r.all('.ba-side [data-act="go"] small').length === 1);
     check('the board has the figure that was picked, everybody and everything there', r.q('[data-player]').innerHTML.includes('svg') && r.all('.ba-fig').length === R.figuresNow(r.p().g).length, String(r.all('.ba-fig').length));
     check('*** every place to go is a button with words, and the same on the board ***', r.all('.ba-side [data-act="go"]').map((b) => b.dataset.arg).join() === r.all('.ba-map [data-act="go"]').map((b) => b.dataset.arg).sort((a, b) => r.side().indexOf(a) - r.side().indexOf(b)).join(), J(r.side()));
     check('the story is read aloud, the choices are not', r.said.length === 1 && !r.said[0].includes('Bluebells'));
     check('nothing is timed and nothing lights by itself with a mouse', r.pending() === 0 && !r.el.querySelector('.ba').hasAttribute('data-steps'));
     r.press('.ba-map [data-arg="watch1"]');
-    check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'talk,swing,shield,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
+    check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'swing,shield,talk,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
     r.press('[data-arg="swing"]');
     check('a 6 finishes it, and the door is now a place to go', r.side().includes('halldoor') && !r.side().includes('watch1'), J(r.side()));
     check('it is kept after every move', r.row().games.bell.flags.includes('watch1'));
@@ -283,6 +288,36 @@ try {
     check('*** a spoken choice presses one: each has its own words, said once ***', new Set(words).size === words.length && pressSpoken('talk to tendril', again.el) && again.p().g.players[0].at === 'tendril', J(words));
     again.verb('back'); check('back walks on, and back again stops for now', again.p().g.players[0].at === null && (again.verb('back'), again.p().stage === 'setup'));
     r.inst.destroy(); again.inst.destroy();
+  }
+  {
+    const none = { ...A, like: A.id, boards: Object.fromEntries(Object.entries(A.boards).map(([k, b]) => [k, { ...b, spots: b.spots.map(({ foe, ...s }) => s) }])) };
+    const x = rig({ saved: { mode: 'fight' }, extra: { givenAdventure: none } });
+    check('*** a story with nobody to fight says so when fights are picked ***', x.q('[data-mode-note]').textContent.includes('Nobody in this one will fight'), x.q('[data-mode-note]').textContent);
+    x.inst.destroy();
+    const old = R.newGame(), y = rig({ saved: { games: { bell: old } } });
+    y.press('[data-act="mode"][data-arg="fight"]'); y.press('[data-act="goon"]'); y.press('.ba-side [data-arg="watch1"]');
+    check('*** going on with one begun without fights, now with fights picked, has fights ***', old.mode === 'calm' && y.p().g.mode === 'fight' && y.side()[0] === 'swing', J([y.p().g.mode, y.side()]));
+    y.inst.destroy();
+  }
+  section('*** its buttons on the bar ***');
+  {
+    const r = rig(), im = r.inst.impl, keys = () => (im.barButtons() || []).map((b) => b.key), told = []; r.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m));
+    const drawn = () => r.all('.ba-side [data-bar], .ba-page [data-bar]').filter((b) => b.getBoundingClientRect().width > 2).length;
+    check('the start page lends Start and Build your own, not every story and look', keys().join() === 'start:,own:', J(keys()));
+    im.barPress('start:'); check('*** a press on the bar starts it ***', r.p().stage === 'game' && told.length > 0);
+    check('*** where to go is on the bar, in the same order as in the game, with Stop for now ***', keys().join() === r.all('.ba-side [data-act="go"]').map((b) => `go:${b.dataset.arg}`).concat('setup:').join(), J(keys()));
+    const before = drawn(), walk1 = r.side().join(); im.barCarries(true);
+    check('*** while the bar shows them the game does not ***', before > 3 && drawn() === 0, J([before, drawn()]));
+    check('... the question is still there to read', r.q('.ba-side').textContent.includes('Where to?') && r.q('.ba-say').textContent.length > 10);
+    check('... a spoken choice still works', r.side().join() === walk1 && pressSpoken('talk to tendril', r.el) && r.p().g.players[0].at === 'tendril');
+    im.barPress('do:on'); r.verb('next'); r.verb('next');
+    const lit = (im.barButtons() || []).filter((b) => b.on);
+    check('*** a switch still walks them, lit on the bar and on the board ***', lit.length === 1 && lit[0].key === `go:${r.p().lit.dataset.arg}` && r.q('.ba-fig[data-lit]')?.dataset.arg === r.p().lit.dataset.arg, J(lit));
+    im.barPress('go:nowhere'); check('a press for something no longer there does nothing', r.p().g.players[0].at === null);
+    im.barCarries(false); check('*** the bar put away: they are in the game again ***', drawn() === im.barButtons().length, J([drawn(), im.barButtons().length]));
+    im.barPress('setup:'); check('Stop for now, from the bar', r.p().stage === 'setup' && keys()[0] === 'goon:');
+    r.inst.destroy(); check('and none lent once it is gone', im.barButtons() === null);
+    const off = rig({ saved: { onBar: false } }); check('its setting keeps them in the game', off.inst.impl.barButtons() === null); off.inst.destroy();
   }
   {
     const r = rig({ mode: 'step' });

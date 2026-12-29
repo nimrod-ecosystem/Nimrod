@@ -6,7 +6,7 @@
 //
 // ONE ADVENTURE, THREE WAYS TO PLAY IT (`mode`), not three adventures:
 //   calm    no fights. What could go either way is rolled for
-//   fight   the same, and a watchman can be fought as well. The kind ways past it are still there
+//   fight   the same, and a watchman can be fought as well: that comes first in the list, and the kind ways past it are still there
 //   story   nothing is rolled: whatever is tried works, so it is a story to walk through
 // THE RULES ARE OURS. One six-sided die. A roll of `need` or more works. Each miss makes the next try at the same thing one easier, so
 // nobody is ever stuck; a friend within two spaces adds one. In a fight a hit takes a heart and a 6 takes two; then it swings back,
@@ -131,6 +131,9 @@ function arrive(g, cameFrom) {
 /** The spot this player is at, or null while they are only walking. */
 export const spotNow = (g) => (g.end ? null : spotsHere(g).find((s) => s.id === playerNow(g).at) || null);
 
+/** Everybody in an adventure who can be fought. Every one also has another way past. PURE. */
+export const foesIn = (a) => Object.values(a.boards).flatMap((b) => b.spots.filter((s) => s.foe));
+
 /** Walk to a spot and look at it. Returns the cells walked, or null when it cannot be. */
 export function go(g, id) {
   const to = !g.end && placesNow(g).find((p) => p.spot.id === id);
@@ -138,6 +141,8 @@ export function go(g, id) {
   const p = playerNow(g);
   if (to.way.length) { const c = to.way.at(-1); p.x = c.x; p.z = c.z; }
   p.at = id; g.die = null; g.line = sayOf(g, to.spot);
+  const left = foeHearts(g, to.spot);
+  if (left) g.line += ` ${to.spot.label} is ready to fight, with ${left} ${left === 1 ? 'heart' : 'hearts'}.`;
   return to.way;
 }
 /** Walk to a space with nothing on it. Returns the cells walked, or null. */
@@ -162,9 +167,10 @@ export function choicesNow(g) {
   if (!spot) return [];
   const p = playerNow(g), story = g.mode === 'story';
   const out = spot.choices.filter((c) => holds(g, c.when)).map((c) => ({ id: c.id, label: c.label, ...(c.try && !story ? { need: needFor(g, `${spot.id}.${c.id}`) } : {}) }));
+  // THE FIGHT COMES FIRST where fights were asked for. It used to be under the kind ways, and Mike played a whole story with fights on and
+  // met none (2026-12-28). AGAINST: somebody going down the list by switch passes two more to be kind. FOR: they picked "With fights".
   if (spot.foe && g.mode === 'fight') {
-    out.push({ id: 'swing', label: 'Swing at it', need: needFor(g, `${spot.id}.swing`, p.shield ? SHIELD : 0) });
-    if (!p.shield) out.push({ id: 'shield', label: 'Hold up your shield' });
+    out.unshift({ id: 'swing', label: 'Swing at it', need: needFor(g, `${spot.id}.swing`, p.shield ? SHIELD : 0) }, ...(p.shield ? [] : [{ id: 'shield', label: 'Hold up your shield' }]));
   }
   out.push({ id: 'on', label: 'Walk on' });
   return out;
