@@ -34,6 +34,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
+from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -1871,6 +1872,9 @@ _call_asks = CallAsks()         # "play this game together", asked from a call (
 # press: its first verb marks it driving again, and the screen is told BEFORE the press is passed on, so a press never
 # lands on a screen that is not saying so. Ids of sockets; in memory; forgotten when the socket goes.
 _idle_drivers: set = set()
+_bar_watch = BarWatch()         # row 2.795: the driver sockets that asked for a screen's own bar; in memory
+_pad_rate = PressRate(per_s=PAD_PER_S)
+_bar_rate = PressRate()
 
 
 def _idle_count(conns) -> int:
@@ -2346,6 +2350,53 @@ def _call_only_count(conns, room) -> int:
                and id(c) not in _idle_drivers and not _see.lent(room, _call_only[id(c)], "drive"))
 
 
+def _may_press(ws, arb_key) -> bool:
+    """This driver socket may press buttons now: not watch-only, and not a call-only login that was lent nothing."""
+    if _plays.following(ws) or _plays.held(ws):
+        return False
+    return id(ws) not in _call_only or _see.lent(arb_key, _call_only[id(ws)], "drive")
+
+
+async def _bar_ask(room_key: str, person_id: str, screens=None) -> None:
+    """Tell the screens whether anybody has their bar on a phone (row 2.795). They send nothing until somebody does."""
+    room = _rooms.get(room_key, person_id)
+    on = bool(room and _bar_watch.among(room.drivers))
+    if room and (on or screens is None):                # a screen that has just joined is not told "nobody"
+        await _tell(room.screens if screens is None else screens, {"type": "bar-ask", "on": on})
+
+
+async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, room, msg: dict) -> None:
+    """The bar on a phone (row 2.795, bar_relay.py). A screen's bar goes to the drivers that asked AND may press, read
+    fresh each time, so one whose lend ended stops seeing it. A press or the trackpad goes to the ONE screen it names,
+    never to all of them: two screens show different bars."""
+    arb_key = (room_key, person_id)
+    if msg["type"] == "bar":
+        if role != "screen" or not _bar_rate.allow(id(ws)):
+            return
+        w = _screen_targets.who(ws)
+        for d in _bar_watch.among(room.drivers):
+            if _may_press(d, arb_key):
+                # A screen's own name is the owner's to know (as /api/drive/screens has it).
+                name = w[1] if w and _bar_watch.owner(d) else ""
+                await _tell([d], {**msg, "screen": _plays.screen_id(ws), "name": name})
+        return
+    if role != "driver" or not _may_press(ws, arb_key):
+        return
+    if msg["type"] == "bar-watch":
+        if _bar_watch.set(ws, msg["on"], owner=user == room_key):
+            await _bar_ask(room_key, person_id)
+        return
+    if not (_pad_rate if msg["type"] == "pad" else _bar_rate).allow(id(ws)):
+        return
+    to = [s for s in room.screens if _plays.screen_id(s) == msg["screen"]]
+    if not to:
+        return
+    if id(ws) in _idle_drivers:            # as for a verb: the screen says "helping" before the press lands
+        _idle_drivers.discard(id(ws))
+        await _announce(room_key, person_id)
+    await _tell(to, {k: v for k, v in msg.items() if k != "screen"})
+
+
 async def _announce(room_key: str, person_id: str) -> None:
     """Presence to everybody in the room. `drivers` leaves out sockets that only asked to watch and are not seeing (they
     are not helping); `followers` is who is seeing. The SCREENS also get `watchers` - the names of who is seeing, for
@@ -2626,6 +2677,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         # A screen that joins while somebody is waiting for a "yes" is shown the question too.
         for m in _see.pending_for((room_key, person_id)):
             await ws.send_json(m)
+        await _bar_ask(room_key, person_id, [ws])     # a phone that has the bar open is waiting for this screen's
 
     async def announce():
         # `followers` (row 2.79): how many of the drivers are only watching along, so the screen can say "sharing"
@@ -2674,6 +2726,9 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 continue
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
+                continue
+            if msg["type"] in ("bar", "bar-press", "pad", "bar-watch"):
+                await _bar_message(ws, role, user, room_key, person_id, room, msg)
                 continue
             if msg["type"] == "see-answer":
                 # A SCREEN's answer to "may <name> see this screen?" (2026-10-12). The first answer decides.
@@ -2846,6 +2901,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         log.info("drive socket ended: %s", exc)
     finally:
         _rooms.leave(room_key, person_id, role, ws)
+        # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
+        _gone = _rooms.get(room_key, person_id)
+        if role == "screen" and _gone:
+            await _tell(_bar_watch.among(_gone.drivers), {"type": "bar-gone", "screen": _plays.screen_id(ws)})
+        if _bar_watch.set(ws, False):
+            await _bar_ask(room_key, person_id)
         _plays.left(ws)                        # watching along: who followed, its rate counter - all forgotten
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket

@@ -2178,6 +2178,7 @@ export const PAGE_STAGES = Object.freeze({
   'phone_mic.html': 'beta',     // a phone as the room's microphone
   'play.html': 'beta',          // play together from a phone
   'pad.html': 'beta',           // a phone as a controller (row 2.785)
+  'phone_bar.html': 'beta',     // a phone as a screen's own bar and trackpad (row 2.795)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
   'search_keys.html': 'beta',   // search by name with a key of your own

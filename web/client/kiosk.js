@@ -322,6 +322,8 @@ import { mountCursor, SETTINGS as CURSOR_SETTINGS } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
+import { attachScreenBar } from './screen_bar.js';
+import { createRemoteGuard } from './remote_guard.js';
 // watching along (row 2.79): what this screen plays, to the people following it - only when its owner turns it on.
 import {
   createPlaySender, PLAY_NOW_TOPIC, FOLLOW_FIELD, FOLLOW_BEAT_FIELD, followOf, beatOf, noticeWords,
@@ -1257,6 +1259,8 @@ export async function mountKiosk(root, {
   let callView = null;
   let callScanHeld = false;
   let cursor = null;
+  let screenBar = null;          // screen_bar.js: this bar on somebody's phone, and the phone as its trackpad (row 2.795)
+  const remoteGuard = embedded ? null : createRemoteGuard();   // before any module opens a camera or a microphone
   let cursorDrive = null;        // cursor_drive.js: "cursor left", "click", "scroll down" move the aim
   let markerTracker = null;
   let markerState = null;
@@ -10415,6 +10419,18 @@ export async function mountKiosk(root, {
             try { statusIcons?.poke(); } catch { /* not built yet */ }   // helping / sharing glyphs
           },
         });
+        // THIS SCREEN'S BAR ON A PHONE (row 2.795): what it shows is read from the bar itself, and a press is looked up there.
+        try {
+          if (!torn && remoteGuard) screenBar = attachScreenBar({
+            link: drive, bus, guard: remoteGuard,
+            barEl: () => theBar(),
+            gameBar: () => gameBarState(), pickedBar: () => pickedBarState(),
+            boards: async () => ((await listDashboards()) || []).filter((d) => !d.person_id || !personId || d.person_id === personId),
+            board: () => profileId,
+            openBoard: (id) => { if (!lockRefuses('changing dashboards')) { toggleScreens(false); switchScreen(id).catch(() => {}); } },
+            pad: (m) => cursorDrive?.pad(m),
+          });
+        } catch (err) { console.error('kiosk: the bar on a phone', err); }
         // WATCHING ALONG (row 2.79, play_sync.js): the panels say what they are playing on this screen's bus; this
         // sends it to the people following - only while "Let people follow what this screen is playing" is on AND
         // somebody is following. Since 2026-10-12 the server lets only "Who may see this screen" follow, and asks the
@@ -12762,6 +12778,7 @@ export async function mountKiosk(root, {
     // 2026-10-02: the cursor by command, the effects chain (null until something asked for it), the
     // menu's Switch list (which panel it is open for, or null) and the switch itself.
     cursorDrive: () => cursorDrive,
+    screenBar: () => screenBar,
     // (The Switch list is the Modules library in the panel's place now: `switchOpen` says which panel it
     // stands in for; `library()` is its state, for a suite; `openLibrary` is the way a host page -- Home --
     // opens it with its own pick: `kiosk.openLibrary(id, { onPick(item), onCancel(why), focus, autoPlace })`.)
@@ -13064,6 +13081,8 @@ export async function mountKiosk(root, {
       try { audio?.destroy(); } catch { /* already gone */ }
       try { cameraOwner?.destroy(); } catch { /* already gone */ }
       try { cursor?.destroy(); } catch { /* already gone */ }
+      try { screenBar?.destroy(); } catch { /* already gone */ } screenBar = null;
+      try { remoteGuard?.destroy(); } catch { /* already gone */ }
       try { cursorDrive?.destroy?.(); } catch { /* already gone */ } cursorDrive = null;
       try { markerTracker?.destroy(); } catch { /* already gone */ }
       try { micOwner.destroy(); } catch { /* already gone */ }
