@@ -154,12 +154,24 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     check('*** the same from another side ***', at(e, 'p1') === '200,0,80', at(e, 'p1'));
     press('undo'); for (let i = 0; i < 3; i++) press('view');
     const r = q('[data-board] [data-floor]').getBoundingClientRect(); const [bx, by] = spot('p3');
-    pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.right, by - 30]);
-    check('a box is drawn from an empty place', !!q('.bb-box'));
-    pointer('pointerup', [r.right, by - 30]);
+    const shift = { shiftKey: true };
+    pointer('pointerdown', [r.left + 4, r.top + 4], shift); pointer('pointermove', [r.right, by - 30], shift);
+    check('with Shift, a box is drawn from an empty place', !!q('.bb-box'));
+    pointer('pointerup', [r.right, by - 30], shift);
     check('*** and it selects what is in it ***', chosen() === 'p1,p2' && !q('.bb-box'), chosen());
     pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointerup', [r.left + 4, r.top + 4]);
     check('a press on nothing lets go', !chosen());
+
+    // ---- a plain drag from nothing slides the view; a box by touch and by a switch (row 2.884) ----
+    const s0 = spot('p3'); pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.left + 64, r.top + 34]);
+    check('*** the ground dragged slides the view, and draws no box ***', !q('.bb-box') && Math.abs(spot('p3')[0] - s0[0] - 60) < 2 && Math.abs(spot('p3')[1] - s0[1] - 30) < 2, J([s0, spot('p3')]));
+    pointer('pointerup', [r.left + 64, r.top + 34]); check('...and selects and moves nothing', !chosen() && at(e, 'p3') === '320,0,320'); press('look:fit');
+    const finger = { pointerType: 'touch', pointerId: 9 }; press('selBox');
+    pointer('pointerdown', [r.left + 4, r.top + 4], finger); pointer('pointermove', [r.right, by - 30], finger); const drawn = !!q('.bb-box'); pointer('pointerup', [r.right, by - 30], finger);
+    check('*** by touch: the button, then one finger draws the box ***', drawn && chosen() === 'p1,p2' && q('[data-act="selBox"]').getAttribute('aria-pressed') === 'false', J([drawn, chosen()]));
+    press('selNone'); press('selBox'); tap('p1'); check('a tap on a piece is a corner, and waits for the other', !chosen() && /opposite corner/.test(say()), say());
+    tap('p3'); check('...and two corners select all between them', chosen() === 'p1,p2,p3', chosen());
+    press('selNone'); press('selBox'); press('selNone'); tap('p2'); check('Let go stops making a box', chosen() === 'p2', chosen()); press('selNone');
 
     // the keys
     const key = (k, o = {}) => view.el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
@@ -182,6 +194,9 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     check('...and merge them', go('selMerge') && e.get().parts.filter((p) => p.one).length === 2 && /prints as one piece/.test(say()), say());
     check('...and the list to print has it', /Merged piece, 160 × 40 × 40 mm/.test(q('[data-print]').textContent), q('[data-print]').textContent);
     check('...and move it', go('selDown') && at(e, 'p1') === '80,0,120' && at(e, 'p2') === '160,0,120' && at(e, 'p3') === '160,0,80', J(e.get().parts));
+    press('selNone');
+    const boxed = ['selBox', 'pieceNext', 'put', 'pieceNext', 'put'].map(go);
+    check('*** a switch makes a box: two pieces, and what is between them ***', boxed.every(Boolean) && e.selected().length > 1, `${J(boxed)} ${chosen()} ${say()}`);
     press('selNone'); go('selMore'); go('piecePrev');
     view.load(build([brick('p1', 80, 0, 80)])); tap('p1'); press('selHand');
     check('Pick it up to change it: it is in your hand, and placing again', !e.get().parts.length && q('[data-act="modePlace"]').getAttribute('aria-pressed') === 'true' && /Change its size/.test(say()), say());

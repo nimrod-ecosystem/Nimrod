@@ -21,7 +21,8 @@
 //   A SWITCH (next / previous / select): the light walks every button in order and a press presses the lit one, so
 //   every move above is reachable. With nothing lit, select puts the part.
 //   LOOKING (2026-12-26, `look`; orbit3d.js): the right or middle button turns it, the wheel comes closer, two fingers do both; set views and
-//   every step as buttons. A touch then puts a part when it is lifted, so the first of two fingers does not.
+//   every step as buttons. A touch then puts a part when it is lifted, so the first of two fingers does not. A drag from an empty place slides it
+//   (row 2.884): with a finger while placing, from anywhere, since a tap is what places; with a mouse while placing, from beside the floor.
 //   SELECT MODE (2026-12-26, `select`; brick_select.js): a press chooses pieces that are there, to move, turn, paint, copy, group or merge. A
 //   drag moves them; dragging is the hardest thing for a shaky hand and impossible with a switch, so each of those is a button too.
 //   THE MINIMUM FOR A SWITCH, argued: every action as a stop in one ring, the cursor moved a cell a press. It is slow
@@ -516,7 +517,8 @@ export function mountBuilderView(host, opts = {}) {
   board.addEventListener('pointerdown', onBoardDown);
   board.addEventListener('pointermove', onBoardMove);
   const onBoardUp = (e) => { if (dead) return; const down = press1; press1 = null; if (down && e.type === 'pointerup') placeAt(down); pick?.up(e); };
-  const unlook = opts.look ? orbit.bind(board, { onTake() { press1 = null; pick?.cancel(); } }) : null;
+  const unlook = opts.look ? orbit.bind(board, { onTake() { press1 = null; pick?.cancel(); },
+    empty: (e) => (opts.marks?.() ? !e.target.closest?.('[data-joint]') : pick?.on() ? pick.bare(e, pickFor(e)) : e.pointerType === 'touch' || !pickFor(e)) }) : null;
   board.addEventListener('pointerup', onBoardUp);
   board.addEventListener('pointercancel', onBoardUp);
   root.addEventListener('click', onClick);
