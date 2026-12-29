@@ -11,10 +11,11 @@
 // THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
 //   the knob       moves across. Its press acts. Held in menus::UP_MS, it goes to the games list, and
 //                  held in again there, to the main menu (the face says when to let go, and where to).
-//   Byte Button    any button acts; Beat Rain's eight lanes; in Sky Shield 1-2 up, 3-4 down, 5-8 a burst. Lit to match.
+//   Byte Button    (2026-12-29) 1 back, 3 up, 4 down, 5 left, 6 right, 7 and 8 act (ButtonPad.h); in Beat Rain, eight lanes. In
+//                  the list 1 is back, 5 and 6 move, 8 chooses. Only those that do something are lit.
 //                  ONE HELD ON ITS OWN FOR 3 SECONDS is not the game's: its usual word goes to the screen, as from the
 //                  sketch's byteButton(), and the game ends, so every button works as usual again. Somebody may use them
-//                  to ask for help and not know a game is open (HeldButton.h). In the list a press is sent at once.
+//                  to ask for help and not know a game is open (HeldButton.h). In the list too.
 //   the stick      moves, and its button acts. SET AS A USB MOUSE it stays the computer's (only the mouse's task reads it,
 //                  units::stickElsewhere), and the face says so. FOR lending it to the game: a stick is nicer to play with.
 //                  AGAINST, and it decides it: the computer's pointer would move with the game, or two tasks would read it.
@@ -32,6 +33,7 @@
 #pragma once
 #include <HeldButton.h>
 #include <NimrodTileGames.h>
+#include "button_pad.h"
 #include "sender.h"
 #include "sign_view.h"
 
@@ -69,14 +71,11 @@ void draw() {
   nsign::showFb();
 }
 
-void buttonLights(bool again) {
-  static uint32_t lit[8], setups = 0;
-  if (again || setups != units::bbSetups) { setups = units::bbSetups; for (uint32_t &l : lit) l = 0xFFFFFFFF; }
-  if (!units::now.bb) return;
+// Lit where a button does something: the game's own say so (laneLight), and 1, back, is this file's.
+void buttonLights(int g) {
   for (int n = 0; n < 8; n++) {
-    const tilegames::Rgb c = tilegames::laneLight(n);
-    const uint32_t v = (uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b;
-    if (v != lit[n] && units::bbColour(n, c.r, c.g, c.b)) lit[n] = v;
+    const tilegames::Rgb c = n || g == tilegames::BEAT_RAIN ? tilegames::laneLight(n) : tilegames::Rgb{0, 40, 25};
+    buttonpad::light(n, c.r, c.g, c.b);
   }
 }
 
@@ -103,12 +102,6 @@ void memoryLine(const char *when) {
 void keepBest(int g, int &best) {
   if (tilegames::score() > best) { best = tilegames::score(); prefs.putInt(bestKey(g).c_str(), best); }
 }
-// A Byte Button's own word, exactly as the sketch's byteButton() sends it. `say`: the face says how it went either way.
-void sendButton(int n, bool say) {
-  char w[4];
-  snprintf(w, sizeof w, "b%d", n + 1);
-  sender::post("bytebutton", w, String("Button ") + (n + 1), say, 3000);
-}
 const char *const SEND_HINT = "Hold button 3 s: send";   // CALL_MS
 
 // One game, until the person leaves it. True when a button was held and sent, which leaves the games altogether.
@@ -123,16 +116,15 @@ bool run(int g, int32_t stepsPerClick, int &best) {
   bool pressed = false, kept = false;
   uint8_t tapped = 0;
   String said;
-  tilegames::HeldButton hold;
   menus::MenuHold up;
-  buttonLights(true);
   if (sound) M5Dial.Speaker.setVolume(SOUND_LEVELS[sound]);
   for (;;) {
     M5Dial.update();
     units::poll();
     uint32_t now = millis();
-    const int call = hold.look(units::now.bb ? units::now.bbDown : 0, now);   // before anything that can wait or leave
-    if (call >= 0) { sendButton(call, true); return true; }
+    const auto pad = buttonpad::look();   // before anything that can wait or leave
+    if (pad.call >= 0) { buttonpad::send(pad.call); return true; }
+    if (g != tilegames::BEAT_RAIN && pad.let & tilegames::KEY_BACK && !up.told) return false;
     int keyKnob = 0;
     if (const char c = units::now.key) {
       touched = now;
@@ -169,7 +161,7 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     tilegames::step((float)(now - last) / 1000.0f, in);
     last = now;
     draw();
-    buttonLights(false);
+    buttonLights(g);
     const tilegames::Sound s = tilegames::takeSound();
     if (s.hz && sound) M5Dial.Speaker.tone(s.hz, s.ms);
 
@@ -204,19 +196,19 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
     M5Dial.update();
     units::poll();
     const auto held = up.look(M5Dial.BtnA.isPressed(), millis());
-    if (M5Dial.BtnA.wasPressed()) touched = millis();
-    if (held == menus::MenuHold::UP) { how = menus::Leave::Held; break; }
+    const auto pad = buttonpad::look();
+    if (pad.call >= 0) { buttonpad::send(pad.call); how = menus::Leave::Called; break; }
+    if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
+    buttonpad::menuLights(tilegames::MENU_KEYS);
+    if (held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !up.told)) { how = menus::Leave::Held; break; }
     if (held == menus::MenuHold::LET_GO) signview::letGoNow(menus::Level::Games);
     const int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
-    if (clicks) { start += clicks * stepsPerClick; touched = millis(); item = (int)(((item + clicks) % ITEMS + ITEMS) % ITEMS); }
+    if (clicks) { start += clicks * stepsPerClick; touched = millis(); }
+    item = (int)(((item + clicks + pad.step) % ITEMS + ITEMS) % ITEMS);
     if (units::now.key == 0x1B) { how = menus::Leave::Held; break; }
-    for (int n = 0; n < 8; n++) {   // nothing in the list uses them, so they are the screen's, as in the sketch
-      if (units::bbPressed(n)) { units::bbColour(n, 120, 120, 120); sendButton(n, false); }
-      if (units::bbReleased(n)) units::bbColour(n, 0, 0, 40);
-    }
-    if (up.told) { delay(10); continue; }   // after the buttons: they are still the screen's
+    if (up.told) { delay(10); continue; }
     sender::showHeard();
-    if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed()) {
+    if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed() || pad.let & tilegames::KEY_CHOOSE) {
       touched = millis();
       if (item == BACK) { how = menus::Leave::Held; break; }
       if (item == SOUND) { sound = (uint8_t)((sound + 1) % 3); prefs.putUChar("sound", sound); }
@@ -235,7 +227,6 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
         quiet();
         memoryLine("after");
         giveBack();
-        for (int n = 0; n < 8 && units::now.bb; n++) units::bbColour(n, 0, 0, 40);   // as dial_wifi's byteButton()
         if (called) { how = menus::Leave::Called; break; }   // not waiting for the knob: the sketch does not time that hold
         waitForKnob();
         start = M5Dial.Encoder.read(); touched = millis(); last = "";

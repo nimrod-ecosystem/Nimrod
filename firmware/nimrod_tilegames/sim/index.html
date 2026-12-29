@@ -145,7 +145,7 @@ function play(n) {
   $('say').textContent = HOW[n]; $('livesName').textContent = n === 2 ? 'Houses' : 'Lives';
   $('eight').hidden = n !== 4 && !knobSet; $('stick').hidden = n === 4 || knobSet; $('fire').hidden = n === 4;
   $('turn').hidden = n === 4 || !knobSet;
-  if (knobSet && n !== 4) $('say').textContent += n === 2 ? ' The knob goes across, 1 and 2 go up, 3 and 4 go down, and 5 to 8 burst.' : n === 3 ? ' Any of the eight buttons jumps too.' : n === 0 ? ' The knob moves you. Hold Press to fire, or press any of the eight buttons once to keep firing, and again to stop.' : ' The knob moves you, and Press or any of the eight buttons acts.';
+  if (knobSet && n !== 4) $('say').textContent += (n === 2 ? ' The knob goes across. 3 goes up, 4 down, 5 left, and 6 right, and 7 and 8 burst.' : n === 3 ? ' 3, 7, and 8 jump too.' : n === 0 ? ' The knob moves you, or 5 and 6. Hold Press to fire, or press 7 or 8 once to keep firing, and again to stop.' : ' The knob moves you, or 5 and 6. Press, 7, and 8 act.') + ' On the Dial, 1 goes back.';
   clicks = 0;
   setPause(false);
 }

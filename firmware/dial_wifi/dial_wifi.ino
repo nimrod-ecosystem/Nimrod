@@ -68,6 +68,7 @@
 #include <WiFi.h>        // WiFi.setSleep (2026-12-27)
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
+#include "button_pad.h"   // the Byte Button in the menus and games (firmware/nimrod_tilegames)
 #include "games_view.h"   // the tile games on the same lights (firmware/nimrod_tilegames)
 #include "sign_view.h"    // the Puzzle sign on Port B (firmware/nimrod_sign)
 #include "sender.h"      // the words, sent from a task of their own (2026-12-27: the stick lagged)
@@ -260,7 +261,9 @@ void loop() {
     const uint32_t d = millis() - downAt;
     if (d >= signview::SIGN_HOLD_MS) {
       // The games are opened from the menu, and their list goes back up to it, until one of the two says the first screen.
+      buttonpad::open();
       while (signview::settings(lastCount, STEPS_PER_CLICK) && gamesview::play(lastCount, STEPS_PER_CLICK)) {}
+      buttonpad::firstScreen();
       held = true;   // a knob still down from a menu is not timed here: that would pair again (wasPressed clears it)
       ready();
     }

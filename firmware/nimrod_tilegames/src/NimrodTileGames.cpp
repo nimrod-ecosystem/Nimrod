@@ -1,6 +1,7 @@
 // NimrodTileGames.cpp - see NimrodTileGames.h. No virtual functions, no allocation, no C library: every game's state sits
 // in one union, so the memory is the largest game's, not the sum.
 #include "NimrodTileGames.h"
+#include "ButtonPad.h"
 
 namespace tilegames {
 namespace {
@@ -88,7 +89,7 @@ struct Foe { float a, t, from; uint8_t state; };   // state 0 gone, 1 in its pla
 struct Bolt { float a, t; bool on; };
 struct Patrol {
   float ship, reload, nextDive, slide;
-  bool steady;   // firing by itself: a press of a button turns it on, and the next one off (HeldButton.h says why)
+  bool steady;   // firing by itself: a press of button 7 or 8 turns it on, and the next one off (HeldButton.h says why)
   Foe foes[12];
   Bolt shots[2], theirs[2];
 };
@@ -268,7 +269,6 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
 // it was ROCK 3.2, REACH 2.4 and BURST_S 1.3. The mark is brighter too, and goes white when a burst there would catch a rock.
 const float MARK = 13, MARK_T = 28, ROCK = 4.2f, ROCK_MAX = 10, REACH = 2.8f, CHAIN = 2, BURST_S = 1;
 const int MINE = 3;
-const uint8_t UP = 3, DOWN = 12, BURST = 240;   // of eight buttons: the first two, the next two, the last four
 struct Rock { float a, t, va, vt; bool on; };
 struct Bloom { float a, t, age, size; bool on, mine; };
 struct Shield {
@@ -588,7 +588,7 @@ const char *gameName(int g) {
   return "";
 }
 const char *gameHint(int g) {
-  switch (g) { case STAR_PATROL: return "Hold to fire. Button: on, off"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; case ROOF_RUN: return "Press: jump"; case BEAT_RAIN: return "Press on the line"; }
+  switch (g) { case STAR_PATROL: return "Hold to fire. 7, 8: on, off"; case WALL_BREAKER: return "Press: let the ball go"; case SKY_SHIELD: return "Press: a burst"; case ROOF_RUN: return "Press: jump"; case BEAT_RAIN: return "Press on the line"; }
   return "";
 }
 
@@ -625,13 +625,18 @@ void step(float dt, const Input &from) {
   Input in = from;
   in.x = clampf(in.x, -1, 1); in.y = clampf(in.y, -1, 1);
   dt = dt > 0 ? (dt < MAX_DT ? dt : MAX_DT) : 0;
-  const bool fresh = (in.lanes & ~S.lanesHeld) != 0;
-  if (!S.over && S.game == STAR_PATROL) { if (fresh) G.patrol.steady = !G.patrol.steady; }   // no long holds on the buttons
-  else if (S.over || (S.game != BEAT_RAIN && S.game != SKY_SHIELD)) in.down |= in.lanes != 0;   // any button acts, and any plays again
-  else if (S.game == SKY_SHIELD) {        // the knob goes across, so the buttons go up and down
-    if (in.lanes & UP) in.y = -1;
-    if (in.lanes & DOWN) in.y = 1;
-    in.down |= (in.lanes & BURST) != 0;
+  // The eight buttons, by ButtonPad.h's layout; the first two are the host's. In Beat Rain all eight are lanes (rainStep), and
+  // any of them plays again.
+  if (S.game == BEAT_RAIN) in.down |= S.over && in.lanes;
+  else {
+    const uint8_t fresh = (uint8_t)(in.lanes & ~S.lanesHeld);
+    if (in.lanes & (KEY_LEFT | KEY_RIGHT)) in.x = (float)((in.lanes & KEY_RIGHT) != 0) - (float)((in.lanes & KEY_LEFT) != 0);
+    // In Roof Run, up is a jump for each press. As the stick pushed away it would hop for as long as it was held, and a hold
+    // of three seconds is a call.
+    if (S.game == ROOF_RUN) in.down |= (in.lanes & KEY_UP) != 0;
+    else if (in.lanes & (KEY_UP | KEY_DOWN)) in.y = (float)((in.lanes & KEY_DOWN) != 0) - (float)((in.lanes & KEY_UP) != 0);
+    if (S.game == STAR_PATROL && !S.over) { if (fresh & KEY_ACT) G.patrol.steady = !G.patrol.steady; }   // no long holds on the buttons
+    else in.down |= (in.lanes & KEY_ACT) != 0;
   }
   S.press = in.down && !S.held;
   S.held = in.down;
@@ -657,10 +662,14 @@ void setChart(const Beat *beats, int count) {
   givenCount = count < NOTES_MAX ? count : NOTES_MAX;
 }
 Rgb laneLight(int lane) {
-  if (S.over || lane < 0 || lane > 7) return {0, 0, 0};
-  if (S.game == BEAT_RAIN) return rainLight(G.rain, lane);
-  if (S.game != SKY_SHIELD) return dim(AMBER, S.game == STAR_PATROL && G.patrol.steady ? 0.4f : 0.15f);
-  return dim(UP >> lane & 1 ? CYAN : DOWN >> lane & 1 ? GREEN : AMBER, 0.15f);
+  if (lane < 0 || lane > 7) return {0, 0, 0};
+  if (S.game == BEAT_RAIN) return S.over ? dim(AMBER, 0.15f) : rainLight(G.rain, lane);
+  const uint8_t bit = (uint8_t)(1 << lane);
+  if (bit & KEY_ACT) return dim(AMBER, S.game == STAR_PATROL && !S.over && G.patrol.steady ? 0.4f : 0.15f);
+  if (S.over) return {0, 0, 0};
+  if (bit & (KEY_LEFT | KEY_RIGHT) && S.game != ROOF_RUN) return dim(CYAN, 0.15f);
+  if ((bit & KEY_UP && (S.game == SKY_SHIELD || S.game == ROOF_RUN)) || (bit & KEY_DOWN && S.game == SKY_SHIELD)) return dim(GREEN, 0.15f);
+  return {0, 0, 0};
 }
 int game() { return S.game; }
 int score() { return S.score; }

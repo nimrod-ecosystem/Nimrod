@@ -2,6 +2,7 @@
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
 #include "../src/NimrodTileGames.h"
 #include "../src/HeldButton.h"
+#include "../src/ButtonPad.h"
 #include "../../nimrod_units/src/MenuHold.h"
 #include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
 #include "../../nimrod_units/src/StickRest.h"    // the same
@@ -102,9 +103,22 @@ static Input knobPlayer(int g, int frame, float &owed) {
   Input in; in.lanes = p.lanes;
   owed += p.x * 0.4f;
   in.knob = (int)owed; owed -= (float)in.knob;
-  if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= 1; if (p.y > 0) in.lanes |= 4; }
+  if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= KEY_UP; if (p.y > 0) in.lanes |= KEY_DOWN; }
   if (g == STAR_PATROL) { if (frame >= 8 && frame < 12) in.lanes |= 128; }   // one press, and it fires by itself
   else if (p.down) in.lanes |= 128;
+  return in;
+}
+
+// And with the eight buttons alone: neither knob nor stick.
+static Input buttonPlayer(int g, int frame) {
+  const Input p = player(g, frame);
+  Input in; in.lanes = p.lanes;
+  if (g == BEAT_RAIN) return in;
+  if (p.x < -0.5f) in.lanes |= KEY_LEFT;
+  if (p.x > 0.5f) in.lanes |= KEY_RIGHT;
+  if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= KEY_UP; if (p.y > 0) in.lanes |= KEY_DOWN; }
+  if (g == STAR_PATROL) { if (frame >= 8 && frame < 12) in.lanes |= 64; }
+  else if (p.down) in.lanes |= g == ROOF_RUN ? KEY_UP : 64;
   return in;
 }
 
@@ -128,6 +142,57 @@ static void heldButtons() {
   check(callsIn(f, 4, CALL_MS, CALL_MS * 2 - 5) == 0 && callsIn(f, 4, CALL_MS * 2 - 5, CALL_MS * 2 + 10) == 1, "after a failed read the hold starts again");
   const uint32_t late = 0xFFFFFFFFu - CALL_MS / 2;   // the clock starts over halfway through the hold
   HeldButton e; check(callsIn(e, 1, late, 0xFFFFFFFFu - 10) == 0 && e.look(1, late + CALL_MS - 1) == -1 && e.look(1, late + CALL_MS) == 0, "the clock starting over does not matter");
+}
+// What the eight buttons do in a menu, and that none of it gets in the way of a call (ButtonPad.h).
+static void buttonPad() {
+  int calls = 0, steps = 0, moved = 0; uint8_t let = 0; uint32_t now = 1000;
+  auto run = [&](ButtonPad &p, uint8_t down, uint32_t ms, bool here = true) {
+    calls = steps = moved = 0; let = 0;
+    for (const uint32_t end = now + ms; now != end; now += 5) {
+      const auto d = p.look(here, down, now);
+      calls += d.call >= 0; steps += d.step; moved += d.step != 0; let |= d.let;
+    }
+  };
+  ButtonPad p; p.open(0, now);
+  for (int n = 0; n < 8; n++) {
+    const uint8_t bit = (uint8_t)(1 << n);
+    run(p, bit, 200); check(!let && !calls, "a press does nothing until it is let go");
+    run(p, 0, 50); check(let == bit && !calls, "and then it counts, once");
+    run(p, bit, CALL_MS + 200); check(calls == 1 && !let, "any one of the eight held is a call");
+    run(p, 0, 50); check(!let && !calls, "and letting go of a call is not a press");
+    p.open(0, now); run(p, bit, CALL_MS - 5); run(p, 0, 50); check(!calls && let == bit, "just short of a call is still a press");
+    p.open(bit, now); run(p, bit, CALL_MS * 2); check(!calls && !steps, "one held from before is no call"); run(p, 0, 50); check(!let, "and no press");
+    run(p, bit, 1000); run(p, 0, 20, false); check(!let, "a failed read is not letting go");
+    run(p, bit, CALL_MS + 10); check(calls == 1, "and the hold after it is still a call"); run(p, 0, 50);
+  }
+  run(p, KEY_RIGHT, 200); check(steps == 1, "a tap moves by one"); run(p, 0, 50);
+  run(p, KEY_LEFT, 200); check(steps == -1, "and back"); run(p, 0, 50);
+  run(p, KEY_RIGHT, CALL_MS + 5); check(steps > 5 && steps == moved && calls == 1, "held, it goes on, and is still a call");
+  run(p, KEY_RIGHT, 2000); check(!steps, "after which it stops"); run(p, 0, 50);
+  run(p, KEY_LEFT | KEY_RIGHT, 2000); check(moved <= 1, "both at once stay where they are"); run(p, 0, 50);
+  run(p, KEY_BACK, 100); run(p, KEY_BACK | KEY_ACT, 100); run(p, KEY_BACK, 100); run(p, 0, 50); check(!(let & KEY_BACK), "back only when it was alone");
+  now = 0xFFFFFFFFu - 304; ButtonPad w; w.open(0, now); run(w, KEY_RIGHT, 480); check(steps == 1, "the clock starting over is no repeat");
+}
+// The buttons inside the games.
+static void gameKeys() {
+  auto lights = [] { uint8_t on = 0; for (int n = 0; n < 8; n++) { const Rgb c = laneLight(n); if (c.r | c.g | c.b) on |= (uint8_t)(1 << n); } return on; };
+  start(STAR_PATROL, 1); check(lights() == (KEY_LEFT | KEY_RIGHT | KEY_ACT), "Star Patrol's lit buttons");
+  start(WALL_BREAKER, 1); check(lights() == (KEY_LEFT | KEY_RIGHT | KEY_ACT), "Wall Breaker's");
+  start(SKY_SHIELD, 1); check(lights() == (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_ACT), "Sky Shield's");
+  start(ROOF_RUN, 1); check(lights() == (KEY_UP | KEY_ACT), "Roof Run's");
+  start(BEAT_RAIN, 1); check(lights() == 255, "Beat Rain's, all eight");
+  auto jumps = [](uint8_t lanes, int frames) { int n = 0; for (int k = 0; k < frames; k++) { Input in; in.lanes = lanes; step(DT, in); n += takeSound().hz == 700; } return n; };
+  start(ROOF_RUN, 1); jumps(0, 4);
+  check(jumps(KEY_UP, 80) == 1, "up held in Roof Run is one jump");
+  for (int g : {(int)STAR_PATROL, (int)WALL_BREAKER, (int)SKY_SHIELD, (int)ROOF_RUN}) {   // 1 and 2 are the host's
+    uint32_t sums[2] = {0, 0};
+    for (int go = 0; go < 2; go++) {
+      start(g, 3);
+      for (int k = 0; k < 400; k++) { Input in; if (go && k % 40 < 20) in.lanes = k % 80 < 40 ? KEY_BACK : KEY_TWO; step(DT, in);
+        if (k >= 100) for (int a = 0; a < width(); a++) for (int t = 0; t < height(); t++) sums[go] = sums[go] * 31 + at(a, t).r + at(a, t).g * 3 + at(a, t).b * 7; }
+    }
+    check(sums[0] == sums[1], "buttons 1 and 2 do nothing in", gameName(g));
+  }
 }
 // The hold that goes up one level (MenuHold.h).
 static void menuHold() {
@@ -190,15 +255,17 @@ static void stickRest() {
 static int shotsIn(uint8_t lanes, int frames) { int n = 0; for (int k = 0; k < frames; k++) { Input in; in.lanes = lanes; step(DT, in); n += takeSound().hz == 1500; } return n; }
 static void steadyFire() {
   start(STAR_PATROL, 1);
-  check(shotsIn(1, 40) == 0, "a button down from the start does not fire");
+  check(shotsIn(64, 40) == 0, "a button down from the start does not fire");
   shotsIn(0, 4);
-  check(shotsIn(1, 4) + shotsIn(0, 80) >= 2, "a press fires until the next");
-  shotsIn(2, 4);
+  check(shotsIn(64, 4) + shotsIn(0, 80) >= 2, "a press fires until the next");
+  shotsIn(128, 4);
   check(shotsIn(0, 40) == 0, "and the next press stops it");
 }
 
 int main() {
   heldButtons();
+  buttonPad();
+  gameKeys();
   menuHold();
   buttonRest();
   stickRest();
@@ -296,7 +363,23 @@ int main() {
       check(calls == 0, "playing it is never taken for a call", who);
       knobTotal += score(); if (score() > knobBest) knobBest = score(); if (level() > knobLevel) knobLevel = level();
     }
-    printf("%-17s knob and buttons, two minutes: average %ld, best %d, furthest level %d\n", who, knobTotal / SEEDS, knobBest, knobLevel);
+    // The eight buttons alone. The longest any of them is held by itself, and how far that is from a call.
+    int most = 0, longest = 0;
+    for (int seed = 1; seed <= SEEDS; seed++) {
+      start(g, seed);
+      HeldButton hold; int calls = 0, run = 0; uint8_t was = 0;
+      for (int frame = 0; frame < 4800 && !over(); frame++) {
+        const Input in = buttonPlayer(g, frame);
+        calls += hold.look(in.lanes, frame * 25) >= 0;
+        run = in.lanes && in.lanes == was && !(in.lanes & (in.lanes - 1)) ? run + 25 : 0; was = in.lanes;
+        if (run > longest) longest = run;
+        step(DT, in);
+      }
+      check(calls == 0, "playing with the buttons alone is never taken for a call", who);
+      if (score() > most) most = score();
+    }
+    check(most > 0, "it can be played with the buttons alone", who);
+    printf("%-17s knob, two minutes: average %ld, best %d, level %d; buttons: best %d, longest hold %d ms\n", who, knobTotal / SEEDS, knobBest, knobLevel, most, longest);
     check(knobBest > 0 && knobLevel >= 2, "it can be played with a knob and buttons", who);
     // all of its buttons, held through the start: no press is made of it
     Input held; held.down = true;

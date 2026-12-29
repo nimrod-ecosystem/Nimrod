@@ -26,9 +26,10 @@
 //   Beat Rain     eight lanes for eight buttons (Mike: "a 8-button rhythm game"): press each note as it crosses the line.
 //                 puzzle_board's Beat Line has four lanes, by pairs of buttons, and random notes; here they are tunes.
 //
-// WITHOUT A STICK (Mike's own set, 2026-12-27: a Dial and a Byte Button): the knob goes across, and its press or any of the
-// eight buttons acts. In Star Patrol a button is not held: one press fires until the next, so that a button held for
-// seconds is free to mean something else to the host (HeldButton.h). Sky Shield also goes up and down: buttons 1 and 2 up, 3 and 4 down, 5 to 8 a burst.
+// WITHOUT A STICK (Mike's own set, 2026-12-27: a Dial and a Byte Button): the knob goes across, and its press acts. THE EIGHT
+// BUTTONS (2026-12-29, ButtonPad.h): 3 up, 4 down, 5 left, 6 right, 7 and 8 act; 1 and 2 are the host's, and do nothing in here.
+// In Star Patrol a button is not held: one press fires until the next, so that a button held for seconds is free to mean
+// something else to the host (HeldButton.h). Beat Rain is the one that uses all eight itself.
 //
 // SAFE LIGHT. A game never fills the picture, and show() also holds how fast the whole picture may get brighter (RISE).
 // The host's own limits (nimrod_sign's MAX_MILLIAMPS and its brightness setting) apply after that.
@@ -74,7 +75,7 @@ void step(float dt, const Input &in);
 // A level of the host's own for Beat Rain, in time order (the site's rhythm game folds any level to eight buttons), instead of
 // the tunes here. Before start(). It is read where it is, so it has to stay there; count 0 goes back to the tunes.
 void setChart(const Beat *beats, int count);
-Rgb laneLight(int lane);             // the light for button `lane` itself (a Byte Button has one in each)
+Rgb laneLight(int lane);             // the light for button `lane` itself (a Byte Button has one in each): only those that do something
 
 Rgb at(int a, int t);                // the picture as it may be shown
 int signX(int a, int t);             // light (a, t) on the 32 by 8 sign, for four tiles in a row (not SQUARE)

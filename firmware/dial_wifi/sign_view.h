@@ -21,6 +21,8 @@
 // (2026-12-29) THE SAME HOLD GOES UP ONE LEVEL, everywhere (nimrod_units/src/MenuHold.h, where the levels are). From an item
 // it keeps the change, as a press does; but LED wire and Joystick, which restart the Dial, go back unchanged, so that
 // nobody restarts it by leaving. From typing a message it leaves the message as it was.
+// THE BYTE BUTTON (2026-12-29, ButtonPad.h): 1 goes back as the hold does, 5 and 6 are a turn, 8 is a press. One held alone for
+// three seconds sends its usual word and goes to the first screen from anywhere in here: somebody may be asking for help.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
 //   Site status  Anyone (the default), This person, or Not shown. Mike, 2026-12-26: "if there's a notification, like you
@@ -86,6 +88,7 @@
 #include <NimrodSign.h>
 #include <Preferences.h>
 #include <time.h>
+#include "button_pad.h"  // the Byte Button in the menus (2026-12-29)
 #include "usb_mouse.h"   // the Joystick item (2026-12-27)
 
 namespace signview {
@@ -350,7 +353,7 @@ void change(int it, int d, uint8_t &wirePick) {
 void letGoNow(menus::Level here, const char *more = "") { nimrod::face("Let go now", menus::upTo(here), more, ""); }
 
 // Typing the message: the keyboard's keys, until Enter (kept) or Esc (left as it was). The sign shows what is typed.
-// A press, or the hold, leaves it as it was too. False when it was left alone.
+// A press, the hold, or button 1 leaves it as it was too. False when it was left alone, or a held button was sent.
 bool typeMessage(int32_t &knobAt) {
   if (!units::now.kb) { nimrod::face("Message", "Plug the keyboard", "into Port A to type one", "Press: back"); }
   xSemaphoreTake(textLock, portMAX_DELAY); typed = ""; xSemaphoreGive(textLock);
@@ -359,12 +362,15 @@ bool typeMessage(int32_t &knobAt) {
   String shown = "\x01";
   menus::MenuHold hold;
   bool alone = true;
+  buttonpad::menuLights(tilegames::KEY_BACK);
   while (millis() - touched < SETTINGS_IDLE_MS) {
     M5Dial.update();
     units::poll();
     const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
-    if (M5Dial.BtnA.wasPressed()) touched = millis();
-    if (M5Dial.BtnA.wasClicked() || held == menus::MenuHold::UP) { alone = false; break; }
+    const auto pad = buttonpad::look();
+    if (pad.call >= 0) { buttonpad::send(pad.call); break; }
+    if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
+    if (M5Dial.BtnA.wasClicked() || held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !hold.told)) { alone = false; break; }
     if (held == menus::MenuHold::LET_GO) letGoNow(menus::Level::Typing);
     if (hold.told) { delay(10); continue; }
     char c = units::now.key;
@@ -393,6 +399,7 @@ bool typeMessage(int32_t &knobAt) {
 
 // Returns when the person is done (or SETTINGS_IDLE_MS untouched). `knobAt` is the sketch's own knob count, kept in step
 // so leaving does not send the turns made in here.
+// A held button that was sent leaves too, for the first screen.
 // True when Games was chosen: the sketch then opens them (games_view.h, which needs this file, not the other way round).
 bool settings(int32_t &knobAt, int32_t stepsPerClick) {
   int item = 0;
@@ -412,13 +419,16 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     M5Dial.update();
     units::poll();
     const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
-    if (M5Dial.BtnA.wasPressed()) touched = millis();
+    const auto pad = buttonpad::look();
+    if (pad.call >= 0) { buttonpad::send(pad.call); break; }
+    if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
+    buttonpad::menuLights(tilegames::MENU_KEYS);
     const menus::Level here = inItem ? menus::Level::Item : menus::Level::Main;
     if (held == menus::MenuHold::LET_GO) {
       const bool dropped = inItem && ((item == I_WIRE && wirePick != wireSet) || (item == I_JOY && joyPick != usbmouse::chosen));
       letGoNow(here, dropped ? "Not changed" : "");
     }
-    if (held == menus::MenuHold::UP) {
+    if (held == menus::MenuHold::UP || (pad.let & tilegames::KEY_BACK && !hold.told)) {
       if (menus::after(here, menus::Leave::Held) == menus::Level::First) break;
       wirePick = wireSet; joyPick = usbmouse::chosen;   // these two only by a press: they restart the Dial
       keep();
@@ -431,12 +441,16 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     if (clicks) {
       start += clicks * stepsPerClick;
       touched = millis();
+    }
+    // The buttons turn too: through the list at once, and in an item as they are let go, so a call changes nothing (ButtonPad.h).
+    clicks += inItem ? ((pad.let & tilegames::KEY_RIGHT) != 0) - ((pad.let & tilegames::KEY_LEFT) != 0) : pad.step;
+    if (clicks) {
       if (!inItem) {
         const int dir = clicks > 0 ? 1 : -1;
         for (int k = 0; k < abs(clicks); k++) do item = (item + dir + ITEM_COUNT) % ITEM_COUNT; while (!shown(item));
       } else for (int k = 0; k < abs(clicks); k++) change(item, clicks > 0 ? 1 : -1, wirePick);
     }
-    if (M5Dial.BtnA.wasClicked()) {
+    if (M5Dial.BtnA.wasClicked() || pad.let & tilegames::KEY_CHOOSE) {
       touched = millis();
       if (!inItem) {
         if (item == I_DONE) break;

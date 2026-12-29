@@ -1,7 +1,7 @@
 // HeldButton.h - ONE BUTTON HELD ON ITS OWN, FOR A WHILE (row 2.859, 2026-12-27). During a tile game the Byte Button's
 // eight buttons are the game's, and a press no longer reaches a screen. Somebody may use those buttons to ask for help, and
 // may not know that a game is open. So one button held on its own is taken as meant for the screen: the Dial then sends its
-// usual word and leaves the game (firmware/dial_wifi/games_view.h). Mike was told of it, and asked for a shorter hold.
+// usual word and leaves the game, or the menu (2026-12-29: ButtonPad.h, which every menu uses too). Mike was told of it, and asked for a shorter hold.
 // Two or more down at once is no call: that is Beat Rain, or a hand resting on them. The time runs from when one is alone.
 // No Arduino in here, so test/test_tilegames.cpp tries it, and holds every game's own player to staying under it.
 //
