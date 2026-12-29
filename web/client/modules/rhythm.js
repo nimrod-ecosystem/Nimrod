@@ -73,7 +73,7 @@ import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { readMapZip, whyNot } from '../beatmap.js';
 import * as library from '../rhythm_library.js';
-import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack, partsOf } from '../rhythm_tracks.js';
+import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, sectionsOf, renderTrack, partsOf } from '../rhythm_tracks.js';
 import { encodeWav } from '../recorder.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS, LATE_MIN, LATE_MAX, SHOW_MIN, SHOW_MAX, STEP_MS } from '../rhythm_timing.js';
 import { createControlWalk } from '../control_walk.js';
@@ -91,6 +91,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { SETS, pieceFile } from '../play_pieces.js';
+import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt } from '../rhythm_tempo.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
 import { hourAt, turnsOf, lookAt, bandFor, LOOKS, BAND_EARLY_MS } from '../rhythm_turns.js';
 import { createMidiPlay } from '../midi_in.js';
@@ -429,6 +430,7 @@ registerModule(
     const kitOn = () => cfg.pressSound !== 'song';
     const wantsLive = () => cfg.jam || kitOn() || cfg.missedNote !== 'whole';
     let band = null, turns = null;                           // who is playing: { song, lead, look }; when the song turns, in ms (rhythm_turns.js)
+    let trail = null;       // the tempo of the song playing, written down (rhythm_tempo.js)
     let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
@@ -553,6 +555,7 @@ registerModule(
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
       follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom, set: live ? (x) => live.speed(x) : null }) : null;
+      trail = follow && live ? createTempoTrail(sectionsOf(map.own)) : null;       // a song that cannot change speed has no tempo to keep
       turns = map.own && !jam ? turnsOf(map.own) : null;
       band = live && !jam ? { song: live, lead: partsOf(map.own).lead, look: 0 } : null;
       if (sinkId != null) song.setSink(sinkId);
@@ -581,13 +584,13 @@ registerModule(
     function stopSong() {
       const s = song;
       if (follow) followFrom = follow.state().speed;
-      song = null; part = null; jam = null; follow = null; sampler = null; band = null; turns = null; lit = null; round = null; fingers.clear();
+      song = null; part = null; jam = null; follow = null; trail = null; sampler = null; band = null; turns = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
     }
     function songEnded(r) {
-      const pressed = (round?.presses || 0) > 0, played = !!jam, did = follow?.state() || null;
+      const pressed = (round?.presses || 0) > 0, played = !!jam, did = follow?.state() || null, went = trail?.result() || null;
       const of = map;
       stopSong();
       // PLAYING ALONG HAS NO END AND NO RESULT: round again, for as long as somebody is playing. Nothing is counted or kept.
@@ -603,7 +606,8 @@ registerModule(
       // A best is kept for Nimrod's own songs only: a level of the person's own leaves nothing behind, not even its name.
       const key = of?.own ? bestKey(of.own, TRACK_LEVELS[of.picked], cfg.playMode) : null;
       const before = Number(stats[key]) || 0;
-      stats = { ...stats, songs: (Number(stats.songs) || 0) + 1, ...(key ? { [key]: Math.max(before, r.score) } : {}) };
+      stats = { ...stats, songs: (Number(stats.songs) || 0) + 1, ...(key ? { [key]: Math.max(before, r.score) } : {}),
+        ...(key && went ? { [tempoKey(of.own, TRACK_LEVELS[of.picked])]: addTempo(stats[tempoKey(of.own, TRACK_LEVELS[of.picked])], went) } : {}) };
       try { state?.set?.({ stats }); } catch (err) { console.error('rhythm: save', err); }
       const pts = Math.round(Number(cfg.roundPoints) || 0);
       if (pts > 0 && ledger && r.total > 0 && r.hits >= Math.ceil((Number(cfg.goodRoundPct) || 75) / 100 * r.total)) {
@@ -611,7 +615,7 @@ registerModule(
           note: `Rhythm: ${r.hits} of ${r.total} on the beat in a song` })).catch((err) => console.error('rhythm: points', err));
       }
       scheduleDemo();
-      showResult({ ...r, top: did?.top || 1, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
+      showResult({ ...r, went, bpm: TRACKS.find((x) => x.id === of?.own)?.bpm || 0, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
       render('ended');
       ensureLoop();
     }
@@ -629,7 +633,7 @@ registerModule(
       const bit = (n, words) => (n ? `<li><b>${n}</b> ${words}</li>` : '');
       resultEl.innerHTML = `<h3>${esc(r.name)}</h3><p class="rh-stars" role="img" aria-label="${r.stars} of 5 stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(5 - r.stars)}</span></p>`
         + `<p class="rh-points"><b>${r.score.toLocaleString()}</b> points${r.best === 'new' ? ', your best yet' : r.best ? `. Your best is ${Math.max(r.best, r.score).toLocaleString()}` : ''}</p>`
-        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.top > 1 ? bit(`${Math.round(r.top * 100)}%`, 'speed at the fastest') : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
+        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.went && r.bpm ? `<li>From <b>${bpmAt(r.bpm, r.went.start)}</b> to <b>${bpmAt(r.bpm, r.went.end)}</b> beats a minute${r.went.top > 100 ? `, <b>${bpmAt(r.bpm, r.went.top)}</b> at the fastest (${r.went.top}%)` : ''}</li>` : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
     }
     /** One of Nimrod's own songs: made here, then played like any other. */
     function ownReader(id) {
@@ -977,6 +981,12 @@ registerModule(
       scanFolder(dir);
     }
     const matches = () => filterWith(own.levels, { query: find, text: (l) => `${l.title} ${l.artist} ${l.mapper}` });
+    // How the tempo has gone in a song, from the level played most: the others may have too few plays to say anything.
+    const tempoSaid = (t) => {
+      const [level, rec] = TRACK_LEVELS.map((v) => [v, stats[tempoKey(t.id, v)]]).reduce((a, b) => ((Number(b[1]?.n) || 0) > (Number(a[1]?.n) || 0) ? b : a));
+      const said = tempoWords(rec, { bpm: t.bpm, starts: sectionsOf(t.id).starts });
+      return said ? `<span class="rh-tempo">${esc(`${level}. ${said}.`)}</span>` : '';
+    };
     const PLACE_NAMES = { song: 'each song has its own', theme: 'the same as your theme', clear: 'my own background', plain: 'plain and dark' };
     const placeName = (k) => PLACE_NAMES[k] || listScenes().find((x) => x.value === k)?.label || PLACE_NAMES.theme;
     const sceneName = (id) => (id ? listScenes().find((x) => x.value === id)?.label || '' : '');
@@ -1013,7 +1023,7 @@ registerModule(
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}${midi?.on() ? '' : `<span role="status">${esc(midiSaid)}</span>`}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-places>Place: ${esc(placeName(cfg.backdrop))}. Change</button></div>`
-        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(songScene({ own: t.id })))}` : ''}</span></div>`
+        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(songScene({ own: t.id })))}` : ''}</span>${tempoSaid(t)}</div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
         + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
           + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my levels folder</button>' : ''}`
@@ -1303,6 +1313,7 @@ registerModule(
         song.step();
         part?.step(song?.view().missed);
         if (song) follow?.step(song.view().missed);
+        if (song && follow) trail?.at(song.view().t, follow.state().speed);
         streak = song.result().run;
         paintStage();
         render();

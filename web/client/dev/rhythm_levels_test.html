@@ -33,6 +33,8 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
+import { keepStats } from '../kept_stats.js';
+import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords } from '../rhythm_tempo.js';
 import { stageLayout, sceneFor, songScene, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
 import { listScenes } from '../livescene.js';
@@ -497,6 +499,22 @@ try {
     }
   }
 
+  section('*** the tempo of a song, kept ***');
+  {
+    const tr = createTempoTrail({ starts: [0, 1000, 2000] });
+    [[0, 1], [500, 1], [1200, 1.05], [1800, 1.1], [2500, 1.05], [3000, 1.05]].forEach(([ms, x]) => tr.at(ms, x));
+    const run = tr.result();
+    check('start, end, fastest, and the middle over time', run.start === 100 && run.end === 105 && run.top === 110 && run.mean > 100 && run.mean < 110, J(run));
+    check('*** each change is in the part of the song it came in ***', J(run.parts) === J([{ up: 0, down: 0 }, { up: 2, down: 0 }, { up: 0, down: 1 }]), J(run.parts));
+    let rec = null; for (let i = 0; i < 2; i += 1) rec = addTempo(rec, run);
+    check('two plays say how fast, and not yet where', tempoSpots(rec).up === null && /120|110/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })) && !/around/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })));
+    rec = addTempo(rec, { ...run, top: 100 });
+    check('three do, and the fastest ever stays', rec.n === 3 && rec.top === 100 && rec.most === 110 && tempoSpots(rec).up === 1 && tempoSpots(rec).down === 2, J(rec));
+    check('two parts alike: no part is called the most', tempoSpots({ n: 5, up0: 2, up1: 2, down0: 0, down1: 0 }).up === null);
+    check('*** another copy of the numbers never takes a play away ***', keepStats({ t: rec }, { t: addTempo(null, run) }).t.n === 3 && keepStats({ t: addTempo(null, run) }, { t: rec }).t.n === 3);
+    check('nothing played says nothing', tempoWords(null, { bpm: 100 }) === '' && createTempoTrail().result() === null && addTempo(null, null) === null);
+  }
+
   section('*** the list of songs ***');
   {
     const t = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
@@ -789,6 +807,15 @@ try {
       check('*** in the game: hitting every note speeds the song up ***', s.speeds.at(-1) === 1.25 && s.speeds.every((x, k, all) => !k || x > all[k - 1]), J(s.speeds));
       s.ends.forEach((f) => f()); await sleep(0);
       check('the results say how fast it got', /125%/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+      {
+        const rec = t.state.get().stats[tempoKey(s.id, 'Easy')], bpm = TRACKS.find((x) => x.id === s.id).bpm;
+        check('*** the tempo is kept: where it began, its fastest, and where in the song it sped up ***', rec?.n === 1 && rec.start === 100 && rec.top === 125 && rec.most === 125 && rec.mean > 100 && Object.keys(rec).filter((k) => k.startsWith('up')).reduce((a, k) => a + rec[k], 0) === 5, J(rec));
+        check('...in beats a minute on the results', btn(t, '[data-rh-result]').textContent.includes(`From ${bpm} to ${Math.round(bpm * 1.25)}`), btn(t, '[data-rh-result]').textContent);
+        check('...and the best score is still kept beside it', Object.keys(t.state.get().stats).some((k) => k.startsWith('best:')));
+        btn(t, '[data-rh-songs-open]').click();
+        check('...and the list says it', /Your fastest: \d+ beats a minute/.test(btn(t, '[data-rh-songs]').textContent));
+        btn(t, '[data-rh-close]').click();
+      }
       t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
       check('the next song starts as fast, on the same level', lives.at(-1).speeds[0] === 1.25 && !t.probe().nextLevel);
       t.inst.destroy();
