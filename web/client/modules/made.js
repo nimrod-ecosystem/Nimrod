@@ -64,7 +64,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     const playing = !!project?.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, lit = light?.current()?.dataset?.act;
     const asking = hand?.settle() || '', stage = el.querySelector('.mk-stage'), top = el.querySelector('.mk-top');
     hand?.fresh();
-    stage.hidden = !playing;
+    stage.hidden = !playing; el.querySelector('.mk-main').dataset.list = playing ? '' : '1';
     if (playing && !view) {
       const row = () => read(bricks), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
       view = mountMakerView(stage, { project, maker, row, still, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });

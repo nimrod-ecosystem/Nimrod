@@ -140,6 +140,29 @@ try {
     check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
     check('nothing left open', hs.size === 0, hs.size);
   }
+  section('the picture keeps its room');
+  {
+    // What the picture gets, and whether every button around it can still be got to.
+    const fits = (box) => {
+      const all = box.querySelector('.mk-main'), mid = box.querySelector('.mk-mid').getBoundingClientRect(), whole = all.getBoundingClientRect(), out = [];
+      for (const k of ['top', 'guide', 'own', 'bottom']) { const r = box.querySelector(`.mk-${k}`); for (const b of r.querySelectorAll('button')) { b.scrollIntoView({ block: 'nearest' }); const a = b.getBoundingClientRect(), c = r.getBoundingClientRect(); if (a.top < c.top - 1 || a.bottom > c.bottom + 1 || c.bottom > whole.bottom + 1) out.push(`${k}: ${b.textContent}`); } }
+      return { ok: mid.height >= whole.height * 0.4 - 1 && !out.length, panel: [Math.round(whole.width), Math.round(whole.height)], picture: Math.round(mid.height), out };
+    };
+    for (const [w, h] of [[340, 300], [340, 420], [560, 340], [700, 300], [900, 620]]) {
+      const v = await open(MAKER_TYPES.view, kept()); v.el.style.width = `${w}px`; v.el.style.height = `${h}px`; v.press('looks'); await wait();
+      let f = fits(v.el); check(`${w} by ${h}, the guide asking and View open: the picture has 40% of it, and every button can be got to`, f.ok && v.acts().includes('guideshow'), J(f));
+      v.press('play'); await wait(); f = fits(v.el); check('... and while it plays', f.ok, J(f)); v.press('stop'); v.end();
+    }
+    const m = await open('made', kept({ [`${MADE}${built.id}`]: makeMade(built) })); m.el.style.height = '300px'; await wait();
+    const top = m.el.querySelector('.mk-top'); check('a list with no picture up has the whole panel', getComputedStyle(m.el.querySelector('.mk-main')).gridTemplateRows.split(' ').length === 5 && (top.clientHeight >= top.scrollHeight - 1 || top.clientHeight > 250), J([top.clientHeight, top.scrollHeight])); m.end();
+    // The Modules page itself, where the picture was a thin strip at 1264 wide (2026-12-29).
+    for (const w of [390, 1040, 1264, 1600]) {
+      const page = Object.assign(document.createElement('iframe'), { style: `position:fixed;left:-9999px;top:0;width:${w}px;height:800px` }); document.body.append(page);
+      await new Promise((yes) => { page.onload = yes; page.src = `../modules.html?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
+      let box = null; for (let i = 0; i < 300 && !box; i += 1) { box = page.contentDocument.querySelector('#stage .mk-top [data-act="play"]') && page.contentDocument.getElementById('stage'); if (!box) await new Promise((yes) => setTimeout(yes, 50)); }
+      await new Promise((yes) => setTimeout(yes, 200)); const f = box && fits(box); check(`*** the Modules page, ${w} wide: the picture can be seen ***`, !!f?.ok, J(f)); page.remove();
+    }
+  }
   section('a project that was deleted');
   {
     const old = readProject({ ...newProject(7), name: 'Old hut' }), k = `kept_${old.id}`, row = kept({ project: built, [k]: old }), saved = createSaved({ kind: 'project' });
