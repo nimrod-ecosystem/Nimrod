@@ -68,6 +68,7 @@
 import { fieldsFor, normalizeField, stepValue } from './settings_fields.js';
 import { mapRange, linkTopic } from './links.js';
 import { lastValue } from './ports.js';
+import { isScorePort, listenScores } from './score_ports.js';
 import { createContinuousConditioner } from './conditioning.js';
 import { verbTopic } from './actions.js';
 import { MASTER_DEFAULTS } from './master_volume.js';
@@ -708,6 +709,7 @@ export function createAutomation({
     }
 
     // ---- the sources ----
+    if (bus && src.kind === 'link' && isScorePort(src.port)) r.offs.push(listenScores(bus));
     if (src.kind === 'link' && src.how) {
       if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
       const step = src.how === 'step' ? stepper() : null;

@@ -9,10 +9,11 @@
 // holds a setting at a place. A person making a wire should not have to know which. This file shows both as one list, and puts a new wire in
 // the list it belongs to. It keeps nothing itself, so a rule made in the Automation window is a wire here, and the other way round.
 //
-// A WIRE'S END is one of three:
+// A WIRE'S END is one of four:
 //   <port>        a port the module declares (`changed`, `hour`)
 //   do:<verb>     one of the presses the panel already answers (Next, Press, Play), so every panel can be told something with no change to it
 //   set:<key>     one of its number settings
+//   score:<what>  a game's score, or that somebody scored (score_ports.js), so every game with a score has something to send
 // The colon cannot be in a port's own id (links.js ID_RE), so none of these can be mistaken for another.
 //
 // *** WHAT A WIRE MAY NOT PRESS. *** A wire runs with nobody there. So it does not press in a panel that calls or asks for somebody, writes to
@@ -21,6 +22,7 @@
 
 import { portsFor, classifyPatch, normalizeLink } from './links.js';
 import { MODULE_VERBS, verbTarget } from './actions.js';
+import { scorePortsFor } from './score_ports.js';
 
 export const DO = 'do:';
 export const SET = 'set:';
@@ -37,8 +39,8 @@ export function verbPortsFor(type, maps = MODULE_VERBS) {
     .map(([v, label]) => ({ id: `${DO}${v}`, label, direction: 'in', class: 'event', type: 'signal', range: null, cardinality: 'many' }));
 }
 
-/** Every port of a module: what it declares, and what it can be told. */
-export const allPortsOf = (type, manifest) => [...(manifest ? portsFor(manifest) : []), ...verbPortsFor(type)];
+/** Every port of a module: what it declares, its score if it has one, and what it can be told. */
+export const allPortsOf = (type, manifest) => [...(manifest ? portsFor(manifest) : []), ...scorePortsFor(manifest), ...verbPortsFor(type)];
 
 /** Press `verb` in one panel, as the switch router does. False when that panel does not answer it. */
 export function pressIn(rootBus, instance, type, verb) {

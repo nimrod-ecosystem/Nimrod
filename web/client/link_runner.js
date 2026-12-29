@@ -72,6 +72,7 @@
 // A NOTE THAT IS HELD WHEN ITS WIRE GOES is let go: the runner sends the release the other end would have waited for.
 
 import { lastValue, keepValue } from './ports.js';
+import { isScorePort, listenScores } from './score_ports.js';
 import { classifyPatch, mapRange, appendProvenance, linkTopic } from './links.js';
 
 export const DEFAULT_MAX_HOPS = 16;
@@ -143,10 +144,12 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
       entry.inside = Math.max(1, provenance.length);
       try { rootBus.publish(toTopic, out); } finally { entry.inside = was; }
     };
+    const offScores = isScorePort(link.from.port) ? listenScores(rootBus, { now }) : null;
     const off = rootBus.subscribe(fromTopic, carry);
     if (entry.verdict.steady) { const had = lastValue(rootBus, fromTopic); if (had) carry(had); }
     return () => {
       off();
+      offScores?.();
       const held = [...entry.held.values()]; entry.held.clear();
       for (const env of held) rootBus.publish(toTopic, { ...env, edge: 'release', timestamp: now() });
     };

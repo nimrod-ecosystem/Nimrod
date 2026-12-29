@@ -37,6 +37,20 @@ class Register(unittest.TestCase):
         self.assertTrue(t['about'].startswith('One press.'), t['about'])
         self.assertIn('settings.js', t['used_by'])
 
+    def test_a_game_that_offers_a_score_sends_one(self):
+        """Row 2.878: the Score setting is what makes a wire's end out of a game's score (score_ports.js). So a module with the setting
+        has to say a score, itself or through one of the shared hosts, or say `score: false`. One that says a score has to offer it."""
+        mods = Path(register.__file__).resolve().parents[1] / 'client' / 'modules'
+        silent, hidden = [], []
+        for f in sorted(mods.glob('*.js')):
+            t = f.read_text(encoding='utf-8')
+            says = re.search(r'(?:createScoreSource|createGameKit|quizModule)\(', t)
+            offers = 'ownScoreField(' in t or re.search(r'\bscore: true\b', t)
+            if offers and not says and not re.search(r'\bscore: false\b', t): silent.append(f.name)
+            if says and not offers: hidden.append(f.name)
+        self.assertEqual(silent, [], 'these have the Score setting and never say a score: say one, or `score: false` in the manifest')
+        self.assertEqual(hidden, [], 'these say a score nobody can wire: add ownScoreField(), or `score: true` in the manifest')
+
     def test_nothing_from_the_suites_or_vendored_code(self):
         files = {f['file'] for f in self.reg['functions']}
         self.assertFalse([f for f in files if f.startswith('dev/') or 'vendor/' in f])
