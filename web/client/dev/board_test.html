@@ -1087,7 +1087,7 @@ try {
     check('*** the recording an older version uses is NOT deleted ***', removed.length === 0, removed.join());
     a.press('versions'); await until(() => { if (a.acts().includes('versions-look')) a.press('versions-look'); return a.acts().some((x) => /^version-\d/.test(x)); });
     const older = a.acts().find((x) => /^version-\d/.test(x));
-    check('the list has the earlier one, and not the board as it already is; the light rests on Cancel', a.acts().join() === `${older},cancel` && /Version 1,/.test(a.whole().actions[0].label) && a.whole().actions.at(-1).at === 'versions', a.acts().join());
+    check('the list has the earlier one, and not the board as it already is; the light rests on Cancel', a.acts().join() === `${older},versions-drop,cancel` && /Version 1,/.test(a.whole().actions[0].label) && a.whole().actions.at(-1).at === 'versions', a.acts().join());
     a.press(older);
     check('*** going back puts it in the editor, recording and all; the board people use waits for Save ***', a.inst.impl.__draft().draft.cells[0].sound?.file === voice.file && !a.st.get().board.cells[0].sound && /Press Save/.test(a.whole().help), a.whole().help);
     a.press('undo'); check('...and Undo has back what was there', !a.inst.impl.__draft().draft.cells[0].sound);
@@ -1135,8 +1135,36 @@ try {
     for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
     const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;
     g.press('versions'); await until(() => { if (g.acts().includes('versions-look')) g.press('versions-look'); return rows() > 0; });
-    check('*** the list is four at a time, so one switch is never far from Cancel ***', rows() === 4 && g.acts().slice(-2).join() === 'versions-more,cancel', g.acts().join());
+    check('*** the list is four at a time, so one switch is never far from Cancel ***', rows() === 4 && g.acts().slice(-3).join() === 'versions-more,versions-drop,cancel', g.acts().join());
     g.press('versions-more'); check('...the older ones are a press away', rows() === 1 && /newest/.test(g.whole().actions.find((x) => x.id === 'versions-more').label)); g.end();
+
+    // Deleting old versions, and the recordings only they used.
+    const tea = { file: 'old-tea.webm', from: 'recorded' }, milk = { file: 'old-milk.webm', from: 'recorded' }, jam = { file: 'jam.webm', from: 'recorded' };
+    const at = (cells) => D.boardThing({ name: 'Mine', cells: cells.map(([word, sound], i) => ({ id: 'ab'[i], word, ...(sound ? { sound } : {}) })) });
+    for (const v of [[['Tea', tea], ['Jam', jam]], [['Milk', milk], ['Jam', jam]], [['Hi', jam]]]) await real.save('b-ver6-vdrop', 'Mine', at(v));
+    const h = await open(row('Hi', 'vdrop', jam), 'b-ver6'), left = async () => (await real.things('b-ver6-vdrop')).map((v) => v.n).join();
+    const seen = async () => { h.press('versions'); await until(() => { if (h.acts().includes('versions-look')) h.press('versions-look'); return h.whole().asking && !/Still looking/.test(h.whole().help); }); };
+    await seen(); h.press('versions-drop');
+    const dropOf = (n) => h.whole().actions.find((x) => new RegExp(`Delete Version ${n},`).test(x.label))?.id;
+    check('*** old versions can be chosen to delete, one or all, with Cancel where the press was ***', !!dropOf(1) && !!dropOf(2) && h.acts().slice(-2).join() === 'drop-all,cancel' && h.whole().actions.at(-1).at === 'versions-drop', h.acts().join());
+    const first = dropOf(1); h.press(first);
+    check('*** it asks before it deletes, in words, and the light rests on Cancel ***', h.whole().asking && /cannot be brought back/.test(h.whole().help) && /Version 1,/.test(h.whole().help) && h.acts().join() === 'drop-yes,cancel' && h.whole().actions[1].at === first, h.whole().help);
+    h.press('cancel'); await sleep(60);
+    check('...Cancel deletes nothing', (await left()) === '3,2,1' && !h.whole().asking);
+    await seen(); h.press('versions-drop'); h.press(dropOf(1)); h.press('drop-yes');
+    check('the answer is taken once: the question is gone at once', !h.whole().asking && /Deleting/.test(h.whole().help), h.whole().help);
+    await until(() => removed.includes(tea.file));
+    check('*** the version is gone, and the recording only it used ***', (await left()) === '3,2' && removed.includes(tea.file) && /Version 1 is deleted/.test(h.whole().help), h.whole().help);
+    check('*** a recording another version or the board uses stays ***', !removed.includes(milk.file) && !removed.includes(jam.file), removed.join());
+    await seen(); const back = h.whole().actions.find((x) => /Go back to Version 2,/.test(x.label)).id; h.press(back); h.first({ word: 'Changed' });
+    await seen(); h.press('versions-drop'); h.press(dropOf(2)); h.press('drop-yes');
+    let now2 = ''; await until(() => { left().then((x) => { now2 = x; }); return !/2/.test(now2) && now2 !== ''; }); await sleep(150);
+    check('*** a recording in the editor, or one Undo can bring back, stays when its version goes ***', now2 === '3' && !removed.includes(milk.file), `${now2} / ${removed.join()}`);
+    check('the board people use has not changed', h.st.get().board.cells[0].word === 'Hi' && h.st.get().board.cells[0].sound.file === jam.file); h.end();
+    const stuck = await open(row('Hi', 'vdrop', jam), 'b-ver6', { ...store, list: async () => ({ versions: [], folder: 'none' }), things: async () => [{ n: 9, name: 'Mine', at: 9, thing: at([['Tea', tea]]) }], remove: async () => false });
+    await until(() => { if (!stuck.whole().asking) stuck.press('versions'); else if (stuck.acts().includes('versions-look')) stuck.press('versions-look'); return stuck.acts().includes('versions-drop'); });
+    stuck.press('versions-drop'); stuck.press('drop-9'); stuck.press('drop-yes'); await until(() => /could not/.test(stuck.whole().help));
+    check('one that cannot be deleted is said', /One version could not be deleted/.test(stuck.whole().help), stuck.whole().help); stuck.end();
     indexedDB.deleteDatabase(dbName);
   }
 

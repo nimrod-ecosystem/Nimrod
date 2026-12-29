@@ -2125,7 +2125,8 @@ registerModule(
 
     // *** VERSIONS (row 2.878, 2026-12-29, beta): the shared Save (save_as.js). *** Every Save also keeps a numbered version, and the board as it was when no
     // version has it yet (one saved before today, or on another device). The question before saving over a board stays, as Mike asked for it.
-    //   A version's sounds are kept for as long as it is: see `tidySounds`. Versions are not deleted from here, so neither are their sounds; a few KB each.
+    //   A version's sounds are kept for as long as it is: see `tidySounds`. Old versions are deleted by hand, after a question (`dropVersions`), and not by a count or
+    //   an age: a rule that throws away somebody's old recordings by itself is a surprise. AGAINST: nobody may ever do it, and they add up, a few KB each.
     //   The id has the panel in it: a copied dashboard has its own list, and somebody else's copy does not show the first person's.
     //   One thing at a time (`keeping`): a version is kept before anybody looks at which sounds nothing uses.
     const VERSIONS_SHOWN = 4;        // at a time: one switch goes past every one of them to reach Cancel. A guess
@@ -2181,6 +2182,28 @@ registerModule(
         }).catch(cannot);
       }).catch(cannot);
     }
+    /** Delete versions of the board at `key`, FROM THE ANSWER TO A QUESTION, and the recordings only they used. The board itself and the version that is the same as
+     *  it are not among them (`lookForVersions`). A recording Undo could still bring back here stays. */
+    function dropVersions(list, key) {
+      const kept = !cfg.locked && key && !isBuiltIn(key) ? ownAt(key)?.kept : null;
+      if (!drafting || !kept || !list.length) return;
+      const busy = 'Deleting…', id = versionId(kept);
+      drafting.ask = null; drafting.drop = null; drafting.note = busy; versions = null;
+      keeping = keeping.then(async () => {
+        const gone = [];
+        for (const v of list) { try { if (await versionsNow().remove(id, v.at)) gone.push(v); } catch (err) { console.error('board: deleting a version', err); } }
+        const back = new Set((drafting?.undo.boards() || []).flatMap((b) => [...soundFilesOf(b)]));
+        tidySounds([...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))].filter((f) => !back.has(f)));
+        if (destroyed || !drafting) return;
+        if (drafting.note === busy) {
+          const left = list.length - gone.length;
+          drafting.note = left ? `${left === 1 ? 'One version' : `${left} versions`} could not be deleted.` : gone.length === 1 ? `Version ${gone[0].n} is deleted.` : `${gone.length} versions are deleted.`;
+        }
+        lookForVersions(drafting.key);
+        applyConfig();
+      });
+      applyConfig();
+    }
     /** Into the DRAFT, as one step for Undo: the board people use changes when Save is pressed, like any other change. */
     function goBackTo(v) {
       if (!drafting || cfg.locked) return;
@@ -2192,7 +2215,7 @@ registerModule(
 
     const isBuiltIn = (key) => Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, key || '');
     const newDraft = (key, from, note = '') => { lookForVersions(key); return { of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
-      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null, page: 0, back: null }; };
+      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null, page: 0, back: null, drop: null }; };
     /** Is this kept draft of the board now showing? One kept before boards had keys (`__key`) goes by the board's id. */
     const draftIsHere = (kept) => !!kept && !!kept.__of && (kept.__key ? kept.__key === keyNow() : kept.__of === board.id);
 
@@ -2517,7 +2540,7 @@ registerModule(
       const slotNow = empty.includes(drafting.slot) ? drafting.slot : empty[0];
       const grid = el('[data-grid]');
       const whole = { id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true, keepsTyping: true };
-      const cancel = { id: 'cancel', at: { delete: 'delete', versions: 'versions', back: `version-${drafting.back?.at}` }[drafting.ask] || 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
+      const cancel = { id: 'cancel', at: { delete: 'delete', versions: 'versions', back: `version-${drafting.back?.at}`, drop: 'versions-drop', 'drop-sure': drafting.drop?.at }[drafting.ask] || 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
       // Cancel takes the pressed button's place, so a second press by accident changes nothing.
       if (drafting.ask === 'over') {
         const was = ownAt(drafting.key)?.name || 'Your board';
@@ -2538,8 +2561,10 @@ registerModule(
           actions: [{ id: 'delete-yes', at: 'put-back', label: 'Delete it', run: () => { deleteBoard(); } }, cancel] });
         return out;
       }
+      const list = versions?.list || [], start = drafting.page * VERSIONS_SHOWN, more = start + VERSIONS_SHOWN < list.length;
+      const nameOf = (v) => `Version ${v.n}, ${when(v.at)}${sameName(v.name, d.name) ? '' : `, “${v.name}”`}`;
+      const older = list.length > VERSIONS_SHOWN ? [{ id: 'versions-more', label: more ? 'Show older ones' : 'Show the newest ones', run: () => { drafting.page = more ? drafting.page + 1 : 0; applyConfig(); } }] : [];
       if (drafting.ask === 'versions') {
-        const list = versions?.list || [], start = drafting.page * VERSIONS_SHOWN, more = start + VERSIONS_SHOWN < list.length;
         const help = !versions ? 'Still looking for versions. Press Look again in a moment.'
           : !versions.kept ? 'No versions yet. The next Save keeps one of the board as it was, and one of the board as it is then.'
             : !list.length && versions.now ? 'The only version so far is the board as it was last saved.'
@@ -2547,14 +2572,35 @@ registerModule(
                 : `Go back to an earlier “${d.name}”? It opens here first, and nothing changes for anybody until you press Save.${versions.now ? '' : ' The board as it was last saved is not in this list. It was probably saved on another device.'}`;
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {}, help,
           actions: [
-            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `version-${v.at}`, label: `Go back to Version ${v.n}, ${when(v.at)}${sameName(v.name, d.name) ? '' : `, “${v.name}”`}`, run: () => {
+            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `version-${v.at}`, label: `Go back to ${nameOf(v)}`, run: () => {
               if (stepFor(drafting.draft, drafting.key) === 'nothing') { goBackTo(v); return; }
               drafting.ask = 'back'; drafting.back = v; applyConfig();
             } })),
-            ...(list.length > VERSIONS_SHOWN ? [{ id: 'versions-more', label: more ? 'Show older ones' : 'Show the newest ones', run: () => { drafting.page = more ? drafting.page + 1 : 0; applyConfig(); } }] : []),
+            ...older,
+            ...(list.length ? [{ id: 'versions-drop', label: 'Delete old versions…', run: () => { drafting.ask = 'drop'; drafting.page = 0; applyConfig(); } }] : []),
             ...(versions ? [] : [{ id: 'versions-look', label: 'Look again', run: () => { applyConfig(); } }]),
             cancel,
           ] });
+        return out;
+      }
+      if (drafting.ask === 'drop') {
+        const sure = (at, which) => () => { drafting.ask = 'drop-sure'; drafting.drop = { at, which }; applyConfig(); };
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `Which old versions of “${d.name}” should be deleted? You are asked once more before anything goes.`,
+          actions: [
+            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `drop-${v.at}`, label: `Delete ${nameOf(v)}`, run: sure(`drop-${v.at}`, [v]) })),
+            ...older,
+            ...(list.length > 1 ? [{ id: 'drop-all', label: `Delete all ${list.length} of them`, run: sure('drop-all', list) }] : []),
+            cancel,
+          ] });
+        return out;
+      }
+      if (drafting.ask === 'drop-sure') {
+        const which = drafting.drop?.which || [], one = which.length === 1;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `Delete ${one ? nameOf(which[0]) : `all ${which.length} old versions`} of “${d.name}”? ${one ? 'It' : 'They'} cannot be brought back. The board itself stays as it is. `
+            + `Recordings that nothing else uses are deleted from this device too. Recordings in your Nimrod folder stay there.`,
+          actions: [{ id: 'drop-yes', at: 'versions', label: one ? 'Delete it' : 'Delete them', run: () => { dropVersions(which, drafting.key); } }, cancel] });
         return out;
       }
       if (drafting.ask === 'back') {
