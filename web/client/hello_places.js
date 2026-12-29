@@ -15,6 +15,7 @@
 // "HELLO" IN A TOWN IS ONE OF ITS LANGUAGES, not the only one spoken there; `lang` says which.
 
 import { sunTimes, timeOfDay } from './seasons.js';
+import { mulberry32 } from './rng.js';
 import { wallParts, offsetMin, aheadWords } from './modules/clock.js';
 
 const T = (id, town, land, zone, lat, lon, lang, hello, morning = '', evening = '', own = [], more = {}) =>
@@ -224,7 +225,7 @@ const litShare = (h) => (h >= 17 && h < 22 ? 0.75 : h >= 22 ? 0.4 : h < 5 ? 0.07
 function seeded(text) {
   let s = 7;
   for (const c of text) s = (s * 31 + c.charCodeAt(0)) >>> 0;
-  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return mulberry32(s);
 }
 /** The view as SVG markup, 160 by 90. PURE: the same town and moment draw the same picture. `uid` keeps two panels' colors apart. */
 export function viewSvg(p, v, uid = '') {

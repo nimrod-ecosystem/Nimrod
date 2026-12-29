@@ -46,7 +46,7 @@
 // deterministic in tests, the same injection pattern director.js uses.
 
 import { registerModule } from '../module.js';
-import { createPointsLedger } from '../points.js';
+import { createPointsLedger, streakBonus } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { createAdaptiveSession, adaptiveSettings, openPersonLadder } from '../adaptive_play.js';
@@ -472,7 +472,7 @@ export function othersSaid(q) {
 export function scoreFor({ correct, streak = 0, spent = 0, cfg = DEFAULTS }) {
   if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
   const base = cfg.guessMode === 'multi' ? mcqWorth(spent, cfg.correctPoints) : cfg.correctPoints;
-  const bonus = (cfg.streakEvery > 0 && streak > 0 && streak % cfg.streakEvery === 0) ? cfg.streakBonus : 0;
+  const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
   return { base, bonus, total: base + bonus };
 }
 

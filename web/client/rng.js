@@ -75,6 +75,10 @@ export function shuffle(arr, rand = Math.random) {
   return a;
 }
 
+// --- Dice --------------------------------------------------------------------
+/** One die: 1 to `sides`. The same guard as the shuffle, so a bad draw is still a face of the die. */
+export const rollDie = (sides = 6, rand = Math.random) => 1 + Math.min(sides - 1, Math.max(0, Math.floor((Number(rand()) || 0) * sides)));
+
 // --- Weighting --------------------------------------------------------------
 // Raw weight of one id given its {n,last} stats. `lastChannel` is the channel of
 // the most-recently-played item (or null); items on that channel are down-weighted

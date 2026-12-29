@@ -5,11 +5,11 @@
 // in its own file. The shape is the Synth's (synth.js BLOCKS): `ins`, `outs`, and `knobs` by name, so one graph can draw both.
 //
 //   drawer   which drawer of the library it is in        what   the one job, in a sentence
-//   ins      name -> { kind, label }. kind: 'go' (do it now), 'list', 'number', 'text', or 'any' (whatever was in the list)
+//   ins      name -> { kind, label }. `knobs` are given to run beside them. kind: 'go' (do it now), 'list', 'number', 'text', or 'any' (whatever was in the list)
 //   run      ({ ins }, rand) => outs. PURE: the same ins and the same draws give the same outs
 //
 // NOT DRAWN ANYWHERE YET: the node graph waits for Mike's answer on the plan.
-import { shuffle } from './rng.js';
+import { rollDie, shuffle } from './rng.js';
 
 export const DRAWERS = Object.freeze({ show: 'Show', press: 'Press', time: 'Time', decide: 'Count and decide', move: 'Move', sound: 'Sound',
   story: 'Story', people: 'People and devices' });
@@ -20,4 +20,9 @@ export const PIECES = Object.freeze({
     outs: { list: { kind: 'list', label: 'The new order' }, first: { kind: 'any', label: 'The first one' } },
     knobs: {},
     run: ({ list }, rand = Math.random) => { const out = shuffle(Array.isArray(list) ? list : [], rand); return { list: out, first: out[0] ?? null }; } },
+  dice: { label: 'Dice', drawer: 'decide', what: 'Rolls a die and tells you the number.',
+    ins: { go: { kind: 'go', label: 'Roll now' } },
+    outs: { number: { kind: 'number', label: 'What it rolled' } },
+    knobs: { sides: { label: 'Sides', min: 2, max: 20, start: 6, step: 1 } },   // 20 is the most sides on the dice games usually use
+    run: ({ sides = 6 } = {}, rand = Math.random) => ({ number: rollDie(sides, rand) }) },
 });

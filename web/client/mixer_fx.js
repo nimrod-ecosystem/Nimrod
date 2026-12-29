@@ -50,6 +50,7 @@
 // dry sound; the reverb goes last so its tail is not squashed by the compressor.
 
 import { CHANNEL_IDS } from './audio_bus.js';
+import { mulberry32 } from './rng.js';
 import { loadWam } from './wam_loader.js';
 
 // *** REVERB PRESETS — TUNE HERE. *** seconds: impulse length. decay: how fast it dies (higher is
@@ -120,14 +121,7 @@ export function makeImpulse(ctx, preset, seed = 0x2350) {
   const sr = Number(ctx.sampleRate) || 48000;
   const len = Math.max(1, Math.round(preset.seconds * sr));
   const buf = ctx.createBuffer(2, len, sr);
-  let s = seed >>> 0;
-  const rand = () => {                      // mulberry32
-    s = (s + 0x6D2B79F5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rand = mulberry32(seed);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
     for (let i = 0; i < len; i++) d[i] = (rand() * 2 - 1) * Math.pow(1 - i / len, preset.decay);

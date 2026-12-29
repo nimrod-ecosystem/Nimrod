@@ -14,6 +14,7 @@
 // NOBODY LOSES ANYTHING: no space takes a star away, or sends anybody back.
 // TURNS are teams.js `turnOrder` with every member taking one, so a team of one and a team of two get as many turns.
 
+import { rollDie } from './rng.js';
 import { hasTeams, turnOrder, teamTally } from './teams.js';
 
 /** The name people see. Everything else says `party_board`, so a new name is this one line and the module lists' words. */
@@ -87,7 +88,7 @@ export const kindFor = (player, rand = Math.random) => (playOf(player?.play) ===
 /** Roll the die (or take `value`, a real one's). Only when it is time to. */
 export function roll(g, { rand = Math.random, value = null } = {}) {
   if (g.phase !== 'roll') return null;
-  g.die = value == null ? 1 + Math.min(DIE - 1, Math.floor(rand() * DIE)) : whole(value, 1, DIE, 1);
+  g.die = value == null ? rollDie(DIE, rand) : whole(value, 1, DIE, 1);
   g.stepsLeft = g.die; g.news = null; g.phase = 'move';
   return g.die;
 }
