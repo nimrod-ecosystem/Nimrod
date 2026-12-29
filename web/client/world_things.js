@@ -1,6 +1,7 @@
-// world_things.js — WHAT CAN BE PUT IN A PLACE SOMEBODY BUILDS, AND HOW BIG EACH IS (row 2.837). Things come from two shelves:
+// world_things.js — WHAT CAN BE PUT IN A PLACE SOMEBODY BUILDS, AND HOW BIG EACH IS (row 2.837). Things come from three shelves:
 //   props3d.js        the site's own 3D things. This file only names them; a new one is made there, for every room to use.
 //   brick_models.js   Nimrod brick models, ours and the person's own: 'brick:<id>'.
+//   models_kept.js    models the person brought in from a file, kept on their own device: 'mine:<id>'. Drawn as they are, in their own colors.
 //
 // Mike, 2026-12-27: "you have like a table made out of Nimrod bricks, and then you can stylize it to whatever table you want"; and
 // "merge and remove holes. If you don't want all the Nimrod holes showing. So then it just comes out as one solid object." So a brick
@@ -14,6 +15,7 @@ import { modelsFor, modelById } from './brick_models.js';
 import { brickColoursFor } from './brick_colours.js';
 import { material, material3d, hued } from './materials.js';
 import { nearest } from './model_tags.js';
+import { myModels, isMine, mineOf, mineId } from './models_kept.js';
 import { drawOutside, skyOf } from './window_view.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
@@ -78,17 +80,18 @@ export const canWear = (t) => isBrick(t.of) || !!known(t.of)?.wears;
 export const canHue = canWear;
 export const hasLight = (of) => !!known(of)?.light;
 export const isButton = (of) => !!known(of)?.presses;
-export const labelOf = (of, row = null) => (isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
+export const labelOf = (of, row = null) => (isMine(of) ? myModels.about(mineId(of))?.name || 'A model kept on another device' : isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
 /** What a thing in a place is and is made of (model_tags.js): what the person said of it, what it is dressed in, then what it came as.
  *  Painted a plain color it is still made of what it was, and a window is still glass in another frame. */
 export function tagsOf(t, row = null) {
-  const m = isBrick(t.of) ? modelOf(t.of, row)?.build : known(t.of);
+  const m = isMine(t.of) ? myModels.about(mineId(t.of))?.tags : isBrick(t.of) ? modelOf(t.of, row)?.build : known(t.of);
   const worn = t.mat && !wearsFrame(t.of) && material(t.mat)?.family !== 'plain' ? t.mat : null;
   return nearest(t.tags, { of: worn }, m, { of: m?.came });
 }
 /** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
 export function shelf(row = null) {
   const groups = new Map(), put = (g, it) => groups.set(g, [...(groups.get(g) || []), it]);
+  for (const m of myModels.list()) put('Models you brought in', { of: mineOf(m.id), label: m.name });
   for (const [of, t] of Object.entries(THINGS)) put(t.group, { of, label: t.label });
   for (const m of modelsFor({ row })) put(m.own ? 'Models you built' : 'Brick models', { of: BRICK + m.id, label: m.name });
   return [...groups].map(([group, items]) => ({ group, items }));
@@ -180,20 +183,22 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
   }
   function raw(t, model) {
     if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat, t.hue), smooth: t.look === 'smooth', holes: !t.look, five: five(), hue: !t.mat && Number.isFinite(t.hue) ? t.hue : null });
-    const k = known(t.of);
-    if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted: a plain box, to take away
+    const k = known(t.of), look = isMine(t.of) ? myModels.look(mineId(t.of)) : null;
+    if (look) return (name) => node(name, { parts: look.parts });
+    if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted, or is still being read: a plain box
     return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
   }
   return {
     wear, row,
     get(t) {
       const found = isBrick(t.of) ? modelOf(t.of, row()) : null, model = found?.build?.parts.length ? found : null;
-      const key = [t.of, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
+      const mine = isMine(t.of) && !!myModels.look(mineId(t.of), later);
+      const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
         const make = raw({ ...t, hue: undefined, lighthue: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
-        const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
+        const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
         got = { off, size: b.hi.map((v, a) => v - b.lo[a]), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }

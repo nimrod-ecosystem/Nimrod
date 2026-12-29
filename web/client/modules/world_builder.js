@@ -37,6 +37,7 @@ import { WINDOW_VIEWS } from '../window_view.js';
 import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS, BRICK_LOOKS } from '../world_things.js';
 import { dressed, found, choices, addRule, changeRule, removeRule, settle, canTurn, matWord, findWords, ruleWords, TO_LOOKS } from '../place_rules.js';
 import { IS } from '../model_tags.js';
+import { myModels, mineOf } from '../models_kept.js';
 import { GO, shapePoints, addRoute, changeRoute, removeRoute, changePoint, addPoint, dropPoint, trackOf, whereAt, walkerOf, ontoFloor } from '../place_routes.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
@@ -122,6 +123,7 @@ registerModule(
     let walks = null;                // somebody seen walking it: { from, timer }
     let frame = null;                // the part of the plan that is seen, held still while something is dragged
     let side = 0, cut = true, sure = 0, note = '';
+    let offOnce = '', picker = null;       // a brought-in model somebody pressed once to take off this device; and what chooses files
     let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
     let sel = null, panel = '';      // the thing chosen, or a door's id; what the bar shows: '' | walls | floor | add | list | one of OF_ONE
     let eye = null, scene = null, size = [1, 1, 1], lamp = null, going = null, drag = null, dragged = false;
@@ -445,7 +447,8 @@ registerModule(
       if (panel === 'brickas' && t) return say + row(shut, pick('brickas', BRICK_LOOKS, t.look));
       if (panel === 'view' && t) return say + row(shut, pick('view', WINDOW_VIEWS, t.view || ''));
       if (panel === 'cloth' && t) return say + row(shut, pick('cloth', [{ id: 'none', label: 'No curtains' }, ...CLOTH_LOOKS], t.cloth || 'linen'));
-      if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go')) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
+      if (panel === 'add') return say + row(btn('close', '◀ Back', ' is-go'), btn('bring', 'Bring in your own'), ...(myModels.list().length ? [btn('panel:mine', 'Take one off this device')] : [])) + shelf(brickRow()).map((g) => `<h3>${esc(g.group)}</h3>${row(...g.items.map((i) => btn(`add:${i.of}`, i.label)))}`).join('');
+      if (panel === 'mine') return say + '<p>These are the models you brought in. Where one of them stands, there will be a plain box.</p>' + row(btn('panel:add', '◀ Back', ' is-go'), ...myModels.list().map((m) => btn(`offdevice:${m.id}`, offOnce === m.id ? `Press again: ${m.name} is gone for good` : m.name)));
       if (panel === 'list') { const names = labels(); return say + row(btn('close', '◀ Back', ' is-go'), ...r.things.map((x) => btn(`thing:${x.id}`, names.get(x.id))), ...doorsOf(place, room).map((d) => btn(`dress:${d.id}`, `Change the look of: ${doorWord(d)}`))); }
       if (gate) return `<p role="status">${esc(doorWord(gate))}. ${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('panel:shape', 'Shape'), btn('panel:mat', 'Material'), btn('panel:frame', 'Frame'), btn('undo', 'Undo', gone0()), ...look);
       if (t) {
@@ -672,6 +675,17 @@ registerModule(
         const id = joins(plan, d)[0], gate = doorsOf(place, id).find((x) => x.key === mark.door);
         enter(id, gate.wall); DO.dress(gate.id);
       },
+      /** A file from the person's own computer. It stays there: models_kept.js. */
+      bring() {
+        picker = doc.createElement('input'); picker.type = 'file'; picker.multiple = true; picker.accept = '.glb,.gltf,.bin,.vrm,.obj,.mtl,.stl,image/*';
+        const mine = picker; mine.addEventListener('change', () => brought([...mine.files])); mine.click();
+      },
+      async offdevice(id) {
+        const m = myModels.about(id); if (!m) return;
+        if (offOnce !== id) { offOnce = id; bar(); return; }
+        offOnce = ''; note = (await myModels.remove(id)) ? `${m.name} is off this device.` : 'That could not be done.';
+        if (dead) return; if (!myModels.list().length) panel = 'add'; bar(); redo();
+      },
       add(of) {
         const wall = forWall(of), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
@@ -699,6 +713,15 @@ registerModule(
       brickas(l) { const t = thingIn(place, room, sel); if (t && t.look !== (l || '')) alter({ look: l || '' }); },
       take() { if (!thingIn(place, room, sel)) return; change(removeThing(place, room, sel), 'Taken away. Undo brings it back.'); sel = null; panel = ''; bar(); redo(); },
     };
+    async function brought(files) {
+      if (!files.length || page !== 'in') return;
+      const here = room, [w, h, d] = sizeOf(place, room); note = 'Reading it.'; bar();
+      const { added, notes } = await myModels.add(files, { most: [w / 2, h, d / 2] });       // half the room at most each way: there is still a way past it
+      if (dead) return;
+      if (page !== 'in' || room !== here) { note = notes.join(' '); if (page === 'in') bar(); return; }
+      for (const m of added) DO.add(mineOf(m.id));
+      note = [added.length ? 'It is in the room, and stays on this device.' : '', ...notes].filter(Boolean).join(' '); bar();
+    }
     function onClick(e) {
       const b = e.target.closest?.('[data-act]');
       if (!b || !el.contains(b) || b.disabled) return;
@@ -706,6 +729,7 @@ registerModule(
       const cutAt = b.dataset.act.indexOf(':'), word = cutAt < 0 ? b.dataset.act : b.dataset.act.slice(0, cutAt), arg = cutAt < 0 ? undefined : b.dataset.act.slice(cutAt + 1);
       if (!Object.hasOwn(DO, word) || (going != null && word !== 'model')) return;
       if (word !== 'fresh') sure = 0;
+      if (word !== 'offdevice') offOnce = '';
       DO[word](arg);
     }
     // A key held down on a button is one press; the ones that move a thing may repeat.
@@ -794,6 +818,7 @@ registerModule(
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         offLight = bindWalk(bus, TYPE, light);
         load(); draw();
+        myModels.load().then((all) => { if (!dead && all.length && page === 'in') bar(); });
         const told = bus?.subscribe?.('weather/now', (p) => { if (!p || typeof p !== 'object') return; reading = { ...p, at: Number.isFinite(p.at) ? p.at : now() }; if (page === 'in') lookOut(); });
         if (typeof told === 'function') offs.push(told);
         try { bus?.publish?.('weather/ask', {}); } catch { /* no Weather panel here: the time of day is enough */ }
@@ -815,7 +840,7 @@ registerModule(
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, panel, note, place, undo: undo.length, going: going != null, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
+      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, panel, note, place, undo: undo.length, going: going != null, picker, brought, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
     };
   },
 );

@@ -274,11 +274,14 @@ export function bake(parts, layerOf = () => 0) {
     const m = place(q.at, q.turn, q.scale), k = Array.isArray(q.scale) ? q.scale : [q.scale, q.scale, q.scale];
     const c1 = hex(mat.color), c2 = hex(mat.two || mat.color), { p, n } = q.shape;
     const extra = [mat.tile ? TILED + layerOf(mat.tile) : PATTERN[mat.pattern || 'none'] || 0, (mat.tile ? mat.size : mat.fine) || 1, mat.shine ?? 0.2, (mat.metal ? 1 : 0) + (mat.glow ? 2 : 0) + (mat.tile?.own && mat.own ? 4 : 0)];      // 4: the picture after it is its own colors
+    // A model somebody made elsewhere: `wrap` says its picture is laid on by the shape's own `uv`, two numbers a point; `c` is a color for each point.
+    const wrap = !!(mat.tile && mat.wrap && q.shape.uv), { uv, c: dyed } = q.shape;
+    if (wrap) extra[3] = (mat.metal ? 1 : 0) + (mat.glow ? 2 : 0) + 8; else if (mat.wrap) { extra[0] = 0; extra[1] = 1; }
     for (let i = 0; i < p.length; i += 3) {
       const v = apply(m, [p[i], p[i + 1], p[i + 2]]);
       const w = unit(apply(m, [n[i] / (k[0] * k[0]), n[i + 1] / (k[1] * k[1]), n[i + 2] / (k[2] * k[2])], 0).slice(0, 3));
       for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], v[a]); hi[a] = Math.max(hi[a], v[a]); }
-      out.set([v[0], v[1], v[2], ...w, p[i] * k[0], p[i + 1] * k[1], p[i + 2] * k[2], ...c1, ...c2, ...extra], o);
+      out.set([v[0], v[1], v[2], ...w, ...(wrap ? [uv[(i / 3) * 2], uv[(i / 3) * 2 + 1], 0] : [p[i] * k[0], p[i + 1] * k[1], p[i + 2] * k[2]]), ...(dyed ? c1.map((v, a) => v * dyed[i + a]) : c1), ...(dyed ? c2.map((v, a) => v * dyed[i + a]) : c2), ...extra], o);
       o += FLOATS;
     }
   }
@@ -324,7 +327,8 @@ void main(){
  vec3 N=normalize(vN), V=normalize(uEye-vP); if(dot(N,V)<0.&&uUse<.5) N=-N;
  int k=int(vX.x+.5); float shine=vX.z; bool metal=mod(vX.w,2.)>.5; bool glow=mod(vX.w,4.)>1.5;
  vec3 base;
- if(uUse>.5){ vec4 t=texture(uTex,vec2(vL.x/uSize.x+.5,.5-vL.y/uSize.y)); if(t.a<.02) discard; base=pow(t.rgb,vec3(2.2)); shine=.1; if(uBlend>.5){ o=vec4(t.rgb*uGlow,t.a); return; } }
+ if(vX.w>7.5){ vec4 q=texture(uTiles,vec3(vL.xy,float(k-100))); if(q.a<.5) discard; base=vC*pow(q.rgb,vec3(2.2)); }
+ else if(uUse>.5){ vec4 t=texture(uTex,vec2(vL.x/uSize.x+.5,.5-vL.y/uSize.y)); if(t.a<.02) discard; base=pow(t.rgb,vec3(2.2)); shine=.1; if(uBlend>.5){ o=vec4(t.rgb*uGlow,t.a); return; } }
  else { vec3 side=normalize(cross(dFdx(vL),dFdy(vL))); vec2 t; if(k>=100){ vec3 q=tileAt(k,vL,side,vX.y); t=q.xy; shine=clamp(shine*q.z*2.,0.,1.); } else t=pat(k,vL,side,vX.y); base=vX.w>3.5 ? vC*pow(tileAt(k+1,vL,side,vX.y),vec3(2.2)) : max(mix(vC,vD,t.x),0.);
 #ifndef TOON
   if(t.y!=0.){ vec3 dx=dFdx(vP), dy=dFdy(vP); vec3 r1=cross(dy,N), r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(t.y)*r1+dFdy(t.y)*r2); float far=smoothstep(7.,1.,length(uEye-vP)); N=normalize(abs(det)*N-g*.006*far); }
@@ -430,6 +434,14 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
   }
   const SIDE = 1024;                       // the shadow's own picture: a chair's leg is still a leg, and it is quick
 
+  /** The same parts in another pose: only their points go to the graphics card again. */
+  function reshape(name, parts) {
+    const it = byName.get(name); if (!it?.mesh || dead || gl.isContextLost()) return false;
+    const b = bake(parts, (t) => layers.get(t.key)); if (b.count !== it.mesh.count) return false;
+    it.src = { ...it.src, parts }; Object.assign(it.mesh, { lo: b.lo, hi: b.hi });
+    gl.bindBuffer(gl.ARRAY_BUFFER, it.mesh.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.data);
+    return true;
+  }
   function mesh(parts) {
     const b = bake(parts, (t) => layers.get(t.key)), vao = gl.createVertexArray(), buf = gl.createBuffer();
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, b.data, gl.STATIC_DRAW);
@@ -639,6 +651,8 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     ready: () => ready,
     /** Other things in the same picture (somebody is building a room): the drawing program is kept, so it is quick. */
     replace(next, size = room) { if (dead) return; empty(); room = size; add(next, null); if (!gl.isContextLost()) fill(); },
+    /** A named part's shapes in another pose (model_import.js partsOf): as many points as before, and the same pictures. False when it could not. */
+    reshape,
     render, spotOf, rectOf,
     counts: () => ({ nodes: list.length, triangles: list.reduce((t, it) => t + (it.mesh ? it.mesh.count / 3 : 0), 0) }),
     destroy() {
