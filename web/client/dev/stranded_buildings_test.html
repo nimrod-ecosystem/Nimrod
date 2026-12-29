@@ -22,6 +22,8 @@ import { STRANDED_BUILDINGS, buildingParts, buildingModel, lookOf } from '../str
 import { ERAS, SEASONS, BUILDINGS } from '../stranded.js';
 import { GRID, worldBoxes, buildSvg, viewBounds } from '../brick_builder.js';
 import { holdUp } from '../brick_models.js';
+import { dowelPlan, piecesHeld, inventory } from '../brick_joints.js';
+import { printable, sizesFor, canPrint } from '../brick_print.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -57,6 +59,25 @@ try {
   check('the machine shed leaves the machine its room: cells 1 to 4 each way, four high', ERAS.every((e) => buildingParts('shed', lookOf(e)).every((p) => { const b = worldBoxes(p)[0]; return b.x1 <= GRID || b.x0 >= 5 * GRID || b.z1 <= GRID || b.z0 >= 5 * GRID || b.y0 >= 4 * GRID; })));
   check('the farm follows the seasons', ERAS.every((e) => new Set(SEASONS.map((s) => JSON.stringify(buildingParts('farm', lookOf(e, s))))).size === SEASONS.length));
   check('an era nobody drew still gets a building', buildingParts('store', { ...lookOf(ERAS[0]), era: 'none' }).length > 0);
+
+  // ---- built from real pieces (brick_print.js) ----
+  const DESIGNED = /^(brick_\d+x\d+x\d+_v1|modl_\d{3}x\d+x10_sockets_v1)$/;      // nimrod_bricks.py's names for what it makes
+  for (const [times, bed] of [[1, 256], [1, 180], [2, 256]]) {
+    const no = [];
+    for (const id of ids) for (const era of ERAS) {
+      const from = buildingParts(id, lookOf(era)), parts = printable(from, { times, bed, ground: STRANDED_BUILDINGS[id] }), build = { name: id, parts }, plan = dowelPlan(build, { mode: 'practical' }), inv = inventory(build, { bed, plan });
+      const space = (l) => l.filter((p) => p.part === 'brick').reduce((n, p) => n + p.w * p.l * p.h, 0), boxes = parts.map((p) => worldBoxes(p)[0]);
+      if (inv.tooBig || !inv.rows.every((r) => DESIGNED.test(r.id)) || plan.bare || plan.blocked || piecesHeld(build, plan) !== 1 || holdUp(parts).loose.length || space(parts) !== space(from) * times ** 3
+        || boxes.some((a, i) => boxes.some((b, k) => k > i && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1))) no.push(`${id} ${era.id}`);
+    }
+    check(`every one of them at ${times} times the size, for a ${bed} mm build plate: real pieces that fit it, and one object with its dowels in`, !no.length, no.join(', '));
+  }
+  {
+    const from = buildingParts('store', lookOf(ERAS[2])), near = (mm) => sizesFor(from, mm).find((r) => r.near).long;
+    check('the sizes double: 140 (no pieces for it), 280, 560, 1120', JSON.stringify(sizesFor(from).map((r) => [r.long, r.made])) === '[[140,false],[280,true],[560,true],[1120,true]]');
+    check('about 200 mm is the 280 one, and about 2000 the biggest', near(200) === 280 && near(2000) === 1120);
+    check('a part it cannot do is said, not guessed', !canPrint([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) && printable([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) === null && printable(from, { times: 0.5 }) === null);
+  }
 
   const show = document.getElementById('show'), floor = { w: 9 * GRID, d: 7 * GRID }, box = viewBounds(floor, [], 7 * GRID);
   for (const id of ids) for (const era of ERAS) {

@@ -27,6 +27,7 @@ and a verb is sent driver → screen for real. Run the server first:
 
 <script type="module">
 import { connectDrive, attachDriveToBus, DRIVE_VERBS, DEVICE_WORDS } from '../drive.js';
+import { remotePressNow } from '../sender.js';
 import { mountRemote, statusLine, PANEL_ORDER } from '../remote.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
@@ -349,7 +350,11 @@ section('THE GATE SEES A DRIVER NOW — Mike: the only restrictions are the pers
     + 'to hunt for a switch fault is the wrong repair', !line.text.includes('bound'), line.text);
 
   gate = 'both';
+  let flagged = null;
+  const offFlag = bus.subscribe('verb/next', () => { flagged = remotePressNow(); });
   s.deliver({ type: 'verb', verb: 'next' });
+  offFlag();
+  check('*** a press that came over the network is marked as one while it runs, and not after ***', flagged === true && remotePressNow() === false);
   check('reopening the gate lets the driver straight back in — the lock is not sticky',
     got.length === 3);
   link.close();
