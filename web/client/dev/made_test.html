@@ -103,6 +103,17 @@ try {
     check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
     check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
   }
+  section('saved again from another handle');
+  {
+    // As on a dashboard: each panel has a handle of its own on the row, and one hears another's write only while it polls (state.js).
+    let data = { [`${MADE}${built.id}`]: makeMade(built) }, polling = 0; const all = new Set();
+    const handle = () => { let on = false; const subs = new Set(), h = { get: () => data, load: () => Promise.resolve(), flush() {}, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() { if (!on) { on = true; polling += 1; } }, destroy() { if (on) { on = false; polling -= 1; } all.delete(h); }, hear() { if (on) for (const f of [...subs]) f(data); } }; all.add(h); return h; };
+    const p = await open('made', handle(), { state: kept({ what: built.id }) }), title = () => (p.inst.titleNow || p.m.titleNow)?.();
+    check('it plays what was saved', p.playing() && title() === 'My lamp');
+    data = { [`${MADE}${built.id}`]: makeMade({ ...built, name: 'My other lamp' }) }; for (const h of [...all]) h.hear(); await wait();
+    check('*** saved again by somebody else, the open panel has it ***', p.playing() && title() === 'My other lamp', title());
+    check('closed, it does not go on asking', p.end() && polling === 0, polling);
+  }
   section('its own buttons and names');
   {
     const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row), p = () => row.get().project, lamp = at(built, lampId), W = (f, t) => ({ from: f, to: t });
