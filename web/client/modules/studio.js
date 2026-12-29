@@ -23,6 +23,7 @@ import { MOOD_TOPICS } from '../moods.js';
 import { verbTopic } from '../actions.js';
 import { createPorts } from '../ports.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
+import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
 
 export const TYPE = 'studio';
@@ -76,7 +77,7 @@ const CSS = `
 .sg ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.6rem}
 .sg li{display:flex;flex-direction:column;gap:.4rem;padding:.5rem;min-width:0;border:2px solid var(--see-line,var(--border, currentColor));border-radius:.6rem}
 .sg label{display:flex;flex-direction:column;gap:.15rem}
-.sg select,.sg input{min-height:44px;max-width:100%;padding:0 .4rem;font:inherit;color:var(--text);background:var(--see-box,var(--surface));border:2px solid var(--see-line,var(--border, currentColor));border-radius:.5rem}
+.sg input{min-height:44px;max-width:100%;padding:0 .4rem;font:inherit;color:var(--text);background:var(--see-box,var(--surface));border:2px solid var(--see-line,var(--border, currentColor));border-radius:.5rem}
 .sg .n-btn[aria-pressed="true"]{background:var(--text-strong, currentColor);color:var(--surface);text-shadow:none}
 `;
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -160,13 +161,16 @@ registerModule(
       page.innerHTML = `<div class="sg-row" data-walk-section role="group" aria-label="The gear">${btn('on', on ? 'Stop using it' : 'Use my gear', ` aria-pressed="${on}"`)}`
         + `${on ? `${btn('learn', learning ? 'Done learning' : 'Learn', ` aria-pressed="${learning}"`)}${btn('say', 'Say everything')}<span>${esc(names.length ? names.join(', ') : 'Nothing is plugged in.')}</span>` : ''}</div>`
         + `<ul>${list.map((c, i) => (!c ? '' : `<li data-walk-section role="group" aria-label="${esc(nameOf(i))}"><b>${esc(nameOf(i))}</b><span data-word="${i}"></span>`
-          + `<label>What it ${c.button ? 'does' : 'moves'}<select data-to="${i}" data-walk-key="to:${i}" aria-label="${esc(nameOf(i))}: what it ${c.button ? 'does' : 'moves'}">${choicesFor(c.button).map((x) => `<option value="${esc(x.id)}"${x.id === c.to ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`
+          + `${btn(`pick:${i}`, `What it ${c.button ? 'does' : 'moves'}: ${esc(choicesFor(c.button).find((x) => x.id === c.to).name)}`, ` aria-haspopup="dialog" aria-label="${esc(nameOf(i))}: what it ${c.button ? 'does' : 'moves'}. Now: ${esc(choicesFor(c.button).find((x) => x.id === c.to).name)}"`)}`
           + `<label>Its name<input type="text" maxlength="40" data-name="${i}" data-walk-key="name:${i}" value="${esc(c.name)}" placeholder="${esc(nameOf(i))}" aria-label="${esc(nameOf(i))}: its name"></label>`
           + `<div class="sg-row">${btn(`next:${i}`, 'Next choice', ` aria-label="${esc(nameOf(i))}: next choice"`)}${btn(`gone:${i}`, 'Remove', ` aria-label="Remove ${esc(nameOf(i))}"`)}</div></li>`)).join('')}</ul>`;
       if (had) (page.querySelector(`[data-walk-key="${doc.defaultView.CSS.escape(had)}"]`) || root).focus({ preventScroll: true });
       paint();
     }
     function paint() { if (dead || !root) return; list.forEach((c, i) => { const el = c && $(`[data-word="${i}"]`); const v = holds.get(i)?.last(); const t = !c ? '' : c.button ? 'A button' : v == null ? 'A knob or fader' : pct(v); if (el && el.textContent !== t) el.textContent = t; }); }
+    // The site's own list (choice_picker.js), which one switch can walk. One at a time.
+    let choosing = null;
+    function chooseFrom(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }
     function choose(i, to) { const c = list[i]; if (!c) return false; c.to = to; holds.delete(i); keep(); draw(); follow(); tell(`Control ${i + 1}: ${choicesFor(c.button).find((x) => x.id === to).name}.`); return true; }
 
     function press(act) {
@@ -181,6 +185,7 @@ registerModule(
       if (act === 'learn') { if (!on) return false; learning = !learning; draw(); tell(learning ? 'Learning. Touch each control you want, one at a time.' : `Done. ${list.filter(Boolean).length} controls.`); return true; }
       if (act === 'say') { everything(); return true; }
       if (!list[i]) return false;
+      if (verb === 'pick') return chooseFrom(`${nameOf(i)}: what it ${list[i].button ? 'does' : 'moves'}`, list[i].to, choicesFor(list[i].button).map((x) => [x.id, x.name]), (v) => choose(i, v));
       if (verb === 'next') { const all = choicesFor(list[i].button); return choose(i, all[(all.findIndex((x) => x.id === list[i].to) + 1) % all.length].id); }
       if (verb === 'gone') { const n = nameOf(i); list[i] = null; holds.delete(i); keep(); draw(); tell(`${n} is removed.`); return true; }
       return false;
@@ -193,10 +198,10 @@ registerModule(
         if (!doc.getElementById(STYLE_ID)) { const el = doc.createElement('style'); el.id = STYLE_ID; el.textContent = CSS; doc.head.append(el); }
         list = controlsOf(here());
         mount.innerHTML = `<div class="sg" tabindex="0" role="group" aria-label="${TITLE}"><p class="sg-say" data-say role="status"></p><div data-page style="display:contents"></div></div>`; root = mount.firstElementChild;
-        walk = createControlWalk(root, { selector: 'button, select, input', sections: '[data-walk-section]', keep: true });
+        walk = createControlWalk(root, { selector: 'button, input', sections: '[data-walk-section]', keep: true });
         const listen = (what, fn) => { root.addEventListener(what, fn); offs.push(() => root.removeEventListener(what, fn)); };
         listen('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b) press(b.dataset.act); });
-        listen('change', (e) => { const d = e.target.dataset || {}; if (d.to !== undefined) choose(Number(d.to), e.target.value); else if (d.name !== undefined && list[d.name]) { list[d.name].name = e.target.value.trim().slice(0, 40); keep(); draw(); tell(`Control ${Number(d.name) + 1} is called ${nameOf(Number(d.name))}.`); } });
+        listen('change', (e) => { const d = e.target.dataset || {}; if (d.name !== undefined && list[d.name]) { list[d.name].name = e.target.value.trim().slice(0, 40); keep(); draw(); tell(`Control ${Number(d.name) + 1} is called ${nameOf(Number(d.name))}.`); } });
         if (ctx.rootBus) {
           ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: GEAR_PORTS } }); offs.push(() => ports.dispose());
           for (const n of nums) ports.on(`to${n}`, (v) => { if (sendTo(n - 1, v)) holdOf(n - 1).there(v); });
@@ -214,7 +219,7 @@ registerModule(
       },
       onHide() { try { state?.flush?.(); } catch { /* fine */ } },
       destroy() {
-        if (dead) return; dead = true; clearTimer(restTimer); stop?.(); stop = null;
+        if (dead) return; dead = true; choosing?.close(); clearTimer(restTimer); stop?.(); stop = null;
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         try { state?.flush?.(); } catch { /* fine */ } walk?.destroy(); root = null; mount.innerHTML = '';
       },

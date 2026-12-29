@@ -85,7 +85,7 @@ const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3]
       check('*** one with chords joins where the others are ***', s.said.find((n) => n.name === 'y')?.midi === phraseBy('falling').notes.find((n) => n.at >= 8).midi, J(s.said.find((n) => n.name === 'y')));
       s.band.loop({ phrase: 'clock', sound: 'kit:mine' }); s.go(4); check('*** somebody\'s own kit plays the beat ***', s.said.some((n) => n.name === 'kit:mine' && n.hit)); s.band.destroy();
       const audio = createAudioBus(), v = rig({ audio, audioId: 'b' }); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
-      const w = v.band.loop({ phrase: FOURS }); v.band.play(); v.go(1); const quiet = v.said.length === 0 && w.state() === 'waiting'; audio.setActive('video', false); v.go(1);
+      const w = v.band.loop({ phrase: FOURS, sound: 'a' }); v.band.play(); v.go(1); const quiet = v.said.length === 0 && w.state() === 'waiting'; audio.setActive('video', false); v.go(1);
       check('a video has the speaker: the loop waits for it', quiet && v.said.length > 0 && w.state() === 'playing'); v.band.destroy();
     }
 
@@ -145,7 +145,7 @@ const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3]
       wire('beat', true); p.go(0.3); check('*** a wire from any button starts the beat ***', p.probe().clips.some((c) => PHRASES.beat.some((x) => x.id === c.id) && c.state === 'playing')); p.bus.publish(TOPICS.stop);
       p.state.set({ press: 'hold' }); wire('notes', { note: 36, level: 1 }, 'press'); p.go(1); const w1 = p.probe().clips[0].state; wire('notes', { note: 36, level: 0 }, 'release'); check('*** a wire of notes holds one ***', w1 === 'playing' && p.probe().clips[0].state === 'over'); p.state.set({ press: 'loop' });
 
-      const s = p.$('[data-sound="bass"]'); s.value = 'ready:marimba'; s.dispatchEvent(new Event('change', { bubbles: true })); p.press('clip:roots'); p.go(0.3); check('*** a column can be played on another sound ***', p.said.at(-1).name === 'ready:marimba', J(p.said.at(-1))); p.press('stop');
+      const choose = (q, v) => { p.$(q).click(); document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`).click(); }; choose('[data-act="sound:bass"]', 'ready:marimba'); p.press('clip:roots'); p.go(0.3); check('*** a column can be played on another sound ***', p.said.at(-1).name === 'ready:marimba', J(p.said.at(-1))); p.press('stop');
       p.state.set({ tempo: 120 }); check('a rule can move how fast it is', p.probe().band.tempo === 120); p.press('faster'); check('...and so can a press', p.probe().band.tempo > 120);
       const lit = () => p.box.querySelector('.is-scan')?.dataset.act; for (let i = 0; i < 60 && !/^clip:/.test(lit() || ''); i += 1) { p.bus.publish(`${TYPE}/next`); if (p.box.querySelector('.cl-col.is-scan')) p.bus.publish(`${TYPE}/select`); }
       const one = lit(); if (/^clip:/.test(one || '')) p.bus.publish(`${TYPE}/select`); p.go(0.3); check('*** one switch can reach a clip and start it ***', p.probe().clips.some((c) => `clip:${c.id}` === one && c.state === 'playing'), String(one)); p.press('stop');

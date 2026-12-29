@@ -78,7 +78,7 @@ const CSS = `
 .ne{display:flex;flex-direction:column;gap:.5rem;padding:.6rem;border:2px solid var(--see-line,var(--border, currentColor));border-radius:.6rem}
 .ne h4{margin:0;font-size:1.05rem;color:var(--text-strong, var(--text))}
 .ne-grid{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,34rem);overflow:auto;padding:4px}
-.ne-line{display:grid;grid-template-columns:5.2rem repeat(var(--ne-n),minmax(0,1fr));gap:2px;align-items:stretch;border-radius:.3rem}
+.ne-line{display:grid;grid-template-columns:var(--ne-label,5.2rem) repeat(var(--ne-n),minmax(0,1fr));gap:2px;align-items:stretch;border-radius:.3rem}
 .ne-line>span{font-size:.8rem;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ne-cell{min-height:2.2rem;padding:0;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.25rem;background:var(--see-btn,var(--surface));color:var(--text);cursor:pointer;touch-action:pan-y}
 .ne.is-roll .ne-cell{min-height:1.7rem}
@@ -117,7 +117,7 @@ export function createNoteEditor({ mount, phrase, band, btn, words, tell = () =>
       + row('Which column', roles.map(([k, v]) => pick(`role:${k}`, v, now.role === k)).join(''));
     const rows = rowsOf(now, view); const from = page * across; const top = grid.scrollTop; const fresh = !grid.firstChild;
     if (!rows.some((r) => spot.startsWith(`${r.hit || r.midi}:`)) || !(Number(spot.split(':')[1]) >= from && Number(spot.split(':')[1]) < from + across)) spot = `${rows[0].hit || rows[0].midi}:${from}`;
-    grid.style.setProperty('--ne-n', across);
+    grid.style.setProperty('--ne-n', across); grid.style.setProperty('--ne-label', across === 8 ? '3.4rem' : '5.2rem');       // on a phone the cells need the room more
     grid.innerHTML = rows.map((r) => {
       const id = r.hit || r.midi;
       return `<div class="ne-line" data-walk-section role="group" aria-label="${esc(nameOf(r))}"><span aria-hidden="true">${esc(nameOf(r))}</span>${Array.from({ length: across }, (_, i) => {
@@ -217,7 +217,7 @@ export function createNoteEditor({ mount, phrase, band, btn, words, tell = () =>
     const [, id, c] = el.dataset.act.split(':'); const rows = rowsOf(now, view).map((r) => String(r.hit || r.midi));
     const r = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(id) + step[0]))]; const col = Math.max(0, Math.min(cols() - 1, Number(c) + step[1]));
     spot = `${r}:${col}`; const p = Math.floor(col / across);
-    if (p !== page) { page = p; draw(); } else { el.tabIndex = -1; }
+    if (p !== page) { page = p; draw(); } else for (const x of grid.querySelectorAll('[tabindex="0"]')) x.tabIndex = -1;       // one way in, wherever a finger had put it
     const to = grid.querySelector(`[data-act="cell:${spot}"]`); if (to) { to.tabIndex = 0; to.focus(); }
   });
   let sized = null;

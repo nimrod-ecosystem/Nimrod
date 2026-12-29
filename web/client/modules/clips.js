@@ -34,6 +34,7 @@ import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
 
 export const TYPE = 'clips';
@@ -94,7 +95,6 @@ const CSS = `
 .cl-clip.is-waiting,.cl-clip.is-ending{border-style:dashed;border-width:4px;border-color:var(--text-strong, currentColor)}
 .cl-clip.is-playing{background:var(--text-strong, currentColor);color:var(--surface);text-shadow:none}
 .cl summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
-.cl select{min-height:44px;max-width:100%;font:inherit;color:var(--text);background:var(--see-box,var(--surface));border:2px solid var(--see-line,var(--border, currentColor));border-radius:.5rem}
 .cl label{display:flex;flex-direction:column;gap:.15rem}
 `;
 
@@ -196,11 +196,17 @@ registerModule(
       { key: 'press', label: PRESS_WORDS[cfg.press], title: 'what a press on a clip does: goes round, while held, or once' },
       { key: 'make', label: editor ? 'Done' : 'Make a clip', title: editor ? 'close the notes' : 'put notes on a grid' }];
     const own = createPanelButtons(ctx, { items: ownButtons, press: (k) => press(k), redraw: () => draw() });
-    function soundsHtml() {
+    // The site's own list (choice_picker.js), which one switch can walk. One at a time.
+    let choosing = null;
+    function chooseFrom(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }
+    function soundsFor(c) {
       const kits = [...Object.entries(READY_KITS).filter(([k]) => k !== 'empty').map(([k, v]) => [`kit:${k}`, v.name]), ...savedKits(row()).map((k) => [`kit:${k.id}`, k.name])];
       const tones = [...INSTRUMENTS.map((k) => [`ready:${k}`, readyName(k)]), ...savedSounds(row()).map((s) => [`mine:${s.id}`, s.name])];
-      return COLUMNS.map((c) => `<label>${COLUMN_WORDS[c]}<select data-sound="${c}" data-walk-key="sound:${c}">${[['', 'The usual one'], ...(c === 'beat' ? kits : tones)]
-        .map(([v, n]) => `<option value="${esc(v)}"${(soundOf(c) || '') === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('');
+      return [['', 'The usual one'], ...(c === 'beat' ? kits : tones)];
+    }
+    const soundWord = (c) => soundsFor(c).find(([v]) => v === (soundOf(c) || ''))?.[1] || 'The usual one';
+    function soundsHtml() {
+      return COLUMNS.map((c) => btn(`sound:${c}`, `${COLUMN_WORDS[c]}: ${esc(soundWord(c))}`, ' aria-haspopup="dialog"')).join('');
     }
     function draw() {
       if (dead || !root) return;
@@ -283,6 +289,10 @@ registerModule(
       const [verb, arg] = act.split(/:(.*)/);
       if (verb === 'clip') { const c = clipOf(clips, arg); return !!c && press1(c); }
       if (verb === 'row') return startRow(Number(arg));
+      if (verb === 'sound' && COLUMNS.includes(arg)) return chooseFrom(`${COLUMN_WORDS[arg]}: played on`, soundOf(arg) || '', soundsFor(arg), (v) => {
+        set({ sounds: { ...(here().sounds || {}), [arg]: v } }); draw(); tell(`${COLUMN_WORDS[arg]}: ${soundWord(arg)}.`);
+        const x = on.get(arg); if (x && x.loop.state() !== 'over') start(x.clip);            // it carries on, on the new one
+      });
       if (act === 'stop') { stopAll(); tell('Stopped.'); return true; }
       if (act === 'press') { const all = Object.keys(PRESS_WORDS); set({ press: all[(all.indexOf(cfg.press) + 1) % all.length] }); apply(); tell({ loop: 'A press starts a clip, and it goes round until the next press.', hold: 'A clip plays while it is held.', once: 'A press plays a clip once.' }[cfg.press]); return true; }
       if (act === 'slower' || act === 'faster') { set({ tempo: Math.max(TEMPO.min, Math.min(TEMPO.max, cfg.tempo + (act === 'faster' ? TEMPO_STEP : -TEMPO_STEP))) }); apply(); return true; }
@@ -324,7 +334,7 @@ registerModule(
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         midi = createMidiPlay({ state, tell, draw, onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
         send = createMidiSend({ state, tell, draw, channels: channelsFor(COLUMNS), ...(ctx.midi ? { midi: ctx.midi } : {}) });
-        walk = createControlWalk(root, { selector: 'button, summary, select', sections: '[data-walk-section]', keep: true });
+        walk = createControlWalk(root, { selector: 'button, summary', sections: '[data-walk-section]', keep: true });
         const listen = (el, what, fn) => { el.addEventListener(what, fn); offs.push(() => el.removeEventListener(what, fn)); };
         listen(root, 'pointerdown', (e) => {
           skipClick = false;
@@ -338,11 +348,6 @@ registerModule(
           const b = e.target.closest?.('[data-act]');
           if (skipClick && e.isTrusted && e.detail > 0) { skipClick = false; return; }      // the end of a finger's own press, which has played
           if (b) press(b.dataset.act, b);
-        });
-        listen(root, 'change', (e) => {
-          const c = e.target.dataset?.sound; if (!c) return;
-          set({ sounds: { ...(here().sounds || {}), [c]: e.target.value } });
-          const x = on.get(c); if (x && x.loop.state() !== 'over') start(x.clip);            // it carries on, on the new one
         });
         listen(root, 'keydown', (e) => {
           if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -380,7 +385,7 @@ registerModule(
       onHide() { midi?.show(false); letGo(); for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
         if (dead) return;
-        editor?.destroy(); editor = null; dead = true;
+        editor?.destroy(); editor = null; dead = true; choosing?.close();
         clearTimer(stopTimer); clearTimer(restTimer); band?.stop(); follow?.destroy(); send?.destroy();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }

@@ -26,6 +26,7 @@ import { createPorts } from '../ports.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
 
 export const TYPE = 'stems';
@@ -78,8 +79,6 @@ const CSS = `
 .st-knob input{width:100%;min-height:44px;margin:0;accent-color:var(--text-strong, currentColor)}
 .st .n-btn[aria-pressed="true"]{background:var(--text-strong, currentColor);color:var(--surface);text-shadow:none}
 .st summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
-.st label{display:flex;flex-direction:column;gap:.15rem}
-.st select{min-height:44px;max-width:100%;font:inherit;color:var(--text);background:var(--see-box,var(--surface));border:2px solid var(--see-line,var(--border, currentColor));border-radius:.5rem}
 `;
 
 registerModule(
@@ -132,11 +131,17 @@ registerModule(
       + `<input type="range" min="${min}" max="100" step="${STEP}" data-knob="${what}:${p.id}" aria-label="${esc(p.name)}: ${label.toLowerCase()}">${btn(`${what}up:${p.id}`, b[0], ` aria-label="${esc(p.name)}: ${b[1]}"`)}</div>`;
     const strip = (p) => `<div class="st-strip" data-walk-section role="group" aria-label="${esc(p.name)}">${btn(`part:${p.id}`, `<b>${esc(p.name)}</b> <span data-word></span>`)}`
       + `${knob(p, 'level', 'How loud', 0, ['−', 'quieter'], ['+', 'louder'])}${knob(p, 'tone', 'Muffled to thin', -100, ['−', 'more muffled'], ['+', 'thinner'])}</div>`;
-    function soundsHtml() {
+    // The site's own list (choice_picker.js), which one switch can walk. One at a time.
+    let choosing = null;
+    function chooseFrom(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }
+    function soundsFor(id) {
       const kits = [...Object.entries(READY_KITS).filter(([k]) => k !== 'empty').map(([k, v]) => [`kit:${k}`, v.name]), ...savedKits(row()).map((k) => [`kit:${k.id}`, k.name])];
-      const tones = [...INSTRUMENTS.map((k) => [`ready:${k}`, readyName(k)]), ...savedSounds(row()).map((s) => [`mine:${s.id}`, s.name])]; const now = here().sounds || {};
-      return PARTS.map((p) => `<label>${esc(p.name)}<select data-sound="${p.id}" data-walk-key="sound:${p.id}">${[['', 'The usual one'], ...(p.id === 'drums' ? kits : tones)]
-        .map(([v, n]) => `<option value="${esc(v)}"${(now[p.id] || '') === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('');
+      const tones = [...INSTRUMENTS.map((k) => [`ready:${k}`, readyName(k)]), ...savedSounds(row()).map((s) => [`mine:${s.id}`, s.name])];
+      return [['', 'The usual one'], ...(id === 'drums' ? kits : tones)];
+    }
+    const soundWord = (id) => soundsFor(id).find(([v]) => v === ((here().sounds || {})[id] || ''))?.[1] || 'The usual one';
+    function soundsHtml() {
+      return PARTS.map((p) => btn(`sound:${p.id}`, `${esc(p.name)}: ${esc(soundWord(p.id))}`, ' aria-haspopup="dialog"')).join('');
     }
     function draw() {
       if (dead || !root) return;
@@ -173,6 +178,7 @@ registerModule(
       if (act === 'next_song') return press(`song:${TRACKS[(TRACKS.findIndex((t) => t.id === cfg.song) + 1) % TRACKS.length].id}`);
       if (verb === 'song') { const t = TRACKS.find((x) => x.id === arg); if (!t) return false; set({ song: t.id }); tell(`${t.title}. ${t.feel}.`); return true; }
       if (!p) return false;
+      if (verb === 'sound') return chooseFrom(`${p.name}: played on`, (here().sounds || {})[p.id] || '', soundsFor(p.id), (v) => { set({ sounds: { ...(here().sounds || {}), [p.id]: v } }); draw(); tell(`${p.name}: ${soundWord(p.id)}.`); });
       if (verb === 'part') { const out = levelOf(p.id) > 0; mine(p, { [levelKey(p.id)]: out ? 0 : cfg[levelKey(p.id)] || p.start || 80 }); tell(`${p.name}: ${out ? 'out' : 'in'}.${on() ? '' : ' Press Play to hear it.'}`); return true; }
       const [, what, way] = /^(level|tone)(up|down)$/.exec(verb) || []; if (!what) return false;
       const was = what === 'level' ? levelOf(p.id) : toneOf(p.id); const to = Math.max(what === 'level' ? 0 : -100, Math.min(100, was + (way === 'up' ? STEP : -STEP)));
@@ -196,7 +202,7 @@ registerModule(
         mount.innerHTML = `<div class="st" tabindex="0" role="group" aria-label="${TITLE}"><p class="st-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
         send = createMidiSend({ state, tell, draw, channels: channelsFor(PARTS.filter((p) => p.id !== 'drums').map((p) => p.id)), ...(ctx.midi ? { midi: ctx.midi } : {}) });
-        walk = createControlWalk(root, { selector: 'button, summary, select', sections: '[data-walk-section]', keep: true });
+        walk = createControlWalk(root, { selector: 'button, summary', sections: '[data-walk-section]', keep: true });
         const listen = (what, fn) => { root.addEventListener(what, fn); offs.push(() => root.removeEventListener(what, fn)); };
         listen('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b) press(b.dataset.act); });
         const slide = (e, keep) => {
@@ -205,7 +211,7 @@ registerModule(
           return true;
         };
         listen('input', (e) => slide(e, false));             // heard as it is dragged, and kept when it is let go
-        listen('change', (e) => { if (slide(e, true)) return; const id = e.target.dataset?.sound; if (id) set({ sounds: { ...(here().sounds || {}), [id]: e.target.value } }); });
+        listen('change', (e) => { slide(e, true); });
         if (ctx.rootBus) {
           ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: STEM_PORTS } });
           for (const p of PARTS) { ports.on(p.id, (v) => guest({ part: p.id, level: v }, 200)); if (p.extra) ports.on(`${p.id}_in`, (_, env) => { if (env?.edge !== 'release') guest({ part: p.id, level: levelOf(p.id) > 0 ? 0 : 0.8 }); }); }
@@ -221,7 +227,7 @@ registerModule(
       },
       onHide() { for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
-        if (dead) return; music?.stop(); follow?.destroy(); send?.destroy(); dead = true; clearTimer(stopTimer);
+        if (dead) return; music?.stop(); follow?.destroy(); send?.destroy(); dead = true; choosing?.close(); clearTimer(stopTimer);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
