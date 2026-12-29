@@ -13,13 +13,13 @@
 </style>
 </head>
 <body>
-<h1>stranded_buildings — a warehouse, a sawmill, and a farm in seven times and places (row 2.883)</h1>
+<h1>stranded_buildings — ten buildings in seven times and places (row 2.883)</h1>
 <div id="summary">running…</div>
 <div id="results"></div>
 <div id="show"></div>
 <script type="module">
 import { STRANDED_BUILDINGS, buildingParts, buildingModel, lookOf } from '../stranded_buildings.js';
-import { ERAS, SEASONS } from '../stranded.js';
+import { ERAS, SEASONS, BUILDINGS } from '../stranded.js';
 import { GRID, worldBoxes, buildSvg, viewBounds } from '../brick_builder.js';
 import { holdUp } from '../brick_models.js';
 
@@ -35,7 +35,7 @@ function check(name, cond, detail = '') {
 const TALL = 8, MOST = 16;      // what the map asks for: eight cells tall, and about 12 bricks (16 is the most any has)
 try {
   const wrong = { outside: [], shared: [], loose: [], many: [], colors: [], model: [] }, ids = Object.keys(STRANDED_BUILDINGS);
-  check('a warehouse, a sawmill, and a farm', ['store', 'sawmill', 'farm'].every((id) => ids.includes(id)));
+  check('one for each building in the rules, and a sawmill and a farm', [...BUILDINGS.map((b) => b.id), 'sawmill', 'farm'].every((id) => ids.includes(id)));
   for (const id of ids) for (const era of ERAS) for (const season of SEASONS) {
     const { w, d } = STRANDED_BUILDINGS[id], look = lookOf(era, season), parts = buildingParts(id, look), boxes = parts.map((p) => worldBoxes(p)[0]), name = `${id} ${era.id} ${season}`;
     if (boxes.some((b) => b.x0 < 0 || b.z0 < 0 || b.y0 < 0 || b.x1 > w * GRID || b.z1 > d * GRID || b.y1 > TALL * GRID)) wrong.outside.push(name);
@@ -54,6 +54,7 @@ try {
   check('each opens as a model, with all its bricks', !wrong.model.length, wrong.model.join(', '));
   const shape = (id, era, season = 'Summer') => JSON.stringify(buildingParts(id, lookOf(era, season)).map(({ colour: _c, ...p }) => p));
   check('no two eras share a shape: it is not one building recolored', ids.every((id) => new Set(ERAS.map((e) => shape(id, e))).size === ERAS.length));
+  check('the machine shed leaves the machine its room: cells 1 to 4 each way, four high', ERAS.every((e) => buildingParts('shed', lookOf(e)).every((p) => { const b = worldBoxes(p)[0]; return b.x1 <= GRID || b.x0 >= 5 * GRID || b.z1 <= GRID || b.z0 >= 5 * GRID || b.y0 >= 4 * GRID; })));
   check('the farm follows the seasons', ERAS.every((e) => new Set(SEASONS.map((s) => JSON.stringify(buildingParts('farm', lookOf(e, s))))).size === SEASONS.length));
   check('an era nobody drew still gets a building', buildingParts('store', { ...lookOf(ERAS[0]), era: 'none' }).length > 0);
 

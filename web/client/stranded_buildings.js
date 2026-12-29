@@ -128,11 +128,76 @@ const FARM = {
   },
 };
 
+// ---- what the smaller ones share: a roof and one thing to stand beside it, of the time and place ---------------------------------------
+/** The roof of a time and place, over `w` by `d` at height `y`. */
+function crown(p, l, x, y, z, w, d) {
+  const { put } = p, corners = () => { for (const [a, b] of [[x, z], [x + w - 1, z], [x + w - 1, z + d - 1]]) put(a, y + 1, b, 1, 1, 1, l.wall); };
+  if (l.era === 'catal') { put(x, y, z, w, 1, d, l.roof); put(x + 1, y + 1, z + 1, 1, 1, 1, DARK); }
+  else if (l.era === 'egypt') put(x, y, z, w, 1, d, l.roof);
+  else if (l.era === 'timbuktu') { put(x, y, z, w, 1, d, l.roof); corners(); }
+  else if (l.era === 'han') pitched(p, x, y, z, w, d, l.roof, { ends: 1 });
+  else if (l.era === 'iceland') pitched(p, x, y, z, w, d, l.roof);
+  else if (l.era === 'cahokia') { const n = Math.ceil(d / 2); pitched(p, x, y, z, w, d, l.roof); put(x, y + n, z + n - 1, w, 1, 1, l.wood); }
+  else { pitched(p, x, y, z, w, d, l.roof); put(x + w - 1, y + 1, z, 1, 2, 1, STONE); }                                                     // a chimney
+}
+/** One thing of the time and place, on one cell. */
+function beside({ put }, l, x, z) {
+  const one = { catal: [3, l.wood], egypt: [2, CLAY], han: [1, STONE, l.light], iceland: [1, l.wood], cahokia: [1, HAY], timbuktu: [2, WHITE], victory: [2, l.steel, l.light] }[l.era] || [1, l.wood];
+  put(x, 0, z, 1, one[0], 1, one[1]);
+  if (one[2]) put(x, one[0], z, 1, 1, 1, one[2]);
+}
+/** What people there make to trade (stranded.js ERAS `goods`), as a color. */
+const GOODS = Object.freeze({ catal: '#2b2b33', egypt: WHITE, han: '#b8476a', iceland: '#cfc6b4', cahokia: STONE, timbuktu: WHITE, victory: '#8d99a6' });
+const goodsOf = (l) => GOODS[l.era] || CLAY;
+
+const house = (p, l) => { block(p, 0, 0, 0, 5, 2, 4, l.wall, { dx: 2, door: l.era === 'victory' ? l.steel : DARK }); crown(p, l, 0, 2, 0, 5, 4); p.put(0, 0, 4, 2, 1, 1, l.season === 'Winter' ? SOIL : GREEN); beside(p, l, 5, 3); };
+const workshop = (p, l) => { block(p, 0, 0, 0, 3, 2, 3, l.wall); crown(p, l, 0, 2, 0, 3, 3); p.put(4, 0, 0, 2, 1, 2, l.wood); p.put(4, 1, 0, 1, 1, 1, goodsOf(l)); p.put(5, 1, 1, 1, 1, 1, goodsOf(l)); p.put(0, 0, 3, 2, 1, 1, PLANK); beside(p, l, 4, 3); };
+const tools = (p, l) => { block(p, 0, 0, 0, 3, 2, 3, l.wood); crown(p, l, 0, 2, 0, 3, 3); p.put(4, 0, 0, 1, 1, 3, PLANK); p.put(4, 1, 0, 1, 1, 2, PLANK); p.put(3, 0, 2, 1, 2, 1, l.wood); p.put(3, 2, 2, 1, 1, 1, l.era === 'catal' || l.era === 'cahokia' ? STONE : l.steel); beside(p, l, 0, 3); };
+/** A stall: a striped cover on posts, and what is for sale in front. In Timbuktu a camel has come with the salt. */
+const market = (p, l) => {
+  const { put } = p, cloth = { catal: HAY, victory: BARN }[l.era] || goodsOf(l), stripe = [cloth, l.era === 'victory' ? WHITE : l.roof, cloth];
+  put(0, 0, 0, 1, 2, 1, l.wood); put(4, 0, 0, 1, 2, 1, l.wood); put(1, 0, 0, 3, 1, 1, l.wall);
+  if (l.era === 'han' || l.era === 'cahokia') crown(p, l, 0, 2, 0, 5, 3); else for (let i = 0; i < 3; i++) put([0, 2, 3][i], 2, 0, [2, 1, 2][i], 1, 3, stripe[i]);
+  put(0, 0, 2, 1, 2, 1, l.wood); put(4, 0, 2, 1, 2, 1, l.wood); put(1, 0, 3, 2, 1, 1, goodsOf(l)); put(3, 0, 3, 1, 1, 1, HAY);
+  if (l.era === 'timbuktu') { put(6, 0, 1, 1, 1, 1, l.wood); put(6, 1, 0, 1, 1, 2, '#c39a62'); put(6, 1, 2, 1, 2, 1, '#c39a62'); } else beside(p, l, 5, 3);
+};
+/** Over the time machine, which stands on cells 1 to 4 each way and is up to four high: two walls and a roof across the back. */
+const shed = (p, l) => { p.put(0, 0, 0, 6, 4, 1, l.wall); p.put(0, 0, 1, 1, 4, 2, l.wall); p.put(0, 0, 3, 1, 2, 3, l.wood); crown(p, l, 0, 4, 0, 6, 3); beside(p, l, 5, 5); };
+
+// ---- water for the fields ------------------------------------------------------------------------------------------------------------
+const WATERS = {
+  catal({ flat, put }, l) { put(0, 0, 0, 6, 1, 1, SOIL); flat(0, 1, 6, 1, l.water); put(0, 0, 2, 4, 1, 1, SOIL); put(5, 0, 2, 1, 1, 1, CLAY); },
+  egypt({ flat, put }, l) { put(0, 0, 0, 6, 1, 1, l.wall); put(0, 0, 1, 1, 1, 2, l.wall); put(5, 0, 1, 1, 1, 2, l.wall); flat(1, 1, 4, 2, l.water); put(2, 1, 0, 1, 2, 1, l.wood); put(2, 3, 0, 1, 1, 3, l.wood); put(2, 2, 2, 1, 1, 1, CLAY); },   // a basin, and a pole with a bucket
+  han({ flat, put }, l) { put(0, 0, 0, 6, 1, 1, STONE); flat(0, 1, 6, 1, l.water); put(0, 0, 2, 6, 1, 1, STONE); put(2, 1, 0, 1, 2, 1, l.wood); put(2, 1, 2, 1, 2, 1, l.wood); put(2, 2, 1, 1, 1, 1, l.wood); },
+  iceland({ flat, put }, l) { flat(0, 0, 6, 1, TURF); flat(0, 1, 6, 1, l.water); flat(0, 2, 3, 1, TURF); put(3, 0, 2, 1, 1, 1, STONE); put(4, 0, 2, 2, 1, 1, STONE); },
+  cahokia({ flat, put }, l) { put(0, 0, 0, 5, 1, 1, TURF); flat(0, 1, 6, 1, l.water); flat(1, 2, 4, 1, l.water); put(0, 0, 2, 1, 1, 1, TURF); put(5, 0, 2, 1, 1, 1, CLAY); put(5, 0, 0, 1, 2, 1, GREEN); },
+  timbuktu({ flat, put }, l) { put(0, 0, 0, 3, 1, 1, l.wall); put(0, 0, 1, 1, 1, 1, l.wall); flat(1, 1, 1, 1, l.water); put(2, 0, 1, 1, 1, 1, l.wall); put(0, 0, 2, 3, 1, 1, l.wall); put(1, 1, 0, 1, 2, 1, l.wood); flat(3, 1, 3, 1, l.water); put(5, 0, 2, 1, 1, 1, CLAY); },   // a well
+  victory({ flat, put }, l) { put(0, 0, 0, 2, 1, 2, STONE); put(0, 1, 0, 1, 2, 1, l.steel); put(1, 2, 0, 1, 1, 1, l.steel); flat(2, 1, 4, 1, '#4d7f4a'); flat(5, 2, 1, 1, '#4d7f4a'); put(3, 0, 2, 1, 1, 1, l.steel); },   // a pump, a hose, and a bucket
+};
+
+// ---- the meeting hall: the biggest thing in the camp, and the one that looks most like where you are ----------------------------------------
+const HALL = {
+  catal(p, l) { p.put(0, 0, 0, 7, 3, 4, l.wall); p.put(0, 3, 0, 7, 1, 4, l.roof); p.put(1, 4, 1, 3, 1, 2, l.wall); p.put(1, 5, 1, 1, 2, 1, WHITE); p.put(3, 5, 1, 1, 2, 1, WHITE); p.put(5, 4, 2, 1, 1, 1, DARK); p.put(5, 0, 4, 1, 5, 1, l.wood); p.put(0, 0, 4, 3, 1, 1, l.wall); },
+  egypt(p, l) { p.put(0, 0, 0, 7, 4, 2, l.wall); for (const x of [0, 2, 4, 6]) p.put(x, 0, 4, 1, 3, 1, x % 4 ? CLAY : WHITE); p.put(0, 3, 2, 7, 1, 3, l.roof); p.put(1, 4, 0, 5, 1, 1, l.roof); p.put(3, 0, 5, 1, 1, 1, l.light); },
+  han(p, l) { p.put(0, 0, 0, 7, 1, 5, STONE); block(p, 1, 1, 1, 5, 2, 3, l.wall, { dx: 2, door: BARN }); p.put(0, 3, 0, 7, 1, 5, l.roof); p.put(2, 4, 1, 3, 1, 3, l.wall); pitched(p, 1, 5, 1, 5, 3, l.roof, { ends: 1 }); p.put(3, 0, 5, 1, 1, 1, STONE); },
+  iceland(p, l) { block(p, 0, 0, 0, 7, 2, 5, l.wall, { dx: 3, door: l.wood }); pitched(p, 0, 2, 0, 7, 5, l.roof); p.put(1, 0, 5, 1, 2, 1, STONE); p.put(5, 0, 5, 1, 3, 1, STONE); },
+  cahokia(p, l) { p.put(0, 0, 0, 7, 1, 5, TURF); p.put(1, 1, 0, 5, 1, 4, TURF); p.put(3, 0, 5, 1, 1, 1, l.wood); p.put(3, 1, 4, 1, 1, 1, l.wood); p.put(2, 2, 1, 3, 1, 2, l.wall); p.put(1, 3, 0, 5, 1, 4, l.roof); p.put(1, 4, 1, 5, 1, 2, l.roof); p.put(5, 2, 0, 1, 1, 1, l.wood); },   // up on a mound
+  timbuktu(p, l) { p.put(0, 0, 0, 7, 3, 4, l.wall); p.put(2, 3, 1, 3, 3, 2, l.wall); p.put(3, 6, 1, 1, 1, 1, l.roof); for (const x of [2, 4]) p.put(x, 4, 3, 1, 1, 1, l.wood); for (const x of [0, 6]) p.put(x, 3, 3, 1, 1, 1, l.roof); p.put(3, 0, 4, 1, 2, 1, DARK); for (const x of [1, 5]) p.put(x, 1, 4, 1, 1, 1, l.wood); },
+  victory(p, l) { block(p, 0, 0, 0, 7, 3, 4, l.wall, { dx: 3, door: l.roof }); pitched(p, 0, 3, 0, 7, 4, l.roof); p.put(3, 5, 1, 1, 2, 1, l.wall); p.put(3, 7, 1, 1, 1, 1, l.light); p.put(2, 0, 4, 3, 1, 1, STONE); p.put(6, 0, 5, 1, 5, 1, l.steel); },
+};
+
 const pick = (shapes) => (p, look) => (shapes[look.era] || shapes.victory)(p, look);
 export const STRANDED_BUILDINGS = Object.freeze({
   store: Object.freeze({ label: 'Warehouse', w: 7, d: 5, draw: pick(STORE) }),
   sawmill: Object.freeze({ label: 'Sawmill', w: 8, d: 5, draw: pick(SAWMILL) }),
   farm: Object.freeze({ label: 'Farm', w: 9, d: 7, draw: pick(FARM) }),
+  water: Object.freeze({ label: 'Water channel', w: 6, d: 3, draw: pick(WATERS) }),
+  house: Object.freeze({ label: 'House', w: 6, d: 5, draw: house }),
+  workshop: Object.freeze({ label: 'Workshop', w: 6, d: 4, draw: workshop }),
+  market: Object.freeze({ label: 'Market', w: 7, d: 4, draw: market }),
+  tools: Object.freeze({ label: 'Tool shed', w: 5, d: 4, draw: tools }),
+  hall: Object.freeze({ label: 'Meeting hall', w: 7, d: 6, draw: pick(HALL) }),
+  shed: Object.freeze({ label: 'Machine shed', w: 6, d: 6, draw: shed }),
 });
 
 // ---- outside the game ------------------------------------------------------------------------------------------------------------
