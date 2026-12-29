@@ -131,7 +131,14 @@ try {
     v.press('play'); const own = () => [...v.el.querySelectorAll('.mk-own button')]; check('*** played in the maker, the button is there ***', own().map((b) => b.textContent).join() === 'Go back'); v.press('stop'); check('and gone with Stop', !own().length);
     v.press('side:projects'); v.press('made'); await wait(); const mine = () => kept({ what: built.id });
     const bus = createBus(), a = await open('made', row, { state: mine(), bus }), b = await open('made', row, { state: mine(), bus }), btn1 = (x) => x.el.querySelector('.mk-own button');
-    check('*** in a panel of its own, it is on the bar’s list ***', J((a.inst.barButtons || a.m.barButtons)()) === J([{ key: 'rewind', label: 'Go back', on: false, off: false }]), J((a.inst.barButtons || a.m.barButtons)()));
+    check('*** in a panel of its own, it is on the bar’s list ***', J((a.inst.barButtons || a.m.barButtons)()) === J([{ key: 'rewind', label: 'Go back', on: false, off: false }, { key: 'fold:Walk', label: 'Walk ▸', title: 'more buttons: Walk', off: false, expanded: false }]), J((a.inst.barButtons || a.m.barButtons)()));
+    {
+      const i = a.inst.barButtons ? a.inst : a.m, words = () => i.barButtons().map((x) => x.label).join(), seen = (x) => btn1(x).getClientRects().length > 0, walks = () => a.el.querySelector('[data-act="go:up"]').getClientRects().length > 0;
+      check('*** they join the usual bar while it is the picked panel ***', i.barWith === 'picked'); i.barCarries(true); check('*** on the bar, and not under it as well ***', !seen(a) && !walks() && /./.test(a.el.querySelector('[data-said]').textContent));
+      i.barPress('fold:Walk'); check('Walk opens, and stays open', words() === 'Walk,↑ Forward,↓ Back,← Left,→ Right,Jump,Press it'.replace('Walk', '◂ Walk'), words()); i.barPress('go:up'); await wait(); check('a step, and it is still open', words().startsWith('◂ Walk') && a.playing(), words()); i.barPress('fold:Walk'); check('and shut again', words() === 'Go back,Walk ▸', words());
+      bus.publish('made/next', {}); check('*** worked with a switch, they are on the panel again, where its light is ***', seen(a) && walks()); i.barCarries(false); check('no bar: they are on the panel', seen(a) && walks());
+      a.state.set({ buttonsAt: 'panel' }); check('*** “Always on the panel” ***', i.barButtons() === null); i.barCarries(true); check('... with the bar up too', seen(a)); i.barCarries(false); a.state.set({ buttonsAt: 'bar' });
+    }
     btn1(a).click(); await wait(); const lit = (x) => x.el.querySelector('.mk-own') && x.playing(); check('pressed, and both go on', lit(a) && lit(b));
     a.m.onHide(); check('out of sight it is off the bar', !btn1(a)); a.m.onShow(); check('and back', !!btn1(a)); check('nothing left behind', a.end() && b.end() && v.end());
   }
