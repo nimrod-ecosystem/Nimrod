@@ -46,6 +46,7 @@ import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
 import { resolvePlayers, MAX_PLAYERS } from '../adaptive_play.js';            // who is taking it (2026-12-13)
+import { effectRule, ensurePageMotion } from '../page_motion.js';      // how things arrive: the site's one pool
 import { mixedOrder } from '../mixed_order.js';               // where each answer goes, the same every time
 import { createLessonRecord, lessonsTaken } from '../lesson_record.js';        // ...and what each of them answered
 import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // Design's counting pictures (item 43)
@@ -478,19 +479,14 @@ const CSS = `
 .lp-read{overflow:auto;padding:14px 20px;max-width:46rem;margin:0 auto;line-height:1.5}
 .lp-read h2{margin:.2em 0}.lp-read h3{margin:1em 0 .2em}
 .lp-read .lp-goal,.lp-read .lp-fn{color:var(--text-muted,var(--text));font-size:.9rem}
-@keyframes lp-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes lp-left{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
-@keyframes lp-fade{from{opacity:0}to{opacity:1}}
-@keyframes lp-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes lp-lit{0%,100%{background:transparent}50%{background:var(--accent,currentColor);text-shadow:none;color:var(--surface,#fff)}}
-.lp-m-title-rise .lp-show{animation:lp-rise .6s ease-out both}
-.lp-m-slide-in-left .lp-show{animation:lp-left .6s ease-out both}
-.lp-m-fade .lp-show{animation:lp-fade .8s ease-out both}
-.lp-m-count-in .lp-dots i{animation:lp-fade .4s ease-out both;animation-delay:calc(var(--i) * .7s)}
-.lp-m-bars-grow .lp-bar b{animation:lp-grow .9s ease-out both}
-.lp-m-light-in-turn .lp-row span{animation:lp-lit .9s ease-in-out both;animation-delay:calc(var(--i) * .9s)}
-.lp-m-light-in-turn .lp-lines li{animation:lp-fade .5s ease-out both;animation-delay:calc(var(--i) * .9s)}
-.lp-m-count-in .lp-obj:not(.lp-empty) i{animation:lp-fade .4s ease-out both;animation-delay:calc(var(--i) * .7s)}
+${effectRule('.lp-m-title-rise .lp-show', 'rise', { ms: 600 })}
+${effectRule('.lp-m-slide-in-left .lp-show', 'slide', { ms: 600 })}
+${effectRule('.lp-m-fade .lp-show', 'fade', { ms: 800 })}
+${effectRule('.lp-m-count-in .lp-dots i', 'fade', { ms: 400, delay: 'calc(var(--i) * .7s)' })}
+${effectRule('.lp-m-bars-grow .lp-bar b', 'stretch', { ms: 900 })}
+${effectRule('.lp-m-light-in-turn .lp-row span', 'light', { ms: 900, delay: 'calc(var(--i) * .9s)' })}
+${effectRule('.lp-m-light-in-turn .lp-lines li', 'fade', { ms: 500, delay: 'calc(var(--i) * .9s)' })}
+${effectRule('.lp-m-count-in .lp-obj:not(.lp-empty) i', 'fade', { ms: 400, delay: 'calc(var(--i) * .7s)' })}
 .lp-make{overflow:auto}
 .lp-make .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-make-in{max-width:44rem;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;text-align:left}
@@ -507,6 +503,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.lp *{animation:none !important}}
 `;
 function ensureCss(doc) {
+  ensurePageMotion(doc);
   if (!doc || doc.getElementById('lesson-player-css')) return;
   const s = doc.createElement('style');
   s.id = 'lesson-player-css';
