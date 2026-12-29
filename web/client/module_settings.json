@@ -351,6 +351,9 @@
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
   {"key":"buildPoints","label":"Play points for each model built","kind":"number","default":1,"min":0,"max":20}
  ],
+ "buildpieces": [
+  {"key":"switches","label":"With two switches","kind":"choice","default":"places","options":[{"value":"places","label":"Pick a piece, then a place for it"},{"value":"buttons","label":"Every button in turn, a cell at a time"}]}
+ ],
  "button": [
   {"key":"frame","label":"Frame","kind":"choice","default":"none","options":[{"value":"none","label":"No frame"},{"value":"classic","label":"Picture frame"},{"value":"ornate","label":"Gold frame"},{"value":"instant","label":"Instant photo"},{"value":"flatTv","label":"TV"},{"value":"retroTv","label":"Old TV"},{"value":"monitor","label":"Computer monitor"},{"value":"tablet","label":"Tablet"}]},
   {"key":"font","label":"Font","kind":"choice","default":"theme","options":[{"value":"theme","label":"The screen’s own"},{"value":"serif","label":"Book"},{"value":"rounded","label":"Rounded"},{"value":"hand","label":"Handwritten"},{"value":"type","label":"Typewriter"},{"value":"poster","label":"Poster (heavy)"}]},
@@ -370,7 +373,7 @@
   {"key":"angle","label":"Angles in","kind":"choice","default":"deg","options":[{"value":"deg","label":"Degrees"},{"value":"rad","label":"Radians"}]}
  ],
  "call": [
-  {"key":"declineSeconds","label":"When someone who may drop in calls","kind":"choice","default":10,"options":[{"value":0,"label":"Answer straight away"},{"value":10,"label":"Count down ten seconds first"},{"value":20,"label":"Count down twenty seconds first"}]},
+  {"key":"declineSeconds","label":"When someone with Auto answer calls","kind":"choice","default":10,"options":[{"value":0,"label":"Answer straight away"},{"value":10,"label":"Count down ten seconds first"},{"value":20,"label":"Count down twenty seconds first"}]},
   {"key":"announce","label":"Say it out loud","kind":"toggle","default":true,"on":"Announce the caller and the countdown","off":"On screen only"},
   {"key":"ringSeconds","label":"Ring for","kind":"choice","default":45,"options":[{"value":20,"label":"A short while"},{"value":45,"label":"About a minute"},{"value":120,"label":"A long time"}]},
   {"key":"demo","label":"Show an example when there is no call","kind":"toggle","default":true,"on":"Yes. Show a “See what a call looks like” button","off":"No. Just say there is no call"},
@@ -525,6 +528,12 @@
  "dial": [
   {"key":"clock","label":"The clock shows","kind":"choice","default":"auto","options":[{"value":"auto","label":"As this computer does"},{"value":"12","label":"12-hour (3:05 PM)"},{"value":"24","label":"24-hour (15:05)"}]}
  ],
+ "dice": [
+  {"key":"dice","label":"How many dice","kind":"number","default":1,"min":1,"max":5},
+  {"key":"sides","label":"Sides on each","kind":"choice","default":6,"options":[{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":8,"label":"8"},{"value":10,"label":"10"},{"value":12,"label":"12"},{"value":20,"label":"20"}]},
+  {"key":"look","label":"Which set","kind":"choice","default":"paper","options":[{"value":"paper","label":"Light, with dark spots"},{"value":"ink","label":"Dark, with light spots"},{"value":"brick","label":"Edged in the theme’s brick colors"}]},
+  {"key":"sayIt","label":"Say what it rolled","kind":"toggle","default":true,"on":"Aloud","off":"Only show it"}
+ ],
  "didyouknow": [
   {"key":"show","label":"Show only these","kind":"choice","default":"all","options":[{"value":"all","label":"Facts, quotes and words"},{"value":"fact","label":"Facts"},{"value":"quote","label":"Quotes"},{"value":"word","label":"Words"},{"value":"verse","label":"Bible verse of the day"}]},
   {"key":"everyMs","label":"A new one every","kind":"choice","default":60000,"options":[{"value":0,"label":"Only when Next is pressed"},{"value":15000,"label":"15 seconds"},{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"},{"value":900000,"label":"15 minutes"}]},
@@ -625,6 +634,10 @@
   {"key":"print","label":"A Print it button","kind":"choice","default":"show","options":[{"value":"show","label":"Yes"},{"value":"hide","label":"No"}]},
   {"key":"listenMs","label":"Listen for its words","kind":"choice","default":120000,"options":[{"value":0,"label":"No"},{"value":30000,"label":"For 30 seconds after I use it"},{"value":120000,"label":"For 2 minutes after I use it"},{"value":600000,"label":"For 10 minutes after I use it"}]}
  ],
+ "hearts": [
+  {"key":"most","label":"How many hearts","kind":"number","default":3,"min":1,"max":10},
+  {"key":"buttons","label":"Buttons to lose one and get one back","kind":"toggle","default":true,"on":"Shown","off":"Hidden"}
+ ],
  "hello_window": [
   {"key":"stayMs","label":"Moves to another town by itself","kind":"choice","default":120000,"options":[{"value":0,"label":"No, stays where it is"},{"value":30000,"label":"Every 30 seconds"},{"value":120000,"label":"Every 2 minutes"},{"value":600000,"label":"Every 10 minutes"},{"value":3600000,"label":"Every hour"}]},
   {"key":"towns","label":"Which towns","kind":"choice","default":"all","options":[{"value":"all","label":"All of them"},{"value":"kept","label":"Only the ones I keep"}]},
@@ -673,6 +686,11 @@
  ],
  "instruments": [
   {"key":"letters","label":"Letter keys play notes","kind":"toggle","default":true,"on":"On","off":"Off"}
+ ],
+ "inventory": [
+  {"key":"show","label":"What it holds","kind":"choice","default":"all","options":[{"value":"all","label":"Everything, a bag at a time"},{"value":"carried","label":"What you carry in a game"},{"value":"unlocked","label":"Things to unlock"},{"value":"bricks","label":"Bricks"},{"value":"songs","label":"Songs"},{"value":"sounds","label":"Sounds"},{"value":"furniture","label":"Room pieces"},{"value":"hold","label":"Things to hold"},{"value":"clothes","label":"Clothes"}]},
+  {"key":"many","label":"How many at a time","kind":"choice","default":12,"options":[{"value":6,"label":"6"},{"value":12,"label":"12"},{"value":24,"label":"24"},{"value":48,"label":"48"}]},
+  {"key":"locked","label":"Things you have not unlocked yet","kind":"toggle","default":true,"on":"Shown, with how to earn them","off":"Left out"}
  ],
  "karaoke": [
   {"key":"framing","label":"Show the \"Sing along\" heading","kind":"toggle","default":true,"on":"On","off":"Off (just the video)"},
@@ -956,6 +974,7 @@
   {"key":"goal","label":"Stars to win","kind":"number","default":10,"min":1,"max":50},
   {"key":"questions","label":"Questions in a challenge","kind":"choice","default":3,"options":[{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":3,"label":"3"}]},
   {"key":"realDice","label":"The die","kind":"toggle","default":false,"on":"We roll a real one","off":"On the screen"},
+  {"key":"dieLook","label":"Which set of dice","kind":"choice","default":"paper","options":[{"value":"paper","label":"Light, with dark spots"},{"value":"ink","label":"Dark, with light spots"},{"value":"brick","label":"Edged in the theme’s brick colors"}]},
   {"key":"alsoHere","label":"With phones, this screen has a player too","kind":"toggle","default":false,"on":"Yes","off":"Only the phones play"},
   {"key":"speak","label":"Say whose turn it is and what happened","kind":"toggle","default":true,"on":"Said aloud","off":"Only shown"},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"}
@@ -1207,6 +1226,11 @@
   {"key":"jam","label":"Just play along, with no score","kind":"toggle","default":false,"on":"On","off":"Off"},
   {"key":"pressSound","label":"What your presses play","kind":"choice","default":"song","options":[{"value":"song","label":"The song's own notes"},{"value":"kit:drums","label":"Drums"},{"value":"kit:junk","label":"Junkyard"},{"value":"kit:marimba","label":"Marimba notes"}]},
   {"key":"follow","label":"As you do well, a song gets","kind":"choice","default":"speed","options":[{"value":"speed","label":"A little faster, and slower when you miss"},{"value":"both","label":"The same, and the next song can be harder or easier"},{"value":"same","label":"No different"}]},
+  {"key":"startTempo","label":"A song starts at","kind":"number","default":100,"min":50,"max":200},
+  {"key":"topTempo","label":"The fastest a song gets","kind":"number","default":125,"min":100,"max":200},
+  {"key":"tuneSound","label":"What plays the tune","kind":"choice","default":"song","options":[{"value":"song","label":"The song's own"},{"value":"bell","label":"Bells"},{"value":"square","label":"An old video game"},{"value":"saw","label":"A buzzy synth"},{"value":"pad","label":"A soft, slow synth"},{"value":"bass","label":"A bass"},{"value":"spoon","label":"Spoons"},{"value":"tub","label":"A washtub"}]},
+  {"key":"chordSound","label":"What plays the chords","kind":"choice","default":"song","options":[{"value":"song","label":"The song's own"},{"value":"bell","label":"Bells"},{"value":"square","label":"An old video game"},{"value":"saw","label":"A buzzy synth"},{"value":"pad","label":"A soft, slow synth"},{"value":"bass","label":"A bass"},{"value":"spoon","label":"Spoons"},{"value":"tub","label":"A washtub"}]},
+  {"key":"tempoWorth","label":"Points when a song is going faster","kind":"choice","default":"more","options":[{"value":"more","label":"A good deal more: 5% faster is about 10% more"},{"value":"even","label":"As much more as it is faster"},{"value":"none","label":"The same at any speed"}]},
   {"key":"beatFrom","label":"Where the beat comes from","kind":"choice","default":"own","options":[{"value":"own","label":"Its own metronome"},{"value":"screen","label":"A tempo on this screen, when there is one"}]},
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
@@ -1220,7 +1244,8 @@
   {"key":"mapButton","label":"Opening maps from this device","kind":"toggle","default":true,"on":"Shown","off":"Hidden"},
   {"key":"playMode","label":"How to play a song","kind":"choice","default":"one","options":[{"value":"one","label":"One button: any press, for every note"},{"value":"two","label":"Two buttons: the map's two colours, left and right"},{"value":"three","label":"Three lanes"},{"value":"four","label":"Four lanes, as a map has them"},{"value":"six","label":"Six: three for each hand"},{"value":"eight","label":"Eight: each hand, and every way to cut"},{"value":"sixteen","label":"Sixteen: each hand, and the slanted cuts too"}]},
   {"key":"noteArrive","label":"How a song's notes arrive","kind":"choice","default":"auto","options":[{"value":"auto","label":"Slide in, unless this device asks for less motion"},{"value":"slide","label":"Slide in"},{"value":"ring","label":"Nothing moves: a ring fills"}]},
-  {"key":"backdrop","label":"Behind a song","kind":"choice","default":"theme","options":[{"value":"theme","label":"The scene this screen's theme has"},{"value":"clear","label":"My own background"},{"value":"plain","label":"Plain and dark"},{"value":"nimrod","label":"Nimrod"},{"value":"fall","label":"Fall"},{"value":"steampunk","label":"Steampunk"},{"value":"cyberpunk","label":"Cyberpunk"},{"value":"winter","label":"Winter"},{"value":"ocean","label":"Aquarium"},{"value":"night","label":"Night"},{"value":"cozy","label":"Cozy"},{"value":"spring","label":"Spring"},{"value":"summer","label":"Summer"},{"value":"halloween","label":"Halloween"},{"value":"harvest","label":"Harvest"},{"value":"christmas","label":"Christmas"},{"value":"hanukkah","label":"Hanukkah"},{"value":"newYear","label":"New Year's"},{"value":"valentines","label":"Valentine's Day"},{"value":"stPatricks","label":"St Patrick's Day"},{"value":"easter","label":"Easter"},{"value":"july4","label":"Fourth of July"},{"value":"lunarNewYear","label":"Lunar New Year"},{"value":"diwali","label":"Diwali"},{"value":"medieval","label":"Medieval — the castle’s village"},{"value":"concert","label":"Concert stage (beta)"}]},
+  {"key":"backdrop","label":"The place you play in","kind":"choice","default":"song","options":[{"value":"song","label":"Each song has its own"},{"value":"theme","label":"The scene this screen's theme has"},{"value":"clear","label":"My own background"},{"value":"plain","label":"Plain and dark"},{"value":"nimrod","label":"Nimrod"},{"value":"fall","label":"Fall"},{"value":"steampunk","label":"Steampunk"},{"value":"cyberpunk","label":"Cyberpunk"},{"value":"winter","label":"Winter"},{"value":"ocean","label":"Aquarium"},{"value":"night","label":"Night"},{"value":"cozy","label":"Cozy"},{"value":"spring","label":"Spring"},{"value":"summer","label":"Summer"},{"value":"halloween","label":"Halloween"},{"value":"harvest","label":"Harvest"},{"value":"christmas","label":"Christmas"},{"value":"hanukkah","label":"Hanukkah"},{"value":"newYear","label":"New Year's"},{"value":"valentines","label":"Valentine's Day"},{"value":"stPatricks","label":"St Patrick's Day"},{"value":"easter","label":"Easter"},{"value":"july4","label":"Fourth of July"},{"value":"lunarNewYear","label":"Lunar New Year"},{"value":"diwali","label":"Diwali"},{"value":"medieval","label":"Medieval — the castle’s village"},{"value":"concert","label":"Concert stage (beta)"}]},
+  {"key":"signs","label":"The tempo and score while you play","kind":"choice","default":"place","options":[{"value":"place","label":"On signs in the place"},{"value":"screen","label":"In words along the bottom"},{"value":"off","label":"Not shown"}]},
   {"key":"backdropMotion","label":"How much that scene moves","kind":"choice","default":"gentle","options":[{"value":"gentle","label":"The usual"},{"value":"calm","label":"Slower"},{"value":"still","label":"Not at all"}]},
   {"key":"bandShift","label":"As a song goes on, its instruments","kind":"choice","default":"turns","options":[{"value":"turns","label":"Change where the song does"},{"value":"same","label":"Stay the same"}]},
   {"key":"backdropShift","label":"The place behind a song changes","kind":"choice","default":"slow","options":[{"value":"slow","label":"With each song, and slowly from day to evening"},{"value":"song","label":"With each song"},{"value":"same","label":"Not at all"}]},
@@ -1427,8 +1452,11 @@
   {"key":"storySource","label":"Where the stories come from","kind":"choice","default":"builtin","options":[{"value":"builtin","label":"The stories built in"},{"value":"ai","label":"The AI storyteller writes a new one (once it is set up)"}]}
  ],
  "stranded": [
+  {"key":"pace","label":"How fast time moves","kind":"choice","default":"steady","options":[{"value":"still","label":"Only when I say"},{"value":"slow","label":"Slow, 120 seconds a season"},{"value":"steady","label":"Steady, 45 seconds a season"},{"value":"fast","label":"Fast, 20 seconds a season"}]},
+  {"key":"length","label":"How long a game is","kind":"choice","default":"regular","options":[{"value":"quick","label":"Quick, 2 years"},{"value":"regular","label":"Regular, 3 years"},{"value":"long","label":"Long, 5 years"}]},
   {"key":"level","label":"How hard","kind":"choice","default":"gentle","options":[{"value":"gentle","label":"Gentle"},{"value":"regular","label":"Regular"}]},
   {"key":"news","label":"Real history from about that year","kind":"toggle","default":true,"on":"Show","off":"Hide"},
+  {"key":"turnMap","label":"Turn the camp to see another side","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"sayAloud","label":"Say what happened each season","kind":"toggle","default":false,"on":"Yes","off":"No"}
  ],
  "switchboard": [
