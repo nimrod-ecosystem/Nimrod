@@ -8,7 +8,7 @@
  * the face), split into a body, a tail and a head. Nothing is redrawn except the "happy" eyes, which
  * are new (2026-11-02). Joints: root (his feet), neck (where the head meets the body), tail (its root).
  */
-import { MOTIONS, motionCss, stillAttrs } from './motion_kit.js';
+import { layerMotions, motionCss, stillAttrs } from './motion_kit.js';
 
 /* in the cat's own 208-unit drawing, then placed into 200×320 like the old image */
 export const CAT_PIVOTS_LOCAL = { root: [100, 196], neck: [100, 114], tail: [142, 180] };
@@ -139,13 +139,13 @@ export function catBody({ face = 'neutral', still = {}, id = 'cat' + ++N, outfit
     + g('root', st, piece(CAT_BODY, o.body && o.body[0] === 'cape' ? o.body : null) + tail + legsOutline + body + head + piece(CAT_NECK, o.neck));
 }
 
-export function catSvg({ motion, animated = true, face, label = 'Nimrod the cat', outfit = 'none', theme } = {}) {
+export function catSvg({ motion, animated = true, face, label = 'Nimrod the cat', outfit = 'none', theme, layers = [], speed, start, clock } = {}) {
   const wear = theme && outfit === 'none' ? catOutfitFor(theme) : outfit;
-  const m = typeof motion === 'string' ? MOTIONS[motion] : motion;
+  const items = layerMotions(motion, layers, { speed, start, clock }), smiles = items.find((it) => it.parts.includes('face'))?.motion.face;
   const id = 'nc' + ++N;
-  const still = m ? stillAttrs(m, CAT_PIVOTS_LOCAL) : {};
-  const css = m && animated ? motionCss(id, m, CAT_PIVOTS_LOCAL) : '';
-  const f = face || (m && (m.face === 'happy' ? 'happy' : 'neutral')) || 'neutral';
-  const name = m ? `${label}, ${m.name}` : label;
+  const still = Object.assign({}, ...items.map((it) => stillAttrs(it.motion, CAT_PIVOTS_LOCAL)));
+  const css = animated ? items.map((it) => motionCss(id, it.motion, CAT_PIVOTS_LOCAL, it)).join('') : '';
+  const f = face || (smiles === 'happy' ? 'happy' : 'neutral');
+  const name = [label, ...items.filter((it) => it.parts.length).map((it) => it.motion.name)].join(', ');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${name}" id="${id}"><title>${name}</title>${css}<g transform="translate(${PLACE.x} ${PLACE.y}) scale(${PLACE.k}) translate(${PLACE.o} ${PLACE.o})">${catBody({ face: f, still, id, outfit: wear })}</g></svg>`;
 }

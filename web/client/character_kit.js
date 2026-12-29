@@ -6,6 +6,7 @@
  *   look = { tone, hair, hairColor, beard, glasses }            what a PERSON looks like
  *   opts = { outfit, role, suit, suitColor, pose, emblem, royal } what they WEAR and hold
  *          + { motion, animated, face }   a motion from motionKit.js plays on the skeleton (2026-11-02)
+ *          + { layers, speed, start, clock }   others on top of it, and when: motion_kit.js, "TWO AT ONCE" (the site's, 2026-12-29)
  *
  * The look belongs to the character. The outfit is a separate choice from the wardrobe: any
  * character can wear any outfit. A ROLE (king, queen, jack, joker) only adds its signature piece:
@@ -16,7 +17,7 @@
  * are friendly and big-headed, so a face stays readable at card size.
  */
 
-import { MOTIONS, motionCss, stillAttrs, uprightProp } from './motion_kit.js';
+import { MOTION_PARTS, layerMotions, motionCss, stillAttrs, uprightProp } from './motion_kit.js';
 import { resolveProp, propSvg, PROP_DEFAULTS } from './props_kit.js';
 
 export const SUIT_PATH = {
@@ -250,7 +251,23 @@ export const POSE_DATA = {
   /* note 68 (2026-11-06): making a point in a debate, one hand on the hip and the other open toward the listener.
      Facing the other speaker is the scene's job: mirror the figure (speakerStrip.js does it for the right-hand side). */
   debate: { joints: { shoulderL: { rot: 38 }, elbowL: { rot: -75 }, shoulderR: { rot: -42 }, elbowR: { rot: -55 } }, face: 'talk' },
+  /* The site's, 2026-12-29: the two gestures the library's rework list was waiting on a drawing for. */
+  thumbsUp: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: -20 }, elbowR: { rot: -135 } }, face: 'happy', marks: ['thumb'] },
+  checkWatch: { joints: { shoulderL: { rot: 18 }, elbowL: { rot: -133 }, shoulderR: { rot: -6 } }, face: 'neutral', marks: ['watch'] },
 };
+/* which part of the body each mark goes with, so a layer brings its own and covers what it takes */
+const MARK_PART = { finger: 'armR', thumb: 'armR', watch: 'armL', bubble: 'head', arcs: 'head', zzz: 'head', question: 'head' };
+/* A pose with layers on it: each layer has its own pose in the parts it takes, or the stand it was written for. */
+function layeredPose(base, items) {
+  const joints = { ...base.joints }, over = items.filter((it) => !it.base);
+  let marks = base.marks || [];
+  for (const it of over) {
+    const p = POSE_DATA[it.motion.pose] || POSE_DATA.stand, mine = (m) => it.parts.includes(MARK_PART[m]);
+    for (const j of it.parts.flatMap((x) => MOTION_PARTS[x])) { delete joints[j]; if (p.joints[j]) joints[j] = p.joints[j]; }
+    marks = [...marks.filter((m) => !mine(m)), ...(p.marks || []).filter(mine)];
+  }
+  return { ...base, joints, marks };
+}
 /* things a hand can hold now live in the asset library: components/props/propsKit.js (2026-11-05) */
 export const FACES = ['neutral', 'happy', 'talk', 'sleep', 'think', 'puzzled', 'frown'];
 const PARENT = { elbowL: 'shoulderL', wristL: 'elbowL', elbowR: 'shoulderR', wristR: 'elbowR' };
@@ -317,12 +334,16 @@ export function figureBody(look = {}, opts = {}) {
     return `<g class="prop" data-prop="${id}" transform="translate(${hx} ${hy})${poseRot ? ` rotate(${-poseRot})` : ''}"><g class="m-prop${side}"${still['prop' + side] ? ` transform="${still['prop' + side]}"` : ''}>${propSvg(id)}</g></g>`;
   };
   const propR = held1('R'), propL = held1('L');
-  s.push(arm('L', pose, still, sleeve, handFill, '', propL));
+  const watch = marks.includes('watch') ? '<rect x="43" y="186" width="24" height="7" rx="2" fill="#3a2a20"/><circle cx="55" cy="189.5" r="8" fill="#f7f4e8" stroke="#3a2a20" stroke-width="2.5"/><path d="M55 185v4.5h3.5" stroke="#3a2a20" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '';
+  s.push(arm('L', pose, still, sleeve, handFill, watch, propL));
   /* the right hand: on a court card standing still, the role's held piece replaces the bare hand. It rides
      in the wrist, counter-turned by the stand angle, so it sits exactly where it always did and follows the arm. */
   const heldArt = role && onStand ? `<g transform="rotate(6 145 124)">${held(role, opts.suit, opts.suitColor, c.metal, opts.emblem, handFill)}</g>` : '';
   const finger = marks.includes('finger') ? `<rect x="141.5" y="${206 + 8}" width="7" height="13" rx="3.5" fill="${handFill}"/>` : '';
-  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger, propR));
+  /* a thumb points up the screen whatever the arm's angle: turned back by the pose's own, as a held prop is */
+  const armTurn = ['shoulderR', 'elbowR', 'wristR'].reduce((a, j) => a + ((pose.joints[j] && pose.joints[j].rot) || 0), 0);
+  const thumb = marks.includes('thumb') ? `<g transform="translate(145 206) rotate(${-armTurn})"><rect x="-8" y="-24" width="9" height="22" rx="4.5" fill="${handFill}"/><path d="M1 -3h7M1 2h7" stroke="${shade(handFill, 0.78)}" stroke-width="2" stroke-linecap="round"/></g>` : '';
+  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger + thumb, propR));
   if (opts.suit && role && role !== 'joker' && o.top !== 'robe') s.push(shape(opts.suit, 72, 150, 14, opts.suitColor));
   s.push(neck(o));
   /* the head; the face slides inside it (faceX, faceY) to turn or tip */
@@ -360,18 +381,26 @@ export function figureBody(look = {}, opts = {}) {
   return s.join('');
 }
 /* figureSvg(look, opts, label). opts.motion: a motion id from motionKit or a motion object.
-   opts.animated (default true): false draws the motion's still frame only. */
+   opts.animated (default true): false draws the motion's still frame only.
+   opts.layers: more motions on top; opts.speed, opts.start, opts.clock: when (motion_kit.js, "TWO AT ONCE"). */
 export function figureSvg(look, opts = {}, label = 'Character') {
-  const m = typeof opts.motion === 'string' ? MOTIONS[opts.motion] : opts.motion;
-  if (!m) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}"><title>${label}</title>${figureBody(look, opts)}</svg>`;
+  const items = layerMotions(opts.motion, opts.layers || [], { speed: opts.speed, start: opts.start, clock: opts.clock });
+  if (!items.length) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}"><title>${label}</title>${figureBody(look, opts)}</svg>`;
   const scope = 'fg' + ++RIG, animated = opts.animated !== false;
-  const pose = m.pose && POSE_DATA[m.pose] ? m.pose : opts.pose;
-  const props = opts.props || m.props, keep = opts.propUpright ?? PROP_DEFAULTS.upright;
-  const up = { R: uprightProp(scope, m, 'R', { keep, animated }), L: uprightProp(scope, m, 'L', { keep, animated }) };
-  const still = { ...stillAttrs(m, FIGURE_PIVOTS), propR: up.R.still, propL: up.L.still };
-  const body = figureBody(look, { ...opts, pose, face: opts.face || m.face, props, still });
-  const css = animated ? motionCss(scope, m, FIGURE_PIVOTS) + (props ? up.R.css + up.L.css : '') : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}, ${m.name}" id="${scope}"><title>${label}, ${m.name}</title>${css}${body}</svg>`;
+  const under = items.find((it) => it.base), owns = (part) => items.find((it) => it.parts.includes(part)), named = (p) => (p && POSE_DATA[p] ? p : null);
+  const pose = named(under?.motion.pose) || opts.pose;
+  /* All standing: no pose data, so a court character still holds what their role holds. */
+  const poseData = items.some((it) => !it.base && it.parts.some((p) => p !== 'face')) && [pose, ...items.map((it) => it.motion.pose)].some((p) => named(p) && p !== 'stand')
+    ? layeredPose(opts.poseData || POSE_DATA[named(pose) || 'stand'], items) : opts.poseData;
+  const theirs = Object.assign({}, ...items.map((it) => Object.fromEntries(Object.entries(it.motion.props || {}).filter(([j]) => it.parts.some((p) => MOTION_PARTS[p].includes(j))))));
+  const props = opts.props || (Object.keys(theirs).length ? theirs : undefined), keep = opts.propUpright ?? PROP_DEFAULTS.upright;
+  const upright = (side) => { const it = owns('arm' + side); return it ? uprightProp(scope, it.motion, side, { ...it, keep, animated }) : { css: '', still: '' }; };
+  const up = { R: upright('R'), L: upright('L') };
+  const still = { ...Object.assign({}, ...items.map((it) => stillAttrs(it.motion, FIGURE_PIVOTS))), propR: up.R.still, propL: up.L.still };
+  const body = figureBody(look, { ...opts, pose, poseData, face: opts.face || owns('face')?.motion.face, props, still });
+  const css = animated ? items.map((it) => motionCss(scope, it.motion, FIGURE_PIVOTS, it)).join('') + (props ? up.R.css + up.L.css : '') : '';
+  const says = items.filter((it) => it.parts.length).map((it) => it.motion.name).join(', ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}, ${says}" id="${scope}"><title>${label}, ${says}</title>${css}${body}</svg>`;
 }
 
 /* ---------- the four default characters ----------
