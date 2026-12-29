@@ -22,7 +22,7 @@ const CSS = `
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
 /* The picture keeps at least 40% of the panel, as the World Builder's house does, and what is around it scrolls in the rest: together they took nearly all of it
-   on the Modules page. A row that needs less than its share leaves it to the others. With no picture up (`data-list`) there is nothing to keep room for. */
+   on the Modules page. A row that needs less than its share leaves it to the others. With no picture up (data-list) there is nothing to keep room for. */
 .mk-main{display:grid;grid-template-rows:minmax(0,auto) minmax(0,auto) minmax(40cqh,1fr) minmax(0,auto) minmax(0,auto);height:100%}.mk-main[data-list="1"]{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 .mk-main>*{min-height:0;box-sizing:border-box}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
 .mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
