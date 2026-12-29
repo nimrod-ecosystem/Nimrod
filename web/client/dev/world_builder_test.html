@@ -594,7 +594,8 @@ try {
     check('*** and it is seen at once ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
     press(`moveas:${hop.id}.0`); check('*** ... and the one made for another body ***', await soon(() => foot() > stood + 0.1), J([stood, foot()]));
     press('close'); check('it stands still again, with nothing left running', foot() === stood && timers.length < 2 && !p().play, J([foot(), stood, timers.length]));
-    press('done'); press('play'); check('*** everything moves: things are not to be chosen meanwhile, and doors are ***', p().play && !all('.wb-spot[data-act^="thing:"]').length && all('.wb-spot[data-door]').length && !has('panel:walls') && await soon(() => foot() > stood + 0.1));
+    press('done'); press('play'); press('above');      // from above: no door is in the picture of the back wall
+    check('*** everything moves: things are not to be chosen meanwhile, and doors are ***', await soon(() => all('.wb-spot[data-door]').length) && p().play && !all('.wb-spot[data-act^="thing:"]').length && !has('panel:walls') && await soon(() => foot() > stood + 0.1), J([!!p().play, all('.wb-spot').map((b) => b.dataset.act), !!has('panel:walls'), stood, foot()]));
     press('play'); check('... and Stop puts it all back', !p().play && timers.length < 2 && foot() === stood && all('.wb-spot[data-act^="thing:"]').length);
     m.destroy();
     // Somebody whose route goes from this room to the bedroom.
