@@ -134,7 +134,7 @@ try {
     const wins = createRun(g, { rand: seeded(4), helped: true }); wins.start(); wins.press('go'); for (let i = 0; i < 400 && !wins.view().ended; i++) wins.tick(1000);
     check('*** and with the wall down it is won, with a point for every brick ***', wins.view().scene === 'down' && wins.view().counts.score === wallOf(g.pieces.wall).length, J(wins.view().counts));
     const two = copy(KNOCK_IT_DOWN); two.scenes.play.rules = two.scenes.play.rules.filter((r) => !r.do.includes('throw ball')); check('a ball nothing throws is said', checkGame(two).problems.length + checkGame(two).advice.length > 0 && J(checkGame(two)).includes('ball'), J(checkGame(two).problems));
-    check('a block cannot be thrown, and it says what can', /needs a piece of the kind "ball"/.test(J(why(but((x) => { x.pieces.b = { kind: 'block', left: 1, top: 1 }; x.scenes.a.rules[0].do.unshift('throw b'); }))))));
+    check('a block cannot be thrown, and it says what can', /needs a piece of the kind \\"ball\\"/.test(J(why(but((x) => { x.pieces.b = { kind: 'block', left: 1, top: 1 }; x.scenes.a.rules[0].do.unshift('throw b'); })))));
     check('... and a ball hits a paddle, bricks, or a block, and nothing else', /"paddle\\" or \\"bricks\\" or \\"block\\"/.test(J(why(but((x) => { x.pieces.b = { kind: 'ball' }; x.scenes.a.rules.push({ when: 'b hits ok', do: ['play pop'] }); })))), J(why(but((x) => { x.pieces.b = { kind: 'ball' }; x.scenes.a.rules.push({ when: 'b hits ok', do: ['play pop'] }); }))));
   }
 
