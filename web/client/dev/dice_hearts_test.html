@@ -72,6 +72,9 @@ try {
     check('they start full, and three unless it says', h.left === 3 && J(heartsOf()) === J({ left: 3, most: 3 }));
     check('*** never under none or over the most, and the one given is not changed ***', changeHearts(h, -9).left === 0 && changeHearts(h, 9).left === 3 && h.left === 3 && changeHearts(h, -1).left === 2 && fillHearts(changeHearts(h, -2)).left === 3);
     check('what was kept wrongly is put right', J(heartsOf({ left: -4, most: 900 })) === J({ left: 0, most: HEARTS_MOST }) && heartsOf({ left: 'x', most: 'y' }).left === 3 && heartsOf({ left: 5, most: 2 }).left === 2 && heartsOf({ left: 0, most: 3 }).left === 0);
+    const more = changeHearts({ left: 3, most: 3, past: true }, 2);
+    check('*** a game that asks for it can go past where it starts, and loses them one at a time ***', more.left === 5 && changeHearts(more, -1).left === 4 && changeHearts(more, -9).left === 0 && fillHearts(more).left === 3, J(more));
+    check('... and it is drawn and said', el(heartsHtml(more)).textContent === '♥♥♥♥♥' && heartsWords(more) === '5 hearts' && heartsWords({ left: 2, most: 3, past: true }) === '2 of 3 hearts');
     check('*** full and empty are different shapes, and it is said in words ***', el(heartsHtml({ left: 1, most: 3 })).textContent === '♥♡♡' && heartsWords({ left: 1, most: 3 }) === '1 of 3 hearts' && heartsWords({ left: 1, most: 1 }) === '1 of 1 heart');
   }
 

@@ -20,7 +20,7 @@
 import { bounceOff, keepIn, keepLively, landsAt, offPaddle, stepsFor, touches } from '../bounce.js';
 import { COUNT, GIVES, OUR_WALLS, SET_KEY, WALLS_ROW, checkWalls, inOrder, ownWalls, rowsOfShape, stagesOf } from '../brick_walls.js';
 import { BRICK_WALLS } from '../maker_walls.js';
-import { DRAWN_GIVES, PADDLE_WIDTHS, aliveCount, drawnWall, launch, makeWall, newGame, nextWall, step } from '../breakout.js';
+import { DRAWN_GIVES, FIELD_H, PADDLE_WIDTHS, aliveCount, drawnWall, launch, makeWall, newGame, nextWall, step } from '../breakout.js';
 import { SET_MOST } from '../maker_project.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -80,6 +80,11 @@ try {
     const last = hit(g, 'e'); check('one more ball, and the wall is down', g.livesLeft === 4 && last.includes('cleared') && g.phase === 'cleared' && g.walls === 1, J([g.livesLeft, last]));
     asked.length = 0; nextWall(g); check('*** the next wall is asked for, and the paddle and the ball are as they were ***', J(asked) === '[true]' && near(g.paddle.w, w0) && g.pace === 1 && aliveCount(g) === 4 && g.points === 8, J([asked, g.points]));
     g.phase = 'again'; asked.length = 0; nextWall(g); check('the last ball lost: the same wall again, from nothing', J(asked) === '[false]' && g.points === 0 && g.walls === 0 && g.livesLeft === 3);
+    {
+      const e = fresh(), drop = () => { e.phase = 'play'; e.ball.x = 5; e.ball.y = FIELD_H - 1; e.ball.vx = 0; e.ball.vy = 28; e.paddle.x = 80; return step(e, 200, { speed: 28, control: 'steps' }); }, left = [];
+      hit(e, 'e'); for (let i = 0; i < 4; i++) { drop(); left.push(e.livesLeft); }
+      check('*** an extra ball is one more to play: four misses from three balls ***', J(left) === '[3,2,1,0]' && e.phase === 'again', J([left, e.phase]));
+    }
     const wide = fresh({ paddle: 'very-wide' }); hit(wide, 'c'); check('never wider than the widest there is', near(wide.paddle.w, PADDLE_WIDTHS['very-wide']));
     const off = fresh({ lives: 0 }); hit(off, 'e'); check('with balls not counted, there is no extra one', off.livesLeft === null);
     const odd = newGame({ nextUp: () => null }); check('with nothing to lay, there is still a wall', aliveCount(odd) > 10 && newGame({ nextUp: () => { throw new Error('test: nothing to lay'); } }).bricks.length > 10);

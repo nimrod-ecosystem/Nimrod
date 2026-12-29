@@ -18,6 +18,7 @@
 // `drawnWall`, and `nextUp` is asked which one is next; with no `nextUp`, everything here is as it was.
 import { bounceOff, clamp, keepIn, keepLively, landsAt, offPaddle, stepsFor, touches } from './bounce.js';
 import { glide, follow } from './glide.js';
+import { changeHearts } from './hearts.js';
 
 export const FIELD_W = 100;
 export const FIELD_H = 62.5;
@@ -191,10 +192,12 @@ export function drawnWall({ across, rows, kinds }) {
 // there is a setting for, and a ball between three fifths and one and a half times the speed somebody chose. `ball` counts only when balls are counted.
 export const DRAWN_GIVES = Object.freeze(['wide', 'slow', 'fast', 'ball']);
 const WIDER = 1.25, SLOWER = 0.8, FASTER = 1.2, PACE = [0.6, 1.5];
+// THE BALLS LEFT are hearts (hearts.js), said in words here. More can be earned than a game starts with, and an earned one is kept.
+const ballsAfter = (g, by) => changeHearts({ left: g.livesLeft, most: g.startLives, past: true }, by).left;
 function give(g, what) {
   if (what === 'wide') { g.paddle.w = Math.max(g.paddle.w, Math.min(PADDLE_WIDTHS['very-wide'], g.paddle.w * WIDER)); setPaddleX(g, g.paddle.x); }
   else if (what === 'slow' || what === 'fast') g.pace = clamp((g.pace || 1) * (what === 'slow' ? SLOWER : FASTER), ...PACE);
-  else if (what === 'ball' && g.livesLeft != null) g.livesLeft += 1;
+  else if (what === 'ball' && g.livesLeft != null) g.livesLeft = ballsAfter(g, 1);
 }
 /** The wall `nextUp` says: one that was drawn, or one made fresh. With neither, the whole wall, so there is something to play. */
 function layNext(g, movedOn) {
@@ -349,7 +352,7 @@ function moveBall(g, dt, speed, events) {
       g.misses++;
       events.push('miss');
       if (g.livesLeft != null) {
-        g.livesLeft--;
+        g.livesLeft = ballsAfter(g, -1);
         if (g.livesLeft <= 0) { g.phase = 'again'; events.push('again'); return; }
       }
       g.phase = 'ready';
