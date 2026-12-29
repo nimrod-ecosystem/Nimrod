@@ -57,6 +57,7 @@ const fill = (f, v) => { for (const [k, x] of Object.entries(v)) f.elements[k].v
 try {
   const s = site({ items: [item('h1', { status: 'check', checker: 'kit', tell: 'ann', notes: ['A <b>note</b>'] }), item('h2', { text: '<img src=x onerror="window.__bad=1">' })], keys: [key('k1', 'pip')] });
   const { h, v } = await open(s);
+  check('every label on the page is words, not code', [...h.querySelectorAll('label, button, legend')].every((x) => !/=>|function|undefined/.test(x.textContent)) && h.querySelector('[name="tell"]').closest('label').textContent.includes(W.tell), h.querySelector('[name="tell"]').closest('label').textContent);
   check('*** it says what to leave out ***', h.querySelector('[data-private]').textContent === W.private && /health/.test(W.private));
   check('an item: how far, who asked whom, who checks, who to tell, its notes', ['Waiting for a check', 'ann asked pip, kit checks, tell ann', 'A <b>note</b>'].every((x) => h.querySelector('[data-item="h1"]').textContent.includes(x)));
   check('*** words are words, not markup ***', !h.querySelector('[data-list] img, [data-list] b') && !window.__bad);

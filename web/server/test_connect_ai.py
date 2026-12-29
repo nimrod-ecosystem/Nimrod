@@ -43,7 +43,7 @@ access = read(HERE / "ai_access.py")
 more = re.findall(r'^    "(\w+)": \("', access, re.M)
 check("and the ones a key can be given beside them (row 2.891)", len(more) == 8 and all(f"<code>{t}</code>" in raw for t in more), more)
 check("what a key may do is said as the page that makes it says it", all(w in page and w in ui for w in ("The hand-over list only", "Look at my dashboards", "Look, and ask me before each change",
-      "Look, and change ordinary things without asking", "It asks every time to take a panel off, and for anything with a camera, a microphone, health records, or your home’s controls.")))
+      "Look, and change ordinary things without asking", "It asks every time to take a panel off, and for anything with a camera, a microphone, or your home’s controls.")))
 check("and what it is told while it waits", "Not changed yet" in page and "Not changed yet" in access and "This key may not do that." in page and "This key may not do that." in access)
 check("the refusals it explains are the ones the site gives", all(w in page and w in src for w, src in (
     ("This key does not open the hand-over list.", app), ("That name is not on this key.", rules))))

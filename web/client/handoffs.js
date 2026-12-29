@@ -42,7 +42,7 @@ export const HANDOFFS_WORDS = Object.freeze({
     ask: ['Look, and ask me before each change', 'Nothing changes until you press Yes here. You can tick “Don’t ask again” for a kind of change.'],
     free: ['Look, and change ordinary things without asking', 'Settings, dashboard names, new dashboards, and adding panels.'],
   },
-  each: 'It asks every time to take a panel off, and for anything with a camera, a microphone, health records, or your home’s controls. It can’t reach calls, messages, pictures, sharing, or health records.',
+  each: 'It asks every time to take a panel off, and for anything with a camera, a microphone, or your home’s controls. It can’t read health records, or reach calls, messages, pictures, or sharing.',
   quietly: 'Doesn’t ask about', askAgain: (kind) => `Ask me again about ${kind}`,
   waiting: 'Waiting for your Yes', asks: (n) => `${n} asks`, yes: 'Yes', no: 'No', dontAsk: (kind) => `Don’t ask again about ${kind}, for every AI on this key`, always: 'This kind of change asks every time.',
   expires: 'If you don’t answer, nothing changes. A request goes after 7 days.',
@@ -50,7 +50,7 @@ export const HANDOFFS_WORDS = Object.freeze({
   state: { done: 'Done', auto: 'Done without asking', no: 'You said no', failed: 'It didn’t work', yes: 'Being done' }, keyOnce: 'Your key. Copy it now: it is shown only this once.',
   names: 'Names on this key', nameToo: 'Another name', addName: 'Add the name',
   another: 'Add another AI', anotherSay: 'For an AI on the same login. It needs no new key and no new connector.', addThis: (n) => `Add ${n}`,
-  tell: (n) => `What to tell ${n}`, tellSay: (n) => `In ${n}’s own chat, paste this and send it, once:`, takeName: 'Take off', nameSure: 'Press again to take it off', copy: 'Copy', copied: 'Copied',
+  tellAI: (n) => `What to tell ${n}`, tellSay: (n) => `In ${n}’s own chat, paste this and send it, once:`, takeName: 'Take off', nameSure: 'Press again to take it off', copy: 'Copy', copied: 'Copied',
   seen: (d) => (d ? `last here ${d}` : 'not used yet'), takeBack: 'Take this key back', takeSure: (n) => `Press again. It stops for ${n}`,
   how: 'Connect Claude (once for your whole login)',
   steps: (address) => [
@@ -138,7 +138,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
     if (list !== drawnList) { $('[data-list]').innerHTML = list; drawnList = list; }
     if (open && !keys) return;                                    // a bell is being set
     const name = (k) => `<div class="ho-name" data-name="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
-      <div class="ho-row"><button class="n-btn" type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button><button class="n-btn" type="button" data-do="tell:${esc(k.id)}" aria-expanded="${told === k.id}">${esc(W.tell(k.name))}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
+      <div class="ho-row"><button class="n-btn" type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button><button class="n-btn" type="button" data-do="tell:${esc(k.id)}" aria-expanded="${told === k.id}">${esc(W.tellAI(k.name))}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
       ${told === k.id ? `<div data-told><p>${esc(W.tellSay(k.name))}</p><p class="ho-said">${esc(nameSentence(k.name))}</p><button type="button" class="n-btn ho-main" data-do="copytell:${esc(k.id)}">${esc(W.copy)}</button></div>` : ''}
       ${open === k.id ? bellForm(k) : ''}</div>`;
     // Offered: names given, and AIs work was handed to, that are on no key yet. Whoever hands work over is usually a person.
