@@ -52,6 +52,8 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Up to 10 s, then the check after it says what was wrong: a busy test machine is slower than one fixed wait (seen 2026-12-29).
+const until = async (ready) => { for (let i = 0; i < 100 && !ready(); i++) await sleep(100); };
 const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; };
 
 (async () => {
@@ -89,7 +91,8 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
       profiles, bus: createBus(), user: USER, makeState, makeEvents, initialProfileId: mike.id,
     });
     await board.refresh();
-    await sleep(600);
+    await until(() => host.querySelectorAll('[data-who-id]').length === 2 && host.querySelector('.quests [data-balance]'));
+    await sleep(200);
 
     check('every profile is offered as a board', host.querySelectorAll('[data-who-id]').length === 2,
       String(host.querySelectorAll('[data-who-id]').length));
@@ -103,15 +106,15 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
 
     check('the board starts empty', bal() === 0, String(bal()));
     taskBtn('cooked a real meal').click();
-    await sleep(600);
+    await until(() => bal() === 20);
     check('logging a task moves the balance', bal() === 20, String(bal()));
     taskBtn('cigarette').click();
-    await sleep(600);
+    await until(() => bal() === 20 - 60);
     check('a cigarette costs real points', bal() === 20 - 60, String(bal()));
 
     // isolation: the other profile's board is untouched
     host.querySelector(`[data-who-id="${profileB.id}"]`).click();
-    await sleep(800);
+    await until(() => board.current().id === profileB.id && host.querySelector('[data-balance]') && bal() === 0);
     check('switching profile switches boards', board.current().id === profileB.id);
     check('...and the other person’s points are not on it', bal() === 0, String(bal()));
 
@@ -140,9 +143,9 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
       rand: seeded(4242),
     });
     wf.init();
-    await sleep(400);
-
     const q = (s) => wfHost.querySelector(s);
+    await until(() => q('[data-idk]'));
+
     check('the button is offered before answering', !!q('[data-idk]'), 'no I-don’t-know button');
     check('it says what it does', /show me/i.test(q('[data-idk]').textContent), q('[data-idk]').textContent);
 
@@ -152,7 +155,7 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
     const start = led.total();
 
     q('[data-idk]').click();
-    await sleep(400);
+    await until(() => q('.wf-fb.is-wrong'));
     check('the explanation appears without picking anything', !!q('.wf-fb.is-wrong'),
       wfHost.textContent.slice(0, 80));
     check('nothing was marked as a wrong CHOICE', !wfHost.querySelector('.wf-opt.is-wrong'));
@@ -164,8 +167,7 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
     await led.load();
     check('nothing is banked before acknowledging', led.total() === start, `${start} -> ${led.total()}`);
     q('[data-next]').click();
-    await sleep(700);
-    await led.load();
+    for (let i = 0; i < 20 && led.total() === start; i++) { await sleep(500); await led.load(); }
     check('asking pays the same as guessing wrong', led.total() === start + DEFAULTS.tryPoints,
       `${start} -> ${led.total()} (expected +${DEFAULTS.tryPoints})`);
     check('...which is what scoreFor says a miss is worth',

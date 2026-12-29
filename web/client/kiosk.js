@@ -57,7 +57,8 @@ import {
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
-import { PRESETS as LAYOUT_PRESETS, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
+import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -209,7 +210,7 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { createLightCues, lightFields, LIGHT_CUE_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -220,6 +221,7 @@ import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './no
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { mountCallSign } from './call_sign.js';
 import { remotePressNow } from './sender.js';
+import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from game to game
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
@@ -428,6 +430,10 @@ import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
@@ -1153,6 +1159,8 @@ export async function mountKiosk(root, {
   // above all three - a module cannot know what else is making noise. Built before the output
   // bus because the speech channel registers with it.
   const audio = createAudioBus();
+  // Music in a mood (moods.js, row 2.876): the page's, so it goes on from one game to the next. Loads nothing until a mood is asked for.
+  const moodMusic = moodDoor(bus, { audio });
   // *** WHEN THIS SCREEN IS TALKING (screen_speech.js, 2026-10-04). *** The speech channel marks it; the voice
   // recorder keeps nothing heard while it talks, and the recogniser does not take its own words as a person's.
   const screenSpeech = createScreenSpeech();
@@ -4914,6 +4922,9 @@ export async function mountKiosk(root, {
         read: () => ({ links: (doc.get?.() || {}).kiosk?.links || [], automations: automation.list() }),
         setLinks: (links) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), links } }); arr.screenLinks?.sync(); },
         status: () => arr.screenLinks?.status() || [],
+        rec: (id) => arr.recFor?.(id) || null,         // for a look inside one (module_inside.js)
+        // The picture of them (node_graph.js): which are in a group together, and where a box was put.
+        notes: { get: () => (doc.get?.() || {}).kiosk?.wireNotes || {}, set: (wireNotes) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), wireNotes } }); } },
       },
       // 2026-10-04: how a switch walks the Automation window follows the person's "How you choose things".
       chooseMode: () => { try { return chooseModeNow(); } catch { return chooseModeOf(null); } },
@@ -6207,7 +6218,44 @@ export async function mountKiosk(root, {
       ...LAYOUT_PRESETS.map((p) => ({ kind: 'item', id: `layout:${p.id}`, label: p.label, ...t,
         hint: `${p.slots} panel${p.slots === 1 ? '' : 's'}${cur && cur.id === p.id ? ' · now' : ''}`,
         run: () => { applyLayoutPreset(p.id).catch((err) => console.error('kiosk: layout', err)); } })),
+      ...sizeRows(t),
+      ...tabRows(t),
     ];
+  }
+  // (row 2.878) PANELS IN ONE PLACE, AS TABS: which go behind the panel that is picked now. One switch can walk these, and once they are
+  // there the bar's chips bring each forward.
+  function tabRows(t) {
+    const l = arr.layout(), front = arr.focusedRec?.()?.id;
+    if (!arr.canSize?.() || !front || !l.slots.includes(front)) return [];
+    const mods = arr.profile()?.modules || [], name = (id) => { const d = mods.find((m) => m.id === id); return d ? arr.instanceTitle(d) : id; };
+    const mine = tabsOf(l, front), placed = new Set((l.placed || []).map((e) => e.id));
+    const others = mods.filter((m) => m.id !== front && !mine.includes(m.id) && !placed.has(m.id) && getManifest(m.type)?.mount !== 'ambient');
+    const row = (id, label, hint, run) => ({ kind: 'item', id, label, hint, ...t,
+      run: () => { Promise.resolve(run()).catch((err) => console.error('kiosk: tabs', err)).then(() => { try { const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } catch { /* closed */ } }); } });
+    const rows = [...mine.filter((id) => id !== front).map((id) => row(`tab-out:${id}`, `Take ${name(id)} out from behind ${name(front)}`, 'it stays on this dashboard, with its button on the bar', () => arr.takeFromTabs(id))),
+      ...others.map((m) => row(`tab-in:${m.id}`, `Put ${name(m.id)} behind ${name(front)}`, l.slots.includes(m.id) ? 'as a tab; its own place is left empty' : tabInFront(l, m.id) ? `as a tab; now behind ${name(tabInFront(l, m.id))}` : 'as a tab', () => arr.putBehind(m.id, front)))];
+    return rows.length ? [{ kind: 'heading', id: 'tabs-head', label: 'Panels in one place, as tabs', ...t }, ...rows] : [];
+  }
+  // (row 2.878) THE EDGES BETWEEN THE PANELS, for one switch and for a finger: the same change a mouse makes by dragging one.
+  function sizeRows(t) {
+    if (!arr.canSize?.()) return [];
+    const seen = new Set();
+    const rows = [];
+    for (const { axis, at } of linesOf(arr.layout().preset)) {
+      if (seen.has(`${axis}${at}`)) continue;        // one edge drawn in two pieces is one edge
+      seen.add(`${axis}${at}`);
+      const words = () => lineWords(axis, at, gridSizes(arr.layout())[axis === 'col' ? 'cols' : 'rows']);
+      for (const way of [1, -1]) {
+        const id = `size:${axis}${at}:${way}`;
+        rows.push({ kind: 'item', id, ...t, hint: words(),
+          label: `Move ${axis === 'col' ? 'the upright' : 'the level'} edge${at > 1 ? ` ${at}` : ''} ${axis === 'col' ? (way > 0 ? 'right' : 'left') : (way > 0 ? 'down' : 'up')}`,
+          run: () => { arr.keepSizes(movedSizes(arr.layout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
+      }
+    }
+    if (!rows.length) return [];
+    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t }, ...rows,
+      ...(arr.layout().sizes ? [{ kind: 'item', id: 'size-back', label: 'Put the sizes back', hint: 'as this layout comes', ...t,
+        run: () => { arr.keepSizes(null); const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } }] : [])];
   }
   async function applyLayoutPreset(id) {
     if (!canChangeLayout()) return false;
@@ -10292,7 +10340,8 @@ export async function mountKiosk(root, {
     offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
     // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
     // already keep to the person's choices and Do not disturb.
-    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (p?.source === 'game' || p?.source === 'scene') lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(BEDTIME_TOPIC, (p) => { lightCues?.bedtime(p); }));   // a bedtime song's end: lights set to the music go off
   }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
@@ -12935,6 +12984,7 @@ export async function mountKiosk(root, {
     dodgeClock: () => dodgeClock(),
     routerFocus: () => { try { return runtime?.router?.focused?.()?.id || null; } catch { return null; } },
     destroy() {
+      moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
       try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners

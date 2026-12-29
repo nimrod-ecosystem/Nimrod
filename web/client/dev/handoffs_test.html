@@ -17,6 +17,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
+import { mountAiAsks, AI_ASKS_WORDS } from '../ai_ask_chip.js';
 import { mountHandoffs, nameSentence, HANDOFFS_PATH, HANDOFFS_WORDS as W } from '../handoffs.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -27,16 +28,19 @@ function check(name, cond, detail = '') {
 }
 const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
 const item = (id, more = {}) => ({ id, text: `Task ${id}`, by: 'ann', owner: 'pip', checker: '', tell: '', status: 'todo', notes: [], created_at: '', done_at: null, ...more });
-const key = (id, name, bell = {}, on = null) => ({ id, name, on, made: '', last_seen: null, bell: { on: false, set: false, most: 4, ...bell } });
-function site({ items = [], keys = [], can_ring = true } = {}) {
-  const s = { items, keys, status: 200, sent: [] };
+const key = (id, name, bell = {}, on = null, may = { level: 'list', always: [] }) => ({ id, name, on, ...(on ? {} : { may }), made: '', last_seen: null, bell: { on: false, set: false, most: 4, ...bell } });
+const KINDS = { setting: 'settings', name: 'dashboard names', dashboard: 'new dashboards', panel: 'adding panels' };
+function site({ items = [], keys = [], can_ring = true, asks = [], done = [] } = {}) {
+  const s = { items, keys, asks, done, status: 200, sent: [] };
   const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   s.fetch = async (url, init = {}) => {
     const m = init.method || 'GET', path = url.slice(HANDOFFS_PATH.length), b = init.body ? JSON.parse(init.body) : null;
     if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
-    if (m === 'GET') return answer(200, { items: s.items, keys: s.keys, choices: [1, 4, 12], can_ring });
+    if (m === 'GET') return answer(200, { items: s.items, keys: s.keys, changes: { asks: s.asks, done: s.done }, kinds: KINDS, choices: [1, 4, 12], can_ring });
     s.sent.push([m, path, b]);
     if (path === '/keys' && b.on) { s.keys.push(key('n1', b.name, {}, b.on)); return answer(200, { name: b.name, key: null }); }
+    if (path.startsWith('/changes/')) { const [, , id, yes] = path.split('/'), a = s.asks.find((x) => x.id === id); s.asks = s.asks.filter((x) => x !== a); s.done.unshift({ ...a, state: yes === 'yes' ? 'done' : 'no' }); return answer(200, { state: 'done', said: '' }); }
+    if (path.endsWith('/may')) { const k = s.keys.find((x) => path.includes(x.id)); k.may = b.level ? { level: b.level, always: b.level === 'free' ? Object.keys(KINDS) : [] } : { ...k.may, always: k.may.always.filter((x) => x !== b.ask_again) }; return answer(200, {}); }
     if (path === '/keys') { s.keys.push(key('k9', b.name)); return answer(200, { name: b.name, key: 'nh_shown-once' }); }
     if (m === 'DELETE' && path.startsWith('/keys/')) s.keys = s.keys.filter((k) => ![k.id, k.on].includes(path.slice(6)));
     else if (m === 'DELETE') s.items = s.items.filter((t) => `/${t.id}` !== path);
@@ -53,6 +57,7 @@ const fill = (f, v) => { for (const [k, x] of Object.entries(v)) f.elements[k].v
 try {
   const s = site({ items: [item('h1', { status: 'check', checker: 'kit', tell: 'ann', notes: ['A <b>note</b>'] }), item('h2', { text: '<img src=x onerror="window.__bad=1">' })], keys: [key('k1', 'pip')] });
   const { h, v } = await open(s);
+  check('every label on the page is words, not code', [...h.querySelectorAll('label, button, legend')].every((x) => !/=>|function|undefined/.test(x.textContent)) && h.querySelector('[name="tell"]').closest('label').textContent.includes(W.tell), h.querySelector('[name="tell"]').closest('label').textContent);
   check('*** it says what to leave out ***', h.querySelector('[data-private]').textContent === W.private && /health/.test(W.private));
   check('an item: how far, who asked whom, who checks, who to tell, its notes', ['Waiting for a check', 'ann asked pip, kit checks, tell ann', 'A <b>note</b>'].every((x) => h.querySelector('[data-item="h1"]').textContent.includes(x)));
   check('*** words are words, not markup ***', !h.querySelector('[data-list] img, [data-list] b') && !window.__bad);
@@ -69,7 +74,9 @@ try {
   press(h, 'drop:h2');
   check('then it goes', await until(() => !h.querySelector('[data-item="h2"]')));
 
-  const mk = h.querySelector('[data-form="key"]'); fill(mk, { name: 'dot' }); mk.requestSubmit();
+  const mk = h.querySelector('[data-form="key"]'); fill(mk, { name: 'dot' });
+  check('*** what a new key may do is picked by the person: nothing is picked for them ***', !mk.querySelector('[name="level"]:checked') && !mk.checkValidity() && Object.values(W.levels).every(([t]) => mk.textContent.includes(t)));
+  mk.querySelector('[value="ask"]').checked = true; mk.requestSubmit();
   check('a key is shown when it is made', await until(() => h.querySelector('[data-made]').textContent.includes('nh_shown-once')));
   check('the steps name this site’s address', h.querySelector('details').textContent.includes('https://site.test/api/handoffs/mcp'));
   const again = await open(s);
@@ -101,6 +108,27 @@ try {
   s.status = 500; fill(add, { text: 'Keep me', owner: 'pip' }); add.requestSubmit();
   check('refused: the site’s own words, and yours are kept', await until(() => h.querySelector('[data-say]').textContent === 'The site said no.') && add.elements.text.value === 'Keep me');
   v.destroy();
+  const ask = (id, kind, words) => ({ id, key: 'k1', by: 'pip', kind, words, at: '2026-12-29T00:00:00Z', state: 'waiting', said: '', auto: false });
+  const m = site({ keys: [key('k1', 'pip', {}, null, { level: 'ask', always: ['name'] })], asks: [ask('a1', 'setting', 'Clock on Den: Seconds from On to Off'), ask('a2', 'each', 'Take <b>Clock</b> off Den')] }), g = await open(m), q1 = (x) => g.h.querySelector(x);
+  check('*** what an AI wants is said in words, with Yes and No ***', !q1('[data-waiting]').hidden && q1('[data-ask="a1"]').textContent.includes('Seconds from On to Off') && q1('[data-do="yes:a1"]') && q1('[data-do="no:a1"]') && !q1('[data-asks] b'));
+  check('*** Don’t ask again is offered for its own kind, not ticked, and not at all for one that asks every time ***', q1('[data-ask="a1"] [data-always]').checked === false && q1('[data-ask="a1"]').textContent.includes(W.dontAsk('settings')) && !q1('[data-ask="a2"] [data-always]') && q1('[data-ask="a2"]').textContent.includes(W.always));
+  q1('[data-ask="a1"] [data-always]').checked = true; m.asks.push(ask('a3', 'panel', 'Add Clock to Den')); await g.v.read();
+  check('a tick stays when another request comes in', q1('[data-ask="a3"]') && q1('[data-ask="a1"] [data-always]').checked && !q1('[data-ask="a3"] [data-always]').checked);
+  press(g.h, 'yes:a1');
+  check('yes goes with the tick', await until(() => !q1('[data-ask="a1"]')) && m.sent.at(-1).join() === ['POST', '/changes/a1/yes', { always: true }].join() && m.sent.at(-1)[2].always === true);
+  press(g.h, 'no:a2'); await until(() => !q1('[data-ask="a2"]'));
+  check('no goes, and both are in what was changed', m.sent.at(-1)[1] === '/changes/a2/no' && q1('[data-log]').textContent.includes('Seconds from On to Off') && q1('[data-log]').textContent.includes(W.state.no));
+  check('a key says what it may do, and what it does not ask about', q1('[data-may="k1"]').value === 'ask' && q1('[data-key="k1"]').textContent.includes(`${W.quietly}: dashboard names`));
+  press(g.h, 'again:k1:name');
+  check('*** one press takes a don’t-ask back ***', await until(() => !q1('[data-do="again:k1:name"]')) && m.sent.at(-1)[2].ask_again === 'name');
+  q1('[data-may="k1"]').value = 'list'; q1('[data-may="k1"]').dispatchEvent(new Event('change', { bubbles: true }));
+  check('*** and the list takes the rest ***', await until(() => m.keys[0].may.level === 'list' && q1('[data-key="k1"]').textContent.includes(W.levels.list[1])));
+  g.v.destroy();
+  const chip = document.createElement('div'), z = site({ keys: [key('k1', 'pip', {}, null, { level: 'ask', always: [] })], asks: [ask('a1', 'setting', 'x')] });
+  const one = mountAiAsks(chip, { fetchImpl: z.fetch }); await one.ready;
+  check('Home says an AI is asking, with the way to the Yes', chip.textContent.includes(AI_ASKS_WORDS.say(1)) && chip.querySelector('a').getAttribute('href') === '/handoffs.html');
+  z.asks = []; await one.read();
+  check('and nothing once it is answered', !chip.textContent); one.destroy();
   const copied = [], t = site({ items: [item('h1', { owner: 'moss', by: 'ann' })], keys: [key('k1', 'pip')] }), hh = document.createElement('div'); document.body.append(hh);
   const w = mountHandoffs(hh, { fetchImpl: t.fetch, origin: 'https://site.test', offer: ['Pip', 'fern'], copy: async (x) => { copied.push(x); return true; } }); await w.ready;
   const offered = () => [...hh.querySelectorAll('[data-do^="add:"]')].map((b) => b.textContent).join();

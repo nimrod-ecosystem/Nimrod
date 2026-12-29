@@ -315,14 +315,16 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       </div></div>`;
     bar?.changed();
   }
-  /** The same buttons for the bar under the screen (panel_buttons.js): the words and the order of the ones above. */
+  /** The same buttons for the bar under the screen (panel_buttons.js), in the order of the ones above. Next and Previous say of what:
+   *  the bar can have a Next of its own beside them. */
   function buttons() {
     const it = current(), verse = cfg().show === 'verse', one = list.length < 2;
+    const what = ['fact', 'quote', 'word'].includes(cfg().show) ? cfg().show : 'card';
     return [
-      ...(verse ? [] : [{ key: 'prev', label: 'Previous', title: 'the one before this', off: one, does: 'prev' }]),
+      ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one, does: 'prev' }]),
       { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
       ...(canMore(it) && !more ? [{ key: 'more', label: 'More about this verse', title: 'more about this verse' }] : []),
-      ...(verse ? [] : [{ key: 'next', label: 'Next', title: 'the one after this', off: one, does: 'next' }]),
+      ...(verse ? [] : [{ key: 'next', label: `Next ${what}`, title: 'the one after this', off: one, does: 'next' }]),
     ];
   }
   function sayNow() { const it = current(); if (it) { try { say(cardWords(it)); } catch (err) { console.error('didyouknow: say', err); } } }

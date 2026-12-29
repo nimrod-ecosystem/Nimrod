@@ -40,9 +40,10 @@ import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../br
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
-  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords,
+  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords, bagThings,
 } from '../brick_adventure.js';
 import { heartsHtml } from '../hearts.js';
+import { createBag } from '../inventory.js';
 import { turnWords } from '../turns.js';
 
 export const GAME = 'brick_adventure';
@@ -167,6 +168,10 @@ registerModule(
     const given = ctx.givenAdventure ? { ...ctx.givenAdventure, id: `given-${ctx.instanceId || 'x'}` } : null;
     if (given) offs.push(lendAdventure(given));
     const plays = createPlayWatch(bus, ctx);
+    // What is carried, for the Inventory panel here or on a phone. It is only carried: a story uses a thing where it is needed, by the choice there.
+    const bag = given ? null : createBag(ctx, { id: `${GAME}-${ctx.instanceId || 'x'}`, title: TITLE });
+    /** The story being played, or the one that would be gone on with. Over, or none begun, there is no bag. */
+    const handOver = () => { const of = g || kept; if (of && !of.end) bag?.set(bagThings(of)); else bag?.putAway(); };
 
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null }).slice(0, PLAYERS_MAX); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
@@ -379,6 +384,7 @@ registerModule(
     }
     function render() {
       if (dead || !root) return;
+      handOver();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
       root.toggleAttribute('data-steps', steps());
       const at = g ? 'game' : looking ? 'looks' : 'setup';
@@ -462,7 +468,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, plays, tones, avatars, bag]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },

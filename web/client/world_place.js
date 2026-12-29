@@ -16,7 +16,9 @@
 //     rooms   { a: { id, name, walls, floor, wallhue, floorhue, things: [...] } } by its letter on the map. The hues, 0 to 359, only where one was picked
 //     doors   { '<x>_<z>': { id, shape, mat, frame } } by the first cell of each door. It is one door, from both its sides
 //     last    the highest number any id in it has had
-//   IDS THAT LAST (row 2.878, so something can be wired to a door or a lamp): a room is r1, a door d1, a thing t1. An id goes where its
+//     rules   only where there are some: find and replace, by what things are (place_rules.js)
+//     routes  only where there are some: the points somebody goes to (place_routes.js)
+//   IDS THAT LAST (row 2.878, so something can be wired to a door or a lamp): a room is r1, a door d1, a thing t1, a rule k1, a route w1. An id goes where its
 //   room, door or thing goes, and a number is not used a second time, or a wire to a lamp that is gone would come to work the next thing
 //   put in. A room's LETTER is used again (there are 26), so a wire goes by its id. `named` gives an id to what has none, in the same
 //   order every time: a house kept before there were ids gets the same ones on every device.
@@ -25,7 +27,8 @@
 //        a window also has { shape, view, cloth }: props3d.js WINDOW_SHAPES, window_view.js WINDOW_VIEWS, and its curtains: '', 'none', or a cloth
 //        and, only where somebody chose it: hue, 0 to 359, its material turned to that color; and of a lamp, off: true, its light is out;
 //        lighthue, its light in that color; brightness, 0 to 1, where 1 is as it came
-//     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
+//        tags: { is, of, walk }, what a person says it is, over what we say (model_tags.js)
+//     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  how a brick model is drawn: '', 'whole' (no holes), or 'smooth' (no edges either)
 //
 // A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
 // more places to stand. world_plan.js moves the walls, and keeps every room a rectangle.
@@ -34,8 +37,19 @@ import { mapRows, cutRuns, basePlates, settleOrder } from './brick_board.js';
 import { material as onTheList } from './materials.js';
 import { DOOR_SHAPES, WINDOW_SHAPES } from './props3d.js';
 import { WINDOW_VIEWS } from './window_view.js';
+import { readTags } from './model_tags.js';
 
 export const FORMAT = 'nimrod.place.v1';
+/** A place with rules or routes in it. It has a name of its own because a page still open from before would read it as v1, leave them out, and save it without them;
+ *  so it says "a newer Nimrod wrote this" there instead. One with neither is still v1, and opens anywhere. */
+export const FORMAT_RULES = 'nimrod.place.v2';
+export const stamped = (p) => ({ ...p, format: p.rules?.length || p.routes?.length ? FORMAT_RULES : FORMAT });
+/** Guesses, as RULES_MAX: a house full of guards, and a walk with more turns than anybody would place by hand. */
+export const ROUTES_MAX = 24, POINTS_MAX = 40;
+/** How fast somebody on a route goes, metres a second: a stroll. Half of what a player does (walker.js), so they can be caught up with. */
+export const STROLL = 1.2;
+/** The most rules in one place. A guess: more than anybody would read down a list, and few enough to look through for every thing in a room. */
+export const RULES_MAX = 24;
 /** The most things in one room. A guess: nobody has measured it on a small computer. Raising it needs no other change. */
 export const THINGS_MAX = 40;
 export const SIZES = Object.freeze([0.5, 0.75, 1, 1.25, 1.5, 2]);      // small enough steps to see, few enough to press through
@@ -77,10 +91,11 @@ export const HOME = 'home';
 export const houseId = (now = Date.now()) => `h${Math.round(now).toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
 
 // ---- ids that last --------------------------------------------------------------------------------------------------------------
+const BRICK_AS = ['whole', 'smooth'];
 const isId = (kind, v) => typeof v === 'string' && v[0] === kind && /^.[1-9]\d{0,8}$/.test(v);
 /** The highest number used in a place, by what is in it now or by what was. */
 export function lastOf(place) {
-  const of = (o) => Object.values(o || {}), ids = [...of(place.rooms).flatMap((r) => [r.id, ...r.things.map((t) => t.id)]), ...of(place.doors).map((d) => d?.id)];
+  const of = (o) => Object.values(o || {}), ids = [...of(place.rooms).flatMap((r) => [r.id, ...r.things.map((t) => t.id)]), ...of(place.doors).map((d) => d?.id), ...of(place.rules).map((k) => k?.id), ...of(place.routes).map((k) => k?.id)];
   return ids.reduce((n, id) => (isId(id?.[0], id) ? Math.max(n, Number(id.slice(1))) : n), Number.isInteger(place.last) ? place.last : 0);
 }
 /** The place with an id for every room and door, and `last`. Those that have one keep it; an entry for a door that is not there is left out. Pure. */
@@ -89,7 +104,8 @@ export function named(place) {
   const taken = new Set(), rooms = {}, doors = {}, keep = (kind, id) => { const v = isId(kind, id) && !taken.has(id) ? id : `${kind}${last += 1}`; taken.add(v); return v; };
   for (const k of Object.keys(place.rooms).sort()) { const { id, ...r } = place.rooms[k]; rooms[k] = { id: keep('r', id), ...r }; }
   for (const k of Object.keys(rooms)) for (const d of doorsOf(place, k)) if (!own(doors, d.key)) doors[d.key] = { id: keep('d', d.id), shape: d.shape, mat: d.mat, frame: d.frame };
-  return { ...place, rooms, doors, last };
+  const rules = (place.rules || []).map((k) => ({ ...k, id: keep('k', k.id) })), routes = (place.routes || []).map((k) => ({ ...k, id: keep('w', k.id) }));
+  return { ...place, rooms, doors, ...(rules.length ? { rules } : {}), ...(routes.length ? { routes } : {}), last };
 }
 
 // ---- reading the map ----------------------------------------------------------------------------------------------------------
@@ -138,20 +154,35 @@ function cleanWindow(t) {
   const cloth = t.cloth === 'none' ? 'none' : material(t.cloth, '');
   return { ...(typeof t.shape === 'string' && own(WINDOW_SHAPES, t.shape) && t.shape !== 'square' ? { shape: t.shape } : {}), ...(t.view && WINDOW_VIEWS.some((v) => v.id === t.view) ? { view: t.view } : {}), ...(cloth ? { cloth } : {}) };
 }
+/** A rule made safe (place_rules.js), or null when it has nothing to find or nothing to change it to. Its id is not looked at here. Pure. */
+export function cleanRule(k) {
+  const { is, of } = readTags(k?.find), thing = typeof k?.to?.thing === 'string' && /^[\w:-]{1,60}$/.test(k.to.thing) ? k.to.thing : null, mat = material(k?.to?.of, null);
+  if ((!is && !of) || (!thing && !mat)) return null;
+  return { id: k.id, find: { ...(is ? { is } : {}), ...(of ? { of } : {}) }, to: thing ? { thing } : { of: mat }, ...(k.off === true ? { off: true } : {}) };
+}
+/** A route made safe (place_routes.js), or null when it has not two points. A point in a room that is gone stays: Undo may bring the room back. Pure. */
+export function cleanRoute(r) {
+  const points = (Array.isArray(r?.points) ? r.points : []).filter((p) => isId('r', p?.room) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, POINTS_MAX).map((p) => ({ room: p.room, x: tidy(num(p.x, -50, 50, 0)), z: tidy(num(p.z, -50, 50, 0)),
+    ...(p.y > 0 ? { y: tidy(num(p.y, 0, 20, 0)) } : {}), ...(p.wait > 0 ? { wait: tidy(num(p.wait, 0, 3600, 0)) } : {}), ...(Number.isFinite(p.face) ? { face: ((Math.round(p.face) % 360) + 360) % 360 } : {}) }));
+  if (points.length < 2) return null;
+  const who = isId('r', r.who?.room) && isId('t', r.who?.thing) ? { room: r.who.room, thing: r.who.thing } : null;
+  return { id: r.id, name: word(r.name, 'Route'), go: ['back', 'around', 'once'].includes(r.go) ? r.go : 'back', speed: tidy(num(r.speed, 0.1, 10, STROLL)), who, points, ...(r.off === true ? { off: true } : {}) };
+}
 function cleanThing(t, i, taken) {
   if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
   let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: t.look === 'smooth' ? 'smooth' : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  const said = readTags(t.tags); if (Object.keys(said).length) both.tags = said;
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
   return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
 /** Is it kept in a form this file does not know? Then a newer Nimrod wrote it, and it is not for this one to write over. */
-export const isNewer = (p) => typeof p?.format === 'string' && p.format !== FORMAT;
+export const isNewer = (p) => typeof p?.format === 'string' && p.format !== FORMAT && p.format !== FORMAT_RULES;
 /** A place as kept, made safe; null when it cannot be stood in. Things past the most are left out. Pure. */
 export function readPlace(p) {
-  if (!p || typeof p !== 'object' || p.format !== FORMAT || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
+  if (!p || typeof p !== 'object' || (p.format !== FORMAT && p.format !== FORMAT_RULES) || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
   const map = mapRows(p.map), rooms = {};
   if (map.w > 64 || map.d > 64) return null;              // 64 cells is the widest floor the Brick builder has
   for (const id of [...new Set(p.map)].filter(isRoom).sort()) {
@@ -161,7 +192,9 @@ export function readPlace(p) {
       things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
   }
   if (!Object.keys(rooms).length) return null;
-  return named({ format: FORMAT, id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : HOME, kind: 'house', name: word(p.name, 'My house', 60),
+  const rules = (Array.isArray(p.rules) ? p.rules : []).map(cleanRule).filter(Boolean).slice(0, RULES_MAX);
+  const routes = (Array.isArray(p.routes) ? p.routes : []).map(cleanRoute).filter(Boolean).slice(0, ROUTES_MAX);
+  return named({ format: rules.length || routes.length ? FORMAT_RULES : FORMAT, ...(rules.length ? { rules } : {}), ...(routes.length ? { routes } : {}), id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : HOME, kind: 'house', name: word(p.name, 'My house', 60),
     cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms, doors: p.doors && typeof p.doors === 'object' ? p.doors : {}, last: Number.isInteger(p.last) ? num(p.last, 0, 1e8, 0) : 0 });
 }
 

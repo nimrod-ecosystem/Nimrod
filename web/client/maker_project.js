@@ -78,6 +78,29 @@ export function readProject(p) {
   return { format: formatOf(does, story, module), id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}) };
 }
 
+/** The same project with another id, so both can be kept: every address in it is written over again. Pure. */
+export function readdressed(p, id) {
+  const old = p.place.id, to = (a) => (a === old || String(a).startsWith(`${old}.`) ? id + a.slice(old.length) : a);
+  return { ...p, id, place: { ...p.place, id }, wires: p.wires.map((w) => ({ ...w, from: { ...w.from, instance: to(w.from.instance) }, to: { ...w.to, instance: to(w.to.instance) } })),
+    ...(p.does ? { does: Object.fromEntries(Object.entries(p.does).map(([k, d]) => [to(k), d.about ? { ...d, about: to(d.about) } : d])) } : {}) };
+}
+/**
+ * A project out of a file, which may have come from anybody: { project, left: what was left out, in words } or { project: null, why }. It is another one, with
+ * an id of its own. LEFT OUT: a wire to a panel, as that was a panel on somebody else's screen, and an open module's settings, which can hold an address, or
+ * code (a shader's). A list taken apart stays: maker_lists.js checks one each time it is used. `may(type)`: whether a module may be opened here. Pure but for the id.
+ */
+export function fromFile(raw, { id = houseId(), may = () => true } = {}) {
+  if (typeof raw?.format === 'string' && /^nimrod\.project\./.test(raw.format) && !known(raw.format)) return { project: null, why: 'This was made by a newer Module Maker. Reload the page and try again.' };
+  const got = readProject(raw);
+  if (!got) return { project: null, why: 'There is no project in that file that can be read.' };
+  if (got.module && !may(got.module.type)) return { project: null, why: 'That project opens a module that can’t be opened from a file.' };
+  const old = got.place.id, here = (a) => a === DAY || a === old || a.startsWith(`${old}.`), wires = got.wires.filter((w) => here(w.from.instance) && here(w.to.instance));
+  const gone = got.wires.length - wires.length, left = [], m = got.module;
+  if (gone) left.push(gone === 1 ? 'one wire to a panel' : `${gone} wires to panels`);
+  if (m && Object.keys(m.set).length) left.push('the module’s settings');
+  return { project: readdressed({ ...got, wires, ...(m ? { module: { ...m, panel: '', copy: true, set: {} } } : {}) }, id), left };
+}
+
 /**
  * Everything in a place that a wire can end on: [{ id: its address, name, kind, room, part, sends, takes }]. `part`: { thing } | { door } | {} for the room.
  * `kind` is what it is, so a wire whose end is gone, or is now something else, can say so and not move to a guess. Pure.
@@ -278,6 +301,15 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   /** A module in a project of its own. */
   const openModule = (module, name) => { const m = cleanModule(module); return !!m && swap({ ...newProject(+clock()), name: String(name).slice(0, 60), module: m }); };
+  /** A version of this one, in the place of what is here now. One step to undo. False when it can't be read, or nothing is different. */
+  function putBack(raw, say) {
+    const got = readProject(raw);
+    if (!got || got.id !== project.id || JSON.stringify(got) === JSON.stringify(readProject(project))) return false;
+    // A number is not used twice, as with Undo.
+    return change({ does: undefined, story: undefined, module: undefined, ...got, place: { ...got.place, last: Math.max(lastOf(got.place), lastOf(project.place)) } }, say);
+  }
+  /** Another one just like this, under its own name, and that one is open. This one is kept as it is. */
+  const copyAs = (name) => swap({ ...readdressed(project, houseId(+clock())), name: String(name).slice(0, 60) });
   const setModule = (more, say) => !!project.module && change({ module: cleanModule({ ...project.module, ...more }) }, say);
   /** Its settings, in a copy. `quiet`: the module wrote it itself, which is not a step to undo, and goes on while playing. */
   function moduleSet(patch, { quiet = false } = {}) {
@@ -321,7 +353,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */
     setDoes(key, more) { const { [key]: had, ...rest } = project.does || {}, one = cleanOne({ ...had, ...more }); return change({ does: Object.keys(one).length ? { ...rest, [key]: one } : rest }); },
-    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => (project.module ? null : canFinish(project)), openModule, setModule, moduleSet, moduleAt, setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, putBack, copyAs, takeIn: (next) => swap(next), rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => (project.module ? null : canFinish(project)), openModule, setModule, moduleSet, moduleAt, setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
     destroy() { if (dead) return; stop(); dead = true; try { offRow?.(); } catch { /* gone */ } subs.clear(); },
   };
 }

@@ -22,7 +22,7 @@
 import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
-import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, ownPace, inOwnTime, WORK_LABELS, WORK_JOKES } from '../office_room.js';
+import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
 import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
@@ -229,9 +229,18 @@ try {
     check('*** nobody moves in step: each person has a speed and a starting moment of their own, and no movement keeps the common one ***',
       some.length > 0 && !/animation:fg\d+-[\w-]+ \d+ms ease-in-out infinite/.test(crowd) && new Set(some.map(String)).size >= 10
       && new Set(many(12).map((t) => ownPace(t.id).speed)).size > 9 && many(60).every((t) => { const o = ownPace(t.id); return o.speed >= 0.8 && o.speed <= 1.25 && o.start >= 0 && o.start < 1; }));
-    const one = 'animation:fg1-neck 2000ms ease-in-out infinite', held = pace(inOwnTime(`${one};${one.replace('neck', 'propR')}`, 'a1', 7));
-    check('...one person’s body and what they hold keep one time, and a redraw 1 s later goes on 1 s further', held.length === 2 && String(held[0]) === String(held[1])
-      && (() => { const [[d, a]] = held, [[, b]] = pace(inOwnTime(one, 'a1', 8)); return Math.abs((((a - b) % d) + d) % d - 1000 % d) <= 1; })());
+    const solo = (clock) => pace(room([T('a1')], { moving: 1, clock }).svg), p7 = solo(7), p8 = solo(8);
+    check('...one person’s whole body keeps one speed, and a redraw 1 s later goes on 1 s further', p7.length > 0 && p7.length === p8.length
+      && p7.every(([d, a], i) => { const [e, b] = p8[i], off = (((a - b - 1000) % d) + d) % d; return d === e && Math.min(off, d - off) <= 1; }));
+    const waits = many(40, 'waiting'), watch = waits.filter((t) => ownPace(t.id).start < 0.5);
+    check('*** of those waiting for an answer some check their watch and some look round ***', watch.length > 5 && watch.length < 35
+      && /-shoulderL \d+ms/.test(room([watch[0]], { moving: 1 }).svg)
+      && !/-shoulderL \d+ms/.test(room([waits.find((t) => !watch.includes(t))], { moving: 1 }).svg));
+    { const seen = document.createElement('div'); seen.style.cssText = 'width:900px;height:600px'; document.body.append(seen);
+    seen.innerHTML = room([watch[0]], { moving: 0 }).svg;
+    const box = (q) => seen.querySelector(q)?.getBoundingClientRect(), face = box('.m-wristL circle[r="8"]'), lid = box('path[d^="M-32 -86"]'), lamp = box('.ao-lamp > path');
+    check('*** the watch shows above the laptop and beside the lamp, not behind them ***', !!face && !!lid && !!lamp && face.width > 0 && face.bottom < lid.top && face.left > lamp.right, J([face?.bottom, lid?.top, face?.left, lamp?.right]));
+    seen.remove(); }
     const r5 = [T('e1', 'finished'), T('e2', 'finished'), T('a1')], g1 = room(r5, { clock: 100 }).svg, g2 = room(r5, { clock: 103 }).svg;
     const delays = (x) => [...x.matchAll(/infinite (-?[\d.]+)s\}/g)].map((m) => +m[1]);
     check('*** those who have finished go round for coffee and a talk, and somebody at work for coffee; a redraw goes on where they were ***', (g1.match(/r\d+g\{animation/g) || []).length === 3 && (g1.match(/r\d+b\{animation/g) || []).length === 2

@@ -287,7 +287,7 @@ try {
     const press = (act, id = '') => { const b = [...root.querySelectorAll(`[data-wire-act="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}`); b.click(); };
     press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'r1'); press('does', 'show');
     check('five presses make a wire', links.length === 1 && linkId(links[0]) === 'link:b1/pressed>r1/show', JSON.stringify(links));
-    check('and it is listed in words', root.textContent.includes('Button: Pressed') && root.textContent.includes('Readout: Show this'), root.textContent);
+    check('and it is listed in words', root.textContent.includes('When “Pressed” happens in Button, “Show this” happens in Readout.'), root.textContent);
     let tried = 0; bus.subscribe(linkTopic(bus, { instance: 'b1', port: 'pressed' }), () => tried++);
     press('try', 'link:b1/pressed>r1/show');
     check('Try it sends one', tried === 1);

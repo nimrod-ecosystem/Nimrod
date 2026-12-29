@@ -12,7 +12,7 @@
 // A SPOT: { id, label, on: [x, z] } and
 //   who       a character_pool.js id            art       a drawing (brick_adventure_art.js)
 //   solid     nobody can stand on it, so it is reached from beside it. People and tin watchmen always are
-//   when      it is there only while this holds: flags, '!' for not, 'has:cocoa' for a thing in the bag. All of them have to hold
+//   when      it is there only while this holds: flags, '!' for not, 'has:cocoa' for a thing in the bag. All of them have to hold. Read by conversation.js
 //   say       a line, or [[when, line], ...], the first that holds
 //   foe       { hearts, rest: [x, z], art, artAsleep }: somebody in the way, a tin watchman unless it has its own drawings. It is in the way
 //             until it sleeps (or is made friends with), then is at `rest`. From then on the flag <spot id> holds

@@ -17,6 +17,7 @@
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
 // TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
+import { holdsWhen, wordsNow } from './conversation.js';
 import { rollWords } from './dice_face.js';
 import { changeHearts } from './hearts.js';
 import { rollDie } from './rng.js';
@@ -64,12 +65,12 @@ export const adventureNow = (g) => adventureById(g.adventure);
 export const sceneNow = (g) => adventureNow(g).boards[g.board];
 export const playerNow = whoseTurn;
 
-/** Does `when` hold? Words with a space between: a flag, '!flag', 'has:item'. All of them have to. PURE. */
-export const holds = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => {
-  const not = w[0] === '!', t = not ? w.slice(1) : w;
-  return (t.startsWith('has:') ? g.bag.includes(t.slice(4)) : g.flags.includes(t)) !== not;
-});
-const sayOf = (g, spot) => (typeof spot.say === 'string' ? spot.say : (spot.say || []).find(([when]) => holds(g, when))?.[1] || '');
+// What has to be so, and which words are said then, are read by the shared conversation system (conversation.js), from what this game remembers. `seen:` is its word
+// for a page somebody has been to. There are no pages here, so it is never so, and problemsIn says to use a flag.
+const known = (g) => ({ flag: (f) => g.flags.includes(f), has: (i) => g.bag.includes(i), seen: () => false });
+/** Does `when` hold in this game? PURE. */
+export const holds = (g, when = '') => holdsWhen(when, known(g));
+const sayOf = (g, spot) => wordsNow(spot.say, known(g));
 const asleep = (g, spot) => !!spot.foe && g.flags.includes(spot.id);
 const isSolid = (spot) => !!(spot.solid || spot.who || spot.foe);
 /** What is on the board now, a sleeping watchman left out. PURE. */
@@ -282,6 +283,8 @@ export function cellNear(g, px, py, most) {
 }
 /** The bag in words, '' when it is empty. PURE. */
 export const bagWords = (g) => g.bag.map((i) => adventureNow(g).items[i] || i).join(', ');
+/** The same bag as things for the shared inventory (inventory.js `createBag`). The story keeps its own list, so one saved before this has its things. PURE. */
+export const bagThings = (g) => g.bag.map((i) => { const w = adventureNow(g).items[i] || i; return { key: `adventure:${g.adventure}.${i}`, label: w.charAt(0).toUpperCase() + w.slice(1) }; });
 
 /** A game kept earlier, checked against the adventure as it is now, or null. PURE. */
 export function gameFrom(saved) {
@@ -311,6 +314,7 @@ export function problemsIn(a) {
     for (const s of b.spots) {
       if (seen.has(s.id)) say(id, s.id, 'two spots with one name');
       seen.add(s.id);
+      if ([s.when, ...(Array.isArray(s.say) ? s.say.map(([w]) => w) : []), ...s.choices.map((c) => c.when)].some((w) => /(^|\s)!?seen:/.test(w || ''))) say(id, s.id, '"seen:" is for a conversation with pages. Set a flag here');
       for (const c of [s.on, s.foe?.rest].filter(Boolean)) if (!r.tops.has(cellKey(c))) say(id, s.id, `${c} cannot be walked to`);
       for (const c of s.choices) {
         if (c.go && !a.boards[c.go]) say(id, s.id, `no board ${c.go}`);

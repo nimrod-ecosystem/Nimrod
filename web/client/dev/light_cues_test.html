@@ -17,7 +17,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { createLightCues, cleanCue, colorAt, lightFields, lightGapMs, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY,
-  LIGHT_GAPS, LIGHT_GAP_DEFAULT_MS, LIGHT_RETRY_MS, NOTICE_MS, NOTICE_COLOR } from '../light_cues.js';
+  LIGHT_GAPS, LIGHT_GAP_DEFAULT_MS, LIGHT_RETRY_MS, NOTICE_MS, NOTICE_COLOR, FOLLOWS, CUE_SOURCES, BED_WAIT_MS, BED_END_MS } from '../light_cues.js';
 import { sceneLights, listScenes } from '../livescene.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -31,7 +31,7 @@ function room({ row = {}, sources = {}, flashLimit = Infinity, answer = () => ({
   const w = { t: 100000, row, sent: [], timers: new Map(), n: 0, flashLimit };
   w.hub = createLightCues({ row: () => w.row, sources, flashLimit: () => w.flashLimit, now: () => w.t,
     setTimeout: (f, ms) => { w.timers.set(++w.n, { f, at: w.t + ms }); return w.n; }, clearTimeout: (id) => w.timers.delete(id),
-    send: async (id, look) => { w.sent.push({ at: w.t, look }); w.t += takesMs; return answer(look, w); } });
+    send: async (id, look, o) => { w.sent.push({ at: w.t, look, mind: !!o?.mind }); w.t += takesMs; return answer(look, w); } });
   w.settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
   w.go = async (ms) => {
     for (const end = w.t + ms; w.t < end;) {
@@ -75,6 +75,72 @@ const last = (w) => w.sent.at(-1)?.look;
     check('...the game when it has', last(w)?.color === '#ff0000');
     await w.go(4000);
     check('...and a cue with a length ends by itself', last(w)?.color === '#0000ff', w.sent);
+
+    // *** MUSIC (2026-12-29): the last note's color, as bright as it is loud, and let go when it stops ***
+    check('"The music" can be picked, and a module may speak as it', FOLLOWS.some((f) => f.value === 'music' && f.label === 'The music') && CUE_SOURCES.includes('music'));
+    check('*** a module cannot speak as a notification, which would get round Do not disturb ***', !CUE_SOURCES.includes('notice'), CUE_SOURCES);
+    for (const other of ['', 'game', 'game,scene']) {
+      w = room({ row: { [F]: other } }); w.hub.cue('music', { color: '#ff8a5c', brightness: 100 }); await w.go(3000);
+      check(`*** music changes no light that follows ${other ? `"${other}"` : 'nothing'} ***`, w.sent.length === 0, w.sent);
+    }
+    w = room({ row: { [F]: 'music' } });
+    w.hub.cue('music', { color: '#ff8a5c', brightness: 100 }); await w.go(1500);
+    check('a light that follows the music takes the note, at the brightness set', last(w)?.color === '#ff8a5c' && last(w).brightness === 60, w.sent);
+    w.hub.cue('music', { color: '#ff8a5c', brightness: 20 }); await w.go(1500);
+    check('...dimmer when it is softer', last(w)?.color === '#ff8a5c' && last(w).brightness === 12, w.sent);
+    w.hub.cue('music', { source: 'music' }); await w.go(1500);
+    check('*** the music stops: put back ***', last(w) === null && w.sent.length === 3, w.sent);
+    w = room({ row: { [F]: 'music' } });
+    for (let i = 0; i < 200; i++) { w.hub.cue('music', { color: i % 2 ? '#ff8a5c' : '#8fd0e8', brightness: i % 3 ? 100 : 20 }); await w.go(50); }
+    check('*** a very fast tune: still at most one change a second ***',
+      w.sent.length > 2 && Math.min(...w.sent.slice(1).map((s, i) => s.at - w.sent[i].at)) >= LIGHT_GAP_DEFAULT_MS, w.sent.length);
+
+    // *** A BEDTIME SONG (2026-12-29): it ends with the lights off, and a person's hand wins ***
+    const J = JSON.stringify, OFF = J({ off: true, keep: true });
+    const song = async (o = {}) => {      // a song playing to a light that follows the music
+      const x = room({ row: { [F]: 'music' }, ...o });
+      x.hub.bedtime({ playing: true, night: false, done: false }); x.hub.cue('music', { color: '#ff8a5c', brightness: 50 }); await x.go(1500);
+      return x;
+    };
+    const DONE = { playing: false, night: true, done: true };
+    check('music is sent so that a hand on the light wins; a game as before', (await song()).sent.every((s) => s.mind));
+    for (const [name, end] of [['the song says it is over, then the music stops', (x) => { x.hub.bedtime(DONE); x.hub.cue('music', { color: '#ff8a5c', brightness: 21 }); x.hub.cue('music', null); }],
+      ['the music stops, then the song says it is over', (x) => { x.hub.cue('music', null); x.hub.bedtime(DONE); }],
+      // What modules/bedtime.js does: its band stops, which says "not playing", and "done" comes next.
+      ['the music stops, the song says "not playing", then that it is over', (x) => { x.hub.cue('music', null); x.hub.bedtime({ playing: false, night: false, done: false }); x.hub.bedtime(DONE); }],
+      ['"not playing", the music stops, then it is over', (x) => { x.hub.bedtime({ playing: false, night: false, done: false }); x.hub.cue('music', null); x.hub.bedtime(DONE); }]]) {
+      w = await song(); end(w); await w.go(5000);
+      check(`*** ${name}: off, once, and it stays off ***`, w.sent.length === 2 && J(last(w)) === OFF && w.sent[1].mind, w.sent);
+      w.hub.bedtime(DONE); w.hub.cue('music', null); await w.go(5000); w.hub.destroy();
+      check('...told again, and the page going away: nothing more is sent, so a light turned on afterwards stays on', w.sent.length === 2, w.sent);
+    }
+    w = await song(); w.hub.cue('music', null); await w.go(BED_WAIT_MS - 1000);
+    check('the music stops before the word that it is over: the light is not put back meanwhile', w.sent.length === 1, w.sent);
+    w.hub.bedtime(DONE); await w.go(1500);
+    check('...and then goes off', J(last(w)) === OFF, w.sent);
+    w = await song(); w.hub.cue('music', null); await w.go(60000);
+    check('*** muted, with the song still going: the light is held, not put back bright ***', w.sent.length === 1, w.sent);
+    w.hub.bedtime({ playing: false, night: false, done: false }); await w.go(BED_WAIT_MS + 2000);
+    check('...and put back when it is stopped', last(w) === null && w.sent.length === 2, w.sent);
+    w = await song(); w.hub.bedtime({ playing: false, night: false, done: false }); w.hub.cue('music', null); await w.go(BED_WAIT_MS + 2000);
+    check('stopped part of the way: put back', last(w) === null && w.sent.length === 2, w.sent);
+    w = await song(); w.hub.bedtime(DONE); w.hub.cue('music', null); await w.go(2000);
+    w.hub.cue('music', { color: '#8fd0e8', brightness: 50 }); await w.go(1500);
+    check('music another day lights it again', last(w)?.color === '#8fd0e8', w.sent);
+    for (const other of ['', 'game', 'indoor']) {
+      w = room({ row: { [F]: other }, sources: { indoor: () => ({ color: '#ffc58a' }) } }); w.hub.cue('game', { color: '#ff0000' }); await w.go(1500);
+      const n = w.sent.length; w.hub.bedtime({ playing: true }); w.hub.cue('music', { color: '#ff8a5c' }); await w.go(1500); w.hub.bedtime(DONE); w.hub.cue('music', null); await w.go(3000);
+      check(`*** a light that follows ${other ? `"${other}"` : 'nothing'} is not touched by a bedtime song ***`, w.sent.length === n && w.sent.every((s) => !s.mind), w.sent);
+    }
+    w = room({ row: { [F]: 'music' } }); w.hub.bedtime(DONE); await w.go(2000);
+    check('the end of a song this screen never heard does nothing', w.sent.length === 0, w.sent);
+    w = await song({ answer: (l, x) => (x.sent.length === 2 ? { ok: true, shown: false, why: 'person' } : { ok: true }) });
+    w.hub.cue('music', { color: '#8fd0e8', brightness: 50 }); await w.go(1500);
+    w.hub.cue('music', { color: '#ffcb52', brightness: 90 }); await w.go(1500); w.hub.bedtime(DONE); w.hub.cue('music', null); await w.go(3000); w.hub.destroy();
+    check('*** somebody turned it on during the song: left alone, at the end too ***', w.sent.length === 2, w.sent);
+    w = await song({ answer: (l) => ({ ok: !l?.off }) }); w.hub.bedtime(DONE); await w.go(BED_END_MS + LIGHT_RETRY_MS);
+    const tried = w.sent.length; await w.go(3 * LIGHT_RETRY_MS);
+    check('*** a light that cannot be reached is not turned off much later, when somebody may be up ***', tried > 2 && w.sent.length === tried && w.sent.slice(1).every((s) => J(s.look) === OFF), [tried, w.sent.length]);
 
     // *** NEVER FASTER THAN THE GAP, WHATEVER IS ASKED ***
     const gaps = (x) => x.sent.slice(1).map((s, i) => s.at - x.sent[i].at);

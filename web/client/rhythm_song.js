@@ -48,6 +48,7 @@
 import { noteWindowMs, WINDOWS, WINDOW_MAX_FRACTION } from './rhythm_beat.js';
 import { createSongScore, tempoTimes, TEMPO_WORTH_DEFAULT } from './rhythm_score.js';
 import { thinNotes, LANES } from './beatmap.js';
+import { spell, wordsWhole } from './typed_words.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
 import { maxPerMinute, minFlashPeriodMs, normalizeFlashLimit, FLASH_LIMIT_DEFAULT } from './flash_limit.js';
 
@@ -56,6 +57,18 @@ const REACH_MS = 2 * Math.max(...Object.values(WINDOWS));
 
 export const PLAY_MODES = Object.freeze(['one', 'two', 'three', 'four', 'six', 'eight', 'sixteen']);
 export const PLAY_MODE_DEFAULT = 'one';
+// TYPING (Mike, 2026-12-28: *"maybe just a typing variation of the game"*): every note is a letter of a word (typed_words.js), and its key is the
+// button. The eight lanes are the eight fingers. Not one of the ways a level FOLDS DOWN: which button a note is comes from its letter, and not from
+// the level. A press that names no letter (a switch) still counts for any, and a touch on a lane counts for that finger's.
+export const TYPING = 'type';
+export const WAYS_TO_PLAY = Object.freeze([...PLAY_MODES, TYPING]);
+// A LETTER THAT WAS NOT ASKED FOR. FOR 'miss': typing is about the right letter. AGAINST it, and it decides it: a slip already costs the time it
+// took, and a finger on the key beside is not a missed beat. The coordinator's pick (2026-12-29), not Mike's yet: it is a setting.
+export const WRONG_LETTERS = Object.freeze(['ignore', 'miss']);
+// The least time between two letters, unless somebody sets one: 60 words a minute, well past what most people type. Nimrod's own songs are never quicker
+// at their own tempo, so all of their notes are kept. FOR none, for a level somebody brings too: it is their level. AGAINST: a hard one is several times as
+// fast, which nobody types.
+export const TYPE_GAP_MS = 200;
 // How early notes show before their moment. Two seconds by default (Design). FOR less: harder, and a busy map is less crowded. AGAINST, and it
 // sets it: a press that takes effort needs warning, and unlike the beat game's steady tick a map's next note cannot be felt coming.
 export const LEAD_CHOICES = Object.freeze([500, 1000, 1500, 2000, 3000, 4000]);
@@ -74,7 +87,7 @@ export const GIVE_UP_CHOICES = Object.freeze([1, 2, 3, 5, 10]);
 export const GIVE_UP_DEFAULT = 3;
 
 /** The targets a song is played on: one, two for the colours, four for the lanes. PURE. */
-export const targetsFor = (mode) => ({ two: 2, three: 3, four: LANES, six: 6, eight: 8, sixteen: 16 }[mode] || 1);
+export const targetsFor = (mode) => ({ two: 2, three: 3, four: LANES, six: 6, eight: 8, sixteen: 16, [TYPING]: 8 }[mode] || 1);
 // HOW A LEVEL FOLDS DOWN TO THE BUTTONS SOMEBODY PICKED (Mike, 2026-12-27: *"set like how many buttons you want"*, and *"if we're using
 // custom maps people made, we'd need a way to collapse it"*). A map's note has a color (a hand), a place (four across, three high) and a
 // way to cut (eight ways, or any). What each number of buttons keeps:
@@ -99,6 +112,7 @@ export function tileOfNote(note, mode) {
   if (!note) return null;
   if (mode === 'two') return note.colour === 1 ? 1 : 0;
   if (mode === 'four') return note.lane;
+  if (mode === TYPING) return note.finger ?? 0;
   if (mode === 'three') return note.lane === 0 ? 0 : note.lane === 3 ? 2 : 1;
   const place = (note.lane || 0) + (note.row || 0);
   // One of Nimrod's songs says which of sixteen itself (`pad`): its tune, low to high.
@@ -155,6 +169,7 @@ export function plainLevel(notes, mode = 'eight', { gapMs = 0 } = {}) {
  * buttons or more, none: somebody choosing those wants the map's own notes, and can set a gap. PURE.
  */
 export function autoGapMs(windowSetting, mode) {
+  if (mode === TYPING) return TYPE_GAP_MS;
   if (mode !== PLAY_MODE_DEFAULT) return 0;
   const w = typeof windowSetting === 'number' ? windowSetting : (WINDOWS[windowSetting] ?? WINDOWS.generous);
   return Math.round(w / WINDOW_MAX_FRACTION);
@@ -191,8 +206,9 @@ export function lightTimes(notes, { leadMs = LEAD_DEFAULT, window: windowSetting
  *   start() -> Promise<{ ok, reason? }>   (a browser may refuse sound before a press: reason 'blocked')
  *   pause() resume() stop()
  *   step()        catch up: the notes that have been missed; call every frame
- *   press({ tile?, side?, by? }) -> { verdict, i, delta, tile, tier?, hold? } | null   null: not judged (paused, buffering, or nowhere near a
+ *   press({ tile?, side?, by?, letter? }) -> { verdict, i, delta, tile, tier?, hold? } | null   null: not judged (paused, buffering, or nowhere near a
  *                 note). `by`: which finger or key, when `release(by)` will say it was let go; without it a long note is held for them
+ *                 `letter`: the key, when typing. One not asked for is { verdict: 'ignored', i }, i being the note that is due, unless `wrongLetter` is 'miss'
  *   release(by)   -> { i, share } | null
  *   view() -> { t, notes, lights, answered(i), missed(i), holding(i), windowOf(i) }   what rhythm_stage.js draws from
  *   result() -> { hits, total, misses, presses, ...rhythm_score.js's }, state()
@@ -212,17 +228,22 @@ export function createSongRun({
   wallNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   onWait = null, onWaitOver = null, onGiveUp = null, onHeld = null, smooth = false,
   speed = () => 1, fastest = 1, tempoWorth = TEMPO_WORTH_DEFAULT,
+  words = [], wrongLetter = 'ignore', rand = Math.random,
 } = {}) {
-  const m = PLAY_MODES.includes(mode) ? mode : PLAY_MODE_DEFAULT;
-  const list = fitNotes(thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit, fastest })), m);
+  const m = WAYS_TO_PLAY.includes(mode) ? mode : PLAY_MODE_DEFAULT, typing = m === TYPING;
+  const thin = thinNotes(notes, gapInForce({ gapMs, windowSetting, mode: m, flashLimit, fastest }));
+  // Typing, a finger is wanted for the next letter, so nothing is held; and which way to cut says nothing about a key.
+  const list = typing ? spell(thin.map(({ end, cut, ...n }) => ({ ...n, cut: 8 })), words, rand) : fitNotes(thin, m);
   const targets = list.map((n) => tileOfNote(n, m));
   const asked = typeof windowSetting === 'number' ? windowSetting : (WINDOWS[windowSetting] ?? WINDOWS.generous);
   const most = new Array(list.length);          // as far as each note's window may go: its share of the gap beside it
   const windowNow = (i) => Math.max(10, Math.min(asked * speed(), most[i]));
   const lateNow = () => (Number(offsetMs) || 0) * speed();
-  for (const at of new Set(targets)) {
+  // The gap that counts is to the next note the same press could answer: the same button, or when typing the same letter.
+  const answersTo = typing ? list.map((n) => n.letter) : targets;
+  for (const at of new Set(answersTo)) {
     const own = [];
-    targets.forEach((x, i) => { if (x === at) own.push(i); });
+    answersTo.forEach((x, i) => { if (x === at) own.push(i); });
     const ownNotes = own.map((i) => list[i]);
     own.forEach((i, k) => { most[i] = noteWindowMs(ownNotes, k, Infinity); });
   }
@@ -265,7 +286,7 @@ export function createSongRun({
       onGain: (level) => { gain = Number(level) || 0; enact(); } });
   } catch (err) { console.error('rhythm song: audio bus', err); }
   const active = (on) => { try { audio?.setActive?.(audioId, on); } catch { /* advice only */ } };
-  const result = () => ({ ...points.state(), hits, total: list.length, misses: missed.size, presses });
+  const result = () => ({ ...points.state(), hits, total: list.length, misses: missed.size, presses, ...(typing ? { words: wordsWhole(list, (i) => answered.get(i) === 'hit') } : {}) });
   // BETWEEN THE ELEMENT'S TICKS the wall clock fills in, by a tenth of a second at most: longer without a tick is a stall, and time stops.
   const FILL_MAX = 100;
   let tickAt = -1, tickWall = 0, said = 0;
@@ -298,13 +319,14 @@ export function createSongRun({
   }
   /** The nearest note not yet answered, on `target` (null: on any), within twice its window. -1: none. */
   // `also`: a note on another target that this press is a right answer for too (`alsoTakes`).
-  function nearest(t, target, also = false) {
+  // `letter`: only a note of that letter.
+  function nearest(t, target, also = false, letter = null) {
     let lo = 0, hi = list.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].ms < t) lo = mid + 1; else hi = mid; }
     let best = -1, far = Infinity;
     const look = (j) => {
       const d = Math.abs(list[j].ms - t);
-      if (d < far && !answered.has(j) && (target == null || (also ? alsoTakes(list[j], m, target) : targets[j] === target)) && d <= 2 * windowNow(j)) { best = j; far = d; }
+      if (d < far && !answered.has(j) && (letter == null || list[j].letter === letter) && (target == null || (also ? alsoTakes(list[j], m, target) : targets[j] === target)) && d <= 2 * windowNow(j)) { best = j; far = d; }
       return d <= REACH_MS * Math.max(1, speed());
     };
     for (let j = lo - 1; j >= 0 && look(j); j -= 1);
@@ -372,14 +394,16 @@ export function createSongRun({
     /** The panel's speaker ("Its sound comes out of"). */
     setSink(id) { try { Promise.resolve(el?.setSinkId?.(id)).catch(() => {}); } catch { /* the default speaker */ } },
     /** A press, judged against the nearest note not yet answered. Far from any note it is not an answer, and takes no note away. */
-    press({ tile = null, side = null, by = null } = {}) {
+    press({ tile = null, side = null, by = null, letter = null } = {}) {
       if (!judgeable()) return null;
+      const typed = typing && letter != null, notAsked = (i) => ({ verdict: 'ignored', i, delta: 0, tile: targets[i] });
       presses += 1;
       step();                         // catch up first: a note whose moment has just come is waited on, and this press answers it
       if (held >= 0) {                // the song is waiting on this note: any press answers it, and the song goes on
         const i = held;
         const named = tile != null ? tile : side;
-        const verdict = named != null && m !== PLAY_MODE_DEFAULT && named !== targets[i] && !alsoTakes(list[i], m, named) ? 'wrong' : 'hit';
+        if (typed && letter !== list[i].letter && wrongLetter !== 'miss') return notAsked(i);      // and it goes on waiting
+        const verdict = typed ? (letter === list[i].letter ? 'hit' : 'wrong') : named != null && m !== PLAY_MODE_DEFAULT && named !== targets[i] && !alsoTakes(list[i], m, named) ? 'wrong' : 'hit';
         answered.set(i, verdict);
         const got = verdict === 'hit' ? hit(i, 0, by) : (points.miss(), {});
         letGo('press');
@@ -391,10 +415,15 @@ export function createSongRun({
       const named = m === PLAY_MODE_DEFAULT ? null : (tile != null ? tile : side);
       const inTime = (j) => j >= 0 && Math.abs(t - list[j].ms) <= windowNow(j);
       // Its own target's note first; then a note due now on another target, which this press was wrong for; then its own, early or late.
-      let i = nearest(t, named), verdict = 'hit';
-      if (!inTime(i) && named != null) { const k = nearest(t, named, true); if (inTime(k)) i = k; }
-      if (!inTime(i)) {
-        const other = named == null ? -1 : nearest(t, null);
+      let i = nearest(t, typed ? null : named, false, typed ? letter : null), verdict = 'hit';
+      if (typed && !inTime(i)) {
+        // Another letter is due, or none near is this one: it was not asked for. Its own a little early or late is told so, as anywhere.
+        const due = nearest(t, null);
+        if (inTime(due) || i < 0) { if (due >= 0 && wrongLetter !== 'miss') return notAsked(due); if (inTime(due)) { i = due; verdict = 'wrong'; } }
+      }
+      if (!typed && !inTime(i) && named != null) { const k = nearest(t, named, true); if (inTime(k)) i = k; }
+      if (verdict === 'hit' && !inTime(i)) {
+        const other = named == null || typed ? -1 : nearest(t, null);
         if (inTime(other)) { i = other; verdict = 'wrong'; } else if (i >= 0) verdict = t < list[i].ms ? 'early' : 'late';
       }
       if (i < 0) return null;

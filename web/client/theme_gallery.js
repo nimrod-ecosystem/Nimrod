@@ -206,7 +206,7 @@ export function stillDate(id, now = Date.now()) {
 
 // A panel in the theme's colours, over its scene or on its page: the surface, a heading in --text-strong, two lines
 // of words (--text, --text-muted), and a button in --accent with the text the theme derives for it. Every colour is
-// the theme's own (data), none is this file's.
+// the theme's own (data), none is this file's. A see-through panel gives its words an edge, for whatever is behind them: these are on a color of their own.
 function mockHTML(v, overScene) {
   const c = (k) => String(v[k] || '').replace(/[^#\w(),.%\s-]/g, '');
   const line = (w, col, h = 9) => `<span style="display:block;height:${h}px;width:${w}%;border-radius:5px;background:${col};margin:0 0 9px"></span>`;
@@ -216,7 +216,7 @@ function mockHTML(v, overScene) {
   return `<span class="tg-card" style="position:absolute;${card};box-sizing:border-box;border-radius:16px;background:${c('--surface')};
     border:2px solid ${c('--border')};box-shadow:0 4px 14px rgba(0,0,0,.18)">
     ${line(70, c('--text-strong') || c('--text'), 14)}${line(92, c('--text'))}${line(60, c('--text-muted'))}
-    <span style="display:inline-block;margin-top:2px;padding:6px 16px;border-radius:999px;background:${c('--accent')};color:${onColor(v['--accent'])};
+    <span style="display:inline-block;margin-top:2px;padding:6px 16px;border-radius:999px;background:${c('--accent')};color:${onColor(v['--accent'])};text-shadow:none;
       font:700 15px/1.2 system-ui,sans-serif">Aa</span></span>${overScene ? '' : `<span class="tg-card" style="position:absolute;right:7%;top:24%;width:22%;
     height:44%;border-radius:14px;background:${c('--surface-alt') || c('--surface')};border:2px solid ${c('--border')}">
     <span style="position:absolute;left:18%;right:18%;top:22%;height:18%;border-radius:999px;background:${c('--link')}"></span>

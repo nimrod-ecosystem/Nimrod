@@ -13,7 +13,7 @@
 //   * A HOLE STAYS A HOLE: removing a word leaves its slot empty, so no other card moves (aac_vocab.js).
 
 import { normalizeBoard, gridOf, firstFree } from './aac_vocab.js';
-import { cleanName, suggestNames } from './home_dashboard.js';   // Home's own Save as: the same names, tidied the same way
+import { cleanName, suggestNames, sameName, freeName as freeNameOf } from './home_dashboard.js';   // Home's own Save as: the same names, tidied the same way
 
 export const MAX_DIM = 12;               // aac_vocab.js's bound on a stored board (board_editor.js MAX_DIM)
 // How many steps Undo remembers. 50, argued: more than a person makes in one sitting on one board, and a draft of a 12 × 12
@@ -144,7 +144,7 @@ export function putBoard(row, key, board) {
   return { key: OWN_PREFIX + made.id, patch: { moreBoards: [...more.map((x) => x.board), made] } };
 }
 
-export const sameName = (a, b) => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
+export { sameName };
 const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '' });
 
 /**
@@ -203,12 +203,7 @@ export function undropBoard(row) {
 }
 
 /** `name`, or `name 2`, `name 3`... when one of `names` has it. */
-export function freeName(name, names = []) {
-  const base = cleanName(name) || 'My board';
-  let out = base;
-  for (let n = 2; names.some((x) => sameName(x, out)); n++) out = `${base} ${n}`;
-  return out;
-}
+export const freeName = (name, names = []) => freeNameOf(name, names, 'My board');
 
 /** Ready names for Save as, each one free: a switch cannot type, so a name has to be one press. */
 export function boardNames(name, names = []) {

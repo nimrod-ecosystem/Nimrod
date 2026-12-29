@@ -50,6 +50,12 @@ export const FORGET_SETUP_KEY = '__forgetSetup';
 const VIRTUAL = [SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY];
 export const sharedRowKey = (type) => `module-${type}`;
 export const setupRowKey = (type, id) => `module-${type}~${id}`;
+/**
+ * WHERE ITS PIECES ARE (face.js) goes with a NAMED setup, and never with the main one (row 2.878, 2026-12-29; "Clock, Steampunk" is its settings and its
+ * look). FOR sharing it with the main one too: one rule for everything. AGAINST, and it won: a piece moved to fit one panel would move on every panel of
+ * that module, and the panels are not one size. A panel's own is not written over: it is under the setup's, and is back when the panel leaves that setup.
+ */
+export const WITH_A_SETUP = Object.freeze(['face']);
 export const DEVICE_KEY_RE = /(device|camera|microphone|^mic[A-Z_]|folder|speaker|playOn|path$)/i;
 /** A setup's name: words, trimmed, at most this long (a name is a label on a row, not a note). */
 export const SETUP_NAME_MAX = 40;
@@ -190,6 +196,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
         if (u && isSet(u[k])) out[k] = u[k];
         else if (isSet(s[k])) out[k] = s[k];
       }
+      for (const k of WITH_A_SETUP) if (u && isSet(u[k])) out[k] = u[k];
     }
     const id = justThis() ? null : (rebind(), cur.id);
     out[SETUP_FROM_KEY] = justThis() ? 'panel' : (id || 'main');
@@ -201,6 +208,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
   const showing = () => {
     const m = merged(), mine = ownRow(), out = {};
     for (const k of keys) if (goesShared(k) && isSet(m[k])) out[k] = m[k];
+    for (const k of WITH_A_SETUP) if (isSet(m[k])) out[k] = m[k];
     return { all: out, mine };
   };
   // The panel's own values of the keys it will follow from now on, cleared (choosing a setup is choosing to follow it).
@@ -216,7 +224,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
       if (justThis()) return undefined;
       const { all, mine } = showing();
       const copy = {};
-      for (const [k, val] of Object.entries(all)) if (!isSet(mine[k])) copy[k] = val;
+      for (const [k, val] of Object.entries(all)) if (!isSet(mine[k]) || WITH_A_SETUP.includes(k)) copy[k] = val;
       return base.set?.({ ...copy, [OWN_FLAG]: true, [SETUP_KEY]: null });
     }
     const id = v === 'main' || v == null || v === '' ? null : String(v);
@@ -262,7 +270,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
     get: merged,
     own: ownRow,
     /** Where a write of `key` lands now: 'shared' (the main or the followed setup's row) or 'panel'. */
-    landsOn: (key) => (active() && goesShared(key) ? 'shared' : 'panel'),
+    landsOn: (key) => (active() && (goesShared(key) || (WITH_A_SETUP.includes(key) && !!setupRow())) ? 'shared' : 'panel'),
     shared: () => (shared ? shared.get() || {} : null),
     hasShared,
     justThisPanel: justThis,
@@ -307,7 +315,7 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
       if (patch[OWN_FLAG] === true && active()) {
         const { all, mine } = showing();
         const copy = {};
-        for (const [k, val] of Object.entries(all)) if (!isSet(mine[k])) copy[k] = val;
+        for (const [k, val] of Object.entries(all)) if (!isSet(mine[k]) || WITH_A_SETUP.includes(k)) copy[k] = val;
         return base.set?.({ ...copy, ...patch, [SETUP_KEY]: null });
       }
       // ...and turning it off is choosing to follow again: its own values of the shared keys go, so it does (the old
@@ -317,8 +325,10 @@ export function withSharedLayer(base, shared, { keys = new Set(), dashboard = ()
       }
       if (!active()) return base.set?.(patch);
       const sp = {}, op = {};
-      const mine = ownRow();
+      const mine = ownRow(), named = !!setupRow();
       for (const [k, val] of Object.entries(patch)) {
+        // Put back as drawn is a face with nothing moved, or the panel's own would show through from under it.
+        if (named && WITH_A_SETUP.includes(k)) { sp[k] = isSet(val) ? val : {}; continue; }
         if (goesShared(k)) { sp[k] = val; if (isSet(mine[k])) op[k] = null; }   // the panel follows the shared value now
         else op[k] = val;
       }

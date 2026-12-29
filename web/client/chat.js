@@ -21,6 +21,7 @@
 // has "Save a copy". Not on a screen in a room, where a saved file has nowhere to go and the button would be one more stop.
 
 import { dateLocale } from './date_words.js';
+import { repliesTo } from './response_tree.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
@@ -31,11 +32,17 @@ import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
 export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
+// (row 2.899, beta) THEY FIT WHAT WAS JUST SAID when the last message is the other person's (response_tree.js repliesTo, on this device, no AI). A game that
+// gives its own keeps its own.
+// A PRESS JUST AFTER THEY CHANGED IS ASKED FOR AGAIN: a message can arrive as somebody is pressing, and "Yes." is not what they meant to send. 1.5 seconds,
+// argued: longer than it takes to finish a press already begun, and short enough that somebody answering is seldom asked twice.
+export const REPLIES_SETTLE_MS = 1500;
 export const CHAT_WORDS = Object.freeze({
   title: 'Conversations', none: 'Nothing said yet.', nobody: 'When you connect with somebody, you can write to each other here.',
   writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message', pictures: 'Pictures', noPictures: 'The pictures could not be opened just now. Try again.',
   tooLong: 'There is no room for that picture. Take a few words out first.', makeCard: 'Make a card',
   off: 'You cannot write to them now. They have messages turned off, or you are no longer connected.',
+  changed: 'A message came in, and these replies changed. Press again to send one.',
   failed: 'That message did not go. Your words are still here: try again.', lost: 'Messages could not be read just now.',
   beta: 'Beta', leaves: (day) => `Leaves this site ${day}`, copy: 'Save a copy', copyFailed: 'That could not be saved just now. Try again in a little while.',
   recommended: 'Recommended:', recommends: (title) => `Recommended ${title || 'a song or video'}`, allow: 'Save messages in my Nimrod folder',
@@ -79,7 +86,7 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
  * `keep` a test's own { store, find } for the Nimrod folder.
  */
-export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, saveCopy = false, folderPress = true,
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick: ownQuick = null, close = null, onNew = null, onDrawn = null, saveCopy = false, folderPress = true,
   keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
@@ -89,6 +96,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   let open = withId;               // the other person's id
   let rows = [];                   // the open conversation, oldest first
   let more = false, may = true, why = '', dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+  let quick = ownQuick || QUICK, quickFor = '', quickAt = 0;     // the ready-made replies up now, whose conversation they are for, and when they last changed
   let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
 
   const href = new URL('./chat.css', import.meta.url).href;
@@ -217,6 +225,11 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
         || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
       if (kept && list) log += keptHtml(chats.length > 0);
     }
+    if (!ownQuick) {
+      const last = rows.at(-1), next = last && !last.mine && last.text ? repliesTo(last.text).map((r) => r.text) : QUICK;
+      if (next.join('|') !== quick.join('|')) { quickAt = quickFor === open && rows.length ? Date.now() : 0; quick = next; }
+      if (rows.length) quickFor = open;
+    }
     const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
     const now = JSON.stringify([top, log, quickHtml]);
     if (now !== drawn) {
@@ -319,7 +332,9 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     else if (what === 'look') setTheirTheme(!theirThemeOn());
     else if (what === 'pick') { picking = true; draw(); }
     else if (what === 'earlier') readOpen({ before: rows[0]?.id });
-    else if (what === 'quick') send(quick[Number(b.dataset.id)]);
+    else if (what === 'quick') {
+      if (Date.now() - quickAt < REPLIES_SETTLE_MS) { said = CHAT_WORDS.changed; draw(); } else send(quick[Number(b.dataset.id)]);
+    }
     else if (what === 'send') send(text.value);
     else if (what === 'pictures') openPictures();
     else if (what === 'copy') copy();

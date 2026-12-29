@@ -17,6 +17,8 @@
 //
 // `does: 'prev' | 'next'`: the bar's own Back and Next say the same thing to this panel, so the bar hides those two while these are on
 // it. Two pairs would be two more stops for a switch, and a guess for everybody else.
+// SAY OF WHAT: "Next in the sky", "Next letter", "Next days". The bar keeps its own two when they work another panel, or do something else
+// to this one, and two buttons that both say "Next" are a guess (seen on Tonight's sky, 2026-12-29). On the panel, "Next" alone is clear.
 //
 // WHO CAN STILL REACH THEM, since they are out of sight until the bar is up:
 //   A FINGER OR A MOUSE: touching the panel picks it and brings the bar up with them on it, one more press than before. A panel whose
@@ -73,6 +75,13 @@ export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
 //                           `near: true`; another screen that shows this bar grays it out, and kiosk.js refuses a press from there
 //   data-bar-has            the bar has one of its own already (Settings, Full screen): put away with the others, and not sent
 // They are hidden in the game only while the bar shows them, and control_walk.js still walks them, so a switch has one thing to scan.
+//   data-bar-does="next"    (or "prev") as `does` above: the bar's own Next would only do the same, so it stands down
+// A PANEL THAT IS NOT A GAME (2026-12-29) marks its buttons the same way and says `picked: true`: they join the usual bar while it is the
+// picked one, as createPanelButtons' do, and `set(settings)` follows its row "Its buttons" (PANEL_BUTTONS_FIELD).
+//   `moves`: the topics a switch walks this panel by. Once one comes, the panel draws its buttons again, until the bar has next been away.
+//   The usual bar may not be up while a switch is at work in a panel, and does not show its light, so the light would be nowhere to be seen.
+//   AGAINST: the same buttons are then in two places, on the screens of the people who use a switch. A light nobody can see is worse.
+//   A press that opens something with buttons of its own is marked `data-bar-wakes` (bar_toggle.js), so a finger finds them on the bar.
 // ARGUED against each game keeping a list beside its page, as Word Hands does: two lists to keep the same, and a forgotten button is one
 // nobody can reach once the bar has the rest. AGAINST: it reads the page on every change. It reads only what is marked, and tells the
 // bar only when the list is different.
@@ -91,8 +100,9 @@ export function barWords(el) {
  *   `lit(el)`     whether a switch's light is on it now (control_walk.js's own mark, unless the game knows better)
  *   `onCarry(on)` the bar took them or gave them back, for a game that lays itself out differently
  */
-export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null } = {}) {
-  let root = null, watch = null, carried = false, said = '';
+export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null, picked = false, moves = [] } = {}) {
+  let root = null, watch = null, carried = false, said = '', walked = false, away = false, at = PANEL_BUTTONS_FIELD.default, offs = [];
+  const onBar = () => !picked || at === 'bar';
   /** Every marked button that is there now, with its key: two that say the same are told apart. */
   function marked() {
     const seen = new Map();
@@ -102,18 +112,27 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
       return { el, key: n ? `${base}#${n + 1}` : base };
     });
   }
-  const list = () => marked().map(({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
-    ...(el.hasAttribute('aria-pressed') ? { chosen: el.getAttribute('aria-pressed') === 'true' } : {}), ...(el.hasAttribute('data-bar-near') ? { near: true } : {}) }));
+  const list = () => (onBar() ? marked() : []).map(({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
+    ...(el.hasAttribute('aria-pressed') ? { chosen: el.getAttribute('aria-pressed') === 'true' } : {}), ...(el.hasAttribute('data-bar-near') ? { near: true } : {}),
+    ...(el.dataset.barDoes ? { does: el.dataset.barDoes } : {}) }));
   function changed() {
     const now = JSON.stringify(list());
     if (now === said) return;
     said = now;
     try { ctx.bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('marked buttons: bar', err); }
   }
-  const paint = () => root?.toggleAttribute('data-bar-carried', carried);
+  const paint = () => root?.toggleAttribute('data-bar-carried', away);
+  function follow() {
+    const now = carried && onBar() && !walked;
+    if (now === away) return;
+    away = now; paint();
+    try { onCarry?.(away); } catch (err) { console.error('marked buttons: carry', err); }
+  }
   return {
     attach(el) {
       watch?.disconnect(); root = el;
+      for (const off of offs) off?.();
+      offs = moves.map((t) => ctx.bus.subscribe(t, () => { if (carried) { walked = true; follow(); } }));
       const doc = root.ownerDocument;
       if (!doc.getElementById(MARKED_CSS_ID)) {
         const st = doc.createElement('style');
@@ -123,19 +142,25 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
       }
       watch = new (doc.defaultView.MutationObserver)(changed);
       watch.observe(root, { childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['class', 'disabled', 'hidden', 'aria-pressed', 'aria-label', 'data-bar', 'data-bar-key', 'data-bar-near'] });
+        attributeFilter: ['class', 'disabled', 'hidden', 'aria-pressed', 'aria-label', 'data-bar', 'data-bar-key', 'data-bar-near', 'data-bar-does'] });
       paint(); changed();
     },
     changed,
-    carried: () => carried,
-    destroy() { watch?.disconnect(); watch = null; root = null; changed(); },
+    carried: () => away,
+    set(settings) {
+      at = settings?.[PANEL_BUTTONS_KEY] === 'panel' ? 'panel' : 'bar';
+      follow(); changed();
+    },
+    destroy() { for (const off of offs) off?.(); offs = []; watch?.disconnect(); watch = null; root = null; changed(); },
     impl: {
+      ...(picked ? { barWith: 'picked' } : {}),
       barButtons: () => { const l = list(); return l.length ? l : null; },
       barPress: (key) => { const it = marked().find((m) => m.key === key); if (it && !it.el.disabled) it.el.click(); },
       barCarries: (on) => {
         if (carried === !!on) return;
-        carried = !!on; paint();
-        try { onCarry?.(carried); } catch (err) { console.error('marked buttons: carry', err); }
+        carried = !!on;
+        if (!carried) walked = false;
+        follow();
       },
     },
   };

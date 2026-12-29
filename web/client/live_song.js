@@ -139,8 +139,7 @@ export function wire(ac, out, names = PARTS, echoed = ['tune']) {
 }
 
 /** The song mixed by the browser itself, through the same parts: for a suite, and for `liveEnough`. An AudioBuffer. */
-export async function mixLive(id, { rate = TRACK_RATE, from = 0, bars = null, make = (n, r) => new OfflineAudioContext(1, n, r), change = null } = {}) {
-  const song = partsOf(id);
+export async function mixLive(id, { song = partsOf(id), rate = TRACK_RATE, from = 0, bars = null, make = (n, r) => new OfflineAudioContext(1, n, r), change = null } = {}) {
   const count = Math.min(song.bars - from, bars || song.bars);
   const per = song.stepMs / 1000;
   const ac = make(Math.ceil((count * STEPS * per + (bars ? 0 : 1.5)) * rate), rate);
@@ -175,11 +174,10 @@ export function liveEnough({ now = () => performance.now(), mix = mixLive } = {}
 }
 
 // ---- the song ------------------------------------------------------------------------------------------------------------------
-/** The calls are in the header of this file's row in docs, and below. `every`, `hidden`: a suite's timer and page. */
-export function createLiveSong({ id, audio = null, audioId = 'live-song', volume = 0.5, fx = undefined, makeContext = undefined,
+/** `song`: the parts of one that is not Nimrod's own (midi_song.js), in `partsOf`'s shape. The calls are in the header of this file's row in docs, and below. `every`, `hidden`: a suite's timer and page. */
+export function createLiveSong({ id, song = partsOf(id), audio = null, audioId = 'live-song', volume = 0.5, fx = undefined, makeContext = undefined,
   every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); },
   hidden = () => typeof document !== 'undefined' && document.hidden, now = () => performance.now() } = {}) {
-  const song = partsOf(id);
   const events = [...song.events].sort((a, b) => a.step - b.step);
   const notes = Object.freeze(events.filter((e) => e.part === 'tune').map((e) => Object.freeze({
     i: e.i, ms: Math.round(e.step * song.stepMs), long: Math.round(e.steps * song.stepMs), midi: e.midi })));

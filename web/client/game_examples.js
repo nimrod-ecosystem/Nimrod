@@ -80,4 +80,36 @@ export const THREE_DOORS = Object.freeze({
   },
 });
 
-export const EXAMPLES = Object.freeze([{ id: 'catch_the_star', game: CATCH_THE_STAR }, { id: 'three_doors', game: THREE_DOORS }]);
+/** THE ONE THAT MOVES: Brickbreaker, made of pieces and rules (row 2.878). One button plays it. Take a rule out, and that part of the game is gone. */
+export const KNOCK_IT_DOWN = Object.freeze({
+  format: 'nimrod.game.v1',
+  name: 'Knock it down',
+  about: 'Throw the ball, and stop the paddle under it. Knock out every brick.',
+  start: 'play',
+  pieces: {
+    ball: { kind: 'ball', speed: 28 },
+    paddle: { kind: 'paddle', wide: 26, speed: 22 },
+    wall: { kind: 'bricks', rows: 3, across: 6 },
+    go: { kind: 'button', words: 'Go, and stop' },
+    score: { kind: 'counter', words: 'Bricks' },
+    balls: { kind: 'counter', start: 3, words: 'Balls left' },
+    won: { kind: 'words', words: 'The whole wall is down!' },
+    lost: { kind: 'words', words: 'That was the last ball. Good playing.' },
+  },
+  scenes: {
+    play: { show: ['ball', 'paddle', 'wall', 'go', 'score', 'balls'], rules: [
+      { when: 'scene starts', do: ['press paddle'] },
+      { when: 'go pressed', if: ['ball is waiting'], do: ['throw ball', 'play pop'] },
+      { when: 'go pressed', if: ['ball is moving'], do: ['press paddle'] },
+      { when: 'ball hits paddle', do: ['play tick'] },
+      { when: 'wall loses a brick', do: ['add 1 to score', 'play chime'] },
+      { when: 'ball falls', do: ['take 1 from balls', 'play low'] },
+      { when: 'balls reaches 0', do: ['go to over'] },
+      { when: 'wall all gone', do: ['go to down'] },
+    ] },
+    down: { show: ['won', 'score'], ending: true, rules: [{ when: 'scene starts', do: ['play win'] }] },
+    over: { show: ['lost', 'score'], ending: true },
+  },
+});
+
+export const EXAMPLES = Object.freeze([{ id: 'catch_the_star', game: CATCH_THE_STAR }, { id: 'three_doors', game: THREE_DOORS }, { id: 'knock_it_down', game: KNOCK_IT_DOWN }]);

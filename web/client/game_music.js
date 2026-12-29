@@ -29,7 +29,7 @@
 // skip button and no "now playing".
 
 import { resolveListing, quietResolve } from './media_sources.js';
-import { MUSIC_GROUP, GAME_MUSIC_PRIORITY } from './audio_bus.js';
+import { MUSIC_GROUP, GAME_BED_PRIORITY } from './audio_bus.js';
 import { NIMROD_SONGS } from './game_songs.js';
 
 export const MUSIC_MODES = ['songs', 'folder', 'wait', 'off'];
@@ -149,7 +149,7 @@ export function createGameMusic({
   // priority, so a video or the person's own music outranks it and a second game preempts the first.
   if (audio) {
     audio.register(audioId, {
-      tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_MUSIC_PRIORITY,
+      tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_BED_PRIORITY,
       onGain: (level) => {
         const before = gain;
         gain = level;

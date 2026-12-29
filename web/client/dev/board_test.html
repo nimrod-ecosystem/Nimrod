@@ -1037,6 +1037,13 @@ try {
     tea().actions.find((a) => a.id === 'sound-remove').run();
     check('*** removed before it was used: gone from the draft, and deleted from the device (nothing else used it) ***',
       !inst.impl.__draft().draft.cells[0].sound && removed.includes('snd-1.webm'));
+    // A copied dashboard's board names the same recording, so Save does not delete one this board has stopped using.
+    st.set({ board: { ...st.get().board, cells: [{ id: 'a', word: 'Tea', sound: { file: 'shared-1.webm', from: 'recorded' } }] }, boardDraft: null });
+    delete host.dataset.editing; bus.publish('edit/ended', { id: 'b-s' }); host.dataset.editing = '1';
+    tea().actions.find((a) => a.id === 'sound-remove').run();
+    const press = (id) => inst.impl.editTargets().at(-1).actions.find((a) => a.id === id).run();
+    press('save'); press('over');
+    check('*** a saved recording taken off a card stays on the device: a copied board may use it ***', !st.get().board.cells[0].sound && !removed.includes('shared-1.webm'), removed.join());
     tea().actions.find((a) => a.id === 'sound-record').run();
     check('a recorder opened again...', !!dlg());
     delete host.dataset.editing;

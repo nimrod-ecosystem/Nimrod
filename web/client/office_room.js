@@ -20,7 +20,8 @@
 
 import { esc } from './esc.js';
 import { castSvg } from './cast.js';
-import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES } from './character_kit.js';
+import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES, POSE_DATA } from './character_kit.js';
+import { MOTIONS } from './motion_kit.js';
 import { OFFICE_THEMES, PROGRESS, SHARED, SHARED_LABELS, SHARED_STAND, BREAK, BREAK_LABELS, BREAK_SPOT } from './ai_office.js';
 
 export const THREAD_STATES = Object.freeze(['working', 'waiting', 'finished', 'resting']);
@@ -65,7 +66,7 @@ const AT_WORK = ['keyboard', 'make', 'think', 'nod'];
 // NOBODY IN STEP (Mike, 2026-12-29: people "doing different things, a bit random"). Each person's movements have a speed and a starting
 // moment of their own, from their id, so they are the same after a redraw, which goes on where it was (`clock`, in seconds). From a fifth
 // slower to a quarter quicker: two people doing the same thing drift apart, and it still looks like that thing. A person's whole body and
-// what they hold share one timing. The movements themselves are motion_kit.js's.
+// what they hold share one timing. The movements, and playing them at that speed from that moment, are motion_kit.js's ("TWO AT ONCE").
 const SLOWEST = 0.8, QUICKEST = 1.25;
 export const ownPace = (id) => {
   let h = 2166136261;
@@ -73,14 +74,14 @@ export const ownPace = (id) => {
   h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
   return { speed: SLOWEST + (h % 1000) / 999 * (QUICKEST - SLOWEST), start: (Math.floor(h / 1000) % 1000) / 1000 };
 };
-/** A figure's drawing with its looping movements at that person's own pace. PURE. */
-export const inOwnTime = (svg, id, clock = 0) => {
-  const { speed, start } = ownPace(id);
-  return svg.replace(/(animation:[\w-]+) (\d+)ms ease-in-out infinite/g, (_, name, ms) => {
-    const d = Math.round(ms / speed);
-    return `${name} ${d}ms ease-in-out ${-Math.round((clock * 1000 + start * d) % d)}ms infinite`;
-  });
-};
+// CHECKING A WATCH BEHIND A DESK. The shared pose holds the watch at the waist, where the laptop's lid hides it, so here the arm comes up
+// until the watch is above the lid, beside the chin. The office's own, because the shared one is for children too, whose drawing is cut
+// at the neck, and a hand up there would come apart. The movement is the shared one, starting from the arm hanging down (the stand
+// pose's 7 degrees), so its two joints turn further.
+const WATCH_ARM = { shoulderL: { rot: 42 }, elbowL: { rot: -180, len: 1.2 } };
+const watchPose = { ...POSE_DATA.checkWatch, joints: { ...POSE_DATA.checkWatch.joints, ...WATCH_ARM } };
+const raise = (from) => ({ rot: [[0, from], [0.18, 0], [0.7, 0], [0.88, from], [1, from]] });
+const deskWatch = { ...MOTIONS.checkWatch, tracks: { ...MOTIONS.checkWatch.tracks, shoulderL: raise(7 - WATCH_ARM.shoulderL.rot), elbowL: raise(-WATCH_ARM.elbowL.rot) } };
 const PAINT = {
   office: { panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
   village: { panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
@@ -287,13 +288,14 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
   }
 
   // ---- figures ----
-  const figure = (p, pose, motion, animated) => {
-    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
-    return inOwnTime(strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker')), p.id, clock);
+  const figure = (p, pose, motion, animated, layers) => {
+    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, layers, ...(motion === deskWatch ? { poseData: watchPose } : {}), ...ownPace(p.id), clock, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
+    return strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker'));
   };
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
+  // Of those waiting for an answer, about half look round and half check their watch.
   const doing = (p) => (p.state === 'working' ? ['stand', p.sid ? T.stations[p.sid].motion : plainLook(p.id).motion]
-    : p.state === 'waiting' ? (p.sid ? ['stand', 'drink'] : ['think', 'lookAround']) : p.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe']);
+    : p.state === 'waiting' ? (p.sid ? ['stand', 'drink'] : ownPace(p.id).start < 0.5 ? ['stand', deskWatch] : ['think', 'lookAround']) : p.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe']);
   // Who moves, when not everybody may: whoever has somewhere to walk to, then those on their rounds, then the rest in order.
   const goes = (p) => { const was = had[p.id]; return known && (!was || was.x !== p.x || was.y !== p.y); };
   const trips = people.filter((p) => !p.sid && p.state === 'working').slice(0, 2), rounds = (p) => trips.includes(p) || p.seat != null;
@@ -319,7 +321,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
       + `@keyframes ${n}g{0%{opacity:0}${legs.map(({ w, t0, t1 }) => `${k(t0 - 0.02)}{opacity:0;${to(p, w.pts[0])}}${w.pts.map((q, j) => `${k(t0 + (t1 - t0 - 0.02) * w.far[j] / w.long)}{opacity:1;${to(p, q)}}`).join('')}${k(t1)}{opacity:0;${to(p, w.pts.at(-1))}}`).join('')}to{opacity:0}}`
       + `@keyframes ${n}d{0%{opacity:0}${legs.slice(0, -1).map(({ t1, q }, j) => `${k(t1)}{opacity:1;${to(p, [q.x, q.y])}}${k(legs[j + 1].t0)}{opacity:0}`).join('')}to{opacity:0}}`;
     p.art = `<g class="${n}h">${p.art}</g>`;
-    walkers += put(p, figure(p, 'stand', 'walk', true), `${n}g`, ' opacity="0" aria-hidden="true"') + put(p, figure(p, 'stand', 'drink', true), `${n}d`, ' opacity="0" aria-hidden="true"');
+    walkers += put(p, figure(p, 'stand', 'walk', true), `${n}g`, ' opacity="0" aria-hidden="true"') + put(p, figure(p, 'stand', 'drink', true, ['smile']), `${n}d`, ' opacity="0" aria-hidden="true"');
     if (!say) return;
     const q = stops.at(-1), at0 = legs.at(-2).t1 + 1 + say.second * SAY_S, w = 26 + say.words.length * 9.6, x = Math.max(w / 2 + 4, Math.min(plan.U - w / 2 - 4, q.x + (say.second ? 34 : -34)));
     css += run('b', 'step-end') + `@keyframes ${n}b{0%{opacity:0}${k(at0)}{opacity:1}${k(at0 + SAY_S)},to{opacity:0}}`;

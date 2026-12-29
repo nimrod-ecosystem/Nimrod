@@ -30,6 +30,7 @@ import { cleanThings, cleanBag, bagsIn, createBag, createCarried, addShelf, shel
 import { drawingOf } from '../inventory_shelves.js';
 import { UNLOCKABLES } from '../unlockables.js';
 import { lockState } from '../unlocks.js';
+import { createPersonKnown } from '../person_known.js';
 import { applyTheme } from '../theme.js';
 import { TYPE, DEFAULTS, settingsNow } from '../modules/inventory.js';
 
@@ -59,14 +60,15 @@ const events = () => ({ load: async () => {}, get: () => ({ events: [] }), subsc
 /** A screen on that login: its own bus and dashboard, and one person. */
 const screenOf = (acct, id, personId = 'p1') => ({ bus: createBus(), makeState: acct.dash(id), makePersonState: acct.person, makeEvents: events, personId });
 let made = 0;
-async function panel(screen, { saved = {}, size = [960, 540], host = null } = {}) {
+async function panel(screen, { saved = {}, size = [960, 540], host = null, wait = true } = {}) {
   const el = host || document.createElement('div');
   if (!host) { el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(el); }
   const id = `inv${++made}`, state = login().handle('panel');
   state.set(saved);
-  const inst = mountModule(TYPE, { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', personId: screen.personId, instanceId: id });
+  // `personId` is a getter, as the kiosk's is: mountModule copies a plain value as it is now, so a person learned later would not reach the panel.
+  const inst = mountModule(TYPE, { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', get personId() { return screen.personId; }, instanceId: id });
   inst.init();
-  await inst.impl.__ready();
+  if (wait) await inst.impl.__ready();
   return { inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
     press: (a, arg) => { const b = [...el.querySelectorAll(`[data-act="${a}"]`)].find((x) => arg === undefined || x.dataset.arg === arg); b?.click(); return !!b; },
     pub: (v) => screen.bus.publish(`${TYPE}/${v}`), end() { inst.destroy(); if (!host) el.remove(); } };
@@ -159,6 +161,89 @@ try {
     p.end(); drop();
   }
 
+  section('a screen that does not know whose it is yet');
+  {
+    const acct = login(), one = screenOf(acct, 'one', null);
+    acct.dash('one')('settings').set({ gameOn: true });
+    acct.person('p1', 'unlockables').set({ counts: {}, earned: { 'hold:baton': { at: null, how: 'played' } } });
+    acct.person('p1', 'inventory').set({ bag_x: { title: 'A game', things: [KEY] } });
+    let tell; const known = new Promise((r) => { tell = r; });
+    one.personKnown = { whenSettled: () => known };
+    const all = await panel(one, { wait: false }), quick = await panel(one, { wait: false, saved: { show: 'bricks' } }), left = await panel(one, { wait: false });
+    check('it is drawn at once: it says it is getting them, and every shelf is there to press', all.text().includes('Getting what you have') && all.el.querySelectorAll('[data-act="bag"]').length === shelves().length, all.text());
+    check('a panel of bricks has no reason to wait', await until(() => quick.probe().things.length > 0));
+    all.press('bag', 'songs');
+    check('a shelf pressed meanwhile opens', await until(() => all.probe().bag === 'songs' && all.probe().things.length > 0));
+    const held = await panel(one, { wait: false, saved: { show: 'hold' } });
+    await later(60);
+    check('things to unlock wait until it is known what is unlocked', !held.probe().things.length && held.text().includes('Getting them'), held.text());
+    one.personId = 'p1';
+    tell({ settled: true, personId: 'p1' });
+    await Promise.all([all, quick, left, held].map((p) => p.inst.impl.__ready()));
+    check('then it opens on what is carried, unless a bag was picked', left.probe().bag === 'carried:x' && all.probe().bag === 'songs' && all.text().includes('A game'), J([left.probe().bag, all.probe().bag]));
+    check('and what is unlocked is the person’s, not the screen’s', held.probe().things.find((t) => t.key === 'hold:baton')?.locked === false, J(held.probe().things.find((t) => t.key === 'hold:baton')));
+    for (const p of [all, quick, left, held]) p.end();
+  }
+
+  // The same steps twice: the answer comes after the screen went on without it, and the screen is handed to somebody else.
+  for (const [how, first] of [['the answer comes late', null], ['the screen is handed to somebody else', 'p1']]) {
+    section(how);
+    const acct = login(), known = createPersonKnown({ timeoutMs: 0 }), one = screenOf(acct, 'one', null);
+    Object.defineProperty(one, 'personId', { enumerable: true, get: () => known.get().personId });
+    one.personKnown = known;
+    known.settle(first, first ? 'screen-row' : 'timeout');
+    acct.dash('one')('settings').set({ gameOn: true });
+    // Whoever it was first has the baton and a bag; p2 has a brick star and another bag.
+    const was = (key) => (first ? acct.person(first, key) : acct.dash('one')(key)), theirs = (key) => acct.person('p2', key);
+    was('unlockables').set({ counts: {}, earned: { 'hold:baton': { at: null, how: 'played' } } });
+    theirs('unlockables').set({ counts: {}, earned: { 'furniture:brickStar': { at: null, how: 'played' } } });
+    was('inventory').set({ bag_old: { title: 'Old', things: [APPLE] } });
+    theirs('inventory').set({ bag_new: { title: 'New', things: [{ key: 'game:rope', label: 'Rope' }] } });
+    const earned = () => J([was('unlockables').get(), theirs('unlockables').get()]), before = earned();
+    const used = [], bag = createBag(one, { id: 'g', title: 'Game', use: 'Use it', onUse: (k) => { used.push(k); return 'It opens.'; } });
+    bag.set([KEY]); await bag.ready();
+    const ids = (h) => bagsIn(h('inventory').get()).map((b) => b.id).join();
+    const bags = await panel(one, { saved: { show: 'carried' } }), shelf = await panel(one, { saved: { show: 'unlocked' } }), all = await panel(one);
+    const mine = () => shelf.probe().things.filter((t) => t.mine).map((t) => t.key).join();
+    const names = (p) => [...p.el.querySelectorAll('[data-act="bag"]')].map((b) => b.dataset.arg).filter((a) => a.startsWith('carried:')).join();
+    check('first it is as it was', mine() === 'hold:baton' && names(bags) === 'carried:g,carried:old' && ids(was) === 'g,old', J([mine(), names(bags), ids(was)]));
+    all.press('bag', 'carried:old'); bags.press('bag', 'carried:old'); await later(20);
+    bags.press('thing', APPLE.key);
+    check('(setup) a thing of theirs is open', bags.probe().open === APPLE.key);
+    known.settle('p2', 'found');
+    check('at once, nothing of the first person’s is on it', !mine() && !names(bags) && !bags.probe().things.length && !bags.probe().open && !names(all), J([mine(), names(bags), bags.probe().things]));
+    check('then it is the new person’s bags', await until(() => names(bags) === 'carried:g,carried:new') && names(all) === 'carried:g,carried:new' && !bags.text().includes('Old'), J([names(bags), names(all)]));
+    check('and it opens on one of them, not on a shelf', await until(() => all.probe().bag?.startsWith('carried:')), String(all.probe().bag));
+    check('what is unlocked is the new person’s', await until(() => mine() === 'furniture:brickStar') && shelf.probe().things.find((t) => t.key === 'hold:baton').locked === true, mine());
+    check('the game’s bag went with the game, and the first person’s other bag is still theirs', ids(theirs) === 'g,new' && ids(was) === 'old', J([ids(theirs), ids(was)]));
+    check('nothing earned was written, for either', earned() === before, earned());
+    bags.press('bag', 'carried:g'); await later(20); bags.press('thing', KEY.key); bags.press('use');
+    check('a thing is used, once, and the answer comes', await until(() => bags.probe().said === 'It opens.') && used.length === 1, J([bags.probe().said, used]));
+    bag.set([KEY, APPLE]);
+    was('inventory').set({ bag_late: { title: 'Late', things: [KEY] }, ask_g: { item: KEY.key, no: 'late' } });
+    await later(40);
+    check('and what is written to the first person’s afterward reaches neither the panel nor the game', names(bags) === 'carried:g,carried:new' && used.length === 1 && ids(was) === 'late,old', J([names(bags), used, ids(was)]));
+    for (const p of [bags, shelf, all]) p.end();
+    bag.destroy(); known.destroy();
+  }
+  {
+    // Handed over while the first person's row is still being read: only the second's is shown and written.
+    const acct = login(), known = createPersonKnown({ timeoutMs: 0 }), one = screenOf(acct, 'one', null);
+    Object.defineProperty(one, 'personId', { enumerable: true, get: () => known.get().personId });
+    let go; const slow = new Promise((r) => { go = r; });
+    one.personKnown = known;
+    one.makePersonState = (pid, key) => ({ ...acct.person(pid, key), load: () => (pid === 'p1' ? slow : Promise.resolve()) });
+    acct.person('p1', 'inventory').set({ bag_old: { title: 'Old', things: [APPLE] } });
+    acct.person('p2', 'inventory').set({ bag_new: { title: 'New', things: [KEY] } });
+    known.settle('p1', 'screen-row');
+    const bag = createBag(one, { id: 'g', title: 'Game' }); bag.set([KEY]);
+    const p = await panel(one, { wait: false });
+    await later(20); known.settle('p2', 'found'); await later(20); go(); await p.inst.impl.__ready(); await bag.ready(); await later(20);
+    const ids = (pid) => bagsIn(acct.person(pid, 'inventory').get()).map((b) => b.id).join();
+    check('handed over while it was still loading: the second person’s, and nothing written to the first', p.probe().bag === 'carried:g' && !p.text().includes('Old') && ids('p2') === 'g,new' && ids('p1') === 'old', J([p.probe().bag, ids('p1'), ids('p2')]));
+    p.end(); bag.destroy(); known.destroy();
+  }
+
   section('the panel');
   {
     const acct = login();
@@ -190,6 +275,21 @@ try {
     for (let i = 0; i < 40 && !(p.probe().lit?.act === 'page' && p.probe().lit.arg === '1'); i++) p.pub('next');
     p.pub('select');
     check('and gets to the next page', p.probe().page === 1 && cards()[0].dataset.arg !== first);
+    p.pub('page-prev'); check('the page verbs turn it too', p.probe().page === 0);
+    const bar = p.inst.impl, keys = () => J((bar.barButtons() || []).map((b) => [b.key, !!b.off])), turners = () => p.el.querySelectorAll('[data-act="page"]').length;
+    check('with no bar to carry them, the page buttons are on the panel', turners() === 2 && bar.barWith === 'picked');
+    bar.barCarries(true);
+    check('the bar has them: they are off the panel, which still says where it is', turners() === 0 && /1 of \d/.test(p.text()) && keys() === J([['page-prev', true], ['page-next', false]]), keys());
+    bar.barPress('page-next'); check('the bar’s press turns the page', p.probe().page === 1 && keys().startsWith('[["page-prev",false]'), keys());
+    bar.barPress('page-prev');
+    const last = () => cards().at(-1).dataset.arg, end = last();
+    for (let i = 0; i < 40 && p.probe().lit?.arg !== end; i++) p.pub('next');
+    p.pub('next'); check('a switch going on past the last thing is on the next page', p.probe().page === 1 && p.probe().lit?.arg === cards()[0].dataset.arg, J(p.probe().lit));
+    p.pub('prev'); check('and back again', p.probe().page === 0 && p.probe().lit?.arg === end, J(p.probe().lit));
+    let turns = 0; for (let i = 0; i < 400 && !(turns && p.probe().page === 0); i++) { p.pub('next'); if (p.probe().page) turns++; }
+    check('past the last page is the first again', turns > 0 && p.probe().page === 0 && p.probe().lit?.arg === cards()[0].dataset.arg, J([turns, p.probe().page, p.probe().lit]));
+    bar.barCarries(false);
+    check('the bar gone, they are on the panel again', turners() === 2);
     const q = p.el.querySelector('[data-q]');
     let leaked = 0; const spy = () => { leaked++; }; document.addEventListener('keydown', spy);
     q.value = 'apple'; q.dispatchEvent(new Event('input', { bubbles: true })); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));

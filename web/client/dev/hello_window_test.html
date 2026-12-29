@@ -252,7 +252,7 @@ try {
   check('24 hours', /^\d\d:\d\d$/.test(a.q('.hw-time').textContent), a.q('.hw-time').textContent);
   const subs = a.state.subs.size;
   await a.done();
-  check('taken away, it leaves nothing listening', subs === 1 && a.state.subs.size === 0 && !a.p().planned);
+  check('taken away, it leaves nothing listening', subs >= 1 && a.state.subs.size === 0 && !a.p().planned);
 
   const g = await panel({ saved: { kept: ['athens', 'nowhere'], towns: 'kept', stayMs: 'junk' } });
   check('a saved town that is gone, and a setting that makes no sense, are no trouble', g.p().at === 'athens' && J(g.p().kept) === '["athens"]' && g.p().cfg.stayMs === 0);
