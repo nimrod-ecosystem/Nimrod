@@ -60,3 +60,83 @@ export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
     },
   };
 }
+
+// *** A GAME'S OWN BUTTONS, BY MARKING THEM (Mike, 2026-12-28, after buttons covered the words in two full-screen games: "move the
+// buttons to the transport bar, and we should just make that the home of almost any button you would think to put on a module"). ***
+// A game with many choices writes its page again as they change. So it marks a button in its own HTML, and this keeps the bar's list the
+// same as the page, whenever the page changes:
+//   data-bar                the bar carries it. Its words there are its own, less any <small> (the longer explanation stays in the game)
+//   data-bar="Next"         ...or these, when they need to be shorter
+//   data-bar-key="mill"     what it is, when `data-act` and `data-arg` do not say. A press goes to that choice or to nothing: never to
+//                           what has since taken its place
+//   data-bar-near           only somebody at this screen may press it: it opens a microphone or a camera, or answers a call. The list says
+//                           `near: true`; another screen that shows this bar grays it out, and kiosk.js refuses a press from there
+//   data-bar-has            the bar has one of its own already (Settings, Full screen): put away with the others, and not sent
+// They are hidden in the game only while the bar shows them, and control_walk.js still walks them, so a switch has one thing to scan.
+// ARGUED against each game keeping a list beside its page, as Word Hands does: two lists to keep the same, and a forgotten button is one
+// nobody can reach once the bar has the rest. AGAINST: it reads the page on every change. It reads only what is marked, and tells the
+// bar only when the list is different.
+// WHAT STAYS IN THE GAME: what is pressed where it is (a map, a card, a letter), plus and minus beside a number, typing, a long list.
+const MARKED_CSS_ID = 'marked-buttons-style';
+/** The words the bar shows for one marked button. PURE but for reading the element. */
+export function barWords(el) {
+  if (el.dataset.bar) return el.dataset.bar;
+  const copy = el.cloneNode(true);
+  for (const s of copy.querySelectorAll('small,svg,img,[aria-hidden="true"]')) s.remove();
+  const own = copy.textContent.replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}]/u.test(own) ? own : el.getAttribute('aria-label') || own;      // a sign by itself says nothing away from its place
+}
+/**
+ * `attach(root)` once the game's own element is there; `impl` is spread into what the module returns; `destroy()` at the end.
+ *   `lit(el)`     whether a switch's light is on it now (control_walk.js's own mark, unless the game knows better)
+ *   `onCarry(on)` the bar took them or gave them back, for a game that lays itself out differently
+ */
+export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null } = {}) {
+  let root = null, watch = null, carried = false, said = '';
+  /** Every marked button that is there now, with its key: two that say the same are told apart. */
+  function marked() {
+    const seen = new Map();
+    return [...(root?.querySelectorAll('[data-bar]') || [])].filter((el) => !el.closest('[hidden],[inert],[aria-hidden="true"]')).map((el) => {
+      const d = el.dataset, base = d.barKey || (d.act ? [d.act, d.arg].filter(Boolean).join(':') : barWords(el)), n = seen.get(base) || 0;
+      seen.set(base, n + 1);
+      return { el, key: n ? `${base}#${n + 1}` : base };
+    });
+  }
+  const list = () => marked().map(({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
+    ...(el.hasAttribute('aria-pressed') ? { chosen: el.getAttribute('aria-pressed') === 'true' } : {}), ...(el.hasAttribute('data-bar-near') ? { near: true } : {}) }));
+  function changed() {
+    const now = JSON.stringify(list());
+    if (now === said) return;
+    said = now;
+    try { ctx.bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('marked buttons: bar', err); }
+  }
+  const paint = () => root?.toggleAttribute('data-bar-carried', carried);
+  return {
+    attach(el) {
+      watch?.disconnect(); root = el;
+      const doc = root.ownerDocument;
+      if (!doc.getElementById(MARKED_CSS_ID)) {
+        const st = doc.createElement('style');
+        st.id = MARKED_CSS_ID;
+        st.textContent = '[data-bar-carried] :is([data-bar],[data-bar-has]){display:none !important}';
+        (doc.head || doc.documentElement).append(st);
+      }
+      watch = new (doc.defaultView.MutationObserver)(changed);
+      watch.observe(root, { childList: true, subtree: true, characterData: true, attributes: true,
+        attributeFilter: ['class', 'disabled', 'hidden', 'aria-pressed', 'aria-label', 'data-bar', 'data-bar-key', 'data-bar-near'] });
+      paint(); changed();
+    },
+    changed,
+    carried: () => carried,
+    destroy() { watch?.disconnect(); watch = null; root = null; changed(); },
+    impl: {
+      barButtons: () => { const l = list(); return l.length ? l : null; },
+      barPress: (key) => { const it = marked().find((m) => m.key === key); if (it && !it.el.disabled) it.el.click(); },
+      barCarries: (on) => {
+        if (carried === !!on) return;
+        carried = !!on; paint();
+        try { onCarry?.(carried); } catch (err) { console.error('marked buttons: carry', err); }
+      },
+    },
+  };
+}
