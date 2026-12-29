@@ -154,8 +154,9 @@ registerModule(
         // The last of a kind has gone in: the next kind is in the hand.
         if (what === 'put') after(() => { if (!guide && box && !box.leftInHand() && box.cycle(1)) view.tell(`That was the last of those. In your hand: ${specOf(view.editor.hand()).title}.`); });
         const was = match?.same; match = matchBuilds(target.parts, b.parts);
-        if (!b.parts.length) counted = false;
-        if (match.same && !counted) { counted = true; done = true; save({ [FAR_KEY]: farBuilt(farOf(row()), level.id) }); }
+        const again = what === 'undo' || what === 'redo';      // the same building, gone back over
+        if (!b.parts.length && !again) counted = false;
+        if (match.same && !counted && !again) { counted = true; done = true; save({ [FAR_KEY]: farBuilt(farOf(row()), level.id) }); }
         if (match.same && !was) after(() => view.tell(`You built it! ${level.name}.`));
       }
       after(sync);
