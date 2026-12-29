@@ -3,6 +3,8 @@
 // Mike, 2026-12-27: "I was picturing something like Godot ... it would be maybe more of a dashboard that has like the scene maker"; "not even just a video
 // game maker. Maybe it's a module maker." 2026-12-28: yes to the first version, and to somebody who walks and jumps.
 //
+// Over time (maker_timeline_view.js) and Projects are opened from the picture's own bar, and are no panels of their own.
+//
 // FOUR PANELS, and each does one thing: Build and Play (the picture), Things (what is here, and what can be added), Numbers (the picked one, typed), and Wires. They
 // share maker_project.js and never speak to each other, so any can be left out, swapped, or put on another dashboard. ON ONE PANEL ALONE (a phone, or somebody who
 // added only the first), the picture's own bar opens the other three beside it, so nothing here needs four panels.
@@ -36,6 +38,7 @@ import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine
 import { bringRoom } from '../escape_bring.js';
 import { mountMakerView } from '../maker_view.js';
 import { stepWords } from '../maker_trace.js';
+import { mountLine } from '../maker_timeline_view.js';
 import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
@@ -473,8 +476,8 @@ function mountProjects(el, project) {
   el.addEventListener('change', named); el.addEventListener('input', typed); el.addEventListener('keydown', enter);
   return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
-const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, projects: mountProjects };
-const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', projects: 'Projects' };
+const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project) => mountLine(el, project, { btn, stopFirst: STOP_FIRST }), projects: mountProjects };
+const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Over time', projects: 'Projects' };
 const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'Wires', projects: 'Projects' };
 
 /** One of the four, as a module: `pane` null is the picture. */
@@ -535,6 +538,7 @@ function make(type, pane) {
       stand();
       const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
       if (project.playing()) { project.choosing?.close(); project.choosing = null; }
+      if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
         : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'Look around', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`

@@ -92,7 +92,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   let size = [1, 1, 1], scene = null, light = null, dead = false, frame = null, last = 0, drag = null, stale = false, swing = 0, walker = null, padJump = false, padUse = false, opened = new Map(), wantRoom = false, resting = false;
   let handles = null, late = false;               // the arrows and knobs on the picked thing (Build only); `late`: something changed while one was held
   const held = new Set(), nudges = [];
-  const room = () => project.room(), place = () => project.get().place, back = () => (project.looking?.() ?? null) !== null, now = () => (project.playing() || back() ? project.nowIn(room()) : {});       // back: looking at how it was
+  const room = () => project.room(), place = () => project.get().place, back = () => (project.looking?.() ?? project.seen?.() ?? null) !== null, now = () => (project.playing() || back() ? project.nowIn(room()) : {});       // back: looking at how it was
   const boxOf = (t) => maker.get(t).size, keyOf = (id) => (id[0] === 'd' ? `${place().id}.${id}` : `${place().id}.${place().rooms[room()].id}.${id}`);
   /** What it is called: by whoever built it, or by what it is. */
   const nameOf = (id, or) => project.does?.(keyOf(id))?.name || or;

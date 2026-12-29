@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, SET_MOST } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, FORMAT_8, SET_MOST, readdressed, fromFile } from '../maker_project.js';
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
@@ -44,6 +44,7 @@ import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
 import { canOf, askOf } from '../world_handles.js';
 import { createTrace, stepWords } from '../maker_trace.js';
+import { cleanLine, putKey, dropKey, trackOf, valueAt, placeOn, makeLong } from '../maker_timeline.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
 import { createMaker, timeOf } from '../world_things.js';
 import { GUIDES, guideSays, readGuide, clocksOf } from '../maker_guide.js';
@@ -169,6 +170,33 @@ try {
     const bus = createBus(); let times = 0; const make = () => { times += 1; return createProject({ state: kept(), rootBus: bus }); };
     const a = openProject(bus, make), b = openProject(bus, make); check('*** two panels share one project ***', a.project === b.project && times === 1);
     a.close(); a.close(); check('... until the last one goes', openProject(bus, make).project === b.project && times === 1);
+  }
+
+  section('over time');
+  {
+    const A = { instance: 'x.a.t1', port: 'brightness' }, B = { instance: 'x.a', port: 'wallhue' };
+    let l = putKey(null, A, 2, 0, 1); check('*** put in at two seconds: it starts as it was ***', J(l.tracks[0].keys) === '[[0,1],[2,0]]' && l.long === 10, J(l));
+    check('halfway is halfway, and after the last it stays', valueAt(l.tracks[0].keys, 1) === 0.5 && valueAt(l.tracks[0].keys, 9) === 0);
+    l = putKey(l, A, 2.1, 0.5); check('a quarter of a second is the least, so 2.1 is 2', J(l.tracks[0].keys) === '[[0,1],[2,0.5]]', J(l));
+    l = putKey(l, B, 0, 120, 30); check('two numbers, one line', l.tracks.length === 2 && J(trackOf(l, B).keys) === '[[0,120]]');
+    check('once: it stays at the end. Again: it goes round', placeOn(l, 12) === 10 && placeOn({ ...l, again: true }, 12) === 2);
+    check('shorter keeps what is past the end', J(cleanLine(makeLong(putKey(l, A, 9, 1), 3)).tracks[0].keys.at(-1)) === '[9,1]');
+    check('the last moment taken away takes the number, and the last number takes the line', dropKey(l, B, 0).tracks.length === 1 && dropKey(dropKey(l, B), A) === null);
+    check('*** nonsense is made safe ***', cleanLine({ tracks: 5 }) === null && cleanLine({ tracks: [{ to: { instance: '<b>', port: 'y' }, keys: [[0, 1]] }, { to: A, keys: [['a', 1], [1, NaN]] }] }) === null && J(cleanLine({ long: -4, tracks: [{ to: A, keys: [[3, 1], [1, 2], null] }] })) === J({ long: 1, again: false, tracks: [{ to: A, keys: [[1, 2], [3, 1]] }] }));
+  }
+  {
+    let ms = 0, beats = []; const clock = () => new Date(2026, 5, 1, 12, 0, 0, ms), { p, state } = made(kept(), { clock, setTimer: (f, n) => { if (n < 1000) beats.push(f); return beats.length; } });
+    const l = lamp(p), key = at(p, 'a', l), to = { instance: key, port: 'brightness' }, go = (s) => { ms = s * 1000; const f = beats.pop(); beats = []; f?.(); }, bright = () => p.nowIn('a')[l]?.brightness;
+    p.change({ line: putKey(putKey(null, to, 4, 0, 1), { instance: at(p, 'a', 'gone'), port: 'x' }, 0, 1) });
+    check('*** one with a line says so, for a page that does not know it ***', state.get().project.format === FORMAT_8 && J(state.get().project.needs) === '["line"]' && J(readProject(JSON.parse(J(state.get().project))).line) === J(p.get().line), J(state.get().project.needs));
+    check('*** ... and one that needs something this page has not heard of is not opened ***', readProject({ ...p.get(), needs: ['line', 'later'] }) === null && readProject({ ...p.get(), needs: undefined }) === null);
+    const before = J(state.get());
+    p.seeAt(2); check('*** a moment looked at: half as bright, and nothing kept ***', p.seen() === 2 && bright() === 0.5 && J(state.get()) === before, J(p.nowIn('a')));
+    p.change({ line: putKey(p.get().line, to, 2, 0.25) }); check('*** changed there, it is seen there ***', p.seen() === 2 && bright() === 0.25); p.undo(); p.seeAt(null); check('done: as it is without the line', p.seen() === null && bright() === undefined);
+    const kept2 = J(state.get()); p.play(); check('*** Play starts it at its start ***', bright() === 1, bright()); go(1); check('a second later', bright() === 0.75, bright()); go(4); check('*** and at the end it is off ***', bright() === 0); go(30); check('it stays there, and the clock is let go', bright() === 0 && beats.length === 0, beats.length); p.stop(); check('Stop puts it back', bright() === undefined && J(state.get()) === kept2);
+    p.change({ line: { ...p.get().line, long: 4, again: true } }); ms = 0; p.play(); go(6); check('*** one that goes round is halfway through again ***', bright() === 0.5 && beats.length === 1, bright()); p.stop();
+    const r = readdressed(p.get(), 'h9'); check('*** a copy has its own line, on its own lamp ***', r.line.tracks[0].to.instance.startsWith('h9.') && J(fromFile(p.get(), { id: 'h9' }).project.line) === J(r.line), J(r.line.tracks[0].to));
+    p.change({ line: undefined }); check('with no line it is as it was before there were any', p.get().format === FORMAT && !('needs' in p.get())); p.destroy();
   }
 
   section('locks, notes, and more than one project');
@@ -462,7 +490,24 @@ try {
       v.all('.mk-spot').find((b) => b.dataset.name === 't10').click(); check('*** a picture on the wall: no turn, and not into the room ***', shown() && !h('turn') && !!h('y+') && !(h('x+') && h('z+')), v.all('.h3 button').map((b) => b.dataset.h3).join());
       v.all('.mk-spot').find((b) => /door/i.test(b.textContent)).click(); check('a door has none', !shown()); v.all('.mk-spot').find((b) => b.dataset.spot === id).click(); check('... and the sofa has them again', shown() && writes() === J(was), writes());
     }
-    n.press('take'); check('taken away', !sofa()); v.press('undo');
+    {
+      const pl = project().place, lampId = pl.rooms.a.things.find((x) => x.of === 'floorlamp').id, key = `${pl.id}.${pl.rooms.a.id}.${lampId}`, line = () => project().line, time = (q) => v.el.querySelector(`[data-pane="time"] ${q}`);
+      const type1 = (k, val) => { const b = time(`[data-line="${k}"]`); b.value = String(val); b.dispatchEvent(new Event('change', { bubbles: true })); };
+      const hands = () => !v.el.querySelector('.h3').hidden; t.press(`pick:${key}`); const shut0 = hands();
+      v.press('side:time'); const open0 = hands(); check('Over time says to pick something', /Pick something/.test(time('').textContent) || !!time('[data-act^="add:"]'));
+      v.press('add:brightness'); check('*** a lamp on the line, as bright as it is now ***', J(line().tracks) === J([{ to: { instance: key, port: 'brightness' }, keys: [[0, 1]] }]), J(line()));
+      type1('at', 4); type1('value', 0); check('*** four seconds on, off: typed ***', J(line().tracks[0].keys) === '[[0,1],[4,0]]' && /shows 4 s/.test(time('').textContent), J(line().tracks[0].keys));
+      v.press('at:-1'); v.press('at:-1'); check('*** by buttons, two seconds back is half as bright ***', time('[data-line="value"]').value === '0.5', time('[data-line="value"]').value);
+      v.press('value:0.1'); check('... and a press makes it a moment of its own', J(line().tracks[0].keys) === '[[0,1],[2,0.6],[4,0]]', J(line().tracks[0].keys)); v.press('unmark'); check('taken away again', line().tracks[0].keys.length === 2);
+      const s = time('[data-strip]'), b = s.getBoundingClientRect(), poke = (e, type, x) => e.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 41, button: 0, clientX: x, clientY: b.y + 5 }));
+      poke(s, 'pointerdown', b.x + b.width * 0.1); const a1 = time('[data-line="at"]').value; poke(time('[data-strip]'), 'pointermove', b.x + b.width * 0.3); const a2 = time('[data-line="at"]').value; poke(time('[data-strip]'), 'pointerup', b.x); poke(time('[data-strip]'), 'pointermove', b.x);
+      check('*** a finger along the drawing goes through the moments, until it is let go ***', near(Number(a1), 1, 0.26) && near(Number(a2), 3, 0.26) && time('[data-line="at"]').value === a2, J([a1, a2]));
+      check('the drawing is not in the way of a screen reader', [...v.all('[data-strip]')].every((x) => x.getAttribute('aria-hidden') === 'true'));
+      check('no handles at a moment', !hands()); v.press('unsee'); check('Done looking: they are as they were', hands() === open0);
+      v.press('at:1'); v.press('side:time'); await new Promise((r) => setTimeout(r, 0)); check('*** put away, the picture is as it is ***', hands() === shut0 && shut0);
+      v.press('side:time'); v.press('untrack'); check('off the line, and there is no line', !line() && !('needs' in project()), project().format); v.press('side:time');
+    }
+    t.press(`pick:${id}`); n.press('take'); check('taken away', !sofa()); v.press('undo');
     t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));
     check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
     v.press('play');
