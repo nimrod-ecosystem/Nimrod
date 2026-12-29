@@ -1590,7 +1590,7 @@ export async function mountKiosk(root, {
   }
   function callRefusedForIntercom() {
     try {
-      return (intercomRx?.sessions?.() || []).length > 0
+      return (intercomRx?.sessions?.() || []).some((x) => x.phase !== 'asking')     // one only ringing keeps no call out
         && intercomOptionsFrom(personRow || {}).callDuringIntercom === 'busy';
     } catch { return false; }
   }
@@ -10719,11 +10719,14 @@ export async function mountKiosk(root, {
               getCamera: cameraOwner ? () => cameraOwner.acquireTrack('intercom') : null,
               releaseCamera: cameraOwner ? () => cameraOwner.release('intercom') : null,
               busy: () => { try { return !!callTransport?.isLive?.(); } catch { return false; } },
+              // One that rings is as quiet as a call from the same person would be (quiet hours, Do not disturb).
+              hush: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)) || dndCallNow().quiet,
               onChange: (sessions) => {
                 try { intercomNote?.refresh?.(); } catch { /* not mounted yet */ }
                 try { voiceRec?.hold('intercom', (sessions || []).length > 0); } catch (err) { console.error('kiosk: voice recording hold', err); }
                 // An intercom opening ends a quiet check-in (checkin.js: the room is awake and talking).
-                if ((sessions || []).length) { try { checkInRx?.endAll('intercom'); } catch (err) { console.error('kiosk: check-in', err); } }
+                // One only ringing has not opened: it ends nothing.
+                if ((sessions || []).some((x) => x.phase !== 'asking')) { try { checkInRx?.endAll('intercom'); } catch (err) { console.error('kiosk: check-in', err); } }
                 try { statusIcons?.poke(); } catch { /* not built yet */ }
               },
             });
@@ -11306,7 +11309,7 @@ export async function mountKiosk(root, {
         return { on: ss.length > 0, who: ss.map((x) => x.name) };
       });
       si.watch('intercom', () => {
-        const ss = intercomRx?.sessions?.() || [];
+        const ss = (intercomRx?.sessions?.() || []).filter((x) => x.phase !== 'asking');      // ringing: nothing goes out yet
         const open = ss.some((x) => x.phase === 'open');
         return { on: ss.length > 0, label: open ? 'Intercom open' : 'Intercom opening', who: ss.map((x) => x.name) };
       });

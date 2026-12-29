@@ -68,8 +68,9 @@ export function mountIntercomApprovals(root, {
     root.innerHTML = `
       <div class="ia">
         <h2 class="r-h2">Who may open the intercom into ${esc(personName || 'this room')}</h2>
-        <p class="h-hint">The intercom answers by itself, so it goes with “Auto answer”, which you tick for one person at a
-          time in the list of who may call. It carries sound only, unless the screen’s intercom settings allow video. The
+        <p class="h-hint">For the people here, the intercom opens by itself. It goes with “Auto answer”, which you tick for one
+          person at a time in the list of who may call. For anyone else who may call, it rings, and opens only if somebody
+          in the room presses Answer. It carries sound only, unless the screen’s intercom settings allow video. The
           room hears a chime and their name first, the screen shows who it is the whole time, and the room can end it with
           one press.</p>
         ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : may.length ? `<ul class="r-list ia-list">${may.map((c) => `<li data-account="${esc(c.account)}">
