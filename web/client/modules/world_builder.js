@@ -381,7 +381,7 @@ registerModule(
       handles = attachHandles3d({ host: q('.wb-stage'), project: (p) => { const s = scene?.spotOf(p); return s ? [s[0], s[1]] : null; }, unit: RISE, step: { move: STEP, turn: TURN_STEP },
         onPreview(c) {
           const t = thingIn(place, room, sel), n = t && scene.node(sel); if (!n) return null;
-          const next = pulled(t, c); Object.assign(n, poseOf(size, next)); eye.draw(); return { at: midOf(next) };
+          const next = pulled(t, c); Object.assign(n, poseOf(size, next)); eye.draw(); follow(); return { at: midOf(next) };
         },
         onCommit(c) { const t = thingIn(place, room, sel), was = place; if (t) alter(asks(t, c)); if (late || (c.by === 'drag' && place === was)) { late = false; redo(); } },
         onCancel() { late = false; redo(); } });
@@ -392,6 +392,11 @@ registerModule(
     /** What a handle asks for: world_handles.js, the same as in the Module Maker. In steps, unless somebody turned that off. */
     const asks = (t, c) => askOf(t, c, { snap: cfg.snap !== false }), midOf = (t) => middleOf(size, t, maker.get(t).size);
     const pulled = (t, c) => { const next = { ...t, ...asks(t, c) }; return keepIn(place, room, next, maker.get(next).size); };
+    /** The dashed line round the chosen thing, while a handle moves it: the rest is put right when it is let go. */
+    function follow() {
+      const b = q('.wb-spots')?.querySelector('[aria-pressed="true"]'), r = b && eye.rectOf(sel); if (!r) return;
+      b.style.left = `${r.x.toFixed(1)}px`; b.style.top = `${r.y.toFixed(1)}px`; b.style.width = `${r.w.toFixed(1)}px`; b.style.height = `${r.h.toFixed(1)}px`;
+    }
     /** Where they belong now: on the chosen thing, when it is in sight and nothing else is being done with it. */
     function layHandles() {
       const t = sel && !panel && !play && !drag?.on && going == null && eye.on() && eye.rectOf(sel) ? thingIn(place, room, sel) : null;

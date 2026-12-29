@@ -89,6 +89,21 @@ export function layHandles(lines, can = {}) {
   return out;
 }
 
+/**
+ * The same handles, drawn in where the picture ends: seen in a browser 2026-12-29, on a panel 420 px high the arrow down and the smaller knob were under its edge.
+ * An arrow comes in along its own line; a knob goes to the edge. One that would then lie on another, or on the middle, stays where it was. `mid` in a picture `w` by `h` px. Pure.
+ */
+export function fitHandles(laid, mid, w, h) {
+  const EDGE = 22, CLOSE = 30, out = laid.map((q) => ({ ...q }));          // half a button; and two thirds of one, so an arrow still has a line to be seen on
+  const inside = (v, m, long) => Math.min(long - EDGE - m, Math.max(EDGE - m, v));
+  for (const q of [...out].sort((a, b) => (b.kind === 'move') - (a.kind === 'move'))) {
+    let x = inside(q.x, mid[0], w), y = inside(q.y, mid[1], h); if (x === q.x && y === q.y) continue;
+    if (q.kind === 'move') { const k = Math.min(q.x ? x / q.x : 1, q.y ? y / q.y : 1); x = q.x * k; y = q.y * k; if (k <= 0) continue; }
+    if (Math.hypot(x, y) >= CLOSE && out.every((o) => o === q || Math.hypot(o.x - x, o.y - y) >= TOUCHING)) { q.x = x; q.y = y; }
+  }
+  return out;
+}
+
 const CSS = `
 .${HANDLES3D}{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden}
 .${HANDLES3D}[hidden]{display:none}
@@ -127,7 +142,7 @@ export function attachHandles3d({ host, project, can = { move: 'xz', turn: true,
     el.hidden = !mid; if (!mid) return;
     el.setAttribute('aria-label', `Move, turn, and size: ${item.name || 'the chosen thing'}`);
     // While one is held the others stay as they were laid, and go along: a knob must not jump to another gap under the finger.
-    if (!drag) laid = layHandles(linesAt(project, item.at, unit), item.can || can);
+    if (!drag) { laid = layHandles(linesAt(project, item.at, unit), item.can || can); if (host.clientWidth) laid = fitHandles(laid, mid, host.clientWidth, host.clientHeight); }
     svg.innerHTML = laid.filter((h) => h.kind === 'move').map((h) => `<line x1="${mid[0]}" y1="${mid[1]}" x2="${mid[0] + h.x}" y2="${mid[1] + h.y}"/>`).join('');
     const had = new Map([...el.querySelectorAll('button')].map((b) => [b.dataset.h3, b]));
     for (const h of laid) {
