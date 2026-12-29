@@ -34,6 +34,7 @@
 
 <script type="module">
 import { mulberry32, shuffle, weightOf, pick, statsFromEvents, record, DEFAULTS } from '../rng.js';
+import { PIECES, DRAWERS } from '../pieces.js';
 
 const sections = [];
 let cur = null;
@@ -67,6 +68,25 @@ section('Fisher–Yates shuffle');
   ok(shuffle(src, mulberry32(1)).join(',') === out.join(','), 'deterministic for a given seed');
   // it actually reorders (not identity) for this seed
   ok(out.join(',') !== '1,2,3,4,5,6,7,8', 'reorders (not identity) for seed 1');
+  // The orders its 18 copies gave: the loop they all had, kept here so moving onto one changed nobody's game.
+  const old = (list, rand) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let same = 0; for (let s = 1; s <= 200; s++) if (old(src, mulberry32(s)).join() === shuffle(src, mulberry32(s)).join()) same++;
+  ok(same === 200, 'the same order as the copies gave, for 200 seeds', `${same} of 200`);
+  for (const [what, bad] of [['1', 1], ['below 0', -1], ['no number', NaN], ['nothing', undefined]]) ok(shuffle(src, () => bad).sort().join() === src.join(), `a draw of ${what} loses nothing`);
+  ok(shuffle([]).length === 0 && shuffle(['a']).join() === 'a', 'none and one');
+}
+
+// ---------------------------------------------------------------- the piece
+section('The shared pieces (pieces.js)');
+{
+  for (const [id, p] of Object.entries(PIECES)) {
+    ok(p.label && p.what && DRAWERS[p.drawer] && typeof p.run === 'function', `${id} says what it is, its drawer, and what does it`);
+    ok([...Object.values(p.ins), ...Object.values(p.outs)].every((j) => j.kind && j.label), `${id}: every way in and out has a kind and a name`);
+  }
+  const src = Object.freeze([1, 2, 3, 4, 5]), got = PIECES.shuffle.run({ list: src }, mulberry32(3));
+  ok(got.list.join() === shuffle(src, mulberry32(3)).join() && got.first === got.list[0], 'Shuffle gives the shared order, and the first one');
+  ok(Object.keys(got).sort().join() === Object.keys(PIECES.shuffle.outs).sort().join(), 'and gives what it says it sends out');
+  ok(PIECES.shuffle.run({}).first === null, 'nothing given: nothing back, and no error');
 }
 
 // ---------------------------------------------------------------- weightOf

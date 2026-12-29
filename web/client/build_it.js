@@ -25,6 +25,7 @@
 
 import { standsAlone } from './brick_models.js';
 import { GRID, COLOURS, normalizeBuild, normalizePart, settle, worldBoxes, restingY, specOf } from './brick_builder.js';
+import { shuffle } from './rng.js';
 
 const C = (n) => COLOURS[(n - 1) % COLOURS.length];
 // Parts in CELLS (40 mm): brick at cell (x, z), w x l x h cells, colour 1..5. `y` is worked out (things fall down).
@@ -152,8 +153,7 @@ export function choicesFor(target, attempt, n = 2, rand = Math.random, { colours
   }
   const all = [{ part: place(right), right: true }, ...wrong.map((p) => ({ part: p, right: false }))];
   // Shuffle, so the right one is not always first.
-  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)) % (i + 1); [all[i], all[j]] = [all[j], all[i]]; }
-  return all;
+  return shuffle(all, rand);
 }
 
 /** The parts still wanted, by kind and size and colour (not place): for "Give me the next part". */

@@ -24,6 +24,7 @@
 //     — every digital Klondike does this, and a separate "turn it over" press is a press for nothing.
 //   * The stock recycles without limit. A limit is how a game ends in a fail screen, and this one
 //     has none (spec: the person is offered Undo or New game, never told they lost).
+import { shuffle } from './rng.js';
 
 export const SUITS = Object.freeze([
   Object.freeze({ id: 'S', name: 'spades', symbol: '♠', color: 'black' }),
@@ -65,15 +66,9 @@ export function newDeck() {
   return d;
 }
 
-/** The 52 cards in the order `seed` shuffles them (Fisher-Yates). */
+/** The 52 cards in the order `seed` shuffles them. */
 export function shuffled(seed) {
-  const d = newDeck();
-  const rand = rng(seed);
-  for (let i = d.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [d[i], d[j]] = [d[j], d[i]];
-  }
-  return d;
+  return shuffle(newDeck(), rng(seed));
 }
 
 export const drawCount = (d) => (d === 3 || d === 'three' ? 3 : 1);

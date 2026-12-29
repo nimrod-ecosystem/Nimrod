@@ -63,6 +63,7 @@ import { AVATAR_KEY, readAvatar } from '../avatar.js';
 import { AVATAR_CHANGED_EVENT } from '../avatar_display.js';
 import { figureParts, normalizeFigure, readDressed } from '../avatar_figure.js';
 import { outfitIdFor, piecesOf } from '../wardrobe.js';
+import { shuffle } from '../rng.js';
 
 export const GAME = 'dressup';
 export const TITLE = 'Dress-up';
@@ -205,7 +206,7 @@ export function forWords(outfit) { return QUALITIES.find((q) => q.fits.includes(
  */
 export function rackFor({ quality = null, wearing = null, n = 3, rand = Math.random, avoid = [] } = {}) {
   const k = Math.max(2, Math.min(6, Math.floor(Number(n)) || 3));
-  const shuffled = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)) % (i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const shuffled = (a) => shuffle(a, rand);
   const pool = WARDROBE.filter((id) => id !== wearing);
   const q = qualityOf(quality);
   const out = [];

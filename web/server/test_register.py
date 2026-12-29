@@ -25,6 +25,18 @@ class Register(unittest.TestCase):
     def named(self, kind, key, value):
         return [r for r in self.reg[kind] if r.get(key) == value]
 
+    def test_shuffling_is_written_once(self):
+        """Row 2.878: 18 files had their own shuffle. The shared one is rng.js. These keep a loop of their own, and why:"""
+        own = {'rng.js',            # the shared one
+               'mixed_order.js',    # an order made from a name, the same for everybody: moving it would change it
+               'motif.js',          # an order made from the day, the same
+               'word_hands.js'}     # another thread was changing it (2026-12-29); it can move next
+        client = Path(register.__file__).resolve().parents[1] / 'client'
+        loop = re.compile(r'for \((?:let|var) (\w+) = [^;]*length - 1; \1 > 0; [^)]*\) *\{[^}]*?\] = \[')
+        found = {f.name for d in ('', 'modules', 'rooms3d') for f in (client / d).glob('*.js') if loop.search(f.read_text(encoding='utf-8'))}
+        self.assertEqual(found - own, set(), "these shuffle for themselves: import { shuffle } from './rng.js'")
+        self.assertIn('rng.js', found, 'the check itself no longer knows a shuffle when it sees one')
+
     def test_every_kind_is_there(self):
         for kind in ('functions', 'routes', 'modules', 'bus_words', 'research', 'firmware', 'one_home', 'parts'):
             self.assertTrue(self.reg[kind], f'{kind} is empty')

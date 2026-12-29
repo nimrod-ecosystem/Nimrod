@@ -4,6 +4,7 @@
 //
 // HOW A WORD EARNS ITS PLACE: it is short enough to read on a small magnet, anybody may read it aloud, and it does something
 // odd beside the others. Every "doing" word stands by itself ("the teapot waits"), so a line made by chance still reads.
+import { shuffle } from './rng.js';
 
 export const KINDS = Object.freeze(['little', 'like', 'thing', 'doing']);
 export const KIND_NAMES = Object.freeze({ little: 'Little words', like: 'What it is like', thing: 'Things', doing: 'What it does',
@@ -44,9 +45,7 @@ export function wordsOf(kind, set = 'mix') {
 /** `n` different ones out of `list`, in a random order. `not` are left out while there are enough others. */
 export function pickSome(list, n, rand = Math.random, not = []) {
   const fresh = list.filter((x) => !not.includes(x));
-  const from = [...(fresh.length >= n ? fresh : list)];
-  for (let i = from.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [from[i], from[j]] = [from[j], from[i]]; }
-  return from.slice(0, n);
+  return shuffle(fresh.length >= n ? fresh : list, rand).slice(0, n);
 }
 
 /** What somebody typed for their own words: separated by |, a comma or a new line; each once, none too long for a magnet. */
