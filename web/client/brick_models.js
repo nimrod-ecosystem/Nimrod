@@ -22,6 +22,7 @@
 // space with one before it, is it held up. A brick that fails is left out AND SAID, in words that can be given back to the AI
 // (`fixWords`). What comes out always stands: a brick held only by its side is held `to` its neighbor, as a snapped one is.
 
+import { tagged } from './model_tags.js';
 import { GRID, FLOOR_MAX, MAX_PARTS, COLOURS, newId, cleanName, normalizeBuild, settle, jointsOf, footprint, worldBoxes, viewFrom, buildSvg } from './brick_builder.js';
 
 /** The longest side of a brick in OUR models and what the guide asks for, in cells: 240 mm, which fits a 256 mm build plate. */
@@ -164,7 +165,7 @@ export async function askForModel(ai, thing, { signal, tries = 2 } = {}) {
 
 // ---- our own models ------------------------------------------------------------------------------------------------------
 // Written as plans by an AI (2026-12-25) and looked at one by one. dev/brick_models_test.html reads each one: no mistakes, no
-// brick too big to print, one piece.
+// brick too big to print, one piece. After the plan: what it is and is made of, all of it and by color (model_tags.js).
 export const KINDS = Object.freeze({ furniture: 'Furniture', building: 'Buildings', travel: 'Things that go', living: 'Animals and plants' });
 const PLANS = [
   ['chair', 'furniture', `name: Chair
@@ -175,13 +176,13 @@ brick 2 0 2 1 2 1 2
 brick 0 2 0 3 1 3 4
 brick 0 3 0 1 2 1 2
 brick 2 3 0 1 2 1 2
-brick 0 5 0 3 1 1 4`],
+brick 0 5 0 3 1 1 4`, { is: ['seat', 'furniture'], of: 'oak' }],
   ['table', 'furniture', `name: Table
 brick 0 0 0 1 3 1 2
 brick 5 0 0 1 3 1 2
 brick 0 0 3 1 3 1 2
 brick 5 0 3 1 3 1 2
-brick 0 3 0 6 1 4 4`],
+brick 0 3 0 6 1 4 4`, { is: ['table', 'furniture'], of: 'oak' }],
   ['shelf', 'furniture', `name: Bookshelf
 brick 0 0 0 1 6 2 4
 brick 5 0 0 1 6 2 4
@@ -193,13 +194,13 @@ brick 2 1 0 1 1 1 5
 brick 4 1 0 1 2 1 1
 brick 1 4 0 1 1 1 5
 brick 2 4 0 1 2 1 3
-brick 3 4 0 1 1 1 1`],
+brick 3 4 0 1 1 1 1`, { is: ['storage', 'furniture'], of: 'oak', by: { 1: ['book', 'paper'], 3: ['book', 'paper'], 5: ['book', 'paper'] } }],
   ['bed', 'furniture', `name: Bed
 brick 0 0 0 4 4 1 2
 brick 0 0 7 4 2 1 2
 brick 0 0 1 4 1 6 4
 brick 0 1 1 4 1 2 3
-brick 0 1 3 4 1 4 5`],
+brick 0 1 3 4 1 4 5`, { is: ['bed', 'furniture'], of: 'oak', by: { 3: ['bed', 'cloth'], 4: ['bed', 'cloth'], 5: ['bed', 'cloth'] } }],
   ['house', 'building', `name: House
 brick 0 0 0 6 3 1 3
 brick 0 0 1 1 3 3 3
@@ -214,7 +215,7 @@ brick 5 0 4 1 3 1 3
 brick 0 3 0 6 1 5 4
 brick 0 4 1 6 1 3 4
 brick 0 5 2 6 1 1 4
-brick 4 6 2 1 1 1 2`],
+brick 4 6 2 1 1 1 2`, { is: ['building'], of: 'plaster', by: { 2: ['chimney', 'brick'], 3: ['wall', 'plaster'], 4: ['roof', 'oak'], 5: ['door', 'oak'] } }],
   ['lighthouse', 'building', `name: Lighthouse
 brick 0 0 0 5 1 5 1
 brick 1 1 1 3 2 3 4
@@ -223,7 +224,7 @@ brick 1 5 1 3 2 3 4
 brick 0 7 0 5 1 5 2
 brick 2 8 2 1 2 1 3
 brick 1 10 1 3 1 3 4
-brick 2 11 2 1 1 1 4`],
+brick 2 11 2 1 1 1 4`, { is: ['building'], of: 'stone', by: { 1: ['rock', 'rock'], 2: ['floor', 'stone'], 3: ['wall', 'stone'], 4: ['wall', 'stone'], p6: ['light', 'glass'], p7: ['roof', 'iron'], p8: ['roof', 'iron'] } }],
   ['bridge', 'building', `name: Bridge
 brick 0 0 0 2 4 2 1
 brick 8 0 0 2 4 2 1
@@ -232,7 +233,7 @@ brick 5 4 0 5 1 2 4
 brick 0 5 0 1 2 1 2
 brick 9 5 0 1 2 1 2
 brick 0 5 1 1 2 1 2
-brick 9 5 1 1 2 1 2`],
+brick 9 5 1 1 2 1 2`, { is: ['bridge'], of: 'stone', by: { 1: ['pillar', 'stone'], 2: ['wall', 'stone'], 4: ['floor', 'stone'] } }],
   ['boat', 'travel', `name: Sailing boat
 brick 1 0 1 6 1 2 2
 brick 0 1 0 4 1 4 4
@@ -242,7 +243,7 @@ brick 0 2 1 2 2 2 3
 brick 4 2 1 1 6 1 2
 brick 5 3 1 3 2 1 5
 brick 5 5 1 2 1 1 5
-brick 5 6 1 1 1 1 5`],
+brick 5 6 1 1 1 1 5`, { is: ['vehicle'], of: 'oak', by: { 4: ['floor', 'oak'], 5: ['sail', 'cloth'] } }],
   ['car', 'travel', `name: Car
 brick 1 0 0 2 2 1 1
 brick 6 0 0 2 2 1 1
@@ -253,7 +254,7 @@ brick 5 1 1 5 2 3 4
 brick 2 3 1 5 1 3 2
 brick 2 4 1 5 1 3 4
 brick 9 3 1 1 1 1 3
-brick 9 3 3 1 1 1 3`],
+brick 9 3 3 1 1 1 3`, { is: ['vehicle'], of: 'steel', by: { 1: ['wheel', 'rubber'], 2: ['window', 'glass'], 3: ['light', 'glass'] } }],
   ['train', 'travel', `name: Train engine
 brick 0 0 0 2 1 1 1
 brick 3 0 0 2 1 1 1
@@ -266,12 +267,12 @@ brick 4 1 0 5 1 4 2
 brick 0 2 0 3 4 4 4
 brick 3 2 1 5 2 2 5
 brick 6 4 1 1 2 1 1
-brick 0 6 0 4 1 4 2`],
+brick 0 6 0 4 1 4 2`, { is: ['vehicle', 'machine'], of: 'iron', by: { p1: ['wheel', 'iron'], p2: ['wheel', 'iron'], p3: ['wheel', 'iron'], p4: ['wheel', 'iron'], p5: ['wheel', 'iron'], p6: ['wheel', 'iron'] } }],
   ['tree', 'living', `name: Tree
 brick 2 0 2 1 3 1 4
 brick 0 3 0 5 2 5 5
 brick 1 5 1 3 2 3 5
-brick 2 7 2 1 1 1 5`],
+brick 2 7 2 1 1 1 5`, { is: ['tree'], of: 'leaves', by: { 4: ['trunk', 'oak'] } }],
   ['dog', 'living', `name: Dog
 brick 1 0 0 1 2 1 4
 brick 1 0 2 1 2 1 4
@@ -283,14 +284,14 @@ brick 5 4 0 3 3 3 4
 brick 8 4 0 1 1 3 3
 brick 8 5 1 1 1 1 1
 brick 6 7 0 1 1 1 1
-brick 6 7 2 1 1 1 1`],
+brick 6 7 2 1 1 1 1`, { is: ['animal'], of: 'fur' }],
 ];
 const made = new Map();
 function ours(id) {
   if (!made.has(id)) {
     const row = PLANS.find((p) => p[0] === id);
     if (!row) return null;
-    const { build } = readPlan(row[2]);
+    const build = tagged(readPlan(row[2]).build, row[3]);
     build.id = `base-${id}`;
     made.set(id, Object.freeze({ id: build.id, name: build.name, kind: row[1], own: false, build }));
   }

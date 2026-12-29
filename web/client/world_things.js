@@ -13,6 +13,7 @@ import { GRID, worldBoxes, worldSockets, jointsOf } from './brick_builder.js';
 import { modelsFor, modelById } from './brick_models.js';
 import { brickColoursFor } from './brick_colours.js';
 import { material, material3d, hued } from './materials.js';
+import { nearest } from './model_tags.js';
 import { drawOutside, skyOf } from './window_view.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
@@ -22,42 +23,42 @@ const boats = (g, w, h) => {
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
 /**
- * name -> { label, group, wall?, up?, wears?, came?, light?, presses?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
- * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
+ * name -> { label, is, of?, group, wall?, up?, wears?, came?, light?, presses?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
+ * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `is`, `of`: model_tags.js; without `of` it is made of what it `came` in. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
  */
 export const THINGS = Object.freeze({
-  sofa: { label: 'Sofa', group: 'Seats', wears: 'cloth', came: 'bluecloth', make: P.sofa },
-  armchair: { label: 'Armchair', group: 'Seats', wears: 'cloth', came: 'redcloth', make: P.armchair },
-  stool: { label: 'Stool', group: 'Seats', wears: 'material', came: 'oak', make: P.stool },
-  table: { label: 'Table', group: 'Tables and storage', wears: 'material', came: 'oak', make: P.table },
-  smalltable: { label: 'Small table', group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 0.6, h: 0.55, d: 0.5, ...o }) },
-  bookcase: { label: 'Bookcase', group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.bookcase },
-  cupboard: { label: 'Cupboard', group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.cupboard },
-  chest: { label: 'Chest', group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.chest({ w: 0.8, h: 0.4, d: 0.45, round: true, ...o }) },
-  trunk: { label: 'Trunk', group: 'Tables and storage', wears: 'material', came: 'leather', make: (o) => P.chest({ w: 1, h: 0.44, d: 0.54, round: true, lining: 'bluecloth', material: 'leather', ...o }) },
-  desk: { label: 'Desk', group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 1.25, h: 0.78, d: 0.62, drawer: true, ...o }) },
-  safe: { label: 'Safe', group: 'Tables and storage', wears: 'material', came: 'iron', make: P.safe },
-  fridge: { label: 'Fridge', group: 'Kitchen', wears: 'material', came: 'white', make: P.fridge },
-  sink: { label: 'Kitchen sink', group: 'Kitchen', wears: 'material', came: 'pine', make: P.sink },
-  fireplace: { label: 'Fireplace', group: 'Around the room', wears: 'material', came: 'stone', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },
-  tallclock: { label: 'Grandfather clock', group: 'Around the room', wears: 'material', came: 'walnut', make: (o) => P.tallClock({ time: [10, 10], ...o }) },
-  floorlamp: { label: 'Floor lamp', group: 'Around the room', wears: 'material', came: 'brass', light: { at: [0, 1.42, 0], color: [1.1, 0.85, 0.5], reach: 3.5 }, make: P.floorLamp },
-  rug: { label: 'Rug', group: 'Around the room', make: P.rug },
-  plant: { label: 'Plant', group: 'Around the room', make: P.plant },
-  cat: { label: 'Sleeping cat', group: 'Around the room', make: P.cat },
-  telescope: { label: 'Telescope', group: 'Around the room', make: telescope },
-  cauldron: { label: 'Cauldron', group: 'Around the room', wears: 'material', came: 'iron', light: { at: [0, 0.35, 0.4], color: [0.9, 0.42, 0.15], reach: 2.4 }, make: (o) => cauldron({ lit: true, draw: soup, ...o }) },
-  letter: { label: 'Sheet of paper', group: 'Small things', make: (o) => P.page({ w: 0.36, h: 0.25, draw: P.written([]), ...o }) },
-  globe: { label: 'Globe', group: 'Small things', make: P.globe },
-  lantern: { label: 'Lantern', group: 'Small things', wears: 'material', came: 'brass', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
-  candle: { label: 'Candle', group: 'Small things', light: { at: [0, 0.25, 0], color: [0.5, 0.32, 0.14], reach: 2 }, make: (o) => P.candle({ lit: true, ...o }) },
-  window: { label: 'Window', group: 'For a wall', wall: true, up: 1.45, wears: 'frame', came: 'cream', make: P.windowed,
+  sofa: { label: 'Sofa', is: ['seat', 'furniture'], group: 'Seats', wears: 'cloth', came: 'bluecloth', make: P.sofa },
+  armchair: { label: 'Armchair', is: ['seat', 'furniture'], group: 'Seats', wears: 'cloth', came: 'redcloth', make: P.armchair },
+  stool: { label: 'Stool', is: ['seat', 'furniture'], group: 'Seats', wears: 'material', came: 'oak', make: P.stool },
+  table: { label: 'Table', is: ['table', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'oak', make: P.table },
+  smalltable: { label: 'Small table', is: ['table', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 0.6, h: 0.55, d: 0.5, ...o }) },
+  bookcase: { label: 'Bookcase', is: ['storage', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.bookcase },
+  cupboard: { label: 'Cupboard', is: ['storage', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'walnut', make: P.cupboard },
+  chest: { label: 'Chest', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.chest({ w: 0.8, h: 0.4, d: 0.45, round: true, ...o }) },
+  trunk: { label: 'Trunk', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'leather', make: (o) => P.chest({ w: 1, h: 0.44, d: 0.54, round: true, lining: 'bluecloth', material: 'leather', ...o }) },
+  desk: { label: 'Desk', is: ['table', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 1.25, h: 0.78, d: 0.62, drawer: true, ...o }) },
+  safe: { label: 'Safe', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'iron', make: P.safe },
+  fridge: { label: 'Fridge', is: ['machine', 'storage'], of: 'metal', group: 'Kitchen', wears: 'material', came: 'white', make: P.fridge },
+  sink: { label: 'Kitchen sink', is: ['furniture', 'container'], group: 'Kitchen', wears: 'material', came: 'pine', make: P.sink },
+  fireplace: { label: 'Fireplace', is: ['fire', 'furniture'], group: 'Around the room', wears: 'material', came: 'stone', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },
+  tallclock: { label: 'Grandfather clock', is: ['clock', 'furniture'], group: 'Around the room', wears: 'material', came: 'walnut', make: (o) => P.tallClock({ time: [10, 10], ...o }) },
+  floorlamp: { label: 'Floor lamp', is: ['light', 'furniture'], group: 'Around the room', wears: 'material', came: 'brass', light: { at: [0, 1.42, 0], color: [1.1, 0.85, 0.5], reach: 3.5 }, make: P.floorLamp },
+  rug: { label: 'Rug', is: ['rug'], of: 'cloth', group: 'Around the room', make: P.rug },
+  plant: { label: 'Plant', is: ['plant'], of: 'leaves', group: 'Around the room', make: P.plant },
+  cat: { label: 'Sleeping cat', is: ['animal'], of: 'fur', group: 'Around the room', make: P.cat },
+  telescope: { label: 'Telescope', is: ['tool'], of: 'brass', group: 'Around the room', make: telescope },
+  cauldron: { label: 'Cauldron', is: ['container', 'fire'], group: 'Around the room', wears: 'material', came: 'iron', light: { at: [0, 0.35, 0.4], color: [0.9, 0.42, 0.15], reach: 2.4 }, make: (o) => cauldron({ lit: true, draw: soup, ...o }) },
+  letter: { label: 'Sheet of paper', is: ['book'], of: 'paper', group: 'Small things', make: (o) => P.page({ w: 0.36, h: 0.25, draw: P.written([]), ...o }) },
+  globe: { label: 'Globe', is: ['decoration'], of: 'paper', group: 'Small things', make: P.globe },
+  lantern: { label: 'Lantern', is: ['light'], group: 'Small things', wears: 'material', came: 'brass', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
+  candle: { label: 'Candle', is: ['light', 'fire'], of: 'plain', group: 'Small things', light: { at: [0, 0.25, 0], color: [0.5, 0.32, 0.14], reach: 2 }, make: (o) => P.candle({ lit: true, ...o }) },
+  window: { label: 'Window', is: ['window'], of: 'glass', group: 'For a wall', wall: true, up: 1.45, wears: 'frame', came: 'cream', make: P.windowed,
     own: (t, sky, wear) => ({ shape: t.shape, curtains: t.cloth === 'none' ? '' : wear(t.cloth) || 'linen', draw: (g, w, h) => drawOutside(g, w, h, skyOf(t.view || '', sky)) }) },
-  picture: { label: 'Picture', group: 'For a wall', wall: true, up: 1.6, wears: 'material', came: 'brass', make: (o) => P.framed({ draw: boats, ...o }) },
-  blackboard: { label: 'Blackboard', group: 'For a wall', wall: true, up: 1.5, wears: 'material', came: 'oak', make: P.blackboard },
-  coat: { label: 'Coat on a hook', group: 'For a wall', wall: true, up: 1.4, wears: 'cloth', came: 'bluecloth', make: P.coat },
-  button: { label: 'Button', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
-  wallclock: { label: 'Wall clock', group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', make: P.wallClock },
+  picture: { label: 'Picture', is: ['picture'], of: 'paper', group: 'For a wall', wall: true, up: 1.6, wears: 'material', came: 'brass', make: (o) => P.framed({ draw: boats, ...o }) },
+  blackboard: { label: 'Blackboard', is: ['sign'], group: 'For a wall', wall: true, up: 1.5, wears: 'material', came: 'oak', make: P.blackboard },
+  coat: { label: 'Coat on a hook', is: ['clothes'], group: 'For a wall', wall: true, up: 1.4, wears: 'cloth', came: 'bluecloth', make: P.coat },
+  button: { label: 'Button', is: ['button'], of: 'plastic', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
+  wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', make: P.wallClock },
 });
 const BRICK = 'brick:';
 /** How big one 40 mm brick cell of a model is at full size, metres, by the kind of model: a chair of ours is 3 cells wide. A house or a
@@ -76,6 +77,13 @@ export const canHue = canWear;
 export const hasLight = (of) => !!known(of)?.light;
 export const isButton = (of) => !!known(of)?.presses;
 export const labelOf = (of, row = null) => (isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
+/** What a thing in a place is and is made of (model_tags.js): what the person said of it, what it is dressed in, then what it came as.
+ *  Painted a plain color it is still made of what it was, and a window is still glass in another frame. */
+export function tagsOf(t, row = null) {
+  const m = isBrick(t.of) ? modelOf(t.of, row)?.build : known(t.of);
+  const worn = t.mat && m?.wears !== 'frame' && material(t.mat)?.family !== 'plain' ? t.mat : null;
+  return nearest(t.tags, { of: worn }, m, { of: m?.came });
+}
 /** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
 export function shelf(row = null) {
   const groups = new Map(), put = (g, it) => groups.set(g, [...(groups.get(g) || []), it]);

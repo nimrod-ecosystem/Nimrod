@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>model_tags — what each model is, what it is made of, and how it is walked on</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>model_tags — what each model is, is made of, and how it is walked on (row 2.895)</h1>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { IS, HOW, readTags, nearest, pieceTags, tagged, isWords } from '../model_tags.js';
+import { familyOf, fits, counted, walkOf, walkWords } from '../tag_find.js';
+import { material } from '../materials.js';
+import { modelsFor, modelById, BASE_IDS, buildFrom } from '../brick_models.js';
+import { normalizeBuild, createEditor } from '../brick_builder.js';
+import { THINGS, tagsOf } from '../world_things.js';
+import { PIECES } from '../village_kit.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
+const J = (v) => JSON.stringify(v);
+try {
+  // ---- every model of ours has them: THIS IS THE CHECK A NEW MODEL MEETS ----
+  const whole = (t) => t.is?.length && t.is.every((w) => Object.hasOwn(IS, w)) && t.of && material(t.of);
+  const bad = (list) => list.filter(([, t]) => !whole(t)).map(([id, t]) => `${id} ${J(t)}`);
+  const things = Object.keys(THINGS).map((of) => [of, tagsOf({ of })]), village = Object.entries(PIECES).map(([id, p]) => [id, readTags(p)]);
+  const bricks = BASE_IDS.map((id) => [id, readTags(modelById(`base-${id}`).build)]);
+  const pieces = modelsFor().flatMap((m) => m.build.parts.map((p) => [`${m.id} ${p.id}`, pieceTags(m.build, p)]));
+  check('*** every 3D thing says what it is and what it is made of, in words on the list ***', !bad(things).length, bad(things).join('; '));
+  check('*** every village piece does ***', !bad(village).length, bad(village).join('; '));
+  check('*** every brick model of ours does, and every brick in it ***', !bad(bricks).length && !bad(pieces).length, [...bad(bricks), ...bad(pieces)].slice(0, 6).join('; '));
+
+  // ---- reading them ----
+  check('tidied: one word or many, any case, none twice, four at most', J(readTags({ is: ' Floor ' })) === '{"is":["floor"]}' && J(readTags({ is: ['a', 'A', 'b', 'c', 'd', 'e'] }).is) === '["a","b","c","d"]');
+  check('a person\'s own word is kept, in any language, and cannot be a page', readTags({ is: ['Åre lift', '<b>x</b>'] }).is.join('|') === 'åre lift|bxb', J(readTags({ is: ['Åre lift', '<b>x</b>'] })));
+  check('nothing there, nothing added', J([null, 5, {}, { is: [] }, { is: 7, of: 9, walk: 'yes' }, { walk: { how: 'constructor', cost: -1 } }].map(readTags)) === '[{},{},{},{},{},{}]');
+  check('a cost is kept between a tenth and ten', readTags({ walk: { cost: 500 } }).walk.cost === 10 && readTags({ walk: { cost: 0.001 } }).walk.cost === 0.1);
+  check('*** the nearest word wins, each by itself ***', J(nearest({ of: 'snow' }, { is: ['path'], of: 'stone', walk: { cost: 2 } }, { is: ['ground'], walk: { how: 'wade', cost: 5 } })) === '{"of":"snow","is":["path"],"walk":{"how":"wade","cost":2}}', J(nearest({ of: 'snow' }, { is: ['path'], of: 'stone', walk: { cost: 2 } }, { is: ['ground'], walk: { how: 'wade', cost: 5 } })));
+
+  // ---- kept with a brick model ----
+  const house = modelById('base-house').build, door = house.parts.find((p) => p.is?.includes('door'));
+  check('a door of a house is a door, and part of a building', J(pieceTags(house, door).is) === '["door","building"]', J(pieceTags(house, door)));
+  check('*** saved and read again, they are all there ***', J(normalizeBuild(JSON.parse(J(house))).parts.map(readTags)) === J(house.parts.map(readTags)) && J(readTags(normalizeBuild(JSON.parse(J(house))))) === J(readTags(house)));
+  check('a model with none is saved as it was', !/"is"|"of"|"walk"/.test(J(buildFrom([{ part: 'brick', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0, colour: 'theme1' }], 'Plain'))));
+  const ed = createEditor(house); ed.select([door.id]); ed.copySelected(); const twin = ed.selected()[0]; ed.undo(); ed.select([door.id]); ed.moveSelected(0, 3);
+  check('a copied or moved piece keeps them', twin.is?.[0] === 'door' && ed.selected()[0].is?.[0] === 'door', J([twin, ed.selected()[0]]));
+  check('one piece by its id wins over its color', tagged({ parts: [{ id: 'p1', colour: 'theme2' }, { id: 'p2', colour: 'theme2' }] }, { by: { 2: ['wall', 'oak'], p2: ['door', 'iron'] } }).parts.map((p) => p.is + p.of).join() === 'walloak,dooriron');
+
+  // ---- a thing in somebody's place ----
+  check('*** dressed in another material, a thing is made of that ***', tagsOf({ of: 'table', mat: 'marble' }).of === 'marble' && tagsOf({ of: 'table' }).of === 'oak' && tagsOf({ of: 'brick:base-chair', mat: 'steel' }).of === 'steel');
+  check('...but painted red it is still wood, and a window in an iron frame is still glass', tagsOf({ of: 'table', mat: 'red' }).of === 'oak' && tagsOf({ of: 'window', mat: 'iron' }).of === 'glass', J([tagsOf({ of: 'table', mat: 'red' }), tagsOf({ of: 'window', mat: 'iron' })]));
+  check('...and what a person says about it comes first', tagsOf({ of: 'table', mat: 'marble', tags: { is: 'altar', of: 'ice' } }).of === 'ice' && tagsOf({ of: 'table', tags: { is: 'altar' } }).is[0] === 'altar');
+  check('a thing that is gone has none', J(tagsOf({ of: 'brick:nope' })) === '{}' && J(tagsOf({ of: 'nope' })) === '{}');
+
+  // ---- finding ----
+  const oak = { is: ['floor'], of: 'oak' };
+  check('*** by a material, by its family, by what it is, by both ***', fits(oak, { of: 'oak' }) && fits(oak, { of: 'wood' }) && !fits(oak, { of: 'pine' }) && fits(oak, { is: 'floor' }) && fits(oak, { is: 'floor', of: 'wood' }) && !fits(oak, { is: 'wall', of: 'wood' }));
+  check('asked for nothing, or made of nobody knows what: not found', !fits(oak, {}) && !fits({ is: ['floor'] }, { of: 'wood' }) && !fits({}, { is: 'floor' }));
+  const grass = village.filter(([, t]) => fits(t, { of: 'grass' })).map(([id]) => id);
+  check('*** "all the grass" in the village is the ground and the hills, and no tree ***', grass.includes('meadow') && grass.includes('hill') && !grass.includes('tree') && !grass.includes('river'), grass.join());
+  const n = counted([oak, { is: ['wall'], of: 'pine' }, { is: ['floor'], of: 'oak' }]);
+  check('what there is to choose from, most first', J(n.is) === '[["floor",2],["wall",1]]' && J(n.family) === '[["wood",3]]', J(n));
+
+  // ---- walking ----
+  check('*** a frying pan can be walked on, by somebody small enough ***', J(walkOf({ is: ['tool'], of: 'iron' })) === '{"how":"walk","cost":1}');
+  check('a path is liked best; water is swum; a flame, a cat, and the sky are not for walking on', walkOf(PIECES.path).cost < 1 && walkOf(PIECES.river).how === 'swim' && walkOf({ of: 'flame' }).how === 'no' && walkOf(tagsOf({ of: 'cat' })).how === 'no' && walkOf(PIECES.cloud).how === 'no');
+  check('its own word wins over what it is', walkOf({ is: ['water'], walk: { how: 'wade', cost: 3 } }).how === 'wade' && walkOf({ is: ['path'], walk: { cost: 1 } }).cost === 1);
+  check('*** a river turned to ice can be walked on ***, and every way has words', walkOf(nearest({ of: 'ice' }, PIECES.river)).how === 'walk' && Object.keys(HOW).every((how) => walkWords({ walk: { how } })) && /best/.test(walkWords(PIECES.path)));
+  check('said in words', isWords({ is: ['door', 'altar'] }) === 'Door, altar' && isWords({}) === '');
+  check('every family a name can have is one the materials know', familyOf('walnut') === 'wood' && familyOf('nope') === '' && familyOf(undefined) === '');
+} catch (e) { check('nothing thrown', false, e.stack || String(e)); }
+const sum = document.getElementById('summary'); sum.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`; sum.className = failed ? 'fail' : 'pass'; document.title = sum.textContent;
+</script>
+</body>
+</html>
