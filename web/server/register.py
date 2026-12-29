@@ -78,6 +78,8 @@ PARTS = [
     ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
     ('Shuffle and random picks', 'random mix order seed deal', 'rng.js', 'shuffle mulberry32 pick', 'Fair shuffle, seeded random, weighted pick.'),
     ('Dice', 'die roll rolled sides spots', 'dice_face.js', 'rollDice rollWords dieHtml', 'Several at once, in more than one set. The panel is modules/dice.js. A real die, said aloud, is spoken_roll.js.'),
+    ('How hard a game is', 'difficulty level levels easy medium hard starting', 'difficulty.js', 'difficulties watchDifficulty', 'A list of levels, the settings row, and following the person\'s own starting level (person_start.js) in games about what somebody knows.'),
+    ('The stages of a game', 'level levels stage next unlock progress campaign far', 'stages.js', 'createStages cleanStages', 'A list, picking one, going on to the next, and how far somebody got. Not how hard it is: that is difficulty.js.'),
     ('Node graph', 'nodes wires boxes lines groups patch picture max unity blueprint', 'node_graph.js', 'openGraph graphOf placesOf grouped', 'Anything with ends and wires, as boxes and lines, in groups. Opens from the wires list (wires_panel.js).'),
     ('What is inside a module', 'settings pieces face graph look inside open dissect', 'module_inside.js', 'insideOf insideLayer optionsOf', 'A module as boxes: its settings, the pieces of its face they belong to, and the wires that reach it.'),
     ('Panels in one place, as tabs', 'tab stack stacked behind front dock', 'panel_tabs.js', 'drawTabs', 'Several panels sharing a slot, one in front. layout.js keeps them (tabs), arrangement.js brings one forward.'),

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stages and difficulty: how far somebody is, and how hard it is</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>stages and difficulty: how far somebody is, and how hard it is</h1>
+<p>No server needed. Row 2.878: two things the site calls “level”, kept apart.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { cleanStages, cleanFar, createStages, STAGES_KEY } from '../stages.js';
+import { difficulties, watchDifficulty, AUTO } from '../difficulty.js';
+import { memoryState } from '../memory_state.js';
+import { LEVELS as DROP, levelOf as dropOf } from '../brick_drop.js';
+import { LEVELS as BUILD, levelOf as buildOf } from '../build_it.js';
+
+let passed = 0, failed = 0;
+const out = document.getElementById('results'), J = (v) => JSON.stringify(v);
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !more ? '' : `   ${more}`}`; out.append(d); }
+
+try {
+  const THREE = [{ id: 'a', name: 'Garden', what: 1 }, { id: 'b', name: 'Cave', what: 2 }, { id: 'c', name: 'Castle', what: 3 }];
+  section('stages: the list');
+  check('rubbish and seconds of the same are dropped, and one with no name gets its number', J(cleanStages([null, { id: 'a' }, { id: 'a', name: 'x' }, { id: '' }, { id: 'b', name: '  Big   cave ' }]).map((s) => s.name)) === '["Stage 1","Big cave"]');
+  check('what is kept is made safe', J(cleanFar({ at: 4, n: 'x', done: { a: { times: '2', best: 'x' }, b: 3, c: { times: 0 } } })) === J({ at: null, n: 0, done: { a: { times: 2, best: null } } }));
+  check('no stages at all is nothing, not an error', createStages().now() === null && createStages().next() === null && createStages().finish() === null);
+
+  section('stages: playing through');
+  {
+    const state = memoryState({ mine: 1 }); let told = 0;
+    const s = createStages({ list: THREE, state, onChange: () => told++ });
+    check('it starts at the first', s.now().id === 'a' && s.now().n === 1 && s.now().what === 1 && !s.now().last);
+    const did = s.finish({ score: 10 });
+    check('*** finishing one says what is next, and does not go there by itself ***', did.first && did.best && did.next.id === 'b' && s.now().id === 'a' && told === 1, J(did));
+    check('going on does', s.next().id === 'b' && s.now().id === 'b');
+    check('*** a new page finds the same place ***', createStages({ list: THREE, state }).now().id === 'b' && state.get().mine === 1, J(state.get()));
+    s.pick('a');
+    check('a worse score leaves the best one', s.finish({ score: 4 }).best === false && s.all()[0].best === 10 && s.all()[0].times === 2, J(s.all()));
+    check('any can be picked, unless the game says otherwise', s.pick('c') && s.now().last && s.finish().next === null && s.next() === null && s.now().id === 'c');
+    check('one that is not there cannot', s.pick('zz') === false && s.now().id === 'c');
+    check('the list to pick from, in words', J(s.choices()[0]) === J({ value: 'a', label: '1. Garden', hint: 'finished, best 10' }) && s.choices()[2].hint === 'now, finished', J(s.choices()));
+    s.startOver(); check('starting over keeps what was finished', s.now().id === 'a' && s.all()[2].times === 1);
+    const time = createStages({ list: THREE, state: memoryState({}), lowBest: true }); time.finish({ score: 30 });
+    check('where less is better, less is the best', time.finish({ score: 40 }).best === false && time.finish({ score: 20 }).best === true && time.all()[0].best === 20);
+  }
+
+  section('stages: opening in order, going round, and never ending');
+  {
+    const s = createStages({ list: THREE, state: memoryState({}), open: 'inOrder' });
+    check('in order: only the first is open', J(s.all().map((x) => x.open)) === '[true,false,false]' && s.pick('b') === false && s.choices().length === 1);
+    s.finish(); check('finishing it opens the next', J(s.all().map((x) => x.open)) === '[true,true,false]' && s.pick('b'));
+    const r = createStages({ list: THREE, state: memoryState({}), after: 'again' }); r.pick('c');
+    check('round again: after the last is the first', r.now().last === false && r.finish().next.id === 'a' && r.next().id === 'a');
+    const state = memoryState({}), made = { list: THREE.slice(0, 1), state, after: 'more', make: (n) => ({ name: `Wall ${n}`, what: n }) }, m = createStages(made);
+    m.next(); m.next();
+    check('*** more: they are made for as long as somebody plays, and the place is kept ***', m.now().n === 3 && m.now().name === 'Wall 3' && m.now().what === 3 && createStages(made).now().n === 3 && m.finish({ score: 5 }).next.n === 4, J(m.now()));
+    check('one made with no name has its number', createStages({ after: 'more', make: () => ({}) }).now().name === 'Stage 1' && (() => { const x = createStages({ after: 'more', make: () => ({}) }); x.next(); return x.now().name; })() === 'Stage 2');
+  }
+
+  section('stages: a list somebody is changing');
+  {
+    let list = THREE; const state = memoryState({}), s = createStages({ list: () => list, state });
+    s.pick('b'); s.finish({ score: 7 }); list = [THREE[2], THREE[1], THREE[0]];
+    check('moved: somebody stays on the stage they were on', s.now().id === 'b' && s.now().n === 2);
+    list = [THREE[0], THREE[2]];
+    check('taken out: they are at the same number', s.now().id === 'c', J(s.now()));
+    list = THREE;
+    check('put back: its score was kept', s.all()[1].best === 7 && !!state.get()[STAGES_KEY].done.b);
+  }
+
+  section('how hard it is');
+  {
+    const drop = difficulties(DROP), build = difficulties(BUILD), words = difficulties({ easy: { label: 'Easy' }, medium: { label: 'Medium' }, hard: { label: 'Hard' }, expert: { label: 'Expert' } }, { follow: true });
+    check('*** a level somebody saved reads as it did ***', [1, 3, 5, '4', 9, null, 'x', undefined].every((v) => drop.of(v) === dropOf(v)) && [1, 2, '5', 0, null].every((v) => build.of(v) === buildOf(v)));
+    check('the words of a person’s own level find the game’s', drop.forWord('easy') === 2 && drop.forWord('very easy') === 1 && drop.forWord('hard') === 4 && words.forWord('hard') === 'hard');
+    check('and by how far up it is where the game says it another way', build.forWord('hard') === 5 && build.forWord('medium') === 3 && words.forWord('very easy') === 'easy');
+    check('the next one, round to the first', drop.next(5) === 1 && words.next('easy') === 'medium');
+    const f = words.field({ label: 'How hard the words are' });
+    check('the settings row: theirs first, for a game about what somebody knows', f.default === AUTO && f.options[0].value === AUTO && f.options.length === 5 && f.key === 'level');
+    check('...and not for a game of speed', drop.field().default === 1 && drop.field().options.length === 5 && drop.field({ say: (l) => `${l.label}, ${l.w} wide` }).options[0].label === 'Very easy, 5 wide');
+
+    const rows = new Map(), ctx = { personId: 'p1', makePersonState: (p, k) => { if (!rows.has(p + k)) rows.set(p + k, memoryState({ start: 'hard' }, { tellNow: true })); return rows.get(p + k); } };
+    let v = AUTO; const w = watchDifficulty(ctx, words, { value: () => v });
+    check('*** it follows the person’s own level ***', w.level() === 'hard' && w.auto(), String(w.level()));
+    v = 'easy'; check('until one is picked in the game', w.level() === 'easy' && !w.auto()); w.destroy();
+    const fast = watchDifficulty(ctx, drop, { value: () => null });
+    check('a game of speed does not ask who somebody is', fast.level() === 1 && !fast.auto() && !fast.unset() && fast.pick('hard') === false); fast.destroy();
+    const nobody = watchDifficulty({}, difficulties(DROP, { start: 2, follow: true }), { value: () => AUTO });
+    check('nobody known: the game’s own start', nobody.level() === 2); nobody.destroy();
+  }
+} catch (err) { check('the page ran to the end', false, err?.stack || String(err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
