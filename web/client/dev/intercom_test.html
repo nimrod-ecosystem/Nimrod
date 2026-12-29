@@ -31,7 +31,7 @@ relay below is a fake of the server's fan-out that stamps <code>by</code> the wa
 import {
   createIntercomSender, createIntercomReceiver, mountIntercomNotice, intercomText, intercomOptionsFrom, normalizeAllowed,
   admits, isIntercomSignal, newSession, INTERCOM_PURPOSE, INTERCOM_TOPIC, INTERCOM_END_TOPIC, INTERCOM_ACTIONS,
-  INTERCOM_DEFAULTS, INTERCOM_FIELDS, INTERCOM_CONSTRAINTS, END_REASONS, CLAIM_MS,
+  SWITCH_RETURN_MS, INTERCOM_DEFAULTS, INTERCOM_FIELDS, INTERCOM_CONSTRAINTS, END_REASONS, CLAIM_MS,
   VIDEO_CHOICES, admitFor, intercomOfferCheck,
 } from '../intercom.js';
 import { connectDrive } from '../drive.js';
@@ -470,6 +470,57 @@ try {
     check('*** nobody answers: it goes BY ITSELF after its time (never a state only a press can leave) ***',
       r.recv.sessions().length === 0 && w.s.reason() === 'unanswered' && r.mic.acquired.length === 1, w.s.reason());
     check(`...and that time ends before the phone gives up (${INTERCOM_DEFAULTS.answerWaitMs} ms < 30 s)`, INTERCOM_DEFAULTS.answerWaitMs < 30000);
+    note.destroy(); r.recv.destroy();
+  }
+
+  // ======================================================================================
+  section('*** by switch, as a call: answer it, ignore it, and end it ***');
+  {
+    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'mike@x', name: 'Mike' }] } });
+    const host = document.getElementById('host');
+    const holds = [];
+    const note = mountIntercomNotice(host, { receiver: r.recv, bus: r.bus, holdScan: (on) => holds.push(on), returnMs: SWITCH_RETURN_MS,
+      setTimer: r.clock.setTimer, clearTimer: r.clock.clearTimer });
+    check('no intercom: the switch is the screen\'s, and a verb is not taken', holds.length === 0 && note.verb('back') === false);
+    const ringIt = async () => { const p = r.phone('mike@x'); await p.s.start(); await flush(); return p; };
+    let p = await ringIt();
+    check('*** ringing: the notice has the switch, with nothing lit ***', holds.at(-1) === true && note.lit() === null);
+    note.verb('select'); await flush();
+    check('*** a stray first press does nothing ***', r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0);
+    note.verb('next');
+    check('the first stop is Not now, drawn as lit', note.lit() === 'decline' && host.querySelector('[data-ic-decline]').dataset.lit === '1');
+    note.verb('select'); await flush();
+    check('*** ignored by switch: it ends, nothing opened, and the switch goes back ***',
+      p.s.reason() === 'declined' && r.mic.acquired.length === 0 && holds.at(-1) === false);
+    p = await ringIt();
+    note.verb('back'); await flush();
+    check('Back is Not now too', p.s.reason() === 'declined');
+    p = await ringIt();
+    note.verb('next'); note.verb('next');
+    asRemotePress(() => note.verb('select')); await flush();
+    check('*** a switch press from another screen cannot answer it ***', r.mic.acquired.length === 0 && r.recv.sessions()[0]?.phase === 'asking');
+    note.verb('select'); await flush();
+    check('*** answered by switch: it opens, and nothing is lit, so a second press ends nothing ***',
+      r.recv.open() && note.lit() === null && (note.verb('select'), r.recv.open()));
+    note.verb('next');
+    check('open: End is the first stop', note.lit() === 'end' && holds.at(-1) === true);
+    note.verb('next');
+    check('...then Use the screen', note.lit() === 'use' && !host.querySelector('[data-ic-use]').hidden);
+    note.verb('select');
+    check('*** Use the screen: the panels have the switch, and the intercom is still open and still says so ***',
+      holds.at(-1) === false && r.recv.open() && note.shown() && note.verb('next') === false);
+    r.clock.advance(SWITCH_RETURN_MS - 1000); note.pressed(); r.clock.advance(SWITCH_RETURN_MS - 1000);
+    check('somebody pressing keeps it theirs', holds.at(-1) === false);
+    r.clock.advance(1001);
+    check('*** nobody pressing: the walk comes back by itself, so End is in reach of one switch ***', holds.at(-1) === true && note.lit() === null);
+    note.verb('next'); note.verb('select'); await flush();
+    check('*** ended by switch: the microphone is let go, and the switch goes back ***',
+      !r.recv.open() && r.mic.held.size === 0 && p.s.reason() === 'room-ended' && holds.at(-1) === false);
+    p = await ringIt();
+    note.verb('next'); note.verb('next'); note.verb('select'); await flush();
+    note.verb('next'); note.verb('next'); note.verb('select');
+    note.verb('back'); await flush();
+    check('*** Back ends it even while the panels have the switch ***', !r.recv.open() && r.mic.held.size === 0);
     note.destroy(); r.recv.destroy();
   }
 

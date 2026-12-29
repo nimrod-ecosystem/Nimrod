@@ -852,9 +852,22 @@ export function intercomText(sessions = []) {
   return `Intercom open: ${x.name}${what ? `. They can ${what}.` : x.hear === false ? '. They can’t hear this room.' : ''}`;
 }
 
+// HOW LONG THE SWITCH STAYS WITH THE SCREEN after "Use the screen", with nobody pressing, before the notice takes it back.
+// 60 s, argued: shorter would take a talk board away from somebody who composes slowly between presses; longer leaves
+// somebody with one switch and no Back that much longer before End is in reach again. A best guess, not a setting.
+export const SWITCH_RETURN_MS = 60000;
+
 /**
  * "Intercom opening / open: <name>", with an End button - the one thing in the notice column that
  * takes a press. It does not block anything else on the screen. NO SETTING HIDES IT.
+ *
+ * *** BY SWITCH, AS A CALL (2026-12-29; call_notice.js argues the ring, kiosk.js `callViewVerb` the open call). *** The
+ * screen gives this its scan (`holdScan`) from the ring until the end, and `verb` walks it. Nothing is lit at first, so a
+ * stray select does nothing. Ringing: Not now, then Answer; Back is Not now. Open: End, then "Use the screen"; Back ends it.
+ * "USE THE SCREEN" is the one stop a call has not got. Argued: a call covers the panels, so there is nothing else to press;
+ * the intercom leaves the talk board showing, and somebody who speaks with it would be heard for half an hour unable to say
+ * a word. It gives the switch back to the panels. Back still ends the intercom then, and after `returnMs` with no press in
+ * the room (`pressed`) the walk comes back here by itself, so End is in reach of somebody with one switch too.
  * `avatars` (2026-11-01): the screen's avatar cache, or a function returning it - the caller's picture beside their
  * name when the server named their card (caller_face.js). At the avatar display's own size and STILL, its defaults
  * (avatar_display.js DISPLAY_DEFAULTS, argued there): this pill stays up the whole time the intercom is open, and a
@@ -864,6 +877,10 @@ export function mountIntercomNotice(host, {
   receiver = null,
   bus = null,
   avatars = null,
+  holdScan = null,                           // (on) => void: the screen gives its switch scan to this, or takes it back
+  returnMs = SWITCH_RETURN_MS,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
   doc = host?.ownerDocument || (typeof document !== 'undefined' ? document : null),
 } = {}) {
   if (!host || !doc) throw new Error('mountIntercomNotice: a host element is required');
@@ -895,6 +912,13 @@ export function mountIntercomNotice(host, {
   no.textContent = 'Not now';
   no.dataset.icDecline = '';
   no.hidden = true;
+  // A switch's own stop: shown only while the walk is on this notice (a pointer can press the screen without it).
+  const use = doc.createElement('button');
+  use.type = 'button';
+  use.className = 'ic-end ic-use';
+  use.textContent = 'Use the screen';
+  use.dataset.icUse = '';
+  use.hidden = true;
   // The caller's picture, when the room's intercom video setting shows it (2026-10-13). Muted: the sound plays elsewhere.
   const vid = doc.createElement('video');
   vid.className = 'ic-video';
@@ -905,12 +929,63 @@ export function mountIntercomNotice(host, {
   vid.hidden = true;
   vid.style.cssText = 'display:block;width:12em;max-width:40vw;border-radius:.4em;margin-top:.3em';
   const face = createCallerFace({ doc, avatars });
-  el.append(dot, face.el, word, yes, no, btn, vid);
+  // Not now before Answer, and End before the rest: the order a switch walks them, and a Tab.
+  el.append(dot, face.el, word, no, yes, btn, use, vid);
   noticeStack(host, doc).append(el);
-  btn.addEventListener('click', () => {
+  const endIt = () => {
     if (receiver) receiver.endAll('room-ended');
     else bus?.publish?.(INTERCOM_END_TOPIC, {});
-  });
+  };
+  btn.addEventListener('click', endIt);
+  use.addEventListener('click', () => { lend(); });
+
+  // ---- the switch walk ----
+  let key = '';            // the session and whether it rings: a change starts the walk again, with nothing lit
+  let lit = -1;
+  let lent = false;        // "Use the screen": the panels have the switch
+  let backT = null;
+  let held = false;
+  const ringing = () => el.dataset.phase === 'asking';
+  const stops = () => (el.hidden || !receiver ? [] : ringing() ? [no, yes] : [btn, use]);
+  const stopTimer = () => { if (backT != null) { try { clearTimer(backT); } catch { /* gone */ } backT = null; } };
+  function paint() {
+    const at = lent ? null : stops()[lit] || null;
+    use.hidden = el.hidden || ringing() || !at;
+    for (const b of [no, yes, btn, use]) {
+      if (b === at) b.dataset.lit = '1'; else delete b.dataset.lit;
+      b.style.boxShadow = b === at ? '0 0 0 4px var(--scan-ring, var(--focus))' : '';
+    }
+  }
+  function syncHold() {
+    const on = !el.hidden && !!receiver && !lent;
+    if (held === on) return;
+    held = on;
+    try { holdScan?.(on); } catch (err) { console.error('intercom: scan', err); }
+  }
+  function armReturn() {
+    stopTimer();
+    backT = setTimer(() => { backT = null; lent = false; lit = -1; paint(); syncHold(); }, returnMs);
+  }
+  function lend() {
+    if (el.hidden || !receiver || ringing()) return;
+    lent = true;
+    lit = -1;
+    armReturn();
+    paint();
+    syncHold();
+  }
+  /** A verb from the screen. True when this took it. */
+  function verb(v) {
+    const list = stops();
+    if (!list.length) return false;
+    if (v === 'back') { if (ringing()) receiver.decline?.(); else endIt(); return true; }
+    if (lent) return false;
+    if (v === 'next') lit = lit < 0 ? 0 : (lit + 1) % list.length;
+    else if (v === 'prev') lit = lit < 0 ? 0 : (lit - 1 + list.length) % list.length;
+    else if (v === 'select' && lit >= 0) { list[lit].click(); return true; }
+    paint();
+    return true;
+  }
   yes.addEventListener('click', () => { receiver?.accept?.(); });
   no.addEventListener('click', () => { receiver?.decline?.(); });
   function show(sessions) {
@@ -926,6 +1001,11 @@ export function mountIntercomNotice(host, {
     const st = receiver?.videoStream?.() || null;
     if (vid.srcObject !== st) { try { vid.srcObject = st; vid.play?.()?.catch?.(() => {}); } catch { /* no video here */ } }
     vid.hidden = !st || !t;
+    const s0 = (sessions || [])[0];
+    const k = t && s0 ? `${s0.session || ''}/${asking ? 'ring' : 'open'}` : '';
+    if (k !== key) { key = k; lit = -1; lent = false; stopTimer(); }
+    paint();
+    syncHold();
   }
   show(receiver ? receiver.sessions() : []);
   const offBus = bus && typeof bus.subscribe === 'function' ? bus.subscribe(INTERCOM_TOPIC, (p) => show((p && p.sessions) || [])) : () => {};
@@ -935,7 +1015,13 @@ export function mountIntercomNotice(host, {
     /** The caller's picture as drawn, or null when there is none (2026-11-01). */
     face: () => face.html(),
     button: () => btn,
+    verb,
+    /** Does the walk belong to this notice now? */
+    holding: () => held,
+    lit: () => { const b = lent ? null : stops()[lit]; return b === no ? 'decline' : b === yes ? 'answer' : b === btn ? 'end' : b === use ? 'use' : null; },
+    /** Somebody pressed something in the room: they are using the screen, so the walk stays with it a while longer. */
+    pressed() { if (lent) armReturn(); },
     refresh() { show(receiver ? receiver.sessions() : []); },
-    destroy() { try { offBus(); } catch { /* gone */ } face.destroy(); el.remove(); },
+    destroy() { try { offBus(); } catch { /* gone */ } stopTimer(); face.destroy(); el.hidden = true; syncHold(); el.remove(); },
   };
 }

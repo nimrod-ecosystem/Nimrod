@@ -78,7 +78,7 @@ import {
 } from './shell_verbs.js';
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
-  PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
+  PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_ANSWER_TOPIC, CALL_DECLINE_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
   CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
 } from './actions.js';
 import { createBarNumbers } from './bar_numbers.js';
@@ -8635,8 +8635,11 @@ export async function mountKiosk(root, {
   // follows the screen's "every AAC board panel" settings through the type layer) and its own instance id.
   const CALL_BOARD_ROW = 'call-board';
   const CALL_BOARD_ID = 'call:board';
-  function holdCallScan(on) {
-    callScanHeld = !!on;
+  function holdCallScan(want) {
+    // The intercom's notice holds it too: a call ending, or its notice going, does not take it from an open intercom.
+    let on = !!want;
+    try { if (!torn && intercomNote?.holding?.()) on = true; } catch { /* not mounted */ }
+    callScanHeld = on;
     try {
       if (on) {
         if (screensOpen) toggleScreens(false);
@@ -8769,9 +8772,29 @@ export async function mountKiosk(root, {
         if (callNotice?.showing?.()) callNotice.verb(as);
         // The call view gets the verb as pressed: with a game open, focus-next moves between its stops (see above).
         else if (callView) callViewVerb(verb, meta);
+        else intercomNote?.verb?.(as);
       } catch (err) { console.error('kiosk: call verb', err); }
     }));
   }
+  // THE INTERCOM BY SWITCH (2026-12-29; intercom.js mountIntercomNotice). Its walk is in the loop above. Here: Back while the
+  // panels have the switch still ends it; and a switch or a phrase bound to "Call: answer / decline / hang up" works the
+  // intercom too when no call is ringing or on, so nobody needs a second set.
+  offsScreen.push(bus.subscribe(verbTopic('back'), () => {
+    if (torn || callScanHeld || screensOpen || editScanHeld) return;
+    try { if (menu?.isOpen?.()) return; } catch { /* not up yet */ }
+    try { intercomNote?.verb?.('back'); } catch (err) { console.error('kiosk: intercom back', err); }
+  }));
+  let panelRings = false;
+  offsScreen.push(bus.subscribe(CALL_INCOMING, () => { panelRings = true; }));
+  offsScreen.push(bus.subscribe(CALL_ENDED, () => { panelRings = false; }));
+  const callHasThem = () => {
+    try { return panelRings || !!callView || !!callNotice?.showing?.() || !!callTransport?.isLive?.() || dialingOut !== 'idle'; }
+    catch { return true; }
+  };
+  offsScreen.push(bus.subscribe(CALL_ANSWER_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.accept?.(); }));
+  offsScreen.push(bus.subscribe(CALL_DECLINE_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.decline?.(); }));
+  offsScreen.push(bus.subscribe(CALL_HANGUP_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.endAll?.('room-ended'); }));
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e && e.phase === 'down') intercomNote?.pressed?.(); }));
   // A Call panel calling out (row 2.167): a call to this screen meanwhile is refused as busy (the transport's `busy`),
   // and one that connects is a call like any other - voice recording holds, an intercom or a check-in gives way.
   offsScreen.push(bus.subscribe(CALL_OUTGOING_TOPIC, (p) => {
@@ -10731,7 +10754,12 @@ export async function mountKiosk(root, {
               },
             });
             // 2026-11-01: the caller's picture beside their name, from the card the server named (as the call notice).
-            intercomNote = mountIntercomNotice(kioskEl, { receiver: intercomRx, bus, avatars: () => whoAvatars() });
+            intercomNote = mountIntercomNotice(kioskEl, { receiver: intercomRx, bus, avatars: () => whoAvatars(),
+              // Let go AFTER the press that ended it: the panels' router hears the same press later, and would act on it too.
+              holdScan: (on) => {
+                if (on) { holdCallScan(true); return; }
+                queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.() && !intercomNote?.holding?.()) holdCallScan(false); });
+              } });
           } catch (err) { console.error('kiosk: intercom', err); }
           // THE SILENT CHECK-IN (2026-10-14, checkin.js): same socket, so only somebody the server lets reach this
           // screen gets here at all, and then only with "May check in quietly" (the server checks it, and the room checks

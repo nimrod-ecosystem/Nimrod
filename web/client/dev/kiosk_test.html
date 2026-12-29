@@ -4252,8 +4252,22 @@ const toTab = (m, id) => {
       await vr.settle();
       await sleep(150);
       check('*** ...an utterance while it is open is NOT kept (the caller through the speaker) ***', (await pairs()) === 1, String(await pairs()));
+      check('*** intercom by switch: its notice has the walk, not the panels ***', wk.runtime.router.isPaused() === true && wk.intercomNotice().holding() === true);
+      wBus.publish('verb/next');
+      check('...and next lights End', wk.intercomNotice().lit() === 'end', String(wk.intercomNotice().lit()));
       driver.sendSignal({ kind: 'bye', purpose: 'intercom', session: 'ic-wire-1' });
       check('intercom: the phone hangs up -> the notice goes', await settled(() => note().hidden, 6000), note()?.textContent);
+      check('...and the panels have the switch again', wk.runtime.router.isPaused() === false && wk.intercomNotice().holding() === false);
+      driver.sendSignal({ kind: 'offer', purpose: 'intercom', session: 'ic-wire-1b', sdp: SDP });
+      await settled(() => !note().hidden, 6000);
+      wBus.publish('verb/back');
+      check('*** Back ends it, and the phone is told the room did ***',
+        await settled(() => note().hidden && back.some((s) => s.session === 'ic-wire-1b' && s.reason === 'room-ended'), 6000), JSON.stringify(back.slice(-2)));
+      driver.sendSignal({ kind: 'offer', purpose: 'intercom', session: 'ic-wire-1c', sdp: SDP });
+      await settled(() => !note().hidden, 6000);
+      wBus.publish('call/hangup');
+      check('*** a switch or phrase bound to "Call: hang up" ends it too, with no call on ***',
+        await settled(() => note().hidden && back.some((s) => s.session === 'ic-wire-1c' && s.reason === 'room-ended'), 6000), JSON.stringify(back.slice(-2)));
       check('*** ...and recording resumes by itself, its notice back ***',
         vr.state().held === null && vr.state().recording === true && !pill().hidden, JSON.stringify(vr.state()));
       // ---- 2a. THE SILENT CHECK-IN (2026-10-14, checkin.js), THROUGH THE REAL SERVER: the owner's own device looks in.
