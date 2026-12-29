@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game line — the one line that says how a game is going — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>game line — what is said first, and that the seven games' own lines agree with it</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { gameLine, GAME_LINES } from '../game_line.js';
+import { START_LINES } from '../game_start.js';
+import { statusFor as breaker } from '../modules/brickbreaker.js';
+import { statusFor as drop } from '../modules/brickdrop.js';
+import { statusFor as lamps } from '../modules/lamplighter.js';
+import { statusFor as light } from '../modules/lighthouse.js';
+import { statusFor as relay } from '../modules/relay_run.js';
+import { statusFor as sort } from '../modules/sortbricks.js';
+import { statusFor as stack } from '../modules/stackline.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+
+try {
+  section('what is said first');
+  const all = { started: false, demo: true, paused: true, happening: 'A', idle: true, news: 'B', now: 'C' };
+  check('waiting for Start, with the computer playing or not', gameLine(all) === START_LINES.demo && gameLine({ ...all, demo: false }) === START_LINES.still);
+  check('then paused, then what is happening, then at rest, then news, then what a press does', gameLine({ ...all, started: true }) === GAME_LINES.paused
+    && gameLine({ ...all, started: true, paused: false }) === 'A' && gameLine({ idle: true, news: 'B', now: 'C' }) === GAME_LINES.idle
+    && gameLine({ news: 'B', now: 'C' }) === 'B' && gameLine({ now: 'C' }) === 'C');
+  check('nothing to say is nothing', gameLine() === '');
+
+  // They are not moved yet. If one of these changes its words first, this says so.
+  section('the seven games say the same words when paused and at rest');
+  const pausedBy = { breaker: breaker({ phase: 'paused' }), drop: drop({ phase: 'paused' }), lamps: lamps({}, { paused: true }), light: light({}, { paused: true }),
+    relay: relay({}, { paused: true }), sort: sort({ phase: 'paused' }), stack: stack({ phase: 'paused' }) };
+  const restBy = { breaker: breaker({ phase: 'ready' }, { idle: true }), drop: drop({ phase: 'play' }, { idle: true }), lamps: lamps({ phase: 'ready' }, { idle: true }), light: light({}, { idle: true }),
+    relay: relay({}, { idle: true }), sort: sort({ phase: 'play' }, { idle: true }), stack: stack({ phase: 'play' }, { idle: true }) };
+  for (const [k, v] of Object.entries(pausedBy)) check(`${k}, paused`, v === GAME_LINES.paused, v);
+  for (const [k, v] of Object.entries(restBy)) check(`${k}, at rest`, v === GAME_LINES.idle, v);
+  check('what is happening by itself is ahead of rest there too', [breaker({ phase: 'cleared', made: true }, { idle: true }), drop({ phase: 'full' }, { idle: true }), sort({ phase: 'won' }, { idle: true }), stack({ phase: 'won' }, { idle: true })]
+    .every((v) => v && v !== GAME_LINES.idle));
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>
