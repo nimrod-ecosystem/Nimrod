@@ -19,6 +19,8 @@ import { createUnlockGate } from '../unlocks.js';
 import { filterWith, searchBoxHTML, chipsHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { createCarried, shelves, shelfOf, lockOf, PICKED_TOPIC } from '../inventory.js';
 import { drawingOf } from '../inventory_shelves.js';
+import { unlockableOf } from '../unlockables.js';
+import { whenPersonKnown } from '../person_known.js';
 import { createPanelButtons, PANEL_BUTTONS_KEY, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { esc } from '../quiz_flow.js';
 
@@ -39,6 +41,7 @@ export const settingsNow = () => [
 ];
 
 const CARRIED = 'carried:';       // a carried bag's chip: 'carried:<bag>'. A shelf's is its own id
+const LOOKING = 'Getting what you have…';
 const EMPTY_CARRIED = 'You are not carrying anything. Start a game that gives you things, on this screen or another one, and they show here.';
 
 registerModule(
@@ -51,6 +54,7 @@ registerModule(
     let cfg = { ...DEFAULTS }, root = null, walk = null, ports = null, gate = null, carried = null, dead = false;
     let bag = null, page = 0, open = null, query = '', said = '', busy = false;
     let things = [], loadedFor = null, asked = 0, ready = null;
+    let looking = true, chosen = false, gateKnown = null, gateDone = false;
     const offs = [];
     const $ = (s) => root.querySelector(s);
 
@@ -69,7 +73,11 @@ registerModule(
       const shelf = shelfOf(bag), mine = ++asked, want = bag;
       if (!shelf) { things = []; loadedFor = bag; return; }
       let got = [];
-      try { got = await shelf.things({ gate }); } catch (err) { console.error('inventory: a shelf', err); said = 'That did not load. Try it again.'; }
+      try {
+        got = await shelf.things({ gate });
+        // Only a shelf with things to unlock waits to hear what is unlocked; bricks and songs are there at once.
+        if (!gateDone && Array.isArray(got) && got.some((t) => unlockableOf(t.key))) { await gateKnown; got = await shelf.things({ gate }); }
+      } catch (err) { console.error('inventory: a shelf', err); said = 'That did not load. Try it again.'; }
       if (dead || mine !== asked || want !== bag) return;
       things = (Array.isArray(got) ? got : []).map((t) => ({ ...t, ...lockOf(t.key, gate) }));
       loadedFor = bag;
@@ -128,7 +136,7 @@ registerModule(
       put('[data-bags]', list.length > 1 ? chipsHTML({ options: list, value: bag, attrOf: (o) => `data-act="bag" data-arg="${esc(o.id)}"` }) : '');
       const find = $('[data-find]'), long = things.length > cfg.many;
       if (long !== !!find.firstChild) find.innerHTML = long ? searchBoxHTML({ attr: 'data-q data-walk-skip', label: 'Find a thing', placeholder: 'Find a thing', value: query }) : '';
-      const about = !bag ? EMPTY_CARRIED : loadedFor !== bag ? 'Getting them…' : c ? (c.things.length ? '' : 'Nothing in this bag yet.') : shelfOf(bag)?.about || '';
+      const about = !bag ? (looking ? LOOKING : EMPTY_CARRIED) : loadedFor !== bag ? 'Getting them…' : c ? (c.things.length ? '' : 'Nothing in this bag yet.') : shelfOf(bag)?.about || '';
       put('[data-about]', esc(about));
       put('[data-things]', all.slice(page * cfg.many, (page + 1) * cfg.many).map(cardHtml).join('') || (query ? '<p>Nothing by that name in this bag.</p>' : ''));
       const turn = (by, label, off) => (own.here() ? `<button type="button" class="n-btn" data-act="page" data-arg="${by}"${off ? ' disabled' : ''}>${label}</button>` : '');
@@ -170,7 +178,7 @@ registerModule(
     }
     function act(what, arg) {
       if (dead) return;
-      if (what === 'bag') { go(arg); return; }
+      if (what === 'bag') { chosen = true; go(arg); return; }
       if (what === 'page') { page = Math.max(0, Math.min(pages() - 1, page + Number(arg))); open = null; render(); return; }
       if (what === 'close') { open = null; said = ''; render(); return; }
       if (what === 'use') { use(); return; }
@@ -212,23 +220,32 @@ registerModule(
         offs.push(bus.subscribe(`${TYPE}/page-prev`, () => act('page', -1)));
         offs.push(bus.subscribe(`${TYPE}/back`, () => { if (open) act('close'); else if (page) act('page', -1); }));
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: INVENTORY_PORTS } });
-        if (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function') {
-          try { gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null }); }
-          catch (err) { console.error('inventory: unlocks', err); gate = null; }
-        }
+        // What is unlocked is kept on the person, and a screen that has just started does not know who that is yet.
+        gateKnown = whenPersonKnown(ctx).then(() => {
+          if (dead || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return null;
+          gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: ctx.personId || null });
+          return gate.load();
+        }).catch((err) => console.error('inventory: unlocks', err)).then(() => {
+          gateDone = true;
+          if (dead || !gate) return;
+          offs.push(gate.subscribe(() => { if (!dead && bag && !carriedNow()) { loadedFor = null; go(); } }));
+          gate.startPolling?.();
+        });
         carried = createCarried(ctx);
         readSettings(state?.get?.());
         own.set(state?.get?.());
         offs.push(carried.subscribe(() => { if (!bag || !bagsHere().some((b) => b.id === bag)) go(); else if (carriedNow()) { things = carriedNow().things; render(); } else render(); }));
         const off = state?.subscribe?.((s) => { own.set(s); if (readSettings(s)) go(); else render(); });
         if (typeof off === 'function') offs.push(off);
-        // What is carried is asked for first, so a panel beside a game opens on its bag and not on a shelf.
-        ready = Promise.allSettled([carried.load(), gate?.load?.()]).then(() => {
-          if (dead) return null;
-          if (gate) { offs.push(gate.subscribe(() => { if (!dead && bag && !carriedNow()) { loadedFor = null; go(); } })); gate.startPolling?.(); }
-          loadedFor = null;
-          return go(bagsHere()[0]?.id);
+        // DRAWN AT ONCE (2026-12-29: on the live site it was blank for 7 seconds, while it waited to know whose screen it was and what they had).
+        // The names of the bags are there to press meanwhile. What is carried is still asked for before a bag is opened for somebody, so a panel
+        // beside a game opens on its bag and not on a shelf; one they opened themselves stays open. A panel set to one shelf has nothing to wait for.
+        if (shelfOf(cfg.show)) go(); else render();
+        const opened = carried.load().catch((err) => console.error('inventory: carried', err)).then(() => {
+          looking = false;
+          return dead ? null : go(chosen ? bag : bagsHere()[0]?.id);
         });
+        ready = Promise.all([opened, gateKnown]);
       },
       onResize() {},
       onHide() {},

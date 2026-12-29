@@ -59,15 +59,15 @@ const events = () => ({ load: async () => {}, get: () => ({ events: [] }), subsc
 /** A screen on that login: its own bus and dashboard, and one person. */
 const screenOf = (acct, id, personId = 'p1') => ({ bus: createBus(), makeState: acct.dash(id), makePersonState: acct.person, makeEvents: events, personId });
 let made = 0;
-async function panel(screen, { saved = {}, size = [960, 540], host = null } = {}) {
+async function panel(screen, { saved = {}, size = [960, 540], host = null, wait = true } = {}) {
   const el = host || document.createElement('div');
   if (!host) { el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(el); }
   const id = `inv${++made}`, state = login().handle('panel');
   state.set(saved);
-  const inst = mountModule(TYPE, { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', personId: screen.personId, instanceId: id });
+  const ctx = { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', personId: screen.personId, instanceId: id }, inst = mountModule(TYPE, ctx);
   inst.init();
-  await inst.impl.__ready();
-  return { inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
+  if (wait) await inst.impl.__ready();
+  return { ctx, inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
     press: (a, arg) => { const b = [...el.querySelectorAll(`[data-act="${a}"]`)].find((x) => arg === undefined || x.dataset.arg === arg); b?.click(); return !!b; },
     pub: (v) => screen.bus.publish(`${TYPE}/${v}`), end() { inst.destroy(); if (!host) el.remove(); } };
 }
@@ -157,6 +157,30 @@ try {
     const p = await panel(screenOf(login(), 'one'), { saved: { show: 'dice' } });
     check('and the same module is a dice inventory', p.text().includes('Six sides') && p.el.querySelectorAll('[data-act="bag"]').length === 0);
     p.end(); drop();
+  }
+
+  section('a screen that does not know whose it is yet');
+  {
+    const acct = login(), one = screenOf(acct, 'one', null);
+    acct.dash('one')('settings').set({ gameOn: true });
+    acct.person('p1', 'unlockables').set({ counts: {}, earned: { 'hold:baton': { at: null, how: 'played' } } });
+    acct.person('p1', 'inventory').set({ bag_x: { title: 'A game', things: [KEY] } });
+    let tell; const known = new Promise((r) => { tell = r; });
+    one.personKnown = { whenSettled: () => known };
+    const all = await panel(one, { wait: false }), quick = await panel(one, { wait: false, saved: { show: 'bricks' } }), left = await panel(one, { wait: false });
+    check('it is drawn at once: it says it is getting them, and every shelf is there to press', all.text().includes('Getting what you have') && all.el.querySelectorAll('[data-act="bag"]').length === shelves().length, all.text());
+    check('a panel of bricks has no reason to wait', await until(() => quick.probe().things.length > 0));
+    all.press('bag', 'songs');
+    check('a shelf pressed meanwhile opens', await until(() => all.probe().bag === 'songs' && all.probe().things.length > 0));
+    const held = await panel(one, { wait: false, saved: { show: 'hold' } });
+    await later(60);
+    check('things to unlock wait until it is known what is unlocked', !held.probe().things.length && held.text().includes('Getting them'), held.text());
+    for (const p of [all, quick, left, held]) p.ctx.personId = 'p1';
+    tell({ settled: true, personId: 'p1' });
+    await Promise.all([all, quick, left, held].map((p) => p.inst.impl.__ready()));
+    check('then it opens on what is carried, unless a bag was picked', left.probe().bag === 'carried:x' && all.probe().bag === 'songs' && all.text().includes('A game'), J([left.probe().bag, all.probe().bag]));
+    check('and what is unlocked is the person’s, not the screen’s', held.probe().things.find((t) => t.key === 'hold:baton')?.locked === false, J(held.probe().things.find((t) => t.key === 'hold:baton')));
+    for (const p of [all, quick, left, held]) p.end();
   }
 
   section('the panel');
