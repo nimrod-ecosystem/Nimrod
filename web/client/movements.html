@@ -44,7 +44,7 @@
   import { mountAccountPageSwitch } from './page_switch.js';
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
   const app = document.getElementById('app');
-  window.__movements = { ready: mountMovementsPage(app)
+  window.__movements = { ready: mountMovementsPage(app, { openAt: new URLSearchParams(location.search).get('id') })
     .then((page) => { window.__switch = mountAccountPageSwitch({ app }); return page; })
     .catch((err) => { console.error('movements: failed to start', err); }) };
 </script>

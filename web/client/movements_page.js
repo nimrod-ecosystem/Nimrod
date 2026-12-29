@@ -6,8 +6,10 @@
 //   AGAINST asking first, as a video does: a page of movements that stand still tells nobody anything. FOR the button: a page of things that move is hard to
 //   look at for some, and they may not have found their device's own setting.
 //
+// OPEN AT ONE: /movements.html?id=walk (`openAt`), for a link from something that is doing it. One that is not found leaves the usual page, with a line saying so.
+//
 // ONE SWITCH: each group is a section, so the light goes past a whole group in one press (page_switch.js). The window is `data-walk-only`.
-import { MOVEMENT_GROUPS, WHO, ourMovements, myMovements, groupOf, inGroup, catCan, canGoOnTop } from './movement_list.js';
+import { MOVEMENT_GROUPS, WHO, ELSEWHERE, GONE, ourMovements, myMovements, movementById, groupOf, inGroup, catCan, canGoOnTop } from './movement_list.js';
 import { filterWith, searchBoxHTML, selectHTML, ensureSortFilterCss } from './sort_filter.js';
 import { prefersStill } from './page_motion.js';
 import { esc } from './esc.js';
@@ -20,7 +22,13 @@ const ON_TOP = ['waveHello', 'thumbsUp', 'nod', 'drink', 'checkWatch', 'smile'];
 const EARLY = '120px';
 export const ASKED_STILL = 'This device asks for less motion, so the pictures hold still.';
 
-export async function mountMovementsPage(app, { mine = myMovements, ours = ourMovements(), win = app.ownerDocument.defaultView, still = null } = {}) {
+/** What the page says when the one it was opened at is not here. Never the id: it means nothing to a person. */
+export const NOT_HERE = Object.freeze({
+  [ELSEWHERE]: `${ELSEWHERE}. A movement somebody brought in from their own file is kept only on the device they brought it in on, and they may have taken it out.`,
+  [GONE]: `${GONE}. Here are all the others.`,
+});
+
+export async function mountMovementsPage(app, { openAt = null, mine = myMovements, ours = ourMovements(), win = app.ownerDocument.defaultView, still = null } = {}) {
   const doc = app.ownerDocument;
   const less = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const asked = () => (still === null ? prefersStill(win) : still);
@@ -30,6 +38,7 @@ export async function mountMovementsPage(app, { mine = myMovements, ours = ourMo
   app.innerHTML = `<main>
     <h1>Movements</h1>
     <p class="lead">Every movement a person, the cat, or a picture can make, for games, themes, and anything else you build. Pick one to see it large, on somebody else, faster, or with another one at the same time.</p>
+    <p data-not-here role="status" hidden></p>
     <div class="row" data-tools></div>
     <p data-why hidden></p>
     <p data-count role="status"></p>
@@ -143,12 +152,32 @@ export async function mountMovementsPage(app, { mine = myMovements, ours = ourMo
   app.addEventListener('input', onInput); app.addEventListener('change', onChange); app.addEventListener('click', onClick);
   less?.addEventListener?.('change', onLess);
 
+  /** Opens one as if its picture had been pressed, with its picture in view behind it. false: it is not on the page. */
+  const tileOf = (id) => [...tiles].find(([, t]) => t.row.id === id)?.[0];
+  function goTo(id) {
+    const row = rows.find((r) => r.id === id), tile = tileOf(id);      // no tile when a search has it out of the list
+    if (!row) return false;
+    tile?.scrollIntoView({ block: 'center' });
+    show(row, tile, true);                 // nobody pressed anything here, so the keyboard is on nothing, and a switch can start
+    return true;
+  }
+
   tools(); list();
+  const first = String(openAt ?? '').trim();
+  let there = !!first && goTo(first);                      // one of ours: at once
   const theirs = await mine();                             // the page is there meanwhile
   if (theirs.length) {
     const typing = doc.activeElement === $('[data-q]');
     rows = [...theirs, ...ours]; tools(); list();
     if (typing) $('[data-q]').focus({ preventScroll: true });
+    if (there) tileOf(first)?.scrollIntoView({ block: 'center' });
+  }
+  if (first && !there && !open) {                          // unless somebody has opened another meanwhile
+    there = goTo(first);
+    if (!there) {
+      const { words } = await movementById(first, { mine: async () => theirs });
+      $('[data-not-here]').textContent = NOT_HERE[words] || NOT_HERE[GONE]; $('[data-not-here]').hidden = false;
+    }
   }
   return {
     rows: () => rows,

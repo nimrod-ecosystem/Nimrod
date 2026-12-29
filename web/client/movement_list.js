@@ -72,7 +72,7 @@ export async function myMovements({ load = () => import('./moves_kept.js') } = {
   try { const list = await (await load()).myMoves(); return Array.isArray(list) ? list : []; } catch { return []; }
 }
 
-export const ELSEWHERE = 'This one is on another device';
+export const ELSEWHERE = 'This one isn’t on this device';
 export const GONE = 'This movement is not here any more';
 const BROUGHT_IN = /^.+\.\d+$/;
 export async function movementById(id, { motions = MOTIONS, mine = myMovements } = {}) {
