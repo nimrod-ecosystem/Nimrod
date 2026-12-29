@@ -37,7 +37,7 @@ export const THINGS = Object.freeze({
   chest: { label: 'Chest', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.chest({ w: 0.8, h: 0.4, d: 0.45, round: true, ...o }) },
   trunk: { label: 'Trunk', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'leather', make: (o) => P.chest({ w: 1, h: 0.44, d: 0.54, round: true, lining: 'bluecloth', material: 'leather', ...o }) },
   desk: { label: 'Desk', is: ['table', 'furniture'], group: 'Tables and storage', wears: 'material', came: 'oak', make: (o) => P.table({ w: 1.25, h: 0.78, d: 0.62, drawer: true, ...o }) },
-  safe: { label: 'Safe', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'iron', make: P.safe },
+  safe: { label: 'Safe', is: ['container', 'storage'], group: 'Tables and storage', wears: 'material', came: 'iron', make: (o) => P.safe({ dial: true, ...o }) },
   fridge: { label: 'Fridge', is: ['machine', 'storage'], of: 'metal', group: 'Kitchen', wears: 'material', came: 'white', make: P.fridge },
   sink: { label: 'Kitchen sink', is: ['furniture', 'container'], group: 'Kitchen', wears: 'material', came: 'pine', make: P.sink },
   fireplace: { label: 'Fireplace', is: ['fire', 'furniture'], group: 'Around the room', wears: 'material', came: 'stone', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },

@@ -57,6 +57,11 @@
 /* What is behind a song: a theme's moving scene (livescene.js), in the stage's own place and under it. */
 .rh-drift{animation:rh-drift 14s linear infinite}
 @keyframes rh-drift{from{transform:translate(0,-40px)}50%{transform:translate(46px,450px)}to{transform:translate(-10px,940px)}}
+/* Rain is quicker than a leaf and slower than rain: this is behind notes somebody is watching. A firefly wanders and does not blink. */
+.rh-rain{animation:rh-rain 2.4s linear infinite}
+@keyframes rh-rain{from{transform:translate(0,-40px)}to{transform:translate(0,940px)}}
+.rh-fly{animation:rh-fly 11s ease-in-out infinite alternate}
+@keyframes rh-fly{from{transform:translate(-26px,14px)}50%{transform:translate(18px,-20px)}to{transform:translate(34px,16px)}}
 /* A later look at a place comes up over the one before. 15 seconds, argued: a song here is a little over a minute, with three looks, so each is
    up for about 10 seconds by itself. Faster is seen happening, and slower never settles. */
 .rh-later{animation:rh-later 15s linear both}

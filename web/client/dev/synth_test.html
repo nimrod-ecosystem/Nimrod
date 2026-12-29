@@ -21,7 +21,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import * as S from '../synth.js';
-import { instrumentOf, ceilingCurve, ringOf, tailOf, CEILING, MAX_NOTES } from '../synth_play.js';
+import { stepLines, driftLine, gritCurve, gritLevels, instrumentOf, ceilingCurve, ringOf, tailOf, CEILING, MAX_NOTES } from '../synth_play.js';
 import { mountSynthView } from '../synth_view.js';
 import { PRESS_MS, LETTERS } from '../piano_keys.js';
 import { TYPE, nextName } from '../modules/synth.js';
@@ -82,7 +82,7 @@ try {
     const p = S.normalizePatch({ id: '../../x', name: 'n'.repeat(400), blocks: [{ id: 'b1', type: 'tone', set: { octave: 99, level: 'loud', shape: 'toString' } }, { id: 'b1', type: 'echo' }, { id: 'b2', type: 'constructor' },
       { id: 'b3', type: 'echo', set: { again: 5, time: -2, mix: Infinity } }, { id: 'b4', type: 'output' }, { id: 'b5', type: 'output' }],
     cables: [['b3.sound', 'b3.sound'], ['b1.sound', 'b3.sound'], ['b3.sound', 'b4.sound'], 'x', ['b1.sound'], ['b1.sound', 'b3.sound']] });
-    check('*** an echo that would not end is turned down; everything is in range ***', p.blocks[1].set.again === S.AGAIN_MAX && p.blocks[1].set.time === 0.05 && p.blocks[1].set.mix === 0.4 && J(p.blocks[0].set) === J({ shape: 'sawtooth', octave: 2, level: 0.8, tune: 0, bendBy: 1 }), J(p.blocks));
+    check('*** an echo that would not end is turned down; everything is in range ***', p.blocks[1].set.again === S.AGAIN_MAX && p.blocks[1].set.time === 0.05 && p.blocks[1].set.mix === 0.4 && J(p.blocks[0].set) === J({ shape: 'sawtooth', octave: 2, keys: 0, level: 0.8, tune: 0, bendBy: 1 }), J(p.blocks));
     check('one Output, no strangers, no circle, no cable twice', J(p.blocks.map((b) => b.type)) === J(['tone', 'echo', 'output']) && J(p.cables) === J([['b1.sound', 'b3.sound'], ['b3.sound', 'b4.sound']]) && p.name.length === S.NAME_MAX && !p.id.includes('/'), J(p.cables));
     const many = S.normalizePatch({ blocks: Array.from({ length: 40 }, (_, i) => ({ id: `b${i + 1}`, type: 'tone' })) });
     check('too many blocks: as many as fit, and an Output', many.blocks.length === S.MAX_BLOCKS && many.blocks.at(-1).type === 'output');
@@ -162,6 +162,37 @@ try {
     check('a missed note is softer and duller', peak(dull, 0.1, 0.5) < peak(bright, 0.1, 0.5) * 0.7 && jump(dull) < jump(bright) / 4);
   }
 
+  section('*** Steps, Drift, and Grit ***');
+  {
+    // Four steps a second, by hand: A4 (440), an octave up (880), an octave down (220), and the first again.
+    const row = (set) => P([['tone', { shape: 'sine', level: 1 }], ['steps', { rate: 4, s2: 12, s3: -12, s4: 0, count: 4, ...set }], ['output', { level: 1 }]], ['b1.sound>b3.sound', 'b2.notes>b1.bend']);
+    const at = (d, n) => crossings(d, n * 0.25 + 0.03, n * 0.25 + 0.22);
+    const r = await hear(row(), 2.2, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 2 })); const want = [440, 880, 220, 440, 440, 880, 220];
+    check('*** a cable to a Tone plays the steps as keys, and goes round again ***', want.every((hz, n) => Math.abs(at(r, n) - hz) < 12), want.map((_, n) => at(r, n)).join());
+    const quick = await hear(row(), 2.2, (i, ac) => { i.play(ac, ac.destination, { midi: 69, long: 2 }); i.set('b2.s2', 7, 0.6); i.set('b2.s3', -5, 0.6); });
+    check('*** a step changed while it plays: the row goes on from where it was, with the new one ***', [[1, 880], [2, 440 * 2 ** (-5 / 12)], [3, 440], [5, 440 * 2 ** (7 / 12)]].every(([n, hz]) => n === 2 ? Math.abs(crossings(quick, 0.62, 0.73) - hz) < 15 : Math.abs(at(quick, n) - hz) < 12), [1, 2, 3, 5].map((n) => at(quick, n)).join());
+    const faster = await hear(row(), 2.2, (i, ac) => { i.play(ac, ac.destination, { midi: 69, long: 2 }); i.set('b2.rate', 2, 0.5); });
+    check('*** half as fast from the third step: it stays there twice as long ***', Math.abs(crossings(faster, 0.55, 0.95) - 220) < 8 && Math.abs(crossings(faster, 1.05, 1.45) - 440) < 8, `${crossings(faster, 0.55, 0.95)} ${crossings(faster, 1.05, 1.45)}`);
+    const beat = await hear(P([['tone', { shape: 'sine', level: 1 }], ['steps', { rate: 4, hold: 0.4, beats: 'two' }], ['volume', { level: 0, moveBy: 1 }], ['output', { level: 1 }]], ['b1.sound>b3.sound', 'b2.beat>b3.move', 'b3.sound>b4.sound']), 1.2, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 1.1 }));
+    check('*** the Beat opens a Volume for as long as it says, on every other step ***', peak(beat, 0.02, 0.09) > 0.17 && peak(beat, 0.12, 0.49) < 0.002 && peak(beat, 0.52, 0.59) > 0.17, [peak(beat, 0.02, 0.09), peak(beat, 0.12, 0.49), peak(beat, 0.52, 0.59)].join());
+    const lines = stepLines(S.normalizePatch({ blocks: [{ id: 'b1', type: 'steps', set: { count: 3, s1: 5, s3: -2, beats: 'off' } }] }).blocks[0].set, 32);
+    check('the row as numbers', lines.notes.length === 96 && lines.notes[0] === 5 && lines.notes[95] === -2 && lines.beat[8] === 0 && lines.beat[40] === 1);
+    const d = driftLine(); check('*** a Drift stays between -1 and 1, has no jump in it, and joins up with its beginning ***', d.every((v) => Math.abs(v) <= 1) && d.every((v, i) => Math.abs(v - d[(i + 1) % d.length]) < 0.11));
+    check('...and is another one each time', J([...driftLine()].slice(0, 40)) !== J([...driftLine()].slice(0, 40)));
+    for (const k of ['warm', 'fold', 'crush']) {
+      const c = gritCurve(k); const g = [0, 0.5, 1].map((a) => gritLevels(k, a)); const mid = (c.length - 1) / 2;
+      check(`Grit, ${k}: silence stays silence, and what goes in at full does not come out louder`, c[mid] === 0 && c.every((v) => Math.abs(v) <= 1) && g.every(({ into, out }) => { for (let x = -1; x <= 1; x += 0.05) if (Math.abs(c[Math.round(mid * (1 + x * into))] * out) > 1.05) return false; return true; }), J(g));
+    }
+    const rough = async (kind, amount) => { const s = await hear(P([['tone', { shape: 'sine', level: 1 }], ['grit', { kind, amount }], ['output', { level: 1 }]], ['b1.sound>b2.sound', 'b2.sound>b3.sound']), 0.6, (i, ac) => i.play(ac, ac.destination, { midi: 57, long: 0.5 })); let a = 0; let b = 0; for (let i = RATE * 0.1; i < RATE * 0.4; i++) { a += (s[i] - s[i - 1]) ** 2; b += s[i] ** 2; } return a / b; };
+    const [none, warm, fold, crush] = [await rough('warm', 0), await rough('warm', 1), await rough('fold', 1), await rough('crush', 1)];
+    check('*** more Grit is rougher, of every kind ***', [warm, fold, crush].every((v) => v > none * 1.5), [none, warm, fold, crush].join());
+    const ed = S.createPatchEditor(row()); check('a Steps block stands before the Tone it plays, and its Movement is not a sound', S.whyNotCable(ed.get(), 'b2.move', 'b3.sound') !== '' && S.explain(ed.get())[0].level === 'ok');
+    const fifth = await hear(P([['tone', { shape: 'sine', keys: 7 }], ['output']], ['b1.sound>b2.sound']), 1, (i, ac) => i.play(ac, ac.destination, { midi: 69, long: 0.6 }));
+    check('a Tone seven keys up', Math.abs(crossings(fifth, 0.1, 0.5) - 659) < 8, crossings(fifth, 0.1, 0.5));
+    const ac = new OfflineAudioContext(1, RATE, RATE); const inst = instrumentOf(row()); const n = inst.play(ac, ac.destination, { midi: 60, long: null });
+    for (let v = -12; v <= 12; v++) inst.set('b2.s1', v); n.stop(0.2); inst.set('b2.s1', 3, 0.1); await ac.startRendering(); await sleep(50); check('*** a step dragged about, then let go: nothing is left sounding ***', inst.sounding() === 0);
+  }
+
   section('*** how loud it can get ***');
   {
     for (const k of Object.keys(S.READY)) {
@@ -236,6 +267,12 @@ try {
     check('dragging: the cable follows', view.editor.hand() === 'out:b4.move' && host.querySelectorAll('.sy-wires path').length === 6);
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, ...at(to) }));
     check('*** ...and dropped on a jack, it is in, and dashed ***', p().patch.cables.some(([a, b]) => a === 'b4.move' && b === 'b3.move') && !view.editor.hand() && !!host.querySelector('[data-cable="b4.move>b3.move"] [stroke-dasharray]'), J(p().patch.cables));
+
+    // the row of steps
+    act('ready:lights'); const tall = host.querySelector('[data-block="b2"]').getBoundingClientRect(); const tops = [...host.querySelectorAll('.sy-col')].map((c) => c.getBoundingClientRect().top);
+    check('*** Steps is no taller than a screen, and every column begins at the top ***', tall.height < 760 && Math.max(...tops) - Math.min(...tops) < 2, `${tall.height} ${tops.join()}`);
+    check('a count is said without a plus, and a step with one', host.querySelector('[data-value="b2.count"]').textContent === 'How many steps: 8' && host.querySelector('[data-value="b2.s2"]').textContent === 'Step 2: +7');
+    act('ready:start'); act('add:filter'); jack('in:b2.sound').click(); jack('in:b3.sound').click(); jack('out:b3.sound').click(); jack('in:b2.sound').click();
 
     // a knob
     const cut = () => p().patch.blocks.find((b) => b.id === 'b3').set.cutoff; const was = cut();

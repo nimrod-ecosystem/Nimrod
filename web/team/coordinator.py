@@ -113,6 +113,9 @@ class Coordinator:
 
     def sweep(self):
         """Pings not answered within ping_s move on to the next device; leases that ran out are re-issued and pinged."""
+        look = getattr(self.threads, 'look', None)
+        if look:
+            look()                                     # who waited for an answer and works again (threads.py)
         with self.lock:
             for jid in self.store.expire():
                 self.pinged.pop(jid, None)

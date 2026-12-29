@@ -20,9 +20,10 @@
 //
 // NOT DONE: single pieces inside a brick model (the roof of a house on a shelf). It is changed as a whole, by what the whole of it is.
 import { FORMAT, FORMAT_RULES, RULES_MAX, cleanRule, lastOf } from './world_place.js';
-import { readTags } from './model_tags.js';
+import { readTags, isWords } from './model_tags.js';
+import { material, FAMILIES } from './materials.js';
 import { fits, counted } from './tag_find.js';
-import { tagsOf, canWear, wearsFrame, forWall } from './world_things.js';
+import { tagsOf, canWear, wearsFrame, forWall, labelOf, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS } from './world_things.js';
 
 const PARTS = Object.freeze([['walls', 'wall', 'wallhue'], ['floor', 'floor', 'floorhue']]);
 // A thing in a place is never changed, only replaced by a new one (world_place.js), so what was worked out for it stays right, for the same shelf of models.
@@ -69,6 +70,17 @@ export function found(place, find, { to = null, row = null } = {}) {
 }
 /** The words and materials there are in this place to look for (tag_find.js counted). Pure. */
 export const choices = (place, row = null) => counted(everything(place, row).map((x) => x.tags));
+
+// ---- said to a person ---------------------------------------------------------------------------------------------------------------
+const upper = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+/** A material's or a family's name as it is read: "Wood", "Blue wallpaper". */
+export const matWord = (of) => TO_LOOKS.find((l) => l.id === of && !Object.hasOwn(FAMILIES, of))?.label || upper(Object.hasOwn(FAMILIES, of) ? of : material(of)?.label || of);
+/** "Floor made of oak", "Anything made of wood", "Window". */
+export const findWords = (find) => { const what = isWords(readTags(find)), of = find?.of ? `made of ${matWord(find.of).toLowerCase()}` : ''; return [what || (of ? 'Anything' : ''), of].filter(Boolean).join(' '); };
+/** "Anything made of grass: now snow". */
+export const ruleWords = (rule, row = null) => `${findWords(rule.find)}: now ${(rule.to.thing ? labelOf(rule.to.thing, row) : matWord(rule.to.of)).toLowerCase()}`;
+/** Every material somebody can change a thing to: what a wall, a floor, and a thing can be, and what the outdoors is made of, each once. */
+export const TO_LOOKS = Object.freeze([...new Map([...['grass', 'snow', 'ice', 'sand', 'earth', 'water', 'leaf'].filter((id) => material(id)).map((id) => ({ id, label: upper(material(id).label), color: material(id).color })), ...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS].map((l) => [l.id, l])).values()]);
 
 // ---- changing them: each gives a new place, as world_place.js does ---------------------------------------------------------------
 const withRules = (place, rules) => { const { rules: gone, ...p } = place; return rules.length ? { ...p, format: FORMAT_RULES, rules } : { ...p, format: FORMAT }; };

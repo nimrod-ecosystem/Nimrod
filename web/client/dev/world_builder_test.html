@@ -483,7 +483,7 @@ try {
     check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && J(rows.world_builder.get().home) === J(wrong));
     press('enter:a'); press('panel:walls'); press('walls:brick'); check('*** ... and once something is changed, the damaged one is put aside, not lost ***', saved().rooms.a.walls === 'brick' && J(rows.world_builder.get().aside) === J(wrong));
     press('walls:pink'); check('... and stays there', J(rows.world_builder.get().aside) === J(wrong)); press('close'); press('model');
-    const next = { place: { ...copy(house), format: 'nimrod.place.v2', wires: [1] }, updated: t + 9 };
+    const next = { place: { ...copy(house), format: 'nimrod.place.v9', wires: [1] }, updated: t + 9 };
     press('enter:a'); rows.world_builder.set({ home: next }); press('panel:walls'); press('walls:brick');
     check('*** a house from a newer World Builder, come while somebody is inside: not written over, and it says so ***', J(rows.world_builder.get().home) === J(next) && /not saved/.test(q('.wb-bar').textContent), q('.wb-bar').textContent);
     press('close'); press('undo'); check('... not by Undo either', J(rows.world_builder.get().home) === J(next));
@@ -524,6 +524,28 @@ try {
     press('room:c'); press('enter:c'); check('*** and you can go into the new room ***', p().page === 'in' && p().room === 'c' && /Library/.test(q('.wb-where').textContent));
     press('model'); press('plan'); press('room:c'); press('noroom'); check('a room is taken away, and Undo brings it back', !saved().rooms.c && (press('undo'), !!saved().rooms.c));
     bus.publish(`${TYPE}/back`); check('Back goes to the model', p().page === 'model');
+    m.destroy();
+  }
+
+  section('find and replace');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('rules');
+    check('it says what it is for, and there is nothing to take away yet', p().page === 'rules' && !!has('newrule') && !all('[data-act^="drop:"]').length && /switch it off/.test(q('[role=status]').textContent));
+    press('newrule'); check('nothing chosen, and Next waits', has('turnto:looks').disabled && !!has('findof:wood') && !!has('findis:seat') && !has('findof:grass'), q('.wb').textContent.slice(0, 300));
+    press('findof:wood'); check('*** it counts what it finds, and marks what is chosen ***', /made of wood: \d+ things/.test(q('[role=status]').textContent) && has('findof:wood').getAttribute('aria-pressed') === 'true' && !has('turnto:looks').disabled, q('[role=status]').textContent);
+    press('findis:floor'); check('what it is and what it is made of, together', /^Floor made of wood: 2 things/.test(q('[role=status]').textContent), q('[role=status]').textContent);
+    press('findis:floor'); press('turnto:looks'); check('then what to turn it into', !!has('tolook:snow') && !!has('turnto:things'));
+    press('tolook:snow'); const rule = saved()?.rules?.[0];
+    check('*** a rule is kept, and nothing in the house is changed ***', J(rule?.find) === '{"of":"wood"}' && rule.to.of === 'snow' && saved().rooms.a.floor === 'floorboards' && /now snow/.test(q('.wb').textContent), J(saved()));
+    check('a house with a rule opens again as it was left', J(readPlace(copy(saved()))) === J(saved()));
+    press('norules'); press('enter:a'); press('thing:t5'); check('inside, a thing says why it looks as it does', /find and replace changes/.test(q('.wb-bar').textContent), q('.wb-bar').textContent); press('done');
+    press('rules'); press(`flip:${rule.id}`); check('*** off, and on ***', saved().rules[0].off === true && has(`flip:${rule.id}`).textContent === 'Switch it on'); press(`flip:${rule.id}`); check('... again', !saved().rules[0].off);
+    press(`settle:${rule.id}`); check('*** made permanent: the house is changed, and the rule is gone ***', saved().rooms.a.floor === 'snow' && !saved().rules && thingIn(saved(), 'a', 't5').mat === 'snow' && saved().format === house.format, J(saved()));
+    press('undo'); check('... and Undo brings back both', saved().rooms.a.floor === 'floorboards' && saved().rules.length === 1);
+    press(`drop:${rule.id}`); check('taken away', !saved().rules);
+    press('newrule'); press('findis:clock'); press('turnto:looks'); press('turnto:things'); check('another thing instead: only what can go where one of these is', !!has('tothing:cat') && !!has('tothing:picture'));
+    press('tothing:cat'); check('*** one stands on the floor and one is on a wall: it says how many it changed ***', /Changed 1 of 2/.test(q('[role=status]').textContent), q('[role=status]').textContent);
+    bus.publish(`${TYPE}/back`); check('Back goes to the room it was opened from', p().page === 'in' && p().room === 'a' && /Sleeping cat/.test(q('.wb-spots').textContent), q('.wb-spots').textContent);
     m.destroy();
   }
 
