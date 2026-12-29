@@ -3,7 +3,7 @@
 // Mike, 2026-12-27: "I was picturing something like Godot ... it would be maybe more of a dashboard that has like the scene maker"; "not even just a video
 // game maker. Maybe it's a module maker." 2026-12-28: yes to the first version, and to somebody who walks and jumps.
 //
-// Over time (maker_timeline_view.js) and Projects are opened from the picture's own bar, and are no panels of their own.
+// Time (maker_timeline_view.js) and Projects are opened from the picture's own bar, and are no panels of their own.
 //
 // FOUR PANELS, and each does one thing: Build and Play (the picture), Things (what is here, and what can be added), Numbers (the picked one, typed), and Wires. They
 // share maker_project.js and never speak to each other, so any can be left out, swapped, or put on another dashboard. ON ONE PANEL ALONE (a phone, or somebody who
@@ -20,6 +20,10 @@ import { bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createWalkLight, walkLightFields, scanningOn, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
+import { shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from '../flash_warning.js';
+import { flashesFast, flashRate } from '../maker_timeline.js';
+import { SYSTEM_TOPICS } from '../actions.js';
+import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
@@ -77,7 +81,7 @@ const CSS = `
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
 /* A short panel is for the picture: one line of smaller buttons where they fit. */
-@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:4px}}
+@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
 .mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
 `;
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
@@ -137,7 +141,7 @@ function projectFor(ctx) {
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
        titleOf: (type) => getManifest(type)?.title || type,
-       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()) });
+       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: reducedMotionOf(ctx), flashLimit: () => flashLimit(ctx) });
     p.opened = createOpened({ project: p, panelRec: (id) => ctx.panelRec?.(id) || null, manifestOf: getManifest });
     p.canOpen = () => { let here = []; try { here = (ctx.screenPanels?.() || []).filter((x) => mayOpen(x.type) && ctx.panelRec?.(x.id)?.state); } catch { here = []; }
       return [...here.map((x) => ({ value: `panel:${x.id}`, label: `${x.name} (on this dashboard)` })), ...offeredManifests().filter((m) => mayOpen(m.type, m)).map((m) => ({ value: `type:${m.type}`, label: m.title || m.type })).sort((a, b) => a.label.localeCompare(b.label))]; };
@@ -477,7 +481,7 @@ function mountProjects(el, project) {
   return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
 const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project) => mountLine(el, project, { btn, stopFirst: STOP_FIRST }), projects: mountProjects };
-const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Over time', projects: 'Projects' };
+const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Time', projects: 'Projects' };
 const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'Wires', projects: 'Projects' };
 
 /** One of the four, as a module: `pane` null is the picture. */
@@ -492,8 +496,21 @@ function make(type, pane) {
       DO[a]?.(rest.join(':'));
     };
     const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
+    let warned = null;        // the note that is asked before something that can flash is played
+    const calm = () => { const w = warned; warned = null; if (!w) return; const had = w.el?.contains(doc.activeElement); w.dismiss(); if (had) el?.querySelector('.mk-top button')?.focus({ preventScroll: true }); };
+    /** True: it can flash fast, nobody has said to play it here yet, and it is being asked. Nothing plays until somebody says so, and a project that was put in its place meanwhile, or made faster, is asked about itself. */
+    const askedFirst = () => {
+      calm(); const { place, name } = project.get(), key = `maker:${place.id}`, rate = flashRate(project.get().line, project.pace());
+      if (!shouldWarn({ canFlash: flashesFast(project.get().line, project.pace()), setting: ctx.flashWarning || 'first', limit: flashLimit(ctx), seen: flashAgreed(key, rate) })) return false;
+      const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings); } catch { /* no menu here */ } },
+        onPlay: () => { warned = null; if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { DO.play(); return; } agreeFlash(key, rate); start(); } });
+      // "Don't play" has the focus, so that a second press on Play's key does not start it.
+      warned = w; [...(w.el?.querySelectorAll('button') || [])].at(-1)?.focus({ preventScroll: true });
+      return true;
+    };
+    const start = () => { project.play(); if (!project.get().module) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); };
     const DO = {
-      play() { project.play(); if (!project.get().module) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
+      play() { if (!askedFirst()) start(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
       board() {
         let took = false; root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => { took = true; } });
@@ -537,11 +554,11 @@ function make(type, pane) {
       if (!el || pane) return;
       stand();
       const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
-      if (project.playing()) { project.choosing?.close(); project.choosing = null; }
+      if (project.playing()) { calm(); project.choosing?.close(); project.choosing = null; }
       if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
-        : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'Look around', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
+        : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'View', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
       if (!playing || project.won()) ask = null;
       el.querySelector('.mk-bottom').innerHTML = playing && project.won() ? wonBar() : ask ? askBar() : (playing && !open ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
@@ -635,12 +652,13 @@ function make(type, pane) {
         guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
         offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
-        offs.push(bus.subscribe(`${type}/back`, () => { if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
+        offs.push(bus.subscribe(`${type}/back`, () => { if (warned?.el?.isConnected) calm(); else if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
         bars();
       },
       onResize() {},
       onHide() { light?.sleep(); if (!pane) project?.stop(); },      // nobody is there to play it, and a hidden picture would go on being drawn
       destroy() {
+        calm();
         if (dead) return; dead = true;
         for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
         if (project) { project.choosing?.close(); project.choosing = null; } light?.destroy(); guide?.destroy(); side?.destroy?.(); only?.destroy?.(); try { inst?.destroy(); } catch { /* gone */ } inst = null; project?.opened?.live(null); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';

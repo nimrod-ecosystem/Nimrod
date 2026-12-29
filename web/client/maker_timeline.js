@@ -8,7 +8,15 @@
 //   Between two moments the number goes straight from one to the other. Before the first and after the last it stays.
 //
 //   *** MOMENTS ARE A QUARTER OF A SECOND APART. *** FOR any moment at all: nothing in the way. AGAINST, and it won: a light that goes on and off is two moments,
-//   and four of them a second is two flashes, under the three a second that can set off a seizure. A finger finds a quarter of a second, too.
+//   and four of them a second is two flashes. A finger finds a quarter of a second, too. It is not the whole of it: a color that runs round, and the jump back to the
+//   start of one that goes round, are more (`changesOf`).
+//
+//   *** FLASHING HAS THE SITE'S ONE LIMIT (flash_limit.js). *** A line that would flash more than the screen allows is played slower, all of it, so what goes together stays
+//   together. With no limit set there is none here either: Mike, 2026-10-01, "That cap shouldn't be there for everyone though." So then whoever makes
+//   it is told, in words, that it can set off a seizure.
+//
+//   LESS MOTION: nothing slides. A number is what it was last told until the next moment, and then is that (`heldAt`).
+import { minFlashPeriodMs, FRAME_MS, FLASH_LIMIT_WCAG } from './flash_limit.js';
 
 export const TICK = 0.25;
 export const LONG_MOST = 600, TRACKS_MOST = 40, KEYS_MOST = 60;       // ten minutes, and as many as one room has things (world_place.js THINGS_MAX). Guesses
@@ -36,6 +44,54 @@ export function valueAt(keys, s) {
   for (let i = 1; i < keys.length; i++) { const [a, v] = keys[i - 1], [b, w] = keys[i]; if (s <= b) return v + (w - v) * ((s - a) / (b - a)); }
   return keys.at(-1)[1];
 }
+/** The same with nothing in between: the last one there was. Pure. */
+export const heldAt = (keys, s) => { let v = keys[0][1]; for (const [at, w] of keys) { if (at > s) break; v = w; } return v; };
+
+/** Ms between two looks at the line while it plays: twenty a second. Smooth enough to follow, and the room is made again each time, which a small computer has to keep up with. A guess. */
+export const BEAT_MS = 50;
+const COLORS = new Set(['hue', 'lighthue', 'wallhue', 'floorhue']);
+/**
+ * The seconds at which something on the line begins to get lighter or darker, over `passes` times through. Two of them are one flash (WCAG: "a pair of opposing changes").
+ *   A BRIGHTNESS changes where it turns round: a long fade is one. A COLOR gets lighter and darker six times on its way round the colors (red is dark, yellow light, green
+ *   darker, ...), so a run is one for each sixth of the way, and never none. THE JUMP back to the start is one of its own, and what goes on from there another.
+ *   SEVERAL LIGHTS go by one clock: at one moment each part of the picture changes once, however many there are, so a moment counts once.
+ * What moves is not counted: nothing here knows how much of the picture it covers. `held`: played with nothing in between. Pure.
+ */
+export function changesOf(line, { held = false, passes = 1 } = {}) {
+  const at = new Set(), add = (s) => at.add(Math.round(s * 1e4) / 1e4), { long } = line;
+  for (const t of line.tracks) {
+    const color = COLORS.has(t.to.port); if (!color && t.to.port !== 'brightness') continue;
+    const inner = t.keys.filter(([s]) => s > 0 && s < long), start = valueAt(t.keys, 0), last = held ? heldAt(t.keys, long - TICK / 2) : valueAt(t.keys, long);
+    const runs = []; let was = start, from = 0;                    // [from, to, its change]
+    for (const [s, v] of held ? inner : [...inner, [long, last]]) { runs.push(held ? [s, s, v - was] : [from, s, v - was]); was = v; from = s; }
+    let way = 0;
+    for (let n = 0; n < passes; n++) {
+      const here = n * long, all = n ? [[0, 0, start - last], ...runs] : runs;
+      for (const [a, b, by] of all) {
+        if (!by || (color && a === b && by % 360 === 0)) continue;       // once round the colors is the same color
+        // A run begins a ten-thousandth after the jump it follows, so that the two are two.
+        const go = here + a + (b > a ? 1e-4 : 0);
+        if (!color) { if (Math.sign(by) !== way) { way = Math.sign(by); add(go); } continue; }
+        const parts = b > a ? Math.ceil(Math.abs(by) / 60) : 1; for (let i = 0; i < parts; i++) add(go + ((b - a) * i) / parts);
+      }
+    }
+  }
+  return [...at].sort((a, b) => a - b);
+}
+/** How many times slower it has to be played to stay under `limit` flashes a second (flash_limit.js): 1 is as it was made. Pure. */
+export function slowFor(line, limit, { held = false } = {}) {
+  // Each change can land a beat late and then a frame late, so that much is added to the second, as automation.js does for its waves.
+  const flash = minFlashPeriodMs(limit, { jitterMs: BEAT_MS + FRAME_MS }) / 1000; if (!line || !(flash > 0)) return 1;
+  // `most` changes, two to a flash, are one more than a second may have in it, and at least one whole flash: together they have to take longer than that second.
+  const most = Math.max(2, Math.ceil(2 / flash)), one = changesOf(line, { held }).length; if (!one) return 1;
+  const s = changesOf(line, { held, passes: line.again ? Math.min(200, Math.ceil(most / one) + 2) : 1 });
+  let slow = 1; for (let i = most; i < s.length; i++) slow = Math.max(slow, ((most / 2) * flash) / (s[i] - s[i - most]));
+  return slow;
+}
+/** How fast it flashes, to hold beside another time it was asked: how many times over the guideline it is, and 1 is not over it. Pure. */
+export const flashRate = (line, { held = false } = {}) => slowFor(line, FLASH_LIMIT_WCAG, { held });
+/** Whether it can flash more than the guideline's 3 times in a second on this screen, where no limit is set or a looser one is. `pace`: maker_project.js's. Pure. */
+export const flashesFast = (line, { held = false, limit = Infinity } = {}) => !!line && !(limit <= FLASH_LIMIT_WCAG) && flashRate(line, { held }) > 1.005;
 /** Where on the line it is, `s` seconds after it began. One that goes round is at its start again when it is at its end. */
 export const placeOn = (line, s) => (line.again ? s % line.long : Math.min(s, line.long));
 

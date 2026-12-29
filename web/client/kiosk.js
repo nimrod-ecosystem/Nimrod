@@ -2791,6 +2791,8 @@ export async function mountKiosk(root, {
     // when it needs it follows a changed setting. No limit unless somebody (or the starting-defaults
     // layer) chose one (8a89e31).
     get flashLimitPerSecond() { return flashLimitNow(); },
+    // When this screen warns about flashing (flash_warning.js), for the Module Maker, which asks before it plays something that can.
+    get flashWarning() { return String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default); },
     // How moving scenes move here now (a dashboard's place with one of its own, modules/view.js).
     sceneMotion: () => sceneMotion(),
     // THE SCREEN'S "MUSIC IN GAMES" (game_music_setting.js), read when a game asks.

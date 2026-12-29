@@ -19,7 +19,7 @@
 import { normalizeLink, normalizePort, linkTopic } from './links.js';
 import { createLinkRunner } from './link_runner.js';
 import { createTrace } from './maker_trace.js';
-import { cleanLine, valueAt, placeOn, moment } from './maker_timeline.js';
+import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, BEAT_MS } from './maker_timeline.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
@@ -143,7 +143,8 @@ export function brokenWires(wires, kindOf, has = () => true) {
 /**
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
-export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
+export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), lessMotion = () => false, flashLimit = () => Infinity }) {
+  let along = 0, beatAt = 0, slowed = null;        // the line of time while it plays: seconds along it, when that was last looked at, and how much slower it goes
   let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {}, trace = null, step = null, began = 0, seen = null, beat = null;       // seen: the moment on the line being looked at.       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
@@ -195,10 +196,16 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   // ---- the line of time (maker_timeline.js) ----
   /** Everything on the line as it is at a moment, over what is so already. What is gone, or does not have that number any more, is left out. */
-  function onLine(s, over = now) {
+  function onLine(s, over = now, at = valueAt) {
     const out = { ...over }, all = ends();
-    for (const t of project.line?.tracks || []) if (all.find((e) => e.id === t.to.instance)?.takes.some((p) => p.id === t.to.port && p.class === 'continuous')) out[t.to.instance] = { ...out[t.to.instance], [t.to.port]: valueAt(t.keys, s) };
+    for (const t of project.line?.tracks || []) if (all.find((e) => e.id === t.to.instance)?.takes.some((p) => p.id === t.to.port && p.class === 'continuous')) out[t.to.instance] = { ...out[t.to.instance], [t.to.port]: at(t.keys, s) };
     return out;
+  }
+  /** How the line plays on this screen: { held: with nothing sliding, limit: flashes a second, slow: how many times slower than it was made }. Asked at every beat, so a setting changed meanwhile counts at once. */
+  function pace() {
+    const line = project.line || null, held = lessMotion() === true, limit = flashLimit();
+    if (!slowed || slowed.line !== line || slowed.held !== held || slowed.limit !== limit) slowed = { line, held, limit, slow: slowFor(line, limit, { held }) };
+    return slowed;
   }
   /** Look at a moment, with nothing playing: the picture has it. Null: no longer. */
   function seeAt(s) {
@@ -207,12 +214,12 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     if (step !== null) lookOff();
     seen = moment(s, project.line?.long); now = onLine(seen, {}); tell('all');
   }
-  /** While it plays. Twenty times a second: smooth enough to follow, and the room is made again each time, which a small computer has to keep up with. A guess. */
+  /** While it plays, once a beat. */
   function runLine() {
     beat = null; if (dead || !playing || !project.line || project.module) return;
-    const s = Math.max(0, (+clock() - began) / 1000);
-    now = onLine(placeOn(project.line, s)); tell('now');
-    if (project.line.again || s < project.line.long) beat = setTimer(runLine, 50);
+    const t = +clock(), { held, slow } = pace(); along += Math.max(0, t - beatAt) / 1000 / slow; beatAt = t;
+    now = onLine(placeOn(project.line, along), now, held ? heldAt : valueAt); tell('now');
+    if (project.line.again || along < project.line.long) beat = setTimer(runLine, BEAT_MS);
   }
   function change(next, say = '') {
     if (playing || !next) return false;
@@ -252,7 +259,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     } else if (EVENTS[port]) {
       const [k, v] = EVENTS[port];
       if (e.part.door) door(e.part.door, v); else setNow(key, { [k]: v });
-    } else if (Number.isFinite(env.value)) setNow(key, { [port]: env.value });
+    // The line has it for as long as it runs. Both would be two values in turn, twenty times a second.
+    } else if (Number.isFinite(env.value) && !(beat !== null && trackOf(project.line, { instance: key, port }))) setNow(key, { [port]: env.value });
   }
   const send = (id, port, value = 1) => ports.get(id)?.emit(port, value) || false;
   /** A door opened or closed, by a wire or by somebody walking into it. It says so once, however it was. */
@@ -289,7 +297,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
-    lookOff(); began = +clock(); trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
+    lookOff(); began = beatAt = +clock(); along = 0; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
@@ -400,7 +408,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide,
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
-    play, stop, look, looking: () => step, seeAt, seen: () => seen, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
+    play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */

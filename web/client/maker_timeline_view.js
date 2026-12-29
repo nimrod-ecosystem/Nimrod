@@ -3,7 +3,8 @@
 // A drawn line for a finger or a mouse, and a button for each thing it does, so one switch can do all of it: the drawing is hidden from the walk and from a
 // screen reader. The moment being looked at is the project's (`seen`), so the picture beside this shows it.
 import { escapeHtml as esc } from './card_face.js';
-import { putKey, dropKey, trackOf, valueAt, moment, makeLong, secondsWords, NEW_LONG, LONG_MOST, TICK } from './maker_timeline.js';
+import { FLASH_LIMIT_WCAG } from './flash_limit.js';
+import { putKey, dropKey, trackOf, valueAt, moment, makeLong, secondsWords, flashesFast, NEW_LONG, LONG_MOST, TICK } from './maker_timeline.js';
 
 const STYLE_ID = 'maker-line-style';
 const CSS = `
@@ -19,6 +20,16 @@ const within = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 export function plainly(place, end, port) {
   const r = place.rooms[end.room], t = end.part.thing ? r.things.find((x) => x.id === end.part.thing) : r, v = t?.[port.id];
   return within(Number.isFinite(v) ? v : port.id === 'brightness' || port.id === 'size' ? 1 : 0, port.range);
+}
+
+/** What somebody making a line is told of how it plays here: [sentences]. `pace`: maker_project.js's. Pure. */
+export function paceWords(line, { held, limit, slow }) {
+  const say = [];
+  if (held) say.push('This device asks for less motion, so here each number changes at its moment, with no sliding in between.');
+  if (slow > 1.005) say.push(`Lights or colors here change so fast that they flash. Fast flashing can set off a seizure in some people, so this screen plays the line slower: it takes ${secondsWords(Math.ceil(line.long * slow * 10) / 10)}, not ${secondsWords(line.long)}. Put the moments farther apart to play it as fast as you made it.`);
+  // Nobody set a limit here, or a looser one, so it is not slowed (flash_limit.js): the guideline is said, because whoever is sent this may be sensitive to it.
+  if (flashesFast(line, { held, limit })) say.push(`Careful: lights or colors here can flash more than ${FLASH_LIMIT_WCAG} times in a second, and that can set off a seizure in some people. Put the moments farther apart. A screen with a flash limit plays it slower.`);
+  return say;
 }
 
 /** `btn(act, label, more)` makes a button, as everywhere in the Module Maker. */
@@ -61,7 +72,7 @@ export function mountLine(el, project, { btn, stopFirst }) {
     }
     out += e && free.length ? `<h3>Add from ${esc(e.name)}</h3><div class="mk-row">${free.map((p) => btn(`add:${p.id}`, p.label)).join('')}</div>`
       : `<p>${e ? (e.takes.some((p) => p.class === 'continuous') ? 'Every number of what is picked is on the line.' : 'What is picked has no number to change.') : 'Pick something, in the picture or in the list of things, to add one of its numbers.'}</p>`;
-    if (l) out += `<h3>The whole line</h3>${number('long', 'How long, in seconds', long(), TICK, 1, LONG_MOST, 1)}<div class="mk-row">${btn('again', l.again ? 'Goes round again' : 'Plays once', ` aria-pressed="${l.again}"`)}</div><p>When a wire sets the same number, the line wins for as long as it runs.</p>`;
+    if (l) out += `<h3>The whole line</h3>${number('long', 'How long, in seconds', long(), TICK, 1, LONG_MOST, 1)}<div class="mk-row">${btn('again', l.again ? 'Goes round again' : 'Plays once', ` aria-pressed="${l.again}"`)}</div><p>When a wire sets the same number, the line wins for as long as it runs.</p>${paceWords(l, project.pace()).map((w) => `<p data-pace>${esc(w)}</p>`).join('')}`;
     return out;
   }
   function draw() {
