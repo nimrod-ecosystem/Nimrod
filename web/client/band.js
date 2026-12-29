@@ -10,6 +10,9 @@
 //   band.part('bells', { phrase: 'box', sound: 'spoon', level: 0.5 });
 //   band.play(); band.open(0.4); band.tempo(90); band.cue({ phrase: 'question', sound: 'bell', at: 'bar' });
 //
+// AND WHAT IT IS PLAYING IS TOLD, for anything outside that wants to follow it (music_out.js: MIDI, wires, lights): on('note', fn) is given each
+// note as it is handed over, up to AHEAD_S before it sounds, with `wait`, how many seconds that is. { cut: true } ends early what was told.
+//
 // WHY NOT live_song.js: a song has a beginning, an end, and notes to press; this goes round, each phrase at its own length, until it is
 // stopped. The sounds, the kit, the way through to the speaker, and the pretend sound card for a suite are live_song.js's and game_tones.js's.
 //
@@ -46,6 +49,7 @@ const CUES_MAX = 8;                      // phrases played once, at the same tim
  *  have it: the two are never wanted at once. PURE. */
 export const toneHz = (x) => ({ low: openHz(1 + Math.min(0, x)), high: THIN_HZ[0] * (THIN_HZ[1] / THIN_HZ[0]) ** Math.max(0, x) });
 const THIN_HZ = [20, 3000];              // under all hearing, up to where only the ring of a sound is left
+const LOUD_DB = [-45, -8];               // from one soft bell ringing out to every part at once, measured here before the volume. A guess until it is listened to
 const LOOPS_MAX = 16;                    // two for each of the Clips panel's columns, one ending while the next begins; or a song's parts (stems.js) and a dozen more
 const TAIL_S = 4;                        // how long a loop's way out stays after it ends: longer than any instrument here rings on
 
@@ -64,12 +68,13 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
   let tails = [];                        // { node, t }: the way out of a loop that is over, until it has rung out
   const live = new Set();                // { h, until, of, held }
   const insts = new Map();               // name -> the instrument, looked up once: one looked up for each note would forget what it is sounding
-  const told = { state: new Set(), bar: new Set(), loop: new Set() };
+  const told = { state: new Set(), bar: new Set(), loop: new Set(), note: new Set() };
   let w = null, ac = null, stopLook = null;
   let wants = false, running = false, dead = false;
   let bpm = TEMPO.usual, door = 1, key = 0;
   let at = 0;                            // the beat it stands at while it is not running
   let anchors = [], sent = 0, bar = -1, late = 0;
+  let ear = null, heard = null;
 
   const tell = (what, x) => { for (const fn of [...told[what]]) { try { fn(x); } catch (err) { console.error('band', err); } } };
   const speaker = createGameTones({ audio, audioId, channel: 'media', tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_MUSIC_PRIORITY,
@@ -90,6 +95,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     w = wire(ac, n.out, [...PLACES, 'cue'], ['bells', 'call', 'cue']);
     for (const p of PLACES) w.parts[p].gain.value = parts[p].level;
     w.door.frequency.value = openHz(door);
+    ear = null;
+    try { ear = ac.createAnalyser(); ear.fftSize = 2048; w.all.connect(ear); } catch { ear = null; }        // for loud(); nothing is heard through it
     return w;
   }
   function sounder(name) {
@@ -102,16 +109,18 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     }
     return insts.get(name);
   }
-  function hand(n, phrase, sound, to, level, beat, of = null) {
+  function hand(n, phrase, sound, to, level, beat, of = null, id = 'cue') {
     const when = timeOf(beat);
     if (when < ac.currentTime - LATE_S) { late += 1; return; }
     const beats = n.long != null && of && beat + n.long > of.until ? of.until - beat : n.long;       // a loop's last note ends with it
     const t = Math.max(when, ac.currentTime), long = beats == null ? null : beats * per();
+    const midi = n.hit ? null : n.midi + moveTo(phrase, { key, mode: COMMON.mode });
+    if (told.note.size) tell('note', { id, hit: n.hit || null, midi, level: n.level * level * (of ? of.level : parts[id] ? parts[id].level : 1), long, wait: t - ac.currentTime });
     try {
       // Somebody's own kit plays the hits it has; the built-in one plays the rest.
       const own = n.hit && typeof sound === 'string' && sound.startsWith('kit:') ? sounder(sound) : null;
       const h = n.hit ? own?.play(ac, to, { hit: n.hit, at: t, level: n.level * level, long }) || kit.play(ac, to, { hit: n.hit, at: t, level: n.level * level, long })
-        : (sounder(sound) || sounder(phrase.sound) || builtIn('bell')).play(ac, to, { midi: n.midi + moveTo(phrase, { key, mode: COMMON.mode }), at: t, long, level: n.level * level, up: long > 2 ? 0.3 : 0.004 });
+        : (sounder(sound) || sounder(phrase.sound) || builtIn('bell')).play(ac, to, { midi, at: t, long, level: n.level * level, up: long > 2 ? 0.3 : 0.004 });
       live.add({ h, until: t + (long || 1) + 1, of, held: !n.hit });
     } catch (err) { console.error('band: a note', err); }
   }
@@ -147,7 +156,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
         const swap = p.next && p.next.from < b ? Math.max(a, p.next.from) : null;
         // A part nobody can hear is not made, once it has faded: it costs nothing to have six and use two.
         const heard = p.level > 0 || t < p.quietFrom;
-        const play = (from, to) => { if (heard && to > from) between(p.phrase, 0, from, to, false, (n, beat) => hand(n, p.phrase, p.sound, w.parts[name], 1, beat)); };
+        const play = (from, to) => { if (heard && to > from) between(p.phrase, 0, from, to, false, (n, beat) => hand(n, p.phrase, p.sound, w.parts[name], 1, beat, null, name)); };
         play(a, swap ?? b);
         if (swap !== null) { p.phrase = p.next.phrase; p.next = null; play(swap, b); }
       }
@@ -156,7 +165,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
         if (c.from + c.phrase.beats <= b) cues.delete(c);
       }
       // One turned all the way down is not made, once it has faded, as with the parts.
-      for (const l of loops) if (l.level > 0 || t < l.quietFrom) between(l.phrase, l.base, Math.max(a, l.from), Math.min(b, l.until), false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l));
+      for (const l of loops) if (l.level > 0 || t < l.quietFrom) between(l.phrase, l.base, Math.max(a, l.from), Math.min(b, l.until), false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l, l.name));
     }
     const here = beatAt(t);
     for (const l of loops) { if (here >= l.until) over(l, t); else if (!l.begun && here >= l.from) { l.begun = true; tell('loop', l); } }
@@ -185,7 +194,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     stopLook?.(); stopLook = null; cues.clear();
     w.all.gain.cancelScheduledValues(t); w.all.gain.setTargetAtTime(0, t, 0.1);       // a third of a second to be gone in
     for (const n of live) { try { n.h?.stop?.(t + 0.4); } catch { /* already over */ } }
-    live.clear(); tell('state', api.state());
+    live.clear(); tell('note', { id: null, cut: true, wait: 0 }); tell('state', api.state());
   }
 
   const api = {
@@ -236,15 +245,15 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
      *   level(x, ms), phrase(p), sound(name)   louder or quieter; other notes, or another instrument, from here on
      *   tone(x, ms)  its own filter, for one made with `tone`: see toneHz
      */
-    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false } = {}) {
+    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false, name = null } = {}) {
       const ph = phraseBy(phrase);
       if (dead || !ph || loops.size >= LOOPS_MAX || (!anyway && !fits(ph, COMMON).ok)) return null;
       const from = running ? beatFor(when) : Math.floor(at / BAR) * BAR;
-      const l = { phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: (step ?? !!ph.chords) ? 0 : from, until: once ? from + ph.beats : Infinity, once, begun: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
+      const l = { name: name || ph.id, phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: (step ?? !!ph.chords) ? 0 : from, until: once ? from + ph.beats : Infinity, once, begun: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
       loops.add(l);
       if (running && when === 'now') {                     // a finger is waiting: what the last look has already gone past is handed over here
         l.from = beatAt(ac.currentTime + 0.01); if (!(step ?? !!ph.chords)) l.base = l.from; if (once) l.until = l.from + ph.beats;
-        between(ph, l.base, l.from, Math.min(beatAt(sent), l.until), false, (n, beat) => hand(n, ph, sound, outOf(l), 1, beat, l));
+        between(ph, l.base, l.from, Math.min(beatAt(sent), l.until), false, (n, beat) => hand(n, ph, sound, outOf(l), 1, beat, l, l.name));
       }
       return {
         state: () => (!loops.has(l) ? 'over' : !l.begun ? 'waiting' : l.until < Infinity && !l.once ? 'ending' : 'playing'),
@@ -256,10 +265,12 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
           if (l.until < 0) {                               // now: its way out closes in a moment, without a click
             if (l.out && running) l.out.gain.setTargetAtTime(0, t, 0.02);
             for (const n of live) if (n.of === l) { try { n.h?.stop?.(t + 0.1); } catch { /* already over */ } }
+            if (running) tell('note', { id: l.name, cut: true, wait: 0 });
             over(l, t);
           } else {
             const end = timeOf(l.until);                   // a hit rings on; a held note that was already handed over is cut to fit
             for (const n of live) if (n.of === l && n.held && n.until - 1 > end) { try { n.h?.stop?.(end); } catch { /* already over */ } }
+            tell('note', { id: l.name, cut: true, wait: Math.max(0, end - t) });
             tell('loop', l);
           }
         },
@@ -296,6 +307,14 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     on(what, fn) { told[what]?.add(fn); return () => told[what]?.delete(fn); },
     /** Would this go with what it is playing? As music_schema.js says it. */
     fits: (phrase) => { const ph = phraseBy(phrase); return ph ? fits(ph, { ...COMMON, key, tempo: bpm }) : { ok: false, sure: true, move: 0, why: ['no such phrase'] }; },
+    /** How loud it is now, 0 to 1, before the volume, or null when that cannot be told. By the ear's own measure (decibels): LOUD_DB[0] is 0. */
+    loud() {
+      if (!running || !ear) return running ? null : 0;
+      heard ||= new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(heard);
+      let sum = 0; for (const v of heard) sum += v * v;
+      const db = 20 * Math.log10(Math.sqrt(sum / heard.length) * WIDE + 1e-9);
+      return clamp((db - LOUD_DB[0]) / (LOUD_DB[1] - LOUD_DB[0]), 0, 1);
+    },
     beat: () => (running ? Math.max(at, beatAt(ac.currentTime)) : at),
     state: () => ({ playing: running, waiting: wants && !running, tempo: bpm, open: door, key, late, cues: cues.size, loops: loops.size,
       parts: Object.fromEntries(PLACES.map((p) => [p, { phrase: (parts[p].next?.phrase || parts[p].phrase).id, sound: parts[p].sound, level: parts[p].level }])) }),
@@ -304,7 +323,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
       api.stop(); dead = true;
       for (const s of insts.values()) { try { s?.quiet?.(); } catch { /* fine */ } }
       insts.clear();
-      w?.off(); w = null; speaker.destroy(); told.state.clear(); told.bar.clear(); told.loop.clear();
+      w?.off(); w = null; speaker.destroy(); told.state.clear(); told.bar.clear(); told.loop.clear(); told.note.clear();
     },
   };
   return api;

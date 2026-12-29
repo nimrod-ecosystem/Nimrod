@@ -27,6 +27,8 @@ import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createNoteEditor, emptyPhrase } from '../note_editor.js';
 import { createMidiPlay } from '../midi_in.js';
+import { createMidiSend, channelsFor } from '../midi_out.js';
+import { createMusicOut, MUSIC_PORTS } from '../music_out.js';
 import { createPorts } from '../ports.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
@@ -44,6 +46,7 @@ export const TOPICS = Object.freeze({ start: 'clips/start', stop: 'clips/stop', 
 export const CLIP_PORTS = [
   ...COLUMNS.map((c) => ({ id: c, direction: 'in', class: 'event', type: 'signal', label: `${COLUMN_WORDS[c]}: start or stop` })),
   { id: 'notes', direction: 'in', class: 'event', type: 'note', label: 'Play clips by note' },
+  ...MUSIC_PORTS,
 ];
 const PRESS_WORDS = { loop: 'Goes round', hold: 'While held', once: 'Once' };
 const AT_WORDS = { bar: 'the next bar', beat: 'the next beat', now: 'at once' };
@@ -101,7 +104,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)); const clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
-    let shared = null; let root = null; let band = null; let walk = null; let midi = null; let ports = null; let editor = null; let dead = false;
+    let shared = null; let root = null; let band = null; let walk = null; let midi = null; let send = null; let follow = null; let ports = null; let editor = null; let dead = false;
     let cfg = configFrom({}); let clips = []; let drawn = ''; let said = ''; let stopTimer = null; let restTimer = null; let skipClick = false;
     const on = new Map();                  // column -> { clip, loop }: what is in it, waiting or playing
     const last = {};                       // column -> the clip it had last, for a wire that says only "start or stop"
@@ -137,7 +140,7 @@ registerModule(
     function begin(clip, { once = cfg.press === 'once', at = cfg.at } = {}) {
       const was = on.get(clip.column);
       const l = band.loop({ phrase: clip.phrase, sound: soundOf(clip.column), level: LEVEL, at, once, anyway: true,
-        step: !!clip.phrase.chords || clip.column === 'chords' || clip.column === 'bass' });      // what the harmony stands on joins where the others are
+        name: clip.column, step: !!clip.phrase.chords || clip.column === 'chords' || clip.column === 'bass' });      // what the harmony stands on joins where the others are
       if (!l) return false;
       was?.loop.stop(at);
       on.set(clip.column, { clip, loop: l }); last[clip.column] = clip.id;
@@ -208,7 +211,7 @@ registerModule(
         + `<div class="cl-cols">${COLUMNS.map((c) => `<div class="cl-col" data-walk-section role="group" aria-label="${COLUMN_WORDS[c]}"><h4>${COLUMN_WORDS[c]}</h4>${clips.filter((x) => x.column === c)
           .map((x) => `<button type="button" class="cl-clip" data-act="clip:${x.id}" data-clip="${x.id}" data-walk-key="clip:${x.id}" aria-pressed="false"><b>${esc(x.phrase.name)}</b><small></small></button>`).join('')}</div>`).join('')}</div>`
         + `<div class="cl-row" data-walk-section aria-label="How fast">${btn('slower', 'Slower')}${btn('faster', 'Faster')}<span>${cfg.tempo} beats a minute</span></div>`
-        + `<div class="cl-row" data-walk-section aria-label="MIDI">${midi.html(btn)}</div>`
+        + `<div class="cl-row" data-walk-section aria-label="MIDI">${midi.html(btn)}${send.html(btn)}</div>`
         + `<details data-walk-section data-fold="sounds"><summary>What each column is played on</summary><div class="cl-row">${soundsHtml()}</div></details>`
         + `<details data-walk-section data-fold="edit"><summary>Change a clip</summary><div class="cl-row">${clips.map((c) => btn(`edit:${c.id}`, esc(c.phrase.name))).join('')}</div></details>`
         + (mine.length ? `<details data-walk-section data-fold="mine"><summary>Your clips: rename or delete</summary>${mine.map((c) => `<div class="cl-row"><span>${esc(c.phrase.name)}</span>${btn(`name:${c.id}`, 'Rename', ` aria-label="Rename ${esc(c.phrase.name)}"`)}${btn(`delete:${c.id}`, 'Delete', ` aria-label="Delete ${esc(c.phrase.name)}"`)}</div>`).join('')}</details>` : '');
@@ -284,6 +287,7 @@ registerModule(
       if (act === 'press') { const all = Object.keys(PRESS_WORDS); set({ press: all[(all.indexOf(cfg.press) + 1) % all.length] }); apply(); tell({ loop: 'A press starts a clip, and it goes round until the next press.', hold: 'A clip plays while it is held.', once: 'A press plays a clip once.' }[cfg.press]); return true; }
       if (act === 'slower' || act === 'faster') { set({ tempo: Math.max(TEMPO.min, Math.min(TEMPO.max, cfg.tempo + (act === 'faster' ? TEMPO_STEP : -TEMPO_STEP))) }); apply(); return true; }
       if (act === 'midi') { midi.press(); return true; }
+      if (verb === 'midiout') { send.press(arg || null); return true; }
       if (act === 'make') { if (editor) edit(null); else edit(emptyPhrase('beat', freshName())); return true; }
       if (verb === 'edit') { const c = clipOf(clips, arg); if (!c) return false; edit(c.mine ? c.phrase : { ...c.phrase, name: freshName(c.phrase.name) }); return true; }
       if (verb === 'name' || verb === 'delete') { ask(verb, arg, el || root).catch((err) => console.error('clips: asking', err)); return true; }
@@ -296,6 +300,7 @@ registerModule(
     }
     const holdMode = () => cfg.press === 'hold';
     function onMidi(note) {
+      if (send.echo(note)) return null;                    // it is ours, come back round
       const c = clipOfNote(clips, note);
       if (!c) { tell('No clip is on that key. They start at C2, and go along the rows.'); return null; }
       if (!holdMode()) { toggle(c); return null; }
@@ -318,6 +323,7 @@ registerModule(
         band = createBand({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'clips'}`, volume: 1, instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, row())),
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         midi = createMidiPlay({ state, tell, draw, onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
+        send = createMidiSend({ state, tell, draw, channels: channelsFor(COLUMNS), ...(ctx.midi ? { midi: ctx.midi } : {}) });
         walk = createControlWalk(root, { selector: 'button, summary, select', sections: '[data-walk-section]', keep: true });
         const listen = (el, what, fn) => { el.addEventListener(what, fn); offs.push(() => el.removeEventListener(what, fn)); };
         listen(root, 'pointerdown', (e) => {
@@ -354,6 +360,8 @@ registerModule(
           ports.on('notes', (v, env) => hand(`wire:${v?.note}`, env, clipOfNote(clips, v?.note)));
           offs.push(() => ports.dispose());
         }
+        // Told before the ports close, so what is down comes up.
+        follow = createMusicOut({ music: band, emit: (...a) => ports?.emit(...a), bus, open: () => cfg.open / 100, send, ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
         const hear = (topic, fn) => offs.push(bus.subscribe(topic, (m) => { if (!dead) fn(m || {}); }));
         hear(TOPICS.start, (m) => { const c = clipOf(clips, m.clip) || clips.find((x) => x.id === last[x.column]) || clips[0]; if (stateOf(c) !== 'playing') start(c, AT_WORDS[m.at] ? { at: m.at } : {}); });
         hear(TOPICS.stop, (m) => { if (m.clip == null) stopAll(); else stopClip(clipOf(clips, m.clip)); });
@@ -365,7 +373,7 @@ registerModule(
           band.on('loop', () => { for (const [c, x] of on) if (x.loop.state() === 'over') on.delete(c); paint(); rest(); }));
         for (const [s, fn] of [[shared, () => draw()], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         apply(); tell('Press a clip.');
-        midi.start();
+        midi.start(); send.start();
       },
       onShow() { midi?.show(true); draw(); },
       // Music goes on while another page is looked at, as the Background band's does; a clip that was held does not.
@@ -373,7 +381,7 @@ registerModule(
       destroy() {
         if (dead) return;
         editor?.destroy(); editor = null; dead = true;
-        clearTimer(stopTimer); clearTimer(restTimer);
+        clearTimer(stopTimer); clearTimer(restTimer); band?.stop(); follow?.destroy(); send?.destroy();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }

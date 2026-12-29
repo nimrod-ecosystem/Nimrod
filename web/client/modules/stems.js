@@ -20,6 +20,8 @@ import { TRACKS } from '../rhythm_tracks.js';
 import { SHARED_KEY, instrumentFor, savedSounds, savedKits } from '../sound_names.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
+import { createMidiSend, channelsFor } from '../midi_out.js';
+import { createMusicOut, MUSIC_PORTS } from '../music_out.js';
 import { createPorts } from '../ports.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
@@ -36,6 +38,7 @@ const levelKey = (p) => `${p}Level`; const toneKey = (p) => `${p}Tone`;
 export const STEM_PORTS = [
   ...PARTS.map((p) => ({ id: p.id, direction: 'in', class: 'continuous', type: 'number', range: [0, 1], label: `${p.name}: how loud` })),
   ...PARTS.filter((p) => p.extra).map((p) => ({ id: `${p.id}_in`, direction: 'in', class: 'event', type: 'signal', label: `${p.name}: in or out` })),
+  ...MUSIC_PORTS,
 ];
 export const SETTINGS = [
   { key: 'song', label: 'The song', kind: 'choice', default: TRACKS[0].id, level: 'essential', options: TRACKS.map((t) => ({ value: t.id, label: t.title })) },
@@ -85,7 +88,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)); const clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
-    let shared = null; let root = null; let music = null; let walk = null; let ports = null; let dead = false; let stopTimer = null; let cfg = configFrom({}); let told = '';
+    let shared = null; let root = null; let music = null; let walk = null; let ports = null; let send = null; let follow = null; const turned = {}; let dead = false; let stopTimer = null; let cfg = configFrom({}); let told = '';
     const guests = new Map();              // part -> { level?, tone? }: what a message or a wire holds it at, until the music stops
     const offs = [];
     const here = () => { try { return state?.get?.() || {}; } catch { return {}; } };
@@ -97,6 +100,8 @@ registerModule(
     const on = () => { const s = music.state(); return s.playing || s.waiting; };
     const levelOf = (p) => Math.round((guests.get(p)?.level ?? cfg[levelKey(p)] / 100) * 100); const toneOf = (p) => Math.round((guests.get(p)?.tone ?? cfg[toneKey(p)] / 100) * 100);
 
+    // What a mixer or a program at the other end of a MIDI cable is told, when it is not what it was told last.
+    function turn() { if (!send?.on()) { for (const k of Object.keys(turned)) delete turned[k]; return; } for (const p of PARTS) for (const [what, v] of [['level', levelOf(p.id) / 100], ['tone', (toneOf(p.id) + 100) / 200]]) { const k = `${p.id}/${what}`; if (turned[k] !== v) { turned[k] = v; send.turn(p.id, what, v); } } }
     function apply(ms) {
       if (dead || !music) return;
       cfg = configFrom(here()); own.set(here());
@@ -139,7 +144,8 @@ registerModule(
       page.innerHTML = `${own.here() ? `<div class="st-row" data-walk-section aria-label="Play">${ownButtons().map((b) => btn(b.key, esc(b.label))).join('')}</div>` : ''}`
         + `<div class="st-row" data-walk-section role="group" aria-label="Songs">${TRACKS.map((t) => btn(`song:${t.id}`, `${esc(t.title)}`, ` title="${esc(t.feel)}"`)).join('')}</div>`
         + `<h4>The song</h4><div class="st-strips">${PARTS.filter((p) => !p.extra).map(strip).join('')}</div><h4>More to bring in</h4><div class="st-strips">${PARTS.filter((p) => p.extra).map(strip).join('')}</div>`
-        + `<details data-walk-section${open ? ' open' : ''}><summary>What each part is played on</summary><div class="st-row">${soundsHtml()}</div></details>`;
+        + `<details data-walk-section${open ? ' open' : ''}><summary>What each part is played on</summary><div class="st-row">${soundsHtml()}</div></details>`
+        + `<div class="st-row" data-walk-section aria-label="MIDI">${send.html(btn)}</div>`;
       if (had) (page.querySelector(`[data-walk-key="${doc.defaultView.CSS.escape(had)}"]`) || root).focus({ preventScroll: true });
       paint();
     }
@@ -154,7 +160,7 @@ registerModule(
         el.setAttribute('aria-pressed', String(level > 0)); put(el.querySelector('[data-word]'), level > 0 ? `in, ${level}%` : 'out');
         for (const [what, v, words] of [['level', level, `${level}%`], ['tone', tone, sayTone(tone)]]) { const k = $(`[data-knob="${what}:${p.id}"]`); if (Number(k.value) !== v) k.value = v; k.setAttribute('aria-valuetext', words); }
       }
-      own.changed();
+      own.changed(); turn();
       const s = music.state(); const now = JSON.stringify({ playing: s.playing, song: s.song, parts: Object.fromEntries(PARTS.map((p) => [p.id, levelOf(p.id) / 100])) });
       if (now !== told) { told = now; try { bus.publish(TOPICS.state, JSON.parse(now)); } catch { /* nobody listening */ } }
     }
@@ -163,6 +169,7 @@ registerModule(
       if (dead) return false;
       const [verb, arg] = act.split(/:(.*)/); const p = PARTS.find((x) => x.id === arg);
       if (act === 'toggle') { if (on()) { stop(); tell('Stopped.'); } else play(); return true; }
+      if (verb === 'midiout') { for (const k of Object.keys(turned)) delete turned[k]; send.press(arg || null); return true; }
       if (act === 'next_song') return press(`song:${TRACKS[(TRACKS.findIndex((t) => t.id === cfg.song) + 1) % TRACKS.length].id}`);
       if (verb === 'song') { const t = TRACKS.find((x) => x.id === arg); if (!t) return false; set({ song: t.id }); tell(`${t.title}. ${t.feel}.`); return true; }
       if (!p) return false;
@@ -188,6 +195,7 @@ registerModule(
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         mount.innerHTML = `<div class="st" tabindex="0" role="group" aria-label="${TITLE}"><p class="st-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
+        send = createMidiSend({ state, tell, draw, channels: channelsFor(PARTS.filter((p) => p.id !== 'drums').map((p) => p.id)), ...(ctx.midi ? { midi: ctx.midi } : {}) });
         walk = createControlWalk(root, { selector: 'button, summary, select', sections: '[data-walk-section]', keep: true });
         const listen = (what, fn) => { root.addEventListener(what, fn); offs.push(() => root.removeEventListener(what, fn)); };
         listen('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b) press(b.dataset.act); });
@@ -203,16 +211,17 @@ registerModule(
           for (const p of PARTS) { ports.on(p.id, (v) => guest({ part: p.id, level: v }, 200)); if (p.extra) ports.on(`${p.id}_in`, (_, env) => { if (env?.edge !== 'release') guest({ part: p.id, level: levelOf(p.id) > 0 ? 0 : 0.8 }); }); }
           offs.push(() => ports.dispose());
         }
+        follow = createMusicOut({ music, emit: (...a) => ports?.emit(...a), bus, open: () => cfg.open / 100, send, follow: 'tune', ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
         const hear = (topic, fn) => offs.push(bus.subscribe(topic, (m) => { if (!dead) fn(m || {}); }));
         hear(TOPICS.play, () => { if (!on()) play(); }); hear(TOPICS.stop, () => { if (on()) stop(); }); hear(TOPICS.toggle, () => press('toggle'));
         hear(TOPICS.part, (m) => guest(m)); hear(TOPICS.song, (m) => { if (m.song) press(`song:${m.song}`); else press('next_song'); }); hear(TOPICS.ask, () => { told = ''; paint(); });
         offs.push(bindWalk(bus, TYPE, walk), followPanelSpeaker(state, () => [music]), music.on('state', paint));
         for (const [s, fn] of [[shared, () => draw()], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
-        draw(); apply(); tell('Press Play, then bring parts in and out.');
+        draw(); apply(); send.start(); tell('Press Play, then bring parts in and out.');
       },
       onHide() { for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
-        if (dead) return; dead = true; clearTimer(stopTimer);
+        if (dead) return; music?.stop(); follow?.destroy(); send?.destroy(); dead = true; clearTimer(stopTimer);
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }

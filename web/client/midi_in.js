@@ -12,7 +12,9 @@
 // What comes out is what the shared wires are to carry as a "note" (row 2.876's plan): { note: 0 to 127, level: 0 to 1, edge: 'press' |
 // 'release' }. When that kind of wire is there, this file is its source, and `createMidiPlay` is what goes.
 //
-// Not here yet: knobs that move something, sending notes out, and a pad used as a switch (that has to go through input.js, with its guard
+// Sending notes out is midi_out.js, through the same permission.
+//
+// Not here yet: knobs that move something, and a pad used as a switch (that has to go through input.js, with its guard
 // against a contact that bounces; music must not, because a fast roll would lose hits).
 
 import { esc } from './esc.js';
@@ -61,6 +63,8 @@ export function holdNotes(onNote) {
  *   resume()        the same, but only if it may without a question
  *   listen({ message(m, from), gone(from), changed() })  -> stop listening. The devices are open while anybody listens
  *   names()         what is plugged in
+ *   outs()          [{ id, name }]: what notes can be sent to
+ *   send(id, bytes, wait)   to one of them, `wait` ms from now: the device's own clock does the waiting, so it is on time. True when it went
  */
 export function createMidiIn({ request = (typeof navigator !== 'undefined' && navigator.requestMIDIAccess ? () => navigator.requestMIDIAccess({ sysex: false }) : null),
   allowed = async () => (await navigator.permissions.query({ name: 'midi' })).state === 'granted' } = {}) {
@@ -95,6 +99,11 @@ export function createMidiIn({ request = (typeof navigator !== 'undefined' && na
   return {
     state: () => state, names: () => inputs().map((i) => i.name || 'A MIDI device'), turnOn,
     async resume() { if (access) return 'on'; try { if (request && await allowed()) return await turnOn(); } catch { /* it cannot say, so wait to be asked */ } return state; },
+    outs: () => (access?.outputs ? [...access.outputs.values()].filter((o) => o.state !== 'disconnected').map((o) => ({ id: o.id, name: o.name || 'A MIDI device' })) : []),
+    send(id, bytes, wait = 0) {
+      const o = access?.outputs?.get?.(id); if (!o || o.state === 'disconnected') return false;
+      try { o.send(bytes, wait > 0 ? performance.now() + wait : undefined); return true; } catch (err) { console.error('midi out', err); return false; }
+    },
     listen(ear) { ears.add(ear); sync(); return () => { ears.delete(ear); sync(); }; },
   };
 }

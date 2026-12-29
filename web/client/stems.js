@@ -108,7 +108,7 @@ export function createStems({ song = TRACKS[0].id, levels = {}, extras = EXTRAS,
   for (const p of SONG_PARTS) add(p, PART_WORDS[p], null, 1);
   for (const e of extras) add(e.id, e.name || e.id, e, 0);
   const phraseFor = (id, p) => (p.extra ? (p.extra.phrase ? normalizePhrase(p.extra.phrase) : extraFor(track.id, p.extra)) : stemsOf(track.id)[id]);
-  function set(id, p) { p.loop = band.loop({ phrase: phraseFor(id, p), sound: p.sound, level: p.level * LEVEL, step: true, tone: p.tone, anyway: true }); }
+  function set(id, p) { p.loop = band.loop({ phrase: phraseFor(id, p), sound: p.sound, level: p.level * LEVEL, step: true, tone: p.tone, anyway: true, name: id }); }
   function lace() { band.tempo(track.bpm * pace); for (const [id, p] of parts) set(id, p); }
   const on = () => { const s = band.state(); return s.playing || s.waiting; };
   const api = {
@@ -138,6 +138,7 @@ export function createStems({ song = TRACKS[0].id, levels = {}, extras = EXTRAS,
     pace(x) { pace = Math.max(0.5, Math.min(2, Number(x) || 1)); band.tempo(track.bpm * pace); },
     open: (x, ms) => band.open(x, ms),
     volume: (v) => band.volume(v), setSink: (id) => band.setSink(id), on: (what, fn) => band.on(what, fn),
+    loud: () => band.loud(), beat: () => band.beat(),
     state: () => { const s = band.state(); return { playing: s.playing, waiting: s.waiting, song: track.id, tempo: s.tempo, late: s.late, parts: [...parts].map(([id, p]) => ({ id, name: p.name, extra: !!p.extra, level: p.level, tone: p.tone, sound: p.sound })) }; },
     destroy() { if (dead) return; dead = true; band.destroy(); parts.clear(); },
   };

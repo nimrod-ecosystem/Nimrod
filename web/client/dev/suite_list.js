@@ -296,6 +296,8 @@ export const SUITES = [
   'clips',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
+  // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
+  'midi_out',
   // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
   'mixing_board',
   // Row 2.876 (2026-12-27): a MIDI keyboard or pads - asked for only when turned on, and every note that starts ends.

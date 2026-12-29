@@ -144,7 +144,7 @@ export function createNoteEditor({ mount, phrase, band, btn, words, tell = () =>
   const swap = (a, b) => ({ ...now, notes: now.notes.map((n) => (n === a ? b : n)) });
   function hear(n) {
     if (playing()) return;                                 // it is heard when it comes round
-    band.loop({ phrase: { id: 'one', beats: 1, key: now.key, mode: now.mode, notes: [{ ...n, at: 0, ...(n.midi != null ? { long: Math.min(n.long, 1) } : {}) }] }, sound: sound(now.role) || now.sound || null, level, at: 'now', once: true, anyway: true });
+    band.loop({ phrase: { id: 'one', beats: 1, key: now.key, mode: now.mode, notes: [{ ...n, at: 0, ...(n.midi != null ? { long: Math.min(n.long, 1) } : {}) }] }, sound: sound(now.role) || now.sound || null, level, at: 'now', once: true, anyway: true, name: now.role });
     if (!band.state().playing) go();
   }
   function cell(id, col, { kept = true } = {}) {
@@ -177,7 +177,7 @@ export function createNoteEditor({ mount, phrase, band, btn, words, tell = () =>
     if (act === 'hearnotes') {
       if (playing()) { stop(); rest(); draw(); tell('Stopped.'); return true; }
       if (!now.notes.length) { tell('Put a note in first.'); return false; }
-      ready(); loop = band.loop({ phrase: now, sound: sound(now.role), level, step: false, anyway: true });
+      ready(); loop = band.loop({ phrase: now, sound: sound(now.role), level, step: false, anyway: true, name: now.role });
       if (!loop || !go()) { stop(); draw(); return false; }
       draw(); tell(`${now.name}, round and round.`); return true;
     }
