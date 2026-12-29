@@ -7,7 +7,7 @@
 // CHECKED FIRST: the same thing was written five ways: adventure_written.js (pages), brick_adventure.js (people on a board),
 // nimrod_guide_data.js (the guide), story_ai.js (an AI makes it up), and response_tree.js (kinds of answer). None could be used by another.
 // Now adventure_written.js plays through this file, and Adventure's written talks are in its format.
-// brick_adventure.js reads what has to be so, and which words are said then, with `holdsWhen` and `wordsNow`. The other two still stand alone.
+// brick_adventure.js uses `holdsWhen`, `wordsNow`, and `carryOut`, on its own boards and with its own dice. The other two still stand alone.
 //
 // THE FORMAT, nimrod.conversation.v1, plain data an AI or a person can write. conversation_yarn.js reads and writes it as Yarn, the text
 // format writers already use with Unity and Godot.
