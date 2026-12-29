@@ -16,7 +16,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CARE_LINE, checkConversation, conversationLines, createConversation, holdsWhen, readHeard, wordsNow } from '../conversation.js';
+import { numberWords, CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CARE_LINE, checkConversation, conversationLines, createConversation, holdsWhen, readHeard, wordsNow } from '../conversation.js';
 import { GO_ON, readYarn, writeYarn } from '../conversation_yarn.js';
 import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
@@ -187,6 +187,7 @@ title: Deck
   storyAI.forgetStoryLocal('conversationtest');
 
   section('*** somebody said this: things to say back ***');
+  check('number words to listen for: only those that pick a choice there is', numberWords(2).includes('two') && !numberWords(2).includes('three') && !numberWords(9).includes('1') && numberWords(0).length === 0);
   const said = (s, o) => repliesTo(s, o).map((x) => x.text);
   check('a yes or no question', J(said('Do you want to come over?')) === J(['Yes.', 'No.', 'Maybe.', 'What do you think?']), J(said('Do you want to come over?')));
   check('*** this or that: both are there ***', J(said('Do you want tea or coffee?').slice(0, 3)) === J(['Tea', 'Coffee', 'Either one']), J(said('Do you want tea or coffee?')));
@@ -194,7 +195,9 @@ title: Deck
   check('when, and why', said('When are you coming?')[0] === 'Soon' && said('Why not?')[0] === 'Just because');
   check('thanks, sorry, and good night', said('Thank you so much!')[0] === 'You’re welcome' && said('I’m sorry I missed you')[0] === 'That’s okay' && said('Good night')[0] === 'Bye!');
   check('the question in a longer message is what is answered', said('Thanks for the card. Are you home?')[0] === 'Yes.');
-  check('anything else has the everyday ones', J(said('We saw a heron today.')) === J(['Good one!', 'Tell me more', 'Thank you', 'Talk soon']) && said('').length === 4);
+  check('*** hard news gets a kind reply first, and nothing cheerful ***', ['I had a rough day today.', 'Grandma passed away', 'I’m not doing well', 'Thanks, it was a hard week'].every((x) => said(x)[0] === 'I’m sorry to hear that' && !said(x).some((r) => /good one/i.test(r))));
+  check('...but a question, or missing you, is not hard news', said('Are you sick?')[0] !== 'I’m sorry to hear that' && said('Miss you!')[0] !== 'I’m sorry to hear that');
+  check('anything else has the everyday ones', J(said('We saw a heron today.')) === J(['Tell me more', 'Okay', 'Thank you', 'Talk soon']) && said('').length === 4);
   check('*** a person\'s own words come first at their place ***', said('Is it raining?', { saved: { agree: 'Yep' } })[0] === 'Yep');
   check('always as many as asked for, and no two alike', ['Hi', 'thanks', 'a or b?', 'ok', 'when?', '???', 'I love you'].every((s) => { const l = said(s); return l.length === 4 && new Set(l).size === 4; }) && said('hi', { most: 2 }).length === 2);
   check('love is only said back', said('I love this song').every((x) => !/love/i.test(x)) && said('Love you!')[0] === 'Love you too');

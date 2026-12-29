@@ -53,7 +53,7 @@ import { registerTownTalk } from '../town_talk.js';
 // (row 2.235, note FK 1) Stories written ahead, for a screen with no AI: adventure_written.js checks and plays them.
 import { createWrittenStory, loadWrittenStories, WRITTEN_FORMAT, END_ANOTHER, END_BACK } from '../adventure_written.js';
 // (row 2.899) Talking with the people in town, written ahead too: town_talks.js. The rules are conversation.js's.
-import { readHeard } from '../conversation.js';
+import { numberWords, readHeard } from '../conversation.js';
 import { createTownTalk, isTownTalk, loadTownTalks, TALK_AGAIN } from '../town_talks.js';
 const TIMEOUT_LINE = 'The storyteller is taking too long to answer.';
 
@@ -250,7 +250,7 @@ registerModule(
 
     function announceGrammar() {
       const open = !!cfg.listen && view === 'story' && !thinking && !holding && !hidden && !torn;
-      const words = [...choices, ...Object.keys(NUMBER_WORDS).filter((w) => !/^\d$/.test(w) && NUMBER_WORDS[w] < choices.length), 'read it again'];
+      const words = [...choices, ...numberWords(choices.length), 'read it again'];
       publish(SPEECH_TOPICS.grammar, { source: ADVENTURE_TYPE, instanceId: ctx.instanceId || null, open,
         words: open ? words : [], dictation: open && cfg.freeSpeech !== false && !written, phase: storyKind });
     }

@@ -90,10 +90,13 @@ const CUES = [
   [/\b(thank you|thanks|thank u|thx)\b/, () => [line('agree', 'You’re welcome'), line('greeting', 'Any time'), line('later', 'Talk soon')]],
   [/\b(happy (birthday|new year|holidays|thanksgiving|easter|hanukkah|anniversary)|merry christmas|congrat\w*)\b/, () => [line('thanks', 'Thank you!'), line('agree', 'You too!'), line('question', 'How are you celebrating?')]],
 ];
+// Hard news, read only when nothing was asked ("Are you sick?" is a question first). A cheerful button under it would hurt (found in a browser, 2026-12-29).
+const HARD = /\b(rough|bad|hard|awful|terrible|horrible|tough|worst) (day|night|week|month|year|time|news)\b|\b(sad|died|passed away|funeral|in the hospital|crying|heartbroken|lonely|miserable|scared|worried|hurts?|sick|miss (him|her|them)|not (doing|feeling) (so |very |too )?(well|good|great))\b/;
+const HARD_REPLIES = () => [line('agree', 'I’m sorry to hear that'), line('question', 'Do you want to talk about it?'), line('love', 'Thinking of you'), line('later', 'I’m here')];
 const ASKS = /^(do|does|did|is|are|am|was|were|will|would|can|could|should|shall|have|has|had|want|wanna|may|might)\b/;
 const WH = [[/^(when|what time)\b/, ['Soon', 'Later today', 'Tomorrow']], [/^where\b/, ['Here', 'At home', 'Come and see']], [/^(who|whose)\b/, ['Me', 'Somebody you know', 'Guess!']],
   [/^why\b/, ['Just because', 'Long story', 'I’ll tell you later']], [/^(what|which|how)\b/, ['Good question', 'Let me think', 'I’ll tell you later']]];
-const EVERYDAY = [line('agree', 'Good one!'), line('question', 'Tell me more'), line('thanks', 'Thank you'), line('later', 'Talk soon')];
+const EVERYDAY = [line('question', 'Tell me more'), line('agree', 'Okay'), line('thanks', 'Thank you'), line('later', 'Talk soon')];
 // "Tea or coffee?" is answered with either one. Up to three words on a side, so a long sentence with an "or" in it is not cut in a strange place.
 const EITHER = /(?:^|.*?\b(?:want|like|prefer|have|for|some|a|the|be|it|is)\s+|^(?:do|is|are|should)\b.*?\s)?((?:[\w'-]+\s){0,2}[\w'-]+),?\s+or\s+((?:[\w'-]+\s){0,2}[\w'-]+)\?*$/;
 const up = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -107,8 +110,8 @@ export function repliesTo(said, { most = 4, saved = {}, source = SOURCE_DEFAULT 
   // The last question in a message is the thing being asked. Without one, the whole message is read.
   const asked = (all.match(/[^.!?]*\?/g) || []).at(-1)?.trim() || '', first = asked || all;
   const say = (id) => ({ id, say: [optionsAt(id, { source, saved: saved[id] || [] })[0]].filter(Boolean) });
-  let out = null, m;
-  for (const [re, give] of CUES) if (re.test(first)) { out = give(); break; }
+  let out = !asked && HARD.test(all) ? HARD_REPLIES() : null, m;
+  if (!out) for (const [re, give] of CUES) if (re.test(first)) { out = give(); break; }
   if (!out && asked && !WH.some(([re]) => re.test(asked)) && (m = EITHER.exec(asked))) out = [line('agree', up(m[1])), line('agree', up(m[2])), line('maybe', 'Either one'), line('disagree', 'Neither, thanks')];
   if (!out) for (const [re, words] of WH) if (asked && re.test(asked)) { out = words.map((w) => line('later', w)).concat(line('disagree', 'I don’t know')); break; }
   if (!out && (asked || ASKS.test(all))) out = ['agree', 'disagree', 'maybe', 'question'].map(say);

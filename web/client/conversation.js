@@ -70,6 +70,8 @@ const NUMBER_WORDS = Object.freeze({ one: 0, first: 0, 1: 0, two: 1, second: 1, 
   four: 3, fourth: 3, for: 3, 4: 3, five: 4, fifth: 4, 5: 4, six: 5, sixth: 5, 6: 5 });
 const AGAIN_WORDS = Object.freeze(['read it again', 'say it again', 'again', 'repeat', 'what was that']);
 const norm = (s) => String(s || '').toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** The number words that pick one of `count` choices, for a list of what to listen for. */
+export const numberWords = (count) => Object.keys(NUMBER_WORDS).filter((w) => !/^\d$/.test(w) && NUMBER_WORDS[w] < count);
 /** What a spoken or typed line means here: { kind: 'choose', index } | { kind: 'again' } | { kind: 'free', text } | null. PURE. */
 export function readHeard(text, choices = []) {
   const said = norm(text).replace(/^(number|option|choice)\s+/, '').replace(/^(i choose|i pick|i'll|i will)\s+/, '');
