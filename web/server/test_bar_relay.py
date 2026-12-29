@@ -97,7 +97,7 @@ check("a stranger gets no ticket at all", c.post(f"/api/drive/ticket/{robin}", h
 with ws_("pat", "screen", "&screenId=tv-device-1&screenName=TV") as TV, ws_("pat", "screen") as DESK, \
         ws_("pat", "driver", "&idle=1") as PHONE, ws_("helper", "driver", "&idle=1") as HELPER, ws_("caller", "driver") as CALLER:
     first = of(drain(TV), "bar-ask")
-    check("a screen is told nobody has its bar", first and first[-1]["on"] is False, first)
+    check("nobody has its bar open: a screen is told nothing", not first, first)
     for d in (PHONE, HELPER, CALLER):
         drain(d)
     TV.send_text(json.dumps(BAR)); drain(TV)

@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>a screen's bar on a phone — test</title>
+<link rel="stylesheet" href="../layers.css">
 <link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../phone_bar.css">
 <style>
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;--text:#0A3323;--bg:#F7F4D5}
   h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
@@ -87,7 +89,7 @@ try {
   {
     const log = [], bar = drawBar(log), w = wire(), bus = createBus(), guard = plainGuard(), opened = [], pads = [], game = [], verbs = [];
     bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => game.push(p));
-    bus.subscribe(verbTopic('select'), (p, meta) => verbs.push(senderOf(meta).kind));
+    bus.subscribe(verbTopic('select'), (p, t, meta) => verbs.push(senderOf(meta).kind));
     let at = 'b1';
     const sb = attachScreenBar({ link: w.tv, bus, guard, barEl: () => bar, pickedBar: () => ({ id: 'm3', items: [{ key: 'week' }, { key: 'mic', near: true }] }),
       boards: async () => [{ id: 'b1', name: 'Morning' }, { id: 'b2', name: 'Games' }], board: () => at, openBoard: (id) => { opened.push(id); at = id; }, pad: (m) => pads.push(m.op) });

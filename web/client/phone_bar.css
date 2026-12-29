@@ -1,0 +1,24 @@
+/* phone_bar.css: the phone remote (phone_bar.html; row 2.795). */
+/* Theme variables only. Held in one hand while looking at the TV: the buttons scroll, the trackpad stays under the thumb. */
+.pb { max-width:640px; margin:0 auto; height:calc(100dvh - 60px); display:flex; flex-direction:column; gap:8px; }
+.pb h1 { font-size:1.2rem; margin:0; }
+.pb p { margin:0; }
+.pb-pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+.pb label { display:grid; gap:2px; font-size:.85rem; }
+.pb label[hidden] { display:none; }
+.pb select { min-height:48px; width:100%; font:inherit; font-size:1rem; padding:0 8px; border-radius:10px; border:2px solid var(--border); background:var(--surface); color:var(--text); }
+.pb-line { font-weight:700; color:var(--text-strong, var(--text)); }
+.pb-line:empty { display:none; }
+.pb-bar { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:grid; gap:10px; align-content:start; }
+.pb-bar h2 { font-size:.8rem; margin:0 0 4px; opacity:.85; }
+.pb-keys { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+.pb .n-btn { font:700 1rem/1.15 var(--font); padding:6px 8px; white-space:normal; overflow-wrap:anywhere; touch-action:manipulation; }
+.pb .n-btn[aria-pressed="true"] { outline:3px solid var(--accent); outline-offset:-3px; }
+.pb-pad { flex:1.2 1 0; min-height:0; display:grid; grid-template-rows:1fr auto; gap:8px; }
+.pb-pad[hidden], .pb-bar[hidden] { display:none; }
+.pb-touch { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border:2px solid var(--border); border-radius:14px; background:var(--surface);
+  display:grid; place-items:center; text-align:center; padding:8px; min-height:80px; }
+.pb-touch span { pointer-events:none; opacity:.85; font-size:.9rem; }
+.pb-clicks { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(60px,auto); gap:8px; }
+.pb-clicks .n-btn { touch-action:none; user-select:none; -webkit-user-select:none; }
+.pb-views { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }

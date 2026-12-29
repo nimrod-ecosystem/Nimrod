@@ -49,7 +49,7 @@ export function createRemoteGuard({
   const refusal = () => new DOMException('Somebody in the room opens the camera and microphone, not a phone.', 'NotAllowedError');
 
   const rawGet = media?.getUserMedia;
-  const guarded = typeof rawGet === 'function' ? async function getUserMedia(c) {
+  const guarded = typeof rawGet === 'function' ? async (c) => {
     if (blocked()) {
       const has = on();
       if ((c?.audio && !has.includes('audio') && !has.includes('speech')) || (c?.video && !has.includes('video'))) throw refusal();

@@ -2359,9 +2359,9 @@ def _may_press(ws, arb_key) -> bool:
 async def _bar_ask(room_key: str, person_id: str, screens=None) -> None:
     """Tell the screens whether anybody has their bar on a phone (row 2.795). They send nothing until somebody does."""
     room = _rooms.get(room_key, person_id)
-    if room:
-        await _tell(room.screens if screens is None else screens,
-                    {"type": "bar-ask", "on": bool(_bar_watch.among(room.drivers))})
+    on = bool(room and _bar_watch.among(room.drivers))
+    if room and (on or screens is None):                # a screen that has just joined is not told "nobody"
+        await _tell(room.screens if screens is None else screens, {"type": "bar-ask", "on": on})
 
 
 async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, room, msg: dict) -> None:
