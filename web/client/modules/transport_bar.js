@@ -52,6 +52,7 @@ import {
   SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from '../shell_verbs.js';
 import { createSoundSection } from '../sound_section.js';
+import { createMusicSection } from '../music_section.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -129,6 +130,7 @@ registerModule(
     let root = null, modsEl = null;
     let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
     let sound = null;                             // "Sound ▸" (sound_section.js)
+    let music = null;                             // "Music ▸" (music_section.js), where a shell has the person's playlists
     // Whether the Nimrod button is offered: the shell's reading of the person's "Cat help" when there
     // is a shell (it re-reads and says so on SHELL_STATE), else this device's own.
     let helpShown = (() => {
@@ -203,7 +205,7 @@ registerModule(
     // HIDDEN, not dimmed, ARGUED against D16's "dimmed, never hidden": that rule is about a control that can act on
     // this screen and cannot right now; these never act on this page, and a row of grey panel words is exactly the
     // building vocabulary the page is meant to keep out of the way. Edit (the host's first button) brings all of it back.
-    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'sound']);
+    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'music', 'sound']);
     const plainHost = () => { try { return typeof host?.plainBar === 'function' && !!host.plainBar(); } catch { return false; } };
 
     // THE HOST PAGE FLOATS THIS BAR OVER THE PANELS (Home's dashboard filling the window, 2026-10-02 late:
@@ -227,7 +229,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
-      if (tucked) sound?.fold();
+      if (tucked) { sound?.fold(); music?.fold(); }
       const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
       if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
@@ -471,6 +473,7 @@ registerModule(
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
       sound?.paint();
+      music?.paint();
       drawPicked();
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
@@ -520,8 +523,9 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
-        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: () => reveal(),
+        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) music?.fold(); reveal(); },
           model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
+        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) sound?.fold(); reveal(); } });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';
@@ -551,6 +555,7 @@ registerModule(
             else if (gameOn()) drawGame();
           }
           if ('pickedBar' in s) { pickedS = s.pickedBar || null; drawPicked(); }
+          if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
@@ -631,6 +636,7 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
+        sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
         clearTimeout(hideT); hideT = null;
         try { endWakePress(); } catch { /* none under way */ }
         gameBar = null;

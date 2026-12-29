@@ -43,7 +43,7 @@ try {
   const ids = Object.keys(PAGE_EFFECTS);
   check('every effect has a name, words to find it by, a length, and one way of moving',
     ids.every((id) => { const e = PAGE_EFFECTS[id]; return e.name && e.words.length && e.ms > 0 && e.ease && !!e.from !== !!e.frames; }));
-  const rules = [...document.getElementById('page-motion-css').sheet.cssRules].filter((r) => r instanceof CSSKeyframesRule).map((r) => r.name);
+  const rules = [...document.getElementById('page-motion-css').sheet.cssRules].flatMap((r) => (r instanceof CSSSupportsRule ? [...r.cssRules] : [r])).filter((r) => r instanceof CSSKeyframesRule).map((r) => r.name);
   check('*** the browser reads every one of them ***', rules.join() === ids.map((i) => `pm-${i}`).join(), rules.join());
   check('every variable a frame uses has a usual value, and none is spare', ids.every((id) => {
     const used = new Set([...(PAGE_EFFECTS[id].from || PAGE_EFFECTS[id].frames).matchAll(/--pm-(\w+)/g)].map((m) => m[1]));

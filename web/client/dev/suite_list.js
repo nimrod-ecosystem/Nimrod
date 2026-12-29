@@ -46,6 +46,7 @@ export const SUITES = [
   'output_panel',
   'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
   'sound_section',   // the sound of each panel, on the bar (sound_section.js)
+  'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
   'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',
@@ -541,6 +542,8 @@ export const SUITES = [
   'game_kit',
   // 2026-12-29: how words, cards, and panels arrive: the one pool of fades, rises, and slides (page_motion.js).
   'page_motion',
+  // 2026-12-29: a button moves, and can click, when it is pressed, once to a press (press_feel.js).
+  'press_feel',
   // 2026-12-26: "It starts by itself" that comes with the server's settings, in every module with a Start button.
   'late_start',
   // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every

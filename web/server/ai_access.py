@@ -105,6 +105,13 @@ def ordinary_panel(type_: str) -> bool:
         and not any(listens(f) for f in declared().get(type_, []))
 
 
+def reach(type_: str) -> str:
+    """What a connected AI may do with this module, in words, for its page in /modules/<type>.txt (ai_pages.py)."""
+    can = "can change some of its settings" if declared().get(type_) else "can't read or change its settings"
+    add = "can add it to a dashboard" if ordinary_panel(type_) else "can add it to a dashboard, but the person is asked about that every time"
+    return f"A connected AI, if the person allowed it: {can}, and {add}. Changes wait for the person's Yes, unless they ticked not to be asked. Some ask every time."
+
+
 def level_of(e) -> str:
     """The level a key's entry amounts to. Anything unreadable is the list only."""
     e = e if isinstance(e, dict) else {}

@@ -42,7 +42,7 @@ export const HANDOFFS_WORDS = Object.freeze({
     ask: ['Look, and ask me before each change', 'Nothing changes until you press Yes here. You can tick “Don’t ask again” for a kind of change.'],
     free: ['Look, and change ordinary things without asking', 'Settings, dashboard names, new dashboards, and adding panels.'],
   },
-  each: 'It asks every time to take a panel off, and for anything with a camera, a microphone, or your home’s controls. It can’t read health records, or reach calls, messages, pictures, or sharing.',
+  each: 'It asks every time to take a panel off, to change a setting that lets a panel listen or record, and to add a panel that isn’t on the site’s list of ordinary ones. Those with a camera, a microphone, records, or your home’s controls are not on it. It can’t read health records, or reach calls, messages, pictures, or sharing.',
   quietly: 'Doesn’t ask about', askAgain: (kind) => `Ask me again about ${kind}`,
   waiting: 'Waiting for your Yes', asks: (n) => `${n} asks`, yes: 'Yes', no: 'No', dontAsk: (kind) => `Don’t ask again about ${kind}, for every AI on this key`, always: 'This kind of change asks every time.',
   expires: 'If you don’t answer, nothing changes. A request goes after 7 days.',

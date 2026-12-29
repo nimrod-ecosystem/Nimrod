@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>music_section — a playlist, or a mood, on the bar — test</title>
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;overflow:auto;height:auto}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>music_section</h1>
+<p>“Music ▸” on the bar. The real bus, the real mood door with a stand-in player, and the real playlist router with a stand-in for the sound. No
+server, and no sound is played.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createMusicSection, MUSIC_TOPICS, FIRST_SHOWN, TYPING_MS, ASK_EVERY_MS, OPENING_MS } from '../music_section.js';
+import { MUSIC_TOPICS as REAL, createMusicRouter } from '../music_player.js';
+import { MOODS, MOOD_TOPICS, moodDoor, moodBy } from '../moods.js';
+import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
+import { barGroups, createBarScan } from '../transport_bar.js';
+import { verbTopic } from '../actions.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LISTS = ['Morning', 'Jazz', 'The Beatles', 'Hymns', 'Rain', 'Dancing', 'Old songs'].map((name, i) => ({ id: `f${i}`, name, source: { kind: 'folder', sourceId: 's', album: name } }));
+
+/** The page's mood player, with no sound: it says what it was told. */
+function moodPlayer(log) {
+  return () => {
+    let s = { playing: false, waiting: false, id: 'happy', name: 'Happy', say: '', volume: 0.5, guests: 0 }; const ears = new Set();
+    const put = (x) => { s = { ...s, ...x }; for (const f of [...ears]) f(); };
+    return { state: () => s, on(f) { ears.add(f); return () => ears.delete(f); }, destroy() {}, join() {}, leave() {},
+      play(id) { log.push(`mood ${id}`); put({ playing: true, id, name: moodBy(id).name, say: `Playing: ${moodBy(id).name}.` }); return true; },
+      stop() { log.push('mood stop'); put({ playing: false, say: '' }); }, volume(v) { put({ volume: v }); } };
+  };
+}
+function rig({ width = 700, lists = LISTS, panel = true } = {}) {
+  const bus = createBus(), log = [], holds = [], timers = [];
+  const bar = document.createElement('div');
+  bar.className = 'tb-bar';
+  bar.style.cssText = `position:static;width:${width}px`;
+  bar.innerHTML = '<div class="tb-actions"><button data-act="next">Next</button><button data-act="sound">Sound ▸</button><button data-act="hush">Mute</button></div>';
+  document.getElementById('host').append(bar);
+  const door = moodDoor(bus, { load: async () => moodPlayer(log), keep: null });
+  const local = { playFolder: async ({ album }) => { log.push(`list ${album}`); return album === 'Hymns' ? { ok: false, reason: 'no-audio' } : { ok: true }; }, stop() { log.push('list stop'); } };
+  let router = null; const addPanel = () => { router = createMusicRouter({ bus, favourites: () => lists, local }); };
+  if (panel) addPanel();
+  const sec = createMusicSection({ bus, root: bar, actions: bar.querySelector('.tb-actions'), playlists: () => lists, hold: (on) => holds.push(on),
+    setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
+  const q = (s) => bar.querySelector(s), key = (k) => q(`[data-music-key="${k}"]`);
+  const fire = (ms) => { const t = timers.find((x) => x.fn && x.ms === ms); if (!t) return false; const f = t.fn; t.fn = null; f(); return true; };
+  return { bus, log, holds, bar, sec, q, key, fire, addPanel, says: () => q('.mus-say').textContent, opener: () => q('[data-act="music"]'),
+    end() { sec.destroy(); door.destroy(); router?.destroy?.(); bar.remove(); } };
+}
+(async () => {
+  try {
+    check('the words it sends are the player’s own', Object.entries(MUSIC_TOPICS).every(([k, v]) => REAL[k] === v), J(MUSIC_TOPICS));
+
+    const r = rig();
+    check('one button on the bar, folded, just before Sound', r.opener().nextElementSibling === r.q('[data-act="sound"]') && r.q('.mus-mix').hidden && r.opener().getAttribute('aria-expanded') === 'false');
+    r.opener().click();
+    check('*** open: the person’s playlists, the first few, and all of them behind one more press ***', r.sec.isOpen() && r.bar.querySelectorAll('[data-music-key^="list:"]').length === FIRST_SHOWN && r.key('list-more').textContent === `All ${LISTS.length} playlists`, r.key('list-more')?.textContent);
+    check('...and the moods the same way', r.bar.querySelectorAll('[data-music-key^="mood:"]').length === FIRST_SHOWN && r.key('mood-more').textContent === `All ${MOODS.length} moods`);
+    r.key('mood-more').focus(); r.key('mood-more').click();
+    check('every mood, and the keyboard is still on that button', r.bar.querySelectorAll('[data-music-key^="mood:"]').length === MOODS.length && document.activeElement === r.key('mood-more'));
+    r.key('mood-more').click();
+    check('nothing plays: it says so, and there is nothing to stop', r.says() === 'Nothing is playing.' && r.key('stop').disabled && r.key('up').hidden);
+
+    r.key('mood:sad').click(); await sleep(20);
+    check('*** a mood pressed plays ***', r.log.at(-1) === 'mood sad' && r.says() === 'Playing: Sad.', `${J(r.log)} ${r.says()}`);
+    check('...it is marked, by a tick and not only a color', r.key('mood:sad').textContent === '✓ Sad' && r.key('mood:sad').getAttribute('aria-pressed') === 'true' && r.opener().getAttribute('aria-label') === 'Music, playing Sad');
+    r.key('up').click();
+    check('louder', r.key('up').getAttribute('aria-label') === 'The mood music: louder' && !r.key('up').hidden);
+
+    const box = r.q('input'), type = (t) => { box.value = t; r.q('form').requestSubmit(); };
+    type('feeling sleepy'); await sleep(20);
+    check('*** a mood typed plays, and the box is empty for the next ***', r.log.at(-1) === 'mood sleepy' && box.value === '' && r.says() === 'Playing: Sleepy.', `${J(r.log)} ${r.says()}`);
+    type('xylophone'); await sleep(20);
+    check('*** a word it does not know: said, with some that it does, and the music goes on ***', /not on the list/.test(r.says()) && r.log.at(-1) === 'mood sleepy' && box.value === 'xylophone', r.says());
+
+    r.key('list:f1').click(); await sleep(30);
+    check('*** a playlist pressed plays, and the mood stops once it does ***', J(r.log.slice(-2)) === J(['list Jazz', 'mood stop']) && r.says() === 'Playing: Jazz.', `${J(r.log)} ${r.says()}`);
+    check('...marked, and the mood is not', r.key('list:f1').textContent === '✓ Jazz' && !r.bar.querySelector('[data-music-key^="mood:"][data-on="1"]') && r.key('up').hidden);
+    r.key('mood:calm').click(); await sleep(30);
+    check('*** a mood pressed while a playlist plays: the playlist stops ***', r.log.includes('list stop') && r.log.at(-1) === 'mood calm' && r.says() === 'Playing: Calm.', J(r.log));
+    r.key('list:f3').click(); await sleep(30);
+    check('*** a playlist that cannot play says why, and the mood is still on ***', r.says() !== 'Playing: Calm.' && r.says().length > 10 && r.log.at(-1) !== 'mood stop' && r.key('mood:calm').dataset.on === '1', `${r.says()} ${J(r.log)}`);
+    r.key('stop').click(); await sleep(20);
+    check('Stop', r.log.at(-1) === 'mood stop' && r.key('stop').disabled && r.says() === 'Nothing is playing.', r.says());
+
+    box.focus(); box.dispatchEvent(new Event('focus'));
+    check('*** typing keeps the bar up ***', r.holds.at(-1) === true, J(r.holds));
+    check('...for a while, and then lets it go', r.fire(TYPING_MS) && r.holds.at(-1) === false, J(r.holds));
+    box.dispatchEvent(new Event('input')); r.sec.fold();
+    check('folded: let go as well', r.holds.at(-1) === false && !r.sec.isOpen() && r.q('.mus-mix').hidden);
+
+    // ---- one switch ----
+    let paused = false;
+    const scan = createBarScan({ bus: r.bus, barRoot: () => r.bar, mode: () => 'rows', pause: (on) => { paused = on; }, isPaused: () => paused });
+    const go = (x) => r.bus.publish(verbTopic(x), {}), lit = () => r.bar.querySelector('[data-bar-scan="item"]')?.dataset.musicKey;
+    check('its own group on the switch walk', barGroups(r.bar).some((g) => g.key === 'music' && g.stops.length === 1));
+    scan.enter(); go('next');
+    for (let i = 0; i < 6 && scan.probe().group !== 'music'; i += 1) go('next');
+    go('select');
+    check('*** a switch opens it and is taken to the first playlist ***', r.sec.isOpen() && lit() === 'list:f0', lit());
+    for (let i = 0; i < 20 && lit() !== 'mood:sad'; i += 1) go('next');
+    go('select'); await sleep(20);
+    check('*** and starts a mood ***', r.log.at(-1) === 'mood sad' && lit() === 'mood:sad', `${J(r.log)} ${lit()}`);
+    scan.destroy(); r.end();
+    check('taken away whole', !r.q('.mus-mix') && !r.opener());
+
+    // ---- no Music panel on the screen ----
+    const n = rig({ panel: false });
+    n.sec.toggle(true); n.key('mood:happy').click(); await sleep(20);
+    n.key('list:f1').click();
+    check('*** no Music panel: it says so, offers to open one, and the mood plays on ***', /needs a Music panel/.test(n.says()) && !n.key('open').hidden && n.log.at(-1) === 'mood happy', n.says());
+    n.key('open').click();
+    check('a page that cannot open one says that', /cannot be opened here/.test(n.says()), n.says());
+    n.key('list:f1').click();
+    const asked = []; n.bus.subscribe(SPEECH_OPEN_TOPIC, (p) => { asked.push(p); p.claim?.(); });
+    n.key('open').click();
+    check('Open Music: in a corner, and it stays', asked.length === 1 && asked[0].module === 'music' && asked[0].place === 'corner' && asked[0].stay === true && /Opening Music/.test(n.says()), J(asked));
+    n.fire(ASK_EVERY_MS); check('...not up yet: nothing is started', n.log.at(-1) === 'mood happy');
+    n.addPanel(); n.fire(ASK_EVERY_MS); await sleep(30);
+    check('*** and when it is up, what was pressed plays ***', J(n.log.slice(-2)) === J(['list Jazz', 'mood stop']) && n.says() === 'Playing: Jazz.', `${J(n.log)} ${n.says()}`);
+    n.end();
+    const late = rig({ panel: false }); late.bus.subscribe(SPEECH_OPEN_TOPIC, (p) => p.claim?.());
+    late.sec.toggle(true); late.key('list:f1').click(); late.key('open').click();
+    let asks = 0; while (late.fire(ASK_EVERY_MS) && asks < 1000) asks += 1;
+    check('one that never comes up: it stops asking, and says so', asks === OPENING_MS / ASK_EVERY_MS && /did not open/.test(late.says()), `${asks} ${late.says()}`);
+    late.end();
+
+    // ---- nobody's list, and a phone ----
+    const p = rig({ width: 330, lists: [] }); p.sec.toggle(true);
+    check('no playlists: it says where to add some', /Add some/.test(p.bar.textContent));
+    p.key('mood-more').click();
+    check('on a phone’s width nothing runs off the side', p.q('.mus-mix').scrollWidth <= p.q('.mus-mix').clientWidth && p.bar.scrollWidth <= p.bar.clientWidth + 1, `${p.bar.scrollWidth}/${p.bar.clientWidth}`);
+    p.end();
+  } catch (err) { check('the suite ran', false, String(err?.stack || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = `${passed} passed, ${failed} failed`;
+  s.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>
