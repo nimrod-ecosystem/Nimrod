@@ -120,6 +120,11 @@ speaks = {t for t in handover.CARRIES for f in [MODS / f"{t}.js"] if f.exists()
           and re.search(r"microphone|getUserMedia|SpeechRecognition|usesMic|usesCamera", f.read_text(encoding="utf-8"))}
 check("*** every panel whose code speaks of a microphone asks each time it is added ***", speaks and not [t for t in speaks if A.ordinary_panel(t)], [t for t in speaks if A.ordinary_panel(t)])
 check("and so do the camera, calls, records, the home, and a module nobody listed", not any(A.ordinary_panel(t) for t in ("camera", "call", "progress", "home_controls", "made_up")))
+said = {t: c.get(f"/modules/{t}.txt").text for t in ("clock", "module_maker", "camera", "story", "karaoke")}
+check("*** a module's own page tells an AI what this lets it do, and no more ***",
+      all("can change some of its settings, and can add it to a dashboard." in said[t] for t in ("clock", "module_maker"))
+      and all("can't read or change its settings, and can add it to a dashboard, but the person is asked about that every time." in said[t] for t in ("camera", "story"))
+      and "can change some of its settings, and can add it to a dashboard, but the person is asked about that every time." in said["karaoke"], said["camera"])
 check("a setting that lets a panel listen asks each time", A.listens({"key": "listenMs", "label": "x"}) and A.listens({"key": "x", "label": "Record answers aloud"}) and not A.listens(C))
 
 section("levels")
