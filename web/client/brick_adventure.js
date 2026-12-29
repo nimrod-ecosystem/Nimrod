@@ -8,6 +8,7 @@
 //   calm    no fights. What could go either way is rolled for
 //   fight   the same, and a watchman can be fought as well: that comes first in the list, and the kind ways past it are still there
 //   story   nothing is rolled: whatever is tried works, so it is a story to walk through
+// THE DIE, THE HEARTS, AND THE TURNS ARE ANYBODY'S (rng.js, dice_face.js, hearts.js, turns.js). What a roll or a heart is worth here is this file's.
 // THE RULES ARE OURS. One six-sided die. A roll of `need` or more works. Each miss makes the next try at the same thing one easier, so
 // nobody is ever stuck; a friend within two spaces adds one. In a fight a hit takes a heart and a 6 takes two; then it swings back,
 // unless you held your shield up. Out of hearts, you are back at the way in with all of them.
@@ -16,6 +17,9 @@
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
 // TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
+import { rollWords } from './dice_face.js';
+import { changeHearts } from './hearts.js';
+import { rollDie } from './rng.js';
 import { goodTurns, passTurn, whoseTurn } from './turns.js';
 import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
@@ -159,8 +163,10 @@ export function stroll(g, x, z) {
 const friendNear = (g, p) => g.players.some((o) => o !== p && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= NEAR);
 /** What has to be rolled for a try, 1 to 6: a miss and a friend each make it one less. PURE. */
 export const needFor = (g, tryId, extra = 0) => Math.max(1, LUCK[g.luck] - (g.misses[tryId] || 0) - (friendNear(g, playerNow(g)) ? 1 : 0) - extra);
-const heartsOf = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
-export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? heartsOf(g, spot) : 0);
+// How many are left is kept as a number, for a player (`hearts`) and for a foe (`foes`), as games kept before have it.
+const heartsLeft = (left, most, lost) => changeHearts({ left, most }, -lost).left;
+const foeLeft = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
+export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? foeLeft(g, spot) : 0);
 
 /** What can be done here: [{ id, label, need }]; `need` only where a die is rolled. The last is always to walk on. PURE. */
 export function choicesNow(g) {
@@ -176,7 +182,7 @@ export function choicesNow(g) {
   out.push({ id: 'on', label: 'Walk on' });
   return out;
 }
-const rollDie = (rand) => 1 + Math.min(DIE - 1, Math.floor(rand() * DIE));
+const rolledWords = (p, n) => `${rollWords({ rolls: [n], total: n }, nameOf(p))} `;
 
 /** Do one of them. Returns what happened, for the sounds: 'talk' | 'yes' | 'miss' | 'hit' | 'sleep' | 'go' | 'end' | 'on', or null. */
 export function choose(g, id, rand = Math.random) {
@@ -193,7 +199,7 @@ export function choose(g, id, rand = Math.random) {
   const c = spot.choices.find((x) => x.id === id), tryId = `${spot.id}.${id}`;
   let rolled = '';
   if (mine.need) {
-    g.die = rollDie(rand); rolled = `${nameOf(p)} rolled a ${g.die}. `;
+    g.die = rollDie(DIE, rand); rolled = rolledWords(p, g.die);
     if (g.die < mine.need) {
       g.misses[tryId] = (g.misses[tryId] || 0) + 1;
       g.line = `${rolled}${c.miss}${needFor(g, tryId) < mine.need ? ' It will be a bit easier next time.' : ''}`;
@@ -219,13 +225,13 @@ function putToSleep(g, spot) {
   for (const p of g.players) if (p.at === spot.id) { p.at = null; p.shield = false; }
 }
 function swing(g, spot, p, need, rand) {
-  g.die = rollDie(rand);
+  g.die = rollDie(DIE, rand);
   const words = { ...FIGHT, ...adventureNow(g).fight }, guarded = p.shield, tryId = `${spot.id}.swing`, hit = g.die >= need;
   p.shield = false;
-  let line = `${nameOf(p)} rolled a ${g.die}. `;
+  let line = rolledWords(p, g.die);
   if (hit) {
     g.misses[tryId] = 0;
-    g.foes[spot.id] = Math.max(0, heartsOf(g, spot) - (g.die === DIE ? 2 : 1));
+    g.foes[spot.id] = heartsLeft(foeLeft(g, spot), spot.foe.hearts, g.die === DIE ? 2 : 1);
     if (!g.foes[spot.id]) {
       putToSleep(g, spot); passTurn(g);
       g.line = `${line}${words.beat}`;
@@ -234,9 +240,9 @@ function swing(g, spot, p, need, rand) {
     line += `${g.die === DIE ? words.big : words.hit} `;
   } else { g.misses[tryId] = (g.misses[tryId] || 0) + 1; line += 'It only just misses. '; }
   if (guarded) line += 'It swings back, and hits your shield.';
-  else if (rollDie(rand) < BACK_NEED) line += 'It swings back, and misses.';
+  else if (rollDie(DIE, rand) < BACK_NEED) line += 'It swings back, and misses.';
   else {
-    p.hearts -= 1;
+    p.hearts = heartsLeft(p.hearts, HEARTS, 1);
     if (p.hearts > 0) line += `It swings back, and gets ${p.name || 'you'}: ${p.hearts} ${p.hearts === 1 ? 'heart' : 'hearts'} left.`;
     else {
       const { start } = boardOf(adventureNow(g), g.board);

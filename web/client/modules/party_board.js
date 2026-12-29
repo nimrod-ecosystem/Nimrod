@@ -37,6 +37,7 @@ import { esc } from '../quiz_flow.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { memoryState } from '../memory_state.js';
 import { createRollListener } from '../spoken_roll.js';
+import { DICE_CSS, DICE_LOOKS, dieHtml, lookOfDice } from '../dice_face.js';
 import { createPhonePads, buttonsIn, challengeOffer, isPhonePlayer } from '../phone_pads.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
 import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
@@ -52,7 +53,7 @@ import {
 
 export const GAME = 'party_board';
 export const STEP_MS = 380;            // one space: slow enough to count along
-export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false, alsoHere: false });
+export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false, dieLook: 'paper', alsoHere: false });
 const LOOP_NAME = 'The loop';
 /** Which of Quiz mix's games each kind of challenge draws on. */
 export const KIND_SOURCES = Object.freeze({
@@ -76,6 +77,7 @@ const SETTINGS = [
     options: [1, 2, 3].map((v) => ({ value: v, label: String(v) })), note: 'Each right answer is a star, or more on a space worth 4 or 5.' },
   { key: 'realDice', label: 'The die', default: false, level: 'standard', onLabel: 'We roll a real one', offLabel: 'On the screen',
     note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
+  { key: 'dieLook', label: 'Which set of dice', kind: 'choice', default: 'paper', level: 'standard', options: DICE_LOOKS.map(([value, label]) => ({ value, label })), note: 'For the die on the screen.' },
   { key: 'alsoHere', label: 'With phones, this screen has a player too', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'Only the phones play',
     note: 'For when nobody is chosen in Players. Choose people there and they always play, on this screen or on their phone.' },
   { key: 'speak', label: 'Say whose turn it is and what happened', gameVoice: true, default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
@@ -98,9 +100,6 @@ export function seatOf(p, personId = null) {
   return p.personId ? { kind: 'person', id: p.personId, name: p.name } : { kind: 'guest', name: p.name || 'Guest' };
 }
 
-const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const dieHtml = (n) => `<div class="pb-die" data-die="${n || ''}" role="img" aria-label="${n ? `The die shows ${n}` : 'The die'}">${
-  Array.from({ length: 9 }, (_, i) => `<i${PIPS[n]?.includes(i) ? ' data-on' : ''}></i>`).join('')}</div>`;
 /** The site's buttons (buttons.css): a game's own control, sized to this panel by `.pb-btn`; what starts a game is game_start.js's Start. */
 const BTN = 'n-btn is-game pb-btn', START_BTN = 'gs-btn';
 const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<button type="button" class="${['start', 'goon', 'setup'].includes(act) ? START_BTN : BTN}" data-act="${act}"${name ? ` aria-label="${esc(name)}"` : ''}${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${main ? ' data-main' : ''}>${label}</button>`;
@@ -176,10 +175,7 @@ const CSS = `
 .pb-mid{grid-area:2 / 2 / ${SIDE} / ${SIDE};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.025);padding:4px;text-align:center;min-width:0}
 .pb-round{margin:0;font-size:clamp(12px,calc(var(--w)*.03),22px)}
 .pb-say{margin:0;font-weight:700;color:var(--text-strong);font-size:clamp(15px,calc(var(--w)*.045),34px);line-height:1.2}
-.pb-die{flex:none;display:grid;grid-template:repeat(3,1fr) / repeat(3,1fr);width:calc(var(--w)*.16);height:calc(var(--w)*.16);padding:calc(var(--w)*.018);border-radius:18%;
-  background:var(--surface);border:3px solid var(--text-strong,currentColor)}
-.pb-die i{width:62%;height:62%;place-self:center;border-radius:50%}
-.pb-die i[data-on]{background:var(--text-strong,currentColor)}
+.pb-die{flex:none;--die:calc(var(--w)*.16)}
 .pb-table{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem .9rem;justify-content:center;max-height:4.8rem;overflow:auto}
 .pb-game[data-many] .pb-board{--w:min(100cqw - 8px, 100cqh - 8.5rem)}
 .pb-game[data-many] .pb-table{max-height:7.8rem;gap:.15rem .8rem}
@@ -205,7 +201,7 @@ const CSS = `
 .pb-top{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;justify-content:space-between;padding:.3rem .6rem;border-bottom:2px solid var(--border)}
 .pb-top p{margin:0;font-weight:700}
 .pb-inner{position:relative;min-height:0}
-`;
+${DICE_CSS}`;
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
   const el = doc.createElement('style');
@@ -504,7 +500,7 @@ registerModule(
       const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[roadOf(g)[p.at].kind]}`).join('. ');
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
-      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : dieHtml(g.die)}${go}</div>`;
+      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : `<div class="pb-die">${dieHtml(g.die, { sides: DIE, look: lookOfDice(cfg.dieLook) })}</div>`}${go}</div>`;
       const phonesButton = pads.busy() ? button('phones', pads.waiting().length ? 'Somebody is asking to join' : 'Phones') : '';
       const list = `<ul class="pb-table" aria-label="Stars">${rows}</ul>`;
       if (built) {
