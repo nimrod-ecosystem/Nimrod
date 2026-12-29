@@ -256,7 +256,7 @@ registerModule(
       return `<div class="st-start"><h2>${TITLE}</h2>`
         + (took ? `<p>You are between years, with ${esc(took.label.toLowerCase())}. ${jumps > 1 ? `That is ${jumps} jumps in a row.` : ''} Where to?</p>`
           : '<p>Your time machine has broken down, and it is about to drop you in some year of history. Look after your people through the seasons, get on with the neighbors, and make the parts to jump again.</p>')
-        + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}${btn('teach', 'Teach me as I play', ` aria-pressed="${teach}"`)}</div>`
+        + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}${btn('teach', `Lessons as I play: ${teach ? 'on' : 'off'}`, ` aria-pressed="${teach}"`)}</div>`
         + `<h3>How long</h3><div class="st-row">${Object.entries(S.LENGTHS).map(([id, l]) => btn(`length:${id}`, l.label, ` aria-pressed="${cfg.length === id}"`)).join('')}</div>${paceHtml()}`
         + (picking ? `<div class="st-eras">${S.ERAS.map((e) => btn(`era:${e.id}`, `<b>${esc(e.when)}</b> ${esc(e.place)}${been.includes(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
           + `<div class="st-row"><label>Or type any year <input type="text" maxlength="12" value="${esc(typed)}" placeholder="1200 BC"></label>${btn('year', 'Go to the nearest one')}</div>` : '')
@@ -278,7 +278,7 @@ registerModule(
         const cut = hand.id === 'cut', no = !cut && S.inTheWay(g, hand), ways = [['-1:0', '↖', 'Up and left'], ['0:-1', '↗', 'Up and right'], ['0:1', '↙', 'Down and left'], ['1:0', '↘', 'Down and right']];
         return `<h3>${cut ? 'Where should they cut?' : `Where does it go? ${esc(S.nameIn(era, hand.id))}`}</h3><p class="st-spot" role="status">${esc(spotWords(g, hand))}</p>`
           + `<div class="st-row st-carry">${btn('down', cut ? 'Cut here' : 'Put it here', `is-go${no ? ' disabled' : ''}`)}${no === 'trees' ? btn('clear', 'Cut those trees first') : ''}${spots?.length > 1 ? btn('spot', 'Another spot') : ''}</div>`
-          + `<div class="st-row st-carry">${ways.map(([by, sign, label]) => btn(`move:${by}`, sign, ` aria-label="${label}"`)).join('')}${btn('steps', 'Big steps', ` aria-pressed="${big}"`)}${cut ? '' : btn('turn', 'Turn it')}</div>`
+          + `<div class="st-row st-carry">${ways.map(([by, sign, label]) => btn(`move:${by}`, sign, ` aria-label="${label}"`)).join('')}${btn('steps', big ? 'Steps: big' : 'Steps: small', ` aria-pressed="${big}"`)}${cut ? '' : btn('turn', 'Turn it')}</div>`
           + `<p><small>With a mouse, point at the map and click. With a finger, tap where it goes, then tap it again.</small></p><div class="st-row st-carry">${btn('cancel', 'Never mind')}</div>`;
       }
       const trees = `<div class="st-row st-carry">${btn('put:cut', 'Choose where to cut trees')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}`;

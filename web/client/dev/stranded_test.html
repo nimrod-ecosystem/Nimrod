@@ -283,12 +283,12 @@ try {
     tick(44); check('time moves by itself', t.probe().game.season === 0 && t.probe().gone === 44); tick(1); check('and the season goes by', t.probe().game.season === 1 && t.probe().gone === 0);
     tick(10); t.press('season'); check('Next season jumps ahead', t.probe().game.season === 2 && t.probe().gone === 0);
     t.press('pause'); tick(99); check('Pause stops it', t.probe().game.season === 2 && t.probe().waiting === 'Paused'); t.press('pause');
-    t.press('put:cut'); tick(99); check('it waits while something is being placed', t.probe().game.season === 2); t.press('cancel');
+    t.press('page:build'); t.press('put:cut'); tick(99); check('it waits while something is being placed', !!t.probe().hand && t.probe().game.season === 2); t.press('cancel');
     tick(45); tick(45); const s = t.probe().game.season; tick(45); check('with nobody there it waits', t.probe().alone === 2 && t.probe().game.season === s && s === 4, J([s, t.probe().alone]));
     t.press('pause'); check('one press goes on', t.probe().waiting === '' && !t.probe().paused); tick(45); check('and it does', t.probe().game.season === 5);
     t.press('page:place'); t.press('pace:still'); tick(500); check('only when I say', t.probe().game.season === 5 && !t.el('pause') && t.probe().cfg.pace === 'still');
     const l = mount({ saved: { game: at() } }); await styled(l); l.inst.impl.__tick(99); check('it waits while a lesson is up', l.probe().game.season === 0 && /read/.test(l.probe().waiting));
-    const n = mount({ saved: {} }); n.press('length:quick'); n.press('pace:fast'); n.press('random'); check('the length and the speed are picked before landing', n.probe().game.length === 'quick' && n.probe().cfg.pace === 'fast');
+    const n = mount({ saved: {} }); await styled(n); n.press('length:quick'); n.press('pace:fast'); const look = (k) => getComputedStyle(n.el(k)).boxShadow, picked = look('length:quick') !== look('length:long') && look('pace:fast') !== look('pace:slow') && /on/.test(n.el('teach').textContent); n.press('random'); check('the length and the speed are picked before landing, and it shows which', picked && n.probe().game.length === 'quick' && n.probe().cfg.pace === 'fast');
   }
 
   section('settings and charts');
