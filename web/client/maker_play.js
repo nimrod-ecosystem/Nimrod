@@ -21,13 +21,14 @@ const CSS = `
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
+/* safe, for the guide's line: plain center puts the top of a tall one above the top of its box, where nothing scrolls to it. */
 /* The picture keeps at least 40% of the panel, as the World Builder's house does, and what is around it scrolls in the rest: together they took nearly all of it
    on the Modules page. A row that needs less than its share leaves it to the others. With no picture up (data-list) there is nothing to keep room for. */
 .mk-main{display:grid;grid-template-rows:minmax(0,auto) minmax(0,auto) minmax(40cqh,1fr) minmax(0,auto) minmax(0,auto);height:100%}.mk-main[data-list="1"]{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 .mk-main>*{min-height:0;box-sizing:border-box}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
-.mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
+.mk-guide{display:flex;gap:10px;align-items:safe center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
 .mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--scan-ring,var(--focus,var(--link)))}
-.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-own{padding:6px 8px;max-height:30cqh;overflow:auto;border-top:1px solid var(--border)}.mk-own:empty{display:none}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
+.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-own{padding:6px 8px;max-height:30cqh;overflow:auto;border-top:1px solid var(--border)}.mk-own:empty{display:none}.mk-own:not(:has(>:not([hidden]))){display:none}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
 .mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side.has-parts{flex-basis:min(460px,46%)}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
 .mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -175,23 +176,41 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     if (now === told) return;
     told = now; try { ctx.bus?.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('playing: the bar', err); }
   };
+  /** One of Nimrod's verbs, from the bar, a switch, or a voice: the name here that answers it is called. False: nothing here does. */
+  function pressVerb(verb) {
+    const v = ownVerbs()?.[verb];
+    if (!v) return false;
+    if (!(v.near && remotePressNow())) callName(root, v.id, { from: `verb/${verb}`, instance: project.placed(NAMES) });
+    return true;                 // refused from a phone is still an answer: nothing else should take the press
+  }
+  acts.verb = pressVerb;
+  /**
+   * The names it answers to that no button of its own calls, as buttons, only while somebody steps through the panel with a switch: the bar's Rewind can be out of their reach, as walking the
+   * bar takes a switch of its own. FOR there all the time: simpler. AGAINST, and it won: a screen that is only looked at stays clear, and the bar has them for a finger or a mouse.
+   */
+  let named = null, namedWas = '';
+  function names() {
+    const has = Object.entries(ownVerbs() || {}).filter(([, v]) => !v.onBar), now = has.length ? JSON.stringify(has) : '';
+    if (now !== namedWas) {
+      namedWas = now; named?.remove(); named = null;
+      if (now) { named = Object.assign(doc.createElement('div'), { className: 'mk-row' }); named.dataset.names = ''; named.setAttribute('role', 'group'); named.setAttribute('aria-label', 'What it answers to'); named.innerHTML = has.map(([verb, v]) => btn(`verb:${verb}`, v.label)).join(''); }
+    }
+    if (!named) return;
+    // Put away, not taken out: a finger on one puts the light out first, and its press still has to land.
+    named.hidden = !light()?.awake?.();
+    const into = el.querySelector('.mk-own'); if (into && into.lastElementChild !== named) into.append(named);
+  }
   return {
-    play, acts, moves, ownVerbs,
-    /** One of Nimrod's verbs, from the bar, a switch, or a voice: the name here that answers it is called. False: nothing here does. */
-    pressVerb(verb) {
-      const v = ownVerbs()?.[verb];
-      if (!v) return false;
-      if (!(v.near && remotePressNow())) callName(root, v.id, { from: `verb/${verb}`, instance: project.placed(NAMES) });
-      return true;                 // refused from a phone is still an answer: nothing else should take the press
-    },
+    play, acts, moves, ownVerbs, pressVerb, names,
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
     bar() {
       tellVerbs();
       const { bar } = project.get();
-      if (!project.playing() || !bar) { own?.destroy(); own = null; return; }
+      if (!project.playing() || !bar) { own?.destroy(); own = null; names(); return; }
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
+      names();
     },
-    end() { calm(); own?.destroy(); own = null; ended = true; tellVerbs(); },
+    end() { calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
     drop() { ask = null; },
