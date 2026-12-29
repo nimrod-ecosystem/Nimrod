@@ -28,9 +28,10 @@ import { flashLimit } from '../flash_limit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
 import { attachHandles3d } from '../handles3d.js';
+import { PRESS, middleOf, canOf, askOf } from '../world_handles.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, TURN_STEP, nextSize, nextTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material, hued } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
@@ -45,8 +46,8 @@ import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_
 export const TYPE = 'world_builder';
 export const TITLE = 'World Builder';
 export const SURE_MS = 5000;       // Start over asks twice within this, as the Game Maker's Delete does
-export const STEP = 0.25;          // metres a press moves a thing: ten presses for half the starter room. Dragging is for in between
-export const RISE = 0.1;           // metres up or down: the thickness of a table top and what stands on it
+export const STEP = PRESS.along;          // metres a press moves a thing: ten presses for half the starter room. Dragging is for in between
+export const RISE = PRESS.up;           // metres up or down: the thickness of a table top and what stands on it
 export const UNDO_MOST = 50;       // steps kept. Each is a few kilobytes
 const DRAG_FROM = 8;               // px a finger moves before it is a drag and not a press by a hand that is not steady
 const SPOT_MIN = 48;               // as the escape rooms: a small thing far away can still be hit
@@ -380,7 +381,7 @@ registerModule(
       handles = attachHandles3d({ host: q('.wb-stage'), project: (p) => { const s = scene?.spotOf(p); return s ? [s[0], s[1]] : null; }, unit: RISE, step: { move: STEP, turn: TURN_STEP },
         onPreview(c) {
           const t = thingIn(place, room, sel), n = t && scene.node(sel); if (!n) return null;
-          const next = pulled(t, c); Object.assign(n, poseOf(size, next)); eye.draw(); return { at: middleOf(next) };
+          const next = pulled(t, c); Object.assign(n, poseOf(size, next)); eye.draw(); return { at: midOf(next) };
         },
         onCommit(c) { const t = thingIn(place, room, sel), was = place; if (t) alter(asks(t, c)); if (late || (c.by === 'drag' && place === was)) { late = false; redo(); } },
         onCancel() { late = false; redo(); } });
@@ -388,25 +389,14 @@ registerModule(
       handles.el.setAttribute('data-walk-skip', '');
       eye.show({ view: at, pose: ceiling() });
     }
-    /** What a handle asks for, as a change to the thing. Moving goes anywhere; a turn and a size go by the steps the buttons have, unless somebody turned that off. */
-    function asks(t, c) {
-      if (c.by === 'press' && c.kind !== 'move') return c.kind === 'turn' ? { turn: nextTurn(t.turn) } : { size: nextSize(t.size, c.scale > 1 ? 1 : -1) };
-      if (cfg.snap === false && c.kind !== 'move') return c.kind === 'turn' ? { turn: freeTurn(t.turn + c.turn) } : { size: freeSize(t.size * c.scale) };
-      if (c.kind === 'turn') return { turn: (((Math.round((t.turn + c.turn) / TURN_STEP) * TURN_STEP) % 360) + 360) % 360 };
-      if (c.kind === 'scale') {
-        const far = (s) => Math.abs(Math.log(s / (t.size * c.scale))); return { size: SIZES.reduce((a, b) => (far(b) < far(a) ? b : a)) };
-      }
-      const [x, up, z] = c.move, y = t.y + (c.by === 'press' ? Math.sign(up) * RISE : up), wall = t.wall && WALL[t.wall];
-      return wall ? { along: t.along - wall.dz * x + wall.dx * z, y } : { x: t.x + x, y, z: t.z + z };
-    }
+    /** What a handle asks for: world_handles.js, the same as in the Module Maker. In steps, unless somebody turned that off. */
+    const asks = (t, c) => askOf(t, c, { snap: cfg.snap !== false }), midOf = (t) => middleOf(size, t, maker.get(t).size);
     const pulled = (t, c) => { const next = { ...t, ...asks(t, c) }; return keepIn(place, room, next, maker.get(next).size); };
-    /** The middle of a thing in the room. What hangs is kept by its middle, and what stands by its foot. */
-    const middleOf = (t) => { const { at } = poseOf(size, t); return t.wall ? at : [at[0], at[1] + (maker.get(t).size[1] * t.size) / 2, at[2]]; };
     /** Where they belong now: on the chosen thing, when it is in sight and nothing else is being done with it. */
     function layHandles() {
-      const t = sel && !panel && !play && !drag?.on && going == null && eye.on() && eye.rectOf(sel) ? thingIn(place, room, sel) : null, wall = t?.wall && WALL[t.wall];
-      const mid = t && scene.spotOf(middleOf(t)), stage = q('.wb-stage'), seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= stage.clientWidth && mid[1] <= stage.clientHeight;
-      handles?.show(seen ? { id: t.id, name: labels().get(t.id), at: middleOf(t), can: wall ? { move: wall.dx ? 'yz' : 'xy', scale: true } : { move: 'xyz', turn: true, scale: true } } : null);
+      const t = sel && !panel && !play && !drag?.on && going == null && eye.on() && eye.rectOf(sel) ? thingIn(place, room, sel) : null;
+      const mid = t && scene.spotOf(midOf(t)), stage = q('.wb-stage'), seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= stage.clientWidth && mid[1] <= stage.clientHeight;
+      handles?.show(seen ? { id: t.id, name: labels().get(t.id), at: midOf(t), can: canOf(t) } : null);
     }
     /** The room as it is now, put into the picture that is there: no new canvas, so nothing flashes. */
     function redo() {
