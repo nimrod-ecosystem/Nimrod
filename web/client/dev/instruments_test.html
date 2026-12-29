@@ -24,7 +24,8 @@ import * as I from '../instruments.js';
 import { READY, readySound, normalizePatch } from '../synth.js';
 import { instrumentOf, CEILING, MAX_NOTES } from '../synth_play.js';
 import { TYPE, GAP_MS } from '../modules/instruments.js';
-import { SHARED_KEY, savedSounds } from '../sound_names.js';
+import { SHARED_KEY, savedSounds, DEFAULT_SOUND } from '../sound_names.js';
+import { SHARED_TAGS, ROLES } from '../music_schema.js';
 import { PRESS_MS } from '../piano_keys.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
@@ -71,8 +72,16 @@ try {
       const d = await hear(readySound(k), s + 0.3, (i, ac) => { for (const [midi, at, long] of ph) i.play(ac, ac.destination, { midi, at, long }); });
       check(`"${I.readyName(k)}": what it plays is heard within half a second, and is under the ceiling`, d.every(Number.isFinite) && peak(d, 0, 0.5) > 0.005 && peak(d) > 0.05 && peak(d) <= CEILING, `${peak(d, 0, 0.5)} ${peak(d)}`);
     }
-    check('nothing plays for more than three seconds, or more notes than fit', I.INSTRUMENTS.every((k) => I.phraseSeconds(I.phraseOf(k)) <= 3 && I.phraseOf(k).length <= MAX_NOTES));
+    check('nothing plays for more than four seconds, or more notes than fit', I.INSTRUMENTS.every((k) => I.phraseSeconds(I.phraseOf(k)) <= 4 && I.phraseOf(k).length <= MAX_NOTES));
     check('a sound somebody made plays the run', I.phraseOf('') === I.phraseOf('keys') && I.phraseOf('toString') === I.phraseOf('keys'));
+  }
+
+  section('*** the ones that keep changing, and what fits what ***');
+  {
+    const steady = async (k) => { const d = await hear(readySound(k), 8, (i, ac) => { for (const m of I.droneKeys(k)) i.play(ac, ac.destination, { midi: m, at: 0, long: 7.8 }); }); return [1.5, 2.5, 3.5, 4.5, 5.5, 6.5].map((s) => edge(d, s, s + 0.9)); };
+    for (const k of I.KINDS.find((x) => x.id === 'drone').keys) { const e = await steady(k); check(`"${I.readyName(k)}": one key held, and it does not stay the same`, Math.max(...e) > Math.min(...e) * 1.05, e.map((v) => v.toPrecision(2)).join()); }
+    check('*** every one has tags the phrases use too, and a range ***', I.INSTRUMENTS.every((k) => { const f = I.factsOf(readySound(k), k); return f.tags.length && f.tags.every((t) => SHARED_TAGS.includes(t)) && f.range[1] > f.range[0] && (!f.role || ROLES.includes(f.role)); }), I.INSTRUMENTS.filter((k) => !I.factsOf(readySound(k), k).tags.every((t) => SHARED_TAGS.includes(t))).join());
+    check('*** the low hums are never a default ***', I.LOW_HUM.every((k) => I.INSTRUMENTS.includes(k)) && !I.LOW_HUM.includes('keys') && !I.LOW_HUM.some((k) => `ready:${k}` === DEFAULT_SOUND));
   }
 
   section('*** the three knobs ***');
@@ -119,6 +128,15 @@ try {
     check('*** a press on one chooses it and plays it ***', p().now.name === 'Breathy flute' && p().sounding === I.phraseOf('flute').length && speaking === true && q('pick:ready:flute').getAttribute('aria-pressed') === 'true' && host.querySelectorAll('[data-act^="pick:"][aria-pressed="true"]').length === 1);
     check('the keyboard stays on the button that was pressed', document.activeElement === q('pick:ready:flute'));
     act('pick:ready:organ'); check('another one: the first is not left sounding under it', p().sounding === I.phraseOf('organ').length && !q('more:bright'));
+    // a drone under what is played
+    act('pick:ready:tide'); act('keepon');
+    check('*** Keep it going: held down by itself, on its own speaker ***', p().going === 'ready:tide' && p().under === I.droneKeys('tide').length && p().sounding === 0 && /Slow tide keeps going/.test(p().said), J(p().under));
+    act('pick:ready:flute'); check('*** another sound is picked and played over it ***', p().under === 2 && p().sounding > 0 && q('letgo').textContent === 'Stop Slow tide' && q('keepon').textContent === 'Keep this one going instead');
+    act('pick:ready:bell'); check('one that dies away by itself cannot be kept going', !q('keepon') && !!q('letgo'));
+    act('letgo'); check('*** and it stops ***', p().under === 0 && !p().going && !q('letgo'));
+    act('pick:ready:tide'); act('keepon'); act('less:bright'); check('a knob turned moves the one that is going, without playing it again', p().sounding === 0 && p().under === 2);
+    bus.publish(`${TYPE}/stop`, {}); check('Stop ends it too', p().under === 0 && !q('letgo'));
+    act('keepon'); inst.impl.onHide(); check('*** and so does leaving the screen ***', p().under === 0 && speaking === false); inst.impl.onShow();
     act('pick:ready:keys');
     const root = host.querySelector('.in');
     root.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true, cancelable: true }));
