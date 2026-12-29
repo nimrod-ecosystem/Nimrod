@@ -32,12 +32,15 @@
 //            `among`: whole answers, one of which is dealt. `off`: it starts right but for this many inputs (one wrong note).
 //   order    press them in the right order; a wrong one starts it again. `take`: how many of the inputs are in it.
 //   mirrors  a light on a board of squares, turned by mirrors a press flips; right when it reaches `to`. One of `layouts`.
+//   safe     one dial and a handle (safe_dial.js): inputs `prev`, `next` and `set`, in that order. `take` numbers (3), or `answer` when they are
+//            always the same. Near the right number it can be felt, so it opens with no clue too.
 //   balance  each input is turned through its weights; right when the total is `total`, or the two `sides` are equal.
 //
 // NOBODY CAN GET STUCK FOR GOOD: nothing is ever used up wrongly, a wrong try costs nothing, and the last hint is the answer.
 // A room that could not be finished is refused by the test of every room (dev/escape_quest_test.html), not found by a player.
 
 import { shuffle } from './rng.js';
+import { MARKS, dealDial, startDial, turnDial, setDial, dialOpen, dialNext, dialFits, dialFeels, dialSays } from './safe_dial.js';
 
 export const QUEST_FORMAT = 'nimrod-quest-1';
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -70,6 +73,7 @@ export function traceLight(layout, flips) {
 }
 
 // ---- the kinds: deal(p, rand) -> { answer, start }; press(p, deal, state, k, d) -> state; right(p, deal, state) -------------
+// A kind may also have `fits(p, deal, state)`, is a kept state one of its own, and `tells(p, deal, was, now, k)`, what a press did: { say, events }.
 const KINDS = {
   dials: {
     bad: (p) => p.inputs.some((i) => !(facesOf(i) >= 2)) || (p.among && !(p.among.length && p.among.every((a) => a.length === p.inputs.length && a.every((v, k) => Number.isInteger(v) && v >= 0 && v < facesOf(p.inputs[k])))))
@@ -122,6 +126,18 @@ const KINDS = {
     right: (p, deal, st) => traceLight(p.layouts[deal.which], st).hits,
     moves: (p, deal, st) => { const k = st.findIndex((v, i) => v !== deal.answer[i]); return k < 0 ? null : k; },
     word: (p, deal, n) => (deal.answer[n - 1] ? 'one way' : 'the other way'),
+  },
+  safe: {
+    bad: (p) => p.inputs.map((i) => i.id).join() !== 'prev,next,set' || (p.take !== undefined && !(Number.isInteger(p.take) && p.take >= 1 && p.take <= 6))
+      || (p.answer !== undefined && !(Array.isArray(p.answer) && p.answer.length && p.answer.every((v) => Number.isInteger(v) && v >= 0 && v < MARKS))),
+    deal: (p, rand) => ({ answer: p.answer ? [...p.answer] : dealDial(p.take || 3, rand), start: startDial() }),
+    press: (p, deal, st, k, d) => (k === 2 ? setDial(st, deal.answer) : turnDial(st, k ? d : -d)),
+    right: (p, deal, st) => dialOpen(st, deal.answer),
+    moves: (p, deal, st) => { const n = dialNext(st, deal.answer); return n === null ? null : n === 0 ? 2 : n > 0 ? 1 : 0; },
+    word: (p, deal, n) => String(deal.answer[n - 1] ?? ''),
+    fits: (p, deal, st) => deal.answer.length > 0 && deal.answer.every((v) => Number.isInteger(v) && v >= 0 && v < MARKS) && dialFits(st, deal.answer),
+    tells: (p, deal, was, now, k) => ({ say: dialSays(was, now, deal.answer, k === 2),
+      events: k !== 2 ? ['move', ...(dialFeels(now, deal.answer) ? ['right'] : [])] : now.length > was.length ? ['right'] : [was.length > 1 ? 'again' : 'no'] }),
   },
   balance: {
     bad: (p) => p.inputs.some((i) => !Array.isArray(i.weights) || i.weights.length < 2 || i.weights.length !== facesOf(i)) || !weighsRight(p),
@@ -225,6 +241,7 @@ export function resumeQuest(room, saved) {
   const fits = Object.entries(room.puzzles || {}).every(([k, p]) => {
     const d = go.deal?.[k], s = go.state?.[k];
     if (!d || !Array.isArray(d.answer) || !Array.isArray(s)) return false;
+    if (KINDS[p.kind].fits) return KINDS[p.kind].fits(p, d, s);
     if (p.kind === 'order') return s.every((v) => p.inputs[v]) && d.answer.every((v) => p.inputs[v]);
     if (p.kind === 'mirrors' && !p.layouts[d.which]) return false;
     return s.length === p.inputs.length && s.every((v, i) => Number.isInteger(v) && v >= 0 && v < (p.kind === 'mirrors' ? 2 : facesOf(p.inputs[i])));
@@ -290,9 +307,10 @@ export function press(room, go, id, { d = 1, easy = false } = {}) {
     if (!go.solved.includes(pk)) {
       const was = go.state[pk], now = K.press(p, go.deal[pk], was, k, d);
       go.state[pk] = now;
-      events.push(p.kind === 'order' && !was.includes(k) && now.length <= was.length ? 'again' : 'move');
+      const told = K.tells?.(p, go.deal[pk], was, now, k);
+      if (told) events.push(...told.events); else events.push(p.kind === 'order' && !was.includes(k) && now.length <= was.length ? 'again' : 'move');
       const face = Array.isArray(p.inputs[k].faces) ? p.inputs[k].faces[now[k]] : '';
-      say = say || (p.kind === 'order' ? (events.includes('again') ? p.again || 'That was not next. They all go back.' : p.next || '') : `${p.inputs[k].label}${face ? `: ${face}.` : '.'}`);
+      say = say || told?.say || (p.kind === 'order' ? (events.includes('again') ? p.again || 'That was not next. They all go back.' : p.next || '') : `${p.inputs[k].label}${face ? `: ${face}.` : '.'}`);
       if (K.right(p, go.deal[pk], now)) { go.solved.push(pk); events.push('solved'); say = p.then?.say || say; doEffects(room, go, p.then || {}, events); }
     }
   }
