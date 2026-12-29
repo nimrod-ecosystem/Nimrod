@@ -25,6 +25,7 @@ import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { createBag } from '../inventory.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
@@ -295,7 +296,8 @@ registerModule(
         three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
           tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still(), boxed: cfg.words === 'box', words: cfg.tell }), settled: () => relight(),
-          keep: (g) => { state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (g && fullRoom(id)) count(id, g.solved); } });
+          keep: (g) => { state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (g && fullRoom(id)) count(id, g.solved); stow(); } });
+        stow();
         for (const r of FULL_ROOMS) count(r.id, state?.get?.()?.kept?.[r.id]?.solved);
         count('', [], true);
         three.foot.prepend(root.querySelector('.er-bar'));      // what happened is said over the picture, by what you carry
@@ -303,8 +305,32 @@ registerModule(
         walk?.destroy();
         walk = createControlWalk(host, { selector: 'button', follow: false });
         relight();
-      } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; }
+      } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; stow(); }
       after();
+    }
+    // WHAT IS CARRIED IS IN THE ONE INVENTORY TOO (inventory.js, row 2.896), so it can be seen and held from a phone. The room's own list (`go.items`)
+    // stays what the rules ask, and is saved with the game, so a room kept from before this opens as it was and hands its things over. It is
+    // still drawn in the room as well: that is how somebody with one switch, or with no Inventory on the screen, picks a thing up.
+    let bag = null;
+    const bagKey = (id) => `${GAME}:${three.game().room}.${id}`;
+    function stow() {
+      if (dead) return;                                                  // the game is kept, and so is its bag
+      const g = three && full() && !three.over() ? three.game() : null;
+      // Made as soon as a room opens, with nothing in it: that also puts away a bag left by a game this room can no longer go on with.
+      bag ||= createBag(ctx, { id: `${GAME}-${ctx.instanceId || 'x'}`, title: TITLE, use: 'Hold it', onUse: holdFor });
+      if (!g || !(g.presses || g.items.length)) { bag.putAway(); return; }
+      bag.set(three.carrying().map((t) => ({ key: bagKey(t.id), label: t.label, what: t.what, held: t.held })));
+    }
+    /** "Hold it", pressed in the inventory, here or on another screen. */
+    function holdFor(key) {
+      if (dead || hidden || !three || (phase !== 'on' && phase !== 'resting')) return 'The room is not being played just now. Start it, or go on with it, on its own screen.';
+      const t = three.carrying().find((x) => bagKey(x.id) === key);
+      if (!t) return 'You are not carrying that any more.';
+      if (t.held) return `You are holding it already: ${t.label}.`;
+      woke();                                                            // it says which thing, so it is never only a press to wake the room
+      pressFull(`item:${t.id}`);
+      after();
+      return three.line();
     }
     /** Puzzles solved in one of our rooms, counted once each on the person. What that earns is said until the next press.
      *  `look`: look also for something made to be earned since they solved its puzzle. */
@@ -470,7 +496,7 @@ registerModule(
       if (other) {
         at = 0;
         if (full()) { room = { id: cfg.room, title: fullRoom(cfg.room)?.title || 'One I made', puzzles: [] }; go = null; line = ''; openFull(); } else {
-          opening += 1; closeFull(); room = roomById(cfg.room); fresh();
+          opening += 1; closeFull(); stow(); room = roomById(cfg.room); fresh();
           walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
         }
       } else three?.bars();
@@ -510,7 +536,7 @@ registerModule(
       destroy() {
         dead = true;
         if (timer != null) { clearT(timer); timer = null; }
-        closeFull(); plays.destroy(); tones?.destroy(); gate?.destroy();
+        closeFull(); plays.destroy(); tones?.destroy(); gate?.destroy(); bag?.destroy();
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('focusin', onFocus);
         root?.removeEventListener('keydown', onKey);

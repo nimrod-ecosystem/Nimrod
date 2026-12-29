@@ -5,7 +5,8 @@
 // "even as like a second screen, like a Wii U controller"; "we just have one inventory module to update".
 //
 // Checked first (register.py --find inventory, bag, unlock, items; the module catalog; the repo): unlockables.js and unlocks.js already say what is
-// earned and what is locked, and this asks them. Brick Adventure keeps a list of ids and the escape rooms keep another, each drawn by the game itself.
+// earned and what is locked, and this asks them. Brick Adventure keeps a list of ids, drawn by the game itself. The escape rooms
+// hand theirs over (modules/escape_room.js `stow`).
 // brick_joints.js `inventory` is a printing list, which is a different thing. What was missing is the bag itself, and this is that. The panel is
 // modules/inventory.js. No DOM here.
 //
