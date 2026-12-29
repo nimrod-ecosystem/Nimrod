@@ -136,6 +136,10 @@ const CSS = `
 .er[data-full="1"]{padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
 .er .ep-foot > .er-bar{max-width:min(60em,100%);padding:.35em .9em;border-radius:12px;background:var(--surface,Canvas);opacity:.95}
 .er .ep-foot .er-say{min-height:0}
+/* Before Start: the room's own buttons were under Start and its words (seen at 495 pixels wide). They do nothing yet, so they are not there: not
+   to see, not for a switch's light or the Tab key. The line is only unseen: Start shows the same words, and a screen reader hears this one. */
+.er[data-before="1"] :is(.ep-spots,.ep-bag,.ep-tools){visibility:hidden}
+.er[data-before="1"][data-full="1"] .ep .ep-foot > .er-bar{opacity:0}
 .er-floor{position:relative;width:min(100cqw, 166.6cqh);aspect-ratio:5 / 3}
 .er-floor > svg{position:absolute;inset:0;width:100%;height:100%}
 .er-wall{fill:color-mix(in srgb, var(--text-strong, currentColor) 30%, var(--surface, Canvas))}
@@ -248,6 +252,7 @@ registerModule(
     function woke() {
       const was = phase;
       phase = 'on'; pressAt = now();
+      root.dataset.before = '0';                 // now and not at the next drawing: the ring is about to go on a button in there
       if (!armed) { armed = true; tones.resume?.(); }
       plays.active();
       if (was === 'on') return false;
@@ -502,6 +507,7 @@ registerModule(
       tellBar();
       root.dataset.full = full() ? '1' : '0';
       startEl.hidden = phase !== 'waiting';
+      root.dataset.before = phase === 'waiting' ? '1' : '0';
       root.dataset.on = phase === 'on' && !over() ? '1' : '0';
       if (full()) {
         root.dataset.dim = phase === 'paused' ? '1' : '0'; root.dataset.open = over() ? '1' : '0';
