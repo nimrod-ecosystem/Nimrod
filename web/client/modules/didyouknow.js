@@ -20,6 +20,7 @@
 
 import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
+import { arrive } from '../page_motion.js';
 import { createPorts } from '../ports.js';
 import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
@@ -345,6 +346,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       state?.set?.({ pos: ((to % list.length) + list.length) % list.length });
     }
     render();
+    arrive(mount.querySelector?.('[data-dyk-card]'), 'textIn');      // a new card; one drawn again for a setting does not move
     // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
     if (auto) facts?.closed(); else facts?.opened(current());
     onChanged(current());

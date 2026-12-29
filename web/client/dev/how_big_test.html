@@ -175,7 +175,7 @@ try {
   b.h.onShow(); check('shown again: it carries on', b.p().waiting);
 
   section('7. Settings');
-  check('every setting has a default, and one nobody offers falls back', HB_SETTINGS.every((s) => s.default === HB_DEFAULTS[s.key]) && HB_SETTINGS.length === Object.keys(HB_DEFAULTS).length
+  check('every setting has a default, and one nobody offers falls back', ((own) => own.every((s) => s.default === HB_DEFAULTS[s.key]) && own.length === Object.keys(HB_DEFAULTS).length && HB_SETTINGS.length === own.length + 1)(HB_SETTINGS.filter((s) => s.key !== 'buttonsAt'))      // "Its buttons" is every panel's (panel_buttons.js)
     && J(hbConfig({ units: 'x', everyMs: 7, zoomMs: -1, readAloud: 'yes', showSource: 0 })) === J({ ...HB_DEFAULTS }), J(hbConfig({ units: 'x', everyMs: 7, zoomMs: -1, readAloud: 'yes', showSource: 0 })));
   const d = mount({ saved: { everyMs: 0, readAloud: true, showSource: false } });
   check('only when pressed: no timer', HB_EVERY.includes(0) && !d.p().waiting);

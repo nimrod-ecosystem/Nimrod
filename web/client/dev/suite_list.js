@@ -46,6 +46,7 @@ export const SUITES = [
   'output_panel',
   'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
   'sound_section',   // the sound of each panel, on the bar (sound_section.js)
+  'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
   'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',
@@ -295,7 +296,7 @@ export const SUITES = [
   // Build it, the game of building a model you are shown.
   'brick_builder', 'buildit', 'buildpieces',
   // snap building (2026-12-24): parts snapped side to side, what to print, the dowels, a model as one solid (STL).
-  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d', 'handles3d', 'model_tags', 'walk_ways', 'model_import',
+  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d', 'handles3d', 'model_tags', 'walk_ways', 'model_import', 'model_moves', 'moves_kept',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
   // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
@@ -541,6 +542,10 @@ export const SUITES = [
   'game_kit',
   // 2026-12-29: how words, cards, and panels arrive: the one pool of fades, rises, and slides (page_motion.js).
   'page_motion',
+  // 2026-12-29: a button moves, and can click, when it is pressed, once to a press (press_feel.js).
+  'press_feel',
+  // 2026-12-29: the page to look through every movement, and what a kept id says when it is not here (movement_list.js).
+  'movements',
   // 2026-12-26: "It starts by itself" that comes with the server's settings, in every module with a Start button.
   'late_start',
   // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every

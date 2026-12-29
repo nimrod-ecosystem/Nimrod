@@ -73,13 +73,15 @@ export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
 //                           what has since taken its place
 //   data-bar-near           only somebody at this screen may press it: it opens a microphone or a camera, or answers a call. The list says
 //                           `near: true`; another screen that shows this bar grays it out, and kiosk.js refuses a press from there
-//   data-bar-has            the bar has one of its own already (Settings, Full screen): put away with the others, and not sent
+//   data-bar-has            the bar has one of its own already (Settings, Full screen): put away with the others, and not sent. Also for the
+//                           row they stand in, when every button in it is marked, so no empty row is left
 // They are hidden in the game only while the bar shows them, and control_walk.js still walks them, so a switch has one thing to scan.
 //   data-bar-does="next"    (or "prev") as `does` above: the bar's own Next would only do the same, so it stands down
 // A PANEL THAT IS NOT A GAME (2026-12-29) marks its buttons the same way and says `picked: true`: they join the usual bar while it is the
 // picked one, as createPanelButtons' do, and `set(settings)` follows its row "Its buttons" (PANEL_BUTTONS_FIELD).
 //   `moves`: the topics a switch walks this panel by. Once one comes, the panel draws its buttons again, until the bar has next been away.
 //   The usual bar may not be up while a switch is at work in a panel, and does not show its light, so the light would be nowhere to be seen.
+//   `walks`: () => false while those topics do something at once and light nothing (How big is it?), so there is no light to show.
 //   AGAINST: the same buttons are then in two places, on the screens of the people who use a switch. A light nobody can see is worse.
 //   A press that opens something with buttons of its own is marked `data-bar-wakes` (bar_toggle.js), so a finger finds them on the bar.
 // ARGUED against each game keeping a list beside its page, as Word Hands does: two lists to keep the same, and a forgotten button is one
@@ -100,7 +102,7 @@ export function barWords(el) {
  *   `lit(el)`     whether a switch's light is on it now (control_walk.js's own mark, unless the game knows better)
  *   `onCarry(on)` the bar took them or gave them back, for a game that lays itself out differently
  */
-export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null, picked = false, moves = [] } = {}) {
+export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('is-scan'), onCarry = null, picked = false, moves = [], walks = () => true } = {}) {
   let root = null, watch = null, carried = false, said = '', walked = false, away = false, at = PANEL_BUTTONS_FIELD.default, offs = [];
   const onBar = () => !picked || at === 'bar';
   /** Every marked button that is there now, with its key: two that say the same are told apart. */
@@ -132,7 +134,7 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
     attach(el) {
       watch?.disconnect(); root = el;
       for (const off of offs) off?.();
-      offs = moves.map((t) => ctx.bus.subscribe(t, () => { if (carried) { walked = true; follow(); } }));
+      offs = moves.map((t) => ctx.bus.subscribe(t, () => { if (carried && walks()) { walked = true; follow(); } }));
       const doc = root.ownerDocument;
       if (!doc.getElementById(MARKED_CSS_ID)) {
         const st = doc.createElement('style');
@@ -151,7 +153,7 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
       at = settings?.[PANEL_BUTTONS_KEY] === 'panel' ? 'panel' : 'bar';
       follow(); changed();
     },
-    destroy() { for (const off of offs) off?.(); offs = []; watch?.disconnect(); watch = null; root = null; changed(); },
+    destroy() { for (const off of offs) off?.(); offs = []; watch?.disconnect(); watch = null; root?.removeAttribute('data-bar-carried'); root = null; changed(); },
     impl: {
       ...(picked ? { barWith: 'picked' } : {}),
       barButtons: () => { const l = list(); return l.length ? l : null; },

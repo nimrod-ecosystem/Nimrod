@@ -19,7 +19,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { harness } from './quiz_test_rig.js';
-import { PAGE_EFFECTS, effectRule, ensurePageMotion, pageMotionCss, prefersStill } from '../page_motion.js';
+import { PAGE_EFFECTS, PAGE_PRESETS, arrive, presetCss, effectRule, ensurePageMotion, pageMotionCss, prefersStill } from '../page_motion.js';
 import { reducedMotionOf } from '../game_kit.js';
 
 const { check, section, finish } = harness();
@@ -43,7 +43,7 @@ try {
   const ids = Object.keys(PAGE_EFFECTS);
   check('every effect has a name, words to find it by, a length, and one way of moving',
     ids.every((id) => { const e = PAGE_EFFECTS[id]; return e.name && e.words.length && e.ms > 0 && e.ease && !!e.from !== !!e.frames; }));
-  const rules = [...document.getElementById('page-motion-css').sheet.cssRules].map((r) => r.name);
+  const rules = [...document.getElementById('page-motion-css').sheet.cssRules].flatMap((r) => (r instanceof CSSSupportsRule ? [...r.cssRules] : [r])).filter((r) => r instanceof CSSKeyframesRule).map((r) => r.name);
   check('*** the browser reads every one of them ***', rules.join() === ids.map((i) => `pm-${i}`).join(), rules.join());
   check('every variable a frame uses has a usual value, and none is spare', ids.every((id) => {
     const used = new Set([...(PAGE_EFFECTS[id].from || PAGE_EFFECTS[id].frames).matchAll(/--pm-(\w+)/g)].map((m) => m[1]));
@@ -95,7 +95,45 @@ try {
     && !prefersStill({ matchMedia() { throw new Error('no'); } }));
   check('the games ask the same way, and the host may still say', reducedMotionOf({})() === prefersStill() && reducedMotionOf({ reducedMotion: true })() === true && reducedMotionOf({ reducedMotion: false })() === false);
 
+  section('presets: effects put together');
+  check('each has a name, words, and parts made of effects in the pool, one effect to a thing', Object.values(PAGE_PRESETS).every((p) => p.name && p.words.length
+    && p.parts.length && p.parts.every((x) => PAGE_EFFECTS[x.effect] && ['self', 'each'].includes(x.on)) && new Set(p.parts.map((x) => x.on)).size === p.parts.length));
+  check('every one keeps to reduced motion', Object.keys(PAGE_PRESETS).every((id) => presetCss(id).split('animation:').length === presetCss(id).split('@media (prefers-reduced-motion: no-preference){').length));
+  {
+    const box = document.createElement('div');
+    box.innerHTML = '<p>1</p>'.repeat(8);
+    host.append(box);
+    const pm = () => box.getAnimations({ subtree: true }).filter((a) => /^pm-/.test(a.animationName));
+    const waits = () => pm().map((a) => a.effect.getTiming().delay);
+    arrive(box, 'textIn', { still: true });
+    check('*** a screen that asked for no motion: nothing plays ***', !box.hasAttribute('data-pm-in') && pm().length === 0);
+    arrive(box, 'textIn');
+    if (prefersStill()) check('this computer asks for less motion: nothing plays', pm().length === 0);
+    else {
+      check('*** the lines come one after another, and the ones past the sixth together ***', waits().join() === '0,120,240,360,480,600,600,600', waits().join());
+      pm().forEach((a) => { a.pause(); a.currentTime = 100; });
+      arrive(box, 'textIn');
+      check('played again, it starts from the beginning', pm().length === 8 && pm().every((a) => a.currentTime < 100));
+      await new Promise((r) => setTimeout(r, 0));
+      check('...and the first time, cut short, does not take the mark off', box.getAttribute('data-pm-in') === 'textIn');
+      pm().forEach((a) => a.finish());
+      await new Promise((r) => setTimeout(r, 0));
+      check('*** when it is over the mark is gone, so a line added later is simply there ***', !box.hasAttribute('data-pm-in'));
+      arrive(box, 'cardIn');
+      check('a card and what is in it, each its own effect', box.getAnimations().map((a) => a.animationName).join() === 'pm-grow'
+        && box.firstElementChild.getAnimations().map((a) => `${a.animationName} ${a.effect.getTiming().delay}`).join() === 'pm-fade 150');
+    }
+    arrive(null, 'textIn'); arrive(undefined, 'next');
+    check('nothing there to play it on is not an error', true);
+    box.remove();
+  }
+
   section('the pages that use it name effects that exist');
+  for (const f of ['modules/story.js', 'modules/didyouknow.js']) {
+    const text = await fetch(`../${f}`).then((r) => r.text());
+    const named = [...text.matchAll(/\barrive\((.*)\);/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]));
+    check(`${f}: ${named.join(', ')}`, named.length > 0 && named.every((n) => PAGE_PRESETS[n]), named.join());
+  }
   for (const f of ['subtitles.css', 'modules.css', 'modules/lesson_player.js', 'modules/word_trellis.js', 'modules/paint_pots.js', 'modules/hello_window.js']) {
     const text = await fetch(`../${f}`).then((r) => r.text());
     const named = [...text.matchAll(/animation:\s*pm-([\w-]+)/g), ...text.matchAll(/effectRule\([^\n]*?', '(\w+)'/g)].map((m) => m[1]);

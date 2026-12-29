@@ -2276,6 +2276,7 @@ export const PAGE_STAGES = Object.freeze({
   'phone_bar.html': 'beta',     // a phone as a screen's own bar and trackpad (row 2.795)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
+  'movements.html': 'beta',     // every movement, to look through (row 2.901), built 2026-12-29
   'search_keys.html': 'beta',   // search by name with a key of your own
   'handoffs.html': 'beta',      // the hand-over list between people and AIs (row 2.743)
   'connect_ai.html': 'beta',    // how to connect an AI, for the AI to read (row 2.743)

@@ -43,7 +43,7 @@ access = read(HERE / "ai_access.py")
 more = re.findall(r'^    "(\w+)": \("', access, re.M)
 check("and the ones a key can be given beside them (row 2.891)", len(more) == 8 and all(f"<code>{t}</code>" in raw for t in more), more)
 check("what a key may do is said as the page that makes it says it", all(w in page and w in ui for w in ("The hand-over list only", "Look at my dashboards", "Look, and ask me before each change",
-      "Look, and change ordinary things without asking", "It asks every time to take a panel off, and for anything with a camera, a microphone, or your home’s controls.")))
+      "Look, and change ordinary things without asking", "It asks every time to take a panel off, to change a setting that lets a panel listen or record, and to add a panel that isn’t on the site’s list of ordinary ones.")))
 check("and what it is told while it waits", "Not changed yet" in page and "Not changed yet" in access and "This key may not do that." in page and "This key may not do that." in access)
 check("the refusals it explains are the ones the site gives", all(w in page and w in src for w, src in (
     ("This key does not open the hand-over list.", app), ("That name is not on this key.", rules))))
@@ -57,6 +57,8 @@ llms = read(CLIENT / "llms.txt")
 check("it says what an AI can do with no connection, and both first pages lead there (row 2.891)",
       all(w in raw and w in llms for w in ("/game_maker_ai.txt", "/modules.txt")) and "/modules.txt" in read(CLIENT / "landing.html"))
 maker = read(CLIENT / "modules" / "game_maker.js")
+# When the Module Maker takes a project from an AI, its own comment stops saying this, and the page has to change with it.
+check("what it says of the Module Maker is still so", ("takes no file from an AI yet" in page and "takes no file from an AI yet" in llms) == ("a project from an AI" in read(CLIENT / "modules" / "module_maker.js").split("NOT HERE YET", 1)[-1][:300]))
 check("the Game Maker's buttons it names are there", all(w in page and w in maker for w in ("Make a game with an AI", "Paste what it wrote", "Check it")))
 check("it says what each part of an item means", all(f"<code>{w}</code>" in raw for w in ("owner", "check", "tell")) and "sends no message to a person" in page)
 

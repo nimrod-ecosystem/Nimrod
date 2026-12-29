@@ -34,6 +34,7 @@
 // wrong, the built-in stories are read.
 
 import { registerModule } from '../module.js';
+import { arrive } from '../page_motion.js';
 import { watchTheme, deckFor } from '../card_deck.js';
 import { placeInfo } from '../town.js';
 import { openTownEdits, personOf, PLACE_IDS } from '../town_edits.js';
@@ -408,6 +409,8 @@ registerModule(
       }
       if (!byItself) note = voice === 'none' ? note : '';
       showPage();
+      // The picture comes from the side the page turned from (page_motion.js), inside its own frame. The words stay put to be read.
+      arrive(picEl?.firstElementChild, dir > 0 ? 'next' : 'back');
     }
     // Start: the cover is read, and the story goes on from there. True when it was the press that started it.
     function begin() {

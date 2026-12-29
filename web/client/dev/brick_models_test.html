@@ -35,6 +35,7 @@ import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { applyTheme } from '../theme.js';
 import { matchBuilds } from '../brick_builder.js';
+import { forWall } from '../world_things.js';
 import '../modules/brickbuilder.js';
 import '../modules/buildit.js';
 
@@ -73,7 +74,9 @@ try {
   {
     const mine = normalizeBuild({ ...exampleBuild('desk'), updated: 5 }); const row = { [`build_${mine.id}`]: mine, build_gone: null, open: 'x', build_e: newBuild() };
     check('a person\'s own come first; deleted and empty ones do not', J(ownModels(row).map((m) => m.name)) === '["Desk"]' && modelsFor({ row })[0].own && modelsFor({ row }).length === BASE_IDS.length + 1);
-    check('by kind, and by id; an id that is gone is null', modelsFor({ kinds: ['travel'] }).length === 3 && modelById(mine.id, row).name === 'Desk' && modelById('nope', row) === null && modelById('base-nope') === null);
+    const goes = modelsFor({ kinds: ['travel'] });    // no count: the list grows (the cart was the fourth)
+    check('by kind: only that kind, all of it, and the boat is in it', goes.every((m) => m.kind === 'travel') && goes.some((m) => m.id === 'base-boat') && goes.length === modelsFor().filter((m) => m.kind === 'travel').length, J(goes.map((m) => m.id)));
+    check('by id; an id that is gone is null', modelById(mine.id, row).name === 'Desk' && modelById('nope', row) === null && modelById('base-nope') === null);
   }
 
   section('*** a plan, as an AI writes one ***');
@@ -97,6 +100,17 @@ try {
     check('...and one with a road says it cannot be', writePlan(boardBuild()) === null);
     const w = planWords('a rowing\n boat');
     check('what an AI is told: the thing, the form, the rules; and its example has no mistake', /a rowing boat/.test(w) && w.includes(PLAN_EXAMPLE) && w.includes(`longer than ${PLAN_LONGEST}`) && !readPlan(PLAN_EXAMPLE).problems.length);
+  }
+
+  section('*** what hangs on a wall ***');
+  {
+    const pairs = [['picture', 'picture'], ['wallclock', 'wallclock'], ['wallboard', 'blackboard']];
+    check('*** the brick picture, wall clock, and blackboard hang as high as the smooth ones ***', pairs.every(([ours, smooth]) => modelById(`base-${ours}`).wall?.up === forWall(smooth).up), J(pairs.map(([a, b]) => [a, modelById(`base-${a}`).wall, forWall(b)])));
+    check('...their backs are flat: more than one part is at the very back, or one as wide as the thing', pairs.every(([id]) => { const all = modelById(`base-${id}`).build.parts.flatMap(worldBoxes), z = Math.min(...all.map((b) => b.z0)), w = Math.max(...all.map((b) => b.x1)) - Math.min(...all.map((b) => b.x0)), at = all.filter((b) => b.z0 === z); return at.length > 1 || at[0].x1 - at[0].x0 === w; }));
+    check('a chair, and the blackboard with legs, stand on the floor', !('wall' in modelById('base-chair')) && !('wall' in modelById('base-blackboard')));
+    const line = 'name: Shelf\nbrick 0 0 0 4 1 1 1', r = readPlan(line.replace('\n', '\nhangs 1.4\n'));
+    check('a plan says it with one line, and the bricks are the same without it', r.hangs === 1.4 && !r.problems.length && readPlan(line).hangs === null && matchBuilds(r.build.parts, readPlan(line).build.parts, { turns: false }).same, J(r));
+    check('a sentence that begins with the word is passed over; a height of nothing is said', readPlan(`hangs on the wall\n${line}`).hangs === null && !readPlan(`hangs on the wall\n${line}`).problems.length && /above the floor/.test(readPlan(`hangs 0\n${line}`).problems.join()));
   }
 
   section('*** plates, walls, brackets, boxes, and any other part ***');
