@@ -2,7 +2,7 @@
 //
 // A connected AI may read and change settings (web/server/ai_access.py), and the server has to know which there are and what
 // each can be: it cannot run a module. So what this gives is kept in module_settings.json, and dev/ai_settings_list_test.html
-// fails when the two differ and shows what to put there.
+// fails when the two differ. To make it again:  py -3.13 web/tools/make_module_settings.py
 //
 // CHECKED FIRST: settings_index.js is the list the menu and the guide read. It is made from the menu's rows on a screen that
 // is open, with that screen's values; this is made from the declarations alone, and has nobody's values in it.
