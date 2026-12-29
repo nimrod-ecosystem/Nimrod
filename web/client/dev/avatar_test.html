@@ -38,6 +38,7 @@ after it is taken down.</p>
 <script type="module">
 import '../modules/avatar.js';
 import { mountModule, getManifest } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import { createBus } from '../bus.js';
 import {
   renderAvatar, normalizeRecord, surprise, seedFrom, PARTS, SKIN, BACKGROUNDS, FEATURE_INKS, DEFAULT_RECORD,
@@ -258,7 +259,7 @@ try {
     return el;
   }
   function mount({ personId = 'p1', saved = {}, person = {}, sources = null, names = {}, reducedMotion = false,
-    clipboard = undefined, noPersonState = false } = {}) {
+    clipboard = undefined, noPersonState = false, known = null } = {}) {
     const host = scratch();
     const bus = createBus();
     const personStates = [];
@@ -266,7 +267,7 @@ try {
     let pid = personId;
     const ctx = {
       mount: host, bus, state: fakeState(saved), events: null, user: 'u', profileId: 'p',
-      get personId() { return pid; }, instanceId: `avatar${++n}`, now: () => 1000, reducedMotion,
+      get personId() { return known ? known.get().personId : pid; }, personKnown: known, instanceId: `avatar${++n}`, now: () => 1000, reducedMotion,
       ...(noPersonState ? {} : { makePersonState: (id, key) => { const h = fakeState(pstore[`${id}/${key}`] || person); h.key = key; h.pid = id; personStates.push(h); return h; } }),
       ...(sources ? { sources: { list: async () => sources } } : { sources: { list: async () => [] } }),
       listItemNames: async (s) => names[s.id] || [],
@@ -684,6 +685,19 @@ try {
     nps.press('[data-act="make"]'); nps.press('[data-act="save"]');
     check('a host with no person store: kept on the panel', nps.ctx.state.get()[AVATAR_KEY]?.use === 'drawn');
     nps.inst.destroy();
+  }
+
+  section('*** the screen turns out to be somebody else\'s: one person\'s half-made character is not saved as another\'s ***');
+  {
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const t = mount({ known });
+    t.press('[data-act="make"]');
+    check('the first person is making one', t.probe().view === 'make' && !!t.probe().draft);
+    known.settle('two', 'found');
+    check('*** it is put away, and the second person\'s own is what shows ***', t.probe().view === 'show' && !t.probe().draft && !t.q('[data-act="save"]') && t.personStates.at(-1).pid === 'two', JSON.stringify(t.probe().view));
+    t.press('[data-act="make"]'); t.press('[data-act="save"]');
+    check('*** what they make is kept on them only ***', t.personStates.filter((h) => h.get().use).map((h) => h.pid).join() === 'two', t.personStates.map((h) => `${h.pid}:${h.get().use}`).join());
+    t.inst.destroy(); known.destroy();
   }
 
   section('taken down: nothing left running');

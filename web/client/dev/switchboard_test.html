@@ -24,6 +24,7 @@
 
 <script type="module">
 import { mountModule, getManifest } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import { fieldsFor } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 import { createBus } from '../bus.js';
@@ -97,12 +98,12 @@ const personState = (pid, key) => { const k = `${pid}/${key}`; if (!people.has(k
 // flip below solves it by luck.
 const SEED = (() => { for (let s = 1; s < 500; s++) if (newBoard({ level: 1, rand: seeded(s) }).best >= 2) return s; return 1; })();
 let n = 0;
-async function rig({ saved = {}, reducedMotion = false, personId = null, rand = seeded(SEED), host = null } = {}) {
+async function rig({ saved = {}, reducedMotion = false, personId = null, rand = seeded(SEED), host = null, known = null } = {}) {
   const el = host || document.createElement('div');
   if (!host) { el.style.cssText = 'position:relative;width:900px;height:520px'; document.getElementById('host').append(el); }
   const bus = createBus(), state = memState(saved), time = fakeTime(), plays = [], dash = new Map();
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
-  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: el, bus, state, personId, instanceId: `sb-${++n}`, clock: { now: time.now },
+  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: el, bus, state, get personId() { return known ? known.get().personId : personId; }, personKnown: known, instanceId: `sb-${++n}`, clock: { now: time.now },
     setTimer: time.setTimer, clearTimer: time.clearTimer, reducedMotion, rand,
     makePersonState: personState, makeState: (k) => { if (!dash.has(k)) dash.set(k, memState()); return dash.get(k); },
     makeAudioContext: createFakeAudioContext });
@@ -559,6 +560,28 @@ try {
     d.time.tick(SOLVED_MS);
     check('... the next board starts a new sign', d.el.querySelector('[data-piece="frame"]') && d.el.querySelectorAll('[data-piece][data-lit="1"]').length === 0 && /Signs finished: 1/.test(d.el.querySelector('[data-score]').textContent));
     d.done();
+  }
+
+  section('*** the screen turns out to be somebody else\'s: nobody\'s progress is saved over anybody\'s ***');
+  {
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const row = (who) => personState(who, PROGRESS_KEY).get(), solve = (r) => { for (const i of minPresses(r.p().game.masks, r.p().game.on, r.p().game.bulbs).set) r.flipByPress(i); };
+    personState('one', PROGRESS_KEY).set({ level: 3, sign: 0, piece: 2, done: 0, solved: 2 });
+    personState('two', PROGRESS_KEY).set({ level: 9, sign: 0, piece: 3, done: 1, solved: 8 });
+    const r = await rig({ known }); r.sel(); solve(r);
+    const one = JSON.stringify(row('one'));
+    check('the first person solves one: theirs', row('one').solved === 3 && row('two').solved === 8, one);
+    known.settle('two', 'found');
+    check('*** the first person\'s progress is off the panel at once ***', r.p().progress.solved === 0, JSON.stringify(r.p().progress));
+    await r.inst.impl.__ready();
+    check('*** the second person\'s own is there ***', r.p().progress.solved === 8 && r.p().progress.level === 9, JSON.stringify(r.p().progress));
+    solve(r);
+    check('*** they solve one: added to theirs, and the first person\'s is as it was ***', row('two').solved === 9 && JSON.stringify(row('one')) === one, JSON.stringify([row('one'), row('two')]));
+    known.settle('new', 'found'); solve(r);
+    check('solved before a new person\'s row was read: nothing written yet', !row('new').solved);
+    await r.inst.impl.__ready();
+    check('... and kept once it is', row('new').solved === 1 && row('two').solved === 9, JSON.stringify(row('new')));
+    r.done(); known.destroy();
   }
 
   section('pause, reduced motion, colours, teardown');

@@ -42,6 +42,8 @@ import { SETTINGS_OPEN_TOPIC } from '../modules/settings.js';
 import { normalizeField } from '../settings_fields.js';
 import { createBus } from '../bus.js';
 import { MENU_TAB_IDS } from '../actions.js';
+import { createPersonKnown } from '../person_known.js';
+import { EARNED_KEY } from '../unlockables.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -299,6 +301,30 @@ const flagsRow = (game, learning) => ({ [PROFILE_SETTINGS_KEY]: { [GAME_ON_KEY]:
     }
 
     // ==========================================================================================
+    section('*** a gate for whoever the screen is for: what is earned goes on the row of the person it is for now ***');
+    {
+      const pf = fakeProfile({ rows: flagsRow(true, false) }), people = {}, log = [];
+      const makePersonState = (pid, key) => { const p = people[pid] ||= fakeProfile(); const h = p.makeState(key); let read = false;
+        return { ...h, get: () => (read ? h.get() : {}), load: async () => { log.push(pid); await new Promise((r) => setTimeout(r, 15)); read = true; return h.get(); } }; };
+      const row = (pid) => people[pid]?.rows[EARNED_KEY]?.counts?.relay_run?.legs || 0;
+      const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+      const who = { get personId() { return known.get().personId; }, personKnown: known };
+      const gate = createUnlockGate({ ...pf, makePersonState, who });
+      let told = 0; gate.subscribe(() => { told += 1; });
+      await gate.load();
+      for (let i = 0; i < 4; i++) await gate.played('relay_run', { legs: 1 });
+      check('the first person runs a whole relay: theirs, and not the dashboard\'s', row('one') === 4 && !pf.rows[EARNED_KEY] && gate.unlocked().size >= 2, J([row('one'), [...gate.unlocked()]]));
+      const before = told;
+      known.settle('two', 'found');
+      check('*** what the first person earned is not the second\'s: gone at once, and whoever draws it is told ***', gate.unlocked().size === 0 && told > before, J([...gate.unlocked()]));
+      (people.two ||= fakeProfile()).rows[EARNED_KEY] = { counts: { relay_run: { legs: 2 } }, earned: {} };
+      await gate.played('relay_run', { legs: 1 });
+      check('*** a leg finished before their row was read is added to theirs, not put over it ***', row('two') === 3 && row('one') === 4, J([row('one'), row('two')]));
+      known.settle('one', 'found'); await gate.load();
+      check('back to the first person: all of theirs', gate.unlocked().size >= 2);
+      gate.destroy(); known.destroy();
+    }
+
     section('*** the tour: each step pays once, only when the game or learning is on ***');
     {
       const pf = fakeProfile();

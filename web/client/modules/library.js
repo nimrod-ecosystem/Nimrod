@@ -71,7 +71,7 @@ registerModule(
         // The Nimrod Game, for this dashboard (unlocks.js): only where the host can open its rows.
         if (typeof ctx.makeState === 'function' && typeof ctx.makeEvents === 'function') {
           try { gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus: ctx.bus || null,
-            makePersonState: ctx.makePersonState || null, personId: ctx.personId || null }); }
+            makePersonState: ctx.makePersonState || null, who: ctx }); }
           catch { gate = null; }
         }
         const ready = gate ? gate.load().catch(() => null) : Promise.resolve(null);

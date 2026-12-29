@@ -78,7 +78,7 @@ export function rig(type, { saved = {}, reducedMotion = false, rand = () => 0, s
     append: async () => {}, load: async () => {}, flush: async () => {}, get: () => ({ events: [] }),
     subscribe: () => () => {}, startPolling() {}, destroy() {},
   };
-  const inst = mountModule(type, {
+  const ctx = {
     mount: host, bus, rand, output: out, reducedMotion, instanceId: `${type}-1`, personId: null,
     chime: (lv) => chimes.push(lv), setTimer: timers.set, clearTimer: timers.clear,
     state, events, user: 'suite',
@@ -87,7 +87,10 @@ export function rig(type, { saved = {}, reducedMotion = false, rand = () => 0, s
       load: async () => {}, flush: async () => {}, get: () => ({ events: store[name] || [] }),
       subscribe: () => () => {}, startPolling() {}, destroy() {} }),
     ...extra,
-  });
+  };
+  // `extra.personKnown`: a screen that can turn out to be somebody else's. Who it is for is read live, as on a real screen (kiosk.js).
+  if (extra.personKnown) Object.defineProperty(ctx, 'personId', { get: () => extra.personKnown.get().personId, enumerable: true, configurable: true });
+  const inst = mountModule(type, ctx);
   inst.init();
   const probe = () => inst.impl.__probe?.();
   return {
