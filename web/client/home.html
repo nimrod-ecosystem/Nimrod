@@ -80,6 +80,7 @@
 </head>
 <body>
 <div id="banner"></div>
+<div id="ai-asks"></div>
 <div id="root"><p class="h-loading" style="max-width:880px;margin:40px auto">Loading…</p></div>
 
 <script src="load_watch.js"></script>
@@ -163,6 +164,8 @@ import './modules/relay_run.js';   // row 2.754: Relay Run
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';   // row 2.714: Through history, its map, and its notes
 import './modules/readout.js';   // row 2.878: Readout
+import './modules/dice.js';   // row 2.878: Dice
+import './modules/hearts.js';   // row 2.878: Hearts
 import './modules/how_big.js';   // row 2.772: How big is it?
 import './modules/lighthouse.js';   // row 2.304 (game jam): Little Lighthouse
 import './modules/beanstalk.js';   // game jam (2026-12-25): Beanstalk
@@ -179,6 +182,7 @@ import './modules/game_maker.js';   // row 2.825: Game Maker
 import './modules/module_maker.js';   // row 2.878: Module Maker, and its three panels
 import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/stranded.js';   // row 2.881: Stranded in Time
+import './modules/inventory.js';   // row 2.896: Inventory
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -192,6 +196,10 @@ import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
@@ -199,6 +207,7 @@ import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';      // brick builder (2026-10-09): Build it
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';    // brick games (2026-10-10): Stack to the line
 import './modules/brickmosaic.js';  // brick games (2026-10-10): Brick mosaic
 import './modules/fill_plate.js';   // rows 2.699, 2.713: Fill the plate, and its word games
@@ -393,6 +402,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     });
     await loadAlpha({ user: signedIn ? me.user : null });     // which modules are in alpha: the lists to add from read it
     if (signedIn && me.site_owner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: me.user })).catch((err) => console.error('comment button', err));   // row 2.856
+    if (signedIn) import('./ai_ask_chip.js').then((m) => m.mountAiAsks(document.getElementById('ai-asks'), { user: me.user })).catch((err) => console.error('ai asks', err));
     await mountHome(root, {
       onPerson: pageSwitch.setPerson,
       screenOwnsInput: true,

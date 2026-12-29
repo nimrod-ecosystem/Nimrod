@@ -61,10 +61,13 @@ PARTS = [
     ('Scrolling signs on the concert stage', 'sign scroll scrolling led ticker marquee stage time weather words', 'arrangement.js', 'createArrangement', '`setSigns({ shows, words })` puts the time, the weather, or typed words on them; concert_stage.js draws them and `box.stageSign.cue` runs one from a start time.'),
     ('A module as a thing in a room', 'object furniture click open inside hold jar fridge window', 'room_things.js', 'THINGS createRoomThings heldBy', 'A piece with `holds: "<module type>"` (room_parts.js) opens that module there in the room.'),
     ('Nature sounds', 'rain waves birds crickets fire white noise background ambience', 'nature_player.js', 'createNaturePlayer', 'One of the ready mixes (nature_sounds.js MIXES) behind a game or a scene, with no panel.'),
+    ('Two signs standing in a place, with your words on them', 'sign banner board lights snow stone chalkboard neon brass lives score hud written in the scene diegetic', 'place_signs.js', 'signsAt signsSvg signSvg signMade SIGN_KINDS', 'For the places in play_places.js, or a picture of your own ({ kind: \'chalk\' }). `signsAt` says where there is room; null means say it on the screen.'),
+    ('Which moving scene goes behind a game or a song', 'scene backdrop background behind place theme song level name pick choose', 'scene_choice.js', 'pickScene sceneForSong sceneForName BACKDROPS', 'What a person chose, the song\'s or level\'s own, or the theme\'s. The scenes are livescene.js; this only says which.'),
     # what a game needs
     ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'startOrWait autostartFields attractFields', 'When a game starts and what it shows until it does.'),
     ('Press, pause, motion loop and tidying up for a game', 'one button game start press key click loop frame animation clock reduced motion hide destroy', 'game_kit.js', 'createGameKit createGameLoop gameClock reducedMotionOf readSettings', 'A whole game\'s edges; the game keeps its rules and drawing. templates/one_button_game.js shows it. A game with its own way of pressing can take only the loop.'),
     ('Scoreboard', 'score points tally best leaderboard results', 'score_source.js', 'createScoreSource showOwnScore ownScoreField', 'Say the score; the Scoreboard module (modules/scoreboard.js) draws it. Do not draw a scoreboard in a game.'),
+    ('A score a wire can start from', 'score scored out port send signal wire link node game', 'score_ports.js', 'scorePortsFor listenScores givesScore', 'Every game that says its score (score_source.js) can send it, and that somebody scored. A game does nothing for it.'),
     ('Points and rewards', 'coins money currency earn spend shop', 'points.js', 'balancesByCurrency planSpend', 'The one ledger of points.'),
     ('A game\'s own best scores and statistics', 'stats record high score history merge', 'kept_stats.js', 'keepStats', 'Saves without another copy lowering a number.'),
     ('Plays, kept for charts', 'history log what was played', 'plays.js', '', 'Every play in one shape, on the device that played it.'),
@@ -72,10 +75,15 @@ PARTS = [
     ('Moving on after a wait', 'delay timer next continue advance auto', 'advance.js', 'createAdvance waitsForNext', 'Delay timer, then the verb, or wait for Next.'),
     ('Question and answer game', 'quiz trivia choices wrong right hint miss flow', 'quiz_view.js', 'quizModule', 'The whole host: screen, voice, switch, points. The rules are quiz_flow.js.'),
     ('Difficulty that adapts', 'level ladder rating easier harder', 'adaptive_play.js', 'adaptiveSettings', 'Players, turns, ratings and review.'),
-    ('Players and turns', 'who is playing seats guest teams', 'player_picker.js', 'normalizeSeats seatName', 'One way to pick the players.'),
+    ('Players', 'who is playing seats guest teams', 'player_picker.js', 'normalizeSeats seatName', 'One way to pick the players.'),
+    ('The line that says how a game is going', 'status message words paused press to play news what a press does under the game', 'game_line.js', 'gameLine GAME_LINES', 'Give it what is true and the game\'s own words; it says which comes first. Waiting for Start is in it.'),
+    ('Turns and rounds', 'whose turn next player order round take turns pass', 'turns.js', 'newTurns whoseTurn passTurn isLastTurn turnWords goodTurns', 'Three plain fields in a game\'s own data, so a kept game keeps its turn. Who follows whom, with teams, is teams.js.'),
     ('Playing together on two screens', 'multiplayer lobby remote turn invite', 'game_together.js', 'createTogether', 'The layer every turn game shares.'),
     ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
     ('Shuffle and random picks', 'random mix order seed deal', 'rng.js', 'shuffle mulberry32 pick', 'Fair shuffle, seeded random, weighted pick.'),
+    ('Dice', 'die roll rolled sides spots', 'dice_face.js', 'rollDice rollWords dieHtml', 'Several at once, in more than one set. The panel is modules/dice.js. A real die, said aloud, is spoken_roll.js.'),
+    ('Hearts, lives, and health in a game', 'hearts lives life health tries left', 'hearts.js', 'heartsOf changeHearts fillHearts heartsHtml', '{ left, most }. The panel is modules/hearts.js.'),
+    ('Pieces a module is built from', 'node piece block ins outs drawer graph', 'pieces.js', 'PIECES DRAWERS', 'Each small shared job, with what goes in and what comes out.'),
     ('Playing cards', 'deck suit card face', 'card_deck.js', '', 'Which deck a theme wears; the drawing is card_face.js.'),
     ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),
     # sound and speech
@@ -94,9 +102,20 @@ PARTS = [
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
     ('Mute, solo, and the sound of each panel', 'mute hush solo volume mixer speaker noise quiet bar', 'sound_section.js', 'createSoundSection', 'Mute and solo are audio_bus.js\'s (mute, solo, sounding); a chime a module plays itself asks audio_bus.js\'s shortSoundLevel(ctx.audio) how loud.'),
     ('A mixing board: a strip and a meter for each panel', 'mixer mixing board strip fader meter level loud volume mute solo', 'modules/mixing_board.js', 'meterAt', 'The bar\'s sound rows (sound_section.js soundRows, pressSound) staying open, with the kinds of sound (mixer.js) and a meter (mixer_fx.js listen). It keeps no volume of its own.'),
+    ('Clips: loops started and stopped on the beat, by any button', 'clip clips launch launcher session loop loops hold scene row ableton', 'clips.js', 'clipsIn', 'band.js loop() plays a phrase round and round until told to stop. The panel is modules/clips.js. This lists the clips: the ready-made phrases and a person\'s own, which are kept in the shared sounds row.'),
+    ('Lullabies as notes', 'lullaby bedtime song twinkle brahms sleep night tune', 'lullabies.js', 'LULLABIES lullabyOf', 'Each has a tune and what goes under it, as phrases for band.js. The panel is modules/bedtime.js; bedtime/state says which lamps are lit.'),
+    ('Knobs, faders, and buttons of real MIDI gear', 'midi mixer controller knob fader button studio desk hardware blind learn feedback motor', 'gear.js', 'controlOf createHold', 'A knob takes hold with no jump. The panel is modules/studio.js, with an OUT and an IN port for each control.'),
+    ('Music in a mood somebody types, from game to game', 'mood sad happy calm music play feeling words background keep playing instrument join', 'moods.js', 'moodFor moodDoor joinMood', 'MOODS is the list, as plain data. Send mood/set { text }. A panel adds an instrument while it is open with joinMood. The player is mood_music.js, one for the page.'),
+    ('Notes sent out to MIDI devices and music programs', 'midi out send notes ableton mixer synth cable channel', 'midi_out.js', 'createMidiSend', 'Off until somebody turns it on and picks a device. midi_in.js holds the permission. Every note is sent with its end.'),
+    ('What music is doing, as values to wire: notes, loudness, filter, beats', 'music values loud loudness level notes beat bar filter light lights follow wire port', 'music_out.js', 'createMusicOut', 'The same OUT ports for every panel that plays with band.js, and a light cue (light_cues.js) as the source music.'),
+    ('A song as stems: parts that come in and go out', 'stem stems song parts mix remix filter trumpet character near music game', 'stems.js', 'createStems', 'For a game: createStems, then part(id, { level, tone }) as often as it likes; nearness() turns a distance into a level. STEM_LIST is the catalog. The panel is modules/stems.js, and any panel may send stems/part.'),
+    ('A note editor: a step grid and a piano roll', 'note editor notes grid step sequencer piano roll midi pattern', 'note_editor.js', 'createNoteEditor', 'One editor with two views of the same phrase (phrases.js). Every edit has a button, so no drag is needed.'),
     ('Whether games read aloud', 'speak voice quiet trivia questions person setting', 'game_voice.js', 'withGameVoice GAMES_ALOUD_FIELD', 'The person\'s one setting, off by default. Mark a game\'s own row `gameVoice: true` and it follows.'),
     ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
+    ('A conversation with choices', 'dialogue dialog talk npc character branching tree story replies choose say back persona', 'conversation.js', 'createConversation checkConversation holdsWhen wordsNow readHeard', 'For any game or story: who says what, things to say back, what is remembered, a bag, saving, and one place for an AI (answer). Draws nothing. Written talks are in conversations/.'),
+    ('Conversations from other programs', 'yarn spinner import export dialogue unity godot twine ink file', 'conversation_yarn.js', 'readYarn writeYarn', 'Reads and writes .yarn, and says by line what it can not read.'),
+    ('Things to say back', 'suggested replies smart reply quick answer response tree predict communication board aac message', 'response_tree.js', 'repliesTo optionsAt', 'Somebody said this, so here are things to say. No AI, on this device. Messages use it.'),
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
     ('A dice roll said aloud', 'real dice rolled spoken voice number board game', 'spoken_roll.js', 'createRollListener', 'Who rolled what, from a sentence. No AI.'),
     ('Hold a button and say a command', 'push to talk press to talk phone microphone walkie talkie', 'hold_to_talk.js', 'mountHoldToTalk', 'Off until turned on, per device. The microphone is on only while held; attachSpeech hear() does the rest.'),
@@ -109,10 +128,19 @@ PARTS = [
     # what somebody presses
     ('Buttons', 'button press touch style large', 'buttons.css', '', 'The class n-btn (is-go, is-soft, is-strong, is-game...): size, colour and focus ring are done, on every page. The Start button is gs-btn in game_start.js; word-game answers are wg-btn in modules.css.'),
     ('Looking at a 3D thing from outside', '3d view controls camera orbit rotate pan slide zoom flat map edges turn top bottom front side center blender tinkercad godot', 'orbit3d.js', 'createOrbit flatView VIEWS LOOK_TOPIC', 'Mouse, fingers, keys, buttons, a switch and spoken words move the eye; your page draws. Inside a room: look_around3d.js.'),
+    ('Handles on a thing in a 3D picture', 'gizmo handles drag move turn rotate scale size arrows transform blender cad drop builder', 'handles3d.js', 'attachHandles3d', 'Arrows, a turn knob, and a size knob; dragged or pressed. Your page decides what a change means. In a flat room: room_handles.js.'),
+    ('A brick model to look at from anywhere', 'model window viewer turn rotate zoom finished build show steps preview', 'brick_model_window.js', 'mountModelWindow createBrickEye', 'Shows a brick build and does not change it; turns on orbit3d.js, and can show some of its parts.'),
+    ('So many of each brick', 'box of pieces kit limited count left supply level lesson places', 'build_levels.js', 'kitOf kitLeft limitPieces placesFor lessonOf', 'Works out the pieces, the places, and the steps from any brick build, and holds a builder to its pieces.'),
+    ('What a model is, and is made of', 'tag tags label metadata floor wall ground grass wood walkable walk find replace search kind', 'model_tags.js', 'IS readTags nearest pieceTags tagged', 'Each model and piece keeps `is`, `of` (a material), and sometimes `walk` in its own data. tag_find.js finds by them and says how each is walked on; place_rules.js is find and replace in a house somebody built. A new model needs both words: model_tags_test.html asks.'),
+    ('Finding the way somewhere', 'path pathfinding navigation navmesh route patrol guard walk around obstacle sidewalk shortest way character npc', 'walk_ways.js', 'groundFor wayTo reachFrom', 'Where somebody of a size can stand among boxes, and the best way there; a path tagged cheaper is preferred. place_ways.js does it in a house, through its doors. place_routes.js keeps routes, and says where somebody on one is at any moment. walker.js moves a player.'),
     ('One switch walking through controls', 'scan scanning switch highlight step select', 'control_walk.js', 'createControlWalk bindWalk', 'One walk through a panel\'s controls.'),
     ('A panel that shrinks a little to fit', 'scroll bar overflow too tall smaller compress size scale zoom fit box', 'fit_box.js', 'keepFitted fitNow', 'module.js does it for every module it mounts. `fit: false` in a manifest: one that measures by the pixel under a finger.'),
     ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
     ('A panel\'s own buttons on the bar', 'lend settings quick hotkey picked selected module transport previous next hide', 'panel_buttons.js', 'createPanelButtons PANEL_BUTTONS_FIELD', 'Say what the buttons are and what a press does. They are on the bar while the panel is the picked one, and on the panel where no bar can carry them.'),
+    ('A game\'s own buttons on the bar', 'choices change mark transport full screen covers text switch scan one list phone', 'panel_buttons.js', 'createMarkedButtons', 'Mark a button in the game\'s HTML with data-bar. The bar carries it while the game fills the screen, and a switch still walks it.'),
+    ('Hardware buttons for what is on the bar', 'first 8 eight number buttons byte button turn change shows', 'bar_numbers.js', 'createBarNumbers', 'Bind shell/bar-button-1 to 8 and shell/bar-turn (actions.js). Nothing to do in a module.'),
+    ('A name anything in a made module can call', 'custom verb function call define rewind node graph wire maker', 'maker_names.js', 'cleanNames addName findName callName', 'An ordinary wire ends on it and starts from it. A name Nimrod has already (Rewind) answers that verb in the module.'),
+    ('The bar of a made module', 'transport bar buttons choose order customize node graph maker', 'maker_bar.js', 'cleanBar addButton mountBar', 'A list of buttons, each an end of a wire. It draws them and createMarkedButtons puts them on the bar.'),
     ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),
     ('Yes or no question', 'confirm dialog alert prompt are you sure popup', 'ask_in_place.js', 'confirmInPlace promptInPlace', 'Asked where the press was, not in a browser box.'),
     ('Full screen', 'fullscreen maximise expand', 'fullscreen.js', 'toggleFullscreen', 'The one way in and out.'),
@@ -132,22 +160,30 @@ PARTS = [
     ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
     ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
     ('3D furniture and things', 'asset pool props model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js; scene3d.js draws them.'),
-    ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile', 'materials.js', 'dress material3d materialPaint material tileOf', 'One list, flat, in an SVG drawing, or in 3D: dress(element, \'oak\'), materialPaint(\'oak\', id), or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
+    ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile feathers fish scales wool shell bone skin straw fruit bread food', 'materials.js', 'dress material3d materialPaint material tileOf FAMILIES', 'One list, flat, in an SVG drawing, or in 3D: dress(element, \'oak\'), materialPaint(\'oak\', id), or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
+    ('How a material behaves', 'physics material rubber bouncy bounce restitution slippery friction grip ice heavy weight density loud sound collision hit walk ground floor drop dropped fall break wet rain soak feathers scales food bread fruit', 'physics_materials.js', 'behavior meet soaked inWords BEHAVIORS', 'One list for every game, apart from how it looks: behavior(\'oak\') is wood, behavior(\'oak\', { acts: \'rubber\' }) looks like oak and bounces, meet(a, b) is what two do when they touch, and soaked(b) is it wet. The words are glTF\'s and OpenUSD\'s.'),
+    ('A file to give somebody', 'share sharing export save as file send friend download open package mod give game', 'share_file.js', 'makeShare readShareFile', 'One format for anything made here. A new kind is a row in KINDS, with a checker that refuses whatever is not on its list.'),
+    ('Keeping a model somebody brought in', 'model import keep store device indexeddb mine my models', 'models_kept.js', 'myModels', 'myModels.add(files) keeps a person\'s own models in this browser, never on our server. In a place one is mine:<id>, and world_things.js draws it like any other thing.'),
+    ('Bringing in a model', 'import model 3d glb gltf obj stl vrm blender godot rig skeleton bones animation clip mixamo character', 'model_import.js', 'readModels partsOf poseAt', 'readModels(files) reads a .glb, .gltf, .obj, or .stl on the person\'s own computer: its shapes, pictures, skeleton, and movements. partsOf(model, poseAt(model, clip, seconds)) goes to scene3d.js. Nothing is sent anywhere.'),
     ('Bringing in a material', 'import material blender glb gltf pbr texture normal map roughness humble bundle library ambientcg poly haven zip', 'material_import.js', 'readMaterials', 'readMaterials(files) reads a .glb, or a zip or folder of a material\'s pictures, and addMaterial (materials.js) puts each on the list. Its head says what does not carry over from Blender.'),
     ('A safe\'s dial', 'safe combination lock crack dial knob turn numbers', 'safe_dial.js', 'startDial turnDial setDial dialFeels dialPicture', 'Turned to a number, set, and on to the next, with a needle and words at a right one. An escape room puzzle (kind safe) and a Module Maker lock (kind dial) both use it.'),
     ('Looking around a 3D room', 'turn left right step back camera view walk room 3d', 'look_around3d.js', 'createLook3d', 'Views as data; turning, stepping up to something and back. Knows no game.'),
+    ('One inventory, for every game and shelf', 'inventory bag items carry carrying backpack hold holds holder collection unlocks unlocked loot things songs bricks', 'inventory.js', 'createBag addShelf createCarried', 'A game hands over what somebody carries with createBag, and modules/inventory.js shows it on any dashboard or a phone, with a button to use a thing. A new kind of thing to hold is one addShelf (inventory_shelves.js). Do not draw a bag in a game.'),
     ('Puzzles a person keeps', 'unlock puzzle secret hidden hide lock bookshelf clock piano bells escape room earned', 'kept_puzzles.js', 'books clock piano bells', 'A puzzle solved in an escape room, used with an answer of the person\'s own to open a module (modules/puzzle_lock.js). For fun, not security. A new one is a row here.'),
     ('Would a scene work if it were real', 'check scene room level castle village path road door window overlap float sense practical', 'makes_sense.js', 'roomProblems villageProblems laneProblems placeProblems LOOK_FOR', 'Roads reach doors, nothing covers a window, things stand on something. Lists what is odd; stops nobody. LOOK_FOR is what a person looks at.'),
     ('A place somebody builds', 'house home room rooms wall door floor level world map castle furnish decorate wallpaper build window view sky lamp light button tint hue port', 'world_place.js', 'starterHouse readPlace doorsOf addThing modelOf', 'One letter map gives the house in bricks and its rooms at full size. world_plan.js moves walls, rooms, and doors. world_things.js is what can go in, brick models too; world_room3d.js makes a room a scene; window_view.js paints the sky and weather outside a window; world_ports.js says what a room, a door, or a thing can send and take.'),
-    ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
+    ('Movement of characters', 'animation animate motion move walk run jump drink wave nod dance thumbs up check watch smile yawn gesture emote rig skeleton pose layer blend', 'motion_kit.js', 'MOTIONS motionCss layerMotions motionTiming partsOf', 'One pool (MOTIONS; most are in motion_library.js), one format, for people, the cat, and village pieces. figureSvg(look, { motion: \'walk\', layers: [\'thumbsUp\'], speed, start, clock }) plays two at once, each person in their own time. A new movement goes in the pool, not in a module.'),
     ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
-    ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),
+    ('Text made safe for the page', 'escape html esc', 'esc.js', 'esc', 'The shared esc(); many files still have their own.'),
     # notices, words, files
     ('Lights that follow something', 'home assistant bulb lamp floodlight spotlight color sync wiz brmesh', 'light_cues.js', 'createLightCues LIGHT_CUE_TOPIC', 'Publish a color on `lights/cue`; the person picks which light follows.'),
     ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
     ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),
     ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
-    ('Charts and tables', 'graph plot data numbers', 'play_charts.js', 'topPlays', 'Questions asked of the plays; any other table is data_table.js.'),
+    ('Charts', 'chart graph plot bar line pie numbers table', 'modules/charts.js', 'barSvg lineSvg pieSvg tableHtml', 'Give it rows and it draws them; a game that shows a chart uses these.'),
+    ('Timeline', 'time line history dates years events when', 'modules/timeline.js', 'mountTimeline', 'Dated rows on one line, with zoom, inside any box; the Timeline module is the panel.'),
+    ('Tables of data', 'data table csv rows columns numbers', 'data_table.js', '', 'Reads and checks a table; the Data manager module picks which one is shown.'),
+    ('What played most, and when', 'count rank top week plays', 'play_charts.js', 'topPlays', 'Questions asked of the plays, answered as rows to draw.'),
     ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
     ('QR code', 'scan phone link', 'qr.js', '', 'Self-contained, no outside service.'),
     ('Ask for more', 'request more questions packs', 'ask_more.js', 'askButton openAskMore', 'The button and its small form.'),
@@ -478,6 +514,27 @@ def cached():
     return _CACHE
 
 
+def _nearness(kind, r, words):
+    """How close a hit is to what was asked, smallest first. A part or a module NAMED by the word is the answer; one that only
+    mentions it in its description is not (2026-12-29: `--find chart` began with a record of plays, and `--find timeline`
+    never reached the Timeline module near the top, so a game drew charts of its own)."""
+    name = str(r.get('part') or f"{r.get('title', '')} {r.get('type', '')}").lower() if kind in ('parts', 'modules') else ''
+    if kind == 'parts':
+        if name.startswith(words[0]) and all(w in name for w in words):
+            return 0
+        if all(w in name for w in words):
+            return 1
+        said = r['words'].lower().split()
+        if not all(w in f"{name} {r['words']}".lower() for w in words):
+            return 4
+        # A row's words are written most usual first, so an earlier one is closer: "graph" is Charts before it is the wiring of a
+        # made module. A fraction, so it only orders rows within this step.
+        return 2 + next((i for i, w in enumerate(said) if words[0] in w), len(said)) / (len(said) + 1)
+    if kind == 'modules' and all(w in name for w in words):
+        return 3
+    return 5
+
+
 def find(reg, words):
     words = [w.lower() for w in words]
     # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
@@ -490,7 +547,7 @@ def find(reg, words):
             blob = ' '.join(str(v) for v in r.values()).lower()
             if all(w in blob for w in words):
                 hits.append((kind, r))
-    return hits
+    return sorted(hits, key=lambda h: _nearness(*h, words))      # a stable sort: the order above holds inside each step
 
 
 MORE = 'nimrod-register-more'

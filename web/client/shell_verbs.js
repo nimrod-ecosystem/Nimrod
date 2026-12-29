@@ -51,7 +51,7 @@ export const SHELL_MEDIA_TRACK_PREV = 'shell/media-track-prev';
 export const SHELL_MEDIA_TRACK_NEXT = 'shell/media-track-next';
 // A GAME'S OWN BUTTONS ON THE BAR (row 2.718, Mike 2026-12-22: the bar "was covering up the buttons the whole time" on a
 // phone, and "Maybe we should just make the transport bar like a part of the game"). A panel whose module has
-// `barButtons()` ([{ key, label, on, off }], off = gray, nothing to press; or null for none now) lends them to the placed bar while it is the only thing on
+// `barButtons()` ([{ key, label, on, off, chosen, near }], off = gray, nothing to press; chosen = one of several, and whether it is the one now; near = only for somebody at the screen, so a PRESS that says `far` is refused; or null for none now) lends them to the placed bar while it is the only thing on
 // the screen. The panel says CHANGED `{ id }` when they change; SHELL_STATE carries `gameBar: { id, name, items } | null`; the
 // bar says PRESS `{ id, key }` and SHOWN `{ id | null }`: whose buttons can be seen on it now. kiosk.js tells the module
 // (a game whose picture goes under the bar says `barOver: true`; row 2.786)

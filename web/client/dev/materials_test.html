@@ -19,7 +19,8 @@ on a 3D part; and the test page, pressed.</p>
 <div id="summary">running…</div>
 <script type="module">
 import * as M from '../materials.js';
-import { openGlb, readMaterials, whatIs, heightsFrom } from '../material_import.js';
+import { BEHAVIORS, behavior, behaviorNames, meet, soaked, cleanPhysics, inWords, DROPS, WETS } from '../physics_materials.js';
+import { physicsOf, openGlb, readMaterials, whatIs, heightsFrom } from '../material_import.js';
 import { zipBlob } from '../zip_store.js';
 import { MATERIALS, bake, box, part, node, ball, createScene3d } from '../scene3d.js';
 let passed = 0, failed = 0, skipped = 0;
@@ -60,6 +61,37 @@ const names = Object.keys(M.BUILDING);
       && (await M.tileOf('oak', 'crafted')).key === 'cardboard/drawn/256' && M.levelOf('oak', 'crafted') === 'crafted' && M.levelOf('foil', 'crafted') === 'drawn' && M.levelOf('brass', 'crafted') === 'flat');
     const tin = await M.material3d('steel', { level: 'crafted', color: '#a83a26' }), foil = await M.material3d('foil');
     check('...in the color it had, with the shine and size of what it is made from', tin.color === '#a83a26' && tin.shine === foil.shine && tin.size === foil.size && tin.tile === foil.tile);
+
+    // ---- how it behaves, apart from how it looks ----
+    const same = (a, b) => Math.abs(a - b) < 1e-9, B = (n, o) => behavior(n, o);
+    const looks = M.materialNames(), nums = ['staticFriction', 'dynamicFriction', 'restitution', 'density', 'loudness'];
+    check('*** every look behaves as something, and every behavior is whole ***', looks.every((n) => B(n)) && behaviorNames().every((n) => nums.every((k) => Number.isFinite(B(n)[k])) && B(n).sound));
+    check('oak as wood, brass as metal, carpet as cloth; the old names too', B('oak').name === 'wood' && B('brass').name === 'metal' && B('carpet').name === 'cloth' && B('wood').name === 'wood' && B('metal').name === 'metal');
+    check('*** looks like oak, behaves like rubber ***', B('oak', { acts: 'rubber' }).restitution === BEHAVIORS.rubber.restitution && M.material('oak').label === 'Oak');
+    check('one part changed, and a bounce over 1 is kept at 1', B('ice', { restitution: 0.5 }).restitution === 0.5 && B('ice').restitution !== 0.5 && B('ice', { restitution: 9 }).restitution === 1);
+    check('a name nobody has is null, also "constructor"', B('cheese') === null && B('constructor') === null && B(undefined) === null);
+    check('a thing at rest is never easier to move than a sliding one is to stop', Object.values(BEHAVIORS).every((b) => b.staticFriction >= b.dynamicFriction));
+    const on = (a, b) => meet(B(a), B(b));
+    check('*** every material is in one family, every family behaves as something, and each family\'s name is a material in it ***', looks.every((n) => Object.values(M.FAMILIES).flat().filter((x) => x === n).length === 1)
+      && Object.keys(M.FAMILIES).every((f) => BEHAVIORS[f] && M.material(f).family === f) && Object.keys(BEHAVIORS).every((f) => M.FAMILIES[f]), looks.filter((n) => !Object.values(M.FAMILIES).flat().includes(n)).join());
+    check('*** two together: rubber bounces on stone more than on snow, and even rubber slides on ice ***', on('rubber', 'stone').restitution > on('rubber', 'snow').restitution
+      && on('rubber', 'ice').dynamicFriction === BEHAVIORS.ice.dynamicFriction && on('wood', 'carpet').loudness < on('wood', 'metal').loudness);
+    check('...the same whichever is first', behaviorNames().every((a) => Object.keys(BEHAVIORS).every((b) => JSON.stringify(on(a, b)) === JSON.stringify(on(b, a)))));
+    const rule = (x, y) => meet({ ...B('wood'), staticFriction: 0.2, frictionCombine: x }, { ...B('wood'), staticFriction: 0.6, frictionCombine: y }).staticFriction;
+    check('...by the standard\'s order: average, minimum, maximum, multiply', same(rule('average', 'minimum'), 0.4) && same(rule('minimum', 'maximum'), 0.2) && same(rule('multiply', 'maximum'), 0.6) && same(rule('multiply', 'multiply'), 0.12) && same(rule(undefined, undefined), 0.4));
+    check('nonsense in a file is left out', JSON.stringify(cleanPhysics({ staticFriction: 'x', dynamicFriction: -1, restitution: NaN, density: 0, frictionCombine: 'most', sound: '<b>' })) === '{}' && JSON.stringify(cleanPhysics(null)) === '{}');
+    check('*** every one says what it does dropped and wet, in a word on the list ***', behaviorNames().every((n) => Object.hasOwn(DROPS, B(n).dropped) && Object.hasOwn(WETS, B(n).wet)) && !('dropped' in cleanPhysics({ dropped: 'constructor' })));
+    check('*** animals and food: feathers drift, fruit squashes, a shell breaks though bone does not ***', B('feathers').dropped === 'drifts' && B('fruit').dropped === 'squashes' && B('shell').dropped === 'breaks' && B('bone').dropped === 'bounces' && B('shell').name === 'bone' && B('wool').name === 'cloth' && B('straw').name === 'leaves' && M.material('food').name === 'fruit');
+    check('*** wet: bread soaks and sinks, a fish gets slippery, feathers stay as they were, snow is water ***', B('bread').density < 1000 && soaked(B('bread')).density > 1000 && soaked(B('scales')).dynamicFriction < B('scales').dynamicFriction && soaked(B('feathers')).density === B('feathers').density && soaked(B('snow')).name === 'water');
+    check('in words', inWords(B('rubber')) === 'Rubber: very bouncy, grips, about as heavy as water, quiet. Dropped, it bounces. In water, it gets slippery.', inWords(B('rubber')));
+    const RIGID = 'KHR_physics_rigid_bodies', rigid = (k) => ({ [RIGID]: { collider: { physicsMaterial: k } } });
+    const scene = { asset: { version: '2.0' }, extensions: { [RIGID]: { physicsMaterials: [{ staticFriction: 0.9, dynamicFriction: 0.8, restitution: 0.7, restitutionCombine: 'maximum' }, { restitution: 0.1 }] } },
+      materials: [{ name: 'Ball' }, { name: 'Wood_Floor_051' }, { name: 'Rusty Metal' }],
+      meshes: [{ primitives: [{ material: 0 }] }, { primitives: [{ material: 1 }] }], nodes: [{ mesh: 0, extensions: rigid(0) }, { mesh: 1, children: [2] }, { extensions: rigid(1) }] };
+    check('*** a file\'s physics goes with the look it is on, also from a collider under it ***', physicsOf(scene).get(0).restitution === 0.7 && physicsOf(scene).get(1).restitution === 0.1 && !physicsOf(scene).has(2) && physicsOf({}).size === 0);
+    const came = (await readMaterials([new File([JSON.stringify(scene)], 'things.gltf')])).materials, [ball0, floor0, rusty] = came.map((m) => { M.addMaterial(m); return B(m.name); });
+    check('...and is how the brought-in one behaves; what the file does not say comes from its name', came.length === 3 && ball0.restitution === 0.7 && ball0.dynamicFriction === 0.8
+      && floor0.name === 'wood' && floor0.restitution === 0.1 && floor0.density === BEHAVIORS.wood.density && rusty.name === 'metal', JSON.stringify([ball0, floor0, rusty]));
 
     // ---- in a drawing, and Smudge's names ----
     check('*** Smudge\'s two names for ones already here are the same ones ***', M.material('wood').name === 'oak' && M.material('metal').name === 'steel' && !M.materialNames().includes('wood')
@@ -200,6 +232,8 @@ const names = Object.keys(M.BUILDING);
       && new Set([...d.querySelectorAll('.swatch')].map((x) => x.style.backgroundImage)).size === names.length + 1);
     press('Gravel'); press('Realistic');
     check('...a press shows another, and says when there is no photo', await until(() => shown() === 'gravel/real') && (M.BUILDING.gravel.photo || /no photo/.test(d.getElementById('said').textContent)), d.getElementById('said').textContent);
+    const how = () => d.getElementById('how').textContent;
+    check('...how it behaves is there in words, and can be another than its look', /^Gravel: no bounce/.test(how()) && (d.querySelector('[data-acts="rubber"]').click(), /^Rubber: very bouncy/.test(how())) && shown() === 'gravel/real', how());
     press('Flat');
     check('...flat has no pictures', await until(() => shown() === 'gravel/flat') && [...d.querySelectorAll('.swatch')].every((x) => x.style.backgroundImage === 'none'));
     check('...and every control is a real button or box, over 44 px high', [...d.querySelectorAll('button, input:not([hidden])')].every((x) => x.getBoundingClientRect().height >= 44));

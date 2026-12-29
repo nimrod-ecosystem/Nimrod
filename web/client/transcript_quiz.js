@@ -25,6 +25,7 @@
 
 import { lengthTells } from './packs.js';
 import { worth as mcqWorth } from './mcq_scoring.js';
+import { shuffle } from './rng.js';
 
 // ---------------------------------------------------------------------------------------------
 // TIMESTAMPS — how long the video was
@@ -748,15 +749,6 @@ export async function factCheck({ question, answer } = {}, { lookup, chat, signa
 // ---------------------------------------------------------------------------------------------
 // CONVERSION — into the shapes the existing routing already carries
 // ---------------------------------------------------------------------------------------------
-
-function shuffle(list, rand = Math.random) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 /** A parsed item as a lesson/pack question: `{ question, correct, answers (shuffled), source }`. */
 export function toLessonQuestion(item, rand = Math.random) {

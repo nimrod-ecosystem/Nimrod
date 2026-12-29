@@ -71,7 +71,12 @@
 //
 // A NOTE THAT IS HELD WHEN ITS WIRE GOES is let go: the runner sends the release the other end would have waited for.
 
+// AN END THAT IS BOTH WAYS (2026-12-29, row 2.894): a name in a made module (maker_names.js) is one address that wires end on and start from, so
+// what is called goes straight through it with its path. Two names that call each other would then go round until the cap, and whatever they do
+// would happen eight times for one press. So such an end is not come back to by the same path: once each, and counted as `hopLimited`.
+
 import { lastValue, keepValue } from './ports.js';
+import { isScorePort, listenScores } from './score_ports.js';
 import { classifyPatch, mapRange, appendProvenance, linkTopic } from './links.js';
 
 export const DEFAULT_MAX_HOPS = 16;
@@ -86,17 +91,18 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
   let running = false;
   let destroyed = false;
 
-  function portOf(instance, portId) {
+  function portOf(instance, portId, way) {
     let ports = [];
     try { ports = portsOf?.(instance) || []; } catch { ports = []; }
-    return ports.find((p) => p && p.id === portId) || null;
+    const all = ports.filter((p) => p && p.id === portId);
+    return all.find((p) => p.direction === way) || all[0] || null;
   }
 
   // The link's verdict: can it carry, and if so how. Reasons are `classifyPatch`'s own
   // (`needs-converter`, `needs-edge-node`, `needs-hold-node`) plus the four this file adds.
   function judge(link) {
-    const from = portOf(link.from.instance, link.from.port);
-    const to = portOf(link.to.instance, link.to.port);
+    const from = portOf(link.from.instance, link.from.port, 'out');
+    const to = portOf(link.to.instance, link.to.port, 'in');
     if (!from) return { ok: false, reason: 'from-port-missing' };
     if (!to) return { ok: false, reason: 'to-port-missing' };
     if (from.direction !== 'out') return { ok: false, reason: 'from-port-not-out' };
@@ -108,7 +114,7 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
     const lo = both(m.inMin, m.inMax, c.from), hi = both(m.outMin, m.outMax, c.to);
     const mapped = c.transform === 'linear-range' && !!lo && !!hi;
     const plain = ['to-signal', 'to-one'].includes(c.transform) ? c.transform : 'identity';
-    return { ok: true, transform: mapped ? 'linear-range' : plain, from: lo, to: hi, mapped, signal: from.type === 'signal', note: from.type === 'note', steady: from.class === 'continuous', kept: to.class === 'continuous' };
+    return { ok: true, transform: mapped ? 'linear-range' : plain, from: lo, to: hi, mapped, signal: from.type === 'signal', note: from.type === 'note', through: portOf(link.to.instance, link.to.port, 'out')?.direction === 'out', steady: from.class === 'continuous', kept: to.class === 'continuous' };
   }
 
   function subscribe(entry) {
@@ -120,6 +126,7 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
       const provenance = Array.isArray(env.provenance) ? env.provenance : [];
       if (provenance.length >= cap || (entry.inside && provenance.length <= entry.inside)) { entry.hopLimited += 1; return; }
       const v = entry.verdict;
+      if (v.through && provenance.some((p) => p?.source === `${link.to.instance}/${link.to.port}`)) { entry.hopLimited += 1; return; }
       if (v.signal) {
         const t = now();
         entry.recent = entry.recent.filter((x) => t - x < 1000 && x <= t);
@@ -143,10 +150,12 @@ export function createLinkRunner({ rootBus, store, portsOf, maxHops = DEFAULT_MA
       entry.inside = Math.max(1, provenance.length);
       try { rootBus.publish(toTopic, out); } finally { entry.inside = was; }
     };
+    const offScores = isScorePort(link.from.port) ? listenScores(rootBus, { now }) : null;
     const off = rootBus.subscribe(fromTopic, carry);
     if (entry.verdict.steady) { const had = lastValue(rootBus, fromTopic); if (had) carry(had); }
     return () => {
       off();
+      offScores?.();
       const held = [...entry.held.values()]; entry.held.clear();
       for (const env of held) rootBus.publish(toTopic, { ...env, edge: 'release', timestamp: now() });
     };

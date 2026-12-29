@@ -1,0 +1,1272 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "facts",
+ "name": "America in 1943",
+ "generated": "2026-12-28",
+ "items": [
+  {
+   "kind": "fact",
+   "text": "Eleanor Roosevelt had a vegetable garden planted on the White House lawn in 1943. Gardens like it were called victory gardens.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Victory_garden",
+     "title": "Victory garden",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://boundarystones.weta.org/2017/05/25/eleanor-and-dianas-victory-garden",
+     "title": "Eleanor and Diana's Victory Garden",
+     "publisher": "WETA Boundary Stones"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gardens",
+    "food",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__001",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Victory_garden"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://boundarystones.weta.org/2017/05/25/eleanor-and-dianas-victory-garden",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1944, victory gardens grew about 40 percent of the fresh vegetables in the United States. People planted them in yards, parks, and empty lots.",
+   "topic": "food",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Victory_garden",
+     "title": "Victory garden",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.nps.gov/articles/000/victory-gardens-on-the-world-war-ii-home-front.htm",
+     "title": "Victory Gardens on the World War II Home Front",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "gardens",
+    "food",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__002",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1944",
+    "precision": "year",
+    "source": "https://www.nps.gov/articles/000/victory-gardens-on-the-world-war-ii-home-front.htm"
+   },
+   "note": "Some sources say about a third for the whole war. Both are estimates.",
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.nps.gov/articles/000/victory-gardens-on-the-world-war-ii-home-front.htm",
+    "problem": "The usual figure is 40 percent, for 1944. The third in Wikipedia has no year.",
+    "fix": "Changed it to about 40 percent in 1944."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sugar was the first food rationed in the United States in World War II. From May 1942, each person could buy half a pound a week, about half of what people normally used.",
+   "topic": "food",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rationing_in_the_United_States",
+     "title": "Rationing in the United States",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.nps.gov/articles/000/sugar-the-first-and-last-food-rationed-on-the-world-war-ii-home-front.htm",
+     "title": "Sugar: The First and Last Food Rationed on the World War II Home Front",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rationing",
+    "food",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__003",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942-05",
+    "precision": "month",
+    "source": "https://en.wikipedia.org/wiki/Rationing_in_the_United_States"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.nps.gov/articles/000/sugar-the-first-and-last-food-rationed-on-the-world-war-ii-home-front.htm",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "To save gas and tire rubber in World War II, the whole United States had a speed limit of 35 miles an hour.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rationing_in_the_United_States",
+     "title": "Rationing in the United States",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikisource.org/wiki/America's_Highways_1776%E2%80%931976:_A_History_of_the_Federal-Aid_Program/Part_1/Chapter_11",
+     "title": "America's Highways 1776-1976, Part 1, Chapter 11",
+     "publisher": "Federal Highway Administration, on Wikisource"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rationing",
+    "cars",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__004",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942",
+    "to": "1945",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Rationing_in_the_United_States"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://en.wikisource.org/wiki/America's_Highways_1776%E2%80%931976:_A_History_of_the_Federal-Aid_Program/Part_1/Chapter_11",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Most United States pennies made in 1943 are steel, not copper, because copper was needed for the war. They stick to a magnet.",
+   "topic": "history",
+   "note": "A few 1943 cents were struck in copper by mistake and are worth a great deal.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/1943_steel_cent",
+     "title": "1943 steel cent",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.money.org/money-museum/virtual-exhibits-1943-1944cents/",
+     "title": "1943 and 1944 Cents",
+     "publisher": "American Numismatic Association"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "money",
+    "metal",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__005",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/1943_steel_cent"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.money.org/money-museum/virtual-exhibits-1943-1944cents/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Norman Rockwell painted Rosie the Riveter eating her lunch with a rivet gun on her lap. The picture was on the cover of The Saturday Evening Post on May 29, 1943.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rosie_the_Riveter",
+     "title": "Rosie the Riveter",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.nrm.org/2009/10/norman-rockwell-in-the-1940s-a-view-of-the-american-homefront-2/",
+     "title": "Norman Rockwell in the 1940s: A View of the American Homefront",
+     "publisher": "Norman Rockwell Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "work",
+    "women",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__006",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-05-29",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Rosie_the_Riveter"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.nrm.org/2009/10/norman-rockwell-in-the-1940s-a-view-of-the-american-homefront-2/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The famous \"We Can Do It!\" poster was hardly seen during World War II. It hung in Westinghouse factories for two weeks in February 1943, then was forgotten for almost 40 years.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rosie_the_Riveter",
+     "title": "Rosie the Riveter",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.shu.edu/human-development-culture-media/news/creator-of-we-can-do-it-poster-uncovered.html",
+     "title": "Creator of 'We Can Do It!' Poster Uncovered",
+     "publisher": "Seton Hall University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "posters",
+    "work",
+    "women",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__007",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-02",
+    "precision": "month",
+    "source": "https://en.wikipedia.org/wiki/Rosie_the_Riveter"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.shu.edu/human-development-culture-media/news/creator-of-we-can-do-it-poster-uncovered.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Norman Rockwell painted four pictures of freedoms in 1943. They show freedom of speech, freedom of worship, freedom from want, and freedom from fear.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Four_Freedoms_(Rockwell)",
+     "title": "Four Freedoms (Rockwell)",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.nrm.org/2012/10/collections-four-freedoms/",
+     "title": "Collections: Norman Rockwell's Four Freedoms",
+     "publisher": "Norman Rockwell Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__008",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Four_Freedoms_(Rockwell)"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.nrm.org/2012/10/collections-four-freedoms/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1943, Vesta Stoudt, who worked with ammunition boxes, wrote to President Roosevelt with an idea: seal the boxes with strong cloth tape. That became the tape we call duct tape.",
+   "topic": "inventions",
+   "note": "She worried that trouble with the seals could cost soldiers time.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Duct_tape",
+     "title": "Duct tape",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.backthenhistory.com/articles/the-history-of-duct-tape",
+     "title": "The History of Duct Tape",
+     "publisher": "Back Then History"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tape",
+    "women",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__009",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Duct_tape"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.backthenhistory.com/articles/the-history-of-duct-tape",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "One of the best molds for making penicillin came from a cantaloupe at a fruit market in Peoria, Illinois, in 1943.",
+   "topic": "science",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/History_of_penicillin",
+     "title": "History of penicillin",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary",
+     "title": "The Enduring Mystery of \"Moldy Mary\"",
+     "publisher": "USDA Agricultural Research Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "food",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__010",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/History_of_penicillin"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Albert Schatz, a student at Rutgers University, first isolated the antibiotic streptomycin on October 19, 1943.",
+   "topic": "science",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Streptomycin",
+     "title": "Streptomycin",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ch.ic.ac.uk/rzepa/blog/?p=6859",
+     "title": "Streptomycin: a case study in the progress of science",
+     "publisher": "Henry Rzepa, Imperial College London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "students",
+    "america in 1943"
+   ],
+   "difficulty": "medium",
+   "id": "facts__place-america-1943__011",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-10-19",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Streptomycin"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.ch.ic.ac.uk/rzepa/blog/?p=6859",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Secret work on ENIAC, a giant electronic computer, began in Philadelphia in 1943. When it was done it had about 18,000 vacuum tubes and weighed more than 30 tons.",
+   "topic": "inventions",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/ENIAC",
+     "title": "ENIAC",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.hnf.de/en/permanent-exhibition/exhibition-areas/the-invention-of-the-computer/eniac-life-size-model-of-the-first-vacuum-tube-computer.html",
+     "title": "ENIAC: life-size model of the first vacuum-tube computer",
+     "publisher": "Heinz Nixdorf MuseumsForum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "computers",
+    "electronics",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__012",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "to": "1945",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/ENIAC"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.hnf.de/en/permanent-exhibition/exhibition-areas/the-invention-of-the-computer/eniac-life-size-model-of-the-first-vacuum-tube-computer.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A professional baseball league for women started in the United States in 1943. The final tryouts were at Wrigley Field in Chicago.",
+   "topic": "sports",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/All-American_Girls_Professional_Baseball_League",
+     "title": "All-American Girls Professional Baseball League",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.aagpbl.org/articles/show/36",
+     "title": "AAGPBL History: Diamonds are a Girl's Best Friend",
+     "publisher": "All-American Girls Professional Baseball League"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "baseball",
+    "women",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__013",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/All-American_Girls_Professional_Baseball_League"
+   },
+   "note": "In the first season the game was a mix of softball and baseball, with underhand pitching.",
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.aagpbl.org/articles/show/36",
+    "problem": "The league's own history says tryouts were held around the country first. The ones at Wrigley Field were the last.",
+    "fix": "Changed first tryouts to final tryouts."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The musical Oklahoma! opened on Broadway on March 31, 1943. Few people expected much from it, and it ran for 2,212 performances.",
+   "topic": "music",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oklahoma!",
+     "title": "Oklahoma!",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.history.com/this-day-in-history/march-31/oklahoma-premieres-on-broadway",
+     "title": "Oklahoma! premieres on Broadway",
+     "publisher": "History.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "musicals",
+    "theater",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__014",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-03-31",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Oklahoma!"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.history.com/this-day-in-history/march-31/oklahoma-premieres-on-broadway",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Little Prince was first published in the United States, in English and French, in April 1943. Antoine de Saint-Exupéry was living in New York, far from home, when he wrote it.",
+   "topic": "words and languages",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/The_Little_Prince",
+     "title": "The Little Prince",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.finebooksmagazine.com/fine-books-news/little-prince-subject-major-exhibit-morgan-library",
+     "title": "The Little Prince is the Subject of a Major Exhibit at the Morgan Library",
+     "publisher": "Fine Books & Collections"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "books",
+    "writers",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-america-1943__015",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-04",
+    "precision": "month",
+    "source": "https://en.wikipedia.org/wiki/The_Little_Prince"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.finebooksmagazine.com/fine-books-news/little-prince-subject-major-exhibit-morgan-library",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Most of the main ingredient in wartime American rubber came from alcohol at first, not oil. The alcohol could be made from grain, and those factories opened in 1943, before most of the oil ones.",
+   "topic": "inventions",
+   "note": "The ingredient is butadiene. By June 1944, about three quarters of it had come from alcohol.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/product/624C7C8F548C6A1F583A395A7C2BAEC0/core-reader",
+     "title": "The World War II US Rubber Famine",
+     "publisher": "Business History Review, Cambridge University Press"
+    },
+    {
+     "url": "https://www.wvencyclopedia.org/entries/644",
+     "title": "Synthetic Rubber",
+     "publisher": "e-WV: The West Virginia Encyclopedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rubber",
+    "chemistry",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "medium",
+   "needs": [
+    "alcohol",
+    "styrene",
+    "new factories"
+   ],
+   "led_to": [
+    "synthetic rubber for tires"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__016",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943",
+    "precision": "year",
+    "source": "https://www.cambridge.org/core/product/624C7C8F548C6A1F583A395A7C2BAEC0/core-reader"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.wvencyclopedia.org/entries/644",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "To make more penicillin, scientists in Peoria, Illinois, grew the mold in deep vats with air pumped through. They fed it corn-steep liquor, which is left over from milling corn.",
+   "topic": "science",
+   "note": "Before this, the mold was grown on the surface of a liquid, which gave less.",
+   "sources": [
+    {
+     "url": "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/",
+     "title": "Penicillin: Opening the Era of Antibiotics",
+     "publisher": "USDA Agricultural Research Service"
+    },
+    {
+     "url": "https://globalcapitalism.history.ox.ac.uk/files/case18penicillinv2pdf",
+     "title": "Case Study 18: Penicillin and the Antibiotic Revolution",
+     "publisher": "University of Oxford, Global History of Capitalism"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "corn",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a mold that grows well in vats",
+    "corn-steep liquor",
+    "air pumps"
+   ],
+   "led_to": [
+    "enough penicillin for wounded soldiers"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__017",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1941",
+    "to": "1943",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://globalcapitalism.history.ox.ac.uk/files/case18penicillinv2pdf",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A dose of penicillin cost about $20 in July 1943. Three years later it cost 55 cents.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/",
+     "title": "Penicillin: Opening the Era of Antibiotics",
+     "publisher": "USDA Agricultural Research Service"
+    },
+    {
+     "url": "https://globalcapitalism.history.ox.ac.uk/files/case18penicillinv2pdf",
+     "title": "Case Study 18: Penicillin and the Antibiotic Revolution",
+     "publisher": "University of Oxford, Global History of Capitalism"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "money",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "deep vats",
+    "drug companies making more of it"
+   ],
+   "led_to": [
+    "penicillin that was cheap and easy to get by the late 1940s"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__018",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-07",
+    "precision": "month",
+    "source": "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://globalcapitalism.history.ox.ac.uk/files/case18penicillinv2pdf",
+    "problem": "The sources tie the lower price to making more of it. They do not say the lower price is what opened it to everyone.",
+    "fix": "Reworded the links to what the sources say."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Liberty ships were built in big pieces that were then joined together. The work got better at welding too, and some of the first ships with no rivets at all came out of it.",
+   "topic": "inventions",
+   "note": "By 1944 a ship took 42 days on average. In all, 2,710 were finished. Some sources say 2,751.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/articles/liberty-ships-and-victory-ships-america-s-lifeline-in-war-teaching-with-historic-places.htm",
+     "title": "Liberty Ships and Victory Ships, America's Lifeline in War",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "http://www.usmm.org/shipbuild.html",
+     "title": "Shipyards and Suppliers for U.S. Maritime Commission During World War II",
+     "publisher": "American Merchant Marine at War"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ships",
+    "welding",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "welding",
+    "steel",
+    "one simple design used every time"
+   ],
+   "led_to": [
+    "ships built in weeks"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__019",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1941",
+    "to": "1945",
+    "precision": "year",
+    "source": "https://www.nps.gov/articles/liberty-ships-and-victory-ships-america-s-lifeline-in-war-teaching-with-historic-places.htm"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.usmm.org/shipbuild.html",
+    "problem": "The Park Service page gives two totals, 2,710 and 2,751. A Merchant Marine history says 2,710 is the correct count of ships finished.",
+    "fix": "Changed the total to 2,710."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Big Inch was an oil pipeline from Texas to the East Coast. The last weld was made in July 1943, 350 days after work began.",
+   "topic": "inventions",
+   "note": "Submarines had been sinking the ships that carried oil. The pipe was two feet wide from Texas to Illinois.",
+   "sources": [
+    {
+     "url": "https://aoghs.org/petroleum-in-war/oil-pipelines/",
+     "title": "Big Inch Pipelines of WW II",
+     "publisher": "American Oil & Gas Historical Society"
+    },
+    {
+     "url": "https://www.sas.rochester.edu/his/sites/campus-history/History/2000inchlines.pdf",
+     "title": "The Big Inch and Little Big Inch Pipelines",
+     "publisher": "Texas Eastern Transmission, hosted by University of Rochester"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "oil",
+    "pipelines",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "wide steel pipe",
+    "welding",
+    "pumps"
+   ],
+   "led_to": [
+    "oil that submarines could not sink"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__020",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1943-07",
+    "precision": "month",
+    "source": "https://aoghs.org/petroleum-in-war/oil-pipelines/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.sas.rochester.edu/his/sites/campus-history/History/2000inchlines.pdf",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Nylon stockings nearly vanished from stores in World War II. By 1942, almost all nylon was going into parachutes and tire cords.",
+   "topic": "inventions",
+   "sources": [
+    {
+     "url": "https://www.sciencehistory.org/stories/magazine/nylon-a-revolution-in-textiles/",
+     "title": "Nylon: A Revolution in Textiles",
+     "publisher": "Science History Institute"
+    },
+    {
+     "url": "https://www.sarahsundin.com/make-it-do-stocking-shortages-in-world-war-ii/",
+     "title": "Make It Do: Stocking Shortages in World War II",
+     "publisher": "Sarah Sundin"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "nylon",
+    "parachutes",
+    "clothes",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "nylon, first sold a few years before"
+   ],
+   "led_to": [
+    "parachutes without silk from Japan"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__021",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942",
+    "precision": "year",
+    "source": "https://www.sciencehistory.org/stories/magazine/nylon-a-revolution-in-textiles/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.sarahsundin.com/make-it-do-stocking-shortages-in-world-war-ii/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Grand Coulee Dam in Washington State made electricity for turning ore into aluminum. The aluminum went into World War II planes and ships.",
+   "topic": "history",
+   "note": "One estimate says its power made the aluminum in about a third of American planes. That is a guess, not a count.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/articles/washington-grand-coulee-dam.htm",
+     "title": "Washington: Grand Coulee Dam",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "https://www.nwcouncil.org/history/Aluminum/",
+     "title": "Aluminum",
+     "publisher": "Northwest Power and Conservation Council"
+    },
+    {
+     "url": "https://www.historylink.org/file/7264",
+     "title": "Grand Coulee Dam",
+     "publisher": "HistoryLink.org"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dams",
+    "electricity",
+    "aluminum",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a dam",
+    "big generators"
+   ],
+   "led_to": [
+    "aluminum for planes"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__022",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942",
+    "to": "1945",
+    "precision": "year",
+    "source": "https://www.nps.gov/articles/washington-grand-coulee-dam.htm"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.historylink.org/file/7264",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "American radar took a leap when British scientists brought over a secret part, the cavity magnetron, in 1940. A lab at MIT used it to help design more than 100 radar systems by 1945.",
+   "topic": "inventions",
+   "sources": [
+    {
+     "url": "https://www.ll.mit.edu/about/history/mit-radiation-laboratory",
+     "title": "MIT Radiation Laboratory",
+     "publisher": "MIT Lincoln Laboratory"
+    },
+    {
+     "url": "https://news.mit.edu/2015/how-tizard-mission-paved-way-for-MIT-research-1123",
+     "title": "How the Tizard Mission paved the way for research at MIT",
+     "publisher": "MIT News"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "radar",
+    "science",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "medium",
+   "needs": [
+    "the cavity magnetron"
+   ],
+   "led_to": [
+    "radar small enough for planes",
+    "landing planes in fog"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__023",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1940",
+    "to": "1945",
+    "precision": "year",
+    "source": "https://www.ll.mit.edu/about/history/mit-radiation-laboratory"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://news.mit.edu/2015/how-tizard-mission-paved-way-for-MIT-research-1123",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Charles and Ray Eames designed a leg splint out of molded plywood during World War II. It was light and strong, and it saved metal. The Navy asked for it, and about 150,000 were made.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://www.thehenryford.org/collections/explore/artifact/37520",
+     "title": "Eames Molded Plywood Leg Splint, circa 1943",
+     "publisher": "The Henry Ford"
+    },
+    {
+     "url": "https://collections.vam.ac.uk/item/O1325102/",
+     "title": "Leg splint",
+     "publisher": "Victoria and Albert Museum"
+    },
+    {
+     "url": "https://eamesoffice.com/the-work/molded-plywood-leg-splint/",
+     "title": "Molded Plywood Leg Splint",
+     "publisher": "Eames Office"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "design",
+    "wood",
+    "medicine",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "thin sheets of wood",
+    "glue",
+    "a way to bend plywood in a mold"
+   ],
+   "led_to": [
+    "molded plywood furniture"
+   ],
+   "links_from": {
+    "needs": "inference",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__024",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942",
+    "to": "1945",
+    "precision": "year",
+    "source": "https://www.thehenryford.org/collections/explore/artifact/37520"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://eamesoffice.com/the-work/molded-plywood-leg-splint/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "American families saved used cooking fat in World War II and took it to the butcher. It was made into soap, medicines, and explosives.",
+   "topic": "history",
+   "note": "The National Archives says homes gave about 537 million pounds by July 1945. The National Park Service says about 529 million by September 1946.",
+   "sources": [
+    {
+     "url": "https://text-message.blogs.archives.gov/2011/05/27/for-love-of-country",
+     "title": "For Love of Country",
+     "publisher": "National Archives"
+    },
+    {
+     "url": "https://www.nps.gov/articles/000/material-drives-on-the-world-war-ii-home-front.htm",
+     "title": "Material Drives on the World War II Home Front",
+     "publisher": "U.S. National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "food",
+    "recycling",
+    "World War II",
+    "america in 1943"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a way to collect it from kitchens"
+   ],
+   "led_to": [
+    "soap",
+    "glycerin for medicines and explosives"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-america-1943__025",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1942-08",
+    "to": "1945-07",
+    "precision": "month",
+    "source": "https://text-message.blogs.archives.gov/2011/05/27/for-love-of-country"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.nps.gov/articles/000/material-drives-on-the-world-war-ii-home-front.htm",
+    "problem": "The totals differ by source, and soap was missing from what it led to.",
+    "fix": "Put both totals in the note, and added soap."
+   }
+  }
+ ]
+}

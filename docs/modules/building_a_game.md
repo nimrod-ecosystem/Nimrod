@@ -50,6 +50,8 @@ every other is imported, so a fix to it reaches your game too:
   (`spoken_choices.js`). A choice that is only a picture gives its words with `data-say="left"`, or `"left|west"` for two.
   A game that listens for a list of words (`speech/grammar`, in `input_speech.js`) adds `several: true` to take a run of
   them said in one breath, "right, left, right"; it gets them whole and uses them one after another.
+- **Somebody to talk to**: `conversation.js` has who says what, the things to say back, what is remembered, and saving, and it
+  draws nothing. Write the talk as a `.yarn` file (`conversations/jack.yarn` is one) and read it with `conversation_yarn.js`.
 - **Anything else**: `web/server/register.py --find <words>` says whether it is already built. `test_one_version.py` points
   out a new copy of a part that exists.
 

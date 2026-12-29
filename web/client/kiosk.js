@@ -76,15 +76,16 @@ import {
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
-  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC,
+  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
 } from './actions.js';
+import { createBarNumbers } from './bar_numbers.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
 // over the panels by the Call module (`openCallView`). `CALL_ENDED` is that module's own "the call is over".
 import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS } from './call_notice.js';
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -194,7 +195,7 @@ import {
 import { VOICE_MODEL_FIELDS } from './voice_model.js';
 import { VOICE_ID_FIELDS, voiceIdOptionsFrom, createEnrolment, mountEnrolment } from './voice_id.js';
 import {
-  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, normalizeAllowed, INTERCOM_ACTIONS, INTERCOM_FIELDS,
+  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, INTERCOM_ACTIONS, INTERCOM_FIELDS,
   createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
@@ -208,7 +209,7 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { createLightCues, lightFields, LIGHT_CUE_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -219,6 +220,7 @@ import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './no
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { mountCallSign } from './call_sign.js';
 import { remotePressNow } from './sender.js';
+import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from game to game
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
@@ -321,6 +323,8 @@ import { mountCursor, SETTINGS as CURSOR_SETTINGS } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
+import { attachScreenBar } from './screen_bar.js';
+import { createRemoteGuard } from './remote_guard.js';
 // watching along (row 2.79): what this screen plays, to the people following it - only when its owner turns it on.
 import {
   createPlaySender, PLAY_NOW_TOPIC, FOLLOW_FIELD, FOLLOW_BEAT_FIELD, followOf, beatOf, noticeWords,
@@ -392,6 +396,8 @@ import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Rela
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
 import './modules/readout.js';     // registers 'readout' (row 2.878: it shows what a wire brings)
+import './modules/dice.js';        // registers 'dice' (row 2.878: dice for any game or table)
+import './modules/hearts.js';      // registers 'hearts' (row 2.878: how many are left)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
@@ -408,6 +414,7 @@ import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Gam
 import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/stranded.js';   // registers 'stranded' (row 2.881: Stranded in Time)
+import './modules/inventory.js';   // registers 'inventory' (row 2.896: one bag for what every game and shelf holds)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
@@ -421,6 +428,10 @@ import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
@@ -428,6 +439,7 @@ import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';       // registers 'stackline' (brick games, 2026-10-10: Stack to the line)
 import './modules/brickmosaic.js';     // registers 'brickmosaic' (brick games, 2026-10-10: Brick mosaic)
 import './modules/fill_plate.js';      // registers 'fill_plate' (rows 2.699 and 2.713: a plate to cover, and its word games)
@@ -1145,6 +1157,8 @@ export async function mountKiosk(root, {
   // above all three - a module cannot know what else is making noise. Built before the output
   // bus because the speech channel registers with it.
   const audio = createAudioBus();
+  // Music in a mood (moods.js, row 2.876): the page's, so it goes on from one game to the next. Loads nothing until a mood is asked for.
+  const moodMusic = moodDoor(bus, { audio });
   // *** WHEN THIS SCREEN IS TALKING (screen_speech.js, 2026-10-04). *** The speech channel marks it; the voice
   // recorder keeps nothing heard while it talks, and the recogniser does not take its own words as a person's.
   const screenSpeech = createScreenSpeech();
@@ -1256,6 +1270,8 @@ export async function mountKiosk(root, {
   let callView = null;
   let callScanHeld = false;
   let cursor = null;
+  let screenBar = null;          // screen_bar.js: this bar on somebody's phone, and the phone as its trackpad (row 2.795)
+  const remoteGuard = embedded ? null : createRemoteGuard();   // before any module opens a camera or a microphone
   let cursorDrive = null;        // cursor_drive.js: "cursor left", "click", "scroll down" move the aim
   let markerTracker = null;
   let markerState = null;
@@ -6962,11 +6978,9 @@ export async function mountKiosk(root, {
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
       // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - on the list, or "May use the intercom" / the guardian set on the people list - so a screen nobody set up
+      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
-      ...(normalizeAllowed(r.intercomAllowed).length
-        || (Array.isArray(r.screenPeople) && r.screenPeople.some((e) => e && (e.intercom === true || e.guardian === true)))
-        ? INTERCOM_FIELDS : []),
+      ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js
@@ -7872,7 +7886,8 @@ export async function mountKiosk(root, {
     if (!over && rec.instance?.impl?.barWith === 'picked') return null;     // it joins the usual bar (pickedBarState, below)
     let items = null;
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
-    if (!Array.isArray(items)) items = [];
+    // Plain words and yes or no, and nothing else a game has on its own list: another screen can be sent this (a phone that shows the bar).
+    items = (Array.isArray(items) ? items : []).map(({ key, label, on, off, chosen, near }) => ({ key, label, on: !!on, off: !!off, ...(chosen == null ? {} : { chosen: !!chosen }), ...(near ? { near: true } : {}) }));
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
     // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
     if (items.length) items = [...items, ...fullScreenItem(), { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
@@ -7929,11 +7944,13 @@ export async function mountKiosk(root, {
   function syncCarried() { try { if (barCanCarry() !== pickedCarried) tellPicked(); } catch { /* not built yet */ } }
   function tellGameBar() {
     try { tellPicked(); } catch { /* not built yet: the next repaint says it */ }
-    if (!useDashboard || torn) return;
+    if (!useDashboard || torn) { barNumbers?.sync(); return; }
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
     try { bus.publish(SHELL_STATE, { gameBar: gb }); } catch { /* not load-bearing */ }
+    try { barNumbers?.sync(); } catch (err) { console.error('kiosk: bar numbers', err); }
   }
+  let barNumbers = null;           // hardware buttons 1 to 8, for what is on the bar (made below, once there is a bar)
   let gameBarOn = null;            // the panel whose buttons the bar is showing now
   function gameBarShown(id) {
     if (id === gameBarOn) return;
@@ -8435,6 +8452,12 @@ export async function mountKiosk(root, {
       }
     } catch { /* no router yet */ }
   }
+  // LET GO AFTER THE PRESS THAT ENDED IT (2026-12-29). The panels' router hears every verb after this does, so giving the
+  // scan back at once let the same press through: turning a call away with a switch also pressed whatever panel was
+  // underneath (or, with Back, could go back a dashboard), and so did hanging up. A microtask runs once the whole press has been handled, and before the next one can arrive.
+  function letGoCallScan() {
+    queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.()) holdCallScan(false); });
+  }
   // While the call view shows: one stop, Hang up. Nothing is lit at first (a stray select does nothing);
   // `back` hangs up, as it does on a Call panel (actions.js `call: { back: 'call/back' }`, which hangs up there too).
   // call loadouts (2026-10-09): WITH A TALK BOARD in the call view, next / prev / select are the BOARD's (its own
@@ -8571,7 +8594,7 @@ export async function mountKiosk(root, {
         transport: t, host: kioskEl, bus,
         mode: () => callNoticeModeOf(settings.get() || {}),
         output: () => output,
-        holdScan: (on) => { if (on) holdCallScan(true); else if (!callView) holdCallScan(false); },
+        holdScan: (on) => { if (on) holdCallScan(true); else letGoCallScan(); },
         openCall: (from, opts) => openCallView(from, opts),
         // Mike, 2026-10-12: a caller on the person's "May drop in" list is answered by itself after the person's own
         // countdown (`dropInSeconds`, 10 s by default); everybody else waits for Answer. null = wait.
@@ -8893,7 +8916,7 @@ export async function mountKiosk(root, {
     else { try { cv.state?.destroy?.(); } catch { /* gone */ } }
     try { cv.events?.destroy?.(); } catch { /* gone */ }
     try { cv.box.remove(); } catch { /* gone */ }
-    if (!torn && !callNotice?.showing?.()) holdCallScan(false);
+    letGoCallScan();
     void why;
     return true;
   }
@@ -10272,7 +10295,8 @@ export async function mountKiosk(root, {
     offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
     // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
     // already keep to the person's choices and Do not disturb.
-    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (p?.source === 'game' || p?.source === 'scene') lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(BEDTIME_TOPIC, (p) => { lightCues?.bedtime(p); }));   // a bedtime song's end: lights set to the music go off
   }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
@@ -10411,6 +10435,18 @@ export async function mountKiosk(root, {
             try { statusIcons?.poke(); } catch { /* not built yet */ }   // helping / sharing glyphs
           },
         });
+        // THIS SCREEN'S BAR ON A PHONE (row 2.795): what it shows is read from the bar itself, and a press is looked up there.
+        try {
+          if (!torn && remoteGuard) screenBar = attachScreenBar({
+            link: drive, bus, guard: remoteGuard,
+            barEl: () => theBar(),
+            gameBar: () => gameBarState(), pickedBar: () => pickedBarState(),
+            boards: async () => ((await listDashboards()) || []).filter((d) => !d.person_id || !personId || d.person_id === personId),
+            board: () => profileId,
+            openBoard: (id) => { if (!lockRefuses('changing dashboards')) { toggleScreens(false); switchScreen(id).catch(() => {}); } },
+            pad: (m) => cursorDrive?.pad(m),
+          });
+        } catch (err) { console.error('kiosk: the bar on a phone', err); }
         // WATCHING ALONG (row 2.79, play_sync.js): the panels say what they are playing on this screen's bus; this
         // sends it to the people following - only while "Let people follow what this screen is playing" is on AND
         // somebody is following. Since 2026-10-12 the server lets only "Who may see this screen" follow, and asks the
@@ -10733,6 +10769,7 @@ export async function mountKiosk(root, {
     });
   } catch (err) { console.error('kiosk: notices stop', err); notifyStop = null; }
   runtime = mountInputRuntime({
+    onBindings: () => barNumbers?.sync(),       // a number bound or let go: drawn on the bar, or taken off it
     bus,
     // quiet hours: a switch (or any device the input bus hears) is a press too, and lifts the night for a while.
     onActivation: () => pokeQuiet(),
@@ -11651,6 +11688,7 @@ export async function mountKiosk(root, {
     plainBarState = auto ? 'auto' : plainSummoned ? 'summoned' : 'off';
     controlsEl.classList.toggle('k-plain-off', plainBarState === 'off');
     kioskEl.dataset.plainBar = plainBarState;
+    if (!torn) barNumbers?.sync();           // the numbers go with whichever bar is up
   }
   function summonPlainBar() {
     if (!useDashboard || torn) return;
@@ -11897,6 +11935,12 @@ export async function mountKiosk(root, {
     idleMs: () => { try { return editIdleMsFrom(settings.get() || {}); } catch { return 0; } },
   });
   offsScreen.push(() => barScan.destroy());
+  barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, bindings: toggleBindings, game: gameBarState,
+    reveal: () => { if (plainBarState === 'summoned') summonPlainBar(); else showBarByKey(); },       // the bar that is there: a summoned one stays up a while longer
+    press: (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'bar-number' }) });
+  offsScreen.push(bus.subscribe(BAR_BUTTON_TOPIC, (p) => { claimed(p); barNumbers.pressNumber(p?.n); }));
+  offsScreen.push(bus.subscribe(BAR_TURN_TOPIC, (p) => { claimed(p); barNumbers.turn(); }));
+  offsScreen.push(() => barNumbers.destroy());
   // "Switch module" (2026-10-02): the bar's button (both bars), a bound switch and "switch module" said
   // aloud all arrive here (shell_verbs.js SHELL_SWITCH_MODULE is the same topic). Every path.
   offsScreen.push(bus.subscribe(SWITCH_MODULE_TOPIC, (p) => { claimed(p); openSwitch(null, p); }));
@@ -11942,6 +11986,9 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => tellGameBar()));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
     claimed(p);
+    // `near`: only somebody at the screen may press it (it opens a microphone or a camera, or answers a call). What brings a press here from
+    // another screen says `far`, and is refused.
+    if (p?.far && [gameBarState(), pickedBarState()].some((s) => s?.id === p.id && s.items.some((it) => it.key === p.key && it.near))) return;
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
     if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
@@ -12646,6 +12693,7 @@ export async function mountKiosk(root, {
     hostScanHeld: () => hostScanHeld,
     // 2026-10-02: the bar's own switch scan (transport_bar.js createBarScan) -- `.probe()` says where it is.
     barScan: () => barScan,
+    barNumbers: () => barNumbers,
     // "How you choose things" as this screen has it now, and WHOSE row it came from: 'person' once the person's own row
     // has arrived (it loads after the screen's, so until then the screen's row answers) - for the suites, which must
     // wait for the row they mean to test rather than read whichever has arrived (2026-11-28, transport_test).
@@ -12746,6 +12794,7 @@ export async function mountKiosk(root, {
     // 2026-10-02: the cursor by command, the effects chain (null until something asked for it), the
     // menu's Switch list (which panel it is open for, or null) and the switch itself.
     cursorDrive: () => cursorDrive,
+    screenBar: () => screenBar,
     // (The Switch list is the Modules library in the panel's place now: `switchOpen` says which panel it
     // stands in for; `library()` is its state, for a suite; `openLibrary` is the way a host page -- Home --
     // opens it with its own pick: `kiosk.openLibrary(id, { onPick(item), onCancel(why), focus, autoPlace })`.)
@@ -12890,6 +12939,7 @@ export async function mountKiosk(root, {
     dodgeClock: () => dodgeClock(),
     routerFocus: () => { try { return runtime?.router?.focused?.()?.id || null; } catch { return null; } },
     destroy() {
+      moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
@@ -13048,6 +13098,8 @@ export async function mountKiosk(root, {
       try { audio?.destroy(); } catch { /* already gone */ }
       try { cameraOwner?.destroy(); } catch { /* already gone */ }
       try { cursor?.destroy(); } catch { /* already gone */ }
+      try { screenBar?.destroy(); } catch { /* already gone */ } screenBar = null;
+      try { remoteGuard?.destroy(); } catch { /* already gone */ }
       try { cursorDrive?.destroy?.(); } catch { /* already gone */ } cursorDrive = null;
       try { markerTracker?.destroy(); } catch { /* already gone */ }
       try { micOwner.destroy(); } catch { /* already gone */ }

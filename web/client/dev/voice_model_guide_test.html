@@ -41,6 +41,7 @@ import { STEPS, BASE_MODEL, convertCommand, serviceCommand, voiceModelStatus, ch
 import { createMemoryPairStore, buildPair, encodeWav16 } from '../voice_recording.js';
 import { ROOT_KEY, kindKey, ROOT_PATH_KEY } from '../user_folders.js';
 import { getManifest, mountModule } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import { MODULE_VERBS } from '../actions.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { CATALOG, GROUPS, groupItems } from '../modules_catalog.js';
@@ -494,6 +495,25 @@ try {
     check('*** the back verb: the walk\'s Back (step 2) ***', P().at === 2);
     inst.destroy();
     check('destroy leaves nothing behind, and the verbs are let go', box.innerHTML === '' && (bus.publish(VOICE_MODEL_VERB_TOPICS.next), true));
+  }
+
+  // ======================================================================================
+  section('*** the screen turns out to be somebody else\'s: their own steps, not the first person\'s ***');
+  {
+    const box = document.getElementById('panel'), bus = createBus(), known = createPersonKnown({ timeoutMs: 0 });
+    known.settle('wh-one', 'screen-row');
+    const inst = mountModule(VOICE_MODEL_TYPE, { mount: box, bus, rootBus: bus, get personId() { return known.get().personId; }, personKnown: known, instanceId: 'vmg2',
+      voiceStore: createMemoryPairStore(), voiceRecorder: fakeRecorder(), personRow: () => ({}), isScreen: true, state: null, events: null, makeState: () => null, makeEvents: () => null });
+    const P = () => inst.impl.__probe(), go = async () => { for (const v of ['select', 'next', 'select']) bus.publish(VOICE_MODEL_VERB_TOPICS[v]); await settle(); };
+    inst.init(); await settle(); await go();
+    check('the first person is on step 2', P().at === 2, J(P()));
+    known.settle('wh-two', 'found'); await settle();
+    check('*** the second person starts at their own step 1, in one panel ***', P().at === 1 && box.firstElementChild.children.length > 0 && box.children.length === 1, J([P().at, box.children.length]));
+    await go();
+    check('*** a press moves theirs, once ***', P().at === 2, J(P()));
+    inst.destroy(); known.settle('wh-one', 'found'); await settle();
+    check('closed: it does not come back', box.innerHTML === '');
+    known.destroy();
   }
 
   // ======================================================================================

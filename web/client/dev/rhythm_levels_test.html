@@ -33,7 +33,11 @@ import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
-import { stageLayout, sceneFor, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { keepStats } from '../kept_stats.js';
+import { signsAt, signSvg, signsSvg, signMade, SIGN_KINDS } from '../place_signs.js';
+import { pickScene, sceneForSong, sceneForName } from '../scene_choice.js';
+import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords, signWords } from '../rhythm_tempo.js';
+import { stageLayout, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
@@ -43,7 +47,7 @@ import { KIT } from '../theme_kits.js';
 import { isArt } from '../artwork.js';
 import { PIECES } from '../village_kit.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
-import { createSongScore, tierOf } from '../rhythm_score.js';
+import { createSongScore, tierOf, tempoTimes } from '../rhythm_score.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS } from '../rhythm_timing.js';
 import { levelsIn, levelsFromFiles, canKeepFolder, keptFolder, pickLevelsFolder } from '../rhythm_library.js';
 import { encodeWav } from '../recorder.js';
@@ -173,6 +177,12 @@ try {
     for (let i = 0; i < 20; i += 1) s.hit(0, 200);
     check('every note met on its moment: all of it, and five stars', s.state().accuracy === 1 && s.state().stars === 5 && s.state().best === 20 && s.state().times > 1, J(s.state()));
     s.miss();
+    const at = (speed, worth) => { const q = createSongScore(20, { pace: () => tempoTimes(speed, worth) }); for (let i = 0; i < 20; i += 1) q.hit(0, 200); return q.state(); };
+    const usual = s.state().score;
+    check('*** a faster song is worth more: about 10% for each 5% ***', Math.abs(tempoTimes(1.05) - 1.1) < 0.01 && Math.abs(tempoTimes(1.25) - 1.56) < 0.01 && tempoTimes(2) === 4 && at(1.25).score > usual * 1.5, `${usual} ${at(1.25).score}`);
+    check('...and what the speed earned is told apart', at(1.25).score - at(1.25).faster === usual && at(1).faster === 0);
+    check('*** a slower one never scores less, and accuracy and stars are the same at any speed ***', at(0.75).score === usual && at(1.25).accuracy === 1 && at(1.25).stars === 5);
+    check('it can be turned off, or be as much more as it is faster', at(1.25, 'none').score === usual && Math.abs(at(1.2, 'even').score - usual * 1.2) < 1, J(at(1.2, 'even').score));
     check('a miss ends the run and takes nothing away', s.state().run === 0 && s.state().best === 20 && s.state().score > 0);
   }
 
@@ -371,7 +381,7 @@ try {
 
   section('*** what is behind a song ***');
   {
-    check('the theme\'s scene, a chosen one, or none', sceneFor('theme', 'fall') === 'fall' && sceneFor('theme', null) === 'nimrod' && sceneFor('winter', 'fall') === 'winter' && sceneFor('clear', 'fall') === null && sceneFor('plain', 'fall') === null);
+    check('the theme\'s scene, a chosen one, or none', pickScene('theme', 'fall') === 'fall' && pickScene('theme', null) === 'nimrod' && pickScene('winter', 'fall') === 'winter' && pickScene('clear', 'fall') === null && pickScene('plain', 'fall') === null);
     check('a scene dresses the notes; it never changes left, right, or a person\'s own colors', overScene(skinFor('winter', { left: '#123456' }), 'winter').left === '#123456' && overScene(skinFor('winter'), 'winter').mark === 'flake');
     const lum = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
     const lane = overScene(skinFor('nimrod'), 'nimrod').lane.match(/[\d.]+/g).map(Number), shade = overScene(skinFor('nimrod'), 'nimrod').shade.match(/[\d.]+/g).map(Number);
@@ -391,8 +401,18 @@ try {
     check('my own background: nothing drawn, and nothing painted over it', t.probe().backdrop === null && !/gradient/.test(st.style.background));
     t.state.set({ backdrop: 'plain' });
     check('plain is what it was', t.probe().backdrop === null && /gradient/.test(st.style.background));
-    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-back-next]').click();
-    check('the list changes it, one press at a time', t.state.get().backdrop === listScenes()[0].value && btn(t, '[data-rh-back-next]').textContent.includes(listScenes()[0].label), t.state.get().backdrop);
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-places]').click();
+    check('*** every place is there to choose, with a picture, and it fits ***', t.host.querySelectorAll('[data-rh-place]').length === listScenes().length + 4 && t.host.querySelectorAll('[data-rh-place] img').length === listScenes().length && btn(t, '[data-rh-songs]').scrollWidth <= btn(t, '[data-rh-songs]').clientWidth + 1);
+    btn(t, '[data-rh-place="winter"]').click();
+    check('one press chooses it, and it is the songs again', t.state.get().backdrop === 'winter' && /Winter/i.test(btn(t, '[data-rh-places]').textContent) && !!btn(t, '[data-rh-own]'), t.state.get().backdrop);
+    btn(t, '[data-rh-close]').click();
+    btn(t, '[data-rh-places-open]').click(); t.clock.run(1000);
+    check('the button at the top goes straight to them', !!btn(t, '[data-rh-place="fall"]') && !btn(t, '[data-rh-own]') && t.say() === 'Pick a place.', t.say());
+    btn(t, '[data-rh-place="fall"]').click();
+    check('...and chosen from there, back to the game', t.state.get().backdrop === 'fall' && btn(t, '[data-rh-songs]').hidden && !t.probe().songsOpen);
+    check('*** each of Nimrod\'s songs has a place of its own, and there is such a scene ***', new Set(TRACKS.map((x) => sceneForSong({ own: x.id }))).size === TRACKS.length && TRACKS.every((x) => listScenes().some((y) => y.value === sceneForSong({ own: x.id }))));
+    check('a level somebody brings has one by its name, the same each time', sceneForSong({ name: 'Some Song' }) === sceneForSong({ name: 'Some Song' }) && new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => sceneForSong({ name }))).size > 3 && sceneForSong(null) === null);
+    check('...and a place somebody chose wins over it', pickScene('winter', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'winter' && pickScene('theme', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'fall' && pickScene('song', 'fall', sceneForSong({ own: TRACKS[0].id })) === sceneForSong({ own: TRACKS[0].id }) && pickScene('song', 'fall', sceneForSong(null)) === 'fall');
     t.inst.destroy();
     check('it goes with the panel', !t.host.querySelector('.ls'));
     const still = mount({ reducedMotion: true, saved: { backdrop: 'cozy', pieces: 'simple' }, extra: quick });
@@ -488,6 +508,44 @@ try {
       }
       t.inst.destroy();
     }
+  }
+
+  section('*** the tempo and the score, on signs in the place ***');
+  {
+    for (const [w, h] of [[1600, 738], [960, 540], [520, 300], [390, 560], [390, 420]]) {
+      const at = signsAt(w, h), k = Math.max(w / 1600, h / 900), half = w / 2 / k, wide = 115 * at.k;
+      check(`${w}x${h}: both are whole, clear of the way out of the house, and big enough to read`, at.left - wide >= 800 - half - 0.5 && at.right + wide <= 800 + half + 0.5 && at.left + wide <= 800 - 110 && at.right - wide >= 910
+        && at.foot - 146 * at.k >= (900 - h / k) / 2 - 0.5 && 58 * k * at.k >= 15 && at.small, J(at));
+    }
+    check('the castle\'s stand on the near bank of its moat, and not in it', signsAt(960, 540, 'castleRoads').foot > 382 && signsAt(960, 540, 'cabinPath').foot === signsAt(960, 540).foot);
+    check('no room: no signs', signsAt(200, 120) === null && signsAt(0, 0) === null);
+    const said = signWords({ bpm: 96, speed: 1.15, score: 12340, times: 2.88, run: 9 });
+    check('*** the tempo now, where it began, and how much faster; the score, and what it is multiplied by ***', said.left.big === '110' && said.left.under === 'from 96, +15%' && said.right.big === '12,340' && said.right.under === 'points, x2.9', J(said));
+    check('...and all of it in words for the screen', /12,340/.test(said.words) && /110 \(\+15%\)/.test(said.words) && /x2\.9/.test(said.words), said.words);
+    check('a song with no tempo to show has the run there', signWords({ run: 7 }).left.big === '7');
+    check('every place has a sign, and the castle, the snow, and the Christmas house have their own', Object.keys(PLACES).every((id) => signMade(id).face) && signMade('castleRoads').kind === 'banner' && signMade('cabinPath').kind === 'snow' && signMade('lightsStreet').kind === 'lights');
+    check('*** any game can write on them, in a place of its own: any words, any of the materials, as far down as it likes ***', SIGN_KINDS.every((kind) => signMade({ kind }).kind === kind && signSvg({ kind }, { x: 100, foot: 200, k: 1, small: true }, { big: '3', under: 'lives' }).includes('>lives<'))
+      && signsAt(960, 540, { kind: 'chalk', foot: 700 }).foot === 700 && signMade({ kind: 'nothing' }).kind === 'board' && (signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).match(/<g /g) || []).length === 1 && signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).includes('A &lt; B'));
+    check('...and a scene can be had for anything with a name', sceneForName('Level 3') === sceneForName('Level 3') && sceneForName('Level 3') === sceneForSong({ name: 'Level 3' }) && sceneForName('') === null);
+    const box = document.createElement('div'); box.innerHTML = signsSvg('cabinPath', signsAt(960, 540), said); document.body.append(box);
+    check('they are drawn', box.querySelectorAll('svg > g').length === 2 && box.textContent.includes('12,340'));
+    box.remove();
+  }
+
+  section('*** the tempo of a song, kept ***');
+  {
+    const tr = createTempoTrail({ starts: [0, 1000, 2000] });
+    [[0, 1], [500, 1], [1200, 1.05], [1800, 1.1], [2500, 1.05], [3000, 1.05]].forEach(([ms, x]) => tr.at(ms, x));
+    const run = tr.result();
+    check('start, end, fastest, and the middle over time', run.start === 100 && run.end === 105 && run.top === 110 && run.mean > 100 && run.mean < 110, J(run));
+    check('*** each change is in the part of the song it came in ***', J(run.parts) === J([{ up: 0, down: 0 }, { up: 2, down: 0 }, { up: 0, down: 1 }]), J(run.parts));
+    let rec = null; for (let i = 0; i < 2; i += 1) rec = addTempo(rec, run);
+    check('two plays say how fast, and not yet where', tempoSpots(rec).up === null && /120|110/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })) && !/around/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })));
+    rec = addTempo(rec, { ...run, top: 100 });
+    check('three do, and the fastest ever stays', rec.n === 3 && rec.top === 100 && rec.most === 110 && tempoSpots(rec).up === 1 && tempoSpots(rec).down === 2, J(rec));
+    check('two parts alike: no part is called the most', tempoSpots({ n: 5, up0: 2, up1: 2, down0: 0, down1: 0 }).up === null);
+    check('*** another copy of the numbers never takes a play away ***', keepStats({ t: rec }, { t: addTempo(null, run) }).t.n === 3 && keepStats({ t: addTempo(null, run) }, { t: rec }).t.n === 3);
+    check('nothing played says nothing', tempoWords(null, { bpm: 100 }) === '' && createTempoTrail().result() === null && addTempo(null, null) === null);
   }
 
   section('*** the list of songs ***');
@@ -662,6 +720,14 @@ try {
     a = run(); for (let k = 0; k < 15; k += 1) { a.hit(4); a.off(1); } check('about four in five: the speed is right, so it stays', a.said.every((x) => Math.abs(x - 1) < 0.06), J(a.said));
     a = run({ from: 0.8 }); check('the next song starts where the last one was', J(a.said) === J([0.8]));
     a.hit(2); a.gone(40); check('*** nobody pressing is somebody listening: back to its own speed, and not held against them ***', a.f.state().speed === 1 && a.f.state().share === 1, J(a.f.state()));
+    a = run(); a.hit(24); a.f.ease(-1); a.f.ease(-1);
+    check('*** eased off: slower at once, and what was earned is remembered ***', a.f.state().speed === 1.05 && a.f.state().earned === 1.15 && a.f.state().eased, J(a.f.state()));
+    a.hit(40); check('...hitting everything at an easier speed earns nothing more', a.f.state().speed === 1.05 && a.f.state().earned === 1.15, J(a.f.state()));
+    a.off(8); check('...and missing still slows it', a.f.state().speed === 1 && a.f.state().earned === 1.1, J(a.f.state()));
+    a.f.ease(1); a.f.ease(1); check('...back up as far as was earned, and it follows them again', a.f.state().speed === 1.1 && !a.f.state().eased && a.f.ease(1) === false); a.hit(8); check('...so it can go up', a.f.state().speed === 1.15, J(a.f.state()));
+    a = run(); for (let k = 0; k < 9; k += 1) a.f.ease(-1); check('no slower than the slowest', a.f.state().speed === SLOWEST / 100, J(a.said));
+    a = run({ from: 0.6, home: 60, fastest: 80 }); a.hit(150); check('*** somebody\'s own start and top are kept to ***', a.said[0] === 0.6 && a.said.at(-1) === 0.8, J(a.said));
+    a = run({ moves: false }); a.hit(40); a.off(40); check('one that does not follow stays, and can still be eased', !a.said.length && a.f.ease(-1) && a.said.at(-1) === 0.95, J(a.said));
     a = run({ set: null }); a.hit(30); check('a song that cannot change speed is still counted', a.f.state().speed === 1 && a.f.state().share === 1);
     const next = (level, share, speed = 1) => levelAfter({ level, share, speed });
     check('*** the next song: harder for hitting nearly all, easier for missing most ***', next(0, 0.92) === 1 && next(0, 0.8) === 0 && next(2, 0.45) === 1 && next(1, 0.6) === 1);
@@ -698,6 +764,10 @@ try {
     };
     let mixed = 0;
     const live = (can = true, o = {}) => ({ ...quick, renderTrack: async () => { mixed += 1; return new Float32Array(3200); }, makeLiveSong: liveSong(can), liveEnough: async () => ({ ok: true }), ...o });
+    // Every note of a song, pressed on its moment.
+    const play = (tt) => { const song = lives.at(-1);
+      for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
+      return song; };
     let t = mount({ extra: live() });
     t.pub('select'); await until(() => t.probe().song?.playing);
     let s = lives.at(-1);
@@ -773,15 +843,25 @@ try {
 
     {
       // Somebody who hits every note of a song, in the game.
-      const play = (tt) => { const song = lives.at(-1);
-        for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
-        return song; };
       t = mount({ extra: live() }); had = lives.length;
       t.pub('select'); await until(() => t.probe().song?.playing);
       s = play(t);
       check('*** in the game: hitting every note speeds the song up ***', s.speeds.at(-1) === 1.25 && s.speeds.every((x, k, all) => !k || x > all[k - 1]), J(s.speeds));
+      t.clock.tick(16);
+      const signs = t.host.querySelector('.rh-signs')?.textContent || '';
       s.ends.forEach((f) => f()); await sleep(0);
       check('the results say how fast it got', /125%/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+      {
+        const rec = t.state.get().stats[tempoKey(s.id, 'Easy')], bpm = TRACKS.find((x) => x.id === s.id).bpm;
+        check('*** the tempo is kept: where it began, its fastest, and where in the song it sped up ***', rec?.n === 1 && rec.start === 100 && rec.top === 125 && rec.most === 125 && rec.mean > 100 && Object.keys(rec).filter((k) => k.startsWith('up')).reduce((a, k) => a + rec[k], 0) === 5, J(rec));
+        check('*** the signs in the place said the tempo and the score while it played ***', /[1-9][\d,]*/.test(signs) && signs.includes(String(Math.round(bpm * 1.25))) && signs.includes('+25%'), signs);
+        check('...in beats a minute on the results', btn(t, '[data-rh-result]').textContent.includes(`From ${bpm} to ${Math.round(bpm * 1.25)}`), btn(t, '[data-rh-result]').textContent);
+        check('*** the speed earned some of the points, and it says how many ***', /The speed earned [\d,]+ of your points/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+        check('...and the best score is still kept beside it', Object.keys(t.state.get().stats).some((k) => k.startsWith('best:')));
+        btn(t, '[data-rh-songs-open]').click();
+        check('...and the list says it', /Your fastest: \d+ beats a minute/.test(btn(t, '[data-rh-songs]').textContent));
+        btn(t, '[data-rh-close]').click();
+      }
       t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
       check('the next song starts as fast, on the same level', lives.at(-1).speeds[0] === 1.25 && !t.probe().nextLevel);
       t.inst.destroy();
@@ -795,8 +875,28 @@ try {
       t.inst.destroy();
       for (const [saved, why] of [[{ follow: 'same' }, 'turned off'], [{ songWaits: true }, 'the song waits for each press']]) {
         t = mount({ saved, extra: live() }); t.pub('select'); await until(() => t.probe().song?.playing);
-        check(`${why}: it keeps one speed`, !t.probe().follow && !lives.at(-1).speeds.length); t.inst.destroy();
+        check(`${why}: it keeps one speed`, (t.probe().follow?.speed ?? 1) === 1 && !lives.at(-1).speeds.length); play(t);
+        check(`${why}: ...whatever is hit`, !lives.at(-1).speeds.length); t.inst.destroy();
       }
+    }
+
+    // ---- the tempo, eased, and the settings for it and the instruments ----
+    {
+      t = mount({ saved: { startTempo: 110, topTempo: 120, tuneSound: 'bell' }, extra: live() });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      const L = lives.at(-1), bpm = TRACKS.find((x) => x.id === L.id).bpm, was = chartOf(L.id, 'Easy');
+      check('*** it starts at the tempo somebody set ***', L.speeds.at(-1) === 1.1, J(L.speeds));
+      check('...with Slower and Faster in place of the buttons for choosing', !btn(t, '[data-rh-ease]').hidden && btn(t, '[data-rh-places-open]').hidden && btn(t, '[data-rh-open]').hidden);
+      play(t);
+      check('...and goes no faster than they set', Math.max(...L.speeds) === 1.2, J(L.speeds));
+      btn(t, '[data-rh-slower]').click(); t.pub('slower'); t.clock.run(1000);
+      check('*** Slower, by a button or a switch: a step each ***', Math.abs(L.speeds.at(-1) - 1.1) < 1e-9 && t.say().includes(String(Math.round(bpm * 1.1))), `${J(L.speeds)} ${t.say()}`);
+      for (let i = 0; i < 5; i += 1) btn(t, '[data-rh-faster]').click();
+      t.clock.run(1000);
+      check('*** Faster goes back up to what was earned, and no further ***', L.speeds.at(-1) === 1.2 && /earned so far/.test(t.say()), `${J(L.speeds)} ${t.say()}`);
+      L.ends.forEach((f) => f()); await sleep(0); t.clock.tick(16);
+      check('after the song the usual buttons are back', btn(t, '[data-rh-ease]').hidden && !btn(t, '[data-rh-places-open]').hidden && !btn(t, '[data-rh-open]').hidden && was.length > 0);
+      t.inst.destroy();
     }
 
     // ---- where a song turns ----

@@ -1,0 +1,218 @@
+Please make a small game for Nimrod, a website of screens and games. The game is one JSON file, in the shape below.
+
+THE GAME I WANT:
+[write here what the game is about, and how it goes]
+
+THE SHAPE
+{ "format": "nimrod.game.v1", "name": "...", "about": "one line about it",
+  "start": "the first scene",
+  "pieces": { "a_name": { "kind": "...", ... } },
+  "scenes": { "a_name": { "show": ["pieces there when it starts"], "rules": [ ... ], "ending": true } } }
+
+A rule is { "when": "...", "if": "...", "do": ["...", "..."] }. "if" can be left out, and can be a list when all of them have to be true.
+Leave "ending" out of every scene that is not an ending.
+
+NAMES of pieces and scenes: small letters, numbers, - and _, no spaces, starting with a letter, 30 at most.
+The game's own "name" is up to 60 letters, and "about" up to 200.
+
+THE PIECES
+  "kind": "button"   something to press
+      "words": what is on it, up to 60 letters
+      "picture" (you can leave it out): a picture on it, a name from the list of pictures
+  "kind": "words"   words to read
+      "words": the words, up to 400 letters
+  "kind": "picture"   a picture to look at
+      "picture": which picture, a name from the list of pictures
+      "words" (you can leave it out): what it shows, for somebody who cannot see it, up to 60 letters
+  "kind": "timer"   counts down. It starts when a rule starts it
+      "seconds": how long, a whole number from 1 to 600
+      "words" (you can leave it out): its name on the screen, up to 60 letters
+  "kind": "counter"   remembers a number: a score, lives, whether you have the key
+      "start" (you can leave it out): the number it starts at, 0 if you leave it out, a whole number from -9999 to 9999
+      "words" (you can leave it out): its name on the screen, up to 60 letters
+
+"WHEN" CAN BE
+  "scene starts"   this scene has just come up
+  "BUTTON pressed"   somebody pressed it
+  "TIMER ends"   its time is up
+  "COUNTER reaches NUMBER"   it has just come to that number, counting up or down
+
+"IF" CAN BE
+  "COUNTER is NUMBER"   exactly that number
+  "COUNTER is at least NUMBER"   that number or more
+  "COUNTER is less than NUMBER"   below that number
+
+"DO" CAN HAVE
+  "show PIECE"
+  "hide PIECE"
+  "change WORDS to TEXT"   new words for a piece of the kind "words"
+  "add NUMBER to COUNTER"
+  "take NUMBER from COUNTER"
+  "start TIMER"   from its full time
+  "stop TIMER"
+  "play SOUND"
+  "go to SCENE"   every other thing in the rule happens first
+  { "pick one": ["...", "..."] }   does one of them, picked at random
+
+Put a name in place of BUTTON, TIMER, COUNTER, WORDS (a piece of that kind), PIECE (any piece), SCENE, or SOUND, a whole number in
+place of NUMBER, and the new words in place of TEXT: up to 400 letters, with any punctuation.
+
+SOUNDS: chime, pop, low, win, tick
+PICTURES: star, heart, moon, sun, key, door, flower, fish, cat, gift, yes, no, okay, hi, thanks, love, stop, wait, pain, help, hot, cold, suction, change, bedpan, tired, rephrase, keyboard, more, all_done, music, mom, dad, i, you, my, it, that, what, who, when, where, not, go, get, do, put, make, turn, open, want, like, look, some, different, good, little, up, down, in, out, on, off, here, there, pumpkin, ghost, bat, candy, witchHat, treatPail, eat, drink, hungry, thirsty, please, come, bye, other, bad
+
+HOW IT RUNS
+- When something happens, every rule in the scene that fits it runs, in order. A "go to" comes after all of them, and the first one wins.
+- When a scene starts, only what is in its "show" can be seen, and every timer is stopped at its full time. Counters keep their numbers, and changed words stay changed.
+- "COUNTER reaches" rules run after the rule that changed the number has finished.
+- "Play again" starts everything over: numbers and words go back to how the file has them.
+- A timer and a counter work even when they are not shown.
+- On the screen, timers and counters are along the top, then pictures and words, then the buttons. Each group is in the order you write the pieces.
+- Buttons keep their places: a hidden button leaves a gap, so one can seem to jump from place to place.
+- An ending stops the game. Only "scene starts" rules work there, with no "go to". Nimrod adds the "Play again" button itself.
+
+IT HAS TO
+- use only what is listed here. Anything else is refused, and there is no code.
+- have a way from every scene to an ending, and always something to press or a timer running. A wait with only a timer is fine.
+- show 8 buttons at most at one time. People play with one switch, and one press can take ten seconds, so nobody should have to be quick to get to an ending.
+- have at most 40 pieces, 40 scenes, 40 rules in a scene, and 12 things in a "do".
+- have no web addresses and no real people's names.
+- be kind and clear. Short sentences are easier to read on a screen across a room.
+
+A GAME THAT WORKS
+{
+ "format": "nimrod.game.v1",
+ "name": "Catch the star",
+ "about": "Press the star, and it jumps somewhere else.",
+ "start": "play",
+ "pieces": {
+  "left": {
+   "kind": "button",
+   "words": "Star",
+   "picture": "star"
+  },
+  "middle": {
+   "kind": "button",
+   "words": "Star",
+   "picture": "star"
+  },
+  "right": {
+   "kind": "button",
+   "words": "Star",
+   "picture": "star"
+  },
+  "score": {
+   "kind": "counter",
+   "words": "Stars"
+  },
+  "clock": {
+   "kind": "timer",
+   "seconds": 30,
+   "words": "Time"
+  },
+  "done": {
+   "kind": "words",
+   "words": "Nice catching!"
+  }
+ },
+ "scenes": {
+  "play": {
+   "show": [
+    "score",
+    "clock"
+   ],
+   "rules": [
+    {
+     "when": "scene starts",
+     "do": [
+      "start clock",
+      {
+       "pick one": [
+        "show left",
+        "show middle",
+        "show right"
+       ]
+      }
+     ]
+    },
+    {
+     "when": "left pressed",
+     "do": [
+      "hide left",
+      "add 1 to score",
+      "play chime",
+      {
+       "pick one": [
+        "show middle",
+        "show right"
+       ]
+      }
+     ]
+    },
+    {
+     "when": "middle pressed",
+     "do": [
+      "hide middle",
+      "add 1 to score",
+      "play chime",
+      {
+       "pick one": [
+        "show left",
+        "show right"
+       ]
+      }
+     ]
+    },
+    {
+     "when": "right pressed",
+     "do": [
+      "hide right",
+      "add 1 to score",
+      "play chime",
+      {
+       "pick one": [
+        "show left",
+        "show middle"
+       ]
+      }
+     ]
+    },
+    {
+     "when": "score reaches 10",
+     "do": [
+      "play win"
+     ]
+    },
+    {
+     "when": "clock ends",
+     "do": [
+      "go to end"
+     ]
+    }
+   ]
+  },
+  "end": {
+   "show": [
+    "done",
+    "score"
+   ],
+   "ending": true,
+   "rules": [
+    {
+     "when": "scene starts",
+     "do": [
+      "play win"
+     ]
+    },
+    {
+     "when": "scene starts",
+     "if": "score is at least 20",
+     "do": [
+      "change done to That is a whole sky of stars!"
+     ]
+    }
+   ]
+  }
+ }
+}
+
+Answer with the JSON only. If I send you back a list of what is wrong, fix those and send the whole file again.

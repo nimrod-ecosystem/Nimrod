@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>model_tags — what each model is, what it is made of, and how it is walked on</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>model_tags — what each model is, is made of, and how it is walked on (row 2.895)</h1>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { IS, HOW, readTags, nearest, pieceTags, tagged, isWords } from '../model_tags.js';
+import { familyOf, fits, counted, walkOf, walkWords } from '../tag_find.js';
+import { material } from '../materials.js';
+import { modelsFor, modelById, BASE_IDS, buildFrom } from '../brick_models.js';
+import { normalizeBuild, createEditor } from '../brick_builder.js';
+import { THINGS, tagsOf } from '../world_things.js';
+import { PIECES } from '../village_kit.js';
+import { starterHouse, readPlace, thingIn, isNewer, changeThing, FORMAT, FORMAT_RULES, RULES_MAX } from '../world_place.js';
+import { dressed, found, choices, addRule, changeRule, removeRule, settle, findWords, ruleWords, TO_LOOKS } from '../place_rules.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
+const J = (v) => JSON.stringify(v);
+const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));      // whatever order they were written in
+try {
+  // ---- every model of ours has them: THIS IS THE CHECK A NEW MODEL MEETS ----
+  const whole = (t) => t.is?.length && t.is.every((w) => Object.hasOwn(IS, w)) && t.of && material(t.of);
+  const bad = (list) => list.filter(([, t]) => !whole(t)).map(([id, t]) => `${id} ${J(t)}`);
+  const things = Object.keys(THINGS).map((of) => [of, tagsOf({ of })]), village = Object.entries(PIECES).map(([id, p]) => [id, readTags(p)]);
+  const bricks = BASE_IDS.map((id) => [id, readTags(modelById(`base-${id}`).build)]);
+  const pieces = modelsFor().flatMap((m) => m.build.parts.map((p) => [`${m.id} ${p.id}`, pieceTags(m.build, p)]));
+  check('*** every 3D thing says what it is and what it is made of, in words on the list ***', !bad(things).length, bad(things).join('; '));
+  check('*** every village piece does ***', !bad(village).length, bad(village).join('; '));
+  check('*** every brick model of ours does, and every brick in it ***', !bad(bricks).length && !bad(pieces).length, [...bad(bricks), ...bad(pieces)].slice(0, 6).join('; '));
+
+  // ---- reading them ----
+  check('tidied: one word or many, any case, none twice, four at most', J(readTags({ is: ' Floor ' })) === '{"is":["floor"]}' && J(readTags({ is: ['a', 'A', 'b', 'c', 'd', 'e'] }).is) === '["a","b","c","d"]');
+  check('a person\'s own word is kept, in any language, and cannot be a page', readTags({ is: ['Åre lift', '<b>x</b>'] }).is.join('|') === 'åre lift|bxb', J(readTags({ is: ['Åre lift', '<b>x</b>'] })));
+  check('nothing there, nothing added', J([null, 5, {}, { is: [] }, { is: 7, of: 9, walk: 'yes' }, { walk: { how: 'constructor', cost: -1 } }].map(readTags)) === '[{},{},{},{},{},{}]');
+  check('a cost is kept between a tenth and ten', readTags({ walk: { cost: 500 } }).walk.cost === 10 && readTags({ walk: { cost: 0.001 } }).walk.cost === 0.1);
+  check('*** the nearest word wins, each by itself ***', J(nearest({ of: 'snow' }, { is: ['path'], of: 'stone', walk: { cost: 2 } }, { is: ['ground'], walk: { how: 'wade', cost: 5 } })) === '{"of":"snow","is":["path"],"walk":{"how":"wade","cost":2}}', J(nearest({ of: 'snow' }, { is: ['path'], of: 'stone', walk: { cost: 2 } }, { is: ['ground'], walk: { how: 'wade', cost: 5 } })));
+
+  // ---- kept with a brick model ----
+  const house = modelById('base-house').build, door = house.parts.find((p) => p.is?.includes('door'));
+  check('a door of a house is a door, and part of a building', J(pieceTags(house, door).is) === '["door","building"]', J(pieceTags(house, door)));
+  check('*** saved and read again, they are all there ***', J(normalizeBuild(JSON.parse(J(house))).parts.map(readTags)) === J(house.parts.map(readTags)) && J(readTags(normalizeBuild(JSON.parse(J(house))))) === J(readTags(house)));
+  check('a model with none is saved as it was', !/"is"|"of"|"walk"/.test(J(buildFrom([{ part: 'brick', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0, colour: 'theme1' }], 'Plain'))));
+  const ed = createEditor(house); ed.select([door.id]); ed.copySelected(); const twin = ed.selected()[0]; ed.undo(); ed.select([door.id]); ed.moveSelected(0, 3);
+  check('a copied or moved piece keeps them', twin.is?.[0] === 'door' && ed.selected()[0].is?.[0] === 'door', J([twin, ed.selected()[0]]));
+  check('one piece by its id wins over its color', tagged({ parts: [{ id: 'p1', colour: 'theme2' }, { id: 'p2', colour: 'theme2' }] }, { by: { 2: ['wall', 'oak'], p2: ['door', 'iron'] } }).parts.map((p) => p.is + p.of).join() === 'walloak,dooriron');
+
+  // ---- a thing in somebody's place ----
+  check('*** dressed in another material, a thing is made of that ***', tagsOf({ of: 'table', mat: 'marble' }).of === 'marble' && tagsOf({ of: 'table' }).of === 'oak' && tagsOf({ of: 'brick:base-chair', mat: 'steel' }).of === 'steel');
+  check('...but painted red it is still wood, and a window in an iron frame is still glass', tagsOf({ of: 'table', mat: 'red' }).of === 'oak' && tagsOf({ of: 'window', mat: 'iron' }).of === 'glass', J([tagsOf({ of: 'table', mat: 'red' }), tagsOf({ of: 'window', mat: 'iron' })]));
+  check('...and what a person says about it comes first', tagsOf({ of: 'table', mat: 'marble', tags: { is: 'altar', of: 'ice' } }).of === 'ice' && tagsOf({ of: 'table', tags: { is: 'altar' } }).is[0] === 'altar');
+  check('a thing that is gone has none', J(tagsOf({ of: 'brick:nope' })) === '{}' && J(tagsOf({ of: 'nope' })) === '{}');
+
+  // ---- finding ----
+  const oak = { is: ['floor'], of: 'oak' };
+  check('*** by a material, by its family, by what it is, by both ***', fits(oak, { of: 'oak' }) && fits(oak, { of: 'wood' }) && !fits(oak, { of: 'pine' }) && fits(oak, { is: 'floor' }) && fits(oak, { is: 'floor', of: 'wood' }) && !fits(oak, { is: 'wall', of: 'wood' }));
+  check('asked for nothing, or made of nobody knows what: not found', !fits(oak, {}) && !fits({ is: ['floor'] }, { of: 'wood' }) && !fits({}, { is: 'floor' }));
+  const grass = village.filter(([, t]) => fits(t, { of: 'grass' })).map(([id]) => id);
+  check('*** "all the grass" in the village is the ground and the hills, and no tree ***', grass.includes('meadow') && grass.includes('hill') && !grass.includes('tree') && !grass.includes('river'), grass.join());
+  const n = counted([oak, { is: ['wall'], of: 'pine' }, { is: ['floor'], of: 'oak' }]);
+  check('what there is to choose from, most first', J(n.is) === '[["floor",2],["wall",1]]' && J(n.family) === '[["wood",3]]', J(n));
+
+  // ---- walking ----
+  check('*** a frying pan can be walked on, by somebody small enough ***', J(walkOf({ is: ['tool'], of: 'iron' })) === '{"how":"walk","cost":1}');
+  check('a path is liked best; water is swum; a flame, a cat, and the sky are not for walking on', walkOf(PIECES.path).cost < 1 && walkOf(PIECES.river).how === 'swim' && walkOf({ of: 'flame' }).how === 'no' && walkOf(tagsOf({ of: 'cat' })).how === 'no' && walkOf(PIECES.cloud).how === 'no');
+  check('its own word wins over what it is', walkOf({ is: ['water'], walk: { how: 'wade', cost: 3 } }).how === 'wade' && walkOf({ is: ['path'], walk: { cost: 1 } }).cost === 1);
+  check('*** a river turned to ice can be walked on ***, and every way has words', walkOf(nearest({ of: 'ice' }, PIECES.river)).how === 'walk' && Object.keys(HOW).every((how) => walkWords({ walk: { how } })) && /best/.test(walkWords(PIECES.path)));
+  check('said in words', isWords({ is: ['door', 'altar'] }) === 'Door, altar' && isWords({}) === '');
+  check('every family a name can have is one the materials know', familyOf('walnut') === 'wood' && familyOf('nope') === '' && familyOf(undefined) === '');
+
+  // ---- find and replace, in a house ----
+  const home = readPlace(starterHouse()), copy = (x) => JSON.parse(J(x)), put = (p, find, to) => addRule(p, { find, to });
+  const one = put(home, { of: 'wood' }, { of: 'snow' }), seen = dressed(one.place);
+  check('*** all the wood is snow: the floors and the furniture, and not the fireplace ***', seen.rooms.a.floor === 'snow' && seen.rooms.b.floor === 'snow' && thingIn(seen, 'a', 't5').mat === 'snow' && thingIn(seen, 'a', 't3').mat === '' && seen.rooms.a.walls === 'greenwall', J(seen.rooms.a));
+  check('*** ... and nothing in the house itself was changed ***', J(one.place.rooms) === J(home.rooms) && dressed(home) === home);
+  check('kept, read again, the same; and an older page is told a newer one wrote it', one.place.format === FORMAT_RULES && sorted(readPlace(copy(one.place))) === sorted(one.place) && !isNewer(one.place) && isNewer({ format: 'nimrod.place.v9' }));
+  check('off, and it is as it was; and a wire can switch it', dressed(changeRule(one.place, one.id, { off: true })).rooms.a.floor === 'floorboards' && dressed(one.place, { now: { [one.id]: { on: false } } }).rooms.a.floor === 'floorboards'
+    && dressed(changeRule(one.place, one.id, { off: true }), { now: { [one.id]: { on: true } } }).rooms.a.floor === 'snow');
+  check('the last one taken away, it is a house any page can open', removeRule(one.place, one.id).format === FORMAT && !('rules' in removeRule(one.place, one.id)));
+  const swap = put(put(home, { of: 'floorboards' }, { of: 'pine' }).place, { of: 'pine' }, { of: 'floorboards' }).place;
+  check('*** two that swap: each looks at the house as it was built ***', dressed(swap).rooms.a.floor === 'pine' && dressed(swap).rooms.b.floor === 'floorboards', J([dressed(swap).rooms.a.floor, dressed(swap).rooms.b.floor]));
+  const two = put(one.place, { is: 'floor' }, { of: 'marble' });
+  check('two that find the same thing: the later one, and a number is not used again', dressed(two.place).rooms.a.floor === 'marble' && two.id !== one.id && put(removeRule(two.place, two.id), { is: 'floor' }, { of: 'ice' }).id !== two.id);
+  const cats = put(home, { is: 'clock' }, { thing: 'cat' }), c = dressed(cats.place);
+  check('another thing in its place, in the same spot; a wall clock is not stood on the floor', thingIn(c, 'a', 't4').of === 'cat' && thingIn(c, 'a', 't4').x === thingIn(home, 'a', 't4').x && Object.values(c.rooms).some((r) => r.things.some((t) => t.of === 'wallclock')));
+  const f = found(home, { is: 'clock' }, { to: { thing: 'cat' } }); check('... and it says so before', f.all.length === 2 && f.can === 1, J([f.all.length, f.can]));
+  check('a window\'s glass and a rug cannot be dressed', found(home, { of: 'glass' }, { to: { of: 'snow' } }).can === 0 && found(home, { is: 'rug' }, { to: { of: 'snow' } }).can === 0 && found(home, { is: 'rug' }, { to: { of: 'snow' } }).all.length === 2);
+  const tinted = put(changeThing(home, 'a', 't5', { hue: 130 }), { of: 'walnut' }, { of: 'snow' }).place; check('a tint does not stay on: green snow', thingIn(dressed(tinted), 'a', 't5').hue === undefined && thingIn(dressed(tinted), 'a', 't5').mat === 'snow');
+  const forGood = settle(changeRule(one.place, one.id, { off: true }), one.id); check('*** made permanent ***', J(forGood.rooms) === J(seen.rooms) && !forGood.rules);
+  check('what says nothing is no rule', [[{}, { of: 'snow' }], [{ of: 'wood' }, {}], [{ of: 'wood' }, { of: 'cheese' }]].every(([a, b]) => put(home, a, b) === null));
+  const damaged = copy(one.place); damaged.rules.push(null, 5, { find: { of: 'oak' } }); check('a damaged one is left out, and the good one stays', readPlace(damaged).rules.length === 1);
+  let full = home; for (let i = 0; i < RULES_MAX; i++) full = put(full, { of: 'wood' }, { of: 'snow' }).place; check('only so many', put(full, { of: 'wood' }, { of: 'snow' }) === null && readPlace(copy(full)).rules.length === RULES_MAX);
+  check('what a person said a thing is, is kept and found', (() => { const p = readPlace(copy(changeThing(home, 'a', 't2', { tags: { is: ['throne'] } }))); return found(p, { is: 'throne' }).all.length === 1 && choices(p).is.some(([w]) => w === 'throne'); })());
+  check('in words', findWords({ of: 'wood' }) === 'Anything made of wood' && findWords({ is: ['floor'], of: 'oak' }) === 'Floor made of oak' && ruleWords(one.place.rules[0]) === 'Anything made of wood: now snow' && ruleWords(cats.place.rules[0]) === 'Clock: now sleeping cat', J([findWords({ is: ['floor'], of: 'oak' }), ruleWords(cats.place.rules[0])]));
+  check('every material to change to is a real one, once, with a name', TO_LOOKS.every((l) => material(l.id) && l.label && l.color) && new Set(TO_LOOKS.map((l) => l.id)).size === TO_LOOKS.length && TO_LOOKS.some((l) => l.id === 'snow'));
+} catch (e) { check('nothing thrown', false, e.stack || String(e)); }
+const sum = document.getElementById('summary'); sum.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`; sum.className = failed ? 'fail' : 'pass'; document.title = sum.textContent;
+</script>
+</body>
+</html>

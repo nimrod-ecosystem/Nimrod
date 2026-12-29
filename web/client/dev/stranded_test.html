@@ -28,10 +28,16 @@ import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import * as S from '../stranded.js';
-import { campParts, campSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
+import { campParts, campWords, campSvg, planSvg, handSvg, handAt, spotWords, spanFor, wholeBox, campView, FLOOR } from '../stranded_map.js';
+import { LOOK_TOPIC } from '../orbit3d.js';
+import { LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
+import { HISTORY, SKYBOAT, OUR_WORLDS, checkWorld, inOrder, worldOf, WORLD_MOST } from '../stranded_world.js';
+import { treeOf, helpOf, notYet, startStudy, isEarly } from '../stranded_research.js';
+import { STRANDED_WORLDS } from '../maker_stranded.js';
+import { loadResearch } from '../research_load.js';
 import { CORNER } from '../brick_builder.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
-import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml } from '../modules/stranded.js';
+import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml, around } from '../modules/stranded.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -50,7 +56,7 @@ function fakeState(initial = {}) {
   return { get: () => v, set(p) { v = JSON.parse(J({ ...v, ...p })); for (const fn of [...subs]) fn(v); },
     subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
 }
-const jobs = (g, want) => { let n = { ...g, jobs: { farm: 0, gather: 0, build: 0, craft: 0, machine: 0 } }; for (const [j, k] of Object.entries(want)) for (let i = 0; i < k; i++) n = S.setJob(n, j, 1); return n; };
+const jobs = (g, want) => { let n = { ...g, jobs: { farm: 0, gather: 0, build: 0, craft: 0, machine: 0, study: 0 } }; for (const [j, k] of Object.entries(want)) for (let i = 0; i < k; i++) n = S.setJob(n, j, 1); return n; };
 const at = (patch) => ({ ...S.newGame({ seed: 5, level: 'regular' }), next: 'quiet', ...patch });
 
 // Three ways to play. `sensible` feeds people, keeps some wood, builds what helps, and gives the rest to the machine.
@@ -69,12 +75,12 @@ const share = (list, over) => list.filter((g) => g.over === over).length / list.
 
 let count = 0;
 const open = [];
-function mount({ saved = {}, seed = 3, size = [1000, 600], real = false, state = fakeState(saved) } = {}) {
+function mount({ saved = {}, more = {}, seed = 3, size = [1000, 600], real = false, state = fakeState(saved) } = {}) {
   const host = real ? document.getElementById('live') : document.createElement('div');
   if (!real) { host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(host); }
   const said = [], bus = createBus();
   const inst = mountModule(TYPE, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `st${++count}`,
-    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), ...(real ? {} : { getIndex: async () => { throw new Error('no research in this test'); } }) });
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), ...more, ...(real ? {} : { getIndex: async () => { throw new Error('no research in this test'); } }) });
   inst.init(); open.push(inst);
   const t = { inst, host, bus, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${TYPE}/${v}`), el: (k) => host.querySelector(`[data-act="${k}"]`), press: (k) => t.el(k)?.click(),
     go(key) { for (let i = 0; i < 60 && t.probe().lit !== key; i++) t.pub('next'); if (t.probe().lit !== key) return false; t.pub('select'); return true; } };
@@ -151,10 +157,10 @@ try {
     check('pressing Next and nothing else never makes the parts', share(idle, 'away') === 0);
     check('playing sensibly gets away most times on Gentle', share(gentle, 'away') > 0.7, String(share(gentle, 'away')));
     check('and some of the time on Regular, which is harder', share(regular, 'away') > 0.2 && share(regular, 'away') < share(gentle, 'away'), String(share(regular, 'away')));
-    check('every game ends, inside its three years', [...idle, ...gentle, ...regular].every((g) => S.ENDINGS[g.over] && g.season <= S.NUMBERS.seasons));
+    check('every game ends, inside its three years', [...idle, ...gentle, ...regular].every((g) => S.endingOf(g) && g.season <= S.NUMBERS.seasons));
     check('and nothing is ever less than none', [...gentle, ...regular].every((g) => g.log.every((r) => ['people', 'food', 'wood', 'goods', 'parts', 'came', 'ate', 'lost'].every((k) => r[k] >= 0))));
     check('a finished game does not go on', S.season(gentle[0]) === gentle[0]);
-    check('what is carried is there at the start of the next one', S.CARRY.every((c) => { const a = S.newGame({ seed: 1 }), b = S.newGame({ seed: 1, carry: c.id }); return Object.entries(c.gives).every(([k, v]) => b[k] === a[k] + v) && S.idle(b) === 0; }));
+    check('what is carried is there at the start of the next one', inOrder(HISTORY.carry).every((c) => { const a = S.newGame({ seed: 1 }), b = S.newGame({ seed: 1, carry: c.id }); return Object.entries(c.gives).every(([k, v]) => b[k] === a[k] + v) && S.idle(b) === 0; }));
     check('a saved game comes back the same, and a broken one does not', J(S.readSaved(JSON.parse(J(regular[3])))) === J(regular[3]) && S.readSaved(null) === null && S.readSaved({ v: 2 }) === null && S.readSaved({ ...regular[3], cut: [999] }) === null && S.readSaved({ ...regular[3], food: -1 }) === null
       && S.readSaved({ ...regular[3], jobs: { ...regular[3].jobs, farm: 99 } }) === null);
   }
@@ -190,6 +196,13 @@ try {
     check('what is in the hand is drawn, and crossed out where it does not fit', !/st-cross/.test(handSvg(at(), hand)) && /st-cross/.test(handSvg(at(), { ...hand, x: S.FIELD.x })) && /data-pid="hand/.test(handSvg(at(), hand)));
     check('and it says so in words', /It fits/.test(spotWords(at(), hand)) && /field is there/.test(spotWords(at(), { ...hand, x: S.FIELD.x })));
     const [px, py] = CORNER.project(30 * 40, 0, 20 * 40), moved = handAt(hand, px, py); check('a point of the picture is the ground under it', moved.x === 28 && moved.z === 18, J(moved));
+    const side = campView(120, 50), [qx, qy] = side.project(30 * 40, 0, 20 * 40), turned = handAt(hand, qx, qy, side); check('and it is the same ground seen from another side', turned.x === 28 && turned.z === 18, J(turned));
+    // From any side: each brick shows its top and the two sides that face the eye, and the floor is drawn where the view says the ground is.
+    const sides = [60, 120, 200, 300].map((turn) => { const v = campView(turn, 40), d = document.createElement('div'); d.innerHTML = campSvg(at(), { see: v }); const s = d.firstChild, bricks = [...s.querySelectorAll('[data-pid^="tree"]')];
+      const [, sx, sy] = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(s.querySelector('[data-turned]')?.getAttribute('transform') || 'translate(0 0)').map(Number), nums = s.querySelector('[data-floor]').getAttribute('d').match(/-?[\d.]+/g).map(Number), pts = nums.flatMap((n, i) => (i % 2 ? [] : [[n + sx, nums[i + 1] + sy]]));
+      const want = [[0, 0], [FLOOR.w, 0], [FLOOR.w, FLOOR.d], [0, FLOOR.d]].map(([x, z]) => v.project(x, 0, z)); return bricks.length > 0 && bricks.every((b) => b.querySelectorAll('.bk-face').length === 3) && want.every(([x, y]) => pts.some(([a, b]) => Math.hypot(a - x, b - y) < 0.1)); });
+    check('from every side each brick has its three faces, in the right place', sides.every(Boolean), J(sides));
+    check('all of the land fits a panel of any shape, and close up shows less', [[900, 300], [300, 900], [500, 500]].every(([w, h]) => { const b = wholeBox(), k = (spanFor(w, h) * CORNER.scale) / Math.min(w, h); return w * k >= b.w - 1 && h * k >= b.h - 1 && spanFor(w, h, true) < spanFor(w, h); }));
     check('and it stays on the land', (() => { const a = handAt(hand, -99999, 0), b = handAt(hand, 99999, 0); return [a, b].every((q) => q.x >= 0 && q.z >= 0 && q.x <= S.LAND.w - 4 && q.z <= S.LAND.d - 4); })());
   }
 
@@ -202,7 +215,7 @@ try {
     check('with what is coming said, and Next season there', /This season:/.test(t.host.textContent) && !!t.el('season'));
     const farm = t.probe().game.jobs.craft; check('a job can be changed', t.go('job:craft:-1') && t.probe().game.jobs.craft === farm - 1 && t.go('job:gather:1'));
     check('the light stays on the button it pressed, or goes to the first', !!t.probe().lit);
-    check('a building is picked and put down', t.go('page:build') && (() => { const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= t.probe().game.wood && S.someSpots(t.probe().game, o).length > 1); if (!t.go(`put:${id}`) || t.probe().hand?.id !== id) return false; const x = t.probe().hand.x; if (!t.go('move:1:0') || t.probe().hand.x !== x + 1 || !t.go('spot') || !t.go('down')) return false; return t.probe().game.making?.id === id; })());
+    check('a building is picked and put down', t.go('page:build') && (() => { const id = t.probe().game.offers.find((o) => S.buildingIn(t.probe().game, o).wood <= t.probe().game.wood && S.someSpots(t.probe().game, o).length > 1); if (!t.go(`put:${id}`) || t.probe().hand?.id !== id) return false; const x = t.probe().hand.x; if (!t.go('move:1:0') || t.probe().hand.x !== x + 1 || !t.go('spot') || !t.go('down')) return false; return t.probe().game.making?.id === id; })());
     check('people can be told where to cut', t.go('put:cut') && t.probe().hand.id === 'cut' && t.go('down') && !!t.probe().game.mark && !t.probe().hand);
     const before = J(t.probe().game);
     check('a season goes by, and can be taken back', t.go('season') && t.probe().game.season === 1 && t.go('undo') && J(t.probe().game) === before);
@@ -238,12 +251,12 @@ try {
     f.press('far'); check('the whole map can be seen', f.probe().far && f.probe().view === null);
   }
   {
-    const t = mount({ saved: { game: at({ wood: 20 }) } }); await styled(t); const told = []; t.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m)); const bar = () => t.inst.impl.barButtons(), keys = () => bar().map((b) => b.key);
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false } }); await styled(t); const told = []; t.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m)); const bar = () => t.inst.impl.barButtons(), keys = () => bar().map((b) => b.key);
     check('the bar is lent Next season, the pages, and the map', ['season', 'page:people', 'page:build', 'page:charts', 'page:place', 'far'].every((k) => keys().includes(k)) && !keys().some((k) => k.startsWith('job:')));
     t.inst.impl.barCarries(true); const shown = [...t.host.querySelectorAll('.st-carry')].filter((r) => { const b = r.getBoundingClientRect(); return b.width > 1 || b.height > 1; });
     check('while the bar shows them they are not over the game', !shown.length && t.el('job:farm:1').getBoundingClientRect().height >= 44);
     t.pub('select'); check('one switch still walks them, and the bar shows which is lit', bar().find((b) => b.on)?.key === 'season' && t.go('page:build') && bar().find((b) => b.on)?.key === 'page:build' && told.length > 1, J(bar().filter((b) => b.on)));
-    const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= 20 && S.someSpots(t.probe().game, o).length); t.press(`put:${id}`);
+    const id = t.probe().game.offers.find((o) => S.buildingIn(t.probe().game, o).wood <= 20 && S.someSpots(t.probe().game, o).length); t.press(`put:${id}`);
     check('while something is being placed, the bar has what is for that', keys().includes('down') && keys().includes('cancel') && !keys().includes('season'));
     t.inst.impl.barPress('down'); check('a press on the bar does it', t.probe().game.making?.id === id); t.inst.impl.barPress('job:farm:1'); t.inst.impl.barPress('season'); check('and only what was lent', t.probe().game.season === 1);
     t.inst.impl.barCarries(false); check('they are back when the bar is not showing them', t.el('season').getBoundingClientRect().height >= 44 && t.el('season').tabIndex === 0);
@@ -257,11 +270,164 @@ try {
     check(`${size.join(' by ')}: every button is big enough to press`, !small.length, small.map((b) => b.dataset.act).join());
   }
 
+  section('looking around the map, with the controls every picture has (orbit3d.js)');
+  {
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false } }); await styled(t);
+    const land = () => t.host.querySelector('.st-land svg'), pic = t.host.querySelector('.st-pic'), box = () => land().viewBox.baseVal, was = land(), start = { x: box().x, w: box().width };
+    const r = pic.getBoundingClientRect(), mid = [r.left + r.width / 2, r.top + r.height / 2];
+    const send = (type, x, y, more = {}) => land().querySelector('[data-floor]').dispatchEvent(new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'mouse', ...more }));
+    const drag = (dx, dy, more) => { send('pointerdown', ...mid, more); send('pointermove', mid[0] + dx / 2, mid[1] + dy / 2, more); send('pointermove', mid[0] + dx, mid[1] + dy, more); };
+    drag(-80, 0); check('a drag slides the map', box().x > start.x && Math.abs(box().width - start.w) < 1, J([start, box().x]));
+    const s0 = t.probe().gone; t.inst.impl.__tick(5); check('and time waits while it is held', t.probe().gone === s0); send('pointerup', mid[0] - 80, mid[1]); t.inst.impl.__tick(5); check('and goes on after', t.probe().gone === s0 + 5);
+    send('wheel', ...mid, { deltaY: -400 }); check('the wheel comes closer', box().width < start.w * 0.8, J([start.w, box().width]));
+    const near = box().width, x = box().x; t.press('job:gather:1'); check('it stays where it was put when something is pressed', Math.abs(box().width - near) < 1 && Math.abs(box().x - x) < 1);
+    check('and the picture is still the same element', t.host.querySelector('.st-pic') === pic);
+    const before = land(); t.press('page:charts'); check('a page is changed without drawing the camp again', land() === before && !!was);
+    for (let i = 0; i < 40; i++) send('wheel', ...mid, { deltaY: 600 }); const all = box().width; t.press('far'); check('no farther than all of the land', all <= box().width * 1.02 && t.probe().far, J([all, box().width])); 
+    t.press('far'); check('and Close up goes back to the camp', !t.probe().far && Math.abs(box().width - start.w) < 1, J([start.w, box().width]));
+    t.press('looking'); const keys = () => t.inst.impl.barButtons().map((b) => b.key);
+    check('there is a button for each way, and for a while they are all the bar has', ['looking', 'far', 'look:in', 'look:out', 'look:slideLeft', 'look:slideUp'].every((k) => keys().includes(k)) && !keys().includes('season') && !!t.el('season') && !keys().some((k) => /turn|tilt/.test(k)), keys().join());
+    const w1 = box().width; t.press('look:in'); check('Closer', box().width < w1); check('one switch gets to them', t.go('look:slideRight'));
+    t.press('looking'); check('and Done puts the others back', keys().includes('season') && !keys().includes('look:in'));
+    const w2 = box().width; t.bus.publish(LOOK_TOPIC, { way: 'out' }); check('it can be said aloud', box().width > w2);
+    const turn = t.probe().turn; drag(90, 0, { button: 2 }); send('pointerup', mid[0] + 90, mid[1], { button: 2 }); check('it does not turn while that is off', t.probe().turn === turn);
+    t.press('page:build'); const id = t.probe().game.offers.find((o) => S.buildingIn(t.probe().game, o).wood <= 20 && S.someSpots(t.probe().game, o).length); t.press(`put:${id}`); const h = J(t.probe().hand), bx = box().x;
+    drag(-70, 0); send('pointerup', mid[0] - 70, mid[1]); send('click', mid[0] - 70, mid[1]); check('a drag while placing slides, and builds nothing', box().x > bx && !t.probe().game.making && J(t.probe().hand) === h, J([bx, box().x, h, t.probe().hand]));
+  }
+  {
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false, turnMap: true } }); await styled(t); const land = () => t.host.querySelector('.st-land svg'), first = land(), n = first.querySelectorAll('g').length;
+    t.press('looking'); t.press('look:turnLeft'); check('with turning on, it turns, and the camp is drawn from there', t.probe().turn === 30 && land() !== first && land().querySelectorAll('g').length === n, J([t.probe().turn, n]));
+    for (let i = 0; i < 9; i++) t.press('look:tiltDown'); check('and it stops short of the ground', t.probe().tilt === 20, t.probe().tilt);
+    { const m = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['workshop', 'house', 'water'] }, teach: false, turnMap: true } }); await styled(m); m.press('looking'); for (let i = 0; i < 6; i++) m.press('look:turnRight'); m.press('looking'); m.press('page:build'); m.press('put:workshop');
+      const v = campView(m.probe().turn, m.probe().tilt), on = (h) => v.project(h.x * 40, 0, h.z * 40), all = [['move:-1:0', -1, -1], ['move:1:0', 1, 1], ['move:0:-1', 1, -1], ['move:0:1', -1, 1]].map(([k, x, y]) => { const a = m.probe().hand; m.press(k); const b = m.probe().hand; return Math.sign(on(b)[0] - on(a)[0]) === x && Math.sign(on(b)[1] - on(a)[1]) === y; });
+      check('the arrows go the way they point, from another side too', m.probe().turn === 135 && all.every(Boolean), J([m.probe().turn, all])); }
+    t.press('look:corner'); check('and Corner puts it back', t.probe().turn === 45);
+  }
+  {
+    const t = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['workshop', 'house', 'water'] }, teach: false } }); await styled(t); t.press('page:build'); t.press('put:workshop'); const a = t.probe().hand;
+    const send = (type, x, z) => { const svg = t.host.querySelector('.st-land svg'), [px, py] = CORNER.project(x * 40, 0, z * 40), p = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()); svg.querySelector('[data-floor]').dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, pointerId: 9, pointerType: 'touch' })); };
+    const c = S.groundOf(a), cx = c.x + c.w / 2, cz = c.z + c.d / 2, v = t.probe().view[0]; send('pointerdown', cx, cz); send('pointermove', cx + 2, cz); send('pointermove', cx + 4, cz); send('pointerup', cx + 4, cz);
+    check('a finger on what is being placed takes it along, and builds nothing yet', t.probe().hand?.x === a.x + 4 && t.probe().hand.z === a.z && !t.probe().game.making && t.probe().view[0] === v, J([a, t.probe().hand]));
+  }
+
+  section('the lessons');
+  {
+    const g = at(), moved = S.setJob(g, 'craft', -1), on = { ...g, making: { id: 'tools', x: 16, z: 16, turn: 1, left: 2 } };
+    check('it starts with what the game is for, and says how long the battery lasts', lessonNow(g).id === 'goal' && /9 new parts/.test(LESSONS[0].words(g)) && /12 more seasons/.test(LESSONS[0].words(g)));
+    check('doing the thing is having the lesson', lessonsAfter(moved, g).join() === 'jobs' && lessonsAfter(on, g).join() === 'build' && lessonsAfter(g, g).length === 0);
+    check('one that is no use now is passed over, and does not hold up the rest', lessonNow(g, ['goal', 'jobs', 'food', 'parts', 'build']).id === 'season' && lessonNow(on, ['goal', 'jobs', 'food', 'parts', 'build']).id === 'builder');
+    check('the last one ends them', lessonNow(g, ['end']) === null && lessonNow({ ...g, over: 'flat' }) === null);
+    check('every lesson has words at every point of a game', (() => { let h = S.newGame({ seed: 4 }), ok = true; while (!h.over) { for (const l of LESSONS) ok &&= !/undefined|NaN|-\d/.test(l.words(h)); h = S.season(sensible(h)); } return ok; })());
+    const t = mount({ saved: { sayAloud: true } }); check('they are on for somebody new, and it can be seen before landing', t.el('teach').getAttribute('aria-pressed') === 'true');
+    t.press('random'); check('the first one is there', t.probe().lesson === 'goal' && /battery/.test(t.host.querySelector('.st-teach').textContent)); t.press('had'); check('Got it goes on, and it is said aloud', t.probe().lesson === 'jobs' && t.said.at(-1).includes('each one has a job') && !!t.host.querySelector('.st-point'));
+    t.press('job:craft:-1'); check('so does doing it', t.probe().lesson === 'food');
+    t.press('season'); check('the game goes on whether or not anybody listens', t.probe().game.season === 1 && t.probe().lesson === 'food');
+    t.press('teach'); check('and they can be stopped', !t.probe().teach && !t.host.querySelector('.st-teach')); t.press('page:place'); t.press('teach'); check('and heard again', t.probe().lesson === 'goal');
+    check('somebody who has played before is not taught unasked', !mount({ saved: { game: at(), stats: { landings: 2 } } }).probe().teach);
+  }
+
+  section('working things out');
+  {
+    const han = (patch) => ({ ...S.newGame({ seed: 5, era: 'han', level: 'regular' }), next: 'quiet', wood: 20, goods: 9, food: 40, ...patch }), rows = Object.entries(HISTORY.research).map(([era, l]) => [era, inOrder(l)]), all = rows.flatMap(([era, l]) => l.map((e) => ({ era, ...e })));
+    const ix = await loadResearch(), bad = all.filter((e) => ix.items.find((q) => q.id === e.fact)?.status !== 'verified');
+    check('everything in a tree is a fact somebody checked', all.length > 10 && !bad.length, J(bad.map((e) => e.id)));
+    check('and its date is the fact\'s own', all.every((e) => { const w = ix.items.find((q) => q.id === e.fact).when, y = (v) => Number(/^-?\d+/.exec(String(v))[0]); return e.year >= y(w.from) && e.year <= y(w.to ?? w.from); }), J(all.filter((e) => { const w = ix.items.find((q) => q.id === e.fact)?.when; return !(e.year >= parseInt(w?.from, 10) && e.year <= parseInt(w?.to ?? w?.from, 10)); }).map((e) => e.id)));
+    check('every place in it is a real one, and everything can be got to', rows.every(([era, l]) => { let g = han({ era, wood: 99, goods: 99, built: S.BUILDINGS.map((b) => ({ id: b.id, x: 20, z: 5, turn: 0 })) }); for (let k = 0; k < 9; k++) for (const e of l) if (!notYet(g, e.id)) g = { ...g, known: [...g.known, e.id] }; return Object.hasOwn(HISTORY.places, era) && l.every((e) => g.known.includes(e.id)); }));
+    const g = startStudy(han(), 'plow'), on = jobs(g, { study: 1 }), after = S.season(on), done = S.season({ ...after, next: 'quiet' });
+    check('picking one uses what it is made from', g.study.id === 'plow' && g.wood === 19 && startStudy(g, 'drill') === g && startStudy(han({ wood: 0 }), 'plow').study === null);
+    check('it takes somebody studying', S.season(g).study.left === 2 && after.study.left === 1 && done.known.join() === 'plow' && !done.study && done.told.some((x) => /^Worked out: iron plow/.test(x)), J(done.told));
+    check('some come only after others', notYet(han(), 'trench').id === 'plow' && !notYet(han({ known: ['plow'] }), 'trench') && notYet(han(), 'loom').id === 'workshop');
+    const f = jobs(han(), { farm: 3, craft: 1, machine: 1 }), x = S.expected(f), y = S.expected({ ...f, known: ['plow', 'loom', 'bellows'] }); check('and each one helps the way it says', y.crop === x.crop + 3 && y.goods === x.goods + 2 && y.parts === x.parts + 1 && helpOf(f, 'grow') === 0);
+    check('a place whose history is not checked has none, and no Study job', !treeOf(at({ era: 'egypt' })) && !S.jobsIn(at({ era: 'egypt' })).some((j) => j.id === 'study') && S.setJob(jobs(at({ era: 'egypt' }), {}), 'study', 1).jobs.study === 0);
+    const old = S.newGame({ seed: 3, era: 'han' }); delete old.known; delete old.study; delete old.jobs.study; const back = S.readSaved(old); check('a game saved before there was research plays on', back && back.known.length === 0 && back.study === null && back.jobs.study === 0 && S.season(back).season === 1);
+    check('and one that knows something that is gone just forgets it', S.readSaved({ ...S.newGame({ era: 'han' }), known: ['plow', 'nothing'], study: { id: 'nothing', left: 1 } }).known.join() === 'plow');
+    const m = mount({ saved: { teach: false, game: han() }, real: true }); await styled(m); for (let i = 0; i < 1000 && !m.probe().news; i++) await new Promise((ok) => setTimeout(ok, 20));
+    const words = () => m.host.querySelector('.st-page').textContent; m.press('page:study'); check('the page says when each one really happened, and when you would be early', /around 100 BC to AD 100/.test(words()) && /You would be early: it really happened around AD 31/.test(words()) && isEarly(treeOf(han()).find((e) => e.id === 'bellows'), -100));
+    check('and that the rest is made up', /made up for the game/.test(words())); m.press('learn:plow'); check('picking one shows what really happened, and where that was checked', m.probe().game.study?.id === 'plow' && /slow to catch on/.test(words()) && !!m.host.querySelector('.st-page a[href^="https://"]') && /Nobody is on it/.test(words()), J([m.probe().news, words().slice(0, 300)]));
+    check('and somebody can be sent from right there', m.el('send').textContent === 'Move one person from Farm to Study'); m.press('send'); check('which moves one person', m.probe().game.jobs.study === 1 && m.probe().game.jobs.farm === 2 && !m.el('send')); m.press('page:people'); m.press('job:study:-1'); m.press('job:farm:1'); m.press('page:study');
+    m.press('page:people'); m.press('job:gather:-1'); m.press('job:study:1'); check('somebody can be put on it', m.probe().game.jobs.study === 1); m.press('season'); m.press('season'); m.press('page:study'); check('and then it is worked out', m.probe().game.known.join() === 'plow' && /Worked out/.test(words()), J(m.probe().game.known));
+    const e = mount({ saved: { teach: false, game: at({ era: 'egypt' }) } }); e.press('page:study'); check('a place with none says so, and says which have them', /nothing to work out here yet/.test(e.host.querySelector('.st-page').textContent) && /1943/.test(e.host.querySelector('.st-page').textContent));
+  }
+
+  section('worlds');
+  {
+    const r = checkWorld(HISTORY), w = r.world, no = (f) => { const x = structuredClone(w); f(x); return checkWorld(x, { shape: true }); };
+    check('the historical world is a right one, with nothing to say about it', !!w && !r.problems.length && !r.advice.length, J([r.problems, r.advice]));
+    check('checking one twice changes nothing, and there is room to spare', J(checkWorld(JSON.parse(J(w))).world) === J(w) && J(w).length < WORLD_MOST / 3, J(w).length);
+    check('nothing goes by the order of the keys', inOrder(Object.fromEntries(Object.entries(HISTORY.buildings).reverse())).map((b) => b.id).join() === S.BUILDINGS.map((b) => b.id).join());
+    const bad = { 'something it needs is not there': (x) => { x.research.han.plow.needs = ['nothing']; }, 'a rule of its own': (x) => { x.buildings.store.gives = { win: 1 }; }, 'too much of something': (x) => { x.buildings.store.gives = { parts: 99 }; }, 'a color that is not one': (x) => { x.places.han.colors[0] = '"><b>'; },
+      'an id that starts with a number': (x) => { x.buildings['1st'] = x.buildings.store; }, 'a name for what is not there': (x) => { x.places.han.names = { castle: 'Fort' }; }, 'no words': (x) => { x.buildings.hall.label = ' '; }, 'another kind of file': (x) => { x.schema = 'x'; }, 'two things from one trouble': (x) => { x.troubles.dry.gives = { crop: -50, wood: 2 }; } };
+    const passed = Object.entries(bad).filter(([, f]) => { const q = no(f); return q.world || !/^[A-Z“].*\.$/.test(q.problems[0]); }).map(([k]) => k); check('one that could not be shown is turned away, in words', !passed.length && !checkWorld(null).world, J(passed));
+    const loop = structuredClone(w); loop.research.han.plow.needs = ['trench']; const l = checkWorld(loop); check('one that is only unfinished is kept, and says what is wrong', !!l.world && l.problems.length === 2 && /nobody could ever work out iron plow/.test(l.problems[0]), J(l.problems));
+    // A made-up world, made the way somebody would in the maker.
+    let mine = STRANDED_WORLDS.shape(HISTORY).list; const parts = () => STRANDED_WORLDS.parts(mine), take = (next) => { const q = STRANDED_WORLDS.shape(next); if (q.list) mine = q.list; return q; };
+    const actOf = (title, label, i = 0) => parts().find((p) => p.title === title).rows.flatMap((x) => x.acts).filter((a) => a.label === label)[i];
+    check('real history can not be reworded or added to', !parts().some((p) => p.title === 'More places') && !parts().find((p) => p.title === HISTORY.places.han.place).rows.some((x) => x.say.some((b) => b.label === 'Its name')));
+    take(actOf('The world', 'Make it a made-up world').go()); check('made up, it has no dates or facts', !mine.real && !/"(year|when|fact|page)":"?[^[]/.test(J([mine.places, mine.research])), J(mine.places.han));
+    take(actOf('More places', 'New place').go('iceland')); const pid = Object.keys(mine.places).at(-1), named = parts().find((p) => p.title === 'A new place').rows[0].say[0]; take(named.set('The Deep Wood')); check('a place can be added and named', mine.places[pid].place === 'The Deep Wood');
+    take(actOf('The buildings', 'New building').go('hall')); const bid = Object.keys(mine.buildings).find((id) => /^building/.test(id)), more = actOf('The buildings', 'Does more', S.BUILDINGS.length).go('calm'); take(more); check('a building can be added, and given something to do', mine.buildings[bid].look === 'hall' && mine.buildings[bid].gives.calm === 1 && mine.buildings[bid].gives.trade === 1, J(mine.buildings[bid]));
+    const shop = inOrder(mine.buildings).findIndex((b) => b.id === 'workshop'); take(actOf('The buildings', 'Take this away', shop).go()); check('taking one out leaves nothing that needs it', !mine.buildings.workshop && !mine.places.catal.names.workshop && !mine.research.han.loom.needs.length);
+    const before = J(mine), odd = STRANDED_WORLDS.shape(parts().find((p) => p.title === 'The world').rows.at(-1).say[1].set('lots')); check('a change that makes no sense is not taken', !odd.list && /whole number/.test(odd.why) && J(mine) === before, odd.why);
+    const wrong = []; const every = (go, where) => { let q; try { q = go(); } catch (err) { wrong.push(`${where}: ${err.message}`); return; } if (q && q.options) { for (const o of q.options().slice(0, 3)) every(() => q.go(o.value), `${where} > ${o.label}`); } else if (!STRANDED_WORLDS.shape(q).list) wrong.push(`${where}: ${STRANDED_WORLDS.shape(q).why}`); };
+    for (const x of [...OUR_WORLDS, mine]) for (const p of STRANDED_WORLDS.parts(x)) for (const row of p.rows) for (const a of row.acts) every(() => (a.options ? a : a.go()), `${p.title} > ${a.label}`); check('every press in the maker gives a world that can be shown', !wrong.length, J(wrong.slice(0, 5)));
+    const goalOf = (x) => STRANDED_WORLDS.parts(x)[0].rows.flatMap((r) => r.say).filter((b) => ['What needs new parts', 'Its name on the map', 'What went wrong', 'What runs out. {n} is how many more seasons'].includes(b.label));
+    check('what is being mended is shown for a made-up world, and not for real history', J(goalOf(SKYBOAT).map((b) => b.v)) === J([SKYBOAT.goal.name, SKYBOAT.goal.label, SKYBOAT.goal.broken, SKYBOAT.goal.power]) && !goalOf(HISTORY).length);
+    let air = STRANDED_WORLDS.shape(SKYBOAT).list; ['balloon', 'Balloon', 'Your balloon has a hole in it', 'The warm wind will blow for {n}'].forEach((v, i) => { air = STRANDED_WORLDS.shape(goalOf(air)[i].set(v)).list; });
+    const up = S.newGame({ world: air, seed: 3, level: 'gentle' }), upWords = `${LESSONS.map((l) => l.words(up)).join(' ')} ${campWords(up)} ${planSvg(up)}`;
+    check('and new words for it are used in the game', /Your balloon has a hole in it/.test(upWords) && /The warm wind will blow for 12 more seasons/.test(upWords) && />Balloon</.test(upWords) && !/sky boat/i.test(upWords), upWords.slice(0, 300));
+    check('leaving out how long is only a warning', STRANDED_WORLDS.wrong(goalOf(air)[3].set('The wind drops soon')).advice.some((a) => a.includes('{n}')));
+    const all = await STRANDED_WORLDS.all(STRANDED_WORLDS.keep(mine, 'p1', 5)); check('it is kept with their others, after the ones that come with the game', J(all.map((x) => x.name)) === J([...OUR_WORLDS, mine].map((x) => x.name)) && J(all.at(-1).list) === J(mine));
+    const g = S.newGame({ world: mine, era: pid, seed: 4, level: 'gentle' }), put = S.someSpots({ ...g, wood: 50 }, bid)[0], on = S.startBuilding({ ...g, wood: 50, offers: [bid] }, put); check('its own building takes the ground of the one it looks like', put.look === 'hall' && on.making.id === bid && S.groundOf(on.making).w === S.groundOf({ id: 'hall', x: 0, z: 0, turn: on.making.turn }).w && campSvg({ ...on, built: [{ ...put }] }).includes('built0'));
+    const ends = Array.from({ length: 40 }, (_, i) => { let q = S.newGame({ world: mine, era: pid, seed: i, level: 'gentle' }); while (!q.over) q = S.season(S.readSaved(JSON.parse(J(q)))); return S.endingOf(q)?.title; }); check('games in it can be played to the end, saved and opened each season', ends.every(Boolean));
+    check('a camp keeps the world it is in, whatever happens to that world after', S.readSaved(JSON.parse(J(g))).world.places[pid].place === 'The Deep Wood' && worldOf(S.newGame({ era: 'han' })) === HISTORY && !('world' in S.newGame({ era: 'han' })));
+    const t = mount({ more: { givenWorld: mine }, saved: { teach: false } }); await styled(t); t.press('pick'); check('handed to the game, its places are the ones to pick from', !!t.el(`era:${pid}`) && !t.el('year') && t.el('pick').textContent === 'Hide the places'); t.press(`era:${pid}`);
+    const page = () => t.host.querySelector('.st-page').textContent; t.press('page:place'); check('and it says it is made up, with no history', /This place is made up/.test(page()) && !/Wikipedia/.test(page()) && !t.el('page:timeline') && !/undefined|null/.test(t.host.textContent)); t.press('page:study'); check('nothing in it can be worked out until something is added', /nothing to work out here/.test(page())); t.press('season'); check('it plays', t.probe().game.season === 1);
+    check('every world that comes with the game is a right one', OUR_WORLDS.every((x) => { const q = checkWorld(x); return q.world && !q.problems.length && !q.advice.length; }), J(OUR_WORLDS.map((x) => checkWorld(x).problems)));
+    const sky = S.newGame({ world: SKYBOAT, seed: 3, level: 'gentle' }), told = (x) => `${LESSONS.map((l) => l.words(x)).join(' ')} ${campWords(x)} ${planSvg(x)} ${S.powerWords(x)}`; check('a made-up world does not talk about a time machine', !/machine|battery|Machine/.test(told(sky)) && /sky boat/.test(told(sky)) && /machine/.test(told(S.newGame({ seed: 3 }))));
+    const row = fakeState({ world_a: { world: mine, updated: 2 }, world_b: { world: { schema: 'x' }, updated: 3 } }), c = mount({ saved: { been: ['han'], teach: false }, more: { makeState: (k) => (k === 'stranded_worlds' ? row : fakeState()) } }); await styled(c);
+    check('the start page has our worlds and their own, and leaves out one that is not right', ['history', 'skyboat', 'world_a'].every((k) => c.el(`world:${k}`)) && !c.el('world:world_b') && c.el('world:history').getAttribute('aria-pressed') === 'true');
+    c.press('world:skyboat'); c.press('pick'); check('picking the sky boat changes where they can land', !!c.el('era:isle') && !c.el('era:han') && c.host.textContent.includes('high wind')); c.press('era:isle'); check('and its words are on the camp', /Sky boat/.test(c.host.querySelector('.st-top').textContent) && /high wind will blow for 12 more seasons/.test(c.host.textContent) && !/undefined|null|machine/i.test(c.host.textContent), c.host.textContent.slice(0, 500));
+    c.press('page:place'); c.press('over'); c.press('over'); check('where somebody has been is kept for each world', c.probe().been.join() === 'han,skyboat/isle' && /1 of 3 places|you have been here/.test(c.host.textContent), J(c.probe().been)); c.press('world:history'); check('and the historical ones still count', [...c.host.querySelectorAll('[data-act="era:han"]')].some((b) => /been here/.test(b.textContent)));
+    const other = structuredClone(mine); other.name = 'Another'; check('one being changed starts a new camp in what it is now', mount({ more: { givenWorld: other }, saved: { game: t.probe().game } }).probe().game === null && !!mount({ more: { givenWorld: mine }, saved: { game: JSON.parse(J(t.probe().game)) } }).probe().game);
+  }
+
+  section('time, and how long a game is');
+  {
+    check('a quick game is shorter and needs fewer parts, and a long one more', S.newGame({ length: 'quick' }).need === 5 && S.seasonsLeft(S.newGame({ length: 'quick' })) === 8 && S.newGame({ length: 'long', level: 'gentle' }).need === 12 && S.seasonsLeft(S.newGame({ length: 'long' })) === 20);
+    const old = S.newGame({ seed: 2 }); delete old.length; check('a game saved before there were lengths is a regular one', S.seasonsLeft(S.readSaved(old)) === 12);
+    let q = S.newGame({ seed: 3, length: 'quick', level: 'regular' }), k = 0; while (!q.over && k++ < 40) q = S.season({ ...q, trust: 9, food: 99, wood: 99, jobs: { ...q.jobs, machine: 0 } }); check('and it ends when its own battery is flat', q.over === 'flat' && q.season === 8);
+    const t = mount({ saved: { teach: false, game: at({ food: 200 }) } }), tick = (n) => t.inst.impl.__tick(n); await styled(t);
+    tick(44); check('time moves by itself', t.probe().game.season === 0 && t.probe().gone === 44); tick(1); check('and the season goes by', t.probe().game.season === 1 && t.probe().gone === 0);
+    tick(10); t.press('season'); check('Next season jumps ahead', t.probe().game.season === 2 && t.probe().gone === 0);
+    t.press('pause'); tick(99); check('Pause stops it', t.probe().game.season === 2 && t.probe().waiting === 'Paused'); t.press('pause');
+    t.press('page:build'); t.press('put:cut'); tick(99); check('it waits while something is being placed', !!t.probe().hand && t.probe().game.season === 2); t.press('cancel');
+    tick(45); tick(45); const s = t.probe().game.season; tick(45); check('with nobody there it waits', t.probe().alone === 2 && t.probe().game.season === s && s === 4, J([s, t.probe().alone]));
+    t.press('pause'); check('one press goes on', t.probe().waiting === '' && !t.probe().paused); tick(45); check('and it does', t.probe().game.season === 5);
+    t.press('page:place'); t.press('pace:still'); tick(500); check('only when I say', t.probe().game.season === 5 && !t.el('pause') && t.probe().cfg.pace === 'still');
+    const l = mount({ saved: { game: at() } }); await styled(l); l.inst.impl.__tick(99); check('it waits while a lesson is up', l.probe().game.season === 0 && /read/.test(l.probe().waiting));
+    const n = mount({ saved: {} }); await styled(n); n.press('length:quick'); n.press('pace:fast'); const look = (k) => getComputedStyle(n.el(k)).boxShadow, picked = look('length:quick') !== look('length:long') && look('pace:fast') !== look('pace:slow') && /on/.test(n.el('teach').textContent); n.press('random'); check('the length and the speed are picked before landing, and it shows which', picked && n.probe().game.length === 'quick' && n.probe().cfg.pace === 'fast');
+  }
+
+  section('the two panels');
+  {
+    const t = mount({ size: [1300, 800], saved: { teach: false, game: at() } }); await styled(t); await new Promise((r) => setTimeout(r, 60)); t.press('page:people');
+    const box = (q) => t.host.querySelector(q).getBoundingClientRect(), pic = box('.st-pic'), up = box('.st-side'), down = box('.st-low');
+    check('with room there is a big camp and two panels beside it, one over the other', t.probe().both && pic.width > up.width * 1.7 && up.left >= pic.right - 1 && down.top >= up.bottom - 1 && down.left === up.left && down.height > 200, J([pic.width, up.width, down.height]));
+    check('the charts are the site\'s own', !!t.host.querySelector('.st-low .pc-svg') && !!t.el('job:farm:1'));
+    t.press('page:map'); check('the lower one flips to a map, and the upper one stays', !!t.host.querySelector('.st-low .st-plan') && !!t.el('job:farm:1'));
+    t.press('page:timeline'); await new Promise((r) => setTimeout(r, 400)); check('and to the timeline', t.probe().low === 'timeline' && !!t.host.querySelector('.st-low .st-tl'));
+    t.press('page:build'); check('the upper one changes by itself too', t.probe().low === 'timeline' && t.probe().page === 'build');
+    const s = mount({ size: [480, 640], saved: { teach: false, game: at() } }); await styled(s); s.press('page:charts'); check('with no room there is one, with what was asked for last', !s.probe().both && !s.host.querySelector('.st-low') && !!s.host.querySelector('.st-page .pc-svg') && !s.el('job:farm:1')); { const side = s.host.querySelector('.st-side').getBoundingClientRect(), at = s.host.querySelector('.st-page').getBoundingClientRect(); check('and what was asked for is in sight', at.top < side.top + side.height / 2, J([side.top, at.top, side.height])); } s.press('page:people'); check('and back', !!s.el('job:farm:1'));
+    const it = (id, y) => ({ id, when: { from: String(y), to: String(y), precision: 'year' } }), ix = { items: [...Array(14)].map((_, i) => it(`n${i}`, 1090 + i)).concat(it('far', 1900)) };
+    check('the timeline is about the years around the camp, and wider when little is known', around(ix, 1100).items.length === 14 && around({ items: [it('a', 1100), it('b', 1900)] }, 1100).items.length === 2);
+    check('the plan shows every tree and building', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = planSvg(g); return d.querySelectorAll('circle').length === S.standing(g).length && d.querySelectorAll('.st-p-n').length === g.built.length + (g.making ? 1 : 0); })());
+  }
+
   section('settings and charts');
   const audit = () => auditFields(SETTINGS.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
   check('the settings pass the audit, and their defaults agree', !audit().length && SETTINGS.every((f) => f.default === DEFAULTS[f.key]), J(audit()));
   check('it is there under its name', getManifest(TYPE)?.title === 'Stranded in Time' && getManifest(TYPE).core === 'new');
-  check('the charts have a table with every season in it', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = chartsHtml(g); return d.querySelectorAll('tr').length === g.log.length + 1 && d.querySelectorAll('svg[role="img"]').length === 2; })());
+  check('the charts have a table with every season in it', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = chartsHtml(g); return d.querySelectorAll('tr').length === g.log.length + 1 && d.querySelectorAll('svg.pc-svg').length === 4; })());
 
   for (const i of open) i.destroy();
   check('a closed panel leaves nothing behind', open.every((i) => true) && !document.querySelector('.st'));

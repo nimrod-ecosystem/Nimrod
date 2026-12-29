@@ -52,6 +52,9 @@ import { kindFolder, handleStore } from '../user_folders.js';
 import { registerTownTalk } from '../town_talk.js';
 // (row 2.235, note FK 1) Stories written ahead, for a screen with no AI: adventure_written.js checks and plays them.
 import { createWrittenStory, loadWrittenStories, WRITTEN_FORMAT, END_ANOTHER, END_BACK } from '../adventure_written.js';
+// (row 2.899) Talking with the people in town, written ahead too: town_talks.js. The rules are conversation.js's.
+import { numberWords, readHeard } from '../conversation.js';
+import { createTownTalk, isTownTalk, loadTownTalks, TALK_AGAIN } from '../town_talks.js';
 const TIMEOUT_LINE = 'The storyteller is taking too long to answer.';
 
 export const ADVENTURE_TYPE = 'adventure';
@@ -142,28 +145,8 @@ const SETTINGS = [
 ];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NUMBER_WORDS = Object.freeze({ one: 0, first: 0, '1': 0, two: 1, second: 1, '2': 1, to: 1, too: 1, three: 2, third: 2, '3': 2,
-  four: 3, fourth: 3, for: 3, '4': 3, five: 4, fifth: 4, '5': 4, six: 5, sixth: 5, '6': 5 });
-const AGAIN_WORDS = Object.freeze(['read it again', 'say it again', 'again', 'repeat', 'what was that']);
-const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
-
-/** What a spoken or typed line means here: `{ kind: 'choose', index } | { kind: 'again' } | { kind: 'free', text }`. Pure. */
-export function readHeard(text, choices = []) {
-  const said = norm(text).replace(/^(number|option|choice)\s+/, '').replace(/^(i choose|i pick|i'll|i will)\s+/, '');
-  if (!said) return null;
-  if (AGAIN_WORDS.includes(said)) return { kind: 'again' };
-  const n = NUMBER_WORDS[said];
-  if (n != null && n < choices.length) return { kind: 'choose', index: n };
-  const at = choices.findIndex((c) => norm(c) === said);
-  if (at >= 0) return { kind: 'choose', index: at };
-  // A choice's words said with a little more or less ("the bakery" for "Walk to the bakery") is that choice only
-  // when it matches ONE choice: more than one is free speech, which the storyteller can make sense of.
-  if (said.split(' ').length >= 2) {
-    const hits = choices.map((c, i) => [norm(c), i]).filter(([c]) => c.includes(said) || said.includes(c));
-    if (hits.length === 1) return { kind: 'choose', index: hits[0][1] };
-  }
-  return { kind: 'free', text: String(text || '').trim() };
-}
+// What a spoken or typed line means here is conversation.js's since row 2.899, for every conversation on the site.
+export { readHeard };
 
 const STYLE_ID = 'adventure-style';
 const CSS = `
@@ -217,6 +200,7 @@ registerModule(
     let ai = null;
     let say = '';               // what is on the page now
     let choices = [];
+    let talks = new Map();
     let note = '';
     let setupReason = '';
     let thinking = false;
@@ -266,7 +250,7 @@ registerModule(
 
     function announceGrammar() {
       const open = !!cfg.listen && view === 'story' && !thinking && !holding && !hidden && !torn;
-      const words = [...choices, ...Object.keys(NUMBER_WORDS).filter((w) => !/^\d$/.test(w) && NUMBER_WORDS[w] < choices.length), 'read it again'];
+      const words = [...choices, ...numberWords(choices.length), 'read it again'];
       publish(SPEECH_TOPICS.grammar, { source: ADVENTURE_TYPE, instanceId: ctx.instanceId || null, open,
         words: open ? words : [], dictation: open && cfg.freeSpeech !== false && !written, phase: storyKind });
     }
@@ -332,7 +316,7 @@ registerModule(
         const writtenBtn = writtenList.length ? `<button${writtenFirst && !carry ? ' class="primary"' : ''} data-adv-act="written">${writtenList.length === 1 ? `Play “${esc(writtenList[0].title)}”` : 'Play a story written ahead'}</button>` : '';
         root.innerHTML = `<div class="adv-menu">
           <h2>Stories in town</h2>
-          <p class="adv-soft">Play a story where you choose what happens, or talk with somebody in town. An AI (artificial intelligence) storyteller makes it up as you go${writtenList.length ? ', or play one written ahead' : ''}.</p>
+          <p class="adv-soft">Play a story where you choose what happens, or talk with somebody in town. An AI (artificial intelligence) storyteller makes it up as you go${writtenList.length ? ', or play one written ahead' : ''}.${talks.size ? ' The people in town have things to say with no AI, too.' : ''}</p>
           ${carry ? `<button class="primary" data-adv-act="carry">${carry}</button>` : ''}
           ${writtenFirst ? writtenBtn : ''}
           <button class="${carry || writtenFirst ? '' : 'primary'}" data-adv-act="adventure">Start an adventure</button>
@@ -346,6 +330,7 @@ registerModule(
           <h2>No storyteller answered</h2>
           <p>${esc(setupReason || NO_AI_LINE)}</p>
           ${writtenList.length ? '<div class="adv-bar"><button class="primary" data-adv-act="written">Play a story written ahead</button></div>' : ''}
+          ${storyKind === 'talk' && talks.has(character) ? `<div class="adv-bar"><button class="primary" data-adv-act="talkwritten">Talk with ${esc(characterInfo(character, t).name)} without an AI</button></div>` : ''}
           <p>A storyteller is an AI program. To set one up:</p>
           <ul>
             <li>On a computer with Ollama (free, nothing leaves the house): open the Nimrod guide and choose “Set up your guide / AI”.</li>
@@ -370,6 +355,7 @@ registerModule(
             <button data-adv-act="send"${thinking ? ' disabled' : ''}>Send</button></form>`}
           <div class="adv-bar">
             ${thinking ? '<button data-adv-act="stop">Stop waiting</button>' : '<button data-adv-act="again">Read it again</button>'}
+            ${written && storyKind === 'talk' ? '<button data-adv-act="talkai">Talk with an AI instead</button>' : ''}
             ${written ? '' : '<button data-adv-act="folder">Keep a copy in your Nimrod folder</button>'}
             <button data-adv-act="home">Back to the start</button>
           </div>
@@ -382,8 +368,10 @@ registerModule(
     // ---- telling the story ---------------------------------------------------------------------------------
     function remember() {
       if (!story) return;
-      if (cfg.keepOnDevice) saveStoryLocal(saveKey(), { ...story.toJSON(), character });
-      else forgetStoryLocal(saveKey());
+      if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); return; }
+      const kept = { ...story.toJSON(), character };
+      saveStoryLocal(saveKey(), kept);
+      if (isTownTalk(kept)) saveStoryLocal(talkKey(character), kept);
     }
     async function told(promise, { first = false } = {}) {
       thinking = true;
@@ -414,7 +402,7 @@ registerModule(
       say = r.say || say;
       choices = Array.isArray(r.choices) ? r.choices : choices;
       // (row 2.235) A written story's end has no choices of its own: another one, or the start.
-      if (written && r.end) choices = [END_ANOTHER, END_BACK];
+      if (written && r.end) choices = endChoices();
       cursor = -1;
       if (r.ok && !r.refused && !r.care) remember();
       if (r.ok && !r.care && !written) markStorytellerAnswered(ctx.aiStorage || undefined);   // the warm-up's guard (an AI, not a written story)
@@ -423,6 +411,26 @@ registerModule(
       speak(say);
       announceGrammar();
       return r;
+    }
+    // (row 2.899) What each person in town remembers, on this device: one small record each, beside the story being told.
+    const talkKey = (who) => `${saveKey()}.talk.${who}`;
+    const forgetTalks = () => { for (const who of CHARACTER_IDS) forgetStoryLocal(talkKey(who)); };
+    const endChoices = () => [storyKind === 'talk' ? TALK_AGAIN : END_ANOTHER, END_BACK];
+    /** Talk with somebody in town, written ahead. Null when there is no talk for them. */
+    function beginTalk(who) {
+      const c = talks.get(who);
+      if (!c) return null;
+      storyKind = 'talk'; character = who; ai = null; written = true;
+      story = createTownTalk(c, { theme: theme() });
+      view = 'story'; say = c.title; choices = []; note = '';
+      inflight = new AbortController();
+      return told(story.start({ before: cfg.keepOnDevice ? loadStoryLocal(talkKey(who)) : null }), { first: true });
+    }
+    /** An AI when this device has one that has answered (or was handed one), else the talk written ahead. */
+    function talkWith(who0) {
+      const who = CHARACTER_IDS.includes(who0) ? who0 : 'king';
+      const hasAI = !!(ctx.storyAI || ctx.ai) || storytellerAnswered(ctx.aiStorage || undefined);
+      return (!hasAI && beginTalk(who)) || begin('talk', who);
     }
     // (row 2.235) The next story written ahead, from the start.
     function beginWritten() {
@@ -494,9 +502,20 @@ registerModule(
         const back = story.restore(saved);
         view = 'story';
         say = story.lastSay();
-        choices = story.ended() ? [END_ANOTHER, END_BACK] : story.choices();
+        choices = story.ended() ? endChoices() : story.choices();
         note = back.ok ? '' : back.reason;
         cursor = -1;
+        render(); speak(say); announceGrammar();
+        return;
+      }
+      // (row 2.899) A talk written ahead: the same one, where it was.
+      if (isTownTalk(saved)) {
+        const c = talks.get(saved.character);
+        if (!c) { note = 'That talk is not on this site any more.'; view = 'home'; render(); return; }
+        storyKind = 'talk'; character = saved.character; ai = null; written = true;
+        story = createTownTalk(c, { theme: theme() });
+        const back = story.restore(saved);
+        view = 'story'; say = story.lastSay(); choices = story.ended() ? endChoices() : story.choices(); note = back.ok ? '' : back.reason; cursor = -1;
         render(); speak(say); announceGrammar();
         return;
       }
@@ -514,7 +533,7 @@ registerModule(
     function choose(i) {
       if (!story || thinking) return null;
       pressed();
-      if (written && story.ended()) { if (Number(i) === 0) return beginWritten(); goHome(); return null; }
+      if (written && story.ended()) { if (Number(i) === 0) return storyKind === 'talk' ? beginTalk(character) : beginWritten(); goHome(); return null; }
       inflight = new AbortController();
       return told(story.choose(i, { signal: inflight.signal }));
     }
@@ -576,7 +595,9 @@ registerModule(
       switch (act) {
         case 'adventure': return begin('adventure');
         case 'written': return beginWritten();
-        case 'talk': return begin('talk', el?.dataset?.advWho);
+        case 'talk': return talkWith(el?.dataset?.advWho);
+        case 'talkwritten': return beginTalk(character);
+        case 'talkai': return begin('talk', character);
         case 'carry': return carryOn();
         case 'retry': return begin(storyKind, character);
         case 'home': return goHome();
@@ -661,21 +682,21 @@ registerModule(
             cfg = { ...ADVENTURE_DEFAULTS, ...(snap || {}) };
             if (was.listen !== cfg.listen || was.freeSpeech !== cfg.freeSpeech) announceGrammar();
             if (was.lightMoves !== cfg.lightMoves || was.scanMs !== cfg.scanMs) { if (cfg.lightMoves === 'off') stopLight(); else if (!holding) startLight(); }
-            if (was.keepOnDevice !== cfg.keepOnDevice) { if (!cfg.keepOnDevice) forgetStoryLocal(saveKey()); else remember(); }
+            if (was.keepOnDevice !== cfg.keepOnDevice) { if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); } else remember(); }
           });
           if (typeof off === 'function') offs.push(off);
         } catch { /* no state */ }
         const on = (topic, fn) => { try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ } };
         for (const [v, topic] of Object.entries(ADVENTURE_VERB_TOPICS)) on(topic, () => verb(v));
         // THE TOWN'S "Talk to <character>" (modules/town.js) and anything else that opens a story: a press elsewhere.
-        on(ADVENTURE_TALK_TOPIC, (p) => { if (!thinking && CHARACTER_IDS.includes(p?.who)) begin('talk', p.who); });
+        on(ADVENTURE_TALK_TOPIC, (p) => { if (!thinking && CHARACTER_IDS.includes(p?.who)) talkWith(p.who); });
         on(ADVENTURE_START_TOPIC, () => { if (!thinking) begin('adventure'); });
         // The Town's own seam (town_talk.js): while this panel is on a screen, its "Talk to <character>" buttons show,
         // and a press opens the conversation HERE. Taken back when the panel goes (the newest Adventure panel wins).
         try {
           offs.push(registerTownTalk((req) => {
             if (torn || thinking || !CHARACTER_IDS.includes(req?.character)) return false;
-            begin('talk', req.character);
+            talkWith(req.character);
             return true;
           }));
         } catch (err) { console.error('adventure: town talk', err); }
@@ -688,6 +709,12 @@ registerModule(
         Promise.resolve(ctx.writtenStories ? ctx.writtenStories() : loadWrittenStories()).then((list) => {
           if (torn) return;
           writtenList = Array.isArray(list) ? list : [];
+          if (view !== 'story') render();
+        }, () => {});
+        // (row 2.899) The talks written ahead: a Map of who to what they say. A suite may hand its own.
+        Promise.resolve(ctx.writtenTalks ? ctx.writtenTalks() : loadTownTalks()).then((map) => {
+          if (torn) return;
+          talks = map instanceof Map ? map : new Map();
           if (view !== 'story') render();
         }, () => {});
       },
@@ -708,7 +735,7 @@ registerModule(
         if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } }
         publish(SPEECH_TOPICS.grammar, { source: ADVENTURE_TYPE, instanceId: ctx.instanceId || null, open: false, words: [] });
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
-        if (!cfg.keepOnDevice) forgetStoryLocal(saveKey());
+        if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); }
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('submit', onSubmit);
         root?.removeEventListener('keydown', onKey);

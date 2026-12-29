@@ -84,6 +84,32 @@ p = perms_for(row({"account": OWN, "dropIn": False, "seeAsk": True}), OWN, OWN)
 check("...and the owner can switch their own drop-in off, and ask first on, from the same list",
       not p["drop_in"] and p["see"] and p["ask_first"], str(p))
 
+section("*** AUTO ANSWER is one permission, given to one named person at a time (Mike, 2026-12-29) ***")
+
+
+def three(r_, who):
+    q = perms_for(r_, who, OWN)
+    return (q["drop_in"], q["intercom"], q["check_in"])
+
+
+p = perms_for(row({"account": "mike", "autoAnswer": True}), "mike", OWN)
+check("*** ticked: calls that answer by themselves, the intercom, and the quiet check-in - and nothing else ***",
+      p["drop_in"] and p["intercom"] and p["check_in"] and not p["see"] and not p["bring_others"], str(p))
+check("...for that person only", three(row({"account": "mike", "autoAnswer": True}), "ann") == (False,) * 3)
+check("*** set to no: none of them, for a guardian, for the owner, and over every older tick ***",
+      three(row({"account": "mike", "guardian": True, "autoAnswer": False}), "mike") == (False,) * 3
+      and three(row({"account": OWN, "autoAnswer": False}), OWN) == (False,) * 3
+      and three({"intercomAllowed": [{"account": "mike"}], "screenPeople": [
+          {"account": "mike", "dropIn": True, "intercom": True, "checkIn": True, "autoAnswer": False}]}, "mike") == (False,) * 3)
+check("*** an older tick still means only what it said, until Auto answer is set ***",
+      three(row({"account": "mike", "intercom": True}), "mike") == (False, True, False)
+      and three(row({"account": "mike", "dropIn": True}), "mike") == (True, False, False)
+      and three(row({"account": "mike", "checkIn": True}), "mike") == (False, False, True))
+check("a value that is not a real true/false is never yes", three(row({"account": "mike", "autoAnswer": "yes"}), "mike") == (False,) * 3)
+_js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "client", "screen_permissions.js"), encoding="utf-8").read()
+check("the older rule is the same on the server and the page",
+      f"export const OLDER_RULE = {str(sa.OLDER_RULE).lower()};" in _js)
+
 section("*** the guardian set: a bundle of the separate permissions, each still changeable ***")
 p = perms_for(row({"account": "mike", "guardian": True}), "mike", OWN)
 check("*** the guardian set gives see WITHOUT asking and drop-in ***", p["guardian"] and p["see"] and not p["ask_first"]

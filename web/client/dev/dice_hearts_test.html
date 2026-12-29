@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dice and hearts: shared by every game, and panels of their own</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>dice and hearts: shared by every game, and panels of their own</h1>
+<p>No server needed. Row 2.878: dice_face.js and hearts.js by themselves, then the two panels, pressed and wired.</p>
+<div id="stage" style="position:absolute;left:-9999px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { linkTopic, wrapValue, portsFor } from '../links.js';
+import { lastValue } from '../ports.js';
+import { createScreenLinks } from '../screen_links.js';
+import { memoryState } from '../memory_state.js';
+import { mountModule, getManifest } from '../module.js';
+import { verbTarget } from '../actions.js';
+import { mulberry32 } from '../rng.js';
+import { shelfOf } from '../inventory.js';
+import { drawingOf } from '../inventory_shelves.js';
+import { DICE_LOOKS, DICE_MOST, DICE_SIDES, dieHtml, rollDice, rollWords } from '../dice_face.js';
+import { HEARTS_MOST, changeHearts, fillHearts, heartsHtml, heartsOf, heartsWords } from '../hearts.js';
+import { diceConfig, DICE_PORTS } from '../modules/dice.js';
+import { HEARTS_PORTS } from '../modules/hearts.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const el = (html) => { const t = document.createElement('div'); t.innerHTML = html; return t.firstElementChild; };
+function mountOne(type, id, bus, row = {}, { w = 320, h = 260, more = {} } = {}) {
+  const box = document.createElement('div'); box.style.cssText = `position:relative;width:${w}px;height:${h}px`; stage.append(box);
+  const state = memoryState(row), m = mountModule(type, { mount: box, bus, rootBus: bus, personId: null, instanceId: id, state, reducedMotion: true, ...more });
+  m.init(); return { box, state, m, q: (s) => box.querySelector(s) };
+}
+/** Everything one panel sends, as it sends it. */
+const hear = (bus, id, ports) => { const got = []; for (const p of ports.filter((x) => x.direction === 'out')) bus.subscribe(linkTopic(bus, { instance: id, port: p.id }), (e) => got.push([p.id, e.value])); return got; };
+const send = (bus, id, port, edge) => bus.publish(linkTopic(bus, { instance: id, port }), wrapValue({ value: true, class: 'event', edge, provenance: [] }));
+
+try {
+  section('dice, for any game');
+  {
+    const r = mulberry32(5), many = Array.from({ length: 400 }, () => rollDice({ dice: 2, sides: 20 }, r));
+    check('*** two dice with 20 sides roll every number from 1 to 20, and add up ***', new Set(many.flatMap((x) => x.rolls)).size === 20 && many.every((x) => x.rolls.length === 2 && x.total === x.rolls[0] + x.rolls[1]));
+    check('nonsense asked for is one die with six sides, and never too many', rollDice({ dice: 'x', sides: null }, () => 0.99).total === 6 && rollDice({ dice: 99 }, () => 0).rolls.length === DICE_MOST);
+    check('in words', rollWords({ rolls: [4], total: 4 }) === 'You rolled a 4.' && rollWords({ rolls: [8], total: 8 }) === 'You rolled an 8.' && rollWords({ rolls: [1, 2, 3], total: 6 }, 'Sam') === 'Sam rolled 1, 2, and 3, which makes 6.' && rollWords({ rolls: [3, 5], total: 8 }) === 'You rolled 3 and 5, which makes 8.');
+    check('*** a six-sided die shows as many spots as its number ***', [1, 2, 3, 4, 5, 6].every((n) => el(dieHtml(n)).querySelectorAll('i[data-on]').length === n));
+    check('one with more sides shows the number', el(dieHtml(17, { sides: 20 })).textContent === '17' && el(dieHtml(5, { sides: 20 })).textContent === '5');
+    check('each says what it shows, and one not rolled says so', /showing 5/.test(el(dieHtml(5)).getAttribute('aria-label')) && /not rolled/.test(el(dieHtml(null)).getAttribute('aria-label')));
+    check('there is more than one set, and an unknown one is the first', DICE_LOOKS.length > 1 && el(dieHtml(1, { look: 'gone' })).dataset.look === DICE_LOOKS[0][0]);
+  }
+
+  section('hearts, for any game');
+  {
+    const h = Object.freeze(heartsOf({ most: 3 }));
+    check('they start full, and three unless it says', h.left === 3 && J(heartsOf()) === J({ left: 3, most: 3 }));
+    check('*** never under none or over the most, and the one given is not changed ***', changeHearts(h, -9).left === 0 && changeHearts(h, 9).left === 3 && h.left === 3 && changeHearts(h, -1).left === 2 && fillHearts(changeHearts(h, -2)).left === 3);
+    check('what was kept wrongly is put right', J(heartsOf({ left: -4, most: 900 })) === J({ left: 0, most: HEARTS_MOST }) && heartsOf({ left: 'x', most: 'y' }).left === 3 && heartsOf({ left: 5, most: 2 }).left === 2 && heartsOf({ left: 0, most: 3 }).left === 0);
+    check('*** full and empty are different shapes, and it is said in words ***', el(heartsHtml({ left: 1, most: 3 })).textContent === '♥♡♡' && heartsWords({ left: 1, most: 3 }) === '1 of 3 hearts' && heartsWords({ left: 1, most: 1 }) === '1 of 1 heart');
+  }
+
+  section('the dice panel');
+  {
+    const bus = createBus(), got = hear(bus, 'd1', DICE_PORTS), said = []; let next = 0.99;
+    const d = mountOne('dice', 'd1', bus, { dice: 2, sides: 6 }, { more: { rand: () => next, output: { say: (t) => { said.push(t); return `s${said.length}`; }, cancel: (i) => said.push(`stop ${i}`) } } });
+    check('before a roll, blank dice and words that say so', d.box.querySelectorAll('.nd').length === 2 && /Not rolled/.test(d.q('[data-say]').textContent) && !got.length);
+    d.q('[data-roll]').click();
+    check('*** pressed: two sixes, sent as 12, and the highest there is ***', J(got) === J([['rolled', 12], ['highest', true]]) && [...d.box.querySelectorAll('.nd')].every((x) => x.dataset.die === '6'), J(got));
+    check('and said aloud', said[0] === 'You rolled 6 and 6, which makes 12.', J(said));
+    next = 0; got.length = 0; send(bus, 'd1', 'roll');
+    check('*** wired: it rolls, and the lowest is told apart ***', J(got) === J([['rolled', 2], ['lowest', true]]), J(got));
+    check('a new roll stops the last one’s words', said.includes('stop s1'), J(said));
+    got.length = 0; send(bus, 'd1', 'roll', 'release'); check('letting go of a button is not a second roll', !got.length);
+    const t = verbTarget('dice', 'select'); bus.publish(t.topic, t.payload); check('a switch rolls it', got.length === 2);
+    const spoken = said.length; d.state.set({ sayIt: false }); d.q('[data-roll]').click(); check('or only shown', said.length === spoken);
+    d.state.set({ sides: 20 }); check('other dice: the old roll is cleared, since it was not rolled on these', d.box.querySelectorAll('.nd')[0].dataset.die === '');
+    check('settings that make no sense are put right', J(diceConfig({ dice: 40, sides: 7, look: 'x' })) === J({ dice: 1, sides: 6, look: 'paper', sayIt: true }));
+    d.m.destroy(); got.length = 0; send(bus, 'd1', 'roll'); check('taken away, it is quiet', !got.length);
+  }
+
+  section('the dice are a shelf in the inventory');
+  {
+    const shelf = shelfOf('dice'), list = shelf?.things() || [];
+    check('*** every set in every size, each with a key of its own and a name ***', list.length === DICE_LOOKS.length * DICE_SIDES.length && new Set(list.map((t) => t.key)).size === list.length && list.every((t) => t.label && t.group), J(list[0]));
+    const box = document.createElement('div'); box.style.cssText = 'width:60px;height:60px'; document.body.append(box);
+    let ok = true; for (const t of list) { box.innerHTML = await drawingOf(t.art); const d = box.querySelector('.nd'); if (!d || Math.abs(d.offsetWidth - 60) > 1 || Math.abs(d.offsetHeight - 60) > 1) { ok = false; break; } }
+    check('each has its drawing, as big as its place', ok, box.innerHTML); box.remove();
+    check('a die there is none of has no drawing', !(await drawingOf('dice:ink.7')) && !(await drawingOf('dice:nope.6')) && !(await drawingOf('dice:constructor')));
+  }
+
+  section('the hearts panel');
+  {
+    const bus = createBus(), got = hear(bus, 'h1', HEARTS_PORTS), h = mountOne('hearts', 'h1', bus, { most: 2 });
+    const shown = () => h.q('.nh').textContent;
+    check('it starts full, and says how many', shown() === '♥♥' && J(got) === J([['left', 2]]) && lastValue(bus, linkTopic(bus, { instance: 'h1', port: 'left' }))?.value === 2, J(got));
+    got.length = 0; h.q('[data-act="lose"]').click();
+    check('*** one lost: shown, kept, and sent ***', shown() === '♥♡' && h.state.get().left === 1 && J(got) === J([['left', 1], ['lost', true]]), J(got));
+    got.length = 0; send(bus, 'h1', 'lose');
+    check('*** wired: the last one lost says so ***', shown() === '♡♡' && J(got) === J([['left', 0], ['lost', true], ['none', true]]), J(got));
+    got.length = 0; send(bus, 'h1', 'lose'); check('none is none: nothing more is lost, and it is not said again', !got.length, J(got));
+    send(bus, 'h1', 'gain'); check('one comes back, and none is lost by it', shown() === '♥♡' && J(got) === J([['left', 1]]), J(got));
+    send(bus, 'h1', 'fill'); check('or all of them', shown() === '♥♥');
+    const press = (v) => { const t = verbTarget('hearts', v); bus.publish(t.topic, t.payload); };
+    press('select'); press('select'); press('select'); check('one switch can take them and then fill them', shown() === '♥♥');
+    press('prev'); check('two switches take one and give one back', shown() === '♥♡'); press('next'); check('... and back', shown() === '♥♥');
+    h.state.set({ label: '<b>Sam</b>', buttons: false, most: 4 });
+    check('its words are only ever words, and its buttons can be hidden', h.q('[data-label]').textContent === '<b>Sam</b>' && !h.q('[data-label] b') && h.q('[data-buttons]').hidden);
+    h.m.destroy();
+    const again = mountOne('hearts', 'h2', bus, { most: 3, left: 1 }); check('after a restart, as many as there were', again.q('.nh').textContent === '♥♡♡'); again.m.destroy();
+  }
+
+  section('the two together, with nothing but wires');
+  {
+    const bus = createBus(), types = { d1: 'dice', h1: 'hearts' };
+    const kiosk = { links: [{ from: { instance: 'd1', port: 'lowest' }, to: { instance: 'h1', port: 'lose' } }] };
+    const sl = createScreenLinks({ rootBus: bus, settings: () => ({ kiosk }), modules: () => Object.entries(types).map(([id, type]) => ({ id, type })), manifestOf: getManifest }); sl.sync();
+    let next = 0.5; const d = mountOne('dice', 'd1', bus, { sayIt: false }, { more: { rand: () => next } }), h = mountOne('hearts', 'h1', bus);
+    d.q('[data-roll]').click(); const mid = h.q('.nh').textContent; next = 0; d.q('[data-roll]').click();
+    check('*** rolling a 1 costs a heart, and rolling a 4 does not ***', mid === '♥♥♥' && h.q('.nh').textContent === '♥♥♡', h.q('.nh').textContent);
+    d.m.destroy(); h.m.destroy(); sl.destroy();
+  }
+  check('every way in and out is one a wire can use', portsFor(getManifest('dice')).length === DICE_PORTS.length && portsFor(getManifest('hearts')).length === HEARTS_PORTS.length);
+
+  section('they fit');
+  for (const [w, h] of [[140, 110], [320, 180], [200, 420], [900, 600]]) for (const [type, row] of [['dice', { dice: 5, sides: 20 }], ['hearts', { most: 10 }]]) {
+    const p = mountOne(type, `fit-${type}-${w}`, createBus(), row, { w, h }), box = p.box.getBoundingClientRect();
+    const parts = [...p.box.querySelectorAll('.nd,.nh,button')].map((x) => x.getBoundingClientRect()).filter((x) => x.width);
+    check(`${type}, ${w} by ${h}: nothing past the edge`, parts.length && parts.every((x) => x.left >= box.left - 1 && x.right <= box.right + 1 && x.top >= box.top - 1 && x.bottom <= box.bottom + 1), J(parts.map((x) => [x.left - box.left, x.top - box.top, x.width, x.height].map(Math.round))));
+    p.m.destroy(); p.box.remove();
+  }
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

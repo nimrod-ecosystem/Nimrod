@@ -25,6 +25,18 @@ class Register(unittest.TestCase):
     def named(self, kind, key, value):
         return [r for r in self.reg[kind] if r.get(key) == value]
 
+    def test_shuffling_is_written_once(self):
+        """Row 2.878: 18 files had their own shuffle. The shared one is rng.js. These keep a loop of their own, and why:"""
+        own = {'rng.js',            # the shared one
+               'mixed_order.js',    # an order made from a name, the same for everybody: moving it would change it
+               'motif.js',          # an order made from the day, the same
+               'word_hands.js'}     # another thread was changing it (2026-12-29); it can move next
+        client = Path(register.__file__).resolve().parents[1] / 'client'
+        loop = re.compile(r'for \((?:let|var) (\w+) = [^;]*length - 1; \1 > 0; [^)]*\) *\{[^}]*?\] = \[')
+        found = {f.name for d in ('', 'modules', 'rooms3d') for f in (client / d).glob('*.js') if loop.search(f.read_text(encoding='utf-8'))}
+        self.assertEqual(found - own, set(), "these shuffle for themselves: import { shuffle } from './rng.js'")
+        self.assertIn('rng.js', found, 'the check itself no longer knows a shuffle when it sees one')
+
     def test_every_kind_is_there(self):
         for kind in ('functions', 'routes', 'modules', 'bus_words', 'research', 'firmware', 'one_home', 'parts'):
             self.assertTrue(self.reg[kind], f'{kind} is empty')
@@ -36,6 +48,20 @@ class Register(unittest.TestCase):
         self.assertEqual(t['kind'], 'function')
         self.assertTrue(t['about'].startswith('One press.'), t['about'])
         self.assertIn('settings.js', t['used_by'])
+
+    def test_a_game_that_offers_a_score_sends_one(self):
+        """Row 2.878: the Score setting is what makes a wire's end out of a game's score (score_ports.js). So a module with the setting
+        has to say a score, itself or through one of the shared hosts, or say `score: false`. One that says a score has to offer it."""
+        mods = Path(register.__file__).resolve().parents[1] / 'client' / 'modules'
+        silent, hidden = [], []
+        for f in sorted(mods.glob('*.js')):
+            t = f.read_text(encoding='utf-8')
+            says = re.search(r'(?:createScoreSource|createGameKit|quizModule)\(', t)
+            offers = 'ownScoreField(' in t or re.search(r'\bscore: true\b', t)
+            if offers and not says and not re.search(r'\bscore: false\b', t): silent.append(f.name)
+            if says and not offers: hidden.append(f.name)
+        self.assertEqual(silent, [], 'these have the Score setting and never say a score: say one, or `score: false` in the manifest')
+        self.assertEqual(hidden, [], 'these say a score nobody can wire: add ownScoreField(), or `score: true` in the manifest')
 
     def test_nothing_from_the_suites_or_vendored_code(self):
         files = {f['file'] for f in self.reg['functions']}
@@ -105,6 +131,19 @@ class Register(unittest.TestCase):
             files = [r['file'] for kind, r in hits if kind == 'parts']
             self.assertIn(file, files, word)
             self.assertEqual(hits[0][0], 'parts', word)
+
+    # The first answer is the one people read. A part that only mentions the word is not it (2026-12-29: charts were drawn again
+    # in a game because `--find chart` began with something else).
+    def test_the_first_answer_is_the_part_of_that_name(self):
+        for word, file in (('chart', 'modules/charts.js'), ('charts', 'modules/charts.js'), ('bar chart', 'modules/charts.js'),
+                           ('graph', 'modules/charts.js'), ('timeline', 'modules/timeline.js'), ('camera', 'camera_owner.js'),
+                           ('shuffle', 'rng.js'), ('score', 'score_source.js'), ('escape html', 'esc.js')):
+            self.assertEqual(register.find(self.reg, word.split())[0][1]['file'], file, word)
+
+    def test_a_module_of_that_name_comes_before_what_only_mentions_it(self):
+        hits = register.find(self.reg, ['timeline'])
+        first = next(i for i, (kind, r) in enumerate(hits) if kind == 'modules' and r['type'] == 'timeline')
+        self.assertLess(first, next(i for i, (kind, _) in enumerate(hits) if kind == 'functions'))
 
     # Mike, 2026-12-27: his parts should be as easy to find as anything else. What is kept outside this repo is searched by a
     # script named on that computer only, never here.

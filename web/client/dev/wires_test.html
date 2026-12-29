@@ -27,11 +27,18 @@ import { createScreenLinks } from '../screen_links.js';
 import { createAutomation, normalizeSource } from '../automation.js';
 import { allPortsOf, verbPortsFor, listWires, ruleFor, canWire, linkId, NO_WIRES_IN, ROUND_THE_DAY } from '../wires.js';
 import { mountWiresPanel } from '../wires_panel.js';
+import { SCORE_NOW, SCORE_UP, SCORE_PORTS, givesScore, listenScores } from '../score_ports.js';
+import { createScoreSource, SCORE_TOPIC } from '../score_source.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { getManifest, mountModule } from '../module.js';
 import '../modules/button.js';
 import '../modules/counter.js';
 import '../modules/clock.js';
 import '../modules/readout.js';
+import '../modules/dice.js';
+import '../modules/quilt.js';
+import '../modules/sprint.js';
+import '../modules/the_pass.js';
 import { DYK_PORTS, mountDidYouKnow } from '../modules/didyouknow.js';
 import { hourOf } from '../modules/clock.js';
 import { readingOf } from '../modules/readout.js';
@@ -210,6 +217,65 @@ try {
   check('a rule stored before today reads the same', JSON.stringify(normalizeSource({ kind: 'link', instance: 'a', port: 'b' })) === '{"kind":"link","instance":"a","port":"b","range":[0,1]}');
   check('once round the wheel in a day is even', JSON.stringify(ROUND_THE_DAY) === '[[0,0],[24,1]]');
 
+  section('a game\'s score');
+  check('a game with a score can send it, and that somebody scored', allPortsOf('quilt', getManifest('quilt')).filter((p) => p.direction === 'out').map((p) => p.id).join() === `${SCORE_NOW},${SCORE_UP}`);
+  check('so can one with a score and no Score setting', givesScore(getManifest('the_pass')));
+  check('one that only shows the day\'s points sends none, and neither does a button', !givesScore(getManifest('sprint')) && !givesScore(getManifest('button')) && !givesScore(null));
+  check('settings made by a function are read too, and one that breaks is not a score', givesScore({ settings: () => [{ key: 'ownScore' }] }) && !givesScore({ settings: () => { throw new Error('no'); } }));
+  check('no module\'s own port can have these names', SCORE_PORTS.every((p) => normalizePort(p) === null));
+  {
+    const bus = createBus(), ups = [], nows = [];
+    const g = createScoreSource(bus.scope('g1'), { source: 'g', label: 'G', instance: 'g1' }); g.set(3);
+    const at = (port) => linkTopic(bus, { instance: 'g1', port });
+    bus.subscribe(at(SCORE_NOW), (e) => nows.push(e.value)); bus.subscribe(at(SCORE_UP), () => ups.push(1));
+    g.set(4); check('with no wire, nothing is sent', nows.length === 0 && lastValue(bus, at(SCORE_NOW)) === null);
+    const a = listenScores(bus), b = listenScores(bus);
+    check('a game that was here first says its score', nows.join() === '4' && lastValue(bus, at(SCORE_NOW))?.value === 4, nows.join());
+    check('and that is not scoring', ups.length === 0);
+    g.set(5); g.set(5, { detail: 'two in a row' });
+    check('one more is one score, sent once', nows.join() === '4,5' && ups.length === 1, `${nows} ${ups.length}`);
+    g.set(0); check('a new game is not scoring', nows.at(-1) === 0 && ups.length === 1);
+    a(); a(); g.set(1); check('one wire gone, the other still hears', ups.length === 2);
+    b(); g.set(2); check('both gone, nothing is sent or kept', ups.length === 2 && lastValue(bus, at(SCORE_NOW)) === null);
+    const c = listenScores(bus); g.destroy();
+    check('a game taken off the screen has no score', lastValue(bus, at(SCORE_NOW)) === null); c();
+  }
+  {
+    const bus = createBus(), off = listenScores(bus); let ups = 0;
+    bus.subscribe(linkTopic(bus, { instance: 'g1', port: SCORE_UP }), () => ups++);
+    const say = (value) => bus.publish(SCORE_TOPIC, { source: 'g', label: 'G', value, instance: 'g1' }), play = (p) => bus.publish(PLAY_STATE_TOPIC, { id: 'g1', ...p });
+    say(0); play({ playing: false }); say(40);
+    check('a kept total read before Start is not scoring', ups === 0);
+    play({ playing: true }); say(41); check('playing, it is', ups === 1);
+    play({ playing: false, rest: true }); say(42); play({ playing: false }); say(43); check('and a rest or a pause does not lose the press that ends it', ups === 3, ups);
+    off();
+  }
+  {
+    const bus = createBus(), kiosk = { links: [{ from: { instance: 'q1', port: SCORE_NOW }, to: { instance: 'r1', port: 'show' } }, { from: { instance: 'q1', port: SCORE_UP }, to: { instance: 'c1', port: 'add' } }] };
+    const types = { q1: 'quilt', r1: 'readout', c1: 'counter' };
+    const sl = createScreenLinks({ rootBus: bus, settings: () => ({ kiosk }), modules: () => Object.entries(types).map(([id, type]) => ({ id, type })), manifestOf: getManifest });
+    sl.sync();
+    const q = mountOne('quilt', 'q1', bus, { mode: 'free' }), r = mountOne('readout', 'r1', bus), c = mountOne('counter', 'c1', bus);
+    check('both wires can carry', sl.status().every((s) => s.ok), JSON.stringify(sl.status()));
+    const shown = () => r.el.querySelector('[data-value]').textContent;
+    bus.publish('quilt/press');                                           // Start
+    const sew = () => q.el.querySelector('[data-fabric]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    sew(); sew();
+    check('a real game: its score is on the readout', shown() === '2', shown());
+    check('and the counter goes up by one each time', c.state.get().count === 2, JSON.stringify(c.state.get()));
+    q.m.destroy(); r.m.destroy(); c.m.destroy(); sl.destroy();
+  }
+  {
+    const bus = createBus(), clk = fake(), eng = createAutomation({ bus, ...clk }), st = eng.wrapState('p', memState({}), { fields: FIELDS });
+    const g = createScoreSource(bus.scope('g1'), { source: 'g', label: 'G', instance: 'g1' }); g.set(5);
+    eng.add(ruleFor({ instance: 'g1', port: SCORE_NOW }, SCORE_PORTS[0], { instance: 'p', port: 'set:level' }, { id: 'n', field: FIELDS[0] }));
+    check('a score sets a setting, from the score there is: 5 of 10 is half way', st.get().level === 50, st.get().level);
+    eng.add(ruleFor({ instance: 'g1', port: SCORE_UP }, SCORE_PORTS[1], { instance: 'p', port: 'set:driveHue' }, { id: 'u', field: FIELDS[1] }));
+    g.set(6); clk.go(6000);
+    check('and each time somebody scores, the color moves on', st.get().driveHue === 45, st.get().driveHue);
+    g.destroy(); eng.destroy();
+  }
+
   section('one list, and the panel that makes a wire');
   {
     const bus = createBus(), eng = createAutomation({ bus });
@@ -233,6 +299,22 @@ try {
     press('remove', 'link:b1/pressed>r1/show'); press('remove', listWires({ automations: eng.list() })[0].id);
     check('Remove takes out either kind', links.length === 0 && eng.list().length === 0);
     check('every button can be reached by the switch walk', [...root.querySelectorAll('button')].every((b) => b.dataset.emFocus && b.closest('[data-se-sec]')));
+    w.destroy(); eng.destroy();
+  }
+  {
+    const bus = createBus(), eng = createAutomation({ bus }), panels = [{ id: 'b1', type: 'button', name: 'Button' }, { id: 'd1', type: 'dice', name: 'Dice' }].map((p) => ({ ...p, manifest: getManifest(p.type), instance: null }));
+    const st = {}; panels.forEach((p) => { st[p.id] = eng.wrapState(p.id, memState({}), { manifest: p.manifest }); });
+    const root = document.createElement('div'); stage.append(root);
+    const w = mountWiresPanel(root, { wiring: { bus, automation: eng, panels: () => panels, read: () => ({ links: [], automations: eng.list() }), setLinks() {}, status: () => [] } });
+    const press = (act, id = '') => { const b = [...root.querySelectorAll(`[data-wire-act="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${root.textContent}`); b.click(); };
+    press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'd1'); press('does', 'set:look'); press('how', 'go');
+    check('a choice asks which, in its own words', /Which set: go to which/.test(root.textContent) && /Dark, with light spots/.test(root.textContent), root.textContent);
+    check('and Back asks how again', w.back() && !!root.querySelector('[data-wire-act="how"]')); press('how', 'go'); press('which', '1');
+    check('that is a rule', eng.list().length === 1 && eng.list()[0].map.to === 'ink' && eng.list()[0].source.how === 'go', JSON.stringify(eng.list()));
+    press('try', listWires({ automations: eng.list() })[0].id);
+    check('*** press the button, and the dice are the dark set ***', st.d1.get().look === 'ink', JSON.stringify(st.d1.get()));
+    press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'd1'); press('does', 'set:sayIt'); press('how', 'step');
+    check('a yes/no can just go over each time, with no more to ask', eng.list().length === 2 && !root.querySelector('[data-wire-act="which"]'));
     w.destroy(); eng.destroy();
   }
   check('words do not go into a number setting, and it says why', canWire(P('w', 'out', 'text', 'continuous'), null, FIELDS[0]).why.length > 10);

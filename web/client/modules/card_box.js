@@ -33,6 +33,7 @@ import { ownScoreField } from '../score_source.js';
 import { createGameKit, readSettings } from '../game_kit.js';
 import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { esc } from '../quiz_flow.js';
+import { shuffle } from '../rng.js';
 
 export const GAME = 'card_box';
 export const TITLE = 'The Card Box';
@@ -124,8 +125,7 @@ export function wordsFor(which) {
 }
 /** A box of `count` different words, shuffled by `rand`. */
 export function dealBox(rand, which, count) {
-  const pool = wordsFor(which);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const pool = shuffle(wordsFor(which), rand);
   return pool.slice(0, Math.max(1, Math.min(pool.length, Math.round(Number(count) || DEFAULTS.cardsPerBox))));
 }
 const SUP = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];

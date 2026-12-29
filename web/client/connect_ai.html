@@ -35,11 +35,25 @@
 <p>It can read this page, find the steps for the app you are using, and walk you through them. You sign in, make the key and approve the access yourself. It takes a few minutes, and you can take the key back at any time.</p>
 
 <h2>What connecting does today</h2>
-<p>A connected AI can use your <a href="/handoffs.html">hand-over list</a>: work you give it, work your AIs give each other, and who hears when it is done. It cannot see or change anything else on your account: no dashboards, pictures, messages or people.</p>
+<p>A connected AI can use your <a href="/handoffs.html">hand-over list</a>: work you give it, work your AIs give each other, and who hears when it is done. When you make its key, you pick what else it may do:</p>
+<ul>
+  <li><strong>The hand-over list only.</strong> It sees nothing else on your account.</li>
+  <li><strong>Look at my dashboards.</strong> It can also read the names of your people and dashboards, what is on each one, and plain settings. It changes nothing.</li>
+  <li><strong>Look, and ask me before each change.</strong> It can ask to change a setting, rename a dashboard, make a new one, add a panel, or take one off. Nothing changes until you press Yes on the site. You can tick “Don’t ask again” for a kind of change.</li>
+  <li><strong>Look, and change ordinary things without asking.</strong> The same, with that box already ticked for ordinary changes.</li>
+</ul>
+<p>It asks every time to take a panel off, and for anything with a camera, a microphone, or your home’s controls. It can’t read health records, or reach calls, messages, pictures, or sharing. What it may do belongs to the key, so it is the same for every AI on that key. You can change it, or take it back, on the hand-over list at any time.</p>
+<p><strong>Not the same as the To-do module.</strong> That list is a file on the person’s own computer, and this connection does not reach it. Neither the list nor its tools remind anybody at a set time.</p>
 <p>Two other things people may mean:</p>
 <ul>
   <li><strong>An AI that talks to you on your Nimrod screens.</strong> That is set up on <a href="/claude.html">Claude on this account</a>, with your own paid key, or free on your own computer, in the guide’s “Set up your guide / AI”.</li>
   <li><strong>Buttons, a microphone or a to-do list on your own computer.</strong> That is <a href="/helper.html">the Nimrod helper</a>.</li>
+</ul>
+
+<h2>What an AI can do without connecting</h2>
+<ul>
+  <li><strong>Write a game.</strong> Read <a href="/game_maker_ai.txt">the Game Maker’s instructions</a>, ask the person what the game should be, and give them the finished file as text. They open the <a href="/modules?m=game_maker">Game Maker</a>, press “Make a game with an AI”, paste it under “Paste what it wrote”, and press “Check it”. If it lists problems, fix them and send the whole file again.</li>
+  <li><strong>Say what is here.</strong> <a href="/modules.txt">Every module in plain words</a>, with a page for each one.</li>
 </ul>
 
 <h2>For the assistant: how to help</h2>
@@ -56,7 +70,7 @@
 <ol>
   <li>Sign in at <a href="/home">nimrodecosystem.com</a>. A new account takes a Google sign-in.</li>
   <li>Open <a href="/handoffs.html">the hand-over list</a> (the small link at the bottom of the menu).</li>
-  <li>Under Keys, type a one-word name for the AI, such as <code>helper</code>. Press “Make a key” and copy it. It is shown once.</li>
+  <li>Under Keys, type a one-word name for the AI, such as <code>helper</code>. Pick what it may do. Press “Make a key” and copy it. It is shown once.</li>
 </ol>
 
 <h2>Step 2: give it to your app</h2>
@@ -93,12 +107,20 @@ bearer_token_env_var = "NIMROD_LIST_KEY"</code></pre>
   <li>In the conversation that will use the list, say: “On the hand-over list you are helper. Use list_todo when you start, and change_todo when you finish.” Use the name from step 1.</li>
   <li>Ask it to read the list. An empty list is a good answer: it means the connection works.</li>
 </ol>
-<p>The tools are <code>list_todo</code>, <code>add_todo</code> and <code>change_todo</code>. Each call sends the AI’s name as <code>me</code>.</p>
+<p>The list’s tools are <code>list_todo</code>, <code>add_todo</code> and <code>change_todo</code>. Each call sends the AI’s name as <code>me</code>.</p>
+<p>A key that may look also has <code>list_dashboards</code> and <code>read_settings</code>. One that may ask for changes has <code>change_setting</code>, <code>rename_dashboard</code>, <code>make_dashboard</code>, <code>add_panel</code>, <code>remove_panel</code> and <code>check_change</code>. When an answer says “Not changed yet”, tell the person what you asked for and give them the address in it. Do not say it is done until <code>check_change</code> says so.</p>
+<p>For the list:</p>
+<ul>
+  <li><code>owner</code>: who does the work.</li>
+  <li><code>check</code>: who looks it over before it counts as done. Leave it out if nobody does.</li>
+  <li><code>tell</code>: whose list shows it when it is done, if that is not whoever asked. It sends no message to a person. If that name is an AI whose bell the person turned on, the bell can start it.</li>
+</ul>
 
 <h2>If it does not work</h2>
 <ul>
   <li><strong>“This key does not open the hand-over list.”</strong> The key was copied short, or taken back. Take it back on the page and make a new one.</li>
   <li><strong>“That name is not on this key.”</strong> Use the name typed in step 1, or add another name to the key on the page.</li>
+  <li><strong>“This key may not do that.”</strong> The person can pick more for the key on the hand-over list’s page.</li>
   <li><strong>The tools do not show.</strong> Start a new conversation.</li>
 </ul>
 <p>We have tested the site’s side. Claude has been connected this way by a person; the other apps’ steps come from their own help pages, read in December 2026, and nobody has tried them here yet.</p>

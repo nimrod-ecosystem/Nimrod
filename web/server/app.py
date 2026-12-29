@@ -34,6 +34,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
+from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -52,6 +53,7 @@ import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls settin
 import claims
 import claude_ai
 import ai_sharing
+import ai_pages
 import alpha_stage
 import handover
 import seats
@@ -65,6 +67,7 @@ import come_asks   # "come here when you have a minute", to somebody with their 
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
 import cards       # ...and a card in it (row 2.809)
+import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
@@ -1870,6 +1873,9 @@ _call_asks = CallAsks()         # "play this game together", asked from a call (
 # press: its first verb marks it driving again, and the screen is told BEFORE the press is passed on, so a press never
 # lands on a screen that is not saying so. Ids of sockets; in memory; forgotten when the socket goes.
 _idle_drivers: set = set()
+_bar_watch = BarWatch()         # row 2.795: the driver sockets that asked for a screen's own bar; in memory
+_pad_rate = PressRate(per_s=PAD_PER_S)
+_bar_rate = PressRate()
 
 
 def _idle_count(conns) -> int:
@@ -2345,6 +2351,53 @@ def _call_only_count(conns, room) -> int:
                and id(c) not in _idle_drivers and not _see.lent(room, _call_only[id(c)], "drive"))
 
 
+def _may_press(ws, arb_key) -> bool:
+    """This driver socket may press buttons now: not watch-only, and not a call-only login that was lent nothing."""
+    if _plays.following(ws) or _plays.held(ws):
+        return False
+    return id(ws) not in _call_only or _see.lent(arb_key, _call_only[id(ws)], "drive")
+
+
+async def _bar_ask(room_key: str, person_id: str, screens=None) -> None:
+    """Tell the screens whether anybody has their bar on a phone (row 2.795). They send nothing until somebody does."""
+    room = _rooms.get(room_key, person_id)
+    on = bool(room and _bar_watch.among(room.drivers))
+    if room and (on or screens is None):                # a screen that has just joined is not told "nobody"
+        await _tell(room.screens if screens is None else screens, {"type": "bar-ask", "on": on})
+
+
+async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, room, msg: dict) -> None:
+    """The bar on a phone (row 2.795, bar_relay.py). A screen's bar goes to the drivers that asked AND may press, read
+    fresh each time, so one whose lend ended stops seeing it. A press or the trackpad goes to the ONE screen it names,
+    never to all of them: two screens show different bars."""
+    arb_key = (room_key, person_id)
+    if msg["type"] == "bar":
+        if role != "screen" or not _bar_rate.allow(id(ws)):
+            return
+        w = _screen_targets.who(ws)
+        for d in _bar_watch.among(room.drivers):
+            if _may_press(d, arb_key):
+                # A screen's own name is the owner's to know (as /api/drive/screens has it).
+                name = w[1] if w and _bar_watch.owner(d) else ""
+                await _tell([d], {**msg, "screen": _plays.screen_id(ws), "name": name})
+        return
+    if role != "driver" or not _may_press(ws, arb_key):
+        return
+    if msg["type"] == "bar-watch":
+        if _bar_watch.set(ws, msg["on"], owner=user == room_key):
+            await _bar_ask(room_key, person_id)
+        return
+    if not (_pad_rate if msg["type"] == "pad" else _bar_rate).allow(id(ws)):
+        return
+    to = [s for s in room.screens if _plays.screen_id(s) == msg["screen"]]
+    if not to:
+        return
+    if id(ws) in _idle_drivers:            # as for a verb: the screen says "helping" before the press lands
+        _idle_drivers.discard(id(ws))
+        await _announce(room_key, person_id)
+    await _tell(to, {k: v for k, v in msg.items() if k != "screen"})
+
+
 async def _announce(room_key: str, person_id: str) -> None:
     """Presence to everybody in the room. `drivers` leaves out sockets that only asked to watch and are not seeing (they
     are not helping); `followers` is who is seeing. The SCREENS also get `watchers` - the names of who is seeing, for
@@ -2625,6 +2678,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         # A screen that joins while somebody is waiting for a "yes" is shown the question too.
         for m in _see.pending_for((room_key, person_id)):
             await ws.send_json(m)
+        await _bar_ask(room_key, person_id, [ws])     # a phone that has the bar open is waiting for this screen's
 
     async def announce():
         # `followers` (row 2.79): how many of the drivers are only watching along, so the screen can say "sharing"
@@ -2673,6 +2727,9 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 continue
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
+                continue
+            if msg["type"] in ("bar", "bar-press", "pad", "bar-watch"):
+                await _bar_message(ws, role, user, room_key, person_id, room, msg)
                 continue
             if msg["type"] == "see-answer":
                 # A SCREEN's answer to "may <name> see this screen?" (2026-10-12). The first answer decides.
@@ -2845,6 +2902,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         log.info("drive socket ended: %s", exc)
     finally:
         _rooms.leave(room_key, person_id, role, ws)
+        # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
+        _gone = _rooms.get(room_key, person_id)
+        if role == "screen" and _gone:
+            await _tell(_bar_watch.among(_gone.drivers), {"type": "bar-gone", "screen": _plays.screen_id(ws)})
+        if _bar_watch.set(ws, False):
+            await _bar_ask(room_key, person_id)
         _plays.left(ws)                        # watching along: who followed, its rate counter - all forgotten
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket
@@ -3994,6 +4057,16 @@ class HandoffIn(BaseModel):
 class HandoffKeyIn(BaseModel):
     name: str = ""
     on: str | None = None       # one more name on this key, instead of a new key
+    level: str = "list"         # what it may do (ai_access.LEVELS). Nothing said: the list only
+
+
+class AiLevelIn(BaseModel):
+    level: str | None = None
+    ask_again: str | None = None         # one "don't ask again" to take back
+
+
+class AiAnswerIn(BaseModel):
+    always: bool = False                 # "don't ask again for this"
 
 
 class HandoffBellIn(BaseModel):
@@ -4091,9 +4164,12 @@ def _handoff_try(fn):
 
 
 @app.get(handoffs.PATH)
-def handoff_list(user: str = Depends(current_user)):
-    return {"items": _handoff_items(user), "keys": [handoffs.key_view(k) for k in store.handoff_keys(user)],
-            "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
+def handoff_list(user: str = Depends(current_user), quiet: bool = Depends(_handoff_quiet)):
+    """What an AI may do, asked for, and changed is for somebody signed in: a screen in a room does not list it."""
+    keys = [handoffs.key_view(k) for k in store.handoff_keys(user)]
+    more = {} if quiet else {"changes": _ai_access.view(user), "kinds": ai_access.ORDINARY}
+    return {"items": _handoff_items(user), "keys": keys if quiet else [k if k["on"] else {**k, "may": _ai_access.key(user, k["id"])} for k in keys],
+            **more, "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
 
 
 @app.post(handoffs.PATH)
@@ -4130,6 +4206,7 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         _check(body.on, ID_RE, "id")
     try:
         name = handoffs.clean_name(body.name)
+        ai_access.entry(body.level)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     state, key = store.handoff_key(user, name, handoffs.KEYS_MAX, body.on or None)
@@ -4137,8 +4214,43 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         raise HTTPException(status_code=404 if state == "gone" else 409, detail={
             "taken": f"{name} is already on a key. Take it off first.", "gone": "No such key.",
             "full": "That is as many names as one account can have. Take one off first."}[state])
+    if key and body.level != "list":
+        _ai_access.set_level(user, next(k["id"] for k in store.handoff_keys(user) if k["name"] == name), body.level)
     _push.publish(user, handoffs.PATH)
     return {"name": name, "key": key}
+
+
+def _ai_access_do(user: str, fn):
+    try:
+        out = fn()
+    except KeyError:
+        raise HTTPException(status_code=404, detail="That request is not waiting any more.")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _push.publish(user, handoffs.PATH)
+    return out
+
+
+@app.put(handoffs.PATH + "/keys/{key_id}/may")
+def handoff_key_may(key_id: str, body: AiLevelIn, user: str = Depends(_handoff_owner)):
+    """What a key may do: its level, or one "don't ask again" taken back. At once."""
+    _check(key_id, ID_RE, "id")
+    if not any(k["id"] == key_id and not k["on_key"] for k in store.handoff_keys(user)):
+        raise HTTPException(status_code=404, detail="No such key.")
+    if body.level is not None:
+        _ai_access_do(user, lambda: _ai_access.set_level(user, key_id, body.level))
+    if body.ask_again:
+        _ai_access_do(user, lambda: _ai_access.ask_again(user, key_id, body.ask_again))
+    return {"may": _ai_access.key(user, key_id)}
+
+
+@app.post(handoffs.PATH + "/changes/{ask_id}/{what}")
+def handoff_change_answer(ask_id: str, what: str, body: AiAnswerIn, user: str = Depends(_handoff_owner)):
+    """Yes or No to something an AI asked to change. Somebody signed in only."""
+    if what not in ("yes", "no"):
+        raise HTTPException(status_code=404, detail="no such answer")
+    a = _ai_access_do(user, lambda: _ai_access.answer(user, ask_id, what == "yes", body.always))
+    return {"state": a["state"], "said": a["said"]}
 
 
 @app.delete(handoffs.PATH + "/keys/{key_id}")
@@ -4147,6 +4259,7 @@ def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
     _check(key_id, ID_RE, "id")
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
+    _ai_access.forget(user, key_id)
     _push.publish(user, handoffs.PATH)
     return {"ok": True}
 
@@ -4187,6 +4300,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
     if not found:
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
     account, names = found
+    key_id = next(k["id"] for k in store.handoff_keys(account) if k["id"] in names.values() and not k["on_key"])
 
     def call(tool: str, args: dict) -> str:
         me = handoffs.who_calls(names, args.get("me"))
@@ -4194,6 +4308,16 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         args = {x: v for x, v in args.items() if x != "me"}
         if tool == "list_todo":
             return handoffs.listing(_handoff_items(account), me)
+        if tool not in handoffs.TOOLS:
+            if not _handoff_limit.hit(f"{account}|{me}"):
+                raise ValueError("That is a lot in a minute. Wait a moment.")
+            try:
+                return _ai_access.call(account, key_id, me, tool, args)
+            except HTTPException as e:                  # no room left: say so in words
+                raise ValueError(str(e.detail))
+            finally:
+                if tool in ai_access.CHANGE_TOOLS:
+                    _push.publish(account, handoffs.PATH)
         try:
             t, (who, why) = _handoff_add(account, me, args, later) if tool == "add_todo" else \
                 _handoff_change(account, me, args.get("id"), {x: v for x, v in args.items() if x != "id"}, later)
@@ -4202,7 +4326,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, call)
+    got = handoffs.mcp(msg, call, ai_access.tools_for(_ai_access.key(account, key_id)["level"]))
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 
@@ -5398,6 +5522,23 @@ def append_review(body: EventPost, request: Request, user: str = Depends(current
 # 2026-08-10 decision was "server push = SSE, not WebSocket," and state.js/events.js's
 # polling loops have said "interim... until this lands" since the day they were written.
 _push = PushHub()
+
+
+def _ai_changed(account: str, pid: str, path: str) -> None:
+    sc = _dashboards.screen(account, pid) if pid else None
+    if sc:
+        _screen_changed(sc, path)
+    else:
+        _push.publish(account, path)
+
+
+def _ai_removed(account: str, type_: str) -> None:
+    _alpha.note_removed(account, type_)
+    _usage.forget(account)
+
+
+_ai_access = ai_access.AiAccess(store, ACCOUNT_SCOPE, person_scope, moved=lambda: _alpha.moved(), room=_room_for,
+                                changed=_ai_changed, removed=_ai_removed)
 _stream_tickets = StreamTickets()
 
 
@@ -5734,6 +5875,20 @@ def modules_page():
 @app.get("/pair")
 def pair_page():
     return FileResponse(CLIENT_DIR / PAGE_ALIASES["/pair"])
+
+
+# Every module in words, for an AI that reads a page without running its scripts (ai_pages.py, row 2.891).
+@app.get("/modules.txt")
+def modules_in_words():
+    return Response(ai_pages.list_page(_alpha.moved()), media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/modules/{type_}.txt")
+def module_in_words(type_: str):
+    page = ai_pages.module_page(type_, _alpha.moved())
+    if page is None:
+        raise HTTPException(status_code=404, detail="There is no module by that name. Every module: /modules.txt")
+    return Response(page, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 
 # Make the browser REVALIDATE code and pages instead of guessing.
