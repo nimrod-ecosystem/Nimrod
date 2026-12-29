@@ -314,7 +314,7 @@ registerModule(
     // WHAT IS CARRIED IS IN THE ONE INVENTORY TOO (inventory.js, row 2.896), so it can be seen and held from a phone. The room's own list (`go.items`)
     // stays what the rules ask, and is saved with the game, so a room kept from before this opens as it was and hands its things over. It is
     // still drawn in the room as well: that is how somebody with one switch, or with no Inventory on the screen, picks a thing up.
-    let bag = null;                              // on the row of `credit.who`
+    let bag = null;                              // whose row it is on is inventory.js's to follow
     const bagKey = (id) => `${GAME}:${three.game().room}.${id}`;
     function stow() {
       if (dead) return;                                                  // the game is kept, and so is its bag
@@ -367,11 +367,8 @@ registerModule(
     function handed() {
       const who = whoNow();
       if (dead || who === undefined || credit?.who === who) return;
-      const oldBag = bag;
       if (!credits.has(who)) credits.set(who, { who, gate: null, counted: new Set(), chain: null });
       credit = credits.get(who);
-      bag = null;                                                        // what is carried goes with the room, not with who left
-      if (oldBag) oldBag.ready().then(() => { oldBag.putAway(); oldBag.destroy(); });
       for (const [where, solved] of early.splice(0)) count(where, solved);
       if (!three) return;
       if (sign() && !three.over()) state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(cfg.room)]: three.game() } });

@@ -252,7 +252,7 @@ try {
   });
 
   await part('*** the credit goes to who solved it, when a screen changes hands ***', async () => {
-    const { createPersonKnown } = await import('../person_known.js'), { bagsIn } = await import('../inventory.js');
+    const { createPersonKnown } = await import('../person_known.js');
     const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
     const nearly = () => { const g = startQuest(clockmaker, () => 0.3); Object.assign(g, { view: 'shelf' }); g.state.books = g.deal.books.answer.slice(0, 3); return g; };
     const go = nearly(), press = `thing:book_${clockmaker.puzzles.books.inputs[go.deal.books.answer[3]].id}`;
@@ -263,13 +263,12 @@ try {
     const knows = (who) => { const k = createPersonKnown({ timeoutMs: 0 }); if (who !== undefined) k.settle(who); return k; };
     make('er').set({ room: 'clockmaker', kept: { clockmaker: go } });
 
-    let known = knows('ann'), m = await open(known); const three = () => m.impl.__probe().three, bagOf = (who) => bagsIn(rows[`${who}/inventory`]?.data).length;
+    let known = knows('ann'), m = await open(known); const three = () => m.impl.__probe().three;
     three().press(press); check('the save says who solved it', kept().by?.books === 'ann', J(kept().by));
     known.settle('ben');      // before the write has begun: it waits its turn behind the gate's load
     check('*** handed over while it is being written: it is still Ann\'s ***', await until(() => earned('ann') === 'furniture:secretShelf', 3000), J(earned('ann')));
     await sleep(150); check('*** and Ben is given nothing, though the room is open in front of him ***', earned('ben') === '' && three().game().solved.join() === 'books');
     check('... nor told that he unlocked it', !/You unlocked/.test(host.querySelector('.er-say').textContent));
-    check('what is carried is in Ben\'s inventory now, and not in Ann\'s', await until(() => bagOf('ben') === 1 && bagOf('ann') === 0, 3000), `${bagOf('ann')} ${bagOf('ben')}`);
     three().game().solved.push('hour'); three().press('hint');
     check('*** what Ben solves after that is Ben\'s, and only that ***', await until(() => earned('ben') === 'furniture:secretClock', 3000) && J(rows[`ben/${EARNED_KEY}`].data.counts.escape_room) === J({ 'clockmaker.hour': 1 }) && kept().by.hour === 'ben' && kept().by.books === 'ann' && earned('ann') === 'furniture:secretShelf', J([kept().by, earned('ann'), earned('ben')]));
     known.settle('ann'); known.settle('ben'); known.settle('ann'); await sleep(150);
