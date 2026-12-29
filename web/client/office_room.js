@@ -20,7 +20,8 @@
 
 import { esc } from './esc.js';
 import { castSvg } from './cast.js';
-import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES } from './character_kit.js';
+import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES, POSE_DATA } from './character_kit.js';
+import { MOTIONS } from './motion_kit.js';
 import { OFFICE_THEMES, PROGRESS, SHARED, SHARED_LABELS, SHARED_STAND, BREAK, BREAK_LABELS, BREAK_SPOT } from './ai_office.js';
 
 export const THREAD_STATES = Object.freeze(['working', 'waiting', 'finished', 'resting']);
@@ -73,6 +74,14 @@ export const ownPace = (id) => {
   h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
   return { speed: SLOWEST + (h % 1000) / 999 * (QUICKEST - SLOWEST), start: (Math.floor(h / 1000) % 1000) / 1000 };
 };
+// CHECKING A WATCH BEHIND A DESK. The shared pose holds the watch at the waist, where the laptop's lid hides it, so here the arm comes up
+// until the watch is above the lid, beside the chin. The office's own, because the shared one is for children too, whose drawing is cut
+// at the neck, and a hand up there would come apart. The movement is the shared one, starting from the arm hanging down (the stand
+// pose's 7 degrees), so its two joints turn further.
+const WATCH_ARM = { shoulderL: { rot: 42 }, elbowL: { rot: -180, len: 1.2 } };
+const watchPose = { ...POSE_DATA.checkWatch, joints: { ...POSE_DATA.checkWatch.joints, ...WATCH_ARM } };
+const raise = (from) => ({ rot: [[0, from], [0.18, 0], [0.7, 0], [0.88, from], [1, from]] });
+const deskWatch = { ...MOTIONS.checkWatch, tracks: { ...MOTIONS.checkWatch.tracks, shoulderL: raise(7 - WATCH_ARM.shoulderL.rot), elbowL: raise(-WATCH_ARM.elbowL.rot) } };
 const PAINT = {
   office: { panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
   village: { panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
@@ -280,13 +289,13 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
 
   // ---- figures ----
   const figure = (p, pose, motion, animated, layers) => {
-    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, layers, ...ownPace(p.id), clock, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
+    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, layers, ...(motion === deskWatch ? { poseData: watchPose } : {}), ...ownPace(p.id), clock, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
     return strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker'));
   };
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
   // Of those waiting for an answer, about half look round and half check their watch.
   const doing = (p) => (p.state === 'working' ? ['stand', p.sid ? T.stations[p.sid].motion : plainLook(p.id).motion]
-    : p.state === 'waiting' ? (p.sid ? ['stand', 'drink'] : ownPace(p.id).start < 0.5 ? ['stand', 'checkWatch'] : ['think', 'lookAround']) : p.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe']);
+    : p.state === 'waiting' ? (p.sid ? ['stand', 'drink'] : ownPace(p.id).start < 0.5 ? ['stand', deskWatch] : ['think', 'lookAround']) : p.state === 'finished' ? ['stand', 'drink'] : ['sleep', 'sleepBreathe']);
   // Who moves, when not everybody may: whoever has somewhere to walk to, then those on their rounds, then the rest in order.
   const goes = (p) => { const was = had[p.id]; return known && (!was || was.x !== p.x || was.y !== p.y); };
   const trips = people.filter((p) => !p.sid && p.state === 'working').slice(0, 2), rounds = (p) => trips.includes(p) || p.seat != null;
