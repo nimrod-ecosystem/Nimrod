@@ -26,7 +26,7 @@ import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
-import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
+import { MAKER_TYPES, numbersOf, fitNumber, stepNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
 import * as R from '../brick_adventure.js';
 import { ADVENTURES, lendAdventure } from '../brick_adventures.js';
@@ -277,7 +277,9 @@ try {
     check('building has a grid, and playing has somebody', names(build).includes('grid') && !names(build).includes('who') && names(play).includes('who') && !names(play).includes('grid'));
     check('each wall is apart, with its skirting', ['north', 'south', 'east', 'west'].every((k) => build.root.kids.find((n) => n.name === `wall.${k}`)?.parts.length === 3) && build.root.kids.find((n) => n.name === 'shell').parts.length === 1);
   }
-  check('a typed size and turn become ones the place keeps', fitNumber('size', 1.1) === 1 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
+  check('*** a typed size and turn are kept as typed, inside what there is ***', fitNumber('size', 1.1) === 1.1 && fitNumber('size', 9) === 2 && fitNumber('size', 0) === 0.5 && fitNumber('turn', 50) === 50 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
+  check('*** + and - go to the next step from wherever it is ***', J([[1.1, 1], [1.1, -1], [2, 1], [0.5, -1], [1, 1]].map(([v, by]) => stepNumber('size', v, by * 0.25))) === J([1.25, 1, 2, 0.5, 1.25]) && J([[50, 1], [50, -1], [45, -1], [0, -1], [315, 1]].map(([v, by]) => stepNumber('turn', v, by * 45))) === J([90, 45, 0, 315, 0]) && stepNumber('x', 0.1, 0.25) === 0.35, J([stepNumber('size', 1.1, 0.25), stepNumber('turn', 50, -45)]));
+  { const w = starterHouse('hsteps'), t = w.rooms.a.things.find((x) => !x.wall), odd = changeThing(w, 'a', t.id, { size: 1.1, turn: 50 }), back = readProject({ ...newProject(), place: odd }); const g = back?.place.rooms.a.things.find((x) => x.id === t.id); check('*** a project keeps any size and turn ***', g?.size === 1.1 && g?.turn === 50, J(g)); }
 
   section('a module that is a list, taken apart');
   {

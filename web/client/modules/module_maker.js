@@ -39,7 +39,7 @@ import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
-import { SIZES, TURN_STEP, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
+import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
 import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
@@ -82,14 +82,20 @@ const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-
 export function numbersOf(t, size) {
   const [w, h, d] = size, n = (key, label, step, min, max, unit) => ({ key, label, value: Math.round((Number(t[key]) || 0) * 100) / 100, step, min, max, unit });
   return [...(t.wall ? [n('along', 'Left or right', 0.25, -Math.max(w, d) / 2, Math.max(w, d) / 2, 'meters')] : [n('x', 'Left or right', 0.25, -w / 2, w / 2, 'meters'), n('z', 'Back or front', 0.25, -d / 2, d / 2, 'meters')]),
-    n('y', 'How high', 0.1, 0, h, 'meters'), ...(t.wall ? [] : [n('turn', 'Turned', TURN_STEP, 0, 315, 'degrees')]), n('size', 'Size', 0.25, SIZES[0], SIZES.at(-1), 'times')];
+    n('y', 'How high', 0.1, 0, h, 'meters'), ...(t.wall ? [] : [n('turn', 'Turned', TURN_STEP, 0, 359, 'degrees')]), n('size', 'Size', 0.25, SIZES[0], SIZES.at(-1), 'times')];
 }
-/** A typed number made one the place can keep: a turn and a size have steps, for now (world_place.js). Pure. */
+/** A typed number made one the place can keep: a whole degree, and a size to two places between the smallest and the biggest (world_place.js). Pure. */
 export function fitNumber(key, v) {
   if (!Number.isFinite(v)) return null;
-  if (key === 'turn') return ((Math.round(v / TURN_STEP) * TURN_STEP) % 360 + 360) % 360;
-  if (key === 'size') return SIZES.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  if (key === 'turn') return freeTurn(v);
+  if (key === 'size') return freeSize(v);
   return v;
+}
+/** One press of + or -, from wherever it is: to the next step there is, so 1.1 goes to 1.25 or 1, and 50 degrees to 90 or 45. Pure. */
+export function stepNumber(key, had, by) {
+  if (key === 'size') return nextSize(had, Math.sign(by));
+  if (key === 'turn') return by > 0 ? nextTurn(had) : freeTurn((Math.ceil(had / TURN_STEP) - 1) * TURN_STEP);
+  return Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000;
 }
 
 /** The first project: the starter house, with a button that works a lamp and a wall that goes round the colors in a day, so Play shows something at once. */
@@ -343,7 +349,7 @@ function mountNumbers(el, project) {
     const { e, t } = got, place = project.get().place;
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
-      if (arg === 'size') set(arg, SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + Math.sign(by)))]); else set(arg, Math.round(((Number(had) || 0) + Number(by)) * 1000) / 1000);
+      set(arg, stepNumber(arg, had, Number(by)));
     } else if (a === 'choose') choose(arg, e);
     else if (a === 'hidden') project.setDoes(e.id, { hidden: !project.does(e.id)?.hidden });
     else if (a === 'mixed') project.setDoes(e.id, { mixed: !project.does(e.id)?.mixed });
