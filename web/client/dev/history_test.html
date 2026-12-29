@@ -277,9 +277,16 @@ try {
       J([...d.querySelectorAll('[data-act^="shuffle"]')].map((b) => [b.textContent, b.hidden])));
     // By its swap button: a swapped panel's cell keeps the name (data-kind) of what it held first.
     const world = d.querySelector('.k-cell[data-has-swap]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
-    const low = world?.querySelector('[data-hs-low] button')?.getBoundingClientRect();
-    check('*** the map fills its whole panel, and its buttons are over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
-      && low.top > pic.top && low.bottom <= pic.bottom + 1, J([pic, box, low]));
+    // Its buttons are on the bar (panel_buttons.js), so what lies over the map is the line that says whose map it is. Where there is no bar, or
+    // with "Its buttons: always on the panel", the panel draws them itself: dev/panel_buttons_test.html.
+    const low = world?.querySelector('[data-hs-low] p')?.getBoundingClientRect();
+    check('*** the map fills its whole panel, and its small print is over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
+      && low?.height > 0 && low.top > pic.top && low.bottom <= pic.bottom + 1, J([pic, box, low]));
+    const over = () => [...(world?.querySelectorAll('[data-hs-low] button') || [])].filter((b) => b.getClientRects().length).length;
+    const onBar = () => [...d.querySelectorAll('[data-picked-bar] [data-picked]')].filter((b) => b.getClientRects().length).map((b) => b.textContent).join();
+    const where = world?.querySelector('[data-hs-where]'), at0 = where?.getBoundingClientRect();
+    where?.dispatchEvent(new f.contentWindow.PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch', clientX: at0.left + 5, clientY: at0.top + 5 }));
+    check('*** touched, its buttons are on the bar, and none are over the map ***', await until(() => onBar() === 'Earlier place,Later place,Zoom in,Zoom out' && over() === 0), J([onBar(), over()]));
     // It opens on something new each time, and a few have nothing else from close to their time (5 of 257 on 2026-12-27), so this opens one that has.
     const theirs = f.contentWindow.hub, busy = theirs?.all().find((x) => x.item.place && alsoThen(theirs.all(), x.item).length);
     if (busy) theirs.open(busy.item.id);

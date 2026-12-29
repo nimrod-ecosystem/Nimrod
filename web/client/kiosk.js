@@ -8132,6 +8132,7 @@ export async function mountKiosk(root, {
   function foldArrange(both = false) {
     try {
       soundSection?.fold(); musicSection?.fold();
+      for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
