@@ -66,6 +66,7 @@ import {
 } from '../transcript_quiz.js';
 import { createContests, contestKey, CONTEST_STATUS, CONTEST_TOPIC } from '../contests.js';
 import { answerMarkHtml } from '../answer_mark.js';
+import { shuffle } from '../rng.js';
 
 // `minWatchMs` is milliseconds - the house rule for every stored duration. It was
 // `minWatchSec`; the key changed rather than the meaning of the old one. The countdown a
@@ -652,11 +653,6 @@ registerModule(
     const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
     const fmtNum = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
     const topicOf = (id) => topics.find((x) => x.id === id) || { id, label: id };
-    const shuffled = (list) => {
-      const a = [...list];
-      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-      return a;
-    };
     const getLedger = () => ledger || (ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }));
 
     function rememberModels(models) {
@@ -1207,7 +1203,7 @@ registerModule(
       const q = quizCurrent(session.quiz);
       // Options reshuffled every time a question is shown, so one that comes back after a miss
       // cannot be answered by remembering where the right one sat.
-      session.shown = q ? { id: q.id, options: shuffled(q.answers) } : null;
+      session.shown = q ? { id: q.id, options: shuffle(q.answers, rand) } : null;
       session.answered = null;
     }
 

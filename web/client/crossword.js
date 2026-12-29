@@ -12,6 +12,7 @@
 //
 // A PUZZLE is plain data, so it saves as it is:
 //   { v, size, entries: [{ n, dir: 'a'|'d', r, c, word, clue, kind, from?, credit? }], got: [entry index], shown: ['r.c'] }
+import { shuffle } from './rng.js';
 
 export const SIZES = Object.freeze([5, 7, 9]);
 // How many whole layouts are tried for one puzzle, keeping the fullest. Measured in the suite: more than this adds under half
@@ -52,16 +53,11 @@ function lay(cells, word, r, c, dir) {
   }
 }
 
-const shuffled = (list, rand) => {
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-};
 // "tire" and "tired" in one puzzle: each gives the other away.
 const alike = (a, b) => a.startsWith(b) || b.startsWith(a);
 
 function oneLayout(pool, size, rand) {
-  const words = shuffled(pool, rand);
+  const words = shuffle(pool, rand);
   const cells = new Map();
   const placed = [];
   const put = (p, r, c, dir) => { lay(cells, p.word, r, c, dir); placed.push({ ...p, r, c, dir }); };
