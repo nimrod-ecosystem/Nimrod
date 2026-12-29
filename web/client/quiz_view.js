@@ -120,6 +120,8 @@ const CSS = `
 .qz-things{display:flex;flex-wrap:wrap;gap:1.5cqmin;justify-content:center}
 .qz-things .qz-card{font-size:clamp(16px,5.5cqmin,64px);padding:1.5cqmin 3cqmin}
 .qz-after{display:grid;gap:1.5cqmin;align-content:center;min-width:0}
+/* The lit button's ring stands outside it, and lay on the small line above ("Me 1", at the end). This is that ring's room and a little more. */
+.wg[data-quiz] .wg-right:not(.qz-after) > .wg-btns{margin-block:max(8px,2.4cqmin)}
 .qz-after > [data-part="question"]{font-weight:600}
 .qz-after > [data-part="more"],.qz-after > [data-part="source"]{font-size:clamp(13px,3.4cqmin,40px);max-width:90cqw}
 .qz-after > [data-part="points"]{display:grid;gap:.5cqmin;justify-items:center}
@@ -666,7 +668,7 @@ export function quizModule(spec) {
         // `view.doneHtml` (Quiz mix): what a finished game shows above Play again (its final table).
         let done = '';
         try { done = view.doneHtml ? String(view.doneHtml(s, cfg) || '') : ''; } catch (err) { console.error(`${type}: done`, err); }
-        st = `<div class="wg-right">${done}${scoreHtml(s)}${btns(stops, s.highlight)}</div>`;
+        st = `<div class="wg-right">${done || scoreHtml(s)}${btns(stops, s.highlight)}</div>`;       // a table has the scores in it already, so not both
       }
       let turn = '';
       try { turn = view.turnHtml ? String(view.turnHtml(s, cfg) || '') : ''; }
