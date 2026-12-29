@@ -413,6 +413,27 @@ section('presence, and reconnecting — this runs on facility wifi');
   link.close();
 }
 {
+  // 2026-12-29: whether this server marks each call offer with whether its sender may call (call_transport.js mayRing).
+  sockets.length = 0;
+  const timers = [];
+  const link = connectDrive({ personId: 'p1', role: 'screen', fetchImpl: fakeFetch(), SocketImpl: FakeSocket,
+    setTimer: (fn) => { timers.push(fn); return timers.length; }, clearTimer: () => {} });
+  await sleep(0);
+  sockets[0].open();
+  sockets[0].deliver({ type: 'presence', screens: 1, drivers: 0 });
+  check('a server that says nothing about call marks (an older one) gives none', link.marksCalls() === false);
+  sockets[0].deliver({ type: 'presence', screens: 1, drivers: 1, marksCalls: true });
+  check('*** a server that says it marks calls is believed ***', link.marksCalls() === true);
+  sockets[0].onclose();
+  check('*** a dropped socket forgets it: the next server may be an older one ***', link.marksCalls() === false);
+  timers.at(-1)();
+  await sleep(0);
+  sockets[1].open();
+  sockets[1].deliver({ type: 'presence', screens: 1, drivers: 0 });
+  check('...and reconnected to an older one, it stays forgotten', link.marksCalls() === false);
+  link.close();
+}
+{
   sockets.length = 0;
   const waits = [];
   const link = connectDrive({

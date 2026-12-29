@@ -146,6 +146,7 @@ export function connectDrive({
   let attempt = 0;
   let timer = null;
   let presence = { screens: 0, drivers: 0 };
+  let marksCalls = false;         // this socket's server says on every call offer whether its sender may call (byMayCall)
   let driving = !idle;            // row 2.83: what this driver last told the server (sent again on every reconnect)
 
   // SIGNALS ARE SUBSCRIBED TO, NOT HANDED IN ONCE. The kiosk opens this socket at boot and
@@ -230,6 +231,8 @@ export function connectDrive({
         const watchers = Array.isArray(msg.watchers)
           ? msg.watchers.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 60)).slice(0, 8)
           : [];
+        // Kept for this socket only: a page may reconnect to a server from before or after an update.
+        if (role === 'screen' && msg.marksCalls === true) marksCalls = true;
         presence = { screens: msg.screens | 0, drivers: msg.drivers | 0, followers: msg.followers | 0, watchers };
         onPresence?.({ ...presence, watchers: [...watchers] });
         return;
@@ -316,6 +319,7 @@ export function connectDrive({
     };
     sock.onclose = () => {
       sock = null;
+      marksCalls = false;
       for (const [, p] of pings) { clearTimer(p.timer); p.resolve(null); }   // no pong is coming on a closed socket
       pings.clear();
       presence = { screens: 0, drivers: 0, followers: 0, watchers: [] };
@@ -507,6 +511,8 @@ export function connectDrive({
     },
     state: () => state,
     presence: () => ({ ...presence }),
+    /** Does the server on this socket mark every call offer with whether its sender may call? (call_transport.js) */
+    marksCalls: () => marksCalls,
     close() {
       closed = true;
       signalSubs.clear();

@@ -796,6 +796,17 @@ export function createCallTransport({
       ...(to ? { toScreen: to } : {}) });
   }
 
+  // MAY THIS CALLER CALL HERE, AS THE SERVER SAYS (2026-12-29)? The server checks "May call" on every offer before it
+  // relays it; this is the screen's own second check, on the server's mark (`byMayCall`, app.py; a page's own is removed).
+  // A server from before the mark says nothing, and a call must still ring then, so a missing mark refuses only when the
+  // server on this socket said it gives one (`link.marksCalls`, drive.js). A mark of "no" refuses either way.
+  function mayRing(sig) {
+    if (sig.byMayCall === true) return true;
+    let marks = false;
+    try { marks = link.marksCalls?.() === true; } catch (e) { log('marksCalls threw', e); }
+    return !marks && sig.byMayCall !== false;
+  }
+
   // ---- inbound -------------------------------------------------------------------------
   function onSignal(sig) {
     if (destroyed || !sig) return;
@@ -822,6 +833,14 @@ export function createCallTransport({
     if (role === 'screen' && sig.kind === 'offer') {
       // A call the server already gave to another screen (the caller reconnecting to it): not ours.
       if (isLost(session)) { log('a re-offer of a call another screen has'); return; }
+      if (!mayRing(sig)) {
+        log('refused: the server did not say this caller may call');
+        // Nothing is sent that could end a call already ringing or going on.
+        if (session ? session !== currentSession && session !== pendingSession : !(live || answering || pendingOffer != null)) {
+          try { link.sendSignal({ kind: 'bye', reason: 'not-allowed', ...tagged(session) }); } catch { /* socket gone */ }
+        }
+        return;
+      }
       if (live) {
         if (!session || session === currentSession) {
           // The stall clock gives way to the connect clock: the re-answer is a new connection that has
