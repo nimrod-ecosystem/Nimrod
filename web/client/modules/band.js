@@ -24,6 +24,8 @@
 import { registerModule } from '../module.js';
 import { createBand, TEMPO } from '../band.js';
 import { PHRASES, PLACES, phraseBy } from '../phrases.js';
+import { createMusicOut, MUSIC_PORTS } from '../music_out.js';
+import { createPorts } from '../ports.js';
 import { createAutomation } from '../automation.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { followPanelSpeaker } from '../speakers.js';
@@ -100,7 +102,7 @@ const CSS = `
 `;
 
 registerModule(
-  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', routesSound: true, settings: SETTINGS,
+  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', routesSound: true, settings: SETTINGS, ports: MUSIC_PORTS,
     description: 'Quiet music that goes on in the background and changes with the time of day, the weather, and whether something is due. '
       + 'Its parts come and go, and any rule or button can work them.' },
   (ctx) => {
@@ -108,7 +110,7 @@ registerModule(
     const now = ctx.now || (() => Date.now());
     const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
     let state = ctx.state;                 // what somebody set, and what their own rules make of it
-    let own = null, auto = null, band = null, walk = null, root = null, dead = false;
+    let own = null, auto = null, band = null, ports = null, follow = null, walk = null, root = null, dead = false;
     let cfg = configFrom({}), ruled = '', stopTimer = null, note = '';
     const byHand = new Map();              // part -> { level?, phrase?, sound? }, until the band stops
     const offs = [];
@@ -195,6 +197,9 @@ registerModule(
         root.addEventListener('click', onClick);
         offs.push(() => root.removeEventListener('click', onClick), own.subscribe(apply), followPanelSpeaker(state, () => [band]), bindWalk(bus, TYPE, walk),
           band.on('state', () => { paint(); tell(); }));
+        // What it is playing, for wires and for lights (music_out.js).
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: MUSIC_PORTS } });
+        follow = createMusicOut({ music: band, emit: (...a) => ports?.emit(...a), bus, open: () => cfg.open / 100, ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
         const hear = (topic, fn) => offs.push(bus.subscribe(topic, fn));
         hear(TOPICS.play, () => { if (!on()) play(); }); hear(TOPICS.stop, () => { if (on()) stop(); }); hear(TOPICS.toggle, () => { if (on()) stop(); else play(); });
         hear(TOPICS.cue, cue); hear(TOPICS.ask, tell);
@@ -205,7 +210,7 @@ registerModule(
       onHide() { try { state?.flush?.(); } catch { /* fine */ } },
       destroy() {
         dead = true;
-        clearTimer(stopTimer);
+        clearTimer(stopTimer); follow?.destroy(); ports?.dispose();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         walk?.destroy(); try { own?.destroy(); } catch { /* gone */ } auto?.destroy(); band?.destroy();
         mount.innerHTML = '';
