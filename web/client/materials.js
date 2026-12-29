@@ -20,6 +20,7 @@
 //   family         wood, stone, cloth ...: which others it goes with (FAMILIES). It is worked out, and not written on a row
 //   clear, glow    how much is seen through it, and whether it gives light: 0 to 1
 //   crafted        what it is made from in a world of craft supplies: wood is cardboard, metal is foil (the crafted level)
+//   physics        where it behaves unlike the rest of its family (physics_materials.js): bread is lighter than fruit
 //   photo          the realistic level: a picture in design-assets/materials/, or absent (the drawn one is shown).
 //                  web/tools/make_material_photo.py makes one from a library's zip or Blender's bake
 //
@@ -99,6 +100,15 @@ function nearest(u, v, n, seed, loose = 0.8) {
   best[1] = next - best[0];
   return best;
 }
+/** Rounded pieces in rows, each lying over the row below as on a roof, `nv` even: [top 0 to tip 1, side to side -1 to 1, middle 0 to edge 1, a number of its own]. */
+function lapped(u, v, nu, nv, seed) {
+  const x = u * nu, y = v * nv, j = Math.floor(y);
+  for (const q of [j - 1, j]) {                                                   // the row above is on top, so it is asked first
+    const b = wrap(q, nv), shift = (b % 2) * 0.5, p = Math.floor(x - shift), across = 2 * (x - shift - p) - 1;
+    const t = (y - q) / 1.5, edge = Math.hypot(across, Math.max(0, 3 * t - 2));   // straight sides for two thirds, then half a circle
+    if (edge <= 1 || q === j) return [t, across, Math.min(1, edge), hash(wrap(p, nu), b, seed)];
+  }
+}
 /** The short hairs in paper and felt, lying every way. */
 const fibers = (u, v, seed) => Math.max(noise(u, v, 14, 90, seed), noise(u, v, 90, 14, seed + 1), noise((u + v) % 1, wrap(u - v, 1), 12, 60, seed + 2));
 
@@ -174,6 +184,42 @@ export const BUILDING = {
       const ply = 0.5 + 0.5 * Math.sin(2 * Math.PI * (2 * row + 1.5 * across));
       return [clamp(0.95 - 0.8 * up + 0.22 * ply * up), 0.85 * up + 0.1 * ply * up, 0.5];
     } },
+  // Animals and food (2026-12-29, for the brick models: a duck, a fish, a market stall). `physics` is where one differs from its family.
+  feathers: { label: 'Feathers', kind: 'animal', color: '#f1ede2', two: '#a59c88', shine: 0.12, metal: 0, size: 0.3, crafted: 'paper',
+    draw: (u, v) => {                                                              // a quill down the middle, and barbs slanting off it
+      const [t, across, edge, id] = lapped(u, v, 7, 6, 131), side = Math.abs(across), quill = step(0.1, 0.04, side), barb = 0.5 + 0.5 * Math.sin(2 * Math.PI * (9 * t - 2.2 * side));
+      return [clamp(0.5 * step(0.55, 0.15, t) + 0.5 * step(0.82, 1, edge) + 0.22 * barb * (1 - quill) + 0.2 * (id - 0.5)), clamp(0.55 * t * (1 - 0.6 * side * side) + 0.08 * barb + 0.15 * quill), 0.5];
+    } },
+  scales: { label: 'Fish scales', kind: 'animal', color: '#8fb3b8', two: '#3f6670', shine: 0.75, metal: 0, size: 0.15, crafted: 'buttons',
+    draw: (u, v) => {
+      const [t, across, edge, id] = lapped(u, v, 10, 10, 141);
+      return [clamp(0.6 * step(0.7, 0.2, t) + 0.6 * step(0.8, 1, edge) + 0.35 * (id - 0.4)), clamp(0.8 * t * (1 - 0.5 * across * across)), 0.35 + 0.25 * (1 - edge)];
+    } },
+  wool: { label: 'Wool', kind: 'animal', color: '#efe7d6', two: '#a99a80', shine: 0.02, metal: 0, size: 0.3, crafted: 'yarn', physics: { density: 100 },
+    draw: (u, v) => {                                                              // a fleece: every lock wound in a curl
+      const [d, gap, dx, dy, id] = nearest(u, v, 9, 151), curl = 0.5 + 0.5 * Math.sin(Math.atan2(dy, dx) * (id > 0.5 ? 1 : -1) + 15 * d + 6.283 * id), up = step(0, 0.35, gap);
+      return [clamp(0.8 - 0.55 * up - 0.3 * curl * up + 0.2 * (id - 0.5) + 0.15 * noise(u, v, 60, 60, 154)), clamp((0.35 + 0.35 * curl) * up + 0.2 * (1 - d)), 0.5];
+    } },
+  shell: { label: 'Shell', kind: 'animal', color: '#ecd6bd', two: '#b07f5f', shine: 0.5, metal: 0, size: 0.2, crafted: 'paper', physics: { density: 2700, sound: 'clink', dropped: 'breaks' },
+    draw: (u, v) => {                                                              // ribs one way, and a band for each year's growth the other
+      const rib = 0.5 + 0.5 * Math.cos(2 * Math.PI * 12 * u), y = v * 6 + 0.8 * noise(u, v, 3, 3, 161) + 0.12 * rib, f = y - Math.floor(y), band = step(0.5, 0.95, f) * step(1, 0.95, f);
+      return [clamp(0.6 * band + 0.3 * (1 - rib) + 0.2 * (cloud(u, v, 4, 162) - 0.5)), clamp(0.6 * rib + 0.2 * f), 0.5];
+    } },
+  straw: { label: 'Straw', kind: 'plant', color: '#d9b65c', two: '#8a6726', shine: 0.15, metal: 0, size: 0.3, crafted: 'paper', physics: { density: 100, wet: 'soaks' },
+    draw: (u, v) => {                                                              // stalks down a thatched roof: some lie on top, and it is dark between
+      const x = u * 40 + 1.4 * noise(u, v, 6, 3, 171), i = Math.floor(x), a = 2 * (x - i) - 1, round = Math.sqrt(1 - a * a), id = hash(wrap(i, 40), 0, 172), cut = noise(u, v, 40, 5, 173);
+      return [clamp(0.95 - 0.7 * round + 0.35 * (id - 0.5) + 0.4 * step(0.6, 0.85, cut)), clamp(round * (0.45 + 0.35 * id) + 0.15 * cut), 0.5];
+    } },
+  fruit: { label: 'Fruit', kind: 'food', color: '#c8402f', two: '#e2a04a', shine: 0.6, metal: 0, size: 0.15, crafted: 'felt',
+    draw: (u, v) => {                                                              // a skin with streaks of the other color, and freckles
+      const [d, , , , id] = nearest(u, v, 14, 181), freckle = step(0.13, 0.06, d) * step(0.3, 0.5, id);
+      return [clamp(0.25 * noise(u, v, 26, 3, 184) + 0.45 * step(0.45, 0.8, noise(u, v, 3, 2, 185)) + 0.6 * freckle), 0.12 * cloud(u, v, 5, 188) + 0.05 * freckle, 0.5 - 0.1 * freckle];
+    } },
+  bread: { label: 'Bread', kind: 'food', color: '#c98a45', two: '#f0d9ac', shine: 0.12, metal: 0, size: 0.25, crafted: 'cardboard', physics: { density: 250, restitution: 0.1, loudness: 0.1, dropped: 'rests', wet: 'soaks' },
+    draw: (u, v) => {                                                              // a crust: baked darker and lighter, with small holes, and floured in places
+      const [d, , , , id] = nearest(u, v, 13, 191), hole = step(0.3, 0.12, d) * step(0.45, 0.7, id), baked = cloud(u, v, 3, 194), flour = step(0.55, 0.85, noise(u, v, 64, 64, 197)) * step(0.4, 0.7, noise(u, v, 4, 4, 198));
+      return [clamp(0.55 * step(0.3, 0.75, baked) + 0.25 * hole + 0.5 * flour), clamp(0.5 + 0.3 * cloud(u, v, 7, 199) - 0.4 * hole), 0.5 - 0.15 * flour];
+    } },
 };
 
 // People's own, for as long as the page is open: { name, label, color, two, shine, metal, size, tile }.
@@ -202,6 +248,8 @@ export const SIMPLE = {
   rubber: { label: 'Rubber', kind: 'smooth', color: '#3b3d42', shine: 0.15, metal: 0 },
   ice: { label: 'Ice', kind: 'smooth', color: '#d8eef6', two: '#abcad9', shine: 0.85, metal: 0, clear: 0.5 },
   neon: { label: 'Neon tube', kind: 'smooth', color: '#ff2e88', shine: 0, metal: 0, glow: 1 },
+  bone: { label: 'Bone', kind: 'smooth', color: '#ebe2cb', two: '#c2b492', shine: 0.3, metal: 0 },       // horns, antlers, beaks, and claws too
+  skin: { label: 'Skin', kind: 'smooth', color: '#dba08e', two: '#b87866', shine: 0.2, metal: 0 },       // an animal with nothing over it: a pig, a frog, an elephant
   // What is outdoors: a color each for now, so that a thing can say it is grass and be found by it (FAMILIES, below). No patterns yet.
   earth: { label: 'Earth', kind: 'ground', color: '#7a5a3c', two: '#56402b', shine: 0.03, metal: 0 },
   sand: { label: 'Sand', kind: 'ground', color: '#dcc48e', two: '#bda36c', shine: 0.05, metal: 0 },
@@ -210,7 +258,7 @@ export const SIMPLE = {
   water: { label: 'Water', kind: 'ground', color: '#4f93b8', two: '#34708f', shine: 0.95, metal: 0, clear: 0.6 },
 };
 /** Other names for ones that were here already: Smudge's drawings say the first two, and the rest are families (below), so that every family's name is a material's too. */
-const SAME_AS = Object.freeze({ wood: 'oak', metal: 'steel', cloth: 'fabric', leaves: 'leaf', plain: 'painted', light: 'lamplight' });
+const SAME_AS = Object.freeze({ wood: 'oak', metal: 'steel', cloth: 'fabric', leaves: 'leaf', plain: 'painted', light: 'lamplight', food: 'fruit' });
 
 // ---- families: "all the wood", "all the grass" (rows 2.834 and 2.895) -------------------------------------------------------
 // Mike, 2026-12-29: "anything you tag, you're going to search by that and replace ... I want to make all the grass ones snow". Oak, pine, and
@@ -222,14 +270,19 @@ export const FAMILIES = Object.freeze({
   gravel: ['gravel'],
   metal: ['steel', 'brass', 'copper', 'iron', 'silver', 'foil'],
   glass: ['glass', 'mirror', 'neon'],
-  cloth: ['fabric', 'carpet', 'fur', 'felt', 'yarn', 'redcloth', 'bluecloth', 'greencloth', 'linen', 'leather'],
+  cloth: ['fabric', 'carpet', 'fur', 'felt', 'yarn', 'wool', 'redcloth', 'bluecloth', 'greencloth', 'linen', 'leather'],
   paper: ['paper', 'cardboard', 'greenwall', 'bluewall'],
   plastic: ['plastic', 'buttons'],
   rubber: ['rubber'],
   earth: ['earth'],
   sand: ['sand'],
   grass: ['grass'],
-  leaves: ['leaf'],
+  leaves: ['leaf', 'straw'],
+  feathers: ['feathers'],
+  scales: ['scales'],
+  skin: ['skin'],
+  bone: ['bone', 'shell'],
+  food: ['fruit', 'bread'],
   snow: ['snow'],
   ice: ['ice'],
   water: ['water'],
@@ -244,6 +297,8 @@ const FAMILY_WORDS = [
   ['cloth', /\b(cloth|fabric|carpets?|rug|fur|wool|cotton|leather|felt)\b/], ['paper', /\b(paper|cardboard)\b/], ['plastic', /\bplastic\b/],
   ['wood', /\b(wood|wooden|planks?|oak|pine|walnut|bark|parquet)\b/], ['metal', /\b(metal|steel|iron|brass|copper|aluminum|aluminium|gold|silver)\b/],
   ['stone', /\b(stones?|rocks?|bricks?|concrete|marble|granite|tiles?|asphalt|plaster|terracotta)\b/],
+  ['feathers', /\b(feathers?|plumage)\b/], ['scales', /\b(fish|reptile|snake|dragon|lizard) (scales?|skin)\b/], ['skin', /\bskin\b/], ['bone', /\b(bones?|horns?|antlers?|ivory|seashells?|shells?)\b/],
+  ['leaves', /\b(straw|hay|thatch\w*)\b/], ['food', /\b(food|fruits?|bread|apples?|oranges|lemons?|bananas?|vegetables?|cheese)\b/],
 ];
 function familyFor(name, m) {
   const words = String(m.label || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.\d]+/g, ' ').toLowerCase();

@@ -210,7 +210,7 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { createLightCues, lightFields, LIGHT_CUE_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -221,6 +221,7 @@ import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './no
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { mountCallSign } from './call_sign.js';
 import { remotePressNow } from './sender.js';
+import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from game to game
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
@@ -428,6 +429,10 @@ import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP
 import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
 import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
@@ -1153,6 +1158,8 @@ export async function mountKiosk(root, {
   // above all three - a module cannot know what else is making noise. Built before the output
   // bus because the speech channel registers with it.
   const audio = createAudioBus();
+  // Music in a mood (moods.js, row 2.876): the page's, so it goes on from one game to the next. Loads nothing until a mood is asked for.
+  const moodMusic = moodDoor(bus, { audio });
   // *** WHEN THIS SCREEN IS TALKING (screen_speech.js, 2026-10-04). *** The speech channel marks it; the voice
   // recorder keeps nothing heard while it talks, and the recogniser does not take its own words as a person's.
   const screenSpeech = createScreenSpeech();
@@ -10329,7 +10336,8 @@ export async function mountKiosk(root, {
     offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
     // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
     // already keep to the person's choices and Do not disturb.
-    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (p?.source === 'game' || p?.source === 'scene') lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(BEDTIME_TOPIC, (p) => { lightCues?.bedtime(p); }));   // a bedtime song's end: lights set to the music go off
   }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
@@ -12972,6 +12980,7 @@ export async function mountKiosk(root, {
     dodgeClock: () => dodgeClock(),
     routerFocus: () => { try { return runtime?.router?.focused?.()?.id || null; } catch { return null; } },
     destroy() {
+      moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90

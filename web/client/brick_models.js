@@ -39,6 +39,7 @@
 import { PLANS } from './brick_model_plans.js';
 import { GRID, FLOOR_MAX, MAX_PARTS, COLOURS, newId, cleanName, normalizeBuild, normalizeColour, normalizePart, restingY, settle, jointsOf, footprint, worldBoxes, specOf, viewFrom, buildSvg } from './brick_builder.js';
 import { PART_IDS, THICKNESSES } from './brick_parts.js';
+import { tagged } from './model_tags.js';
 
 /** The longest side of a brick in OUR models and what the guide asks for, in cells: 240 mm, which fits a 256 mm build plate. */
 export const PLAN_LONGEST = 6;
@@ -323,7 +324,7 @@ function ours(id) {
   if (!made.has(id)) {
     const row = PLANS.find((p) => p[0] === id);
     if (!row) return null;
-    const { build } = readPlan(row[2]);
+    const build = tagged(readPlan(row[2]).build, row[3]);
     build.id = `base-${id}`;
     made.set(id, Object.freeze({ id: build.id, name: build.name, kind: row[1], own: false, build }));
   }

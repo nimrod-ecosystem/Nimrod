@@ -17,13 +17,16 @@ import { normalizeMotif } from './motif.js';
 import { ROLES, describe } from './music_schema.js';
 
 const HOME = 60;                         // C4
-const NOTES_MAX = 512;                   // a phrase, not a song: more than a minute of fast notes
-const BEATS_MAX = 64;                    // sixteen bars
+const PHRASE_NOTES = 512;                   // a phrase, not a song: more than a minute of fast notes
+const PHRASE_BEATS = 64;                    // sixteen bars
 const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== '' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const words = (v, max) => String(v ?? '').trim().slice(0, max);
 
-/** A phrase as it may come from anywhere, checked, or null. PURE. */
-export function normalizePhrase(raw) {
+// Phrases this page has checked already: they are not checked again each time they are played. A copy of one is.
+const checked = new WeakSet();
+/** A phrase as it may come from anywhere, checked, or null. `whole`: a part of a whole song, made here (stems.js), so as long as it is. PURE. */
+export function normalizePhrase(raw, { whole = false } = {}) {
+  const BEATS_MAX = whole ? Infinity : PHRASE_BEATS, NOTES_MAX = whole ? Infinity : PHRASE_NOTES;
   const beats = num(raw?.beats, 0.25, BEATS_MAX, null);
   if (beats === null || !Array.isArray(raw?.notes)) return null;
   const notes = raw.notes.slice(0, NOTES_MAX).map((n) => {
@@ -36,8 +39,10 @@ export function normalizePhrase(raw) {
   }).filter(Boolean).sort((a, b) => a.at - b.at);
   if (!notes.length) return null;
   const pitched = notes.some((n) => n.midi != null);         // drums have no key to be in
-  return { ...describe({ ...raw, kind: 'phrase' }), id: words(raw.id, 64) || 'phrase', name: words(raw.name, 60) || 'A phrase', beats,
+  const out = { ...describe({ ...raw, kind: 'phrase' }), id: words(raw.id, 64) || 'phrase', name: words(raw.name, 60) || 'A phrase', beats,
     ...(pitched ? { key: Math.round(num(raw.key, 0, 127, HOME)) } : {}), notes, ...(raw.sound ? { sound: words(raw.sound, 80) } : {}) };
+  checked.add(out);
+  return out;
 }
 
 /** A person's or a character's theme (motif.js) as a phrase, out to the end of its last bar. Null when it is not one. PURE. */
@@ -117,4 +122,4 @@ export const PLACES = ROLES;
 export const COMMON = Object.freeze({ meter: '4/4', mode: 'major', chords: Object.freeze(FOUR) });
 const byId = new Map(Object.values(PHRASES).flat().map((p) => [p.id, p]));
 /** A phrase by its id, or the phrase itself when that is what it was given. Null when there is none. */
-export const phraseBy = (x) => (typeof x === 'string' ? byId.get(x) || null : normalizePhrase(x));
+export const phraseBy = (x) => (typeof x === 'string' ? byId.get(x) || null : checked.has(x) ? x : normalizePhrase(x));

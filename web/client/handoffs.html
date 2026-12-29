@@ -18,7 +18,7 @@
   label{display:block;margin:.5rem 0}
   input,textarea,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;min-height:44px}
   input,textarea{display:block;width:100%}
-  select{display:block}
+  select{display:block;max-width:100%}
   .ho-main{background:var(--accent);color:var(--on-accent, var(--bg));border-color:var(--accent);font-weight:600}
   .ho-soft{color:var(--text-muted);font-size:.9rem}
   .ho-note{border-left:4px solid var(--accent);padding:.3rem .8rem;background:var(--surface-alt)}
@@ -33,6 +33,9 @@
   code{overflow-wrap:anywhere;padding:.5rem 0}
   li{overflow-wrap:anywhere}
   summary{cursor:pointer;padding:.6rem 0}
+  .ho-may{border:1px solid var(--border);border-radius:10px;margin:.6rem 0;padding:.4rem .9rem}
+  .ho-may label,.ho-tick{display:flex;gap:.6rem;align-items:flex-start;padding:.4rem 0}
+  .ho-may input,.ho-tick input{display:inline-block;width:24px;min-height:24px;flex:none;margin:0}
   .ho-foot{margin-top:1rem;font-size:.9rem}
 </style>
 <script src="theme_boot.js" data-theme-page="profile"></script>

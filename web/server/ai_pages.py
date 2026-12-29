@@ -91,7 +91,7 @@ def module_page(type_: str, moved: dict) -> str | None:
     out = [f"# {m['title']}", "", m.get("lead", ""), ""]
     out += [f"{name}: {m[k]}" for name, k in (("What it needs", "needs"), ("About it", "why"), ("Note", "note")) if m.get(k)]
     out += [f"How it is used: {catalog()[2].get(m.get('use'), '')}", f"Stage: {'signed off' if stage == 'live' else 'beta, still being changed'}",
-            f"Open it: {SITE}/modules?m={type_}", "Its settings: in the settings menu (⚙), changed by the person. A connected AI cannot change them."]
+            f"Open it: {SITE}/modules?m={type_}", "Its settings: in the settings menu (⚙), changed by the person. A connected AI may ask to change some of them, if the person allowed it."]
     if (HOW_TO / f"{type_}.md").is_file():
         out.append(f"How it works, in full: {CODE}/{type_}.md")
     return "\n".join(out + ["", f"Every module: {SITE}/modules.txt"]) + "\n"

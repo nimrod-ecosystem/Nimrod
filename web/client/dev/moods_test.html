@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moods: music from a mood somebody types</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Moods (row 2.876)</h1>
+<p>What was typed, to a mood, to music that goes on. The clock and the sound card are pretend but for the last part, and nothing comes out of a speaker.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as M from '../moods.js';
+import { createMoodMusic } from '../mood_music.js';
+import { instrumentFor, hasSound } from '../sound_names.js';
+import { PLACES } from '../phrases.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY, GAME_MUSIC_PRIORITY, GAME_BED_PRIORITY } from '../audio_bus.js';
+import { createBus } from '../bus.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify; const near = (a, b, by) => Math.abs(a - b) <= by;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T = M.MOOD_TOPICS;
+function parts(opts = {}) {
+  const ac = createFakeAudioContext(), said = [], timers = []; let look = null;
+  const options = { fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; }, hidden: () => false, instrumentFor: (name) => ({ play(a, to, n) { said.push({ name, ...n }); return { stop() {} }; }, quiet() {} }),
+    setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; }, ...opts };
+  const go = (s) => { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); look?.(); } };
+  return { ac, said, timers, options, go };
+}
+
+(async () => {
+  try {
+    section('*** from words to a mood ***');
+    {
+      const is = (text, id) => { const g = M.moodFor(text); check(`"${text}": ${id}`, (g?.mood.id ?? null) === id, J(g && [g.mood.id, g.word])); };
+      is('sad', 'sad'); is('SAD!', 'sad'); is('I feel sad today', 'sad'); is('sadness', 'sad'); is('play some sad music', 'sad'); is('hapy', 'happy'); is('cheer me up', 'happy'); is('halloween', 'spooky'); is('not sad, calm', 'calm'); is("I'm so tired", 'sleepy'); is('good night', 'sleepy'); is('something spooky', 'spooky');
+      is('play some music', null); is('', null); is('xylophone', null); is('not happy', null); is('mood', null);
+      check('nothing at all is nothing', M.moodFor(null) === null && M.moodFor(undefined) === null && M.moodFor({}) === null);
+      check('*** faster and slower are heard as well ***', M.moodFor('faster happy').pace > 1 && M.moodFor('slow and sad').pace < 1 && M.moodFor('sad').pace === 1);
+      const seen = new Map(); const twice = []; for (const x of M.MOODS) for (const w of x.words) { if (seen.has(w)) twice.push(w); seen.set(w, x.id); } check('no word stands for two moods', twice.length === 0, J(twice));
+      const lost = [...seen].filter(([w, id]) => M.moodFor(w)?.mood.id !== id); check('*** every word listed finds its own mood ***', lost.length === 0, J(lost)); check('...and so does every name', M.MOODS.every((x) => M.moodFor(x.name)?.mood === x && M.moodBy(x.id) === x));
+    }
+
+    section('*** each mood, as notes ***');
+    {
+      check('chords as musicians write them', J(M.chordNotes('I')) === J([48, 52, 55]) && J(M.chordNotes('vi')) === J([57, 60, 64]) && J(M.chordNotes('bVII')) === J([58, 62, 65]) && J(M.chordNotes('i', 'minor')) === J([57, 60, 64]) && M.chordNotes('H') === null);
+      for (const x of M.MOODS) {
+        const ps = M.moodParts(x.id), all = Object.values(ps); const low = all.flatMap((p) => p.phrase.notes).filter((n) => n.midi != null);
+        check(`${x.name}: every part is written, in reach, on a sound there is, and none is low and held`, all.length >= 2 && Object.keys(ps).every((k) => PLACES.includes(k)) && all.every((p) => p.phrase?.notes.length && (p.sound === null || hasSound(p.sound))) && low.every((n) => n.midi >= 33 && n.midi <= 96 && !(n.midi < 45 && n.long > 2)), J([Math.min(...low.map((n) => n.midi)), Math.max(...low.map((n) => n.midi))]));
+        const on = (p) => p.phrase.notes.filter((n) => n.at % 4 === 0).every((n) => { const c = M.chordNotes(x.chords[(n.at / 4) % x.chords.length], x.mode); return c.some((k) => (k - n.midi) % 12 === 0); });
+        check('...and every bar starts on its chord', Object.entries(ps).every(([k, p]) => k === 'beat' || on(p)));
+      }
+      const tunes = M.MOODS.filter((x) => x.parts.call).map((x) => J(M.moodParts(x.id).call.phrase.notes.map((n) => n.midi))); check('each has a tune of its own', new Set(tunes).size === tunes.length); check('...the same one every time', J(M.writeLine(M.MOODS[0], 'tune').notes) === J(M.writeLine(M.MOODS[0], 'tune').notes)); check('a line nobody wrote is nothing', M.writeLine(M.MOODS[0], 'kazoo') === null && M.writeLine(M.MOODS[0], 'toString') === null);
+    }
+
+    section('*** the player ***');
+    {
+      const r = parts(), p = createMoodMusic(r.options); check('silent until asked', r.said.length === 0 && !p.state().playing); check('sad', p.play('sad') && p.state().playing && p.state().tempo === 58); r.go(5); check('*** it plays, on its own sounds ***', r.said.some((n) => n.name === 'ready:strings') && r.said.some((n) => n.name === 'ready:keys'), J([...new Set(r.said.map((n) => n.name))]));
+      p.play('playful'); r.go(8); const k = r.said.length; r.go(4); const now = new Set(r.said.slice(k).map((n) => n.name)); check('*** another mood, with no stop between ***', p.state().playing && now.has('ready:accordion') && !now.has('ready:strings'), J([...now]));
+      check('*** a panel opens and adds an instrument ***', p.join('garden', { line: 'ripple', sound: 'ready:harpsichord', level: 0.4 }) && p.state().guests === 1); r.go(5); const mine = r.said.filter((n) => n.name === 'ready:harpsichord'); check('...and it is in', mine.length > 4);
+      p.play('spooky'); r.go(5); const k1 = r.said.length; r.go(5); const g = r.said.slice(k1).filter((n) => n.name === 'ready:harpsichord'); check('*** the mood changes: the panel\'s instrument goes with it, on the new chords ***', g.length > 4 && g.every((n) => { const c = M.moodBy('spooky').chords.flatMap((x) => M.chordNotes(x, 'minor')); return c.some((x) => (x - n.midi) % 12 === 0); }));
+      p.leave('garden'); r.go(4); const k2 = r.said.length; r.go(5); check('*** the panel closes: its instrument goes, and the music does not ***', !r.said.slice(k2).some((n) => n.name === 'ready:harpsichord') && r.said.length > k2);
+      check('nonsense is no', !p.play('kazoo') && !p.join('x', { line: 'kazoo' }) && !p.join('x') && p.state().guests === 0); for (let i = 0; i < 9; i += 1) p.join(`p${i}`, { line: 'held' }); check('there is a most', p.state().guests === 6);
+      p.stop(); const k3 = r.said.length; r.go(4); check('stopped', r.said.length === k3 && !p.state().playing); p.play('calm'); r.go(3); check('...and again, with its guests', r.said.slice(k3).some((n) => n.name === 'ready:keys')); const t = r.timers.filter((x) => x.fn); check('*** it ends by itself ***', t.length === 1 && t[0].ms === M.STOP_AFTER_MS); t[0].fn(); check('...and says so', !p.state().playing && /by itself/.test(p.state().say)); p.destroy(); check('destroyed: no', p.play('sad') === false);
+    }
+    {
+      const audio = createAudioBus(), r = parts({ audio }), p = createMoodMusic(r.options); let game = null; audio.register('game', { tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_BED_PRIORITY, onGain: (x) => { game = x; } });
+      p.play('happy'); audio.setActive('game', true); check('*** a game is opened: its own music waits, and this goes on ***', p.state().playing && game === 0, J([p.state(), game])); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true); check('a video still comes first', !p.state().playing && p.state().waiting && /Waiting/.test(p.state().say)); audio.setActive('video', false); check('...and the music comes back', p.state().playing);
+      audio.register('song', { tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_MUSIC_PRIORITY }); audio.setActive('song', true); check('a song somebody plays, as well', !p.state().playing); audio.setActive('song', false); p.stop(); check('stopped: the game has its music', game === 1, String(game)); p.destroy();
+    }
+
+    section('*** the way in, for anything on the screen ***');
+    {
+      const bus = createBus(), states = []; bus.subscribe(T.state, (s) => states.push(s)); const last = () => states.at(-1); const store = new Map(), keep = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }; let clock = 1e6; const r = parts(); let loads = 0;
+      const open = (rig) => M.moodDoor(bus, { load: async () => { loads += 1; return createMoodMusic; }, keep, now: () => clock, ...rig.options }); const door = open(r);
+      const guest = M.joinMood(bus, 'garden', { line: 'ripple', sound: 'ready:harpsichord', level: 0.4 }); bus.publish(T.ask); await sleep(5); check('*** nothing is loaded until a mood is asked for ***', loads === 0 && last().playing === false && last().guests === 1);
+      bus.publish(T.set, { text: 'xylophone' }); await sleep(5); check('*** a word it does not know: it says so, with some it does ***', loads === 0 && /not on the list/.test(last().say) && /happy/.test(last().say));
+      bus.publish(T.volume, { value: 0.3 }); bus.publish(T.set, { text: 'I feel sad' }); await sleep(5); r.go(5); check('*** typed, and it plays ***', last().playing && last().id === 'sad' && last().volume === 0.3 && r.said.length > 0, J(last())); check('*** a panel that was open before is in it ***', r.said.some((n) => n.name === 'ready:harpsichord')); guest.leave(); check('...and out', last().guests === 0);
+      bus.publish(T.set, { text: 'calm' }); bus.publish(T.set, { text: 'silly' }); await sleep(5); check('two at once: the last one', last().id === 'playful'); for (const x of [null, {}, { text: 5 }, { id: 'nobody' }]) { bus.publish(T.set, x); bus.publish(T.join, x); bus.publish(T.leave, x); bus.publish(T.volume, x); } await sleep(5); check('nonsense changes nothing', last().playing && last().id === 'playful' && last().guests === 0 && last().volume === 0.3);
+      door.destroy(); clock += 20 * 60000; const r2 = parts(), door2 = open(r2); await sleep(5); r2.go(3); check('*** another dashboard, the page loaded again: the same mood goes on, as loud as it was ***', last().playing && last().id === 'playful' && last().volume === 0.3 && r2.said.length > 0, J(last())); check('...for what is left of its hour', r2.timers.filter((x) => x.fn)[0].ms === M.STOP_AFTER_MS - 20 * 60000);
+      bus.publish(T.toggle); check('stopped', !last().playing && store.size === 0); bus.publish(T.toggle); await sleep(5); check('...and again', last().playing); bus.publish(T.stop); door2.destroy(); const n = loads, r3 = parts(), door3 = open(r3); await sleep(5); check('stopped before the page went: quiet on the next', loads === n); door3.destroy();
+      store.set('nimrod:mood', '{rubbish'); const door4 = open(parts()); await sleep(5); check('rubbish kept: quiet, and nothing breaks', loads === n); door4.destroy(); store.set('nimrod:mood', J({ id: 'sad', since: clock - M.STOP_AFTER_MS })); const door5 = open(parts()); await sleep(5); check('its hour was up: quiet', loads === n && store.size === 0); door5.destroy();
+    }
+
+    section('*** the sound itself ***');
+    for (const x of M.MOODS) {
+      const secs = 6, rate = 32000, ac = new OfflineAudioContext(1, secs * rate, rate); let look = null;
+      const p = createMoodMusic({ fx: null, makeContext: () => ac, hidden: () => false, instrumentFor, every: (fn) => { look = fn; return () => { look = null; }; }, stopAfter: 0 }); p.volume(1); p.play(x.id);
+      for (let s = 0.128; s < secs; s += 0.128) ac.suspend(s).then(() => { look?.(); return ac.resume(); });
+      const y = (await ac.startRendering()).getChannelData(0); p.destroy(); let top = 0, sum = 0; for (const v of y) { top = Math.max(top, Math.abs(v)); sum += v * v; } const db = 10 * Math.log10(sum / y.length);
+      check(`${x.name}: heard, and it does not clip`, db > -45 && top <= 1, J([db, top])); out.append(`${x.name}: ${db.toFixed(1)} dB, top ${top.toFixed(2)}\n`);
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

@@ -34,9 +34,10 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
 import { keepStats } from '../kept_stats.js';
-import { signsAt, signsSvg, signWords, signMade } from '../rhythm_signs.js';
-import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords } from '../rhythm_tempo.js';
-import { stageLayout, sceneFor, songScene, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { signsAt, signSvg, signsSvg, signMade, SIGN_KINDS } from '../place_signs.js';
+import { pickScene, sceneForSong, sceneForName } from '../scene_choice.js';
+import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords, signWords } from '../rhythm_tempo.js';
+import { stageLayout, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
 import { listScenes } from '../livescene.js';
 import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
@@ -380,7 +381,7 @@ try {
 
   section('*** what is behind a song ***');
   {
-    check('the theme\'s scene, a chosen one, or none', sceneFor('theme', 'fall') === 'fall' && sceneFor('theme', null) === 'nimrod' && sceneFor('winter', 'fall') === 'winter' && sceneFor('clear', 'fall') === null && sceneFor('plain', 'fall') === null);
+    check('the theme\'s scene, a chosen one, or none', pickScene('theme', 'fall') === 'fall' && pickScene('theme', null) === 'nimrod' && pickScene('winter', 'fall') === 'winter' && pickScene('clear', 'fall') === null && pickScene('plain', 'fall') === null);
     check('a scene dresses the notes; it never changes left, right, or a person\'s own colors', overScene(skinFor('winter', { left: '#123456' }), 'winter').left === '#123456' && overScene(skinFor('winter'), 'winter').mark === 'flake');
     const lum = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
     const lane = overScene(skinFor('nimrod'), 'nimrod').lane.match(/[\d.]+/g).map(Number), shade = overScene(skinFor('nimrod'), 'nimrod').shade.match(/[\d.]+/g).map(Number);
@@ -409,9 +410,9 @@ try {
     check('the button at the top goes straight to them', !!btn(t, '[data-rh-place="fall"]') && !btn(t, '[data-rh-own]') && t.say() === 'Pick a place.', t.say());
     btn(t, '[data-rh-place="fall"]').click();
     check('...and chosen from there, back to the game', t.state.get().backdrop === 'fall' && btn(t, '[data-rh-songs]').hidden && !t.probe().songsOpen);
-    check('*** each of Nimrod\'s songs has a place of its own, and there is such a scene ***', new Set(TRACKS.map((x) => songScene({ own: x.id }))).size === TRACKS.length && TRACKS.every((x) => listScenes().some((y) => y.value === songScene({ own: x.id }))));
-    check('a level somebody brings has one by its name, the same each time', songScene({ name: 'Some Song' }) === songScene({ name: 'Some Song' }) && new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => songScene({ name }))).size > 3 && songScene(null) === null);
-    check('...and a place somebody chose wins over it', sceneFor('winter', 'fall', { own: TRACKS[0].id }) === 'winter' && sceneFor('theme', 'fall', { own: TRACKS[0].id }) === 'fall' && sceneFor('song', 'fall', { own: TRACKS[0].id }) === songScene({ own: TRACKS[0].id }) && sceneFor('song', 'fall', null) === 'fall');
+    check('*** each of Nimrod\'s songs has a place of its own, and there is such a scene ***', new Set(TRACKS.map((x) => sceneForSong({ own: x.id }))).size === TRACKS.length && TRACKS.every((x) => listScenes().some((y) => y.value === sceneForSong({ own: x.id }))));
+    check('a level somebody brings has one by its name, the same each time', sceneForSong({ name: 'Some Song' }) === sceneForSong({ name: 'Some Song' }) && new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => sceneForSong({ name }))).size > 3 && sceneForSong(null) === null);
+    check('...and a place somebody chose wins over it', pickScene('winter', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'winter' && pickScene('theme', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'fall' && pickScene('song', 'fall', sceneForSong({ own: TRACKS[0].id })) === sceneForSong({ own: TRACKS[0].id }) && pickScene('song', 'fall', sceneForSong(null)) === 'fall');
     t.inst.destroy();
     check('it goes with the panel', !t.host.querySelector('.ls'));
     const still = mount({ reducedMotion: true, saved: { backdrop: 'cozy', pieces: 'simple' }, extra: quick });
@@ -523,6 +524,9 @@ try {
     check('...and all of it in words for the screen', /12,340/.test(said.words) && /110 \(\+15%\)/.test(said.words) && /x2\.9/.test(said.words), said.words);
     check('a song with no tempo to show has the run there', signWords({ run: 7 }).left.big === '7');
     check('every place has a sign, and the castle, the snow, and the Christmas house have their own', Object.keys(PLACES).every((id) => signMade(id).face) && signMade('castleRoads').kind === 'banner' && signMade('cabinPath').kind === 'snow' && signMade('lightsStreet').kind === 'lights');
+    check('*** any game can write on them, in a place of its own: any words, any of the materials, as far down as it likes ***', SIGN_KINDS.every((kind) => signMade({ kind }).kind === kind && signSvg({ kind }, { x: 100, foot: 200, k: 1, small: true }, { big: '3', under: 'lives' }).includes('>lives<'))
+      && signsAt(960, 540, { kind: 'chalk', foot: 700 }).foot === 700 && signMade({ kind: 'nothing' }).kind === 'board' && (signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).match(/<g /g) || []).length === 1 && signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).includes('A &lt; B'));
+    check('...and a scene can be had for anything with a name', sceneForName('Level 3') === sceneForName('Level 3') && sceneForName('Level 3') === sceneForSong({ name: 'Level 3' }) && sceneForName('') === null);
     const box = document.createElement('div'); box.innerHTML = signsSvg('cabinPath', signsAt(960, 540), said); document.body.append(box);
     check('they are drawn', box.querySelectorAll('svg > g').length === 2 && box.textContent.includes('12,340'));
     box.remove();

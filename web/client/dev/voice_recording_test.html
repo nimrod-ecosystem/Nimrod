@@ -39,6 +39,7 @@ import { rankedRecognizer, enginePlanFrom } from '../speech_engines.js';
 import { CAPTURE_RATE, FRAME_MS } from '../speech_capture.js';
 import { createBus } from '../bus.js';
 import { mountModule } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 
@@ -460,6 +461,42 @@ try {
     inst.destroy();
     check('destroy leaves nothing behind', box.innerHTML === '');
     box.remove();
+  }
+
+  // ======================================================================================
+  section('*** the screen turns out to be somebody else\'s: one person\'s recordings never stay up for another ***');
+  {
+    const store = createMemoryPairStore(), clip = (id, who, said) => store.add(buildPair({ id, personId: who, at: 10, caption: { text: said },
+      clips: [{ ear: 'room', durationMs: 900 }] }), [{ ear: 'room', wav: encodeWav16(Int16Array.of(1)) }]);
+    await clip('one', 'p1', 'the first person'); await clip('two', 'p2', 'the second person');
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('p1', 'screen-row');
+    const box = document.createElement('div'); box.style.cssText = 'position:relative;width:480px;height:320px'; document.body.append(box);
+    const bus = createBus(), ids = () => [...box.querySelectorAll('.m-voice-review [data-id]')].map((li) => li.dataset.id).join();
+    const inst = mountModule('voice_review', { mount: box, bus, rootBus: bus, get personId() { return known.get().personId; }, personKnown: known,
+      instanceId: 'vr2', voiceStore: store, state: null, events: null, makeState: () => null, makeEvents: () => null });
+    inst.init(); await settle(6);
+    check('opened for the first person: theirs', ids() === 'one', ids());
+    known.settle('p2', 'found');
+    check('*** gone at once, before anything else is read ***', !/first person/.test(box.textContent) && !box.querySelector('[data-id="one"]'), box.textContent.slice(0, 200));
+    await settle(6);
+    check('*** and the second person\'s are there instead ***', ids() === 'two', ids());
+    known.settle(null, 'none'); await settle(6);
+    check('nobody\'s screen: nobody\'s recordings', ids() === '', ids());
+    inst.destroy(); known.settle('p1', 'found'); await settle(4);
+    check('closed: it does not come back when the person changes', box.innerHTML === '');
+    known.destroy(); box.remove();
+
+    // Pressed Play or Export, and the panel closed before the sound or the folder came.
+    const root = document.createElement('div'), played = []; let give;
+    const slow = { ...store, audio: () => new Promise((r) => { give = r; }) };
+    const files = []; let pick;
+    const panel = mountVoiceReview(root, { store: slow, personId: 'p1', play: (w) => { played.push(w); return { stop() {} }; },
+      fs: { available: () => true, pickFolder: () => new Promise((r) => { pick = r; }) } });
+    await panel.ready;
+    root.querySelector('[data-play="room"]').click(); root.querySelector('[data-export]').click(); await settle(2);
+    check('(control) both were asked for', typeof give === 'function' && typeof pick === 'function');
+    panel.destroy(); give(new ArrayBuffer(46)); pick({ getDirectoryHandle: async (n) => { files.push(n); throw new Error('no'); } }); await settle(6);
+    check('*** closed in the meantime: nothing is played and nothing is copied ***', !played.length && !files.length, `${played.length} ${files}`);
   }
 
   // ======================================================================================
