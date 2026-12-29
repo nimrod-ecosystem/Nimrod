@@ -665,6 +665,9 @@ export const MODULE_VERBS = {
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
   fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
   ask_ball:      { select: 'ask_ball/select' },
+  // (row 2.878) Dice: a press rolls. Hearts: next gives one back, previous takes one, and one switch alone takes them and then fills them.
+  dice:          { select: 'dice/select' },
+  hearts:        { next: 'hearts/next', prev: 'hearts/prev', select: 'hearts/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },
   // (rows 2.117, 2.338) The timeline: Later and Earlier step through the dates; `select` reads the one chosen.

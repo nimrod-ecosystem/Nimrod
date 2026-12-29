@@ -14,6 +14,7 @@
 //   target   one module instance's numeric setting (the instance id the kiosk mounts it under), or - row 2.62
 //            step 4 - one object in a room, `{ room, item, key }` (room_drive.js: the host registers each object
 //            through `wrapState` with an empty handle, so it is driven as a panel's setting is).
+//            Row 2.878: a panel's yes/no, choice, or color too. Those have STOPS (`stopsOf`), and a rule moves along them.
 //   source   where the number comes from:
 //              bus    { kind:'bus', topic, path?, range? }   any topic with a numeric payload -
 //                     a sensor, a game event, a score. A `links.js` value envelope ({value, ...})
@@ -22,7 +23,7 @@
 //                     the topic is `links.js`'s own `linkTopic`, not a second addressing scheme.
 //                     `how` (row 2.878) says what an arrival means: 'value' (the default) reads its number; 'step' moves
 //                     the setting on by `step` each time, as a verb does; 'pulse' goes to the top and comes back after
-//                     `holdMs` (with `smoothMs` it glides both ways: lights that fade when a fact changes).
+//                     `holdMs` (with `smoothMs` it glides both ways: lights that fade when a fact changes); 'go' goes there and stays.
 //              verb   { kind:'verb', up, down?, step?, start?, wrap? }  a switch steps a value.
 //              clock  { kind:'clock', points?, tickMs? }  a time-of-day curve.
 //              lfo    { kind:'lfo', shape?, periodMs?, tickMs? }  a sine or triangle wave.
@@ -65,9 +66,11 @@
 //
 // EVERY CONSTANT IS A DEFAULT on `AUTOMATION_DEFAULTS`, overridable per binding. Listed for Mike.
 
-import { fieldsFor, normalizeField, stepValue } from './settings_fields.js';
+import { fieldsFor, fieldValue, normalizeField, stepValue } from './settings_fields.js';
 import { mapRange, linkTopic } from './links.js';
 import { lastValue } from './ports.js';
+import { isScorePort, listenScores } from './score_ports.js';
+import { mayPress } from './wires.js';
 import { createContinuousConditioner } from './conditioning.js';
 import { verbTopic } from './actions.js';
 import { MASTER_DEFAULTS } from './master_volume.js';
@@ -81,7 +84,7 @@ const ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 export const SOURCE_KINDS = ['bus', 'link', 'verb', 'clock', 'lfo', 'data'];
 export const CURVES = ['linear', 'ease-in', 'ease-out', 'steps', 'peak'];
-export const LINK_HOWS = ['value', 'step', 'pulse'];
+export const LINK_HOWS = ['value', 'step', 'pulse', 'go'];
 export const LFO_SHAPES = ['sine', 'triangle'];
 export const QUIET = ['hold', 'release'];
 
@@ -288,6 +291,7 @@ export function normalizeSource(raw) {
     // Written down only when it is not the plain reading, so a rule stored before 2026-12-28 is the same rule still.
     if (raw.how === 'step') return { kind, instance, port, range, how: 'step', ...dialOf(raw, range) };
     if (raw.how === 'pulse') return { kind, instance, port, range, how: 'pulse', holdMs: Math.max(0, num(raw.holdMs, D.pulseHoldMs)) };
+    if (raw.how === 'go') return { kind, instance, port, range, how: 'go' };
     return { kind, instance, port, range };
   }
   if (kind === 'verb') {
@@ -350,6 +354,9 @@ export function normalizeMap(raw = {}) {
     minIntervalMs: Math.max(0, num(m.minIntervalMs, D.minIntervalMs)),
     whenQuiet: QUIET.includes(m.whenQuiet) ? m.whenQuiet : D.whenQuiet,
     quietMs: Math.max(0, num(m.quietMs, D.quietMs)),
+    // Which stop 'go' and 'pulse' go to, on a yes/no, a choice, or a color. Its value and not its place, since a list can gain one. Only when given, so a rule
+    // stored before this is the same rule still.
+    ...(['string', 'number', 'boolean'].includes(typeof m.to) ? { to: typeof m.to === 'string' ? m.to.slice(0, 200) : m.to } : {}),
   };
 }
 
@@ -463,11 +470,39 @@ function withExtra(decls, norm, extra) {
 // CAN THIS SETTING BE DRIVEN? `{ ok, why }` - the reason is what the editor shows beside a row it
 // will not offer, because a row that is simply missing sends people hunting for it.
 // ---------------------------------------------------------------------------------------
-export function bindable(field, raw = null, guards = DEFAULT_GUARDS) {
+// *** A YES/NO, A CHOICE, OR A COLOR (row 2.878). *** Mike, 2026-12-29, on opening modules up: "every variable exposed". A number has a lowest and a highest; these
+// have a list of stops, and a rule goes to one, steps along them, or spreads a number across them. Only on a PANEL's own settings (`type` given): the
+// screen's own row holds how somebody's switch works and what the microphone does.
+//
+// WHAT IS REFUSED, AND WHY BY NAME. FOR each module saying which of its settings a wire may change: it can't miss one. AGAINST, and it won: nearly every one is
+// harmless (a look, a level, a set of dice), so hundreds would have to say so, and a new module would have nothing to wire. So the few kinds that are not
+// harmless are refused by the words in their names: what can hear, see, or call; what costs money; what is kept about somebody; how a person's switch
+// works; and movement, which can make a person ill. A setting can still say for itself: `automatable: true` or `false`.
+export const NOT_BY_WIRE = /mic(?![a-z])|camera|cams$|video(?!s)|listen|hear(?!t)|record|amplif|speech|voice(?:id|model|open)|intercom|call|answer(?:by|with)|dropin|dnd|allow|consent|share|send|takes|remote|url|key|pass|token|folder|ask(?:now|claude|more)|^ai[A-Z]|tutor|scan|switch|dwell|tap|motion|calm|flash|drift|safety|notify|keep|^who$|people|players|contact/i;
+export const NO_SETTINGS_IN = Object.freeze(['camera', 'todo', 'ai_office', 'board', 'lesson_player']);
+const OWN = -1;          // the stop that is not on the list: what the person set, whatever that is
+
+/** The stops of a setting that has them: [value], in order, or null. */
+export function stopsOf(field) {
+  if (field?.kind === 'toggle') return [false, true];
+  if (field?.kind !== 'choice' && field?.kind !== 'color') return null;
+  const all = (field.options || []).filter((o) => !o.offList).map((o) => o.value);
+  return all.length > 1 ? all : null;
+}
+const stopAt = (stops, v) => { const i = stops.indexOf(v); return i >= 0 ? i : stops.findIndex((x) => String(x) === String(v)); };
+
+export function bindable(field, raw = null, guards = DEFAULT_GUARDS, type = null) {
   if (!field) return { ok: false, why: 'no such setting' };
   // The safety reason first: a floor that is a choice today must still say WHY it is off limits
   // the day somebody makes it a number.
   if (guards?.locked?.has(field.key)) return { ok: false, why: guards.locked.get(field.key) };
+  if (type && ['toggle', 'choice', 'color'].includes(field.kind)) {
+    if (raw && raw.automatable === false) return { ok: false, why: 'this setting cannot be changed by something else' };
+    if (field.readOnly) return { ok: false, why: 'changed somewhere else, not here' };
+    if (!mayPress(type) || NO_SETTINGS_IN.includes(type) || (NOT_BY_WIRE.test(field.key) && raw?.automatable !== true)) return { ok: false, why: 'only a person changes this one' };
+    return stopsOf(field) ? { ok: true, why: null } : { ok: false, why: 'it has nothing to choose between' };
+  }
+  if (type && field.kind !== 'number') return { ok: false, why: 'a wire can’t write words, or pick a picture or a person' };
   if (field.kind !== 'number') {
     return { ok: false, why: `a ${field.kind === 'toggle' ? 'yes/no' : field.kind} setting: only numbers can be changed by something else` };
   }
@@ -487,7 +522,7 @@ export function bindableSettings(manifest = null, instance = null, { fields = nu
     fields ? fields.map(normalizeField).filter(Boolean) : fieldsFor(manifest, instance), extra);
   return norm.map((f) => {
     const raw = decls.find((d) => d && d.key === f.key) || null;
-    const b = bindable(f, raw, guards);
+    const b = bindable(f, raw, guards, fields ? null : manifest?.type || null);
     return { key: f.key, label: f.label, kind: f.kind, ok: b.ok, why: b.why,
              min: f.min ?? null, max: f.max ?? null, unit: f.unit || '', field: f };
   });
@@ -580,7 +615,7 @@ export function createAutomation({
     const t = targets.get(b.target.instance);
     if (!t) { setStatus(b.id, 'waiting for its panel'); return; }
     const field = t.fields.get(b.target.key);
-    const ok = bindable(field, t.raw.get(b.target.key), guards);
+    const ok = bindable(field, t.raw.get(b.target.key), guards, t.type);
     if (!ok.ok) { setStatus(b.id, `not working: ${ok.why}`); return; }
 
     const m = b.map;
@@ -588,23 +623,30 @@ export function createAutomation({
     const inRange = [m.inMin ?? src.range[0], m.inMax ?? src.range[1]];
     // The output range, inside the field's own. A binding asking for more than the setting allows
     // gets the setting's bounds - the clamp below would do it anyway; this keeps the curve's shape.
-    const lo = Math.max(field.min, Math.min(field.max, m.outMin ?? field.min));
-    const hi = Math.max(field.min, Math.min(field.max, m.outMax ?? field.max));
-    const decimals = field.decimals ?? 0;
+    // One with stops is a number too, in here: which stop. Everything below then works on it as it is, the flash floor included.
+    const stops = stopsOf(field), fmin = stops ? OWN : field.min, fmax = stops ? stops.length - 1 : field.max;
+    const lo = stops ? 0 : Math.max(field.min, Math.min(field.max, m.outMin ?? field.min));
+    const hi = stops ? fmax : Math.max(field.min, Math.min(field.max, m.outMax ?? field.max));
+    const decimals = stops ? 0 : field.decimals ?? 0;
+    const ownStop = () => stopAt(stops, fieldValue(field, t.handle?.get?.() || {}));
+    // Where 'go' and 'pulse' go. Not said, it is the one after what the person set: for a yes/no, the other one.
+    const wanted = stops && m.to !== undefined ? stopAt(stops, m.to) : null;
+    if (wanted === OWN) { setStatus(b.id, 'not working: what it goes to is not on the list any more'); return; }
+    const goal = () => wanted ?? (ownStop() + 1) % stops.length;
     const floorFn = guards?.floorFrom?.get(b.target.key) || null;
 
     const r = { offs: [], tick: null, smooth: null, trail: null, quiet: null,
-                gateAt: null, gateTrail: null, gatePending: undefined, gateLast: null, gateDir: 0, onsets: [],
+                gateAt: null, gateTrail: null, gatePending: undefined, gateLast: stops ? OWN : null, gateDir: 0, onsets: [],
                 cond: createContinuousConditioner({ minIntervalMs: m.minIntervalMs }),
                 applied: null, goal: null, verbValue: src.start };
 
     // THE SAFETY LINE: every value, every time, whatever produced it.
     function guard(v) {
-      let out = Math.max(field.min, Math.min(field.max, v));
+      let out = Math.max(fmin, Math.min(fmax, v));
       if (floorFn) {
         let fl = null;
         try { fl = Number(floorFn(t.handle?.get?.() || {})); } catch { fl = null; }
-        if (Number.isFinite(fl)) out = Math.max(out, Math.min(field.max, fl));
+        if (Number.isFinite(fl)) out = Math.max(out, Math.min(fmax, fl));
       }
       return roundTo(out, decimals);
     }
@@ -612,7 +654,10 @@ export function createAutomation({
     function commit(v) {
       const g = guard(v);
       const verdict = r.cond.next(g, now());
-      if (verdict.accepted) { cancel(r.trail); r.trail = null; setOverlay(b.target.instance, b.target.key, g); return; }
+      if (verdict.accepted) { cancel(r.trail); r.trail = null;
+        if (stops && g === OWN) clearOverlay(b.target.instance, b.target.key); else setOverlay(b.target.instance, b.target.key, stops ? stops[g] : g);
+        return;
+      }
       if (verdict.reason === 'rate-limited') {
         // LATEST WINS: the conditioner only says "not now"; the newest value is sent when it may be.
         cancel(r.trail);
@@ -635,7 +680,7 @@ export function createAutomation({
 
     function push(v) {
       r.goal = v;
-      if (m.smoothMs > 0 && r.applied != null) {
+      if (m.smoothMs > 0 && r.applied != null && !stops) {          // nothing is half way between two choices
         if (r.smooth == null) r.smooth = after(glide, AUTOMATION_DEFAULTS.smoothTickMs);
       } else {
         r.applied = v;
@@ -650,13 +695,14 @@ export function createAutomation({
     // not a flash, and a dial turned three clicks up shows each click. LATEST WINS: a reversal
     // arriving too soon is held and the newest value lands the moment the period is up (or at once,
     // if a newer value turns back the way it was already going).
-    const floored = eventFloorApplies(src, t.raw.get(b.target.key));
+    // WITH STOPS, EVERY CHANGE COUNTS, whatever is driving it: red, white, and black are three in a row and all one way, and a wave crosses every one of them twice.
+    const floored = stops ? t.raw.get(b.target.key)?.visual !== false : eventFloorApplies(src, t.raw.get(b.target.key));
     function gate(v) {
       if (!floored) { push(v); return; }
       const period = eventFloorMs(limitNow());
       const t0 = now();
       const dir = r.gateLast == null || v === r.gateLast ? 0 : Math.sign(v - r.gateLast);
-      const onset = dir !== 0 && dir !== r.gateDir;          // a reversal, or the first move from rest
+      const onset = dir !== 0 && (!!stops || dir !== r.gateDir);          // a reversal, or the first move from rest
       if (!onset || r.gateAt == null || t0 - r.gateAt >= period) {
         cancel(r.gateTrail); r.gateTrail = null; r.gatePending = undefined;
         if (onset) { r.gateAt = t0; r.onsets.push(t0); if (r.onsets.length > 64) r.onsets.shift(); }
@@ -680,7 +726,8 @@ export function createAutomation({
       if (!Number.isFinite(n)) return;           // not a number is not an input
       const x = mapRange(n, inRange, [0, 1]);    // links.js: clamped
       const y = applyCurve(x, m);
-      gate(lo + y * (hi - lo));                  // the event floor (a no-op for clock and lfo)
+      // With stops, each gets an even share of the numbers.
+      gate(stops ? Math.min(hi, Math.floor(y * stops.length)) : lo + y * (hi - lo));   // the event floor (a no-op for clock and lfo, unless there are stops)
       if ((src.kind === 'bus' || src.kind === 'link') && m.quietMs > 0) {
         cancel(r.quiet);
         r.quiet = after(() => {
@@ -697,6 +744,10 @@ export function createAutomation({
     // THE SETTINGS MENU'S OWN STEP (settings_fields.stepValue): lands on a bound before
     // wrapping, so both ends are reachable from one switch.
     function stepper() {
+      if (stops) {
+        let at = ownStop();
+        return (dir) => { at = src.wrap ? (at + dir + stops.length) % stops.length : Math.max(0, Math.min(hi, at + dir)); gate(at); };
+      }
       const vlo = Math.min(...src.range), vhi = Math.max(...src.range);
       const dial = normalizeField({ key: 'dial', kind: 'number', min: vlo, max: vhi, step: src.step, default: src.start });
       return (dir) => {
@@ -708,6 +759,7 @@ export function createAutomation({
     }
 
     // ---- the sources ----
+    if (bus && src.kind === 'link' && isScorePort(src.port)) r.offs.push(listenScores(bus));
     if (src.kind === 'link' && src.how) {
       if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
       const step = src.how === 'step' ? stepper() : null;
@@ -715,11 +767,13 @@ export function createAutomation({
       r.offs.push(bus.subscribe(linkTopic(bus, { instance: src.instance, port: src.port }), (p) => {
         if (p?.edge === 'release') return;       // letting go is not a second time it happened
         if (step) { step(1); return; }
-        input(top);
+        if (stops) gate(goal()); else input(top);
+        if (src.how === 'go') return;
         cancel(r.pulse);
-        r.pulse = after(() => { r.pulse = null; input(rest); }, src.holdMs);
+        r.pulse = after(() => { r.pulse = null; if (stops) gate(OWN); else input(rest); }, src.holdMs);
       }));
-      input(step ? r.verbValue : rest);          // it has a place to start from, so the first one glides too
+      // 'go' leaves what the person set alone until it happens, and so does anything with stops.
+      if (!stops && src.how !== 'go') input(step ? r.verbValue : rest);          // it has a place to start from, so the first one glides too
     } else if (src.kind === 'bus' || src.kind === 'link') {
       if (!bus) { setStatus(b.id, 'no bus to listen on'); return; }
       const topic = src.kind === 'bus' ? src.topic : linkTopic(bus, { instance: src.instance, port: src.port });
@@ -732,7 +786,7 @@ export function createAutomation({
       const step = stepper();
       r.offs.push(bus.subscribe(verbTopic(src.up), () => step(1)));
       if (src.down) r.offs.push(bus.subscribe(verbTopic(src.down), () => step(-1)));
-      input(r.verbValue);                        // the dial has a position from the start
+      if (!stops) input(r.verbValue);            // the dial has a position from the start
     } else if (src.kind === 'clock') {
       const read = () => {
         const d = new Date(now());
@@ -821,7 +875,7 @@ export function createAutomation({
     if (existing) return { ok: false, reason: 'already-bound', existing: existing.id };
     const t = targets.get(b.target.instance);
     if (t) {
-      const ok = bindable(t.fields.get(b.target.key), t.raw.get(b.target.key), guards);
+      const ok = bindable(t.fields.get(b.target.key), t.raw.get(b.target.key), guards, t.type);
       if (!ok.ok) return { ok: false, reason: 'not-bindable', why: ok.why };
     }
     bindings.set(b.id, b);
@@ -883,7 +937,7 @@ export function createAutomation({
     const { decls, norm } = withExtra(fields || rawDecls(manifest),
       fields ? fields.map(normalizeField).filter(Boolean) : fieldsFor(manifest, null), extra);
     const prior = targets.get(instance);
-    const t = { handle, fields: new Map(norm.map((f) => [f.key, f])),
+    const t = { handle, type: fields ? null : manifest?.type || null, fields: new Map(norm.map((f) => [f.key, f])),
                 raw: new Map(decls.filter((d) => d && d.key).map((d) => [d.key, d])),
                 overlay: new Map(), listeners: new Set() };
     if (prior) for (const b of bindings.values()) if (b.target.instance === instance) stopRunner(b.id, { restore: false });
@@ -901,7 +955,7 @@ export function createAutomation({
       set(patch) {
         const out = {};
         for (const [k, v] of Object.entries(patch || {})) {
-          if (t.overlay.has(k) && Number(v) === t.overlay.get(k)) continue;   // an echo
+          if (t.overlay.has(k) && (v === t.overlay.get(k) || Number(v) === t.overlay.get(k))) continue;   // an echo
           out[k] = v;
         }
         if (!Object.keys(out).length) return Promise.resolve();

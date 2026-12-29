@@ -124,7 +124,7 @@ function ensureStyle(doc) {
 }
 
 registerModule(
-  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'none', importance: 'optional', settings: SETTINGS,
+  { type: TYPE, title: TITLE, core: 'new', dependsOn: 'none', importance: 'optional', settings: SETTINGS, score: true,
     description: 'Run the pass in a small kitchen. Orders come up one at a time and you choose which of four cooks gets each one. Every cook has a quirk, and '
       + 'nobody tells you what it is. At the end of the night, say what you think each cook is like. One press an order, and no clock.' },
   (ctx) => {

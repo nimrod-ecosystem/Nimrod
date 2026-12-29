@@ -99,6 +99,8 @@ import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createAskedMemory, ASKED_CAP_DEFAULT } from '../asked_memory.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { shuffle } from '../rng.js';
+export { shuffle };
 
 export const GAME = 'trivia';
 
@@ -461,15 +463,6 @@ export function pickNear(cands = [], { lo = 1, hi = 1, avoid = new Set(), never 
 
 // Turn a bank into a round. Deterministic under an injected `rand`, the same way `wordforge`
 // and `director` are, so a test can assert an exact deck rather than a statistical one.
-export function shuffle(items, rand = Math.random) {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 export function buildDeck(bank, { roundLength = DEFAULTS.roundLength, rand = Math.random } = {}) {
   return shuffle(bank.filter((b) => b && b.question && b.answer), rand).slice(0, roundLength);
 }

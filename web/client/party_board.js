@@ -14,6 +14,7 @@
 // NOBODY LOSES ANYTHING: no space takes a star away, or sends anybody back.
 // TURNS are turns.js's, with every member of a team taking one, so a team of one and a team of two get as many turns.
 
+import { rollDie } from './rng.js';
 import { hasTeams, teamTally } from './teams.js';
 import { goodTurns, isLastTurn, newTurns, passTurn, turnWords, whoseTurn } from './turns.js';
 
@@ -88,7 +89,7 @@ export const kindFor = (player, rand = Math.random) => (playOf(player?.play) ===
 /** Roll the die (or take `value`, a real one's). Only when it is time to. */
 export function roll(g, { rand = Math.random, value = null } = {}) {
   if (g.phase !== 'roll') return null;
-  g.die = value == null ? 1 + Math.min(DIE - 1, Math.floor(rand() * DIE)) : whole(value, 1, DIE, 1);
+  g.die = value == null ? rollDie(DIE, rand) : whole(value, 1, DIE, 1);
   g.stepsLeft = g.die; g.news = null; g.phase = 'move';
   return g.die;
 }

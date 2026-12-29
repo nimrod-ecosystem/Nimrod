@@ -23,6 +23,7 @@
 import { ACCEPT } from './word_builder_accept.js';
 import { TIER, LEFT_OUT } from './word_builder_words.js';
 import { heldBack, DEFAULT_WORD_LEVEL } from './word_filter.js';
+import { shuffle } from './rng.js';
 
 // The printed parts' names and shapes, as in the brick files (sizes in mm, 40 to a square).
 const line = (n) => Array.from({ length: n }, (_, c) => [0, c]);
@@ -48,10 +49,6 @@ export const PLAYS = Object.freeze(['plain', 'words', 'find', 'square']);
 export const WORD_MIN = 3;      // as Word builder: two-letter words are mostly ones nobody says
 const UNDO_KEPT = 40;           // steps back that are saved: more than the pieces on any plate, twice over
 
-const shuffle = (a, rand) => {
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-};
 const pick = (a, rand) => a[Math.floor(rand() * a.length)];
 
 // ---- shapes -----------------------------------------------------------------------------------------
@@ -124,7 +121,7 @@ export const pointsOf = (words) => words.reduce((n, w) => n + w.word.length, 0);
 function tile({ R, C, used, mix }, rand) {
   const count = used[0] + Math.floor(rand() * (used[1] - used[0] + 1));
   const all = Array.from({ length: R * C }, (_, i) => [Math.floor(i / C), i % C]);
-  const taken = new Set(shuffle(all.slice(), rand).slice(0, count).map(([r, c]) => keyOf(r, c)));
+  const taken = new Set(shuffle(all, rand).slice(0, count).map(([r, c]) => keyOf(r, c)));
   const block = [...taken];
   const sol = [];
   let steps = 0;
@@ -216,7 +213,7 @@ export function wordSquare(n, words, rand, level = DEFAULT_WORD_LEVEL) {
   const list = words.filter((w) => w.length === n);
   const starts = new Set(list.flatMap((w) => Array.from({ length: n }, (_, i) => w.slice(0, i + 1))));
   for (let go = 0; go < 30; go++) {
-    const order = shuffle(list.slice(), rand);
+    const order = shuffle(list, rand);
     const rows = [];
     let steps = 0;
     const add = () => {
