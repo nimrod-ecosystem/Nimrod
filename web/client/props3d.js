@@ -77,13 +77,16 @@ export function door(o = {}) {
   for (const [y, tall] of [[0.52, 0.72], [1.48, 0.86]]) for (const x of [0.27, 0.73]) {
     leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), inner, [w * x, y, 0.034]));
   }
-  leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]), part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
+  // `handle`: the parts of one that is missing to begin with. Then there is a square hole, and `<name>.handle` puts it on.
+  if (o.handle) leaf.push(part(box(0.022, 0.022, 0.004, 0), 'black', [w - 0.05, 1.02, 0.0395]));
+  else leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]));
+  leaf.push(part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
   for (const y of [0.35, 1.75]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
   const parts = [part(box(0.12, h + 0.12, 0.16, 0.015), f, [-w / 2 - 0.06, (h + 0.12) / 2, 0.06]), part(box(0.12, h + 0.12, 0.16, 0.015), f, [w / 2 + 0.06, (h + 0.12) / 2, 0.06]),
     part(box(w + 0.3, 0.14, 0.18, 0.02), f, [0, h + 0.07, 0.07])];
   return node(o.name, { ...place(o), parts, kids: [
     node(`${o.name}.beyond`, { show: false, parts: [part(sheet(w, h), o.beyond || 'lamplight', [0, h / 2, 0.012])] }),
-    node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: leaf }),
+    node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: leaf, kids: o.handle ? [node(`${o.name}.handle`, { show: false, at: [w - 0.05, 1.02, 0.04], turn: [0, 0, 180], parts: o.handle })] : [] }),
   ] });
 }
 /** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. `shape`: one of WINDOW_SHAPES. */

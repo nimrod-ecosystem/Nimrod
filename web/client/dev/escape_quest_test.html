@@ -155,7 +155,8 @@ try {
     const said = []; for (let k = 0; k < 6; k++) said.push(hint(room, go)?.say || '');
     check('... and the hints go on from there', said.some(Boolean) && !said.some((s) => /\b(kites?|tin|magnifying)\b/i.test(s)), J(said));
     press(room, go, 'take_handle'); press(room, go, 'card'); go.view = 'plate'; for (const k of go.deal.buttons.answer) press(room, go, `button_${room.puzzles.buttons.inputs[k].id}`);
-    go.view = 'north'; hold(room, go, 'handle'); const last = press(room, go, 'door'); check('*** and out, with only half the room found ***', go.flags.includes('out'), last.say);
+    const door = () => packs.find((x) => x.f.id === 'office').pack.pose(go)['exit.handle'].show, bare = !door(); go.view = 'north'; hold(room, go, 'handle'); const last = press(room, go, 'door'); check('*** and out, with only half the room found ***', go.flags.includes('out'), last.say);
+    check('the door has no handle until you put it on', bare && door());
     const pic = new DOMParser().parseFromString(S.dialPicture([3, 5], [5, 3, 1]).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml');
     check('the flat dial is a picture with ten numbers', !pic.querySelector('parsererror') && pic.querySelectorAll('text').length === 10);
   }

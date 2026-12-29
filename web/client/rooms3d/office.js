@@ -161,7 +161,7 @@ function scene(go) {
   return node('', { kids: [
     P.roomShell({ size: [4.6, 2.8, 4.6], walls: 'greenwall', panel: 'panelling', floor: 'floorboards', ceiling: 'cream' }), P.rug({ name: 'rug', w: 2.2, d: 1.6, colors: ['#5f1c1f', '#d8b26a', '#26422d'] }),
     // north
-    P.door({ name: 'exit', at: [0.85, 0, -2.3], material: 'pine' }), P.plant({ name: 'plant', at: [-1.65, 0, -1.9], scale: 1.5 }),
+    P.door({ name: 'exit', at: [0.85, 0, -2.3], material: 'pine', handle: lever() }), P.plant({ name: 'plant', at: [-1.65, 0, -1.9], scale: 1.5 }),
     node('plate', { at: [-0.3, 1.3, -2.3], parts: [part(box(0.56, 0.18, 0.02, 0.006), 'walnut', [0, 0, 0.01])], kids: BUTTONS.map((c, i) => P.pushButton({ name: `button_${c}`, at: [(i - 1.5) * 0.128, 0, 0.02], r: 0.036, material: c })) }),
     // east
     P.table({ name: 'desk', at: [1.95, 0, 0], turn: [0, -90, 0], w: 1.5, h: 0.78, d: 0.66, material: 'oak' }),
@@ -190,6 +190,7 @@ function pose(go) {
   out['safe.card'] = { show: open }; out['safe.prize'] = { show: open && !had('handle') };
   out['tin.lid'] = { turn: [on('tin_open') ? -80 : 0, 0, 0] }; out['tin.lens'] = { show: on('tin_open') && !had('lens') }; out['photo.glass'] = { show: on('read') };
   BUTTONS.forEach((c, k) => { out[`button_${c}.cap`] = { at: [0, 0, buttons.includes(k) ? 0.006 : 0.02] }; });
+  out['exit.handle'] = { show: on('handle_on') };
   out['exit.leaf'] = { turn: [0, on('handle_on') ? -78 : 0, 0] }; out['exit.beyond'] = { show: on('handle_on') };
   return out;
 }
