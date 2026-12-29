@@ -33,8 +33,10 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     note: 'What you saved as a module in the Module Maker, under Projects.' }, ...walkLightFields()],
   description: 'Something you built in the Module Maker, on its own. It starts by itself, and you can walk around in it.' }, (ctx) => {
   const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-  const rowOf = (k) => { try { return ctx.makeState?.(k) || null; } catch { return null; } };
-  const kept = rowOf(ROW), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
+  const rowOf = (k, opts) => { try { return ctx.makeState?.(k, opts) || null; } catch { return null; } };
+  // Saved again in the Module Maker, which has a handle of its own on this row: only one that polls hears that (state.js), and it is what turns the push on. The push tells it at once.
+  // 15 seconds is for when the push is down: the row can be two megabytes, so not every second and a half, and nobody waits half a minute. A guess.
+  const kept = rowOf(ROW, { pollMs: 15000 }), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
   let el = null, offs = [], light = null, cfg = { ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false;        // asked: what is kept has come, or could not
 
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
@@ -106,7 +108,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), kept?.subscribe?.(look));
-      Promise.resolve(kept?.load?.()).catch(() => {}).then(() => { asked = true; look(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
+      Promise.resolve(kept?.load?.()).catch(() => {}).then(() => { if (dead) return; asked = true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
     },
     settingsChoices: () => ({ what: listMade(read(kept)).filter((m) => m.ok).map((m) => ({ value: m.id, label: m.name })) }),
     titleNow: () => made?.name || '',
@@ -116,6 +118,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     destroy() {
       if (dead) return; dead = true;
       for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
+      for (const r of [kept, bricks]) { try { r?.destroy?.(); } catch { /* gone */ } }
       close(); marked.destroy(); light?.destroy(); mount.innerHTML = '';
     },
   };

@@ -15,25 +15,15 @@
 import { canWire, wireSentence, OTHER_SOURCES } from './wires.js';
 import { renderOptions } from './edit_mode.js';
 import { esc } from './esc.js';
+import { GROUP_NAME_MOST, nameIn, cleanNotes } from './graph_notes.js';
 
-export const GROUP_NAME_MOST = 40;       // as a thing's own name (maker_puzzles.js NAME_MOST)
+export { GROUP_NAME_MOST, cleanNotes };
 const W = 210, HEAD = 44, ROW = 28, GAP_X = 90, GAP_Y = 28;       // a box: two words wide, a head a finger can press, and a line of words for each end
 const ZOOMS = [0.3, 2];                  // smaller than this and the names cannot be read. Bigger, and one box is the screen
 
 // =====================================================================================================
 // WHAT TO DRAW. `notes`: { groups: { id: { name, in? } }, in: { <end>: <group> }, at: { <end or group>: [x, y] } }. PURE, all of it.
 // =====================================================================================================
-const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const nameIn = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, GROUP_NAME_MOST) : '');
-export function cleanNotes(raw) {
-  const o = isObj(raw) ? raw : {}, groups = {}, within = {}, at = {};
-  for (const [id, g] of Object.entries(isObj(o.groups) ? o.groups : {})) if (isObj(g)) groups[id] = { name: nameIn(g.name) || 'A group', ...(typeof g.in === 'string' ? { in: g.in } : {}) };
-  // A group in a group that is gone, or round in a ring, is on the outside.
-  for (const id of Object.keys(groups)) { const seen = new Set([id]); let up = groups[id].in; while (up) { if (!Object.hasOwn(groups, up) || seen.has(up)) { delete groups[id].in; break; } seen.add(up); up = groups[up].in; } }
-  for (const [id, g] of Object.entries(isObj(o.in) ? o.in : {})) if (typeof g === 'string' && Object.hasOwn(groups, g)) within[id] = g;
-  for (const [id, p] of Object.entries(isObj(o.at) ? o.at : {})) if (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) at[id] = [Math.round(p[0]), Math.round(p[1])];
-  return { groups, in: within, at };
-}
 /** The groups a thing is in, the nearest first. */
 const upFrom = (notes, g) => { const out = []; for (let x = g; x && out.length < 99; x = notes.groups[x]?.in) out.push(x); return out; };
 /**

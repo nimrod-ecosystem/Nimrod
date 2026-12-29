@@ -14,6 +14,7 @@
 //     on an older version writes `home` with no wires in it, and an existing place opens here as your own copy anyway.
 //     `does`: { [address]: { say?, code?, locked? } }, what somebody gave a thing to say and what locks it (maker_puzzles.js).
 //     `names` and `bar`: what its wires can call, and its buttons on the transport bar (maker_names.js, maker_bar.js, maker_bar_view.js).
+//     `groups` and `graph`: the boxes of the picture of its wires, and where they stand (graph_notes.js).
 //   MORE THAN ONE: the one being worked on is `project`, and each of the others is `kept_<its id>`, a key of its own, so two devices with two projects do
 //   not write over each other. Starting or opening one puts the last one there in the same write, so nothing somebody made is lost by it.
 //   WHAT IS SO NOW IS NEVER KEPT. Playing can turn every lamp off, and Stop puts them all back.
@@ -25,6 +26,7 @@ import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
 import { labelOf } from './world_things.js';
+import { keepNotes, readdressNotes } from './graph_notes.js';
 import { linkId, pressIn, DO } from './wires.js';
 import { NAMES, cleanNames, endOfNames, placeWires } from './maker_names.js';
 import { BAR, cleanBar, endOfBar } from './maker_bar.js';
@@ -47,12 +49,12 @@ export const FORMAT_6 = 'nimrod.project.v6';
 export const FORMAT_7 = 'nimrod.project.v7';
 // And an eighth, the last number needed: it says by name what a page has to know to open it, so two things made at the same time do not both want number nine.
 export const FORMAT_8 = 'nimrod.project.v8';
-const NEEDS = Object.freeze(['line', 'names', 'bar']), needsOf = (p) => NEEDS.filter((n) => p[n]);       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js
+const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph']), needsOf = (p) => NEEDS.filter((n) => p[n]);       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js
 const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, FORMAT_8];
 /** Whether this page knows everything in a project that says this. */
 const known = (p) => FORMATS.includes(p?.format) && (p.format !== FORMAT_8 || (Array.isArray(p.needs) && p.needs.length > 0 && p.needs.every((n) => NEEDS.includes(n))));
 const formatOf = (does, story, module) => (levelOf(does, story) === 7 ? FORMAT_7 : module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
-const stamped = ({ needs: _, names, bar, ...p1 }) => { const p = { ...p1, ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
+const stamped = ({ needs: _, names, bar, groups, graph, ...p1 }) => { const p = { ...p1, ...(groups ? { groups } : {}), ...(graph ? { graph } : {}), ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
 export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
 /** The module opened in a project, made safe: { type, panel, copy, set, list? }, or null. `list`: the game or story it plays, when that is being changed. What is in it is for
  *  maker_lists.js to check, each time it is used. Pure. */
@@ -86,13 +88,14 @@ export function readProject(p) {
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
   const does = cleanDoes(p.does), story = cleanStory(p.story), module = cleanModule(p.module), line = cleanLine(p.line);
-  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line } : {}), names: cleanNames(p.names), bar: cleanBar(p.bar) });
+  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line } : {}), names: cleanNames(p.names), bar: cleanBar(p.bar), ...keepNotes({ ...p.graph, groups: p.groups }) });
 }
 
 /** The same project with another id, so both can be kept: every address in it is written over again. Pure. */
 export function readdressed(p, id) {
   const old = p.place.id, to = (a) => (a === old || String(a).startsWith(`${old}.`) ? id + a.slice(old.length) : a);
-  return { ...p, id, place: { ...p.place, id }, wires: p.wires.map((w) => ({ ...w, from: { ...w.from, instance: to(w.from.instance) }, to: { ...w.to, instance: to(w.to.instance) } })),
+  const { groups, graph, ...rest } = p;
+  return { ...rest, id, place: { ...p.place, id }, ...readdressNotes({ groups, graph }, to), wires: p.wires.map((w) => ({ ...w, from: { ...w.from, instance: to(w.from.instance) }, to: { ...w.to, instance: to(w.to.instance) } })),
     ...(p.does ? { does: Object.fromEntries(Object.entries(p.does).map(([k, d]) => [to(k), d.about ? { ...d, about: to(d.about) } : d])) } : {}),
     ...(p.line ? { line: { ...p.line, tracks: p.line.tracks.map((t) => ({ ...t, to: { ...t.to, instance: to(t.to.instance) } })) } } : {}) };
 }
@@ -110,7 +113,8 @@ export function fromFile(raw, { id = houseId(), may = () => true } = {}) {
   const gone = got.wires.length - wires.length, left = [], m = got.module;
   if (gone) left.push(gone === 1 ? 'one wire to a panel' : `${gone} wires to panels`);
   if (m && Object.keys(m.set).length) left.push('the module’s settings');
-  return { project: readdressed({ ...got, wires, ...(m ? { module: { ...m, panel: '', copy: true, set: {} } } : {}) }, id), left };
+  const { groups, graph, ...rest } = got;
+  return { project: readdressed({ ...rest, ...readdressNotes({ groups, graph }, (a) => (here(a) ? a : null)), wires, ...(m ? { module: { ...m, panel: '', copy: true, set: {} } } : {}) }, id), left };
 }
 
 /**
@@ -240,7 +244,18 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     save(); tell('all'); return true;
   }
   function go(from, to, say) { if (playing || !from.length) return false; lookOff(); to.push(project); const was = from.pop(); // A number is not used twice, or a wire kept by Undo would come to work the next thing put in (world_place.js).
-    project = { ...was, place: { ...was.place, last: Math.max(lastOf(was.place), lastOf(project.place)) } }; note = say; if (picked && !kindOf(picked)) picked = null; save(); tell('all'); return true; }
+    const { at, inside: within } = project.graph || {};      // where the boxes of the picture stand is not a step, so they stay where they are now
+    project = stamped({ ...was, ...keepNotes({ in: was.graph?.in, at, inside: within, groups: was.groups }), place: { ...was.place, last: Math.max(lastOf(was.place), lastOf(project.place)) } }); note = say; if (picked && !kindOf(picked)) picked = null; save(); tell('all'); return true; }
+
+  // ---- the picture of the wires ----
+  const notes = () => ({ ...project.graph, groups: project.groups || {} });
+  /** Its groups and places (node_graph.js). A group made, named, or taken apart is a step to undo. A box moved is kept, and is not one: ten of them would be ten presses. */
+  function setNotes(n) {
+    if (playing || dead) return false;
+    const next = { groups: undefined, graph: undefined, ...keepNotes(n) }, of = (p) => JSON.stringify([p.groups, p.graph?.in]);
+    if (of(next) !== of(project)) return change(next);
+    project = stamped({ ...project, ...next }); save(); return true;
+  }
 
   // ---- wires ----
   function addWire(w) {
@@ -364,7 +379,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const got = readProject(raw);
     if (!got || got.id !== project.id || JSON.stringify(got) === JSON.stringify(readProject(project))) return false;
     // A number is not used twice, as with Undo.
-    return change({ does: undefined, story: undefined, module: undefined, line: undefined, names: undefined, bar: undefined, ...got, place: { ...got.place, last: Math.max(lastOf(got.place), lastOf(project.place)) } }, say);
+    return change({ does: undefined, story: undefined, module: undefined, line: undefined, names: undefined, bar: undefined, groups: undefined, graph: undefined, ...got, place: { ...got.place, last: Math.max(lastOf(got.place), lastOf(project.place)) } }, say);
   }
   /** Another one just like this, under its own name, and that one is open. This one is kept as it is. */
   const copyAs = (name) => swap({ ...readdressed(project, houseId(+clock())), name: String(name).slice(0, 60) });
@@ -420,7 +435,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     /** What it starts with is not a step somebody took: nothing to undo, and nothing to say about it. */
     settled() { undo = []; redo = []; note = ''; tell('all'); },
     guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide, keepBeside, kept: read,
-    change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
+    change, notes, setNotes, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
     play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */

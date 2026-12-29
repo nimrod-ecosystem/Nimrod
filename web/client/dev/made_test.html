@@ -23,7 +23,7 @@ import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
 import { leaves, nearOf } from '../maker_play.js';
-import { fromFile } from '../maker_project.js';
+import { fromFile, readdressed } from '../maker_project.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
 import '../modules/made.js';
 import { mountModule } from '../module.js';
@@ -103,6 +103,17 @@ try {
     check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
     check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
   }
+  section('saved again from another handle');
+  {
+    // As on a dashboard: each panel has a handle of its own on the row, and one hears another's write only while it polls (state.js).
+    let data = { [`${MADE}${built.id}`]: makeMade(built) }, polling = 0; const all = new Set();
+    const handle = () => { let on = false; const subs = new Set(), h = { get: () => data, load: () => Promise.resolve(), flush() {}, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() { if (!on) { on = true; polling += 1; } }, destroy() { if (on) { on = false; polling -= 1; } all.delete(h); }, hear() { if (on) for (const f of [...subs]) f(data); } }; all.add(h); return h; };
+    const p = await open('made', handle(), { state: kept({ what: built.id }) }), title = () => (p.inst.titleNow || p.m.titleNow)?.();
+    check('it plays what was saved', p.playing() && title() === 'My lamp');
+    data = { [`${MADE}${built.id}`]: makeMade({ ...built, name: 'My other lamp' }) }; for (const h of [...all]) h.hear(); await wait();
+    check('*** saved again by somebody else, the open panel has it ***', p.playing() && title() === 'My other lamp', title());
+    check('closed, it does not go on asking', p.end() && polling === 0, polling);
+  }
   section('its own buttons and names');
   {
     const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row), p = () => row.get().project, lamp = at(built, lampId), W = (f, t) => ({ from: f, to: t });
@@ -133,6 +144,19 @@ try {
     check('its own lamp is for a phone too', nearOf(named).size === 0); check('*** a button to a clock beside it is not ***', [...nearOf({ ...named, wires: [named.wires[0], { from: { instance: 'names', port: 'rewind' }, to: { instance: 'clock1', port: 'do:next' } }] })].join() === 'rewind');
     const id = 'h1', w = (f, t) => ({ from: { instance: f, port: 'x' }, to: { instance: t, port: 'x' } });
     check('*** what goes on to another panel, even through a door, is only for somebody at the screen ***', leaves([], id, { instance: 'clock1', port: 'x' }) && leaves([w('h1.d1', 'recorder')], id, { instance: 'h1.d1', port: 'x' }) && !leaves([w('h1.d1', 'h1.r1.t1'), w('h1.r1.t1', 'h1.d1')], id, { instance: 'h1.d1', port: 'x' }));
+  }
+  section('groups in the picture of the wires');
+  {
+    const row = kept({ project: built }), make = (r) => createProject({ state: r, rootBus: createBus() }), p = make(row), lamp = at(built, lampId), kept1 = () => row.get().project;
+    p.setNotes({ groups: { g1: { name: 'Lights' }, g2: { name: 'More', in: 'g1' } }, in: { [lamp]: 'g2', clock1: 'g1' }, at: { g1: [10, 20], [lamp]: [5, 5] } });
+    check('*** a group is kept with the project, which says what it needs ***', kept1().groups.g2.in === 'g1' && kept1().graph.in[lamp] === 'g2' && kept1().needs.join() === 'groups,graph', J(kept1().needs));
+    const again = make(kept({ project: JSON.parse(J(kept1())) })); check('*** opened again, it is the same picture ***', J(again.notes()) === J(p.notes()) && J(readProject(kept1())) === J(p.get())); again.destroy();
+    const n = p.notes(); p.setNotes({ ...n, at: { ...n.at, g1: [300, 40] } }); check('a box that was moved is kept', kept1().graph.at.g1.join() === '300,40');
+    p.setNotes({ ...p.notes(), groups: { ...p.notes().groups, g1: { name: 'Lamps' } } }); p.undo(); check('*** Undo takes back the name and not where the box stands ***', p.notes().groups.g1.name === 'Lights' && p.notes().at.g1.join() === '300,40', J(p.notes()));
+    p.undo(); check('and then the groups', !p.get().groups && !p.canUndo()); p.redo(); check('and back', p.notes().groups.g1.name === 'Lights');
+    const other = readdressed(p.get(), 'h99'), file = fromFile(p.get()).project; check('*** a copy has its own things in the groups, and a file has nobody’s panels in them ***', other.graph.in[lamp.replace(built.id, 'h99')] === 'g2' && other.graph.in.clock1 === 'g1' && !('clock1' in file.graph.in) && Object.keys(file.graph.in).length === 1 && file.graph.at.g1.join() === '300,40', J([other.graph, file.graph]));
+    const bad = readProject({ ...p.get(), groups: { a: { name: 'A', in: 'a' }, b: 7 }, graph: { in: { x: 'nope' }, at: { a: ['x', 1] }, inside: { m: 4 } } }); check('what makes no sense is left out', J(bad.groups) === J({ a: { name: 'A' } }) && !bad.graph, J([bad.groups, bad.graph]));
+    p.setNotes({ groups: {}, in: {}, at: {} }); check('with none left, it needs nothing new', !kept1().needs && !kept1().groups && !kept1().graph); p.destroy();
   }
   section('one that can flash fast');
   {
