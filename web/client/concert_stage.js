@@ -15,6 +15,7 @@
 // with no name (BAND below). The instruments, the lights and the stage are drawn here: the site had none.
 
 import { figureBody } from './character_kit.js';
+import { loopRule, ensurePageMotion } from './page_motion.js';
 
 export const STAGE_W = 1600, STAGE_H = 900;
 /** Where the big screen is, in percent of the picture: a panel fits on it. */
@@ -241,15 +242,15 @@ const CSS = `
 @media (prefers-reduced-motion:no-preference){
 .cs-beam{animation:csBeam ease-in-out infinite alternate;will-change:transform}
 .cs-player{animation:csSway ease-in-out infinite alternate;will-change:transform}
-.cs-bar{animation:csBar ease-in-out infinite alternate;will-change:transform}
-.cs-haze{animation:csHaze ease-in-out infinite alternate;will-change:transform}
+${loopRule('.cs-bar', 'swell', { from: '1, calc(var(--h) * .45)', to: '1, var(--h)', ms: 0, asked: true })}
+${loopRule('.cs-haze', 'drift', { from: '-7%', to: '7%', ms: 0, asked: true })}
+.cs-bar,.cs-haze{will-change:transform}
 }
-/* The translate moves nothing. It tells a room's motion clock (room_scene.js) that a beam's far end travels, so there it is moved 20
+/* The bars and the haze are the shared swell and drift (page_motion.js). These two stay here: nothing else moves this way.
+   The translate moves nothing. It tells a room's motion clock (room_scene.js) that a beam's far end travels, so there it is moved 20
    times a second and not 6: at 6 the end of a beam goes about 5 pixels a step on a 1080p screen, which shows. */
 @keyframes csBeam{from{translate:0 0;transform:rotate(calc(var(--lean) - var(--swing)))}to{translate:0 0;transform:rotate(calc(var(--lean) + var(--swing)))}}
 @keyframes csSway{from{transform:rotate(-1.4deg) translateY(0)}50%{transform:rotate(0) translateY(-1.1%)}to{transform:rotate(1.4deg) translateY(0)}}
-@keyframes csBar{from{transform:scaleY(calc(var(--h) * .45))}to{transform:scaleY(var(--h))}}
-@keyframes csHaze{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
 `;
 
 const svg = (art, vb) => `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${art}</svg>`;
@@ -276,6 +277,7 @@ export function stageHtml({ band = BAND } = {}) {
 
 /** The stage as one element that fills its (positioned) parent. */
 export function concertStage(doc = document, opts = {}) {
+  ensurePageMotion(doc);
   if (!doc.getElementById('concert-stage-css')) {
     const st = doc.createElement('style');
     st.id = 'concert-stage-css'; st.textContent = CSS; doc.head.append(st);
