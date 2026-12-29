@@ -113,14 +113,15 @@ try {
     check('ended: nothing more', r.played.length === 4);
     r.root.remove();
   }
-  {
-    const r = rig('<button id="a" style="transform:translateX(40px)">Placed</button>');
-    const x = r.$('#a').getBoundingClientRect(), at = x.left + x.width / 2;
+  for (const place of ['translateX(40px)', 'translate(-50%, 10px)', 'translateX(40px) rotate(90deg)']) {
+    const r = rig(`<button id="a" style="margin-left:200px;transform:${place}">Placed</button>`);
+    const x = r.$('#a').getBoundingClientRect(), mid = (b) => [b.left + b.width / 2, b.top + b.height / 2];
     r.press('#a');
     const an = r.$('#a').getAnimations()[0];
     if (an) { an.pause(); an.currentTime = 0; }
     const y = r.$('#a').getBoundingClientRect();
-    check('*** a button placed by a transform stays in its place, and is smaller only while it gives ***', Math.abs(y.left + y.width / 2 - at) < 0.5 && (still || y.width < x.width), `${x.width} ${y.width}`);
+    check(`*** a button placed by ${place} stays in its place, and is smaller while it gives ***`, mid(x).every((n, i) => Math.abs(n - mid(y)[i]) < 0.5)
+      && (still || (y.width < x.width && y.height < x.height)), `${mid(x)} ${mid(y)}, ${x.width} ${y.width}`);
     r.end();
   }
 

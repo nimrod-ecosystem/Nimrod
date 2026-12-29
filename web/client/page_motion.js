@@ -31,9 +31,10 @@ export const PAGE_EFFECTS = {
     from: 'opacity:var(--pm-see);transform:scale(var(--pm-size))' },
   stretch: { name: 'Stretch out', words: ['bar', 'line', 'draw', 'stretch'], ms: 900, ease: 'ease-out', vars: {},
     from: 'transform:scaleX(0)' },                                                  // from its own transform-origin
-  // `scale`, not `transform`: a button may be placed by a transform of its own, and this is added to it.
+  // Added to the button's own transform, after it, so one placed 40px over, or centered by translate(-50%), shrinks where it stands. The
+  // `scale` property will not do: it goes outside the transform, and moves such a button. `needs`: a browser that cannot add one leaves it still.
   press: { name: 'Give under a press', words: ['button', 'press', 'click', 'push'], ms: 160, ease: 'ease-out', vars: { size: 0.94 },
-    from: 'scale:var(--pm-size)' },
+    from: 'transform:scale(var(--pm-size));animation-composition:add', needs: 'animation-composition:add' },
   light: { name: 'Light up once', words: ['point', 'highlight', 'light', 'glow'], ms: 900, ease: 'ease-in-out', vars: {},
     frames: '0%,100%{background:transparent}50%{background:var(--accent,currentColor);text-shadow:none;color:var(--surface,#fff)}' },
 };
@@ -76,7 +77,7 @@ export function presetCss(id) {
 
 /** The pool as CSS: the keyframes, named pm-<id>, and the presets. PURE. */
 export const pageMotionCss = () => [...Object.entries(PAGE_EFFECTS)
-  .map(([id, e]) => `@keyframes pm-${id}{${e.frames || `from{${e.from}}`}}`), ...Object.keys(PAGE_PRESETS).map(presetCss)].join('\n');
+  .map(([id, e]) => { const k = `@keyframes pm-${id}{${e.frames || `from{${e.from}}`}}`; return e.needs ? `@supports (${e.needs}){${k}}` : k; }), ...Object.keys(PAGE_PRESETS).map(presetCss)].join('\n');
 
 /**
  * "Things matching `sel` arrive this way", as CSS. PURE.
