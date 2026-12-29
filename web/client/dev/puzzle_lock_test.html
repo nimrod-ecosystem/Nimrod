@@ -225,19 +225,19 @@ try {
   await part('solving it in the escape room', async () => {
     check('one solve earns it, and only it', withPlayed({}, 'escape_room', { 'clockmaker.books': 1 }).earned.join() === 'furniture:secretShelf' && withPlayed({}, 'escape_room', { 'clockmaker.mirrors': 1 }).earned.length === 0);
     const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
-    // A place kept from before this was built, with the clock solved and the books one press short.
+    // An older save, that does not say who solved the clock, with the books one press short.
     const go = startQuest(clockmaker, () => 0.3), last = clockmaker.puzzles.books.inputs[go.deal.books.answer[3]].id;
     Object.assign(go, { view: 'shelf', solved: ['hour'] }); go.state.books = go.deal.books.answer.slice(0, 3);
     make('er').set({ room: 'clockmaker', kept: { clockmaker: go } });
     const inst = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
     inst.init();
     const earned = () => Object.keys(rows[EARNED_KEY]?.data?.earned || {});
-    check('*** a puzzle solved before this was built counts ***', await until(() => earned().includes('furniture:secretClock'), 30000), J(earned()));
-    host.querySelector('[data-start]')?.click();
-    await until(() => host.querySelector(`[data-q="thing:book_${last}"]`), 30000);
+    await until(() => inst.impl.__probe().three, 30000); host.querySelector('[data-start]')?.click();
+    await until(() => host.querySelector(`[data-q="thing:book_${last}"]`), 30000); await sleep(100);
+    check('*** an older save that does not say who solved it gives nothing new ***', !earned().length && inst.impl.__probe().three.game().solved.join() === 'hour', J(earned()));
     host.querySelector(`[data-q="thing:book_${last}"]`)?.click();
     check('*** solving one now unlocks it, and it says so ***', await until(() => earned().includes('furniture:secretShelf')) && await until(() => /You unlocked: Bookshelf with a secret/.test(host.querySelector('.er-say').textContent)), host.querySelector('.er-say')?.textContent);
-    check('each is counted once', J(rows[EARNED_KEY].data.counts.escape_room) === J({ 'clockmaker.hour': 1, 'clockmaker.books': 1 }), J(rows[EARNED_KEY].data.counts));
+    check('each is counted once', J(rows[EARNED_KEY].data.counts.escape_room) === J({ 'clockmaker.books': 1 }), J(rows[EARNED_KEY].data.counts));
     inst.destroy();
     const again = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makeEvents, personId: null, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
     again.init(); await until(() => again.impl.__probe().three, 30000); await sleep(100);
@@ -249,6 +249,50 @@ try {
     later.init();
     check('*** a puzzle solved before its piece was made is given when an escape room is next opened ***', await until(() => earned().includes('furniture:secretPiano'), 30000), J(earned()));
     later.destroy();
+  });
+
+  await part('*** the credit goes to who solved it, when a screen changes hands ***', async () => {
+    const { createPersonKnown } = await import('../person_known.js'), { bagsIn } = await import('../inventory.js');
+    const host = box(), bus = createBus(), { make, makeEvents, rows } = rowsStore();
+    const nearly = () => { const g = startQuest(clockmaker, () => 0.3); Object.assign(g, { view: 'shelf' }); g.state.books = g.deal.books.answer.slice(0, 3); return g; };
+    const go = nearly(), press = `thing:book_${clockmaker.puzzles.books.inputs[go.deal.books.answer[3]].id}`;
+    const earned = (who) => Object.keys(rows[who === '' ? EARNED_KEY : `${who}/${EARNED_KEY}`]?.data?.earned || {}).join(), kept = () => rows.er.data.kept.clockmaker;
+    const makePersonState = (pid, key) => make(`${pid}/${key}`);
+    const open = async (known) => { const m = mountModule('escape_room', { mount: host, bus, state: make('er'), makeState: make, makePersonState, makeEvents, get personId() { return known.get().personId; }, personKnown: known, instanceId: 'er', reducedMotion: true, makeAudioContext: createFakeAudioContext });
+      m.init(); await until(() => m.impl.__probe().three, 30000); host.querySelector('[data-start]')?.click(); return m; };
+    const knows = (who) => { const k = createPersonKnown({ timeoutMs: 0 }); if (who !== undefined) k.settle(who); return k; };
+    make('er').set({ room: 'clockmaker', kept: { clockmaker: go } });
+
+    let known = knows('ann'), m = await open(known); const three = () => m.impl.__probe().three, bagOf = (who) => bagsIn(rows[`${who}/inventory`]?.data).length;
+    three().press(press); check('the save says who solved it', kept().by?.books === 'ann', J(kept().by));
+    known.settle('ben');      // before the write has begun: it waits its turn behind the gate's load
+    check('*** handed over while it is being written: it is still Ann\'s ***', await until(() => earned('ann') === 'furniture:secretShelf', 3000), J(earned('ann')));
+    await sleep(150); check('*** and Ben is given nothing, though the room is open in front of him ***', earned('ben') === '' && three().game().solved.join() === 'books');
+    check('... nor told that he unlocked it', !/You unlocked/.test(host.querySelector('.er-say').textContent));
+    check('what is carried is in Ben\'s inventory now, and not in Ann\'s', await until(() => bagOf('ben') === 1 && bagOf('ann') === 0, 3000), `${bagOf('ann')} ${bagOf('ben')}`);
+    three().game().solved.push('hour'); three().press('hint');
+    check('*** what Ben solves after that is Ben\'s, and only that ***', await until(() => earned('ben') === 'furniture:secretClock', 3000) && J(rows[`ben/${EARNED_KEY}`].data.counts.escape_room) === J({ 'clockmaker.hour': 1 }) && kept().by.hour === 'ben' && kept().by.books === 'ann' && earned('ann') === 'furniture:secretShelf', J([kept().by, earned('ann'), earned('ben')]));
+    known.settle('ann'); known.settle('ben'); known.settle('ann'); await sleep(150);
+    check('handed back and forth: each is still counted once', rows[`ann/${EARNED_KEY}`].data.counts.escape_room['clockmaker.books'] === 1 && rows[`ben/${EARNED_KEY}`].data.counts.escape_room['clockmaker.hour'] === 1 && earned('ann') === 'furniture:secretShelf');
+    m.destroy();
+
+    known = knows('cat'); m = await open(known); await sleep(200);
+    check('*** a kept room opened on somebody else\'s screen gives them nothing ***', earned('cat') === '' && three().game().solved.length === 2, J(earned('cat')));
+    m.destroy();
+    delete rows[`ann/${EARNED_KEY}`]; m = await open(knows('ann'));
+    check('a write that was lost is made again for who solved it', await until(() => earned('ann') === 'furniture:secretShelf', 3000), J(earned('ann')));
+    m.destroy();
+
+    make('er').set({ kept: { clockmaker: { ...nearly(), solved: ['hour'] } } }); make(`dee/${EARNED_KEY}`).set({ counts: { escape_room: { 'clockmaker.hour': 1 } }, earned: { 'furniture:secretClock': { at: null, how: 'played' } } });
+    m = await open(knows('dee')); await sleep(150);
+    check('*** an older save: what was credited stays ***', earned('dee') === 'furniture:secretClock' && three().game().solved.join() === 'hour'); m.destroy();
+
+    make('er').set({ kept: { clockmaker: nearly() } }); known = knows(); m = await open(known); three().press(press); await sleep(100);
+    check('solved before the screen knows whose it is: nobody has it yet', !kept().by?.books && earned('') === '' && earned('eve') === '');
+    known.settle('eve'); check('*** and then the one the screen is for has it ***', await until(() => earned('eve') === 'furniture:secretShelf', 3000) && kept().by.books === 'eve' && earned('') === '', J(kept().by)); m.destroy();
+
+    make('er').set({ kept: { clockmaker: nearly() } }); known = knows(); m = await open(known); three().press(press); known.settle(null);
+    check('a screen that is nobody\'s keeps it on the dashboard, as before', await until(() => earned('') === 'furniture:secretShelf', 3000) && kept().by.books === '', J(kept().by)); m.destroy();
   });
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
