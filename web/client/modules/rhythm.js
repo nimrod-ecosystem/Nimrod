@@ -83,7 +83,7 @@ import { boundByPerson, isTyping } from '../input_keyboard.js';
 import { createSongRun, tileOfNote, targetsFor, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
-  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, sceneFor, songScene, overScene, withPieces, piecesReady, BACKDROPS, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
+  songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, overScene, withPieces, piecesReady, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
   POP_MS, TARGET_LIT_MS, BURST_MS,
 } from '../rhythm_stage.js';
 import { registerModule } from '../module.js';
@@ -91,8 +91,9 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { SETS, pieceFile } from '../play_pieces.js';
-import { signsAt, signsSvg, signWords } from '../rhythm_signs.js';
-import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt } from '../rhythm_tempo.js';
+import { signsAt, signsSvg } from '../place_signs.js';
+import { BACKDROPS, pickScene, sceneForSong } from '../scene_choice.js';
+import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt, signWords } from '../rhythm_tempo.js';
 import { TEMPO_WORTHS, TEMPO_WORTH_DEFAULT } from '../rhythm_score.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
 import { hourAt, turnsOf, lookAt, bandFor, LOOKS, BAND_EARLY_MS } from '../rhythm_turns.js';
@@ -455,7 +456,7 @@ registerModule(
     const kitOn = () => cfg.pressSound !== 'song';
     const wantsLive = () => cfg.jam || kitOn() || cfg.missedNote !== 'whole';
     let band = null, turns = null;                           // who is playing: { song, lead, look }; when the song turns, in ms (rhythm_turns.js)
-    let signsSaid = '';     // what the signs in the place say now (rhythm_signs.js)
+    let signsSaid = '';     // what the signs in the place say now (place_signs.js)
     let trail = null;       // the tempo of the song playing, written down (rhythm_tempo.js)
     let follow = null, followFrom = null, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from (null: the setting); its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
@@ -738,7 +739,7 @@ registerModule(
     function paintSkin() {
       const own = { left: cfg.noteLeft, right: cfg.noteRight };
       const page = (mount.ownerDocument || document).documentElement.getAttribute('data-live-scene');
-      const scene = sceneFor(cfg.backdrop, page, map);
+      const scene = pickScene(cfg.backdrop, page, sceneForSong(map));
       stageSkin = cfg.backdrop === 'plain' ? skinFor(themeAt(mount), own) : overScene(skinFor(scene || themeAt(mount), own), scene);
       if (scene && cfg.pieces !== 'simple') stageSkin = withPieces(stageSkin, scene);
       piecesReady(stageSkin);        // asked for now, so they are drawn by the time the first note comes
@@ -1084,7 +1085,7 @@ registerModule(
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}${midi?.on() ? '' : `<span role="status">${esc(midiSaid)}</span>`}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-places>Place: ${esc(placeName(cfg.backdrop))}. Change</button></div>`
-        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(songScene({ own: t.id })))}` : ''}</span>${tempoSaid(t)}</div>`
+        + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(sceneForSong({ own: t.id })))}` : ''}</span>${tempoSaid(t)}</div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
         + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
           + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my levels folder</button>' : ''}`

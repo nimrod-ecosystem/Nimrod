@@ -68,3 +68,19 @@ export function tempoWords(record, { bpm, starts = [] }) {
   const where = [up != null && starts[up] != null ? `speed up most around ${clock(starts[up])}` : '', down != null && starts[down] != null ? `slow down most around ${clock(starts[down])}` : ''].filter(Boolean);
   return `Your fastest: ${bpmAt(bpm, record.most)} beats a minute${where.length ? `. You ${where.join(', and ')}` : ''}`;
 }
+
+// WHAT THE GAME WRITES ON THE SIGNS IN ITS PLACE (place_signs.js), or on the screen where there is no room for them.
+const signed = (percent) => (percent === 100 ? 'as written' : `${percent > 100 ? '+' : '−'}${Math.abs(percent - 100)}%`);
+/**
+ * What they say. `bpm`: the song's own, 0 for a song whose tempo is not known or cannot change; `speed`: 1 as written; `score`, `times`, `run`: the
+ * score's. { left, right, words }: `words` is the same on one line, for the screen. PURE.
+ */
+export function signWords({ bpm = 0, speed = 1, score = 0, times = 1, run = 0 }) {
+  const pct = Math.round(speed * 100), x = Math.round(times * 10) / 10, now = Math.round((bpm * pct) / 100);
+  const pts = score.toLocaleString('en-US');
+  return {
+    left: bpm ? { big: String(now), under: pct === 100 ? 'beats a minute' : `from ${bpm}, ${signed(pct)}` } : { big: String(run), under: 'in a row' },
+    right: { big: pts, under: x > 1 ? `points, x${x}` : 'points' },
+    words: [`${pts} points`, x > 1 ? `x${x}` : '', bpm ? `tempo ${now}${pct === 100 ? '' : ` (${signed(pct)})`}` : ''].filter(Boolean).join('   '),
+  };
+}
