@@ -69,6 +69,7 @@ const NEAREST = 8 * GRID;
 const LOWEST = 20;
 
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${label}</button>`;
+const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
 /** The whole Charts page, drawn with the site's own charts (modules/charts.js). Each picture is out of a screen reader's way, and the table says all of it. Pure. */
@@ -334,7 +335,7 @@ registerModule(
         + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', world.real ? (picking ? 'Hide the years' : 'Pick a year') : picking ? 'Hide the places' : 'Pick a place', ` aria-expanded="${picking}"`)}${btn('teach', `Lessons as I play: ${teach ? 'on' : 'off'}`, ` aria-pressed="${teach}"`)}</div>`
         + (worlds().length > 1 ? `<h3>Which world</h3><div class="st-row">${worlds().map((w) => btn(`world:${w.id}`, esc(w.name), ` aria-pressed="${w === world}"`)).join('')}</div>` : '')
         + `<h3>How long</h3><div class="st-row">${Object.entries(S.LENGTHS).map(([id, l]) => btn(`length:${id}`, l.label, ` aria-pressed="${cfg.length === id}"`)).join('')}</div>${paceHtml()}`
-        + (picking ? `<div class="st-eras">${places().map((e) => btn(`era:${e.id}`, `${e.when ? `<b>${esc(e.when)}</b> ` : ''}${esc(e.place)}${seen(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
+        + (picking ? `<div class="st-eras">${places().map((e) => btn(`era:${e.id}`, `${e.when ? `<b>${esc(e.when)}</b> ${esc(e.place)}` : esc(capital(e.place))}${seen(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
           + (world.real ? `<div class="st-row"><label>Or type any year <input type="text" maxlength="12" value="${esc(typed)}" placeholder="1200 BC"></label>${btn('year', 'Go to the nearest one')}</div>` : '') : '')
         + (note ? `<p role="status">${esc(note)}</p>` : '')
         + (stats.jumps ? `<p>${many(stats.jumps, 'jump')} made, and ${places().filter((e) => seen(e.id)).length} of ${places().length} places seen here.</p>` : '') + '</div>';
@@ -373,7 +374,7 @@ registerModule(
       if (!all && !w.real) return '<p>There is nothing to work out here.</p>';
       if (!all) return `<p>There is nothing to work out here yet. A place gets its inventions once its real history has been gathered and checked. ${Object.keys(w.research).map((id) => esc(`${w.places[id].place} (${w.places[id].when})`)).join(' and ')} have theirs.</p>`;
       const real = (e) => (!e.when ? '' : isEarly(e, era.year) ? `You would be early: it really happened ${esc(e.when)}.` : `Known from ${esc(e.when)}.`);
-      const cost = (e) => [e.wood && `${e.wood} wood`, e.goods && `${e.goods} goods`, many(e.work, 'season of work', 'seasons of work')].filter(Boolean).join(', ');
+      const cost = (e) => [e.wood && `${e.wood} wood`, e.goods && `${e.goods} of the goods`, many(e.work, 'season of work', 'seasons of work')].filter(Boolean).join(', ');
       const WHY = { needs: (n) => `Work out or build this first: ${nameOf(n.id)}`, wood: () => 'Not enough wood yet', goods: () => 'Not enough goods yet' };
       const now = g.study && entryOf(g, g.study.id), on = g.jobs.study || 0;
       const head = now ? `<p><b>${esc(now.label)}</b> needs ${many(Math.max(1, g.study.left), 'more season of work', 'more seasons of work')}. ${on ? `${on === 1 ? 'One person is' : `${on} people are`} on it.` : 'Nobody is on it.'}</p>${on ? '' : sendHtml()}${factHtml(now)}`
@@ -393,7 +394,7 @@ registerModule(
       const e = S.placeOf(g), real = worldOf(g).real;
       facts ||= index && cfg.news && real ? historyItems(index, { wordsAllowed: words.get() }) : null;
       const item = facts && S.newsFor(facts, e.year, g.season);
-      return `<h3>${e.when ? `${esc(e.when)}, ` : ''}${esc(e.place)}</h3><p>${esc(e.about)}</p>`
+      return `<h3>${esc(e.when ? `${e.when}, ${e.place}` : capital(e.place))}</h3><p>${esc(e.about)}</p>`
         + (item ? `<h3>Around that time</h3><p>${esc(itemLine(item))} <small>(${esc(whenKnownWords(item.when))})</small></p>` : '')
         + (e.page ? `<p><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.page)}" target="_blank" rel="noopener">Read about it on Wikipedia</a></p>` : '')
         + `<p>${real ? 'The place and the date are real. Your camp, its weather, and the neighbors’ share are made up for the game.' : 'This place is made up.'}</p>`
