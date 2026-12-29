@@ -38,6 +38,7 @@
 // is a person's own words (storage_line.py: nothing that is a person's content goes on the server).
 
 import { registerModule } from '../module.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import {
   createStory, storyAIFor, characterInfo, CHARACTER_IDS, townTheme, TIMEOUT_CHOICES, STORY_DEFAULTS, STORY_SOURCE,
   saveStoryLocal, loadStoryLocal, forgetStoryLocal, storyText, NO_AI_LINE,
@@ -142,6 +143,7 @@ const SETTINGS = [
   { key: 'keepOnDevice', label: 'Keep the story on this device, to carry on later', default: true, level: 'standard',
     onLabel: 'Yes', offLabel: 'No: forget it when the panel closes',
     note: 'Only on this device. It is never sent to the website’s server.' },
+  PANEL_BUTTONS_FIELD,
 ];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -354,10 +356,10 @@ registerModule(
             placeholder="${storyKind === 'talk' ? 'Or type what you say…' : 'Or type what you do…'}"${thinking ? ' disabled' : ''}>
             <button data-adv-act="send"${thinking ? ' disabled' : ''}>Send</button></form>`}
           <div class="adv-bar">
-            ${thinking ? '<button data-adv-act="stop">Stop waiting</button>' : '<button data-adv-act="again">Read it again</button>'}
-            ${written && storyKind === 'talk' ? '<button data-adv-act="talkai">Talk with an AI instead</button>' : ''}
-            ${written ? '' : '<button data-adv-act="folder">Keep a copy in your Nimrod folder</button>'}
-            <button data-adv-act="home">Back to the start</button>
+            ${thinking ? '<button data-adv-act="stop" data-bar data-bar-key="stop">Stop waiting</button>' : '<button data-adv-act="again" data-bar data-bar-key="again">Read it again</button>'}
+            ${written && storyKind === 'talk' ? '<button data-adv-act="talkai" data-bar data-bar-key="talkai">Talk with an AI instead</button>' : ''}
+            ${written ? '' : '<button data-adv-act="folder" data-bar="Keep a copy" data-bar-key="folder">Keep a copy in your Nimrod folder</button>'}
+            <button data-adv-act="home" data-bar data-bar-key="home">Back to the start</button>
           </div>
           ${note ? `<p class="adv-note" data-adv-note>${esc(note)}</p>` : ''}`;
       }
@@ -658,7 +660,10 @@ registerModule(
       if (n >= 1 && n <= choices.length) { e.preventDefault(); choose(n - 1); }
     };
 
+    // The story's choices stay on the panel: they are what is being read, and the light goes over them by itself.
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => ADVENTURE_VERB_TOPICS[v]) });
     return {
+      ...bar.impl,
       init() {
         const doc = mount.ownerDocument || document;
         if (!doc.getElementById(STYLE_ID)) {
@@ -676,10 +681,14 @@ registerModule(
         root.addEventListener('keydown', onKey);
         const st = ctx.state;
         try { cfg = { ...ADVENTURE_DEFAULTS, ...(st?.get?.() || {}) }; } catch { cfg = { ...ADVENTURE_DEFAULTS }; }
+        bar.attach(root);
+        bar.set(cfg);
+        offs.push(() => bar.destroy());
         try {
           const off = st?.subscribe?.((snap) => {
             const was = cfg;
             cfg = { ...ADVENTURE_DEFAULTS, ...(snap || {}) };
+            bar.set(cfg);
             if (was.listen !== cfg.listen || was.freeSpeech !== cfg.freeSpeech) announceGrammar();
             if (was.lightMoves !== cfg.lightMoves || was.scanMs !== cfg.scanMs) { if (cfg.lightMoves === 'off') stopLight(); else if (!holding) startLight(); }
             if (was.keepOnDevice !== cfg.keepOnDevice) { if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); } else remember(); }
