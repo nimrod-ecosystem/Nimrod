@@ -1714,6 +1714,27 @@ try {
 
     // *** THE ROW IS STILL AVAILABLE TO ANYBODY WHO WANTS IT. *** Off by default is a default;
     // removing it would have been a decision about somebody else's screen.
+    // On a dashboard shared with this login, a board made there would not be kept: said before it is started.
+    {
+      const h = document.createElement('div'); document.body.append(h); h.dataset.editing = '1';
+      const s = fakeState({ boardId: 'care' }), before = JSON.stringify(s.get());
+      let shared = true, asked = 0;
+      const b3 = createBus(); b3.subscribe('shell/edit-panel', () => { asked++; });
+      const it = mountModule('board', { mount: h, bus: b3, events: fakeEvents(), state: s, instanceId: 'b-th', output: { say: () => {} }, sharedHere: () => shared });
+      it.init(); await sleep(40);
+      const rows = () => it.impl.menuItems().filter((r) => /^board-(edit|new)/.test(r.id));
+      check('*** a dashboard shared with you: every way to edit a board is greyed, and says why ***',
+        rows().length === 4 && rows().every((r) => r.disabled === true && /shared with you/.test(r.hint)), JSON.stringify(rows()));
+      rows().forEach((r) => r.run()); await sleep(20);
+      check('...and pressing one anyway starts nothing', asked === 0 && it.impl.__draft() === null && h.querySelector('[data-editor]')?.hidden !== false);
+      const ts = it.impl.editTargets();
+      check('*** the editor opened on it says so at once, and offers no card and no Save ***',
+        ts.length === 1 && ts[0].whole === true && /shared with you/.test(ts[0].help) && !ts[0].actions && it.impl.__draft() === null, JSON.stringify(ts.map((t) => t.id)));
+      check('...the board is still there to use, and nothing was written', it.impl.__probe().cells > 0 && JSON.stringify(s.get()) === before);
+      shared = false;
+      check('...one that is not shared is edited as before', rows().every((r) => !r.disabled) && it.impl.editTargets().length > 1);
+      it.destroy(); h.remove();
+    }
     st.set({ ...st.get(), showBoards: true });
     await sleep(40);
     check('somebody who wants the row can still have it',

@@ -1197,7 +1197,8 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
     # request.url.path is exactly the GET this same data lives at — self-referential on
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
     _screen_changed(sc, request.url.path)
-    return result
+    left_out = sc.not_kept(key, body.data)          # somebody else's dashboard: the page can say so (state.js onNotKept)
+    return {**result, "not_kept": left_out} if left_out else result
 
 
 # A SOUND NAME ON ANOTHER DASHBOARD (2026-12-29). A copied dashboard's board names the same recordings as the one it came from, and
