@@ -2178,6 +2178,8 @@ const toTab = (m, id) => {
       // than weakened, when the fix that broke the old blanket check landed. ***
       check('...and specifically NOT A STAGE PANEL — the gap is not secretly still inside one',
         !inGap?.closest?.('.k-stage .k-mod'), inGap?.className);
+      const mark = document.createElement('i'); mark.dataset.editing = ''; cell0.append(mark);
+      check('... while a panel is edited, the edge between them is there to drag', !!document.elementFromPoint(gapX, gapY)?.closest?.('.pl'), document.elementFromPoint(gapX, gapY)?.className); mark.remove();
 
       k.destroy();
     }
