@@ -1868,9 +1868,9 @@ export const CATALOG = [
     title: 'Build from pieces',   // title-casing the type would say "Buildpieces"
     group: 'practice',
     use: 'touch',
-    lead: 'Build a real spice rack from 18 pieces, then change it any way you like.',
+    lead: 'Build a stool, a train, a spice rack, and more from just their own pieces, then change them any way you like.',
     needs: 'Nothing. What you build is kept for you.',
-    why: 'The finished spice rack is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
+    why: 'Seven things to build, from easy to hard. The finished one is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
       + 'it takes, and it says how many are where they go. If you would like to be shown, it goes together a step at a time. When it is built, free build '
       + 'opens, with every part, size, and color. Two switches can build all of it: pick a piece, then a place.',
   },

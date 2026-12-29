@@ -9,19 +9,53 @@
 
 import { GRID, normalizeBuild, footprint, specOf } from './brick_builder.js';
 import { setBuild, buildSteps } from './brick_sets.js';
+import { modelById } from './brick_models.js';
 
-/** One line a level. `build()` gives a brick_builder.js build. */
+const level = (id, name, about, build) => Object.freeze({ id, name, what: Object.freeze({ about, build }) });
+const model = (id, name, about) => level(id, name, about, () => modelById(`base-${id}`).build);
+/**
+ * One line a level, from easy to hard: few pieces first, then those where the order matters, then those with something inside. `what.build()` gives a
+ * brick_builder.js build, and any of ours (brick_model_plans.js) can be one if it stands with nothing held by its side (brick_models.js standsAlone):
+ * a piece here is put down from above.
+ *
+ * THE SHAPE IS stages.js's, { id, name, what }, and so is what is kept, { at, n, done: { id: { times, best } } } under the same key, so this list can move onto
+ * createStages as it is. That file was not on the site yet when this was written (2026-12-29).
+ */
 export const LEVELS = Object.freeze([
-  Object.freeze({ id: 'spice', name: 'Spice rack', about: 'Twelve pockets in three rows, each higher than the one in front.', build: () => setBuild('spice') }),
+  model('stool', 'Stool', 'Four legs and a seat.'),
+  model('chair', 'Chair', 'Four legs, a seat, and a back.'),
+  model('lighthouse', 'Lighthouse', 'One piece on another, so the order matters.'),
+  model('train', 'Train engine', 'Six wheels, a boiler, a cab, and a roof.'),
+  level('spice', 'Spice rack', 'Twelve pockets in three rows, each higher than the one in front.', () => setBuild('spice')),
+  model('shelf', 'Bookshelf', 'The lower books go in before the shelf over them.'),
+  model('birdcage', 'Bird in a cage', 'The bird goes in before the roof goes on.'),
 ]);
 export const levelById = (id) => LEVELS.find((l) => l.id === id) || LEVELS[0];
+export const nextLevel = (id) => LEVELS[LEVELS.findIndex((l) => l.id === id) + 1] || null;
+
+// ---- how far somebody got ----------------------------------------------------------------------------------------------
+export const FAR_KEY = 'stages';
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** What a row says: { at, n, done }. `at` is the level somebody is on. A spice rack from when it was the only level still counts. Pure. */
+export function farOf(row) {
+  const o = isObj(row?.[FAR_KEY]) ? row[FAR_KEY] : {}; const done = isObj(o.done) ? { ...o.done } : {};
+  if (row?.done_spice && !done.spice) done.spice = { times: 1, best: null };
+  const lone = row?.work_spice || row?.done_spice ? 'spice' : LEVELS[0].id;
+  const at = LEVELS.some((l) => l.id === o.at) ? o.at : lone;
+  return { at, n: LEVELS.findIndex((l) => l.id === at) + 1, done };
+}
+export const builtIt = (far, id) => (far.done[id]?.times || 0) > 0;
+/** Now on level `id`, and what is kept of the rest. Pure. */
+export const farAt = (far, id) => ({ ...far, at: id, n: LEVELS.findIndex((l) => l.id === id) + 1 });
+/** Built once more. Nothing is scored, so `best` stays as it was. Pure. */
+export const farBuilt = (far, id) => ({ ...farAt(far, id), done: { ...far.done, [id]: { times: (far.done[id]?.times || 0) + 1, best: far.done[id]?.best ?? null } } });
 
 /** The order pieces go in: lowest first, then the front row, then left to right. */
 const inOrder = (a, b) => a.y - b.y || b.z - a.z || a.x - b.x;
 
 /** The finished model of a level, without its dowels: on the screen things hold by themselves. */
 export function targetOf(level) {
-  const b = normalizeBuild(level.build());
+  const b = normalizeBuild(level.what.build());
   const { dowels: _d, ...rest } = b;
   return { ...rest, name: level.name, parts: [...b.parts].sort(inOrder) };
 }

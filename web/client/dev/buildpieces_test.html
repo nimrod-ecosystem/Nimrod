@@ -24,9 +24,9 @@ the whole spice rack, that both windows turn on the shared view controls, the le
 <div id="summary">running…</div>
 
 <script type="module">
-import { LEVELS, targetOf, kitOf, kitLeft, placesFor, shiftOf, lessonOf, pieceKey, progressWords } from '../build_levels.js';
+import { LEVELS, levelById, farOf, targetOf, kitOf, kitLeft, placesFor, shiftOf, lessonOf, pieceKey, progressWords } from '../build_levels.js';
 import { SET_IDS, setBuild } from '../brick_sets.js';
-import { matchBuilds, normalizeBuild, footprint, GRID } from '../brick_builder.js';
+import { matchBuilds, normalizeBuild, footprint, createEditor, newBuild, GRID } from '../brick_builder.js';
 import { BUILD_PREFIX, SHARED_KEY } from '../brick_models.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
@@ -53,7 +53,8 @@ function memState(seed = {}) {
     set(p) { data = { ...data, ...structuredClone(p) }; for (const f of [...subs]) f(structuredClone(data)); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
 }
-async function open(state = memState(), shared = memState()) {
+const SPICE = levelById('spice');
+async function open(state = memState({ stages: { at: 'spice' } }), shared = memState()) {
   const host = document.createElement('div'); host.className = 'box'; document.getElementById('host').append(host); applyTheme(host, 'default');
   const bus = createBus();
   const inst = mountModule(TYPE, { mount: host, bus, state, personId: null, instanceId: 'bp', makeState: (k) => (k === SHARED_KEY ? shared : memState()) });
@@ -66,8 +67,8 @@ async function open(state = memState(), shared = memState()) {
 try {
   section('*** the box of pieces and the places, worked out from the model ***');
   {
-    const target = targetOf(LEVELS[0]); const kit = kitOf(target.parts);
-    check('the spice rack: 18 pieces of 5 kinds, 12 of them pockets', LEVELS[0].id === 'spice' && target.parts.length === 18 && kit.length === 5 && kit.find((k) => k.part === 'box4')?.count === 12, J(kit.map((k) => [k.title, k.count])));
+    const target = targetOf(SPICE); const kit = kitOf(target.parts);
+    check('the spice rack: 18 pieces of 5 kinds, 12 of them pockets', SPICE.id === 'spice' && target.parts.length === 18 && kit.length === 5 && kit.find((k) => k.part === 'box4')?.count === 12, J(kit.map((k) => [k.title, k.count])));
     check('it stands as it was made: settling it moved nothing', matchBuilds(setBuild('spice').parts, target.parts, { turns: false }).same);
     const left = kitLeft(kit, target.parts.slice(0, 5));
     check('what is left is what is not in the model', [...left.values()].reduce((a, b) => a + b, 0) === 13, J([...left]));
@@ -83,7 +84,7 @@ try {
     // Any set could be a level: each piece's own place is among those offered when its turn comes.
     const bad = [];
     for (const id of SET_IDS) {
-      const t = targetOf({ name: id, build: () => setBuild(id) }); const put = [];
+      const t = targetOf({ name: id, what: { build: () => setBuild(id) } }); const put = [];
       for (const q of t.parts) {
         if (!placesFor(t.parts, put, q).some((s) => s.x === q.x && s.z === q.z)) { bad.push(`${id} ${q.id}`); break; }
         put.push(q);
@@ -91,6 +92,53 @@ try {
       info(`${id}: ${t.parts.length} pieces of ${kitOf(t.parts).length} kinds`);
     }
     check('every set we have could be a level this way', !bad.length, bad.join(', '));
+  }
+
+  section('*** the levels, from easy to hard ***');
+  {
+    check('seven, the stool first, each id once', LEVELS.length === 7 && LEVELS[0].id === 'stool' && new Set(LEVELS.map((l) => l.id)).size === 7);
+    const bad = [];
+    for (const l of LEVELS) {
+      const t = targetOf(l); const ed = createEditor({ ...newBuild({ name: l.name }), floor: t.floor });
+      if (t.parts.some((p) => p.to)) bad.push(`${l.id}: a piece is held only by its side`);
+      for (const p of t.parts) {
+        ed.setHand({ part: p.part, w: p.w, l: p.l, h: p.h, colour: p.colour, rot: p.rot, tip: p.tip || 0 });
+        if (!placesFor(t.parts, ed.get().parts, p, t.floor).some((s) => s.x === p.x && s.z === p.z)) { bad.push(`${l.id}: no place for ${p.id}`); break; }
+        ed.setCursor(p.x / GRID, p.z / GRID); ed.put();
+      }
+      const m = matchBuilds(t.parts, ed.get().parts);
+      if (!m.same) bad.push(`${l.id}: ${m.right} of ${m.total}`);
+      info(`${l.name}: ${t.parts.length} pieces of ${kitOf(t.parts).length} kinds, ${lessonOf(t).length} steps`);
+    }
+    check('*** every one can be built from above, from only its own pieces ***', !bad.length, bad.join('; '));
+    check('what is kept: the place, and the spice rack from when it was the only one', farOf({}).at === 'stool' && farOf({ done_spice: 1 }).at === 'spice' && farOf({ done_spice: 1 }).done.spice.times === 1 && farOf({ stages: { at: 'gone' } }).at === 'stool');
+
+    const g = await open(memState());
+    check('somebody new starts with the stool', g.p().level === 'stool' && /^5 pieces/.test(g.text('[data-progress]')) && g.host.querySelector('[data-levels]').hidden);
+    const press = async (w) => { g.go(w); await tick(); };
+    const lit = () => g.host.querySelector('[data-bp-act][data-guide="1"]')?.dataset.bpAct;
+    for (let n = 0; n < 20 && lit() !== 'levels'; n++) await press('next');
+    await press('select');
+    check('*** two switches open the list, a picture each, and are on the first ***', g.p().picking && lit() === 'go:stool' && g.host.querySelectorAll('[data-levels] svg').length === 7 && g.host.querySelector('[data-show]').hidden, String(lit()));
+    for (let n = 0; n < 20 && lit() !== 'go:train'; n++) await press('next');
+    await press('select');
+    check('*** and pick one: its model, its box, and an empty floor ***', g.p().level === 'train' && !g.p().picking && g.text('[data-name]') === 'Train engine' && g.target.parts.length === 5 && g.inst.impl.__target().parts.length === 12 && !g.view().editor.get().parts.length && g.host.querySelector('[data-model-board] svg') !== null);
+    g.view().press('put'); await tick();
+    g.side('levels').click(); g.side('go:stool').click(); await tick();
+    const stool = g.inst.impl.__target(); g.view().editor.setParts(stool.parts); await tick();
+    check('built: it is kept, and the next is offered by name', farOf(g.state.get()).done.stool?.times === 1 && !g.side('nextLevel').hidden && g.side('nextLevel').textContent === 'Next: Chair');
+    g.view().press('undo'); await tick(); g.view().press('redo'); await tick();
+    check('...undo and redo do not count it twice', farOf(g.state.get()).done.stool.times === 1);
+    g.side('nextLevel').click(); await tick();
+    check('...and goes there, with free build still to be opened', g.p().level === 'chair' && !g.p().done && g.side('free').hidden);
+    g.side('levels').click();
+    check('the list says which are built', /built/.test(g.side('go:stool').textContent) && !/built/.test(g.side('go:chair').textContent));
+    g.side('go:train').click(); await tick();
+    check('*** each level is as it was left ***', g.view().editor.get().parts.length === 1);
+    g.inst.destroy();
+    const h = await open(g.state);
+    check('*** opened again: on the level it was left on ***', h.p().level === 'train' && h.view().editor.get().parts.length === 1);
+    h.inst.destroy();
   }
 
   section('*** two windows, one set of view controls ***');
@@ -203,7 +251,7 @@ try {
     const ed = g.view().editor;
     for (let i = 0; i < 15; i++) { ed.setHand({ part: 'box4', w: 80, l: 80, h: 40, colour: '#3366aa' }); ed.setCursor(0, 0); ed.put(); }
     check('*** any color, and more than the box ever had ***', ed.get().parts.length === 33 && !!g.host.querySelector('[data-act="shelf:bricks"]'));
-    const seen = new Set(); for (let n = 0; n < 160; n++) { g.go('next'); const el = g.host.querySelector('[data-bp-act][data-guide="1"]'); if (el) seen.add(el.dataset.bpAct); }
+    const seen = new Set(); for (let n = 0; n < 220; n++) { g.go('next'); const el = g.host.querySelector('[data-bp-act][data-guide="1"]'); if (el) seen.add(el.dataset.bpAct); }
     check('every button in turn reaches the model\'s side too', seen.has('level') && seen.has('keep') && seen.has('steps'), [...seen].join(','));
     g.side('keep').click(); await tick(); await tick();
     const k = Object.keys(shared.get()).filter((x) => x.startsWith(BUILD_PREFIX));
@@ -242,7 +290,7 @@ try {
 
 // To look at (not checked): just started, and half built.
 {
-  const t = targetOf(LEVELS[0]);
+  const t = targetOf(SPICE);
   for (const parts of [[], t.parts.slice(0, 11)]) { try { await open(memState(parts.length ? { work_spice: { floor: t.floor, parts } } : {})); } catch (err) { console.error(err); } }
 }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;

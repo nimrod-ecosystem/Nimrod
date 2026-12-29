@@ -7,6 +7,9 @@
 // CHECKED FIRST: Build it (modules/buildit.js) is the matching game, and Mike keeps it for one switch. This is the other game, on the same parts:
 // ../brick_builder_view.js is the builder, ../orbit3d.js turns both windows, ../build_levels.js has the levels and what is worked out from them.
 //
+// SEVERAL LEVELS, from easy to hard, every one open from the start. FOR: nobody is kept from the thing they want to build by one they do not.
+// AGAINST: less to look forward to. Free build of a model still opens when that model is built.
+//
 // NOTHING IS TIMED AND NOTHING IS SCORED. It is a thing to make, kept as it is made, so it opens where it was left.
 //
 // *** TWO SWITCHES, argued. *** The builder's light goes over every button, about 30 of them, and its cursor goes a cell a press. Here: next goes over
@@ -20,8 +23,8 @@ import { mountBuilderView } from '../brick_builder_view.js';
 import { PART_GROUPS, drawPart } from '../brick_parts.js';
 import { LOOK_TOPIC } from '../orbit3d.js';
 import { mountModelWindow } from '../brick_model_window.js';
-import { SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { LEVELS, targetOf, kitOf, limitPieces, placesFor, lessonOf, progressWords, pieceKey } from '../build_levels.js';
+import { SHARED_KEY, BUILD_PREFIX, modelSvg } from '../brick_models.js';
+import { LEVELS, FAR_KEY, levelById, nextLevel, farOf, farAt, farBuilt, builtIt, targetOf, kitOf, limitPieces, placesFor, lessonOf, progressWords, pieceKey } from '../build_levels.js';
 import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'buildpieces';
@@ -52,6 +55,8 @@ const CSS = `
 .bp-work[data-quiet="1"] [data-lit="1"]{outline:none;box-shadow:none}
 .bp-kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr));gap:.35rem;flex-basis:100%}
 .bp-kit [data-none]{opacity:.45}
+.bp-show{flex:1 1 auto;display:flex;flex-direction:column;gap:.3rem}
+.bp-levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.35rem}
 .bp-left{font-weight:800;font-size:1.05rem;color:var(--text-strong, var(--text))}
 /* On a phone the pieces are one row to swipe, a picture and a count each, so the buttons that put one down are in sight under it. The names are still
    read aloud, and the one in the hand is written lower down. 34rem: wider than a phone held upright, narrower than a tablet. */
@@ -78,8 +83,9 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const doc = mount.ownerDocument || document;
-    const level = LEVELS[0]; const target = targetOf(level); const kit = kitOf(target.parts); const lesson = lessonOf(target);
-    const KEYS = { done: `done_${level.id}`, work: `work_${level.id}`, free: `free_${level.id}` };
+    let level; let target; let kit; let lesson; let KEYS;     // which one it is, and what is worked out from it: setLevel
+    let picking = false;                                     // the list of levels is on show, where the finished model was
+    let counted = false;                                     // built since the floor was last empty: undo and redo do not count it again
     let cfg = readConfig(null);
     let dead = false; let mode = 'level';
     let model = null; let view = null; let box = null;       // the finished one, the builder, and what holds it to its pieces
@@ -93,6 +99,11 @@ registerModule(
     const row = () => { try { return state?.get?.() || {}; } catch { return {}; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('buildpieces: save', err); } };
     const kept = (key) => { const b = row()[key]; return b && typeof b === 'object' ? normalizeBuild(b) : null; };
+    function setLevel(id) {
+      level = levelById(id); target = targetOf(level); kit = kitOf(target.parts); lesson = lessonOf(target); step = -1;
+      KEYS = { work: `work_${level.id}`, free: `free_${level.id}` };
+      done = builtIt(farOf(row()), level.id);
+    }
     const slim = (b) => ({ id: b.id, name: b.name, floor: b.floor, parts: b.parts });
     const btn = (attr, act, words, more = '') => `<button type="button" class="n-btn is-tool bb-btn${more}" ${attr}="${act}">${words}</button>`;
 
@@ -143,7 +154,9 @@ registerModule(
         // The last of a kind has gone in: the next kind is in the hand.
         if (what === 'put') after(() => { if (!guide && box && !box.leftInHand() && box.cycle(1)) view.tell(`That was the last of those. In your hand: ${specOf(view.editor.hand()).title}.`); });
         const was = match?.same; match = matchBuilds(target.parts, b.parts);
-        if (match.same && !was) { done = true; save({ [KEYS.done]: 1 }); after(() => view.tell(`You built it! ${level.name}.`)); }
+        if (!b.parts.length) counted = false;
+        if (match.same && !counted) { counted = true; done = true; save({ [FAR_KEY]: farBuilt(farOf(row()), level.id) }); }
+        if (match.same && !was) after(() => view.tell(`You built it! ${level.name}.`));
       }
       after(sync);
     }
@@ -151,9 +164,12 @@ registerModule(
     // ---- the model's side ------------------------------------------------------------------------------------------
     function press(act) {
       if (dead) return false;
+      if (act.startsWith('go:')) { goTo(act.slice(3)); save({ [FAR_KEY]: farAt(farOf(row()), level.id) }); view.tell(`${level.name}. ${level.what.about}`); return true; }
       switch (act) {
         case 'free': case 'level': open(act); return true;
         case 'keep': keep(); return true;
+        case 'levels': picking = !picking; sync(); if (!picking) model.render(); return true;
+        case 'nextLevel': { const n = nextLevel(level.id); return n ? press(`go:${n.id}`) : false; }
         case 'steps': step = step < 0 ? 0 : -1; showStep(); return true;
         case 'stepPrev': case 'stepNext': step = Math.max(0, Math.min(lesson.length - 1, step + (act === 'stepNext' ? 1 : -1))); showStep(); return true;
         default: return false;
@@ -164,13 +180,30 @@ registerModule(
       model.show(s ? { had: new Set(lesson.slice(0, step).flatMap((q) => q.ids)), now: new Set(s.ids) } : null);
       sync();
     }
+    /** Another level, or the first one, opened as it was left. */
+    function goTo(id) {
+      setLevel(id); picking = false;
+      try { model?.destroy(); } catch { /* gone */ }
+      $('[data-name]').textContent = level.name; $('[data-show]').hidden = false;
+      model = mountModelWindow($('[data-window]'), { build: target, doc, label: `${level.name}, finished: ${target.parts.length} pieces`, onPress: () => { last = 'model'; } });
+      open('level');
+    }
+    /** The list: a picture, the name, how many pieces, and whether it has been built. */
+    function drawLevels() {
+      const far = farOf(row()); const el = $('[data-levels]'); const now = JSON.stringify(far.done);
+      if (el.dataset.for === now) return;
+      el.innerHTML = LEVELS.map((l) => { const t = targetOf(l); const words = `${t.parts.length} pieces${builtIt(far, l.id) ? ', built' : ''}`;
+        return btn('data-bp-act', `go:${l.id}`, `${modelSvg(t, { sockets: false })}<span class="bp-left">${esc(l.name)}</span><span>${words}</span>`, ' bb-pick'); }).join('');
+      for (const s of el.querySelectorAll('svg')) s.setAttribute('aria-hidden', 'true');      // the button's words say it
+      el.dataset.for = now;
+    }
     /** The level, or free build. Each is kept as it was left. */
     function open(next) {
       if (next === 'free' && !done) return;
       mode = next; match = null;
       if (mode === 'level') {
         mountWork(kept(KEYS.work) || { ...newBuild({ name: level.name }), floor: target.floor });
-        match = matchBuilds(target.parts, view.editor.get().parts);
+        match = matchBuilds(target.parts, view.editor.get().parts); counted = match.same;
       } else {
         mountWork(kept(KEYS.free) || { ...target, id: newId(), name: `My ${level.name.toLowerCase()}` });
         view.tell('Free build: every part, size, and color.');
@@ -192,17 +225,22 @@ registerModule(
     }
 
     // ---- what the page says ----------------------------------------------------------------------------------------
-    const sideActs = () => [...mount.querySelectorAll('[data-bp-act]')].filter((el) => !el.hidden && !el.disabled);
+    const sideActs = () => [...mount.querySelectorAll('[data-bp-act]')].filter((el) => !el.closest('[hidden]') && !el.disabled);
     const put = (q, text) => { const el = $(q); if (el.textContent !== text) el.textContent = text; };
     const show = (act, on, off = false) => { const el = $(`[data-bp-act="${act}"]`); el.hidden = !on; el.disabled = off; };
     function sync() {
       if (dead || !view) return;
+      if (picking) drawLevels();
+      $('[data-show]').hidden = picking; $('[data-levels]').hidden = !picking;
+      put('[data-bp-act="levels"]', picking ? 'Go on with this one' : 'Pick what to build'); $('[data-bp-act="levels"]').setAttribute('aria-expanded', String(picking));
+      for (const el of mount.querySelectorAll('[data-bp-act^="go:"]')) el.setAttribute('aria-pressed', String(el.dataset.bpAct === `go:${level.id}`));
+      const after1 = nextLevel(level.id); show('nextLevel', mode === 'level' && !!match?.same && !!after1); if (after1) put('[data-bp-act="nextLevel"]', `Next: ${after1.name}`);
       show('steps', true); show('stepPrev', step >= 0, step <= 0); show('stepNext', step >= 0, step >= lesson.length - 1);
       show('free', done && mode === 'level'); show('level', mode === 'free'); show('keep', mode === 'free' || !!match?.same);
       put('[data-bp-act="steps"]', step < 0 ? 'Show me the steps' : 'Show the whole model');
       put('[data-lesson]', lesson[step]?.words || ''); $('[data-lesson]').hidden = step < 0;
       put('[data-progress]', mode === 'free' ? 'Free build. Make it your own.' : match.same ? `You built it! All ${target.parts.length} pieces are where they go.`
-        : view.editor.get().parts.length ? progressWords(match) : `${target.parts.length} pieces to put together. ${level.about}`);
+        : view.editor.get().parts.length ? progressWords(match) : `${target.parts.length} pieces to put together. ${level.what.about}`);
       const lit = outer >= 0 ? sideActs()[outer]?.dataset.bpAct : guide?.stage === 'piece' ? ring()[guide.at]?.act : null;
       for (const el of mount.querySelectorAll('[data-bp-act]')) el.dataset.guide = el.dataset.bpAct === lit ? '1' : '0';
       $('[data-work]').dataset.quiet = outer >= 0 ? '1' : '0';
@@ -224,7 +262,7 @@ registerModule(
       const left = box.left();
       return [...kit.map((k, i) => ({ kit: i, words: `${k.title}, ${left.get(k.key)} left` })).filter((r) => left.get(kit[r.kit].key) > 0),
         ...(view.editor.canUndo() ? [{ act: 'undo', words: 'Undo' }] : []),
-        ...sideActs().map((el) => ({ act: el.dataset.bpAct, words: el.textContent }))];
+        ...sideActs().map((el) => ({ act: el.dataset.bpAct, words: [...el.querySelectorAll('span')].map((s) => s.textContent).join(', ') || el.textContent }))];
     }
     const places = () => { const b = view.editor.get(); return placesFor(target.parts, b.parts, view.editor.hand(), b.floor); };
     /** The light on number `at`: a piece or a button; or a place, with the piece shown there. After the places comes "another piece". */
@@ -277,7 +315,9 @@ registerModule(
       const it = ring()[at];
       if (it?.kit != null) { box.take(kit[it.kit]); light('place', 0); return; }
       if (it?.act === 'undo') view.press('undo'); else if (it) press(it.act);
-      if (guided()) light('piece', Math.max(0, ring().findIndex((r) => r.act === it?.act)));
+      // The list has just opened: on to its first one.
+      const on = it?.act === 'levels' && picking ? `go:${LEVELS[0].id}` : it?.act;
+      if (guided()) light('piece', Math.max(0, ring().findIndex((r) => r.act && r.act === on)));
     }
 
     const onClick = (e) => { const b = e.target.closest?.('[data-bp-act]'); if (b) { guide = null; outer = -1; press(b.dataset.bpAct); sync(); } };
@@ -285,15 +325,15 @@ registerModule(
     return {
       init() {
         ensureStyle(doc);
-        mount.innerHTML = `<div class="bp"><div class="bp-in"><section class="bp-model" aria-label="The finished model"><p class="bp-name">${esc(level.name)}</p>`
-          + '<div class="bp-window" data-window></div><p class="bp-words" data-lesson hidden></p>'
-          + `<div class="bb-row">${side('steps', 'Show me the steps')}${side('stepPrev', '◀ Step')}${side('stepNext', 'Step ▶')}</div>`
+        mount.innerHTML = `<div class="bp"><div class="bp-in"><section class="bp-model" aria-label="The finished model"><p class="bp-name" data-name></p>`
+          + `<div class="bb-row">${side('levels', 'Pick what to build')}</div><div class="bp-levels" data-levels hidden></div>`
+          + '<div class="bp-show" data-show><div class="bp-window" data-window></div><p class="bp-words" data-lesson hidden></p>'
+          + `<div class="bb-row">${side('steps', 'Show me the steps')}${side('stepPrev', '◀ Step')}${side('stepNext', 'Step ▶')}</div></div>`
           + '<p class="bp-words" data-progress role="status" aria-live="polite"></p>'
-          + `<div class="bb-row">${side('free', 'Free build: all the pieces you like')}${side('level', 'Back to the level')}${side('keep', 'Keep it in the Brick builder')}</div></section>`
+          + `<div class="bb-row">${side('nextLevel', 'Next')}${side('free', 'Free build: all the pieces you like')}${side('level', 'Back to the level')}${side('keep', 'Keep it in the Brick builder')}</div></section>`
           + '<div class="bp-work" data-work></div></div></div>';
-        cfg = readConfig(row()); done = !!row()[KEYS.done];
-        model = mountModelWindow($('[data-window]'), { build: target, doc, label: `${level.name}, finished: ${target.parts.length} pieces`, onPress: () => { last = 'model'; } });
-        open('level');
+        cfg = readConfig(row());
+        goTo(farOf(row()).at);
         mount.addEventListener('click', onClick);
         const sub = (t, fn) => { try { const off = bus?.subscribe?.(t, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ } };
         sub(`${TYPE}/next`, () => next(1));
@@ -306,9 +346,10 @@ registerModule(
             if (dead || !s || !view) return;
             const was = cfg.switches; cfg = readConfig(s);
             if (was !== cfg.switches) { guide = null; outer = -1; }
-            if (s[KEYS.done]) done = true;
+            if (builtIt(farOf(s), level.id)) done = true;
             // What was kept has only now arrived, and nothing has been put down here: it opens where it was left.
-            if (mode === 'level' && !view.editor.get().parts.length && !view.editor.canUndo() && s[KEYS.work]?.parts?.length) open('level'); else after(sync);
+            const fresh = mode === 'level' && !view.editor.get().parts.length && !view.editor.canUndo();
+            if (fresh && farOf(s).at !== level.id) goTo(farOf(s).at); else if (fresh && s[KEYS.work]?.parts?.length) open('level'); else after(sync);
           });
           if (typeof off === 'function') offs.push(off);
         } catch { /* no live settings */ }
@@ -324,7 +365,7 @@ registerModule(
         try { shared?.destroy?.(); } catch { /* gone */ } shared = null;
         mount.innerHTML = '';
       },
-      __probe: () => ({ mode, done, step, outer, guide: guide && { ...guide }, match, left: box && [...box.left().values()], cfg: { ...cfg }, places: box ? places().length : 0 }),
+      __probe: () => ({ level: level.id, picking, mode, done, step, outer, guide: guide && { ...guide }, match, left: box && [...box.left().values()], cfg: { ...cfg }, places: box ? places().length : 0 }),
       __view: () => view, __model: () => model, __target: () => target,
     };
   },
