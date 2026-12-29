@@ -245,7 +245,7 @@ try {
     const rows = getManifest(GAME).settings;
     const lv = rows.find((f) => f.key === 'levels');
     check('the rows: made fresh first among the choices; "Some bricks take two hits" only with made walls',
-      lv.options[0].value === 'made' && lv.options.map((o) => o.value).join() === 'made,shapes,same'
+      lv.options[0].value === 'made' && lv.options.map((o) => o.value).join() === 'made,shapes,same,drawn'
       && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'shapes' }) === false
       && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'made' }) === true);
   }

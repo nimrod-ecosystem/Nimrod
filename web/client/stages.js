@@ -3,7 +3,7 @@
 // NOT HOW HARD IT IS. That is difficulty.js. A stage is a place in the game (a wall of bricks, a room, a song); how hard it plays is chosen apart from it.
 //
 // Checked first (register.py --find levels stage; the repo): nothing shared. Brickbreaker counts walls and forgets which one it was on, and Rhythm, Adventure, and
-// Brick Adventure each keep a place of their own. Brickbreaker is to be the first to use this.
+// Brick Adventure each keep a place of their own. Brickbreaker is the first to use this, for walls somebody drew (brick_walls.js).
 //
 // THE PLAN'S "Scenes, levels, and saving": a stage is something loaded into the game's own panel, and not a dashboard of its own, so the score and what somebody
 // carries last from one to the next. So this holds WHICH stage, and nothing about what is in it: that is the game's (`stage.what`, handed back untouched).

@@ -1400,7 +1400,7 @@ export const CATALOG = [
     needs: 'Nothing. The wall, the ball and the sounds are built in.',
     why: 'One switch can play. The paddle glides by itself and a press stops it where the ball will land. '
       + 'The ball is slow by default. A missed ball just comes back, and there is no losing screen. '
-      + 'The bricks take the theme’s colors.',
+      + 'The bricks take the theme’s colors. You can draw walls of your own in the Module Maker.',
   },
   // brick games (2026-10-09, row 2.76): stack Nimrod bricks into a wall.
   {

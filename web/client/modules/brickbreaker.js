@@ -96,6 +96,8 @@ import {
 import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { ensureBrickFaceStyle, cellsAlong } from '../brick_face.js';
+import { createStages } from '../stages.js';
+import { GIVES, OUR_WALLS, WALLS_ROW, checkWalls, ownWalls, stagesOf } from '../brick_walls.js';
 import {
   FIELD_W, FIELD_H, BALL_R, PADDLE_H, PADDLE_Y, BALL_SPEEDS, PADDLE_WIDTHS, SWEEP_SPEEDS, STEP_SIZES,
   CONTROLS, newGame, launch, step, setPaddleX, nudgePaddle, landingX, togglePause, setPaused, nextWall, aliveCount,
@@ -165,6 +167,9 @@ export const DEFAULTS = Object.freeze({
   // brick out of reach. AGAINST: somebody who likes to know what comes next; 'shapes' (the seven, in order) and 'same'
   // stay one setting away. A screen that saved 'shapes' keeps it.
   levels: 'made',
+  // Row 2.878 (2026-12-29): walls somebody drew, one after another (brick_walls.js). Which set, and which wall of it somebody asked for.
+  wallSet: OUR_WALLS[0].id,
+  wallNow: '',
   // Made walls: some bricks take two hits, from the third wall (breakout.js TOUGH_*). Off, as `harder` is.
   tough: false,
   harder: false,
@@ -232,8 +237,12 @@ const SETTINGS = [
     options: [5, 6, 8, 10].map((v) => ({ value: v, label: String(v) })), note: 'Starts with the next wall.' },
   { key: 'levels', label: 'Each new wall', kind: 'choice', default: 'made', level: 'standard',
     options: [{ value: 'made', label: 'Made fresh, never the same twice, a little fuller each wall' },
-      { value: 'shapes', label: 'A shape, in turn: stripes, a pyramid, a doorway and more' }, { value: 'same', label: 'The same whole wall' }],
-    note: 'The first wall of a game is the whole wall. A new wall never puts a brick harder to reach than in the whole wall.' },
+      { value: 'shapes', label: 'A shape, in turn: stripes, a pyramid, a doorway and more' }, { value: 'same', label: 'The same whole wall' }, { value: 'drawn', label: 'Walls somebody drew, one after another (beta)' }],
+    note: 'The first wall of a game is the whole wall, except in walls somebody drew. Those go on from the wall you were on. A new wall never puts a brick harder to reach than in the whole wall.' },
+  { key: 'wallSet', label: 'Which walls', kind: 'choice', default: OUR_WALLS[0].id, level: 'standard', options: OUR_WALLS.map((s) => ({ value: s.id, label: s.name })),
+    note: 'Starts a new game. You can draw your own in the Module Maker: open Brick breaker there.', appliesWhen: (v) => v?.levels === 'drawn' },
+  { key: 'wallNow', label: 'Go to a wall', kind: 'choice', default: '', level: 'standard', emptyLabel: 'Where you left off',
+    note: 'Starts a new game on that wall.', appliesWhen: (v) => v?.levels === 'drawn' },
   { key: 'tough', label: 'Some bricks take two hits', default: false, level: 'standard', onLabel: 'Yes, from the third wall', offLabel: 'No',
     note: 'Only on walls made fresh. A brick that takes two hits has a thick ring inside it, and the ring goes at the first hit. A few more each wall, never most of them.',
     appliesWhen: (v) => !v || v.levels === undefined || v.levels === 'made' },
@@ -255,7 +264,7 @@ const SETTINGS = [
 // Sounds: a pitch per event, low enough to sit under a voice. Argued constants, not settings - the
 // setting is whether there are sounds at all.
 const TONES = { paddle: [330, 70, 'triangle'], wall: [262, 40, 'sine'], brick: [523, 60, 'square'], crack: [392, 50, 'square'],
-  miss: [165, 220, 'sine'], cleared: [659, 260, 'triangle'] };
+  miss: [165, 220, 'sine'], gives: [784, 120, 'triangle'], cleared: [659, 260, 'triangle'] };
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -264,7 +273,7 @@ const pick = (v, table, dflt) => (Object.prototype.hasOwnProperty.call(table, v)
 
 /** What the game needs from the settings about its walls (breakout.js newGame). PURE. */
 export const wallOpts = (cfg) => {
-  const levels = ['made', 'shapes', 'same'].includes(cfg?.levels) ? cfg.levels : DEFAULTS.levels;
+  const levels = ['made', 'shapes', 'same', 'drawn'].includes(cfg?.levels) ? cfg.levels : DEFAULTS.levels;
   return { shapes: levels === 'shapes', made: levels === 'made', tough: levels === 'made' && cfg?.tough === true };
 };
 
@@ -272,7 +281,8 @@ export const wallOpts = (cfg) => {
 export function statusFor(g, { control = 'sweep', idle = false, autoLaunch = 3 } = {}) {
   switch (g.phase) {
     case 'paused': return 'Paused. Press to go on.';
-    case 'cleared': if (g.made) return 'Wall down! A new wall is being made.';
+    case 'cleared': if (g.nextUp) return g.upNext ? `Wall down! Next: ${g.upNext}.` : 'Wall down! A new wall is going up.';
+      if (g.made) return 'Wall down! A new wall is being made.';
       return g.shapes ? `Wall down! Next: ${WALL_SHAPE_NAMES[WALL_SHAPES[g.walls % WALL_SHAPES.length]]}.`
         : 'Wall down! A new wall is going up.';
     case 'again': return 'Again! A new game is starting.';
@@ -301,6 +311,27 @@ registerModule(
 
     let cfg = { ...DEFAULTS };
     let g = null;
+    // ---- walls somebody drew (row 2.878): a set handed over by the Module Maker, or the one picked in the settings; and which wall of it (stages.js) ----
+    const given = ctx.givenWalls ? checkWalls(ctx.givenWalls, { shape: true }).set : null;
+    let mine = [], shared = null, offShared = null, stages = null, stagesFor = '';
+    const drawn = () => !!given || cfg.levels === 'drawn';
+    const sets = () => [...OUR_WALLS, ...mine], setNow = () => given || sets().find((s) => s.id === cfg.wallSet) || OUR_WALLS[0];
+    function stagesNow() {
+      const s = setNow(), key = `${s.id}/${s.after}`;
+      if (!stages || stagesFor !== key) {
+        stagesFor = key;
+        // One being made keeps no place of its own: it opens on the wall somebody is changing.
+        stages = createStages({ list: () => stagesOf(setNow()), state: given ? null : state, key: `stages_${s.id}`, after: s.after,
+          make: (n) => ({ name: `Wall ${n}`, what: { name: `Wall ${n}`, made: n } }), onChange: sayWall });
+        if (given?.trying) stages.pick(given.trying);
+      }
+      return stages;
+    }
+    /** The settings row says the wall somebody is on, so picking an earlier one again is a change. */
+    function sayWall() { const at = given ? '' : stages?.now()?.id || ''; if (at && drawn() && cfg.wallNow !== at) state?.set?.({ wallNow: at }); }
+    /** The next wall for breakout.js. The demo stays on the one it is on. */
+    const nextUp = (movedOn) => { const l = stagesNow(); return ((movedOn && started ? l.next() : null) || l.now())?.what || null; };
+    const wallsFor = () => (drawn() ? { shapes: false, made: false, tough: false, nextUp } : wallOpts(cfg));
     let idle = true;              // nobody has pressed since the game came to rest
     let missesSinceInput = 0;
     let armed = false;            // a press has happened on this mount: sound may start
@@ -379,6 +410,7 @@ registerModule(
       if (cfg.control === 'sweep' && g.paddle.moving) return true;
       return !idle && Number(cfg.autoLaunch) > 0;
     }
+    const earned = () => (g.nextUp ? g.points : g.broken);
     const loop = createGameLoop({ clock: gameClock(ctx), moving: needsFrames, step: (dt) => advance(dt) });
 
     // ---- the demo: the computer (or whoever registered) plays a game of its own -------------------
@@ -423,6 +455,7 @@ registerModule(
           if (missesSinceInput >= IDLE_BALLS) { idle = true; g.paddle.moving = false; plays.rest(); scheduleDemo(); }
         }
         if (ev === 'cleared') {
+          if (g.nextUp) g.upNext = stagesNow().finish()?.next?.name || '';
           stats = { ...stats, walls: (Number(stats.walls) || 0) + 1 };
           pay();
         }
@@ -463,7 +496,7 @@ registerModule(
       clearRest();
       loop.stop();
       started = false;
-      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: 0, ...wallOpts(cfg), rand });
+      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: 0, ...wallsFor(), rand });
       idle = true; missesSinceInput = 0;
       demo = demoWanted();
       demoMs = 0; demoRested = false; demoMemory = {}; readyMs = 0;
@@ -638,14 +671,16 @@ registerModule(
     }
 
     // ---- drawing ---------------------------------------------------------------------------------
+    /** What is on a brick somebody drew: how many hits are left when it is more than two (two is the ring), and what it does. */
+    const markOn = (b) => `${b.hits > 2 ? b.hits : ''}${GIVES[b.gives]?.mark || ''}`;
     function buildField() {
       if (!fieldEl) return;
       // brick games (2026-10-09): each brick is a Nimrod brick (brick_face.js), one socket per 40 mm cell - a whole
       // brick of the running bond comes out three cells long, a half brick at a row's end two.
-      const bricks = g.bricks.map((b) => `<div class="bb-brick nb-face" data-id="${esc(b.id)}" data-row="${b.row % 4}"`
+      const bricks = g.bricks.map((b) => `<div class="bb-brick nb-face" data-id="${esc(b.id)}" data-row="${Number.isInteger(b.color) ? b.color : b.row % 4}"`
         + (b.hits > 1 ? ` data-hits="${b.hits}"` : '')
         + ` data-cells="${cellsAlong(b.w, b.h)}" style="left:${pct(b.x, FIELD_W)};top:${pct(b.y, FIELD_H)};width:${pct(b.w, FIELD_W)};`
-        + `height:${pct(b.h, FIELD_H)};--nb-cells:${cellsAlong(b.w, b.h)}"></div>`).join('');
+        + `height:${pct(b.h, FIELD_H)};--nb-cells:${cellsAlong(b.w, b.h)}">${b.kind ? `<span class="bb-mark" aria-hidden="true">${markOn(b)}</span>` : ''}</div>`).join('');
       fieldEl.innerHTML = `${bricks}<div class="bb-paddle" data-paddle><span class="bb-aim" data-aim aria-hidden="true"></span></div>`
         + '<div class="bb-ball" data-ball></div>'
         // PAUSED, ON THE FIELD: a sign in the middle, the field dimmed. A sign and not a dialog - nothing
@@ -680,6 +715,8 @@ registerModule(
         const el = brickEls.get(b.id);
         if (el && el.hidden === b.alive) el.hidden = !b.alive;
         if (el && el.dataset.hits && !(b.hits > 1)) delete el.dataset.hits;   // a two-hit brick's first hit: the ring goes
+        else if (el && el.dataset.hits && el.dataset.hits !== String(b.hits)) el.dataset.hits = b.hits;
+        if (el && b.kind && el.firstChild && el.firstChild.textContent !== markOn(b)) el.firstChild.textContent = markOn(b);
       }
       const p = g.paddle;
       if (paddleEl) {
@@ -713,17 +750,19 @@ registerModule(
       }
       const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
       const lives = g.livesLeft != null ? ` · Balls left: ${g.livesLeft}` : '';
-      const txt = own ? `Bricks: ${g.broken}${g.walls ? ` · Walls down: ${g.walls}` : ''}${lives}` : '';
+      const txt = own ? `${g.nextUp ? `${g.wallName ? `${g.wallName} · ` : ''}Score` : 'Bricks'}: ${earned()}${g.walls ? ` · Walls down: ${g.walls}` : ''}${lives}` : '';
       if (scoreEl && txt !== lastScore) { scoreEl.textContent = txt; scoreEl.hidden = !txt; lastScore = txt; }
       try {
-        score?.set(g.broken, { detail: `Walls down: ${g.walls} · Best: ${Math.max(Number(stats.best) || 0, g.broken)}` });
+        score?.set(earned(), { detail: `Walls down: ${g.walls}${g.nextUp ? '' : ` · Best: ${Math.max(Number(stats.best) || 0, g.broken)}`}` });
       } catch (err) { console.error('brickbreaker: score', err); }
     }
 
     function fresh() {
-      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: cfg.lives, ...wallOpts(cfg), rand });
+      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: cfg.lives, ...wallsFor(), rand });
       idle = true; missesSinceInput = 0;
     }
+    /** Other walls: a new game with them, or the demo with them while it waits for Start. */
+    function redeal() { loop.stop(); if (started) { clearRest(); fresh(); } else toStartScreen(); }
 
     return {
       __probe: () => ({ game: g, cfg: { ...cfg }, idle, armed, missesSinceInput, looping: loop.running(),
@@ -769,13 +808,19 @@ registerModule(
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
-          if (g && next.paddleWidth !== was.paddleWidth) { g.paddle.w = pick(next.paddleWidth, PADDLE_WIDTHS, 'wide'); setPaddleX(g, g.paddle.x); }
-          if (g) { g.rows = next.rows; g.cols = next.cols; Object.assign(g, wallOpts(next)); }   // (row 2.178: from the next wall)
+          if (g && next.paddleWidth !== was.paddleWidth) { g.paddle.w = g.paddleW = pick(next.paddleWidth, PADDLE_WIDTHS, 'wide'); setPaddleX(g, g.paddle.x); }
+          if (g) { g.rows = next.rows; g.cols = next.cols; if (!drawn()) Object.assign(g, wallOpts(next)); }   // (row 2.178: from the next wall)
           if (g && next.lives !== was.lives) {
             const n = Number(next.lives) > 0 ? Math.round(Number(next.lives)) : null;
             g.startLives = n; g.livesLeft = n;
           }
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
+          // To or from drawn walls, another set of them, or another wall: a new game. Not when the row only says the wall somebody just came to.
+          if (g && !given) {
+            const other = (was.levels === 'drawn') !== (next.levels === 'drawn') || (drawn() && was.wallSet !== next.wallSet);
+            const to = drawn() && !other && !!next.wallNow && next.wallNow !== was.wallNow && stagesNow().now()?.id !== next.wallNow && stagesNow().pick(next.wallNow);
+            if (other || to) { redeal(); if (other && drawn()) { stagesNow(); sayWall(); } }
+          }
         };
         applyCfg(state?.get?.());
         fresh();
@@ -787,6 +832,14 @@ registerModule(
           if (!started && demoWanted() !== demo) { toStartScreen(); return; }
           syncAudio(); render(); loop.ensure();
         });
+
+        // Their own walls, kept by the Module Maker (maker_walls.js). A game somebody is in the middle of is left alone.
+        if (!given) {
+          try { shared = ctx.makeState?.(WALLS_ROW) || null; } catch { shared = null; }
+          const own = (row) => { if (dead) return; const had = JSON.stringify(setNow()); mine = ownWalls(row); if (drawn() && had !== JSON.stringify(setNow()) && (!started || (idle && !g.broken))) { redeal(); render(); loop.ensure(); } };
+          offShared = shared?.subscribe?.(own) || null;
+          shared?.load?.()?.then?.(() => own(shared.get())).catch((err) => console.warn('brickbreaker: your walls', err));
+        }
 
         bus.subscribe(`${GAME}/next`, () => nudge(1));
         bus.subscribe(`${GAME}/prev`, () => nudge(-1));
@@ -828,9 +881,14 @@ registerModule(
       },
       onShow() { hidden = false; syncAudio(); render(); loop.ensure(); },
       // Row 2.107: the live "Music from" and "Music folder" choices (game_music_host.js).
-      settingsChoices: () => musicHost?.settingsChoices?.() || {},
+      settingsChoices: () => {
+        const l = drawn() ? stagesNow() : null, at = l?.now(), walls = (l?.choices() || []).map(({ value, label }) => ({ value, label }));
+        if (at && !walls.some((w) => w.value === at.id)) walls.push({ value: at.id, label: `${at.n}. ${at.name}` });      // one made fresh, after the last
+        return { ...(musicHost?.settingsChoices?.() || {}), wallSet: sets().map((s) => ({ value: s.id, label: s.name })), wallNow: walls };
+      },
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
+        try { offShared?.(); } catch { /* gone */ } offShared = null; shared = null;
         dead = true;
         clearRest();
         loop.stop();
