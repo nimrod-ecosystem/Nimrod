@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, SET_MOST } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, SET_MOST } from '../maker_project.js';
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
@@ -28,6 +28,11 @@ import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
+import { listsOf } from '../maker_lists.js';
+import { checkGame, sentence } from '../game_file.js';
+import { checkAdventure } from '../adventure_written.js';
+import '../modules/game_maker.js';
+import '../modules/adventure.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
@@ -256,6 +261,44 @@ try {
   }
   check('a typed size and turn become ones the place keeps', fitNumber('size', 1.1) === 1 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
 
+  section('a module that is a list, taken apart');
+  {
+    // Everything that can be pressed, picked, or typed, once each, on every one there is: what comes back is a list its own checker reads, or is turned away with words.
+    for (const type of ['game_maker', 'adventure']) {
+      const L = listsOf(type), all = await L.all({ game_abc: { game: { ...(await L.all({}))[0].list, name: 'Mine' }, updated: 3 }, other: 1 });
+      check(`${type}: there are some to start from`, all.length >= 3 && all.every((x) => x.name && L.shape(x.list).list && !L.wrong(L.shape(x.list).list).problems.length), all.map((x) => x.name).join());
+      let tried = 0, changed = 0, refused = 0, mute = 0, same = 0, played = 0; const bad = [];
+      for (const { list } of all.slice(0, 3)) {
+        const from = L.shape(list).list, text = J(from);
+        const take = (got, what) => {
+          if (typeof got?.options === 'function') { const o = got.options(); if (!o.length) bad.push(`${what}: an empty list`); for (const x of [o[0], o.at(-1)]) { if (!x?.label || x.value === undefined) bad.push(`${what}: ${J(x)}`); else take(got.go(x.value), `${what} > ${x.label}`); } return; }
+          tried += 1; const s = L.shape(got);
+          if (!s.list) { refused += 1; if (!s.why) mute += 1; return; }
+          if (J(s.list) === text) same += 1; else changed += 1;
+          try { L.parts(s.list); if (!L.wrong(s.list).problems.length) played += 1; } catch (err) { bad.push(`${what}: ${err.message}`); }
+        };
+        for (const part of L.parts(from)) for (const r of part.rows) {
+          for (const b of r.say.filter((x) => typeof x !== 'string')) { take(b.set(b.number ? '7' : 'Something else'), b.label); take(b.set(''), `${b.label} emptied`); }
+          for (const a of r.acts.filter(Boolean)) take(a.options ? a : a.go(), a.label);
+        }
+        check(`${type}: what was taken apart is as it was`, J(from) === text);
+      }
+      check(`*** ${type}: everything offered can be done, and what is turned away says why ***`, !bad.length && tried > 100 && changed > tried / 2 && !mute, J({ tried, changed, refused, mute, same, played, bad: bad.slice(0, 5) }));
+    }
+    // A whole small game, made by nothing but what is offered.
+    const G = listsOf('game_maker'); let g = G.shape((await G.all({}))[0].list).list;
+    const act = (title, label, ...picks) => { let x = G.parts(g).find((p) => p.title.startsWith(title)).rows.flatMap((r) => r.acts).filter((a) => a && a.label === label).at(-1); let got = x.options ? x : x.go();
+      for (const w of picks) { const o = got.options().find((y) => y.label.includes(w)); if (!o) throw new Error(`${label}: no "${w}" in ${got.options().map((y) => y.label).join('; ')}`); got = got.go(o.value); } const s = G.shape(got); if (!s.list) throw new Error(s.why); g = s.list; };
+    act('The pieces', 'New scene'); check('*** something half made is kept, and says why it can’t be played ***', G.wrong(g).problems.some((p) => /scene1/.test(p)), J(G.wrong(g).problems));
+    act('Scene “scene1”', 'Make it an ending'); act('The pieces', 'New piece', 'Button:'); act('Scene “play”', 'Put something there', 'Press me'); act('Scene “play”', 'New rule', 'Press me', 'go to the scene “scene1”');
+    check('*** a new scene, a new button, and a new rule that goes there: it can be played ***', !G.wrong(g).problems.length && checkGame(g).game && sentence(g, 'play', g.scenes.play.rules.length - 1) === 'When “Press me” is pressed: go to the scene “scene1”.', J([G.wrong(g), g.scenes.play.rules.at(-1)]));
+    act('Scene “play”', 'Do more', 'play the win sound'); act('Scene “play”', 'Only if', 'is at least'); check('... and it can do more, and only sometimes', g.scenes.play.rules.at(-1).do.length === 2 && g.scenes.play.rules.at(-1).if.length === 1);
+    act('Scene “play”', 'Take out', 'Only if'); act('Scene “play”', 'Take out', 'go to the scene'); check('... and either can come out again', !g.scenes.play.rules.at(-1).if && J(g.scenes.play.rules.at(-1).do) === '["play win"]', J(g.scenes.play.rules.at(-1)));
+    const S = listsOf('adventure'); let s = S.shape((await S.all())[0].list).list; const n0 = Object.keys(s.nodes).length, more = S.parts(s)[1].rows.flatMap((r) => r.acts).find((a) => a && a.label === 'New choice');
+    if (more) { s = S.shape(more.go('')).list; check('*** a story: a new choice with a page of its own, and it can still be played ***', Object.keys(s.nodes).length === n0 + 1 && checkAdventure(s).ok, J(S.wrong(s).problems)); }
+    check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
+  }
+
   section('the panels');
   {
     const bus = createBus(), rows = { module_maker: kept(), brick_builder: kept() }, frames = []; let ids = 0, here = [], recs = {};
@@ -354,6 +397,29 @@ try {
       t.press('usereal'); check('back to the real one', /This is the real one/.test(which()) && up === 1); here = []; recs = {}; v.press('side:things'); v.press('side:things'); v.m.impl.onHide(); rows.module_maker.set({ project: { ...project(), name: 'Again' } }); check('*** its panel gone from the dashboard: it is a copy, and says so ***', /This is your copy/.test(which()) && up === 1, which());
       const big = 'x'.repeat(SET_MOST); runs.at(-1).ctx.state.set({ big }); check('too much to keep is not kept, and it still runs', !project().module.set.big && /Speed/.test(mid()));
       v.press('side:projects'); const back = v.all('[data-act^="open:"]')[0]; back.click(); await wait(); check('*** another project opened: the module is gone, and the place is there ***', up === 0 && !v.el.querySelector('.mk-stage').hidden && v.all('.mk-spot').length > 0 && t.all('[data-act="add"]').length === 1, up); v.press('side:projects'); }
+    // A game taken apart, in the panels.
+    { const wait = () => new Promise((f) => setTimeout(f, 30)), mid = () => v.el.querySelector('.mk-mod'), pickIn = async (label) => { const b = [...document.querySelectorAll('.chp-dialog [data-chp-pick]')].find((x) => x.textContent.trim().includes(label)); if (!b) throw new Error(`not in the list: ${label}`); b.click(); await wait(); };
+      const button = (el, label) => [...el.querySelectorAll('button')].filter((b) => b.textContent.trim() === label), list = () => project().module?.list; rows.game_maker = kept({ game_old: { game: { name: 'Old', format: 'x' }, updated: 1 } });
+      v.press('side:projects'); v.press('module'); await pickIn('Game Maker'); v.press('side:projects'); await wait();
+      check('*** a Game Maker opened offers its games to take apart, and has its settings too ***', button(t.el, 'Three doors').length === 1 && button(t.el, 'Settings').length === 1 && button(v.el, 'Parts and settings').length === 1, t.el.textContent.slice(0, 300));
+      check('... and none taken, it is the whole module', /Catch the star/.test(mid().textContent) && /Three doors/.test(mid().textContent) && project().format === FORMAT_5);
+      button(t.el, 'Catch the star')[0].click(); await wait();
+      check('*** one taken is a copy, its rules are sentences, and it alone is in the middle ***', list()?.name === 'Catch the star' && project().format === FORMAT_6 && project().module.copy && /This is your copy/.test(t.el.textContent) && /When .* is pressed/.test(t.el.textContent) && !/Three doors/.test(mid().textContent) && button(mid(), 'Play').length === 1, mid().textContent);
+      const boxes = () => [...t.el.querySelectorAll('[data-spot]')], type = async (b, val) => { b.value = val; b.dispatchEvent(new Event('change', { bubbles: true })); await wait(); };
+      await type(boxes().find((b) => b.value === 'Catch the star'), 'My star'); check('*** a name typed is the game’s, in the middle too ***', list().name === 'My star' && /My star/.test(mid().textContent), mid().textContent);
+      const said = () => v.el.querySelector('[data-said]').textContent; await type(boxes().find((b) => b.value === 'My star'), ' '); check('*** a name emptied is put back, and it says why ***', list().name === 'My star' && boxes().some((b) => b.value === 'My star') && /not changed/.test(said()), said());
+      button(t.el, 'New scene')[0].click(); await wait(); check('*** half made: kept, it says why, and the middle does too ***', !!list().scenes.scene1 && /can’t be played yet/.test(t.el.textContent) && /can’t play this yet/.test(mid().textContent), mid().textContent);
+      t.press('keep'); check('... and it is not put with their games like that', Object.keys(rows.game_maker.get()).length === 1 && /was not put there/.test(said()), said());
+      v.press('undo'); await wait(); check('*** Undo takes back a part ***', !list().scenes.scene1 && button(mid(), 'Play').length === 1);
+      t.press('keep'); t.press('keep'); const own = Object.entries(rows.game_maker.get()).filter(([k]) => k !== 'game_old'); check('*** put with their games: once, however often it is pressed, and the rest left alone ***', own.length === 1 && own[0][1].game.name === 'My star' && rows.game_maker.get().game_old.game.name === 'Old', J(own.map(([k]) => k)));
+      button(mid(), 'Play')[0].click(); await wait(); check('*** it plays, right there ***', !!mid().querySelector('[data-press]'), mid().textContent);
+      t.press('tab:settings'); check('its settings are a press away', /This is your copy/.test(t.el.querySelector('.mk-which')?.textContent || '') && t.el.querySelectorAll('[data-em-step]').length > 0, t.el.textContent.slice(0, 200)); t.press('tab:parts');
+      check('*** the same when read again ***', sorted(readProject(JSON.parse(J(project())))) === sorted(project()));
+      v.press('play'); check('playing, the parts wait for Stop', /Press Stop/.test(t.el.textContent) && !boxes().length, t.el.textContent); v.press('stop');
+      t.press('leavelist'); await wait(); check('put down, it is the whole module again, and theirs is in the list', !list() && /Three doors/.test(mid().textContent) && button(t.el, 'My star').length === 1, t.el.textContent.slice(0, 200));
+      v.press('side:projects'); v.press('module'); await pickIn('Adventure'); v.press('side:projects'); await wait(); await wait();
+      const kite = [...t.el.querySelectorAll('[data-act^="spot:"]')].find((b) => /Kite/.test(b.textContent)); kite?.click(); await wait(); check('*** a story taken apart: pages and choices, and the module plays that one ***', /Page 1, where it starts/.test(t.el.textContent) && /Play “The Kite in the Oak”/.test(mid().textContent), mid().textContent.slice(0, 300));
+    }
     for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
   }
 } catch (err) {

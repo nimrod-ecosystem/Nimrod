@@ -81,6 +81,12 @@ export function readLine(table, text) {
   }
   return null;
 }
+/** Every line of a table that can be said in this game: `change` and the numbers with something to start from, which is changed after. PURE. */
+export function linesFor(game, table) {
+  const ids = Object.keys(game.pieces), of = (slot) => (slot === 'NUMBER' ? [1] : slot === 'TEXT' ? ['New words'] : slot === 'SOUND' ? SOUND_NAMES : slot === 'SCENE' ? Object.keys(game.scenes)
+    : ids.filter((id) => !WANTS[slot] || game.pieces[id].kind === WANTS[slot]));
+  return table.flatMap((row) => row.slots.reduce((all, slot) => all.flatMap((args) => of(slot).map((a) => [...args, a])), [[]]).map((args) => writeLine({ row, args })));
+}
 /** ... and written back. */
 export function writeLine({ row, args }) { let i = 0; return row.parts.map((w) => (isSlot(w) ? args[i++] : w)).join(' '); }
 
@@ -92,8 +98,9 @@ const LINK = /(https?:|www\.|\/\/)/i;
 /**
  * A game from anywhere, checked: { game, problems, advice }. `game` is a clean copy, and null while there is any problem. Problems and
  * advice are sentences, meant to be read by a person or handed back to the AI that wrote the file. PURE but for `rand`.
+ * `shape`: only that every name in it is right, not that it can be played: for one that is still being made (maker_lists.js).
  */
-export function checkGame(raw, { rand } = {}) {
+export function checkGame(raw, { rand, shape = false } = {}) {
   const problems = [], advice = [];
   const bad = (s) => { if (problems.length < 30) problems.push(s); };          // more than thirty is a different kind of file
   const done = (game = null) => ({ game: problems.length ? null : game, problems, advice });
@@ -202,7 +209,7 @@ export function checkGame(raw, { rand } = {}) {
     });
   }
   if (typeof raw.start !== 'string' || !isScene(raw.start)) bad(`"start" has to be the name of the first scene. The scenes are: ${listed(sceneIds)}.`);
-  if (problems.length) return done();
+  if (problems.length || shape) return done(game);
 
   // Now that every name is right: can it be played, and does it end?
   const goes = (s) => s.rules.flatMap((r) => r.do.flatMap((d) => (typeof d === 'string' ? [d] : d[PICK]))).map((d) => readLine(DOS, d)).filter((d) => d.op === 'go').map((d) => d.args[0]);
@@ -303,6 +310,8 @@ export function sayRule(game, scene, i) {
     : ['do one of these, picked at random (', ...joined(d[PICK].map((y, m) => sayLine(game, DOS, y, [...at, 'do', k, PICK, m])), 'or'), ')']));
   return [...sayLine(game, WHENS, r.when, [...at, 'when']), ...(ifs.length ? [', if ', ...joined(ifs)] : []), ': ', ...joined(dos), '.'].filter((p) => p !== '');
 }
+/** One line of a table, as words. PURE. */
+export const sayOne = (game, table, v) => sayLine(game, table, v, []).map((p) => p.n ?? p.text ?? p).join('');
 export const sentence = (game, scene, i) => sayRule(game, scene, i).map((p) => p.n ?? p.text ?? p).join('');
 /** A copy of the game with that one number, or those new words, changed. `path` and `at` as `sayRule` gave them. Check it before it is kept. PURE. */
 export function withValue(game, path, at, v) {

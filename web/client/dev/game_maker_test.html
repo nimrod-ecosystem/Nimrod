@@ -280,6 +280,9 @@ try {
     const topics = [...new Set(told.map(([k]) => k))].filter((k) => !k.startsWith(`${TYPE}/`));
     check('*** nothing a game does reaches the screen: only whether it is being played ***', topics.length === 1, topics.join(', '));
     m.destroy(); check('and it leaves nothing running', !host.innerHTML && !timers.length, `${host.innerHTML.length} ${timers.length}`);
+    { const el = document.createElement('div'); document.getElementById('show').after(el); const one = mountModule(TYPE, { mount: el, bus: createBus(), personId: null, instanceId: 'one', state: { get: () => ({}), set() {}, subscribe: () => () => {} }, makeState: () => ({ get: () => ({ [`${GAME_PREFIX}a`]: { game: TINY, updated: 1 } }), set() { throw new Error('written'); }, subscribe: () => () => {} }), givenGame: THREE_DOORS, makeAudioContext: createFakeAudioContext }); one.init();
+      check('*** handed one game, it has that one and no other, and starts with a press ***', /Three doors/.test(el.textContent) && el.querySelectorAll('button').length === 1 && !el.querySelector('[data-press]'), el.textContent);
+      el.querySelector('button').click(); check('... and plays it', el.querySelectorAll('[data-press]').length === 3 && !/Other games/.test(el.textContent), el.textContent); el.querySelector('[data-act="leave"]').click(); check('... and goes back to it', el.querySelectorAll('button').length === 1); one.destroy(); el.remove(); }
     start();     // left showing, to look at
   }
 } catch (err) { check('the suite ran', false, err.stack || String(err)); }

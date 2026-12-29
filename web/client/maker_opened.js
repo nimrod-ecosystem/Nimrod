@@ -4,7 +4,7 @@
 // You should be able to basically open up and visually dissect and change however you want."
 //
 // It runs in the middle, with its settings, what it sends and takes, and its wires beside it. The project keeps { type, panel, copy, set } as `module`
-// (maker_project.js). Taken apart into pieces is not here: this is the outside of it.
+// (maker_project.js). This is the outside of it. One that is a list can be taken apart too (maker_lists.js), and then the project keeps `list`, always as a copy.
 //
 // *** WHICH ONE A CHANGE CHANGES. *** Opened from a panel on the dashboard, its settings ARE that panel's: OPENS_REAL. FOR: a clock is set up in one place,
 // wherever its settings are looked at. AGAINST: somebody trying things out changes a screen others use. So it is said above the settings which it is, one
@@ -12,6 +12,8 @@
 //
 // WHAT IS DONE IN THE MIDDLE STAYS THERE. The one running here reads the settings, and what it writes for itself (the place in a game, the picture it is on)
 // is laid over them and not written to the dashboard's, or two of them would play one game. A copy's is kept with the project.
+import { listsOf } from './maker_lists.js';
+import { SET_MOST } from './maker_project.js';
 import { NO_WIRES_IN } from './wires.js';
 import { fieldsFor } from './settings_fields.js';
 import { noEvents } from './memory_state.js';
@@ -62,7 +64,33 @@ export function createOpened({ project, panelRec = () => null, manifestOf = () =
       destroy() { subs.clear(); for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = []; },
     };
   }
+  // ---- one that is a list (maker_lists.js) ----
+  const lists = () => (mod() ? listsOf(mod().type) : null);
+  /** The list being changed, checked every time it is another one: { list, why, problems, advice }, or null with none. Looked at often, and playing it through takes a moment, so the last is kept. */
+  let had = null, judged = null;
+  function taken() {
+    const raw = mod()?.list, L = lists();
+    if (!raw || !L) return null;
+    if (raw !== had) { had = raw; const s = L.shape(raw); judged = { list: s.list, why: s.why, ...(s.list ? L.wrong(s.list) : { problems: [s.why], advice: [] }) }; }
+    return judged;
+  }
+  /** A change to it, or the first one taken. Kept when every name in it is right, playable or not. */
+  function setList(raw, say = '') {
+    const L = lists(), s = L?.shape(raw), no = (why) => { project.tell(`That was not changed. ${why}`); return false; };
+    if (!L) return false;
+    if (!s.list) return no(s.why);
+    if (JSON.stringify(s.list).length > SET_MOST) return no(`The ${L.noun} would be too big to keep.`);
+    const r = !isCopy() && real();
+    return project.setModule({ copy: true, list: s.list, ...(r ? { set: settingsOnly(r.state.get?.(), manifestOf(r.type)) } : {}) }, say);
+  }
   return {
+    lists, taken, setList,
+    /** What the one in the middle is handed besides its settings. */
+    given: () => { const t = taken(); return t?.list ? lists().given(t.list) : {}; },
+    /** The list put down again: the module as anybody has it. */
+    leaveList: () => !!mod()?.list && project.setModule({ list: null }, 'The whole module again. Undo brings your changes back.'),
+    /** What is running is made again when the list changes too, so what is seen is what was changed. */
+    runKey() { const t = taken(); return this.key() + (t ? `/${JSON.stringify(t.list)}` : ''); },
     mod, real, isCopy, title, rec, stateForLive, events: noEvents,
     /** What is running changes when this does: the project, the module, or whose settings they are. */
     key: () => { const m = mod(); return m ? `${project.get().id}/${m.type}/${isCopy() ? 'copy' : m.panel}` : ''; },
@@ -76,7 +104,7 @@ export function createOpened({ project, panelRec = () => null, manifestOf = () =
     },
     /** From now on a change is kept here, starting from how the dashboard's is now. */
     makeCopy() { const r = real(); return !!r && project.setModule({ copy: true, set: settingsOnly(r.state.get?.(), manifestOf(r.type)) }, 'This is your copy now. The one on the dashboard stays as it is.'); },
-    useReal() { return !!real() && project.setModule({ copy: false }, 'A change here changes the one on the dashboard now.'); },
+    useReal() { return !!real() && project.setModule({ copy: false, list: null }, 'A change here changes the one on the dashboard now.'); },
     /** The copy's settings, on the dashboard's panel. */
     putBack() { const r = real(); if (!r || !isCopy()) return false; r.state.set(settingsOnly(mod().set, manifestOf(r.type))); project.tell('The one on the dashboard has these settings now.'); return true; },
   };
