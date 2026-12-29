@@ -115,14 +115,20 @@ try {
     const g = { ...at({ wood: 10 }), offers: ['water', 'house', 'store'] }, good = { id: 'water', x: S.RIVER, z: 20, turn: 0 }, bad = { id: 'water', x: 20, z: 25, turn: 0 };
     check('a good spot takes one season of work less', S.startBuilding(g, good).making.left === 3 && S.startBuilding(g, bad).making.left === 4);
     check('it needs the wood, room, and to be offered', S.startBuilding({ ...g, wood: 1 }, good).making === null && S.startBuilding(g, { ...bad, x: S.FIELD.x, z: S.FIELD.z }).making === null && S.startBuilding(g, { ...good, id: 'hall' }).making === null && S.startBuilding(g, null) === g);
-    const way = (x, z, more = {}) => S.inTheWay(g, { id: 'store', x, z, turn: 0, ...more }), tree = S.treeAt(S.standing(g)[0]);
+    const way = (x, z, more = {}) => S.inTheWay(g, { id: 'tools', x, z, turn: 1, ...more }), tree = S.treeAt(S.standing(g)[0]);
     check('it says what is in the way', way(S.LAND.w - 2, 0) === 'edge' && way(2, 20) === 'river' && way(29, S.LAND.d - 5) === 'road' && way(S.FIELD.x - 1, S.FIELD.z) === 'field' && way(S.MACHINE.x, S.MACHINE.z) === 'machine' && way(tree.x, tree.z) === 'trees' && way(16, 16) === null);
-    check('it goes on any cell it fits on, right up against another one', (() => { const one = { ...g, built: [{ id: 'store', x: 16, z: 16, turn: 0 }] }; return S.inTheWay(one, { id: 'tools', x: 19, z: 24, turn: 0 }) === null && S.inTheWay(one, { id: 'tools', x: 16, z: 20, turn: 1 }) === null && S.inTheWay(one, { id: 'tools', x: 16, z: 19, turn: 1 }) === 'building'; })());
+    check('it goes on any cell it fits on, right up against another one', (() => { const one = { ...g, built: [{ id: 'tools', x: 16, z: 16, turn: 1 }] }; return S.inTheWay(one, { id: 'tools', x: 20, z: 24, turn: 0 }) === null && S.inTheWay(one, { id: 'tools', x: 16, z: 21, turn: 1 }) === null && S.inTheWay(one, { id: 'tools', x: 16, z: 20, turn: 1 }) === 'building'; })());
     check('turning it swaps its ground', J(S.groundOf({ id: 'water', x: 5, z: 6, turn: 1 })) === J({ x: 5, z: 6, w: 3, d: 6 }));
     check('the places it offers all fit, and none are on top of each other', S.BUILDINGS.every((b) => { const s = S.someSpots(g, b.id); return s.every((a) => !S.inTheWay(g, a)) && new Set(s.map((a) => `${a.x},${a.z}`)).size === s.length; }));
     const h = S.season(jobs({ ...g, making: { id: 'house', x: 16, z: 24, turn: 0, left: 2 } }, { build: 2 }));
     check('a house brings two people', h.people === 8 && S.has(h, 'house') && h.making === null && h.offers.length === S.OFFERS);
     check('with the trees down there is a good spot for every building', S.BUILDINGS.every((b) => { const s = S.someSpots(g, b.id, { trees: b.likes === 'woods' ? [0] : [], most: 1 })[0]; return s && S.goodSpot(g, s, b.likes === 'woods' ? [0] : []); }));
+  }
+
+  {
+    const farm = { ...at({ people: 12 }), built: [{ id: 'farm', x: 20, z: 26, turn: 0 }] }, yard = at({ wood: 0, built: [{ id: 'sawmill', x: 16, z: 26, turn: 0 }] });
+    check('a second farm has room for four more', jobs(at({ people: 12 }), { farm: 9 }).jobs.farm === 4 && jobs(farm, { farm: 9 }).jobs.farm === 8);
+    check('a wood yard takes one more tree down, when somebody gathers', S.season(jobs(yard, { gather: 1 })).wood === 4 && S.season(jobs(yard, { gather: 1 })).cut.length === 2 && S.season(jobs(yard, {})).cut.length === 0);
   }
 
   section('trees');
@@ -133,7 +139,7 @@ try {
     const asked = S.markTrees(g, { id: 'cut', x: 48, z: 4, turn: 0 }), far = (h, i) => Math.hypot(S.treeAt(i).x + 2 - 50, S.treeAt(i).z + 2 - 6);
     let h = asked; for (let k = 0; k < 12; k++) h = { ...S.season({ ...jobs(h, { gather: 4 }), food: 99, over: null }), over: null, season: 0, next: 'quiet' };
     check('they cut toward where they were asked to, and get there', far(h, S.nextTrees(asked, 1)[0]) <= far(g, S.nextTrees(g, 1)[0]) && Math.min(...h.cut.map((i) => far(h, i))) < 6, J(h.cut));
-    check('what was under trees can be built on after', (() => { const t = S.nextTrees(g, 1)[0], on = { id: 'store', ...S.treeAt(t), turn: 0 }; return S.inTheWay(g, on) === 'trees' && S.inTheWay({ ...g, cut: [t] }, on) === null; })());
+    check('what was under trees can be built on after', (() => { const t = S.nextTrees(g, 1)[0], on = { id: 'cut', ...S.treeAt(t), turn: 0 }; return S.inTheWay(g, on) === 'trees' && S.inTheWay({ ...g, cut: [t] }, on) === null; })());
     check('with no trees left there is no wood, and it says so', (() => { const x = S.season(jobs({ ...g, cut: S.standing(g) }, { gather: 2 })); return x.wood === 0 && x.told.some((t) => /no more trees/.test(t)); })());
   }
 
@@ -169,7 +175,7 @@ try {
 
   section('the camp in bricks');
   {
-    let full = at({ people: 15, crop: 5, season: 1, parts: 9 }); full.cut = S.standing(full).filter((i) => i % 3);
+    let full = at({ people: 15, crop: 5, season: 1, parts: 9 }); full.cut = S.standing(full).filter((i) => i % 6);
     for (const b of S.BUILDINGS) full.built.push(S.someSpots(full, b.id, { most: 1, turn: b.id === 'market' ? 1 : 0 })[0]);
     full = { ...full, jobs: { farm: 4, gather: 3, build: 0, craft: 4, machine: 4 } };
     const parts = campParts(full);
@@ -178,8 +184,8 @@ try {
     const clash = parts.flatMap((a, i) => parts.slice(i + 1).filter((b) => hit(a, b)).map((b) => `${a.id} ${b.id}`));
     check('and no two are in the same place', clash.length === 0, clash.slice(0, 6).join('; '));
     check('there is one person drawn for each at work', new Set(parts.filter((p) => p.id.startsWith('who-')).map((p) => p.id)).size === 2 * 15);
-    check('the picture says what it is', /aria-label="[^"]*field and the machine/.test(campSvg(full)));
-    const hand = { id: 'store', x: 16, z: 16, turn: 0 };
+    check('the picture says what it is', /aria-label="[^"]*a field, the machine, and \d+ trees/.test(campSvg(full)));
+    const hand = { id: 'tools', x: 16, z: 16, turn: 1 };
     check('what is in the hand is drawn, and crossed out where it does not fit', !/st-cross/.test(handSvg(at(), hand)) && /st-cross/.test(handSvg(at(), { ...hand, x: S.FIELD.x })) && /data-pid="hand/.test(handSvg(at(), hand)));
     check('and it says so in words', /It fits/.test(spotWords(at(), hand)) && /field is there/.test(spotWords(at(), { ...hand, x: S.FIELD.x })));
     const [px, py] = CORNER.project(30 * 40, 0, 20 * 40), moved = handAt(hand, px, py); check('a point of the picture is the ground under it', moved.x === 28 && moved.z === 18, J(moved));
@@ -195,7 +201,7 @@ try {
     check('with what is coming said, and Next season there', /This season:/.test(t.host.textContent) && !!t.el('season'));
     const farm = t.probe().game.jobs.craft; check('a job can be changed', t.go('job:craft:-1') && t.probe().game.jobs.craft === farm - 1 && t.go('job:gather:1'));
     check('the light stays on the button it pressed, or goes to the first', !!t.probe().lit);
-    check('a building is picked and put down', t.go('page:build') && (() => { const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= t.probe().game.wood); if (!t.go(`put:${id}`) || t.probe().hand?.id !== id) return false; const x = t.probe().hand.x; if (!t.go('move:1:0') || t.probe().hand.x !== x + 1 || !t.go('spot') || !t.go('down')) return false; return t.probe().game.making?.id === id; })());
+    check('a building is picked and put down', t.go('page:build') && (() => { const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= t.probe().game.wood && S.someSpots(t.probe().game, o).length > 1); if (!t.go(`put:${id}`) || t.probe().hand?.id !== id) return false; const x = t.probe().hand.x; if (!t.go('move:1:0') || t.probe().hand.x !== x + 1 || !t.go('spot') || !t.go('down')) return false; return t.probe().game.making?.id === id; })());
     check('people can be told where to cut', t.go('put:cut') && t.probe().hand.id === 'cut' && t.go('down') && !!t.probe().game.mark && !t.probe().hand);
     const before = J(t.probe().game);
     check('a season goes by, and can be taken back', t.go('season') && t.probe().game.season === 1 && t.go('undo') && J(t.probe().game) === before);
@@ -213,7 +219,7 @@ try {
     t.press('page:place'); t.press('over'); check('starting over asks once', !!t.probe().game); t.press('over'); check('and then does it', !t.probe().game && t.probe().jumps === 0);
   }
   {
-    const t = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['store', 'house', 'water'] } } }); await styled(t);
+    const t = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['workshop', 'house', 'water'] } } }); await styled(t);
     const send = (type, x, z, pointerType = 'mouse') => { const svg = t.host.querySelector('.st-land svg'), [px, py] = CORNER.project(x * 40, 0, z * 40), p = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM());
       (svg.querySelector('[data-floor]') || svg).dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: p.x, clientY: p.y, pointerType })); };
     const click = (x, z, kind) => { send('pointerdown', x, z, kind); send('click', x, z, kind); };
@@ -222,12 +228,12 @@ try {
     click(23, 21); check('a click where it does not fit puts nothing down', !t.probe().game.making && t.probe().hand?.id === 'house');
     const g = t.probe().game, tree = S.treeAt(S.standing(g).find((i) => S.treeAt(i).x > 41 && S.treeAt(i).z > 12 && S.treeAt(i).z < 32)); click(tree.x + 3, tree.z + 3);
     check('where trees are in the way it offers to cut them', !!t.el('clear')); t.press('clear'); check('and marks the place', !!t.probe().game.mark && !t.probe().hand);
-    t.press('put:store'); click(18, 26); const m = t.probe().game.making; check('one click puts it down where it points', m?.id === 'store' && m.x === 16 && m.z === 24, J(m));
+    t.press('put:workshop'); click(20, 26); const m = t.probe().game.making; check('one click puts it down where it points', m?.id === 'workshop' && m.x === 17 && m.z === 24, J(m));
     t.press('undo');
-    const f = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['store', 'house', 'water'] } } }); await styled(f); f.press('page:build'); f.press('put:store');
+    const f = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['workshop', 'house', 'water'] } } }); await styled(f); f.press('page:build'); f.press('put:workshop');
     const tap = (x, z) => { const svg = f.host.querySelector('.st-land svg'), [px, py] = CORNER.project(x * 40, 0, z * 40), p = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()); for (const type of ['pointerdown', 'click']) svg.querySelector('[data-floor]').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'touch' })); };
-    tap(38, 26); const first = f.probe(); tap(38, 26);
-    check('a finger moves it first, and a second tap puts it down', !first.game.making && first.hand.x === 36 && f.probe().game.making?.x === 36, J([first.hand, f.probe().game.making]));
+    tap(36, 26); const first = f.probe(); tap(36, 26);
+    check('a finger moves it first, and a second tap puts it down', !first.game.making && first.hand.x === 33 && f.probe().game.making?.x === 33, J([first.hand, f.probe().game.making]));
     f.press('far'); check('the whole map can be seen', f.probe().far && f.probe().view === null);
   }
   for (const size of [[1000, 600], [360, 640], [480, 270]]) {

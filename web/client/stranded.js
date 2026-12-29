@@ -16,6 +16,7 @@
 // THE NUMBERS are a balance, tried by playing thousands of games by rule (dev/stranded_test.html keeps the result): somebody who feeds people first and
 // then works on the machine gets away, somebody who presses Next and nothing else does not. They are here together, and nowhere else.
 import { mulberry32 } from './rng.js';
+import { STRANDED_BUILDINGS } from './stranded_buildings.js';
 
 export const SEASONS = Object.freeze(['Spring', 'Summer', 'Fall', 'Winter']);
 export const NUMBERS = Object.freeze({
@@ -32,7 +33,7 @@ export const NUMBERS = Object.freeze({
 export const LEVELS = Object.freeze({ gentle: { label: 'Gentle', need: 6, harm: 0.5 }, regular: { label: 'Regular', need: NUMBERS.need, harm: 1 } });
 
 export const JOBS = Object.freeze([
-  { id: 'farm', label: 'Farm', does: 'Grows food. All of it comes in in fall.' },
+  { id: 'farm', label: 'Farm', does: 'Grows food, and the harvest is in fall.' },
   { id: 'gather', label: 'Gather', does: 'Cuts one tree each for wood, which opens up land, and finds a little wild food except in winter.' },
   { id: 'build', label: 'Build', does: 'Puts up the building you picked.' },
   { id: 'craft', label: 'Make goods', does: 'Turns one wood into two goods, to trade and for the machine.' },
@@ -57,7 +58,7 @@ export const ERAS = Object.freeze([
   { id: 'timbuktu', year: 1330, when: 'AD 1330', place: 'Timbuktu, in the Mali Empire', crop: 'rice', goods: 'salt',
     about: 'The town does well from trade in salt, gold, and ivory, and rice grows where the river floods.', colors: ['#d3a56c', '#b5824a', '#e6cf98'], names: { market: 'Caravan market' }, page: 'Timbuktu', woods: 0.55 },
   { id: 'victory', year: 1943, when: '1943', place: 'a town in the United States', crop: 'vegetables', goods: 'canned food',
-    about: 'It is wartime, and there are 18 million victory gardens in the country, in backyards, on rooftops, and in parks.', colors: ['#e8e2d2', '#8c4a3c', '#8fae6b'], names: { water: 'Garden hose and pump', store: 'Root cellar' }, page: 'Victory_garden', woods: 0.7 },
+    about: 'It is wartime, and there are 18 million victory gardens in the country, in backyards, on rooftops, and in parks.', colors: ['#e8e2d2', '#8c4a3c', '#8fae6b'], names: { water: 'Garden hose and pump', store: 'Warehouse', sawmill: 'Sawmill' }, page: 'Victory_garden', woods: 0.7 },
 ].map((e) => Object.freeze({ ...e, colors: Object.freeze(e.colors), names: Object.freeze(e.names) })));
 export const eraById = (id) => ERAS.find((e) => e.id === id) || ERAS[0];
 /** The era nearest a year. Pure. */
@@ -70,17 +71,19 @@ export function readYear(text) {
   return m[1] || /^bc/i.test(m[3] || '') ? -n : n;
 }
 
-// WHAT CAN BE BUILT. `w` and `d`: the ground it needs, in cells. `likes`: standing beside it takes one less season-of-work. Eight, and three are offered at a time, so no two games have the same town.
+// WHAT CAN BE BUILT. `w` and `d`, the ground it needs in cells, come with its drawing in stranded_buildings.js. `likes`: standing beside it takes one less season-of-work. Ten, and three are offered at a time, so no two games have the same town.
 export const BUILDINGS = Object.freeze([
-  { id: 'store', label: 'Storehouse', does: 'Food keeps, and mice stay out.', wood: 4, work: 3, w: 4, d: 4, likes: 'field' },
-  { id: 'water', label: 'Water channel', does: 'Each farmer grows 1 more in spring, summer, and fall.', wood: 3, work: 4, w: 6, d: 3, likes: 'river' },
-  { id: 'house', label: 'House', does: 'Two people come to live with you.', wood: 6, work: 3, w: 6, d: 6, likes: 'road' },
-  { id: 'workshop', label: 'Workshop', does: 'Each wood makes 3 goods, not 2.', wood: 4, work: 3, w: 6, d: 4, likes: 'woods' },
-  { id: 'market', label: 'Market', does: 'Brings 1 of the goods every season.', wood: 4, work: 3, w: 6, d: 4, likes: 'road' },
-  { id: 'tools', label: 'Tool shed', does: 'Each person gathering brings 1 more wood.', wood: 3, work: 2, w: 5, d: 4, likes: 'woods' },
-  { id: 'hall', label: 'Meeting hall', does: 'Trouble does half the harm, and the neighbors trust you more.', wood: 5, work: 4, w: 6, d: 6, likes: 'field' },
-  { id: 'shed', label: 'Machine shed', does: 'One more part each season somebody works on the machine.', wood: 5, work: 4, w: 6, d: 6, likes: 'machine' },
-].map(Object.freeze));
+  { id: 'store', label: 'Storehouse', does: 'Food keeps, and mice stay out.', wood: 4, work: 3, likes: 'field' },
+  { id: 'water', label: 'Water channel', does: 'Each farmer grows 1 more in spring, summer, and fall.', wood: 3, work: 4, likes: 'river' },
+  { id: 'house', label: 'House', does: 'Two people come to live with you.', wood: 6, work: 3, likes: 'road' },
+  { id: 'workshop', label: 'Workshop', does: 'Each wood makes 3 goods, not 2.', wood: 4, work: 3, likes: 'woods' },
+  { id: 'market', label: 'Market', does: 'Brings 1 of the goods every season.', wood: 4, work: 3, likes: 'road' },
+  { id: 'tools', label: 'Tool shed', does: 'Each person gathering brings 1 more wood.', wood: 3, work: 2, likes: 'woods' },
+  { id: 'hall', label: 'Meeting hall', does: 'Trouble does half the harm, and the neighbors trust you more.', wood: 5, work: 4, likes: 'field' },
+  { id: 'shed', label: 'Machine shed', does: 'One more part each season somebody works on the machine.', wood: 5, work: 4, likes: 'machine' },
+  { id: 'farm', label: 'Second farm', does: 'Room for four more farmers.', wood: 3, work: 4, likes: 'river' },
+  { id: 'sawmill', label: 'Wood yard', does: 'One more tree comes down each season somebody gathers.', wood: 4, work: 3, likes: 'woods' },
+].map((b) => Object.freeze({ ...b, w: STRANDED_BUILDINGS[b.id].w, d: STRANDED_BUILDINGS[b.id].d })));
 export const buildingById = (id) => BUILDINGS.find((b) => b.id === id) || null;
 export const nameIn = (era, id) => era.names[id] || buildingById(id)?.label || '';
 export const OFFERS = 3;
@@ -232,10 +235,14 @@ export const seasonsLeft = (g) => Math.max(0, NUMBERS.seasons - g.season);
 /** What the neighbors are owed this year. Pure. */
 export const shareOf = (g) => NUMBERS.share + (yearNo(g) - 1) * NUMBERS.shareMore;
 
+/** How many can farm at once. Pure. */
+export const farmRoom = (g) => NUMBERS.fieldMost * (has(g, 'farm') ? 2 : 1);
+/** The trees that come down this season as things stand. Pure. */
+export const cutting = (g) => nextTrees(g, g.jobs.gather + (g.jobs.gather && has(g, 'sawmill') ? 1 : 0));
 /** One more (+1) or fewer (-1) in a job. The same game back when it cannot be. Pure. */
 export function setJob(g, job, by) {
   const to = g.jobs[job] + by;
-  if (g.over || to < 0 || (by > 0 && idle(g) < by) || (job === 'farm' && to > NUMBERS.fieldMost)) return g;
+  if (g.over || to < 0 || (by > 0 && idle(g) < by) || (job === 'farm' && to > farmRoom(g))) return g;
   return { ...g, jobs: { ...g.jobs, [job]: to } };
 }
 /** Start a building at { id, x, z, turn }. Its wood is used now. Pure. */
@@ -251,7 +258,7 @@ export function markTrees(g, at) { const a = groundOf(at); return g.over || !onL
 export function expected(g) {
   const s = g.season % 4, j = g.jobs, N = NUMBERS;
   const crop = N.crop[s] ? j.farm * (N.crop[s] + (has(g, 'water') ? 1 : 0)) : 0;
-  const wood = nextTrees(g, j.gather).length * (N.wood1 + (has(g, 'tools') ? 1 : 0)), craft = Math.min(j.craft, g.wood + wood);
+  const trees = cutting(g).length, wood = trees * N.wood1 + (has(g, 'tools') ? Math.min(trees, j.gather) : 0), craft = Math.min(j.craft, g.wood + wood);
   const goods = craft * (has(g, 'workshop') ? 3 : 2) + (has(g, 'market') ? 1 : 0);
   const fixed = Math.min(j.machine, g.wood + wood - craft, g.goods + goods);
   return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed && has(g, 'shed') ? 1 : 0), eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
@@ -272,7 +279,7 @@ export function season(before) {
   if (ev === 'buyers' && g.jobs.craft) { came += 2 * g.jobs.craft; told.push(`Traders stopped by and left ${2 * g.jobs.craft} food for the ${era.goods}.`); }
   g.food += came;
   // Wood, goods, and the machine. The wood is trees, and where they stood is open ground after.
-  const down = nextTrees(g, g.jobs.gather); g.cut.push(...down);
+  const down = cutting(g); g.cut.push(...down);
   if (down.length < g.jobs.gather) told.push('There are no more trees that anybody can get to.');
   g.wood += x.wood - x.craft - x.fixed; g.goods += x.goods - x.fixed; g.parts += x.parts;
   if (x.parts) told.push(`The machine has ${x.parts} more ${x.parts === 1 ? 'part' : 'parts'}.`);

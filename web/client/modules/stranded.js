@@ -183,8 +183,8 @@ registerModule(
     function peopleHtml() {
       const free = S.idle(g);
       return `<p>${free ? `<b>${many(free, 'person has', 'people have')} nothing to do.</b>` : 'Everybody has something to do.'}</p>`
-        + S.JOBS.map((j) => { const n = g.jobs[j.id], full = j.id === 'farm' && n >= S.NUMBERS.fieldMost;
-          return `<div class="st-job"><div><b>${esc(j.label)}</b><small>${esc(j.id === 'farm' && S.seasonName(g) === 'Winter' ? 'Nothing grows in winter.' : j.id === 'build' && !g.making ? 'Nothing is being built. Pick something on the Build page.' : full ? 'The field has room for no more.' : j.does)}</small></div>`
+        + S.JOBS.map((j) => { const n = g.jobs[j.id], full = j.id === 'farm' && n >= S.farmRoom(g);
+          return `<div class="st-job"><div><b>${esc(j.label)}</b><small>${esc(j.id === 'farm' && S.seasonName(g) === 'Winter' ? 'Nothing grows in winter.' : j.id === 'build' && !g.making ? 'Nothing is being built. Pick something on the Build page.' : full ? 'There is no room to farm more.' : j.does)}</small></div>`
             + btn(`job:${j.id}:-1`, '−', ` aria-label="One fewer: ${esc(j.label)}"${n ? '' : ' disabled'}`) + `<output>${n}</output>`
             + btn(`job:${j.id}:1`, '+', ` aria-label="One more: ${esc(j.label)}"${free && !full ? '' : ' disabled'}`) + '</div>'; }).join('');
     }
@@ -222,15 +222,17 @@ registerModule(
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
       const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}</div>`;
-      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div>${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
-      if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div></div>`;
+      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
+      if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div>${whole}</div>`;
+      // While something is being placed, that is all there is beside the map: it stays in view on a phone, and one switch has less to go through.
+      if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side"><div class="st-page">${buildHtml()}</div></div>${whole}</div>`;
       const news = (g.log.length ? g.told : [`You are in ${S.eraById(g.era).place}. ${S.eraById(g.era).about}`]).map((t) => `<li>${esc(t)}</li>`).join('');
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
       return `${top}<div class="st-mid">${pic}<div class="st-side"><ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
         + `<div class="st-row">${btn('season', 'Next season', 'is-go')}${was ? btn('undo', 'Take that back') : ''}<small>${many(S.seasonsLeft(g), 'season')} until the battery is flat</small></div>`
         + `<div class="st-row st-pages">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
-        + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div></div>`;
+        + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div>${whole}</div>`;
     }
     function render() {
       if (dead || !root) return;
@@ -241,7 +243,7 @@ registerModule(
       root.innerHTML = g ? gameHtml() : startHtml();
       const side = root.querySelector('.st-side'); if (side && same) side.scrollTop = top;
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
-      const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || root.querySelector('[data-act]:not([disabled])');
+      const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
       if (lit) walk.light(find(lit));
       if (focused) { try { find(focused)?.focus({ preventScroll: true }); } catch { /* gone */ } }
     }

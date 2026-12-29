@@ -1,10 +1,11 @@
 // stranded_map.js — THE CAMP OF STRANDED IN TIME, IN NIMROD BRICKS (row 2.881). A game from stranded.js in, brick_builder.js parts and a picture out. No DOM.
 //
-// Every building is plain bricks on the 40 mm grid, in the colors of its time and place, drawn by brick_builder.js `buildSvg`: the same bricks as the Brick Builder,
+// Every building is plain bricks on the 40 mm grid, in the shape and colors of its time and place (stranded_buildings.js), drawn by brick_builder.js `buildSvg`: the same bricks as the Brick Builder,
 // so one of them can be opened there later. The trees are three bricks each, since there can be more than a hundred (brick_models.js has bigger ones).
 import { GRID, buildSvg, viewBounds, floorPoint, CORNER } from './brick_builder.js';
 import { mulberry32 } from './rng.js';
-import { LAND, RIVER, ROAD, TREE, FIELD, MACHINE, eraById, buildingById, groundOf, inTheWay, goodSpot, standing, nextTrees, treeAt, nameIn, seasonName } from './stranded.js';
+import { STRANDED_BUILDINGS } from './stranded_buildings.js';
+import { LAND, RIVER, ROAD, TREE, FIELD, MACHINE, eraById, buildingById, groundOf, inTheWay, goodSpot, standing, cutting, treeAt, nameIn, seasonName } from './stranded.js';
 
 export const FLOOR = Object.freeze({ w: LAND.w * GRID, d: LAND.d * GRID });
 const WATER = '#4f8fb8', WOOD = '#8a6238', STEEL = '#8d99a6', LIGHT = '#f2c14e';
@@ -15,22 +16,14 @@ function pile(id, { x: ox, z: oz, turn = 0 }, out) {
   const add = (part, x, y, z, w, h, d, colour) => out.push({ id: `${id}.${n++}`, part, w: (turn ? d : w) * GRID, l: (turn ? w : d) * GRID, h, x: (ox + (turn ? z : x)) * GRID, y: y * GRID, z: (oz + (turn ? x : z)) * GRID, rot: 0, colour });
   return { put: (x, y, z, w, h, d, colour) => add('brick', x, y, z, w, h * GRID, d, colour), flat: (x, z, w, d, colour) => add('baseplate', x, 0, z, w, 10, d, colour) };
 }
-// Each stands inside its own ground, `w` by `d` in stranded.js BUILDINGS. `w` walls, `r` roof.
-const DRAW = Object.freeze({
-  store: ({ put }, w, r) => { put(0, 0, 0, 4, 3, 4, w); put(0, 3, 0, 4, 1, 4, r); put(1, 4, 1, 2, 1, 2, r); },
-  water: ({ put }, w) => { put(0, 0, 0, 6, 1, 1, w); put(0, 0, 1, 6, 1, 1, WATER); put(0, 0, 2, 6, 1, 1, w); },
-  house: ({ put }, w, r) => { put(1, 0, 1, 4, 2, 4, w); put(0, 2, 0, 6, 1, 6, r); put(1, 3, 1, 4, 1, 4, r); },
-  workshop: ({ put }, w, r) => { put(0, 0, 0, 3, 2, 4, w); put(0, 2, 0, 3, 1, 4, r); put(4, 0, 1, 2, 1, 2, WOOD); },
-  market: ({ put }, w, r) => { for (const [x, z] of [[0, 0], [5, 0], [0, 3], [5, 3]]) put(x, 0, z, 1, 2, 1, WOOD); put(2, 0, 1, 2, 1, 2, w); put(0, 2, 0, 6, 1, 4, r); },
-  tools: ({ put }, w, r) => { put(0, 0, 0, 3, 2, 3, WOOD); put(0, 2, 0, 3, 1, 3, r); put(4, 0, 0, 1, 1, 4, WOOD); },
-  hall: ({ put }, w, r) => { put(0, 0, 0, 6, 1, 6, w); put(1, 1, 1, 4, 2, 4, w); put(1, 3, 1, 4, 1, 4, r); put(2, 4, 2, 2, 1, 2, r); put(2, 5, 2, 1, 2, 1, LIGHT); },
-  shed: ({ put }, w, r) => { put(0, 0, 0, 1, 3, 6, w); put(1, 0, 0, 5, 3, 1, w); put(0, 3, 0, 6, 1, 3, r); put(2, 0, 3, 2, 1, 2, STEEL); },
-});
 const CROP = Object.freeze({ Spring: ['#7a5a3a', 0], Summer: ['#6f9a45', 1], Fall: ['#d8b13f', 1], Winter: ['#b8ab95', 0] });
+
+/** What a building is painted with. */
+const lookOf = (era, season) => ({ era: era.id, wall: era.colors[0], roof: era.colors[1], ground: era.colors[2], wood: WOOD, water: WATER, steel: STEEL, light: LIGHT, season });
 
 /** The whole camp as parts. Pure. */
 export function campParts(g) {
-  const era = eraById(g.era), [wall, roof, ground] = era.colors, out = [], season = seasonName(g), up = standing(g), cutting = nextTrees(g, g.jobs.gather);
+  const era = eraById(g.era), [wall, roof, ground] = era.colors, out = [], season = seasonName(g), up = standing(g), falling = cutting(g), look = lookOf(era, season);
   const land = pile('land', { x: 0, z: 0 }, out), roadZ = LAND.d - ROAD;
   land.flat(0, 0, RIVER, LAND.d, WATER);
   land.flat(RIVER, roadZ, LAND.w - RIVER, ROAD, roof);
@@ -45,7 +38,7 @@ export function campParts(g) {
   // The machine: a bright part for each quarter of it that is done.
   const m = pile('machine', MACHINE, out), done = Math.floor((g.parts / g.need) * 4);
   m.put(1, 0, 1, 4, 1, 4, STEEL); if (done > 0) m.put(1, 1, 1, 1, 3, 1, STEEL); if (done > 1) m.put(4, 1, 4, 1, 3, 1, STEEL); if (done > 2) m.put(2, 1, 2, 2, 2, 2, WATER); if (done > 3) m.put(2, 3, 2, 2, 1, 2, LIGHT);
-  g.built.forEach((b, i) => DRAW[b.id](pile(`built${i}`, b, out), wall, roof));
+  g.built.forEach((b, i) => STRANDED_BUILDINGS[b.id].draw(pile(`built${i}`, b, out), look));
   if (g.making) {
     const { w, d } = buildingById(g.making.id), p = pile('making', g.making, out);
     p.flat(0, 0, w, d, wall); p.put(0, 0.25, 0, 1, 2, 1, WOOD); p.put(w - 1, 0.25, 0, 1, 2, 1, WOOD); p.put(2, 0.25, 1, 2, 1, 1, wall);
@@ -65,7 +58,7 @@ export function campParts(g) {
     p.put(0, y, 0, 1, 1, 1, `theme${(i % 5) + 1}`); p.put(0, y + 1, 0, 1, 1, 1, LIGHT);
     taken.push({ x: x - 1, z: z - 1, w: 3, d: 3 });
   };
-  const shop = g.built.find((b) => b.id === 'workshop'), at = { farm: () => FIELD, machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (cutting[i] == null ? null : treeAt(cutting[i])),
+  const shop = g.built.find((b) => b.id === 'workshop'), farm = g.built.find((b) => b.id === 'farm'), at = { farm: (i) => (farm && i % 2 ? groundOf(farm) : FIELD), machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (falling[i] == null ? null : treeAt(falling[i])),
     craft: () => (shop ? groundOf(shop) : { x: 26, z: 25, w: 4, d: 1 }) };
   for (const job of ['farm', 'machine', 'build', 'gather', 'craft']) for (let i = 0; i < g.jobs[job]; i++) { const by = at[job](i); if (by) stand(job, i, by); }
   return out;
@@ -79,7 +72,7 @@ export function campWords(g) {
 /** The part of the picture shown: all the land, or close up round a place (cells). The panel shows what is past the edges of it too, where it has the room. Pure. */
 export const CLOSE = 13;                 // cells each way: the clearing and the trees round it. A guess at what reads well on a phone.
 export function windowOn(at = null) {
-  if (!at) return viewBounds(FLOOR, [], 5 * GRID, CORNER);
+  if (!at) return viewBounds(FLOOR, [], 8 * GRID, CORNER);
   const mid = (v, most) => Math.max(CLOSE, Math.min(most - CLOSE, v)), x = mid(at.x, LAND.w), z = mid(at.z, LAND.d);
   const [px, py] = CORNER.project(x * GRID, GRID, z * GRID), [rx] = CORNER.project((x + CLOSE) * GRID, GRID, (z - CLOSE) * GRID), [, ty] = CORNER.project((x + CLOSE) * GRID, GRID, (z + CLOSE) * GRID);
   const w = Math.abs(rx - px), h = Math.abs(ty - py);
@@ -96,7 +89,7 @@ export function handSvg(g, hand, { at = null, trees = standing(g) } = {}) {
   const mark = g.mark ? `<polygon class="st-mark" points="${isoOf({ x: g.mark.x - 1, z: g.mark.z - 1, w: 2, d: 2 }, 5 * GRID).join(' ')}"/>` : '';
   if (!hand) return `<svg viewBox="${v}" aria-hidden="true">${mark}</svg>`;
   const pts = isoOf(groundOf(hand)), cut = hand.id === 'cut', bad = !cut && inTheWay(g, hand, trees), out = [];
-  if (!cut) { const [wall, roof] = eraById(g.era).colors; DRAW[hand.id](pile('hand', hand, out), wall, roof); }
+  if (!cut) STRANDED_BUILDINGS[hand.id].draw(pile('hand', hand, out), lookOf(eraById(g.era), seasonName(g)));
   const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(buildSvg(out, { sockets: false, rough: true, box }))[1] : '';
   return `<svg viewBox="${v}" aria-hidden="true">${mark}<polygon class="st-ground${bad ? ' is-bad' : ''}" points="${pts.join(' ')}"/><g opacity="${bad ? 0.35 : 0.8}">${body}</g>${bad ? `<path class="st-cross" d="M${pts[0]}L${pts[2]}M${pts[1]}L${pts[3]}"/>` : ''}</svg>`;
 }
