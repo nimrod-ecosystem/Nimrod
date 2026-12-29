@@ -45,7 +45,7 @@ import { KIT } from '../theme_kits.js';
 import { isArt } from '../artwork.js';
 import { PIECES } from '../village_kit.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
-import { createSongScore, tierOf } from '../rhythm_score.js';
+import { createSongScore, tierOf, tempoTimes } from '../rhythm_score.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS } from '../rhythm_timing.js';
 import { levelsIn, levelsFromFiles, canKeepFolder, keptFolder, pickLevelsFolder } from '../rhythm_library.js';
 import { encodeWav } from '../recorder.js';
@@ -175,6 +175,12 @@ try {
     for (let i = 0; i < 20; i += 1) s.hit(0, 200);
     check('every note met on its moment: all of it, and five stars', s.state().accuracy === 1 && s.state().stars === 5 && s.state().best === 20 && s.state().times > 1, J(s.state()));
     s.miss();
+    const at = (speed, worth) => { const q = createSongScore(20, { pace: () => tempoTimes(speed, worth) }); for (let i = 0; i < 20; i += 1) q.hit(0, 200); return q.state(); };
+    const usual = s.state().score;
+    check('*** a faster song is worth more: about 10% for each 5% ***', Math.abs(tempoTimes(1.05) - 1.1) < 0.01 && Math.abs(tempoTimes(1.25) - 1.56) < 0.01 && tempoTimes(2) === 4 && at(1.25).score > usual * 1.5, `${usual} ${at(1.25).score}`);
+    check('...and what the speed earned is told apart', at(1.25).score - at(1.25).faster === usual && at(1).faster === 0);
+    check('*** a slower one never scores less, and accuracy and stars are the same at any speed ***', at(0.75).score === usual && at(1.25).accuracy === 1 && at(1.25).stars === 5);
+    check('it can be turned off, or be as much more as it is faster', at(1.25, 'none').score === usual && Math.abs(at(1.2, 'even').score - usual * 1.2) < 1, J(at(1.2, 'even').score));
     check('a miss ends the run and takes nothing away', s.state().run === 0 && s.state().best === 20 && s.state().score > 0);
   }
 
@@ -811,6 +817,7 @@ try {
         const rec = t.state.get().stats[tempoKey(s.id, 'Easy')], bpm = TRACKS.find((x) => x.id === s.id).bpm;
         check('*** the tempo is kept: where it began, its fastest, and where in the song it sped up ***', rec?.n === 1 && rec.start === 100 && rec.top === 125 && rec.most === 125 && rec.mean > 100 && Object.keys(rec).filter((k) => k.startsWith('up')).reduce((a, k) => a + rec[k], 0) === 5, J(rec));
         check('...in beats a minute on the results', btn(t, '[data-rh-result]').textContent.includes(`From ${bpm} to ${Math.round(bpm * 1.25)}`), btn(t, '[data-rh-result]').textContent);
+        check('*** the speed earned some of the points, and it says how many ***', /The speed earned [\d,]+ of your points/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
         check('...and the best score is still kept beside it', Object.keys(t.state.get().stats).some((k) => k.startsWith('best:')));
         btn(t, '[data-rh-songs-open]').click();
         check('...and the list says it', /Your fastest: \d+ beats a minute/.test(btn(t, '[data-rh-songs]').textContent));

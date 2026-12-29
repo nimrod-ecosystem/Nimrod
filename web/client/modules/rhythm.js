@@ -92,6 +92,7 @@ import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { SETS, pieceFile } from '../play_pieces.js';
 import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt } from '../rhythm_tempo.js';
+import { TEMPO_WORTHS, TEMPO_WORTH_DEFAULT } from '../rhythm_score.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
 import { hourAt, turnsOf, lookAt, bandFor, LOOKS, BAND_EARLY_MS } from '../rhythm_turns.js';
 import { createMidiPlay } from '../midi_in.js';
@@ -208,6 +209,7 @@ export const DEFAULTS = Object.freeze({
   //   FOR 'speed', and it wins: Mike asked for it, a song that eases off helps most the person least likely to find a setting, and it goes
   //   no further than a quarter. The score is not changed for the speed: a slower song that also scored less would be told off twice.
   follow: 'speed',
+  tempoWorth: TEMPO_WORTH_DEFAULT,       // why, in rhythm_score.js
   laneKeys: LANE_KEYS,
   showLate: 0,
   // Each song in a place of its own. FOR the theme's own scene: it matches the rest of the screen. AGAINST, and it decides it: every song then
@@ -279,6 +281,9 @@ const SETTINGS = [
   { key: 'follow', label: 'As you do well, a song gets', kind: 'choice', default: 'speed', level: 'standard',
     options: [{ value: 'speed', label: 'A little faster, and slower when you miss' }, { value: 'both', label: 'The same, and the next song can be harder or easier' }, { value: 'same', label: 'No different' }],
     note: 'For Nimrod\'s own songs. The speed goes up or down by a quarter at most, and the notes stay in tune. How close to the beat counts stays the same. On a device too slow to play songs live, only the next song changes. Not used when the song waits for you.' },
+  { key: 'tempoWorth', label: 'Points when a song is going faster', kind: 'choice', default: TEMPO_WORTH_DEFAULT, level: 'standard',
+    options: [{ value: 'more', label: 'A good deal more: 5% faster is about 10% more' }, { value: 'even', label: 'As much more as it is faster' }, { value: 'none', label: 'The same at any speed' }],
+    note: 'A song slower than usual never scores less for it. Changed during a song, it counts from the next one.' },
   { key: 'beatFrom', label: 'Where the beat comes from', kind: 'choice', default: 'own', level: 'advanced',
     options: [{ value: 'own', label: 'Its own metronome' }, { value: 'screen', label: 'A tempo on this screen, when there is one' }],
     note: 'A tempo faster than the limit lights a tile on every 2nd (or 4th) beat.' },
@@ -544,7 +549,7 @@ registerModule(
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true && !jamming, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
-        ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: FASTEST / 100 } : {}),
+        ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: FASTEST / 100, tempoWorth: cfg.tempoWorth } : {}),
         wallNow: now, smooth: !live, onHeld: (i, share) => part?.held(i, share),
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
@@ -633,7 +638,7 @@ registerModule(
       const bit = (n, words) => (n ? `<li><b>${n}</b> ${words}</li>` : '');
       resultEl.innerHTML = `<h3>${esc(r.name)}</h3><p class="rh-stars" role="img" aria-label="${r.stars} of 5 stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(5 - r.stars)}</span></p>`
         + `<p class="rh-points"><b>${r.score.toLocaleString()}</b> points${r.best === 'new' ? ', your best yet' : r.best ? `. Your best is ${Math.max(r.best, r.score).toLocaleString()}` : ''}</p>`
-        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.went && r.bpm ? `<li>From <b>${bpmAt(r.bpm, r.went.start)}</b> to <b>${bpmAt(r.bpm, r.went.end)}</b> beats a minute${r.went.top > 100 ? `, <b>${bpmAt(r.bpm, r.went.top)}</b> at the fastest (${r.went.top}%)` : ''}</li>` : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
+        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.went && r.bpm ? `<li>From <b>${bpmAt(r.bpm, r.went.start)}</b> to <b>${bpmAt(r.bpm, r.went.end)}</b> beats a minute${r.went.top > 100 ? `, <b>${bpmAt(r.bpm, r.went.top)}</b> at the fastest (${r.went.top}%)` : ''}${r.faster > 0 ? `. The speed earned <b>${r.faster.toLocaleString()}</b> of your points` : ''}</li>` : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
     }
     /** One of Nimrod's own songs: made here, then played like any other. */
     function ownReader(id) {
@@ -784,7 +789,7 @@ registerModule(
       }
       const last = v.notes[v.notes.length - 1];
       drawStage({ t: v.t - (Number(cfg.showLate) || 0) * (follow?.state().speed ?? 1), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
-        mode: cfg.playMode, hud: { run: r.run, times: r.times, done: last ? v.t / (last.end ?? last.ms) : 0 } });
+        mode: cfg.playMode, hud: { run: r.run, times: r.times * r.pace, done: last ? v.t / (last.end ?? last.ms) : 0 } });
       stagePainted = true;
     }
     // What the band plays from here on. A kit has the tune's place while it is on, so then only the chords change.
@@ -1601,6 +1606,7 @@ registerModule(
           if (!/^(song|kit:[\w-]{1,40})$/.test(next.pressSound)) next.pressSound = DEFAULTS.pressSound;
           next.bandShift = oneOf(next.bandShift, ['turns', 'same'], DEFAULTS.bandShift);
           next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
+          next.tempoWorth = oneOf(next.tempoWorth, Object.keys(TEMPO_WORTHS), DEFAULTS.tempoWorth);
           if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
           next.pattern = oneOf(next.pattern, PATTERNS, DEFAULTS.pattern);
