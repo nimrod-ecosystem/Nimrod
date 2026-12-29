@@ -10,6 +10,8 @@
 //   A STEP: { id, ask, did, undid, path }. Whether it is done is worked out from the project each time (`soFar`), so Undo, another panel, and another way of
 //     doing it all count. `path` is where to press, first to last, as selectors: the last one that is on the page now is the one that is ringed.
 //   KEPT beside the projects, in the row's `guide`: { id, project, played, away }. Not in the project: Undo would take it back, and a shared file would carry it.
+//   OFFERED ONCE, in one line with two answers, and either is the last of it (`offered` in the row). It is in Projects after that. FOR never offering it: a line
+//     nobody asked for. AGAINST, and it won: somebody new does not look under Projects for it.
 //   THE WORDS: one plain, short step at a time, and what happened first. Splice, an AI on Nimrod's team, edited them. They were written ahead of time, and the first line says so.
 import { tellsTime } from './world_things.js';
 import { named } from './world_place.js';
@@ -88,7 +90,7 @@ export function guideSays(guide, project, { before = null, was = '', playing = f
  * It is there only while the project it is for is open and nobody has left it.
  */
 export function mountGuide(el, page, { project, btn }) {
-  let before = null, was = '', at = '', ringed = null, dead = false;
+  let before = null, was = '', at = '', ringed = null, dead = false, known = false, mode = '';
   const mine = () => { const g = readGuide(project.guide?.()); return g && !g.away && g.project === project.get().id && !project.get().module ? g : null; };
   function ring() {
     const g = mine(), step = g && GUIDES[g.id].steps.find((s) => s.id === at);
@@ -103,17 +105,24 @@ export function mountGuide(el, page, { project, btn }) {
   function draw() {
     if (dead) return;
     let g = mine();
-    if (!g) { before = null; was = ''; at = ''; if (el.firstChild) el.innerHTML = ''; ring(); return; }
+    if (!g) {
+      before = null; was = ''; at = '';
+      const to = known && !project.guide?.() && !project.wasOffered() && !project.playing() && !project.get().module ? 'offer' : '';
+      if (to !== mode) { mode = to; el.innerHTML = to ? `<p>New here? A guide can walk you through making a clock.</p><div class="mk-row" data-gbtn>${btn('guideshow', 'Show me')}${btn('guideno', 'No thanks')}</div>` : ''; }
+      ring(); return;
+    }
     // Playing is over when Stop is pressed, so that it was done is kept. It counts once there is a clock with the time in it.
     if (project.playing() && !g.played && soFar(g, project.get()).has('wire')) { g = { ...g, played: true }; project.setGuide(g, true); }
     const now = guideSays(g, project.get(), { before, was, playing: project.playing() });
     before = now.done; was = now.said; at = now.step;
-    if (!el.firstChild) el.innerHTML = '<div role="status"><p data-gsaid></p><p data-gask></p></div><div data-gbtn></div>';
+    if (mode !== 'guide') { mode = 'guide'; el.innerHTML = '<div role="status"><p data-gsaid></p><p data-gask></p></div><div data-gbtn></div>'; }
     const put = (q, text) => { const p = el.querySelector(q); if (p.textContent !== text) p.textContent = text; };
     put('[data-gsaid]', now.said); put('[data-gask]', now.ask);
     const how = now.over ? 'guidedone' : 'guideaway', box = el.querySelector('[data-gbtn]');
     if (box.dataset.gbtn !== how) { const held = box.contains(el.ownerDocument.activeElement); box.dataset.gbtn = how; box.innerHTML = btn(how, now.over ? 'Close the guide' : 'Leave the guide'); if (held) box.firstChild.focus({ preventScroll: true }); }
     ring();
   }
+  // Not before what is kept has come, or somebody who said no would see it for a moment.
+  Promise.resolve(project.ready).then((ok) => { known = ok === true; draw(); });
   return { draw, destroy() { if (dead) return; dead = true; watch.disconnect(); ringed?.classList.remove('mk-here'); ringed = null; el.innerHTML = ''; } };
 }

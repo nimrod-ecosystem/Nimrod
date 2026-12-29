@@ -136,7 +136,7 @@ export function brokenWires(wires, kindOf, has = () => true) {
  * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
  */
 export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) }) {
-  let guide = null, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {};       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
+  let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {};       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const newer = () => { const p = read().project; return !!p && ((typeof p.format === 'string' && !known(p.format)) || isNewer(p.place)); };
@@ -328,10 +328,13 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   /** The guide beside the projects (maker_guide.js), as it is kept. `quiet`: nobody is told, for something noticed while drawing. */
   function setGuide(g, quiet = false) {
-    guide = g;
-    try { state?.set?.({ guide: g }); } catch (err) { console.error('module maker: the guide', err); }
+    guide = g; if (g) offered = true;
+    try { state?.set?.({ guide: g, ...(g ? { offered: true } : {}) }); } catch (err) { console.error('module maker: the guide', err); }
     if (!quiet) tell('all');
   }
+  /** Whether somebody has been asked if they want a guide. Once they have answered, or started one, they are not asked again. */
+  const wasOffered = () => (state ? read().offered === true : offered);
+  function noGuide() { offered = true; try { state?.set?.({ offered: true }); } catch (err) { console.error('module maker: the guide', err); } tell('all'); }
   const remove = (id) => { if (!read()[KEPT + id]) return false; state?.set?.({ [KEPT + id]: null }); return no('Deleted.') || true; };
   /** Once what is kept has come, and is known to be the last of it: true, or false when it could not be asked. */
   const ready = Promise.resolve(state?.load?.()).then(() => (state?.answered ? state.answered() : true)).catch(() => false);
@@ -352,7 +355,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     },
     /** What it starts with is not a step somebody took: nothing to undo, and nothing to say about it. */
     settled() { undo = []; redo = []; note = ''; tell('all'); },
-    guide: () => (state ? read().guide || null : guide), setGuide,
+    guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide,
     change, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
     play, stop, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
