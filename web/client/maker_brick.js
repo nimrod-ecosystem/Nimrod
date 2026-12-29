@@ -19,7 +19,9 @@ export const BRICK_SCHEMA = 'nimrod.brickstory.v1';
 export const BRICK_SCHEMA_2 = 'nimrod.brickstory.v2';      // with a rule changed: a page left open on the first version can't read it, and so leaves it alone
 export const LABEL_MOST = 60, SAY_MOST = 600;      // a button read out by a light, and a little over the longest line we have
 export const TALK_MOST = 4;                        // more choices at one spot: with one switch, each is another stop
+const TRY_MS = 400;                                // playing it through after a change: under half a second, so it is part of the press and not a wait
 const CARRY_MOST = 20, WHEN_MOST = 12;             // new things to carry, and things that have to be so for one choice: past what anybody could follow
+const J = JSON.stringify;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const clean = (v, most) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '');
 const baseOf = (list) => ADVENTURES.find((a) => a.id === list?.base) || null;
@@ -134,9 +136,9 @@ function wrong(list) {
   if (!ruled(list)) return { problems: [], advice: [] };
   const a = brickStory(list), bad = problemsIn(a);
   if (bad.length) return { problems: bad, advice: [] };
-  const t = playThrough(a), at = (k) => a.boards[k].name;
+  const t = playThrough(a, { ms: TRY_MS }), at = (k) => a.boards[k].name, tries = t.games === 1 ? 'one try' : `${t.games} tries`;
   return { problems: t.stuck ? [`Somebody can get stuck on the board “${at(t.stuck)}”, with nothing left to do that leads to an ending.`] : [],
-    advice: t.stuck ? [] : [...t.endings.map((e) => `Nobody got to the ending “${a.endings[e].title}” in ${t.games} tries.`), ...t.never.slice(0, 6).map(([b, s, c]) => `“${c.label}”, at ${s.label} in ${at(b)}, never came up in ${t.games} tries.`)] };
+    advice: t.stuck ? [] : [...t.endings.map((e) => `Nobody got to the ending “${a.endings[e].title}” in ${tries}.`), ...t.never.slice(0, 6).map(([b, s, c]) => `“${c.label}”, at ${s.label} in ${at(b)}, never came up in ${tries}.`)] };
 }
 
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')}${l.length > 2 ? ',' : ''} and ${l.at(-1)}`);
@@ -167,7 +169,9 @@ function parts(list) {
   /** What a pick is remembered by: the name it has, or a new one, in the list too. */
   function remembered(where, l) {
     const c = picks.find(([w]) => w === where)[1]; if (c.set?.length) return [c.set[0], l];
-    const f = `did_${where.replace(/\/choices\//, '_').replace(/[^\w-]/g, '_')}`.slice(0, 80), [b, s, , id] = where.split('/'), m = /^more(\d+)$/.exec(id), rule = { ...ruleOf(c), set: [f] };
+    // Not a name anything has already: an added choice's place in the list, and so the name made from it, can have been another's before.
+    const used = J([l.rules, l.more, l.there]), stem = `did_${where.replace(/\/choices\//, '_').replace(/[^\w-]/g, '_')}`.slice(0, 74); let f = stem, n = 1; while (used.includes(f)) f = `${stem}_${n += 1}`;
+    const [b, s, , id] = where.split('/'), m = /^more(\d+)$/.exec(id), rule = { ...ruleOf(c), set: [f] };
     return [f, m ? { ...l, more: { ...l.more, [`${b}/${s}`]: l.more[`${b}/${s}`].map((x, i) => (i === m[1] - 1 ? { ...x, ...rule } : x)) } } : setRule(l, where, rule)];
   }
   const CONDS = [['has', 'They have something', items.length], ['!has', 'They do not have something', items.length], ['asleep', 'Somebody is asleep', foes.length], ['!asleep', 'Somebody is awake', foes.length], ['picked', 'Something was picked', picks.length], ['!picked', 'Something was not picked yet', picks.length]];
