@@ -7,6 +7,7 @@
 //   somebody is looking for is why a lamp came on, which is a wire.
 
 import { wireSentence } from './wires.js';
+import { LINE, momentWords, secondsWords } from './maker_timeline.js';
 
 /** The most steps kept: past this the oldest go. Far more than anybody presses through, and each is a few words and a pointer. A guess. */
 export const STEPS_MOST = 300;
@@ -35,5 +36,6 @@ const plain = (v) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : Number.isFin
 export function stepWords(s, i, n, ends) {
   const secs = Math.round(s.at), took = s.steady ? plain(s.took) : '', gave = s.steady ? plain(s.gave) : '';
   return { when: `${i + 1} of ${n}, ${secs < 1 ? 'right after Play' : `${secs} second${secs === 1 ? '' : 's'} after Play`}`,
-    what: [wireSentence({ from: s.from, to: s.to }, ends), took && (gave && gave !== took ? `It was ${took}, and arrived as ${gave}.` : `It was ${took}.`), s.times > 1 && `That was the last of ${s.times} in a row.`].filter(Boolean).join(' ') };
+    what: s.from.instance === LINE ? `On the line, at ${secondsWords(Number(s.from.port))}. ${momentWords(s.took?.say ? s.took : { to: s.to }, ends)}.`
+      : [wireSentence({ from: s.from, to: s.to }, ends), took && (gave && gave !== took ? `It was ${took}, and arrived as ${gave}.` : `It was ${took}.`), s.times > 1 && `That was the last of ${s.times} in a row.`].filter(Boolean).join(' ') };
 }

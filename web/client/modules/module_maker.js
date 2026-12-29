@@ -42,6 +42,7 @@ import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine
 import { bringRoom } from '../escape_bring.js';
 import { mountMakerView } from '../maker_view.js';
 import { stepWords } from '../maker_trace.js';
+import { LINE } from '../maker_timeline.js';
 import { mountLine } from '../maker_timeline_view.js';
 import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
@@ -361,7 +362,7 @@ function mountWires(el, project, root) {
     if (steps && i !== null) {
       const w = stepWords(steps[i], i, steps.length, project.allEnds());
       html = `<h2>What happened</h2><div role="status"><p><b>${esc(w.when)}</b></p><p>${esc(w.what)}</p></div><div class="mk-row">${btn('happened:1', 'Next', ' is-go')}${btn('happened:-1', 'Back')}${btn('happenedoff', 'Done')}</div>${project.get().module ? '' : '<p>The picture shows how it was just after.</p>'}`;
-    } else if (steps) html = steps.length ? `<p>The last time you played, ${steps.length === 1 ? 'one thing' : `${steps.length} things`} went along the wires.</p><div class="mk-row">${btn('happened:0', 'See what happened')}</div>` : '<p>The last time you played, nothing went along a wire.</p>';
+    } else if (steps) html = steps.length ? `<p>The last time you played, ${steps.length === 1 ? 'one thing' : `${steps.length} things`} went along the wires${steps.some((s) => s.from.instance === LINE) ? ' or happened on the line' : ''}.</p><div class="mk-row">${btn('happened:0', 'See what happened')}</div>` : '<p>The last time you played, nothing went along a wire.</p>';
     if (pastWas === html) return;
     past.innerHTML = pastWas = html;
     if (key) (past.querySelector(`[data-act="${key}"]`) || past.querySelector('button'))?.focus({ preventScroll: true });
@@ -500,7 +501,7 @@ const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'W
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, hand = null;        // hand: playing it (maker_play.js)
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, speak: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, hand = null;        // hand: playing it (maker_play.js)
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
@@ -585,7 +586,7 @@ function make(type, pane) {
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
-        const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
+        const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; cfg.speak = s?.speak !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null, onAwake: () => hand?.names() });
         // An open list gets the presses: it lies over the page.
@@ -597,11 +598,11 @@ function make(type, pane) {
           if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
           return;
         }
-        hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
+        hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, say, speaks: () => cfg.speak, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
+        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: (t) => hand.say(t), onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
         marked.attach(el);
@@ -624,7 +625,7 @@ function make(type, pane) {
 }
 const settings = walkLightFields();
 registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
-  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, PANEL_BUTTONS_FIELD, ...settings],
+  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, SPEAK_FIELD, PANEL_BUTTONS_FIELD, ...settings],
   description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
 registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));

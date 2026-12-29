@@ -55,6 +55,8 @@ ${waitCss('.mk-stage', '', { what: 'picture' })}
 @container (max-height:360px){.mk-top .n-btn,.mk-own .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
 .mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
 `;
+/** Whether what it says is read aloud. With nothing chosen it goes by the person's own "Games read aloud" (game_voice.js), which is off until they turn it on. */
+export const SPEAK_FIELD = Object.freeze({ key: 'speak', label: 'Read what it says aloud', gameVoice: true, default: true, level: 'standard', kind: 'toggle', onLabel: 'On', offLabel: 'Off', note: 'What a thing says when it is pressed, and what is said over time. It is always shown, too.' });
 export const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 export function putStyle(doc) { if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS })); }
 
@@ -94,11 +96,20 @@ export const nearOf = ({ bar, wires, place }) => nearButtons(bar, wires, (e) => 
  * One panel's hands on a project that is played in `el`. `view()` its picture, `light()` its walk light, `bars()` draws the panel's rows again, `onEscape` what Escape does while playing (with none,
  * the key is let through). `name`: what "Play anyway" is kept under, for one whose id is new each time. Gives { play(pressed), acts: what its buttons do, moves(): the walking ones, settle(): the bar for a lock or the end, or '', ask, drop, back, unwarn, asking, fresh, calm, key }.
  */
-export function createPlaying({ ctx, project, root, el, view, light = () => null, bars, onEscape = null, name: called = '' }) {
+export function createPlaying({ ctx, project, root, el, view, light = () => null, bars, say: show = () => {}, speaks = () => false, onEscape = null, name: called = '' }) {
   const doc = el.ownerDocument;
   let ask = null;        // the lock somebody is working on: { key, id, label, d: the lock, at, hint: how many were asked for }
   let warned = null;        // the note that is asked before something that can flash is played
   const calm = () => warned?.dismiss();
+  let speaking = null;
+  const hush = () => { if (!speaking) return; const id = speaking; speaking = null; try { ctx.output?.cancel?.(id); } catch (err) { console.error('playing: hush', err); } };
+  /** Said here: shown, and read aloud when that is on. The next one takes the place of the last. `aloud` false: another panel with the same project is saying it. */
+  const say = (words, aloud = true) => {
+    show(words);
+    if (!aloud || !words || !project.playing() || !speaks() || !ctx.output?.say) return;
+    hush(); try { speaking = ctx.output.say(words, { source: 'made' }) || null; } catch (err) { console.error('playing: say', err); }
+  };
+  const offWords = project.onWords(say);
   const playButton = () => el.querySelector('.mk-top [data-act="play"]');
   /** True: it can flash fast, nobody has said to play it here yet, and it is being asked. Nothing plays until somebody says so, and a project that was put in its place meanwhile, or made faster, is asked about itself. */
   const askedFirst = (pressed) => {
@@ -204,16 +215,16 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     const into = el.querySelector('.mk-own'); if (into && into.lastElementChild !== named) into.append(named);
   }
   return {
-    play, acts, moves, ownVerbs, pressVerb, names,
+    play, say, acts, moves, ownVerbs, pressVerb, names,
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
     bar() {
-      tellVerbs();
+      tellVerbs(); if (!project.playing()) hush();
       const { bar } = project.get();
       if (!project.playing() || !bar) { own?.destroy(); own = null; names(); return; }
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
       names();
     },
-    end() { calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
+    end() { offWords(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
     drop() { ask = null; },
