@@ -44,8 +44,8 @@ const STYLE = `
 .gj-by,.gj-count{color:var(--text-muted);font-size:.95rem}
 .gj-by button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;margin:-10px -4px;text-decoration:underline;cursor:pointer}
 .gj-by button:focus-visible{outline:3px solid var(--focus,currentColor)}
-.gj-root .mk-acts button{min-height:48px}
-.gj-root .mk-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
+.gj-root .mkr-acts button{min-height:48px}
+.gj-root .mkr-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
 .gj-meet{min-height:44px;margin:0 0 12px}
 .gj-line{flex:1}
 .gj-acts{display:flex;gap:8px;margin-top:6px}
