@@ -22,6 +22,8 @@
 .st-line polyline{fill:none;stroke:var(--link,var(--accent));stroke-width:2;stroke-linejoin:round}.st-line circle{fill:var(--link,var(--accent));stroke:var(--surface);stroke-width:2}
 .st-line .st-grid{stroke:var(--border);stroke-width:.5}.st-line .st-base{stroke:var(--border);stroke-width:1}
 .st-scroll{overflow-x:auto}.st table{border-collapse:collapse}.st th,.st td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--border)}.st th:first-child{text-align:left;white-space:nowrap}
+/* What the bar is showing is out of sight here, and still there for one switch. */
+.st[data-carried] .st-carry{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 /* Narrow and short: still side by side, with less room for the camp. */
 @container (max-width:720px){.st-mid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.st-top{padding:4px 8px}}
 /* Narrow and tall: the camp on top, and what to do under it. */
