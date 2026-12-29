@@ -351,6 +351,34 @@ try {
     check(`[${W}] ...Calendar opens on the panel, and the button says Close`, await until(() => seen(of(days, '[data-slp-cal]')) && /Close the calendar/.test(words()), 3000), words());
     k.done();
   }
+  for (const [W, H] of [[1920, 1080], [390, 844]]) {
+    section(`*** Through history, its map, and its notes on a real kiosk, ${W} ***`);
+    const p = await quadScreen(`moved4-${W}`, ['history', 'history_map', 'history_notes', 'clock']);
+    const k = await mountAt(p.id, W, H);
+    const [past, map, notes] = k.cells(), of = (c, sel) => c.querySelector(sel);
+    const bars = () => [...k.box.querySelectorAll('[data-picked-bar]')].filter(seen), on = (key) => bars()[0]?.querySelector(`[data-picked="${key}"]`);
+    const words = () => [...(bars()[0]?.querySelectorAll('[data-picked]') || [])].map((b) => b.textContent).join();
+    const touch = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch', clientX: R(el).left + 5, clientY: R(el).top + 5 }));
+    const top = () => of(past, '[data-hs-top]')?.textContent || '';
+    check(`[${W}] (setup) one is open`, await until(() => / of /.test(top()) && !!of(notes, '[data-hs-act="say"]'), 20000), top());
+    check(`[${W}] *** no row of buttons on any of the three ***`, await until(() => ![past, map, notes].some((c) => seen(of(c, '.dyk-bar'))), 4000));
+    touch(of(past, '[data-hs-top]'));
+    check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,Choose$/.test(words()), 4000), words());
+    twoRows(W, 'Through history', bars()[0]);
+    const was = top(); on(on('next')?.disabled ? 'prev' : 'next')?.click();
+    check(`[${W}] ...another one, and the panel says which`, await until(() => top() !== was, 3000), top());
+    on('choose')?.click();
+    check(`[${W}] *** Choose opens the list on the panel, with Done under it ***`, await until(() => seen(of(past, '[data-hs-act="area"]')) && seen(of(past, '[data-hs-act="choose"]')) && !on('choose'), 3000), words());
+    of(past, '[data-hs-act="choose"]').click();
+    check(`[${W}] ...Done: its buttons are on the bar again`, await until(() => !seen(of(past, '.dyk-bar')) && !of(past, '[data-hs-act="area"]'), 3000));
+    touch(of(map, '[data-hs-where]'));
+    check(`[${W}] *** the map on the bar ***`, await until(() => words() === 'Earlier place,Later place,Zoom in,Zoom out', 4000), words());
+    twoRows(W, 'the map of history', bars()[0]);
+    touch(of(notes, '[data-hs-body]'));
+    check(`[${W}] *** the notes on the bar ***`, await until(() => /^(More about this verse,)?Read it$/.test(words()), 4000), words());
+    twoRows(W, 'the notes', bars()[0]);
+    k.done();
+  }
 } catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
 </script>

@@ -678,13 +678,16 @@
   {"key":"hideWords","label":"Words on the picture","kind":"toggle","default":false,"on":"Hidden, just the picture","off":"Shown"},
   {"key":"withPictures","label":"Which ones","kind":"toggle","default":false,"on":"Only ones with a picture","off":"All of them"},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
-  {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"}
+  {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "history_map": [
-  {"key":"mapStyle","label":"How the map is drawn","kind":"choice","default":"plain","options":[{"value":"plain","label":"Plain"},{"value":"craft","label":"Craft paper"},{"value":"atlas","label":"Old atlas, with a grid"},{"value":"outline","label":"Just the outline"}]}
+  {"key":"mapStyle","label":"How the map is drawn","kind":"choice","default":"plain","options":[{"value":"plain","label":"Plain"},{"value":"craft","label":"Craft paper"},{"value":"atlas","label":"Old atlas, with a grid"},{"value":"outline","label":"Just the outline"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "history_notes": [
-  {"key":"onlyChecked","label":"Only checked notes","kind":"toggle","default":true,"on":"Yes","off":"No"}
+  {"key":"onlyChecked","label":"Only checked notes","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "home_controls": [
   {"key":"every","label":"Look for changes every","kind":"choice","default":5,"options":[{"value":3,"label":"3 seconds"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":30,"label":"30 seconds"}]}

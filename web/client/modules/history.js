@@ -21,6 +21,7 @@
 
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
 import { fitNow, fullSize } from '../fit_box.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
@@ -54,21 +55,26 @@ export function historyCard(item, { showSource = true } = {}) {
 export const shortLine = (item) => (item.kind === 'verse' ? `${item.text} (${item.reference})` : itemLine(item));
 
 /** What every one of the three does the same: the hub, the word level, the walk through its buttons, and leaving. */
-function panel(type, { draw, act = () => {}, settings = null, more = () => {}, sized = () => {}, gone = () => {} }) {
+// Their buttons are on the bar while one is picked, for the three that say `barred`. Choose from history keeps its own: it is a page of
+// choices, and the bar has Shuffle and what it keeps the same already.
+function panel(type, { barred = false, draw, act = () => {}, settings = null, more = () => {}, sized = () => {}, gone = () => {} }) {
   return (ctx) => {
     const { mount, bus, state } = ctx;
     const hub = ctx.historyHub || historyHub();
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     const offs = [];
     let walk = null;
+    const bar = barred ? createMarkedButtons(ctx, { picked: true, moves: Object.values(walkVerbs(type)), onCarry: () => sized(p) }) : null;
     const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { return ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
     const touch = () => hub.touch(), TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) { act(p, b.dataset.hsAct, b); } };
     return {
+      ...bar?.impl,
       init() {
         p.redraw = redraw;
         more(p);
+        bar?.attach(mount); bar?.set(p.row());
         // Before the walk below, so the buttons a slideshow put away are back when a switch's press looks for them.
         for (const e of TOUCHES) mount.addEventListener(e, touch, true);
         for (const v of Object.values(walkVerbs(type))) offs.push(bus.subscribe(v, touch));
@@ -78,7 +84,7 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
         walk = createControlWalk(mount);
         offs.push(bindWalk(bus, type, walk));
         let was = settings ? settings(p) : JSON.stringify(p.row());
-        const off = state?.subscribe?.(() => { const now = settings ? settings(p) : JSON.stringify(p.row()); if (now !== was) { was = now; redraw(); } });
+        const off = state?.subscribe?.(() => { bar?.set(p.row()); const now = settings ? settings(p) : JSON.stringify(p.row()); if (now !== was) { was = now; redraw(); } });
         if (typeof off === 'function') offs.push(off);
         offs.push(tellShuffle(hub, () => ctx.rootBus?.publish?.(SHELL_SHUFFLE_CHANGED, { id: ctx.instanceId })));
         redraw();
@@ -92,7 +98,7 @@ function panel(type, { draw, act = () => {}, settings = null, more = () => {}, s
       destroy() {
         for (const e of TOUCHES) mount.removeEventListener(e, touch, true);
         for (const off of offs) { try { off(); } catch { /* gone */ } }
-        gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
+        bar?.destroy(); gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
         try { words.destroy(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
@@ -128,6 +134,7 @@ export const HISTORY_SETTINGS = [
   { key: 'withPictures', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a picture', offLabel: 'All of them' },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  PANEL_BUTTONS_FIELD,
 ];
 /**
  * THE SLIDESHOW (Mike, 2026-12-26: the words full screen, or the whole dashboard, changing "every 30 seconds or however long you set it",
@@ -220,13 +227,14 @@ registerModule(
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
     settings: HISTORY_SETTINGS },
   panel(HISTORY_TYPE, {
+    barred: true,
     settings: (p) => { const r = p.row(); p.hub.setOpens(r.opens); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } if (p.pics !== (r.withPictures === true)) { p.pics = r.withPictures === true; p.hub.set({ pics: p.pics }); } p.show?.set(r.slideshow === true, r.slideMs); return JSON.stringify([w, r.showSource !== false, r.pictures, r.hideWords === true]); },
     more(p) {
       if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><figure class="hs-pic"><img alt="" data-hs-img></figure>
-        <div class="hs-head"><p class="hs-top" data-hs-top></p>${button('words', 'Hide words', ' hidden')}</div>
-        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><div class="dyk-bar">
-        ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
+        <div class="hs-head"><p class="hs-top" data-hs-top></p>${button('words', 'Hide words', ' data-bar data-bar-key="words" hidden')}</div>
+        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><div class="dyk-bar" data-bar-has>
+        ${button('prev', 'Earlier', ' data-bar="An earlier one" data-bar-key="prev"')}${button('next', 'Later', ' data-bar="A later one" data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}</div></div>`;
       p.mount.querySelector('[data-hs-img]').addEventListener('error', () => { p.noPicture = p.hub.current()?.id; drawPicture(p, null); });
       p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
       p.mount.addEventListener('input', p.find);
@@ -244,6 +252,10 @@ registerModule(
       mount.querySelector('[data-hs-act="next"]').disabled = at >= of;
       const b = mount.querySelector('[data-hs-act="choose"]');
       b.disabled = hub.status() !== 'ready';
+      // Choosing, Done stays under the list it closes: a press on the list does not bring the bar, which would cover the end of it. And the
+      // bar's own Back and Next are there to walk the list; otherwise they would do the same as this panel's two.
+      b.toggleAttribute('data-bar', !p.choosing); b.parentElement.toggleAttribute('data-bar-has', !p.choosing);
+      for (const k of ['prev', 'next']) { const x = mount.querySelector(`[data-hs-act="${k}"]`); if (p.choosing) delete x.dataset.barDoes; else x.dataset.barDoes = k; }
       b.textContent = p.choosing ? 'Done' : 'Choose'; b.setAttribute('aria-expanded', String(!!p.choosing));
       drawPicture(p, p.choosing ? null : it);
       if (p.choosing) {
@@ -321,6 +333,7 @@ export const HISTORY_MAP_TYPE = 'history_map';
 export const HISTORY_MAP_SETTINGS = [
   { key: 'mapStyle', label: 'How the map is drawn', kind: 'choice', default: 'plain', level: 'standard',
     options: Object.entries(MAP_STYLES).map(([value, s]) => ({ value, label: s.label })) },
+  PANEL_BUTTONS_FIELD,
 ];
 /** The items with a place, as world_map.js takes them. PURE. */
 export const mapPlaces = (items) => items.filter((x) => x.item.place).map(({ item }) => ({ id: item.id, name: item.place.name, lat: item.place.lat, lon: item.place.lon }));
@@ -336,10 +349,11 @@ registerModule(
     description: 'A map of the world with the places the chosen verses, sayings, and discoveries come from. Press a place to open what came from it.',
     settings: HISTORY_MAP_SETTINGS },
   panel(HISTORY_MAP_TYPE, {
+    barred: true,
     settings: (p) => JSON.stringify(p.row().mapStyle || 'plain'),
     more(p) {
       p.mount.innerHTML = `<div class="dyk hs fills" data-hs><div class="vm-world fills-view" data-hs-world></div><div class="fills-over"><p class="hs-top words-over" data-hs-where aria-live="polite"></p></div>
-        <div class="fills-over fills-low" data-hs-low><p class="vm-small words-over">${esc(MAP_CREDIT)}</p><div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div></div></div>`;
+        <div class="fills-over fills-low" data-hs-low><p class="vm-small words-over">${esc(MAP_CREDIT)}</p><div class="dyk-bar" data-bar-has>${button('prev', 'Earlier place', ' data-bar data-bar-key="prev" data-bar-does="prev"')}${button('next', 'Later place', ' data-bar data-bar-key="next" data-bar-does="next"')}${button('in', 'Zoom in', ' data-bar data-bar-key="in"')}${button('out', 'Zoom out', ' data-bar data-bar-key="out"')}</div></div></div>`;
       p.map = createWorldMap(p.mount.querySelector('[data-hs-world]'), { places: [], fetchImpl: p.ctx.fetch, style: p.row().mapStyle,
         fill: true, under: () => p.mount.querySelector('[data-hs-low]')?.offsetHeight || 0,
         onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.hub.open(to); } });
@@ -376,6 +390,7 @@ export const HISTORY_NOTES_TYPE = 'history_notes';
 export const HISTORY_NOTES_SETTINGS = [
   { key: 'onlyChecked', label: 'Only checked notes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
     note: 'When a line mattered again later in history is checked before it shows. No: those not checked yet show too, and say so.' },
+  PANEL_BUTTONS_FIELD,
 ];
 const host = (url) => { try { return new URL(url).hostname.replace(/^(www|en)\./, ''); } catch { return ''; } };
 /** The later moments that may show. PURE. */
@@ -385,7 +400,7 @@ export function notesHtml(item, also, later) {
   const parts = [];
   if (later.length) parts.push(`<h3>When it mattered again</h3>${later.map((l) => `<div class="vm-item" data-hn-later><b>${esc(whenWords(l.when))}</b><p>${esc(l.text)}</p>
     <p class="vm-small">From ${esc(host(l.source))}${l.status === 'verified' ? '' : ' <b data-vm-unchecked>Not checked yet.</b>'}</p></div>`).join('')}`);
-  if (also.length) parts.push(`<h3>What else was happening then</h3>${also.map(({ item: x }) => `<button type="button" class="hs-also" data-hs-act="open" data-id="${esc(x.id)}">
+  if (also.length) parts.push(`<h3>What else was happening then</h3>${also.map(({ item: x }) => `<button type="button" class="hs-also" data-bar-wakes data-hs-act="open" data-id="${esc(x.id)}">
     <b class="words-over">${esc(cap(whenWords(x.when)))} · ${esc(traditionOf(x) || areaLabel(areasOf(x)[0]))}</b><span class="words-over">${esc(shortLine(x))}</span></button>`).join('')}`);
   if (!parts.length) parts.push(`<p>${item.when ? 'Nothing else is here from close to that time yet.' : 'This one has no date yet, so there is nothing to put beside it.'}</p>`);
   return `<p class="hs-top">${esc(item.kind === 'verse' ? item.reference : cap(whenWords(item.when)))}${item.kind === 'verse' && item.when ? `: ${esc(whenKnownWords(item.when))}` : ''}</p>${parts.join('')}`;
@@ -397,12 +412,13 @@ registerModule(
     description: 'Notes on the verse, saying, or discovery that is open: what else was happening in the world then, and when it mattered again later.',
     settings: HISTORY_NOTES_SETTINGS },
   panel(HISTORY_NOTES_TYPE, {
+    barred: true,
     draw(p) {
       const { it, also, later } = notesOf(p);
       if (p.more && p.moreId === it?.id) return;
       closeMore(p);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><div class="hs-body" data-hs-body aria-live="polite">${it ? notesHtml(it, also, later) : `<p>${esc(waiting(p.hub))}</p>`}</div>
-        ${it ? `<div class="dyk-bar">${it.more ? button('more', 'More about this verse') : ''}${button('say', 'Read it')}</div>` : ''}</div>`;
+        ${it ? `<div class="dyk-bar" data-bar-has>${it.more ? button('more', 'More about this verse', ' data-bar data-bar-key="more"') : ''}${button('say', 'Read it', ' data-bar data-bar-key="say"')}</div>` : ''}</div>`;
     },
     act(p, a, b) {
       const { it, also, later } = notesOf(p);
