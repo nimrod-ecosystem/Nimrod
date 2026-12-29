@@ -5,7 +5,8 @@
 // history; motion_library.js moves a person's arms and legs. New here: a line of seconds, and on it, what a number is at which moment.
 //
 //   line   { long: seconds, again: true to go round, tracks: [{ to: { instance, port }, keys: [[second, number], …] }] }
-//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words }] }
+//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words }]
+//          views: where the picture is seen from (maker_camera.js) }
 //   Between two moments the number goes straight from one to the other, or eases in and out: [second, number, 'ease'] is how it gets to that one. Before the first and after the
 //   last it stays.
 //
@@ -24,6 +25,7 @@
 import { minFlashPeriodMs, FRAME_MS, FLASH_LIMIT_WCAG } from './flash_limit.js';
 import { NAMES } from './maker_names.js';
 import { SAY_MOST } from './maker_puzzles.js';
+import { cleanViews, viewChanges } from './maker_camera.js';
 
 /** Where a thing that happens on the line comes from, among the wires' ends (maker_trace.js). */
 export const LINE = 'line';
@@ -33,6 +35,7 @@ export const EASE = 'ease';
 export const TICK = 0.25;
 export const LONG_MOST = 600, TRACKS_MOST = 40, KEYS_MOST = 60;       // ten minutes, and as many as one room has things (world_place.js THINGS_MAX). Guesses
 export const NEW_LONG = 10;
+const newLine = () => ({ long: NEW_LONG, again: false, tracks: [] });
 const ADDRESS = /^[\w.-]{1,120}$/, PORT = /^[\w-]{1,40}$/;
 /** A moment there is, on a line that long. */
 export const moment = (s, long = LONG_MOST) => Math.min(long, Math.max(0, Math.round((Number(s) || 0) / TICK) * TICK));
@@ -52,6 +55,11 @@ function cleanMoments(raw) {
   }
   return inOrder(out);
 }
+/** A line without its empty lists, or null when nothing at all is left on it. Pure. */
+function some({ moments, views, ...line }) {
+  const more = { ...(moments?.length ? { moments } : {}), ...(views?.length ? { views } : {}) };
+  return line.tracks.length || more.moments || more.views ? { ...line, ...more } : null;
+}
 /** A line as kept, made safe, or null when there is nothing on it. Pure. */
 export function cleanLine(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tracks)) return null;
@@ -61,8 +69,7 @@ export function cleanLine(raw) {
     const keys = new Map(); for (const k of t.keys) if (Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1]) && keys.size < KEYS_MOST) keys.set(moment(k[0]), k[2] === EASE ? [k[1], EASE] : [k[1]]);
     if (keys.size) tracks.push({ to: { instance: to.instance, port: to.port }, keys: [...keys].map(([s, k]) => [s, ...k]).sort((a, b) => a[0] - b[0]) });
   }
-  const moments = cleanMoments(raw.moments);
-  return tracks.length || moments.length ? { long, again: raw.again === true, tracks, ...(moments.length ? { moments } : {}) } : null;
+  return some({ long, again: raw.again === true, tracks, moments: cleanMoments(raw.moments), views: cleanViews(raw.views) });
 }
 export const trackOf = (line, to) => line?.tracks.find((t) => same(t.to, to)) || null;
 /** Whether any number on it eases. A page from before that would play it straight, so the project says so (maker_project.js NEEDS). Pure. */
@@ -91,12 +98,14 @@ export const changesLight = (port) => LIGHTS.has(port);
  *   SEVERAL LIGHTS go by one clock: at one moment each part of the picture changes once, however many there are, so a moment counts once.
  *   ONE THAT EASES begins and ends when a straight one does, so a brightness is the same. A color runs half as fast again in the middle, so there it is where it really crosses each sixth.
  *   SOMETHING THAT HAPPENS is a change when it can reach a light or a color: `lit(to)` says so (maker_project.js, which has the wires), and with none given each one is.
+ *   ANOTHER VIEW of the camera is one too, cut or moved to (maker_camera.js).
  * What moves is not counted: nothing here knows how much of the picture it covers. `held`: played with nothing in between. Pure.
  */
 export function changesOf(line, { held = false, passes = 1, lit = () => true } = {}) {
   const at = new Set(), add = (s) => at.add(Math.round(s * 1e4) / 1e4), { long } = line;
   const sets = (line.moments || []).filter((m) => m.to && m.at <= long && lit(m.to));
   for (let n = 0; n < passes; n++) for (const m of sets) add(n * long + m.at);
+  for (const s of viewChanges(line, passes)) add(s);
   for (const t of line.tracks) {
     const color = COLORS.has(t.to.port); if (!color && t.to.port !== 'brightness') continue;
     const inner = t.keys.filter(([s]) => s > 0 && s < long), start = valueAt(t.keys, 0), last = held ? heldAt(t.keys, long - TICK / 2) : valueAt(t.keys, long);
@@ -141,7 +150,7 @@ export const placeOn = (line, s) => (line.again ? s % line.long : Math.min(s, li
 
 /** The line with this number there. `from`: what it is without the line, so that one first put later starts from how it is. Null when there is no room. Pure. */
 export function putKey(line, to, s, v, from = null) {
-  const was = line || { long: NEW_LONG, again: false, tracks: [] }, at = moment(s, was.long), t = trackOf(was, to);
+  const was = line || newLine(), at = moment(s, was.long), t = trackOf(was, to);
   if (!Number.isFinite(v) || (!t && was.tracks.length >= TRACKS_MOST) || (t && t.keys.length >= KEYS_MOST && !t.keys.some((k) => k[0] === at))) return null;
   const old = t?.keys.find((k) => k[0] === at), keys = [...(t ? t.keys.filter((k) => k[0] !== at) : at > 0 && Number.isFinite(from) ? [[0, from]] : []), [at, v, ...(old || []).slice(2)]].sort((a, b) => a[0] - b[0]), made = { to: { instance: to.instance, port: to.port }, keys };
   return { ...was, tracks: t ? was.tracks.map((x) => (x === t ? made : x)) : [...was.tracks, made] };
@@ -149,16 +158,18 @@ export function putKey(line, to, s, v, from = null) {
 /** Without that moment, or with none of that number (`s` null). Null when nothing is left on the line. Pure. */
 export function dropKey(line, to, s = null) {
   const tracks = (line?.tracks || []).map((t) => (same(t.to, to) ? { ...t, keys: s === null ? [] : t.keys.filter((k) => k[0] !== s) } : t)).filter((t) => t.keys.length);
-  return tracks.length || line?.moments?.length ? { ...line, tracks } : null;
+  return line ? some({ ...line, tracks }) : null;
 }
 /** With the change that ends at that moment eased, or straight again. Pure. */
 export const easeKey = (line, to, s, on) => ({ ...line, tracks: line.tracks.map((t) => (same(t.to, to) ? { ...t, keys: t.keys.map((k) => (k[0] === s ? [k[0], k[1], ...(on ? [EASE] : [])] : k)) } : t)) });
 
 // ---- things that happen ----
-const withMoments = (line, moments) => { const { moments: _, ...rest } = line; return moments.length ? { ...rest, moments } : rest.tracks.length ? rest : null; };
+const withMoments = (line, moments) => some({ ...line, moments });
+/** The line with these views (maker_camera.js), or null when nothing is left on it. Pure. */
+export const withViews = (line, views) => some({ ...(line || newLine()), views });
 /** One more, `{ at, to }` or `{ at, say }`: { line, i: where it is in the list }, or null when there is no room or nothing in it. Pure. */
 export function addMoment(line, m) {
-  const was = line || { long: NEW_LONG, again: false, tracks: [] }, [made] = cleanMoments([{ ...m, at: moment(m?.at, was.long) }]);
+  const was = line || newLine(), [made] = cleanMoments([{ ...m, at: moment(m?.at, was.long) }]);
   if (!made || (was.moments || []).length >= MOMENTS_MOST) return null;
   const moments = inOrder([...(was.moments || []), made]);
   return { line: withMoments(was, moments), i: moments.indexOf(made) };

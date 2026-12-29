@@ -73,6 +73,17 @@ export function flatView(turn, tilt, scale = 1) {
   };
 }
 
+/** Where an eye is, for scene3d.js, which draws far things smaller: from `{ turn, tilt, at, span }` as `state()` has it, `fov` degrees up and down. Pure. */
+export function eyeFrom({ turn, tilt, at, span }, fov = 40) {
+  const far = span / 2 / Math.tan((fov * RAD) / 2);
+  return { eye: at.map((v, i) => v + axes(turn, tilt).toward[i] * far), look: [...at], fov };
+}
+/** `k` of the way (0 to 1) from one to another, going round what is looked at the shorter way, never through it. Pure. */
+export function mixEye(a, b, k) {
+  const mix = (p, q) => p + (q - p) * k, by = around(b.turn - a.turn + 180) - 180;
+  return { turn: around(a.turn + by * k), tilt: mix(a.tilt, b.tilt), at: a.at.map((v, i) => mix(v, b.at[i])), span: a.span * (b.span / a.span) ** k };
+}
+
 /**
  * createOrbit(o) -> the eye. `o`:
  *   bounds()        { lo: [x,y,z], hi: [x,y,z] } of what "Center on it" means now
@@ -101,6 +112,9 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
 
   const api = {
     state: () => ({ turn, tilt, at: at && [...at], span }),
+    /** The same, with where it is while the page fits everything in. And put it back there, or where another page had it: nothing is told of that. */
+    spot() { const f = at ? { at, span } : framing(); return { turn, tilt, at: [...f.at], span: f.span }; },
+    put(s) { turn = s.turn; tilt = s.tilt; at = s.at && [...s.at]; span = s.span; },
     turnBy(across, higher, rough = false) { if (!turns) return; free(); turn = around(turn + across); tilt = Math.max(-90, Math.min(90, tilt + higher)); onChange(rough); },
     /** Another side, a quarter round, still fitted if it was. */
     quarter(n = 1) { if (!turns) return; turn = around(turn + 90 * n); onChange(false); },
@@ -125,11 +139,8 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
     },
     fit() { at = null; onChange(false); },
     look(id) { const v = turns && VIEWS[id]; if (!v) return false; turn = v.turn; tilt = v.tilt; at = null; onChange(false); return true; },
-    /** The same eye for scene3d.js, which draws far things smaller: `fov` degrees up and down. */
-    camera(fov = 40) {
-      const f = at ? { at, span } : framing(); const far = f.span / 2 / Math.tan((fov * RAD) / 2);
-      return { eye: f.at.map((v, i) => v + axes(turn, tilt).toward[i] * far), look: [...f.at], fov };
-    },
+    /** The same eye for scene3d.js (`eyeFrom`). */
+    camera: (fov = 40) => eyeFrom(api.spot(), fov),
 
     /** One of WAYS, from a button, a key or a word. Says what it did, or null when it is none of them. */
     go(way) {

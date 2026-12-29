@@ -25,7 +25,9 @@ import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
-import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
+import { nearWalls, doorAt, inside, solidsOf, stageOf, mountMakerView } from '../maker_view.js';
+import { cleanViews, viewAt, viewChanges, putView, moveView, glideView, canGlide, glides } from '../maker_camera.js';
+import { mixEye, eyeFrom } from '../orbit3d.js';
 import { MAKER_TYPES, numbersOf, fitNumber, stepNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
 import * as R from '../brick_adventure.js';
@@ -256,6 +258,47 @@ try {
     if (door) { p.change({ line: many({ instance: door.id, port: 'open' }) }); const plain = p.pace().slow; p.addWire({ from: { instance: door.id, port: 'opened' }, to: { instance: key, port: 'toggle' } }); check('*** a door is no light, until opening it turns one on ***', plain === 1 && p.pace().slow > 1.9, J([plain, p.pace().slow])); }
     limit = Infinity; p.change({ wires: [], line: { long: 2, again: false, tracks: [], moments: [{ at: 1, to: on }, { at: 1, to: { instance: 'names', port: 'dark' } }] } });
     const r = readdressed(p.get(), 'h9'); check('*** a copy has its own, and out of a file too ***', r.line.moments[0].to.instance.startsWith('h9.') && r.line.moments[1].to.instance === 'names' && J(fromFile(p.get(), { id: 'h9' }).project.line) === J(r.line), J(r.line)); p.destroy();
+  }
+  {
+    // The camera, on its own (maker_camera.js).
+    const V = (at, more = {}) => ({ at, room: 'a', turn: 0, tilt: 20, to: [0, 1, 0], span: 4, ...more }), two = [V(1), V(3, { turn: 90, span: 1, glide: true })];
+    check('*** before the first it follows whoever walks; then it stays, and moves to the next ***', viewAt(two, 0.9) === null && viewAt(two, 1).turn === 0 && viewAt(two, 2).turn === 45 && near(viewAt(two, 2).span, 2) && viewAt(two, 3).turn === 90 && viewAt(two, 99).turn === 90, J([viewAt(two, 1), viewAt(two, 2)]));
+    check('*** slow at both ends ***', viewAt(two, 1.2).turn < 4 && viewAt(two, 2.8).turn > 86); check('*** with less motion it stands still, then cuts ***', viewAt(two, 2.99, { held: true }).turn === 0 && viewAt(two, 3, { held: true }).turn === 90);
+    check('without `glide` it cuts', viewAt(glideView(two, 1, false), 2.9).turn === 0 && !('glide' in glideView(two, 1, false)[1])); check('*** from room to room it only cuts ***', !canGlide([V(0), V(1, { room: 'b' })], 1) && viewAt([V(0), V(2, { room: 'b', glide: true })], 1).turn === 0 && viewAt([V(0), V(2, { room: 'b', glide: true })], 1).room === 'a');
+    check('*** and it can go back to whoever walks ***', viewAt([V(0), { at: 2, back: true }], 1) !== null && viewAt([V(0), { at: 2, back: true }], 2) === null);
+    check('*** the shorter way round ***', near(mixEye({ turn: 350, tilt: 0, at: [0, 0, 0], span: 2 }, { turn: 10, tilt: 0, at: [0, 0, 0], span: 2 }, 0.5).turn % 360, 0) && mixEye({ turn: 10, tilt: 0, at: [0, 0, 0], span: 2 }, { turn: 330, tilt: 0, at: [0, 0, 0], span: 2 }, 0.5).turn === 350);
+    { const far = (k) => { const c = eyeFrom(mixEye({ turn: 0, tilt: 10, at: [0, 1, 0], span: 4 }, { turn: 180, tilt: 10, at: [0, 1, 0], span: 4 }, k), 40); return Math.hypot(...c.eye.map((x, i) => x - c.look[i])); }; check('*** it goes round the room, never through the middle ***', [0, 0.3, 0.5, 0.8, 1].every((k) => near(far(k), far(0), 0.001)), J([far(0), far(0.5)])); }
+    check('*** nonsense is made safe ***', J(cleanViews([null, 4, { at: 1 }, V(2, { room: '<b>' }), V(2, { to: [1, 2] }), V(2, { span: NaN }), V(3, { turn: -90, tilt: 400, to: [999, 0, 0], span: 0, x: 1 }), { at: 1, back: true, room: 'a' }])) === J([{ at: 1, back: true }, { at: 3, room: 'a', turn: 270, tilt: 90, to: [24, 0, 0], span: 0.2 }]) && J(cleanViews('x')) === '[]', J(cleanViews([V(3, { turn: -90, tilt: 400, to: [999, 0, 0], span: 0 })])));
+    const p1 = putView(two, V(3, { turn: 10 })); check('*** put again at the same second, it takes the place of that one, and still moves there ***', p1.i === 1 && p1.views.length === 2 && p1.views[1].turn === 10 && p1.views[1].glide === true && putView(null, V(0)).views.length === 1 && putView(two, { at: 1, room: 'a' }) === null, J(p1));
+    check('moved to another second, and not onto another one', moveView(two, 0, 5).i === 1 && moveView(two, 0, 3) === null && moveView(two, 7, 1) === null);
+    const l = (views, more = {}) => ({ long: 1, again: true, tracks: [], views, ...more }), fast = l([0, 0.25, 0.5, 0.75].map((s) => V(s, { turn: s * 100 })));
+    check('*** cut after cut is a flash: slowed at one a second, and said ***', changesOf(fast).length === 4 && slowFor(fast, 1) > 1.9 && /views/.test(paceWords({ ...fast, moments: [0.1, 0.35, 0.6, 0.85].map((s) => ({ at: s, to: { instance: 'x', port: 'on' } })) }, { held: false, limit: Infinity, slow: 1 }).join()), J([changesOf(fast), slowFor(fast, 1)]));
+    check('the way back to the start, and the end, are changes too', J(viewChanges(l([V(0.5)]), 2)) === '[0.5,1,1.5]' && J(viewChanges(l([V(0.5)], { again: false }))) === '[0.5,1]' && !viewChanges(l([V(4)])).length);
+    check('*** a line with only a view on it is a line, and one with none is as it was ***', cleanLine({ tracks: [], views: [V(1)] }).views.length === 1 && cleanLine({ tracks: [], views: [] }) === null && J(dropKey({ ...l(two), tracks: [{ to: { instance: 'x', port: 'y' }, keys: [[0, 1]] }] }, { instance: 'x', port: 'y' })) === J(l(two)) && dropMoment({ ...l(two), moments: [{ at: 0, say: 'x' }] }, 0).views.length === 2);
+  }
+  {
+    // The camera in the picture, building and playing.
+    let ms = 0, root = null, frames = [], beats = [], calm = false, cam = null, sharp = null; const find = (n, name) => (!n ? null : n.name === name ? n : (n.kids || []).map((k) => find(k, name)).find(Boolean) || null);
+    const makeScene = (canvas, o) => { root = o.root; return { camera(c) { cam = c; }, light() {}, eye: () => cam, node: (n) => find(root, n), replace(r) { root = r; }, render(o1) { sharp = !o1?.rough; }, ready: () => true, spotOf: () => [100, 100, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+    const p = createProject({ state: kept(), rootBus: createBus(), clock: () => new Date(2026, 5, 1, 12, 0, 0, ms), setTimer: (f, n) => { if (n < 1000) beats.push(f); return beats.length; }, clearTimer: () => {}, lessMotion: () => calm });
+    const el = document.createElement('div'); el.style.cssText = 'width:600px;height:400px;position:relative'; stage.append(el); const view = mountMakerView(el, { project: p, maker: createMaker(), makeScene, raf: (f) => { frames.push(f); return frames.length; }, dropRaf() { frames = []; }, pads: () => [] });
+    const go = (s) => { const to = Math.round(s * 1000); while (ms < to) { ms = Math.min(to, ms + 50); const b = beats.pop(); beats = []; b?.(); const f = frames.pop(); frames = []; f?.(ms); } }, eye = () => cam.eye.map((x) => Math.round(x * 100) / 100).join(), spots = () => el.querySelectorAll('.mk-spot').length, who = () => find(root, 'who');
+    const from = p.eye(), start = eye(); check('*** the picture says where it is seen from ***', from.room === 'a' && from.turn === 45 && from.span > 1, J(from));
+    view.orbit.look('front'); const front = eye(), f1 = p.eye(); view.orbit.look('right'); const right = eye(), r1 = p.eye(), put = (at, e) => ({ at, room: e.room, turn: e.turn, tilt: e.tilt, to: e.at, span: e.span }); view.orbit.look('corner');
+    const line = { long: 4, again: false, tracks: [], views: cleanViews([put(1, f1), { ...put(3, r1), glide: true }]) }; p.change({ line });
+    check('*** it says what a page has to know ***', J(p.get().needs) === '["line","views"]' && J(readProject(JSON.parse(J(p.get()))).line) === J(p.get().line), J(p.get().needs)); check('nothing moved yet', eye() === start);
+    p.seeAt(1); check('*** a moment looked at is seen as it will be ***', eye() === front, J([eye(), front])); view.orbit.turnBy(30, 0); check('... and can be turned on from there', eye() !== front && p.eye().turn === 30); p.seeAt(3); check('another moment, its own view', eye() === right); p.seeAt(null); check('*** done looking: as it was ***', eye() === start, J([eye(), start]));
+    p.play(); go(0.5); const mine = eye(); check('before the first view it follows whoever walks', mine !== front && who().show !== false); go(1); check('*** the cut, at its second ***', eye() === front, J([eye(), front]));
+    go(1.5); const a1 = eye(); go(2); const a2 = eye(); check('*** then it moves ***', new Set([front, a1, a2, right]).size === 4); go(3); check('*** and is there at its second ***', eye() === right, J([eye(), right])); go(3.3); check('it has stopped, and is drawn sharp', eye() === right && sharp === true); check('what is there can be pressed, and somebody is in it', spots() > 0 && who().show !== false);
+    view.hold('up', true); go(3.6); view.hold('up', false); check('*** walking goes the way it is seen: up is away from the eye ***', view.where().turn !== undefined && Math.abs(((view.where().turn - 270 + 540) % 360) - 180) < 40, J(view.where())); go(4.2); check('*** the line over, it follows whoever walks again ***', eye() !== right && !p.view()); p.stop();
+    ms = 0; beats = []; calm = true; p.play(); const seen = new Set(); for (let s = 1; s <= 3.9; s += 0.1) { go(s); seen.add(eye()); } check('*** less motion: two views, and nothing between them ***', seen.size === 2 && seen.has(front) && seen.has(right), seen.size); p.stop(); calm = false;
+    // Another room.
+    const other = Object.keys(p.get().place.rooms).find((k) => k !== 'a'), far = { ...put(1, f1), room: other };
+    p.change({ line: { ...line, views: cleanViews([far]) } }); ms = 0; beats = []; p.play(); go(0.5); view.hold('up', true); go(1.1); const at0 = J(view.where().at); check('*** a view of another room: nobody is in it, and nothing in it can be pressed ***', view.elsewhere() && p.room() === 'a' && who().show === false && spots() === 0, J([view.elsewhere(), spots()]));
+    view.hold('up', true, true); go(1.6); check('*** a key still held from before does not end the scene, or walk ***', view.elsewhere() && J(view.where().at) === at0); view.nudge('up'); go(1.8); check('*** a press on a walking button does: whoever plays is back with themselves ***', !view.elsewhere() && who().show !== false && spots() > 0); go(2.5); check('... for the rest of this time', !view.elsewhere()); p.stop();
+    ms = 0; beats = []; p.play(); go(1.5); check('played again, the scene is there again', view.elsewhere()); go(4.1); check('*** and it ends by itself ***', !view.elsewhere() && spots() > 0); p.stop();
+    p.change({ line: { ...p.get().line, again: true } }); ms = 0; beats = []; p.play(); go(2); check('*** on a line that goes round, another room is not shown ***', !view.elsewhere() && !p.view()); p.enter(other); go(2.2); check('... until somebody is in it', !!p.view() && !view.elsewhere()); p.stop();
+    p.change({ line: { ...line, views: cleanViews([{ ...far, room: 'zz' }]) } }); ms = 0; beats = []; p.play(); go(2); check('a room that is gone is not shown', !p.view()); p.stop(); view.destroy(); check('closed, there is no view to take', p.eye() === null); p.destroy(); el.remove();
   }
   {
     // Played, with less motion asked for and one flash a second allowed.
@@ -647,6 +690,13 @@ try {
         v.press('saying'); check('*** Say something says something at once ***', moments().some((m) => m.say === 'Hello!') && !!time('[data-line="say"]'), J(moments())); type1('say', 'Good night'); check('*** and other words can be typed ***', moments().some((m) => m.say === 'Good night') && /Say “Good night”/.test(list().join()), J(moments())); type1('say', ''); check('no words are not kept', moments().some((m) => m.say === 'Good night') && time('[data-line="say"]').value === 'Good night');
         v.press('moment:0'); check('*** another picked from the list ***', !time('[data-line="say"]') || moments()[0].say); v.press('drop'); v.press('moment:0'); v.press('drop'); check('*** taken away, one and then the other, and the number is still there ***', !line().moments && line().tracks.length === 1 && !project().needs.includes('moments'), J(line()));
         const k = line().tracks[0].keys.at(-1)[0]; v.press(`goto:${k}`); v.press('ease'); check('*** eased, and it says so ***', line().tracks[0].keys.at(-1)[2] === 'ease' && time('[data-act="ease"]').getAttribute('aria-pressed') === 'true', J(line())); v.press('ease'); check('and straight again', line().tracks[0].keys.at(-1).length === 2);
+      }
+      {
+        const views = () => line().views || [], list = () => v.all('[data-pane="time"] [data-act^="shot:"]').map((b) => b.textContent);
+        v.press('goto:0'); v.press('shoot'); check('*** The camera: this view, from this second ***', views().length === 1 && views()[0].at === 0 && views()[0].room === 'a' && /A view of/.test(list().join()), J([views(), list()]));
+        v.press('at:1'); v.press('at:1'); v.press('looks'); v.press('look:turnLeft'); v.press('shoot'); check('*** turned with the buttons, and another ***', views().length === 2 && views()[1].at === 2 && views()[1].turn !== views()[0].turn, J(views())); v.press('looks');
+        v.press('glide'); check('*** it moves there ***', views()[1].glide === true && /Move to a view/.test(list()[1]), list().join('|')); v.press('shotat:1'); v.press('shotat:-0.25'); check('*** a second later, and a little earlier ***', views()[1].at === 2.75, J(views())); type1('shotat', 0); check('not onto another one, and it says so', views()[1].at === 2.75 && views().length === 2 && /Another view/.test(v.el.textContent));
+        v.press('at:1'); v.press('shootback'); check('and back to whoever walks', views()[2].back === true); v.press('unshoot'); v.press('shot:1'); v.press('unshoot'); v.press('shot:0'); v.press('unshoot'); check('*** taken away, one after the other ***', !line().views && line().tracks.length === 1, J(line()));
       }
       v.press('untrack'); check('off the line, and there is no line', !line() && !('needs' in project()), project().format); v.press('side:time');
     }
