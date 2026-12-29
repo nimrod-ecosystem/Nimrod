@@ -2090,7 +2090,7 @@ registerModule(
     function dropFresh(file) {
       if (!drafting || !file || !drafting.fresh?.has(file)) return;
       drafting.fresh.delete(file);
-      try { soundsNow()?.remove?.(file); } catch { /* gone */ }
+      tidySounds([file]);                 // a dashboard copied meanwhile has this draft too
     }
     function closeSoundDialog() { try { soundDlg?.close?.(); } catch { /* gone */ } soundDlg = null; }
     function openSound(cellId, mode) {
@@ -2152,18 +2152,34 @@ registerModule(
         versions = { list: now ? list.slice(1) : list, now, kept: true };
       });
     }
-    /** Take away the sounds in `files` that nothing uses: no board, draft, or deleted board, and no version. Going back to a version has to bring the voice in it back
-     *  too, so when the versions cannot be read, or one was not kept, the sounds stay. */
+    /** Those of `files` this panel does not use: no board, draft, or deleted board here, and no version on this device. Throws when the versions cannot be read. */
+    async function unusedHere(files) {
+      const things = await versionsNow().things();
+      const row = state?.get?.() || {};
+      const used = new Set([...things.map((v) => v.thing), ...ownBoards(row).map((x) => x.board), row.deletedBoard?.board, row.boardDraft, drafting?.draft].flatMap((b) => [...soundFilesOf(b)]));
+      return files.filter((f) => !used.has(f));
+    }
+    /** Those of `files` no other dashboard names. A copied dashboard has a copy of the board and not of its recordings, so both boards name the same ones (found by
+     *  reading, 2026-12-29: replacing one on either took it from both). Asked of the site, which has every dashboard; with nobody signed in there are none.
+     *  This panel's own rows are left out, because what was just saved may not have arrived there: its own, and the one it has where it is switched to. */
+    async function unusedElsewhere(files) {
+      if (typeof ctx.profiles?.soundsUsed !== 'function') return files;
+      const id = String(ctx.instanceId || ''), used = new Set(await ctx.profiles.soundsUsed(files, { pid: ctx.profileId || '', keys: id ? [id, `${id}--board`] : [] }));
+      return files.filter((f) => !used.has(f));
+    }
+    /** Take away the sounds in `files` that nothing uses. Going back to a version has to bring the voice in it back too. Whenever it cannot be told, the sounds
+     *  stay: a few KB too many against somebody's voice. The site is asked outside `keeping`, so a slow connection does not hold up a Save, and what this
+     *  panel uses is looked at again after the answer. */
     function tidySounds(files) {
+      const cannot = (err) => { console.error('board: tidying sounds', err); };
       if (!files.length) return;
       keeping = keeping.then(async (kept) => {
-        if (kept === false) return;
-        let things;
-        try { things = await versionsNow().things(); } catch (err) { console.error('board: tidying sounds', err); return; }
-        const row = state?.get?.() || {};
-        const used = new Set([...things.map((v) => v.thing), ...ownBoards(row).map((x) => x.board), row.deletedBoard?.board, row.boardDraft, drafting?.draft].flatMap((b) => [...soundFilesOf(b)]));
-        for (const f of files) if (!used.has(f)) soundsNow()?.remove?.(f);
-      }).catch((err) => { console.error('board: tidying sounds', err); });
+        const free = kept === false ? [] : await unusedHere(files);
+        if (!free.length) return;
+        unusedElsewhere(free).then((left) => {
+          if (left.length) keeping = keeping.then(async () => { for (const f of await unusedHere(left)) soundsNow()?.remove?.(f); }).catch(cannot);
+        }).catch(cannot);
+      }).catch(cannot);
     }
     /** Into the DRAFT, as one step for Undo: the board people use changes when Save is pressed, like any other change. */
     function goBackTo(v) {

@@ -176,6 +176,10 @@ got = req("GET", MAK, f"/api/profiles/{d}").json()
 kinds = {m["id"]: m["type"] for m in got["modules"]}
 check("*** a health panel is a place, and no more ***", kinds[BR] == "kept_private" and "brief" not in str(got) and st(MAK, BR) == {"data": {}, "version": 0}
       and sput(MAK, BR, {"rows": []}, 1).status_code == 403 and req("DELETE", MAK, f"/api/profiles/{d}/modules/{BR}").status_code == 403, got)
+store.put_state(NEW, d, "a-board", {"board": {"cells": [{"sound": {"file": "tea-shared1.webm"}}]}}, 0)
+asked = lambda u: req("POST", u, "/api/board-sounds/used", {"files": ["tea-shared1.webm"]}).json()["used"]  # noqa: E731
+check("*** a recording a shared dashboard's board uses is in use for both, and not for a stranger ***",
+      asked(MAK) == asked(NEW) == ["tea-shared1.webm"] and asked(STR) == [], (asked(MAK), asked(NEW), asked(STR)))
 check("...and he cannot add one", req("POST", MAK, f"/api/profiles/{d}/modules", {"type": "brief"}).status_code == 403)
 s = st(MAK, "settings")["data"]
 check("*** a panel switched to a health one says so and no more, and switching to one shows nothing of it ***",

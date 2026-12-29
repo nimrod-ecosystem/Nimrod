@@ -363,6 +363,11 @@ class Dashboards:
                 own = [{**p, "before": True} if p["person_id"] == r else p for p in own]
         return theirs + own if person_id else own + theirs
 
+    def logins(self, user: str) -> list[str]:
+        """The logins whose dashboards `user` can have here: their own, and those of the people who share theirs."""
+        found = [self.home_of(user, r["id"]) for r in self.store.people_rows(user) if r["home_id"]]
+        return list(dict.fromkeys([user, *(f[1]["account_id"] for f in found if f)]))
+
     def readers(self, profile: dict, account: str) -> list[str]:
         """The other logins that see this dashboard, to be told when it changes."""
         pid = profile.get("person_id")

@@ -226,6 +226,18 @@ export function createProfilesClient({ user, baseURL = '' }) {
     stateURL:  (pid, key) => `${baseURL}/api/profiles/${pid}/state/${key}`,
     eventsURL: (pid, stream) => `${baseURL}/api/profiles/${pid}/events/${stream}`,
 
+    // Which of these recordings another panel still names, on any dashboard this login has (a copy names the same ones).
+    // `keys`: the asking panel's own rows on `pid`, left out. Throws when it cannot be answered.
+    soundsUsed: async (files, { pid = '', keys = [] } = {}) => {
+      const used = [], most = 100;       // app.py SOUNDS_ASKED_MOST
+      for (let i = 0; i < files.length; i += most) {
+        used.push(...(await fetch(`${baseURL}/api/board-sounds/used`, {
+          method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ files: files.slice(i, i + most), profile: pid, keys }),
+        }).then(json)).used);
+      }
+      return used;
+    },
+
     // Per-PERSON, not per screen. For things that describe a body rather than one of
     // their screens — input bindings above all: which switch someone uses and how long
     // they can hold it is true everywhere, and re-entering it per screen is exactly the

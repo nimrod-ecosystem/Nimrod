@@ -1035,6 +1035,7 @@ try {
       && !st.get().board.cells[0].sound, JSON.stringify(inst.impl.__draft().draft.cells[0]));
     check('the card now offers Play and Remove', !!tea().actions.find((a) => a.id === 'sound-play') && !!tea().actions.find((a) => a.id === 'sound-remove'));
     tea().actions.find((a) => a.id === 'sound-remove').run();
+    for (let i = 0; i < 100 && !removed.length; i++) await sleep(20);
     check('*** removed before it was used: gone from the draft, and deleted from the device (nothing else used it) ***',
       !inst.impl.__draft().draft.cells[0].sound && removed.includes('snd-1.webm'));
     tea().actions.find((a) => a.id === 'sound-record').run();
@@ -1061,10 +1062,10 @@ try {
     const real = createSaved({ kind: 'board', dbName, store: noFolder, folder: false, ask: false, now: () => (clock += 1000) });
     const store = { ...real, things: (id) => (cannot && id === undefined ? Promise.reject(new Error('no')) : real.things(id)) };
     const removed = [], sounds = { url: async () => null, keep: async () => null, remove: (f) => removed.push(f) };
-    const open = async (row, id, boardVersions = store) => {
+    const open = async (row, id, boardVersions = store, more = {}) => {
       const host = document.createElement('div'); host.style.cssText = 'width:480px;height:320px'; host.dataset.editing = '1'; document.body.append(host);
       const st = fakeState(row), bus = createBus();
-      const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: id, output: { say: () => {} }, boardSounds: sounds, boardVersions });
+      const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: id, output: { say: () => {} }, boardSounds: sounds, boardVersions, ...more });
       inst.init(); await sleep(20); inst.impl.editTargets();
       const whole = () => inst.impl.editTargets().at(-1), press = (a) => whole().actions.find((x) => x.id === a).run();
       return { st, inst, whole, press, first: (p) => inst.impl.editTargets()[0].set(p), acts: () => whole().actions.map((a) => a.id), end() { inst.destroy(); host.remove(); } };
@@ -1118,6 +1119,18 @@ try {
     check('*** when a version could not be kept, the board is saved and the recording stays ***', !e.st.get().board.cells[0].sound && !removed.includes(loose.file)); e.end();
     const free = { file: 'free-1.webm', from: 'recorded' }, f = await open(row('Hi', 'vnone', free), 'b-ver4', { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] }); await drop(f);
     check('a recording nothing uses, no version either, is still tidied away', removed.join() === free.file, removed.join()); f.end();
+
+    // A copied dashboard: two boards, one recording (2026-12-29).
+    const none = { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] };
+    const both = { file: 'both-1.webm', from: 'recorded' }, asked = [];
+    const copyOf = async (id, soundsUsed) => { const o = await open(row('Hi', 'vcopy', both), id, none, { profileId: 'dash-1', profiles: { soundsUsed } }); await drop(o); const at = o.st.get().board.cells[0].sound; o.end(); return at; };
+    let still = await copyOf('b-copy', async (files, own) => { asked.push([files, own]); return [both.file]; });
+    check('*** a recording the copy of this board still uses is NOT deleted ***', !still && !removed.includes(both.file), removed.join());
+    check('...the site is asked about it, with this panel\'s own rows left out', JSON.stringify(asked) === JSON.stringify([[[both.file], { pid: 'dash-1', keys: ['b-copy', 'b-copy--board'] }]]), JSON.stringify(asked));
+    await copyOf('b-copy2', async () => { throw new Error('offline'); });
+    check('*** when the site cannot be asked, the recording stays ***', !removed.includes(both.file));
+    await copyOf('b-copy3', async () => []);
+    check('...and it goes when no dashboard has it', removed.includes(both.file), removed.join());
 
     for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
     const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;

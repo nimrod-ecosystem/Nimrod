@@ -181,6 +181,12 @@ class StatePut(BaseModel):
     base_version: int = 0
 
 
+class SoundsAsked(BaseModel):
+    files: list[str]
+    profile: str = ""
+    keys: list[str] = []
+
+
 class EventPost(BaseModel):
     kind: str
     data: dict = {}
@@ -1192,6 +1198,26 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
     _screen_changed(sc, request.url.path)
     return result
+
+
+# A SOUND NAME ON ANOTHER DASHBOARD (2026-12-29). A copied dashboard's board names the same recordings as the one it came from, and
+# a board asks here before it takes one off the device. Asked of the site and not worked out in the browser: that would be a
+# request for every panel of every dashboard, and one missed would delete somebody's voice. A POST, because a name has the card's
+# word in it and an address is written in logs. Names only: the sounds themselves are not here (storage_line.py).
+SOUND_NAME_RE = re.compile(r"^[A-Za-z0-9_. -]{1,120}$")
+SOUNDS_ASKED_MOST = 100          # in one question; each one reads the login's rows. The page asks again for more
+
+
+@app.post("/api/board-sounds/used")
+def board_sounds_used(body: SoundsAsked, user: str = Depends(current_user)):
+    """Which of these sounds a dashboard here still names, apart from the asking panel's own rows (`profile`, `keys`)."""
+    if len(body.files) > SOUNDS_ASKED_MOST:
+        raise HTTPException(status_code=400, detail="too many sounds in one question")
+    own = {(body.profile, k) for k in body.keys}
+    logins = _dashboards.logins(user)
+    # A name this could not have made cannot be looked for, so it is said to be in use, and stays.
+    return {"used": [f for f in dict.fromkeys(body.files) if not SOUND_NAME_RE.match(f)
+                     or any(row not in own for a in logins for row in store.rows_naming(a, f))]}
 
 
 # ------------------------------------------------------- PEOPLE (the person layer)

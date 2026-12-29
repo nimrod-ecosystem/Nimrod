@@ -2359,6 +2359,13 @@ class _Store:
             return {"data": {}, "version": 0}
         return {"data": json.loads(r[0]), "version": r[1]}
 
+    def rows_naming(self, account: str, words: str) -> list[tuple[str, str]]:
+        """(profile_id, key) of every state row on this login with `words` in it. LIKE reads "_" as any one letter, so it
+        can find one too many and not one too few, which is the way round a caller about to delete something needs."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT profile_id, key FROM state WHERE user_id=? AND data LIKE ?"), (account, f"%{words}%"))
+            return [(r[0], r[1]) for r in cur.fetchall()]
+
     def put_state(self, user_id: str, pid: str, key: str, data: dict, base_version: int):
         """Optimistic concurrency. Returns ("ok", {...}) or ("conflict", {...})."""
         payload, ts = json.dumps(data), _now()
