@@ -9,9 +9,12 @@
 //                   fill: true   the map covers its box from the start, instead of the whole world fitting inside it
 //                   under()      how many pixels at the foot of the box something else covers (buttons over the map): a place shown is put
 //                                in the middle of what is left
+//                   onZoom()     it is closer or farther than it was, by a button, the wheel, or two fingers
 //   WHAT COMES OUT  { show(id), zoom(+1 | -1), move(dx, dy), setPlaces(list), setStyle(name), draw(), destroy(), ready }   ready resolves true, or false
 //                   when the coastline did not load; the places are still drawn then
 //   LEFT ALONE      it stays where it is. No timer.
+//   GETTING ABOUT   the shared view (orbit3d.js, flat; row 2.884), so a map is moved the way every builder and game board is: any button or one finger
+//                   slides it, the wheel or two fingers zoom it to any closeness and not only a doubling. `level` is how many doublings, 1.5 as well as 1
 //
 // THE COASTLINE is world_land.json: Natural Earth's 1:50m land and borders (naturalearthdata.com, public domain), rounded to a
 // fiftieth of a degree (about a mile) and written as steps from point to point, which is a third of the size. It is fetched once a page
@@ -25,11 +28,13 @@
 //
 // THE SHAPE IS THE PLAIN ONE (a degree is as wide as it is tall), so a place is where its two numbers say. AGAINST: lands near the poles look wide.
 
+import { createOrbit } from './orbit3d.js';
+
 export const CREDIT = 'Made with Natural Earth';
 export const LAND_URL = new URL('./world_land.json', import.meta.url).href;
 // In the file a point is a count of these.
 const STEP = 50;
-// Each press of Zoom in halves what is on show. Six of them: from the whole world down to a few hundred miles, past which a coastline
+// Each press of Zoom in halves what is on show, and the wheel and two fingers go anywhere between. Six of them: from the whole world down to a few hundred miles, past which a coastline
 // this coarse has nothing more to show.
 export const ZOOMS = 6;
 
@@ -74,30 +79,39 @@ export function loadLand(fetchImpl = (...a) => globalThis.fetch(...a)) {
   return loading;
 }
 
-export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, under = () => 0, fetchImpl } = {}) {
+export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, under = () => 0, onZoom = null, fetchImpl } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const canvas = doc.createElement('canvas');
   canvas.setAttribute('role', 'img');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab';
   host.append(canvas);
-  let shapes = land, level = 0, chosen = at, gone = false, w = 0, h = 0;
+  let shapes = land, level = 0, chosen = at, gone = false, zoomed = false, w = 0, h = 0;
   const look = { lon: 0, lat: 0, per: 1 };
   const size = () => { w = host.clientWidth; h = host.clientHeight; return w > 0 && h > 0; };
   // At the start the whole world fits, whichever way round the box is; or it covers the box (`fill`), and what is off its sides is moved to.
   const perFor = (n) => Math[fill ? 'max' : 'min'](w / 360, h / 180) * 2 ** n;
   const covered = () => Math.max(0, Math.min(h / 2, Number(under()) || 0));
-  function settle() {
-    look.per = perFor(level);
-    // The top and bottom of the world stay at the edge of the box, or in its middle when the box is taller.
-    const room = Math.max(0, 90 - h / 2 / look.per);
-    look.lat = Math.max(-room - covered() / look.per, Math.min(room, look.lat));
-    look.lon = ((look.lon + 540) % 360) - 180;
+  // THE VIEW is orbit3d.js's, flat: its x is degrees east and its z degrees south, so what it shows across the box's shorter side is in degrees too.
+  // `look` and `level` are the same thing in this file's words, and are what is kept when the box changes size.
+  const wide = (n) => Math.min(w, h) / perFor(n);
+  const orbit = createOrbit({ turns: false, onChange: () => { read(); paint(); },
+    bounds: () => ({ lo: [-180, 0, -90], hi: [180, 0, 90] }),
+    framing: () => ({ at: [look.lon, 0, -look.lat], span: wide(level) }),
+    limits() {
+      // The top and bottom of the world stay at the edge of the box, or in its middle when the box is taller. East and west there is no edge.
+      const per = Math.min(w, h) / (orbit.state().span || wide(level)), room = Math.max(0, 90 - h / 2 / per);
+      return { lo: [-Infinity, 0, -room], hi: [Infinity, 0, room + covered() / per], near: wide(ZOOMS), far: wide(0) };
+    } });
+  function read() {
+    const s = orbit.state(), was = level;
+    look.lon = s.at[0] - 360 * Math.round(s.at[0] / 360); look.lat = -s.at[2]; look.per = Math.min(w, h) / s.span;
+    level = Number(Math.log2(look.per / perFor(0)).toFixed(6)) || 0;      // to a millionth, so two presses closer is 2 and not a hair off it
+    if (level !== was) zoomed = true;
   }
   const find = (id) => places.find((p) => p.id === id);
-  /** Drawn at once, with nothing moving to wait for. */
-  function draw() {
-    if (gone || !size()) return;
-    settle();
+  /** Drawn at once, with nothing moving to wait for. The box may have changed size since. */
+  function draw() { if (!gone && size()) orbit.show([look.lon, 0, -look.lat], wide(level)); }
+  function paint() {
     const dpr = win.devicePixelRatio || 1;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     const c = canvas.getContext('2d'), css = win.getComputedStyle(host);
@@ -157,6 +171,7 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     if (here) { pin(here, 9, accent); name(here, true); }
     // Everybody's name at once is a gray smudge on the whole world, so the others are named once two presses closer.
     if (level >= 2) for (const p of places) if (p !== here) name(p, false);
+    if (zoomed) { zoomed = false; onZoom?.(); }
     canvas.setAttribute('aria-label', here ? `A map of the world, with ${here.name} marked` : 'A map of the world');
   }
   function show(id) {
@@ -165,57 +180,32 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     if (p) { look.lon = p.lon; look.lat = p.lat; if (size()) look.lat -= covered() / 2 / perFor(level); }
     draw();
   }
-  function zoom(by, about = null) {
+  function zoom(by) {
     const next = Math.max(0, Math.min(ZOOMS, level + by));
     if (next === level) return false;
-    const old = look.per;
-    level = next;
-    const per = perFor(level);
-    if (about) { look.lon += (about.x - w / 2) * (1 / old - 1 / per); look.lat -= (about.y - h / 2) * (1 / old - 1 / per); }
-    draw();
+    if (size()) orbit.zoomBy(2 ** (level - next)); else level = next;
     return true;
   }
-  const move = (dx, dy) => { look.lon -= dx / look.per; look.lat += dy / look.per; draw(); };
+  const move = (dx, dy) => { if (size()) orbit.slideBy(-dx / look.per, dy / look.per); };
 
-  // ---- a finger, two fingers, a mouse and its wheel ------------------------------------------------------------------
-  const down = new Map();
-  let moved = 0, spread = 0, turned = 0;
-  const at2 = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const apart = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  // A press that slides less than this is a press: a finger's own wobble.
-  const WOBBLE = 8;
+  // ---- a finger, two fingers, a mouse and its wheel: all the shared view's, but a press on a place ----------------------
   // How far from a place still counts as on it: half the 48 pixels a button gets.
   const REACH = 24;
+  let press = null;
+  const at2 = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Every press may slide it, those on a place too: a place is chosen when a press is let go where it began.
+  const unbind = orbit.bind(canvas, { empty: () => true, through: true, onTake() { press = null; } });
   const ons = {
-    pointerdown: (e) => { down.set(e.pointerId, at2(e)); if (down.size === 1) moved = 0; else spread = apart(); try { canvas.setPointerCapture(e.pointerId); } catch { /* a made-up press */ } },
-    pointermove: (e) => {
-      const was = down.get(e.pointerId);
-      if (!was) return;
-      const now = at2(e);
-      down.set(e.pointerId, now);
-      if (down.size === 1) { moved += Math.hypot(now.x - was.x, now.y - was.y); if (moved > WOBBLE) move(now.x - was.x, now.y - was.y); return; }
-      moved = Infinity;
-      const s = apart(), [a, b] = [...down.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      if (s > spread * 1.5) { zoom(1, mid); spread = s; } else if (s < spread / 1.5) { zoom(-1, mid); spread = s; }
-    },
+    pointerdown: (e) => { press = { id: e.pointerId, ...at2(e) }; },
     pointerup: (e) => {
-      const was = down.get(e.pointerId);
-      down.delete(e.pointerId);
-      if (!was || moved > WOBBLE || down.size) return;
+      const was = press; press = null;
+      if (!was || was.id !== e.pointerId) return;
       const near = places.map((p) => { const s = spot(p, look, w, h); return [Math.hypot(s.x - was.x, s.y - was.y), p]; }).sort((a, b) => a[0] - b[0])[0];
       if (near && near[0] <= REACH) onPick?.(near[1].id);
     },
-    pointercancel: (e) => { down.delete(e.pointerId); },
-    // One notch of a wheel is about 100; a trackpad sends many small ones, which add up to the same. At either end the page scrolls as usual.
-    wheel: (e) => {
-      const by = e.deltaY < 0 ? 1 : -1;
-      if (level + by < 0 || level + by > ZOOMS) return;
-      e.preventDefault();
-      turned = Math.sign(turned) === -by ? turned + e.deltaY : e.deltaY;
-      if (Math.abs(turned) >= 80) { turned = 0; zoom(by, at2(e)); }
-    },
+    pointercancel: () => { press = null; },
   };
-  for (const [k, f] of Object.entries(ons)) canvas.addEventListener(k, f, { passive: false });
+  for (const [k, f] of Object.entries(ons)) canvas.addEventListener(k, f);
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => draw()) : null;
   ro?.observe(host);
   show(chosen);
@@ -225,6 +215,6 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     ready, show, zoom, move, draw, level: () => level, look: () => ({ ...look }),
     setStyle(name) { if (name !== style) { style = name; draw(); } },
     setPlaces(list) { places = list; draw(); },
-    destroy() { gone = true; ro?.disconnect(); canvas.remove(); },
+    destroy() { gone = true; unbind(); ro?.disconnect(); canvas.remove(); },
   };
 }
