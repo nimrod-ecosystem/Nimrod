@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bedtime: a lullaby, and the lights going out</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Bedtime song (row 2.876)</h1>
+<p>The clock is pretend, so a night takes a moment.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { LULLABIES, lullabyOf } from '../lullabies.js';
+import { TYPE, TOPICS, LAMPS, BED_PORTS, SETTINGS, configFrom, nightAt } from '../modules/bedtime.js';
+import { LIGHT_CUE_TOPIC, cleanCue } from '../light_cues.js';
+import { hasSound } from '../sound_names.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus } from '../audio_bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify; const near = (a, b, by) => Math.abs(a - b) <= by;
+
+(async () => {
+  try {
+    section('*** the songs ***');
+    {
+      for (const s of LULLABIES) { const bar = s.tune.meter === '3/4' ? 3 : 4; check(`${s.name}: whole bars, a tune, and something under all of it`, s.beats % bar === 0 && s.tune.beats === s.beats && s.under.beats === s.beats && s.tune.notes.length > 30 && s.under.notes.at(-1).at >= s.beats - bar && s.tune.notes.at(-1).midi % 12 === 0, J([s.beats, s.tune.notes.length, s.under.notes.at(-1).at])); check('...with nothing low and held', [...s.tune.notes, ...s.under.notes].every((n) => n.midi >= 45)); }
+      check('Twinkle begins as Twinkle does', J(LULLABIES[0].tune.notes.slice(0, 7).map((n) => n.midi % 12)) === J([0, 0, 7, 7, 9, 9, 7]) && LULLABIES[0].beats === 48); check('one that is not there is the first', lullabyOf('nobody') === LULLABIES[0]);
+      const at = Array.from({ length: 101 }, (_, i) => nightAt(i / 100)); check('*** the windows go one at a time, and the last at the end ***', at[0].lit === LAMPS && at[99].lit === 1 && at[100].lit === 0 && at.every((x, i) => !i || (at[i - 1].lit - x.lit >= 0 && at[i - 1].lit - x.lit <= 1))); check('slower and quieter, and never the other way', at.every((x, i) => !i || (x.tempo <= at[i - 1].tempo && x.level <= at[i - 1].level)) && at[100].level > 0);
+    }
+    section('*** a night ***');
+    {
+      const bus = createBus(), ac = createFakeAudioContext(), said = [], timers = new Map(), states = [], cues = [], ports = {}; let clock = 1e6, id = 0, look = null, tick = null; bus.subscribe(TOPICS.state, (s) => states.push(s)); bus.subscribe(LIGHT_CUE_TOPIC, (c) => cues.push(c)); for (const p of BED_PORTS) if (p.type === 'number') bus.subscribe(linkTopic(bus, { instance: 'n1', port: p.id }), (e) => { ports[p.id] = e.value; });
+      const box = document.createElement('div'); box.className = 'box'; box.style.height = '420px'; document.getElementById('host').append(box); applyTheme(box, 'default'); const base = memoryState({ minutes: 3 });
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('n1'), rootBus: bus, state: base, audio: createAudioBus(), instanceId: 'n1', now: () => clock, makeAudioContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; }, everyLook: (fn) => { tick = fn; return () => { tick = null; }; },
+        instrumentFor: (name) => ({ play(a, to, n) { said.push({ name, ...n }); return { stop() {} }; }, quiet() {} }), setTimer: (fn, ms) => { id += 1; timers.set(id, { fn, at: clock + ms }); return id; }, clearTimer: (i) => timers.delete(i) });
+      const go = (secs) => { for (let i = 0; i < secs * 4; i += 1) { clock += 250; ac.currentTime += 0.25; look?.(); tick?.(); for (const [k, t] of [...timers]) if (t.at <= clock) { timers.delete(k); t.fn(); } } };
+      await mod.init(); const inst = mod.impl, $ = (q) => box.querySelector(q), lit = () => box.querySelectorAll('.bt-pane.is-lit').length;
+      const sounding = () => new Promise((ok) => setTimeout(ok, 1500));       // a note is told when it sounds, by a real clock
+      check('*** quiet until it is started, with every window lit ***', said.length === 0 && lit() === LAMPS && !$('.bt-moon.is-lit') && cues.length === 0); $('[data-act="toggle"]').click(); go(5); await sounding(); go(1); check('started: the song, on its music box', said.some((n) => n.name === 'ready:musicbox') && inst.__probe().playing && $('[data-act="toggle"]').textContent === 'Stop'); const early = cues.filter((c) => cleanCue(c)).at(-1).brightness;
+      go(30); check('*** a window has gone dark, and it says how many are lit ***', lit() === LAMPS - 1 && /5 windows are still lit/.test(inst.__probe().say) && ports.lamp1 === 1 && ports[`lamp${LAMPS}`] === 0 && states.at(-1).lamps.filter(Boolean).length === 5, inst.__probe().say); go(120); check('slower', inst.__probe().tempo < 60 && lit() === 1); await sounding(); go(1); check('a light that follows is asked to be dimmer', cues.filter((c) => cleanCue(c)).at(-1).brightness < early, J([early, cues.at(-1)]));
+      go(30); const k = said.length; check('*** the last is out: quiet, and the night light is on ***', !inst.__probe().playing && lit() === 0 && !!$('.bt-moon.is-lit') && ports.night === 1 && /Good night/.test(inst.__probe().say)); const end = states.at(-1); check('*** ...and it says it is done, so a real light can stay low ***', end.done && end.night && !end.playing && end.lamps.every((x) => !x)); go(20); check('...and stays so', said.length === k && lit() === 0 && timers.size === 0);
+      bus.publish(linkTopic(bus, { instance: 'n1', port: 'start' }), wrapValue({ value: true, class: 'event', seq: 1 })); go(1); check('*** a button wired to it starts it again ***', inst.__probe().playing && lit() === LAMPS && ports.night === 0 && !states.at(-1).done); base.set({ song: 'brahms' }); go(2); check('another song while it plays', inst.__probe().playing && inst.__probe().cfg.song === 'brahms'); bus.publish(TOPICS.stop); check('stopped: the windows are lit, and it is not "done"', lit() === LAMPS && !states.at(-1).done && !states.at(-1).playing); bus.publish(TOPICS.start); go(1); check('started by a message', inst.__probe().playing);
+      check('every wire end is a good one', portsFor(getManifest(TYPE)).length === BED_PORTS.length && MODULE_VERBS[TYPE].play === TOPICS.start && inst.barButtons().length === 2); check('every sound is there, and rubbish kept is the usual', SETTINGS.find((f) => f.key === 'sound').options.every((o) => hasSound(o.value)) && J(configFrom({ minutes: 'x', song: 5, volume: 'loud' })) === J(configFrom({})));
+      box.style.width = '360px'; check('a phone: nothing runs off the side', box.firstElementChild.scrollWidth <= box.firstElementChild.clientWidth + 1); mod.destroy(); check('closed: the light is let go, and nothing is left', cleanCue(cues.at(-1)) === null && box.textContent.trim() === '' && timers.size === 0); box.remove();
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

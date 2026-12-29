@@ -143,6 +143,7 @@ export const HEALTH_EXPECT = {
   clips: { idle: true },   // row 2.876: the same
   stems: { idle: true },   // row 2.876: the same
   studio: { idle: true },   // row 2.876: the same
+  bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
   greeting_card: { idle: true },   // row 2.772: a card on the screen, still until somebody changes it

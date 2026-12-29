@@ -31,15 +31,18 @@ export const MUSIC_PORTS = Object.freeze([
 export const NOTE_COLORS = Object.freeze(['#ff8a5c', '#ff9d4d', '#ffb347', '#ffcb52', '#f2dd6b', '#c8e07a', '#8fdc92', '#7fdcc0', '#8fd0e8', '#b4b8f2', '#d6a5ec', '#f79ac2']);
 export const colorOf = (midi) => NOTE_COLORS[((Math.round(midi) % 12) + 12) % 12];
 
+// Everything on this page that is asking a light for something now -> what it last asked. With two playing, one that stops must not let go of a light
+// the other still wants.
+const asking = new Map();
 /**
  * `music`: on(what, fn), loud(), beat(), state().playing (band.js, or stems.js). `emit(port, value, options)`: a panel's ports. `open()`: its filter, 0 to 1.
- * `send`: midi_out.js's, or null. `follow`: which part's notes color the light; the rest do not. null: any.
+ * `most`: how bright it may ask a light to be, 0 to 1. `send`: midi_out.js's, or null. `follow`: which part's notes color the light; the rest do not. null: any.
  */
-export function createMusicOut({ music, emit = () => {}, bus = null, open = () => 1, send = null, follow = null, source = 'music',
+export function createMusicOut({ music, emit = () => {}, bus = null, open = () => 1, most = () => 1, send = null, follow = null, source = 'music',
   every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); }, later = (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } }) {
   const waiting = new Set();             // { id, go, drop }: what is told when it sounds
   const down = new Map();                // note -> how many hold it
-  let loud = 0; let toldLoud = null; let toldOpen = null; let beat = -1; let color = null; let cue = null; let stop = null; let dead = false;
+  let loud = 0; let toldLoud = null; let toldOpen = null; let beat = -1; let color = null; let cue = null; let stop = null; let dead = false; const me = {};
   const soon = (id, wait, fn) => { const x = { id }; x.drop = later(() => { waiting.delete(x); fn(); }, Math.max(0, wait * 1000)); waiting.add(x); return x; };
   const up = (note) => { const n = down.get(note); if (!n) return; if (n > 1) down.set(note, n - 1); else { down.delete(note); emit('notes_out', { note, level: 0 }, { edge: 'release' }); } };
   function onNote(e) {
@@ -61,7 +64,9 @@ export function createMusicOut({ music, emit = () => {}, bus = null, open = () =
     if (!bus) return;
     const same = next === null ? cue === null : cue && next.color === cue.color && Math.abs(next.brightness - cue.brightness) < CUE_STEP;
     if (same) return; cue = next;
-    try { bus.publish(LIGHT_CUE_TOPIC, next ? { source, ...next } : { source }); } catch (err) { console.error('music out: lights', err); }
+    asking.delete(me); if (next) asking.set(me, next);
+    const say = next || [...asking.values()].at(-1) || {};
+    try { bus.publish(LIGHT_CUE_TOPIC, { source, ...say }); } catch (err) { console.error('music out: lights', err); }
   }
   function look() {
     if (dead) return;
@@ -69,7 +74,7 @@ export function createMusicOut({ music, emit = () => {}, bus = null, open = () =
     if (toldLoud === null || Math.abs(loud - toldLoud) >= STEP) { toldLoud = loud; emit('loud', loud); }
     const o = Math.max(0, Math.min(1, open())); if (o !== toldOpen) { toldOpen = o; emit('open', o); }
     const b = Math.floor(music.beat() + 1e-6); if (b !== beat) { beat = b; emit('beat_out', true); if (b % BAR === 0) emit('bar_out', true); }
-    if (color) tellLight({ color, brightness: Math.round(20 + 80 * loud) });
+    if (color) tellLight({ color, brightness: Math.round((20 + 80 * loud) * Math.max(0.1, Math.min(1, most()))) });
   }
   function onState() {
     const on = music.state().playing;

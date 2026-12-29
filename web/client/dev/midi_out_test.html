@@ -111,6 +111,13 @@ const TUNE = { id: 't', beats: 4, role: 'keys', key: 60, notes: [{ at: 0, long: 
       const free = createLightCues({ send: (id, look) => { looks.push([id, look]); return { ok: true }; }, row: () => ({ [`${FOLLOW_PREFIX}light.a`]: 'game' }) }); free.lights([{ id: 'light.a' }]); free.cue('music', { color: colorOf(60) }); await sleep(30); check('...nor one that follows something else', looks.length === 0); free.destroy();
     }
 
+    {
+      // Two at once.
+      const bus = createBus(), cues = []; bus.subscribe(LIGHT_CUE_TOPIC, (c) => cues.push(c)); const a = rig(), b = rig(); const ma = createMusicOut({ music: a.music, bus, every: a.every, later: a.later }), mb = createMusicOut({ music: b.music, bus, every: b.every, later: b.later, most: () => 0.5 });
+      a.band.loop({ phrase: TUNE }); a.band.play(); a.go(1); b.band.loop({ phrase: { ...TUNE, notes: [{ at: 0, long: 3, midi: 64, level: 1 }] }, anyway: true }); b.band.play(); b.go(1); check('dimmer, where it is asked to be', cues.at(-1).brightness === 30, J(cues.at(-1)));
+      b.band.stop(); check('*** two playing and one stops: the light goes on with the other ***', cleanCue(cues.at(-1)) !== null && cues.at(-1).color === colorOf(60), J(cues.at(-1))); a.band.stop(); check('*** ...and is let go when the last one stops ***', cleanCue(cues.at(-1)) === null); ma.destroy(); mb.destroy(); a.band.destroy(); b.band.destroy();
+    }
+
     section('*** the panels ***');
     for (const [type, start] of [['clips', ['clips/start', { clip: 'rolling' }]], ['stems', ['stems/play', {}]], ['band', ['band/play', {}]]]) {
       const bus = createBus(), ac = createFakeAudioContext(); let look = null, tick = null; const f = fakeMidi(); const heard = [];

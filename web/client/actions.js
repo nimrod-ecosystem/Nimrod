@@ -967,6 +967,8 @@ export const MODULE_VERBS = {
   stems:         { next: 'stems/next', prev: 'stems/prev', select: 'stems/select', launch: 'stems/song', play: 'stems/play', pause: 'stems/stop' },
   // Row 2.876, Studio gear: next / prev walk the controls; play says where everything is.
   studio:        { next: 'studio/next', prev: 'studio/prev', select: 'studio/select', play: 'studio/say' },
+  // Row 2.876, Bedtime song: launch and play start the song, and pause stops it.
+  bedtime:       { next: 'bedtime/next', prev: 'bedtime/prev', select: 'bedtime/select', launch: 'bedtime/start', play: 'bedtime/start', pause: 'bedtime/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.

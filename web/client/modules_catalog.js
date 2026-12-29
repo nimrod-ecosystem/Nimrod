@@ -1847,6 +1847,18 @@ export const CATALOG = [
     why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
       + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
   },
+  // Row 2.876 (2026-12-29): a lullaby, and the lights going out.
+  {
+    type: 'bedtime',
+    stage: 'beta',
+    title: 'Bedtime song',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A lullaby, and the lights go out one by one.',
+    needs: 'Nothing. A real light can follow it, if you set one up.',
+    why: 'Press Start. A house at night has six lit windows, and one goes dark at a time while the song gets slower and quieter. When the last is '
+      + 'out, the night light is on. You choose the song and how many minutes it takes.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',

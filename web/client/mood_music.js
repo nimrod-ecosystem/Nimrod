@@ -12,18 +12,20 @@
 import { createBand } from './band.js';
 import { MOODS, STOP_AFTER_MS, moodBy, moodParts, writeLine } from './moods.js';
 import { PLACES } from './phrases.js';
+import { createMusicOut } from './music_out.js';
 import { instrumentFor as anySound, DEFAULT_SOUND, hasSound } from './sound_names.js';
 
 const GUESTS_MAX = 6;                    // more at once than that is a crowd, and a Pi has them all to make
 const SWAP_MS = 1500;                    // from one mood to another: about a bar
 
-export function createMoodMusic({ audio = null, instrumentFor = anySound, stopAfter = STOP_AFTER_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), ...options } = {}) {
+export function createMoodMusic({ audio = null, bus = null, instrumentFor = anySound, stopAfter = STOP_AFTER_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), ...options } = {}) {
   const band = createBand({ audio, audioId: 'mood', instrumentFor, ...options });
   let mood = MOODS[0]; let timer = null; let said = ''; let volume = 0.5; const guests = new Map(); const ears = new Set();
   const tell = () => { for (const fn of [...ears]) { try { fn(); } catch (err) { console.error('mood', err); } } };
   const write = (g) => writeLine(mood, g.line, { up: Number.isFinite(g.up) ? g.up : 0 });
   function start(g) { g.loop = band.loop({ phrase: write(g), sound: g.sound, level: g.level, tone: g.tone, step: true, anyway: true, name: g.owner }); }
   const off = band.on('state', tell);
+  const lights = bus ? createMusicOut({ music: band, bus, follow: 'call' }) : null;       // for a light that a person has set to follow the music
   const api = {
     /** `spent`: how much of its hour is gone, when it takes up again on another page. */
     play(id, pace = 1, spent = 0) {
@@ -57,7 +59,7 @@ export function createMoodMusic({ audio = null, instrumentFor = anySound, stopAf
     band,
     state() { const s = band.state(); return { playing: s.playing, waiting: s.waiting, id: mood.id, name: mood.name, tempo: s.tempo, volume, guests: guests.size,
       say: said || (s.waiting ? `${mood.name}. Waiting for the other sound to stop.` : s.playing ? `Playing: ${mood.name}.` : '') }; },
-    destroy() { clearTimer(timer); off(); band.destroy(); guests.clear(); ears.clear(); },
+    destroy() { clearTimer(timer); off(); lights?.destroy(); band.destroy(); guests.clear(); ears.clear(); },
   };
   return api;
 }

@@ -179,7 +179,7 @@ export function moodDoor(bus, { load = () => import('./mood_music.js').then((x) 
   let kept = null;                       // { id, pace, since }: what is on, while it is
   const remember = (x) => { kept = x; try { if (x) keep?.setItem(KEEP_KEY, JSON.stringify({ ...x, volume })); else keep?.removeItem(KEEP_KEY); } catch { /* this page only */ } };
   async function get() {
-    coming ||= load().then((make) => { if (dead) return null; player = make(options); player.on(() => { const s = player.state(); if (kept && !s.playing && !s.waiting) remember(null); say(); }); if (volume !== null) player.volume(volume); for (const [o, g] of guests) player.join(o, g); return player; })
+    coming ||= load().then((make) => { if (dead) return null; player = make({ ...options, bus }); player.on(() => { const s = player.state(); if (kept && !s.playing && !s.waiting) remember(null); say(); }); if (volume !== null) player.volume(volume); for (const [o, g] of guests) player.join(o, g); return player; })
       .catch((err) => { console.error('mood: the player', err); coming = null; return null; });
     return coming;
   }

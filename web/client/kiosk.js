@@ -425,6 +425,7 @@ import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any 
 import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
 import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
 import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
