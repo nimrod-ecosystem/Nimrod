@@ -215,8 +215,10 @@ try {
     const wide = room([T('b2'), T('c3'), T('a1')], { before: r3.places, size: { w: 300, h: 900 } });
     check('...and when the panel changes shape, where nobody walks', ['a1', 'b2', 'c3'].every((k) => wide.places.at[k].desk === r3.places.at[k].desk) && !/w\d+\{animation:/.test(wide.svg));
     const f = room([T('a1'), T('b2', 'waiting', 'lights'), T('c3', 'finished'), T('d4', 'resting')]);
-    check('without names, each cubicle says its kind of work and a joke about it, or that its worker waits, naps or is on a break', ['>Games<', '>Lights<', '>Waiting for somebody<', '>Finished, on a break<', '>Having a nap<'].every((x) => f.svg.includes(x))
+    check('without names, each cubicle says its kind of work and a joke about it, or that its worker waits, naps or is on a break', ['>Games<', '>Lights<', '>Waiting for an answer<', '>Finished, on a break<', '>Having a nap<'].every((x) => f.svg.includes(x))
       && WORK_JOKES.games.some((x) => f.svg.includes(`>${x}<`)) && J(Object.keys(WORK_JOKES)) === J(Object.keys(WORK_LABELS)));
+    check('*** a lamp is lit on the desk of whoever waits for an answer, and only there; the sentence says how many ***', (f.svg.match(/class="ao-lamp"/g) || []).length === 1
+      && !room([T('a1'), T('c3', 'finished'), T('d4', 'resting')]).svg.includes('ao-lamp') && roomWords([T('b2', 'waiting')]) === 'AIs here: 1 waiting for an answer.');
     const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
     check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
       && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Private' && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
