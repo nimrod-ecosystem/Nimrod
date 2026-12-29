@@ -211,7 +211,8 @@ title: Deck
   check('...our own files are still read whole', !readYarn(FILE).ok);
   check('its name is the file\'s', f.conversation?.title === 'rainy day', f.conversation?.title);
   const ft = createFileTalk(f.conversation), f1 = await ft.start(), f2 = await ft.choose(0);
-  check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: /.test(f1.say) && f1.written, f1.say);
+  check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: Very\./.test(f1.say) && f1.written, f1.say);
+  { const looks = talkFromText('title: Start\n---\nAnn: <color=#ff0000>Red</color> and <i>slow</i>, <sigh> it is 3 < 4.\n===\n'); check('*** how words look in another program is left out, and said; a word of somebody\'s own is not ***', looks.ok && looks.conversation.nodes.Start.say === 'Red and slow, sigh it is 3 4.' && looks.notes.some((n) => /Text effects/.test(n)), J([looks.conversation?.nodes.Start.say, looks.notes])); }
   check('it is played to its end', /Oh dear/.test(f2.say) && ft.ended() && isFileTalk(ft.toJSON()) && !isTownTalk(ft.toJSON()), J(f2));
   check('changed words are another story', talkFromText(FILE.replace('wet', 'dry')).conversation?.id !== f.conversation?.id && talkFromText(FILE).conversation?.id === f.conversation?.id);
   const cantPlay = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);

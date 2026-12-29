@@ -48,6 +48,10 @@ const whenTo = (when) => when.split(' ').filter(Boolean).map((w) => {
   return `${not ? 'not ' : ''}${t.startsWith('has:') ? `has("${t.slice(4)}")` : t.startsWith('seen:') ? `visited("${t.slice(5)}")` : `$${t}`}`;
 }).join(' and ');
 
+// The look other programs put on words, as Unity writes it: <b>, </i>, <color=#ff0000>. Not a word in < > that is somebody's own, and not a <<command>>.
+const LOOKS = /(?<![<\\])<\/?(?:align|allcaps|alpha|b|big|br|color|cspace|em|font|i|indent|link|lowercase|mark|material|nobr|p|quad|rotate|s|size|small|smallcaps|span|sprite|strong|style|sub|sup|u|uppercase|voffset|width)(?:[\s=][^<>]*)?\/?>(?!>)/gi;
+const plainWords = (s) => s.replace(LOOKS, (m) => (/^<br/i.test(m) ? ' ' : ''));
+
 /** A line without its // note and #tags, and its trailing <<commands>>. */
 function cutLine(raw) {
   let s = raw.replace(/(^|[^\\:])\/\/.*$/, '$1').trimEnd();       // not the // of an address
@@ -77,7 +81,12 @@ export function readYarn(text, { id = 'conversation', title = '', onlyReached = 
       if (m) { page ||= { head: {}, body: [], line: i + 1 }; if (!Object.hasOwn(page.head, m[1])) page.head[m[1]] = m[2].replace(/\s*\/\/.*$/, '').trim(); }
       else if (t && !t.startsWith('//') && !t.startsWith('#')) no(`Line ${i + 1}: words outside of a page.`);
     } else if (t === '===') { pages.push(page); page = null; inBody = false; }
-    else page.body.push({ raw: raw.replace(/\t/g, '    '), n: i + 1 });
+    else {
+      // Before anything else is read: the # in <color=#ff0000> would be taken for a tag.
+      const line = raw.replace(/\t/g, '    '), plain = plainWords(line);
+      if (plain !== line) note('Text effects in < > were left out.');
+      page.body.push({ raw: plain, n: i + 1 });
+    }
   });
   if (page) { if (inBody) pages.push(page); else no('The last page has no words. It needs --- under its title.'); }
   if (!pages.length) return { ok: false, problems: problems.length ? problems : ['No page was found. A page starts with title: and ends with ===.'], notes, conversation: null };
@@ -188,6 +197,8 @@ export function readYarn(text, { id = 'conversation', title = '', onlyReached = 
       if (!say.at(-1)[1] && (before.length || after.length)) say.pop();
     }
     if (who && !Object.hasOwn(people, who)) people[who] = { name: who };
+    // Everybody who speaks, not only whoever speaks first on a page: with two, a page says who (talk_file.js). Not "Warning!:" or an address, which nobody is called.
+    for (const l of parts.flatMap((p) => (Array.isArray(p) ? p.flatMap(([, x]) => x) : [p]))) if (l.who && /^[A-Za-z][\w-]{0,59}$/.test(l.who) && !Object.hasOwn(people, l.who)) people[l.who] = { name: l.who };
     return { who, say, did, next: i };
   }
 
