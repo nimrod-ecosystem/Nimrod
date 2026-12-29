@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { ensurePageMotion } from './page_motion.js';
 import { themeOn, THEME_PAINTED_EVENT } from './theme.js';
 import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
@@ -687,6 +688,7 @@ export function normalizeRecipe(recipe = {}) {
 // ---------------------------------------------------------------------------------------------
 let cssPromise = null;
 export function ensureRoomCss(doc = document) {
+  ensurePageMotion(doc);                       // the flames, the glow, and the leaves name its loops
   const existing = doc.querySelector('link[data-room-css]');
   if (existing && cssPromise) return cssPromise;
   cssPromise = new Promise((resolve) => {
