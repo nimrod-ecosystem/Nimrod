@@ -31,7 +31,7 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { mountKiosk } from '../kiosk.js';
-import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
+import { createPanelButtons, createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { paintPickedBar, barGroups } from '../transport_bar.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -113,6 +113,31 @@ try {
     check('*** "Always on the panel" ***', own.here() === true && own.impl.barButtons() === null && PANEL_BUTTONS_FIELD.default === 'bar');
   }
 
+  section('*** a panel that marks its buttons ***');
+  {
+    const bus = createBus(), box = document.createElement('div'), pressed = [], carry = [];
+    box.innerHTML = '<p>words</p><button data-act="next" data-bar data-bar-does="next">Next</button><button data-act="prev" data-bar data-bar-does="prev">Back</button><button data-act="place">On the picture</button>';
+    box.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) pressed.push(b.dataset.act); });
+    document.body.append(box);
+    const m = createMarkedButtons({ bus, instanceId: 'x' }, { picked: true, moves: ['x/next', 'x/select'], onCarry: (on) => carry.push(on) });
+    m.attach(box);
+    const b = (k) => box.querySelector(`[data-act="${k}"]`);
+    check('*** it joins the usual bar while picked, and says which are the bar’s own Back and Next ***', m.impl.barWith === 'picked' && J(m.impl.barButtons().map((x) => [x.key, x.does])) === J([['next', 'next'], ['prev', 'prev']]));
+    check('a game that only marks them does not', !('barWith' in createMarkedButtons({ bus, instanceId: 'y' }).impl));
+    m.impl.barCarries(true); m.impl.barCarries(true);
+    check('a bar can carry them: off the panel, and the rest stays', !seen(b('next')) && seen(b('place')) && J(carry) === J([true]));
+    m.impl.barPress('next'); check('a press on the bar', J(pressed) === J(['next']) && !seen(b('next')));
+    bus.publish('x/next', {});
+    check('*** a switch at work in it: they are drawn again, so its light can be seen, and the bar has them still ***', seen(b('next')) && m.impl.barButtons().length === 2 && J(carry) === J([true, false]));
+    m.impl.barCarries(false); m.impl.barCarries(true);
+    check('...until the bar has been away', !seen(b('next')));
+    m.set({ buttonsAt: 'panel' });
+    check('*** "Always on the panel" ***', seen(b('next')) && m.impl.barButtons() === null);
+    m.set({}); check('...and back', !seen(b('next')) && m.impl.barButtons().length === 2);
+    m.destroy(); bus.publish('x/next', {}); box.remove();
+    check('...at the end, nothing on the list', m.impl.barButtons() === null);
+  }
+
   section('*** on a bar ***');
   {
     const bar = document.createElement('div');
@@ -165,6 +190,38 @@ try {
     const key = async (want) => { for (let i = 0; i < 2; i++) { k.bus.publish(BAR_TOGGLE_TOPIC, { from: 'test' }); if (await until(want, 1500)) return true; } return false; };
     check(`[${path}] *** the bar put away: the buttons are on the panel, so they are always somewhere ***`, await key(() => seen(dyk())));
     check(`[${path}] ...and off it when the bar is back`, await key(() => !seen(dyk())));
+    k.done();
+  }
+  for (const [W, H] of [[1920, 1080], [390, 844]]) {
+    section(`*** Tonight's sky, Spell it out, and Lessons on a real kiosk, ${W} ***`);
+    const p = await quadScreen(`moved-${W}`, ['clock', 'night_sky', 'spell_it_out', 'lessons']);
+    const k = await mountAt(p.id, W, H);
+    const [, sky, spell, lesson] = k.cells(), of = (c, sel) => c.querySelector(sel);
+    const bars = () => [...k.box.querySelectorAll('[data-picked-bar]')].filter(seen), on = (key) => bars()[0]?.querySelector(`[data-picked="${key}"]`);
+    const words = () => [...(bars()[0]?.querySelectorAll('[data-picked]') || [])].map((b) => b.textContent).join();
+    const touch = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch', clientX: R(el).left + 5, clientY: R(el).top + 5 }));
+    check(`[${W}] (setup) the three are up`, await until(() => !!of(sky, '[data-name]')?.textContent && !!of(spell, '[data-add]') && !!of(lesson, '[data-lesson-player] .lp'), 15000));
+    check(`[${W}] *** the sky's buttons are off the panel ***`, await until(() => !seen(of(sky, '[data-act="next"]')), 4000));
+    touch(of(sky, 'canvas'));
+    check(`[${W}] *** touched: on the bar ***`, await until(() => words() === 'Next,Read it,Back', 4000), words());
+    const was = of(sky, '[data-name]').textContent; on('next')?.click();
+    check(`[${W}] ...and Next goes to the next thing in the sky`, await until(() => of(sky, '[data-name]').textContent !== was, 3000));
+
+    of(spell, '[name="text"]').value = 'cat';
+    const go = of(spell, 'button[value="spell"]');
+    check(`[${W}] pressing Spell it brings the bar, for what comes next is on it`, !onModuleControl(go));
+    touch(go); go.click();
+    check(`[${W}] *** spelling: its buttons are on the bar and not on the panel ***`, await until(() => /^Next letter,Say it again,Back a letter,Done$/.test(words()) && !seen(of(spell, '[data-act="next"]')), 4000), words());
+    const letter = () => of(spell, '.sio-letter')?.textContent, first = letter(); on('next')?.click();
+    check(`[${W}] ...Next letter`, await until(() => letter() && letter() !== first, 3000), letter());
+    on('close')?.click();
+    check(`[${W}] ...Done: the list again, and nothing of its own on the bar`, await until(() => !!of(spell, '[data-add]') && !bars().length, 3000), words());
+
+    const start = of(lesson, '[data-start-host] button');
+    if (start) { touch(start); start.click(); } else touch(of(lesson, '.lp-stage'));
+    check(`[${W}] *** the lesson's buttons are on the bar and not on the panel ***`, await until(() => /^Back a part,Repeat,(Ask,)?Next part$/.test(words()) && !!of(lesson, '.lp-nav') && !seen(of(lesson, '[data-lp-act="next"]')), 5000), words());
+    const page = () => of(lesson, '.lp').textContent, before = page(); on('next')?.click();
+    check(`[${W}] ...Next part`, await until(() => page() !== before, 3000));
     k.done();
   }
 } catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }

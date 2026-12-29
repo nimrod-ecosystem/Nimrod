@@ -38,6 +38,7 @@ import { TRIVIA_LESSON_QUESTIONS, WORDFORGE_LESSON_QUESTIONS, createLessons, rou
 import { TRANSCRIPT_STREAM } from '../transcript_quiz.js';
 import { LESSON_PARTS, CLASS_MINUTES, draftLessonPrompt, lessonFromReply, madeLessonId, TOPIC_MAX, LEARNER_MAX } from '../lesson_prompt.js';
 import { createAI } from '../ai.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { createControlWalk, WALK_SECTIONS } from '../control_walk.js';   // the forms by switch (row 2.851)
 import { deviceAI, readAIBackend } from '../nimrod_ai.js';
 import { TUTOR_SETTINGS, tutorOffered, createTutor, BEYOND_LABEL, QUESTION_MAX } from '../lesson_tutor.js';
@@ -344,6 +345,7 @@ const SETTINGS = [
   // LIVE LESSONS (row 2.561, notes IZ 3 and JE 3): "Ask", this device's AI answering from the class (lesson_tutor.js).
   ...TUTOR_SETTINGS,
   ASK_FIELD,
+  PANEL_BUTTONS_FIELD,
   // Carried from the old Lessons (same key, so a screen that chose already keeps its choice); "both" by default, as
   // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets. (2026-12-13) Standard, not advanced: Mike asked for
   // it as an option of its own, beside when the questions come.
@@ -1031,7 +1033,7 @@ function lessonsModule(ctx) {
         } else if (picked == null) {
           // Pressable in both forms (row 2.113: a question waits for its answer in Watch too, "A question waits").
           ask = `<p class="lp-say"><b>${esc(b.ask.question)}</b></p><div class="lp-ask wg-btns" role="group" aria-label="${esc(b.ask.question)}">${answers.map((a, i) =>
-            `<button type="button" class="wg-btn" data-lp-answer="${esc(a)}"${i === lit ? ' data-lit' : ''}>${esc(a)}</button>`).join('')}</div>`;
+            `<button type="button" class="wg-btn" data-bar-wakes data-lp-answer="${esc(a)}"${i === lit ? ' data-lit' : ''}>${esc(a)}</button>`).join('')}</div>`;
         } else {
           const right = picked === b.ask.answer;
           const result = picked === 'shown' ? 'shown' : right ? 'right' : 'wrong';
@@ -1112,7 +1114,7 @@ function lessonsModule(ctx) {
       if (!begun) {
         rootEl.innerHTML = `<div class="lp gs-host" data-lp-form="${form()}" data-lp-waiting><div class="lp-top"><span>${cn ? `Class ${cn.n} · ${esc(cn.cls.title)}` : ''}</span></div>`
           + `<div class="lp-stage"><div class="lp-show"><div class="lp-heading">${esc(lesson.about.title)}</div></div></div>`
-          + `<div data-start-host>${startOverlayHtml({ text: 'Press Start to begin the lesson.' })}</div></div>`;
+          + `<div data-start-host data-bar-wakes>${startOverlayHtml({ text: 'Press Start to begin the lesson.' })}</div></div>`;
         return;
       }
       const cur = beats[Math.min(at, beats.length - 1)];
@@ -1122,13 +1124,16 @@ function lessonsModule(ctx) {
       const end = at >= beats.length;
       const nc = end ? classNow()?.next : null;     // a course's next class, offered at the end of this one (CK 3)
       // (2026-12-13) None, when nothing on it can be pressed (`pressable`, a recording).
-      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 && step !== 'ask' ? ' disabled' : ''}>Back</button>`
-        + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
-        + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
-        + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
-        + (end && keeping() ? `<button type="button" data-lp-act="record">Lessons taken</button>` : '')
+      // On the bar while this panel is picked. Its own Back and Next walk the buttons here, so they stand down only when every one of those is on
+      // the bar too: not with a question's answers to go to, and not at the end, which has more.
+      const does = (d) => (end || (cur.beat.ask && picked == null) ? '' : ` data-bar-does="${d}"`);
+      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back" data-bar="Back a part" data-bar-key="back"${does('prev')}${at === 0 && step !== 'ask' ? ' disabled' : ''}>Back</button>`
+        + `<button type="button" data-lp-act="repeat" data-bar data-bar-key="repeat"${end ? ' disabled' : ''}>Repeat</button>`
+        + (nc ? `<button type="button" data-lp-act="nextclass" data-bar data-bar-key="nextclass">Next class</button>` : '')
+        + (tutorOn() ? `<button type="button" data-lp-act="ask" data-bar data-bar-key="ask">Ask</button>` : '')
+        + (end && keeping() ? `<button type="button" data-lp-act="record" data-bar data-bar-key="record">Lessons taken</button>` : '')
         + (end ? askButton(ctx, { showAsk: setting('showAsk', true) }) : '')
-        + `<button type="button" data-lp-act="${end ? 'again' : 'next'}">${end ? 'Start again' : 'Next'}</button></div>`;
+        + `<button type="button" data-lp-act="${end ? 'again' : 'next'}" data-bar="${end ? 'Start again' : 'Next part'}" data-bar-key="${end ? 'again' : 'next'}"${does('next')}>${end ? 'Start again' : 'Next'}</button></div>`;
       rootEl.innerHTML = `<div class="lp" data-lp-form="${form()}"${paused ? ' data-lp-paused' : ''}><div class="lp-top"><span>${esc(top)}</span>`
         + `${paused ? '<span class="lp-paused">Paused</span>' : ''}<span>${esc(count)}</span></div>${stageHTML()}${nav}</div>`;
     }
@@ -1498,7 +1503,9 @@ function lessonsModule(ctx) {
       }
     }
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['lesson/next', 'lesson/prev', 'lesson/select'], onCarry: () => refit() });      // more room, or less
     return {
+      ...bar.impl,
       __probe: () => ({ at, step, shrink, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
         unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null,
         tutor: tutorUI ? { working: tutorUI.working, status: tutorUI.status, turns: tutor?.history() || [] } : null, askOffered: tutorOn() }),
@@ -1514,6 +1521,8 @@ function lessonsModule(ctx) {
         mount.addEventListener('change', onMakerInput);
         mount.addEventListener('submit', onTutorSubmit);
         cfg = { ...(state?.get?.() || {}) };
+        bar.attach(rootEl);
+        bar.set(cfg);
         if (typeof ctx.makeState === 'function') {
           // The person's own voice (the profile's settings row, as sprint.js reads it), for the second voice.
           try { prefRow = ctx.makeState('settings'); Promise.resolve(prefRow?.load?.()).catch(() => {}); } catch { prefRow = null; }
@@ -1533,7 +1542,7 @@ function lessonsModule(ctx) {
           folderRead = true;
           if (isFileLessonId(setting('lessonId', '')) && !maker) { load(); stopTimer(); render(); enter(); }
         });
-        state?.subscribe?.((s) => { if (!dead) apply(s); });
+        state?.subscribe?.((s) => { if (!dead) { bar.set(s); apply(s); } });
         // The bar's and a switch's verbs (actions.js MODULE_VERBS lesson_player). In Watch nothing waits to be pressed,
         // so next / prev move a part on or back; in Slides they walk the buttons, and select presses the lit one.
         // (row 2.113: Watch has buttons now too - answers, Back, Repeat, Next - so next / prev walk them in both forms.)
@@ -1588,6 +1597,7 @@ function lessonsModule(ctx) {
       onResize() { refit(); },
       destroy() {
         dead = true;
+        bar.destroy();
         stopTimer();
         try { speech.destroy(); } catch { /* gone */ }
         mount.removeEventListener('click', onClick);
