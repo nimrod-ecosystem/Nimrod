@@ -162,6 +162,22 @@ try {
     inst.destroy(); host.remove();
   }
 
+  section('*** every one of our models opens in the Brick builder, whole, as a copy to change ***');
+  {
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+    const shared = memState();
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: memState(), personId: null, instanceId: 'b2', profileId: 'p', makeState: () => shared });
+    await inst.init();
+    const press = (a) => host.querySelector(`[data-act="${a}"]`).click(); const bad = [];
+    for (const id of BASE_IDS) {
+      const from = modelById(`base-${id}`).build; press('oursUse'); const on = inst.impl.__probe().build;
+      if (on.name !== from.name || on.id === from.id || !matchBuilds(from.parts, on.parts, { turns: false }).same) bad.push(id);
+      press('oursNext');
+    }
+    check(`all ${BASE_IDS.length}, one after another`, !bad.length && ownModels(shared.get()).length === BASE_IDS.length, J([bad, ownModels(shared.get()).length]));
+    inst.destroy(); host.remove();
+  }
+
   section('*** Build it, with models from the library ***');
   {
     const ours = modelTargets(modelsFor());
