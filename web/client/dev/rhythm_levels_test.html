@@ -34,6 +34,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
 import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
 import { keepStats } from '../kept_stats.js';
+import { signsAt, signsSvg, signWords, signMade } from '../rhythm_signs.js';
 import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords } from '../rhythm_tempo.js';
 import { stageLayout, sceneFor, songScene, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
@@ -505,6 +506,24 @@ try {
     }
   }
 
+  section('*** the tempo and the score, on signs in the place ***');
+  {
+    for (const [w, h] of [[1600, 738], [960, 540], [520, 300], [390, 560], [390, 420]]) {
+      const at = signsAt(w, h), k = Math.max(w / 1600, h / 900), half = w / 2 / k, wide = 115 * at.k;
+      check(`${w}x${h}: both are whole, clear of the way out of the house, and big enough to read`, at.left - wide >= 800 - half - 0.5 && at.right + wide <= 800 + half + 0.5 && at.left + wide <= 800 - 110 && at.right - wide >= 910
+        && at.foot - 146 * at.k >= (900 - h / k) / 2 - 0.5 && 58 * k * at.k >= 15 && at.small, J(at));
+    }
+    check('no room: no signs', signsAt(200, 120) === null && signsAt(0, 0) === null);
+    const said = signWords({ bpm: 96, speed: 1.15, score: 12340, times: 2.88, run: 9 });
+    check('*** the tempo now, where it began, and how much faster; the score, and what it is multiplied by ***', said.left.big === '110' && said.left.under === 'from 96, +15%' && said.right.big === '12,340' && said.right.under === 'points, x2.9', J(said));
+    check('...and all of it in words for the screen', /12,340/.test(said.words) && /110 \(\+15%\)/.test(said.words) && /x2\.9/.test(said.words), said.words);
+    check('a song with no tempo to show has the run there', signWords({ run: 7 }).left.big === '7');
+    check('every place has a sign, and the castle, the snow, and the Christmas house have their own', Object.keys(PLACES).every((id) => signMade(id).face) && signMade('castleRoads').kind === 'banner' && signMade('cabinPath').kind === 'snow' && signMade('lightsStreet').kind === 'lights');
+    const box = document.createElement('div'); box.innerHTML = signsSvg('cabinPath', signsAt(960, 540), said); document.body.append(box);
+    check('they are drawn', box.querySelectorAll('svg > g').length === 2 && box.textContent.includes('12,340'));
+    box.remove();
+  }
+
   section('*** the tempo of a song, kept ***');
   {
     const tr = createTempoTrail({ starts: [0, 1000, 2000] });
@@ -811,11 +830,14 @@ try {
       t.pub('select'); await until(() => t.probe().song?.playing);
       s = play(t);
       check('*** in the game: hitting every note speeds the song up ***', s.speeds.at(-1) === 1.25 && s.speeds.every((x, k, all) => !k || x > all[k - 1]), J(s.speeds));
+      t.clock.tick(16);
+      const signs = t.host.querySelector('.rh-signs')?.textContent || '';
       s.ends.forEach((f) => f()); await sleep(0);
       check('the results say how fast it got', /125%/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
       {
         const rec = t.state.get().stats[tempoKey(s.id, 'Easy')], bpm = TRACKS.find((x) => x.id === s.id).bpm;
         check('*** the tempo is kept: where it began, its fastest, and where in the song it sped up ***', rec?.n === 1 && rec.start === 100 && rec.top === 125 && rec.most === 125 && rec.mean > 100 && Object.keys(rec).filter((k) => k.startsWith('up')).reduce((a, k) => a + rec[k], 0) === 5, J(rec));
+        check('*** the signs in the place said the tempo and the score while it played ***', /[1-9][\d,]*/.test(signs) && signs.includes(String(Math.round(bpm * 1.25))) && signs.includes('+25%'), signs);
         check('...in beats a minute on the results', btn(t, '[data-rh-result]').textContent.includes(`From ${bpm} to ${Math.round(bpm * 1.25)}`), btn(t, '[data-rh-result]').textContent);
         check('*** the speed earned some of the points, and it says how many ***', /The speed earned [\d,]+ of your points/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
         check('...and the best score is still kept beside it', Object.keys(t.state.get().stats).some((k) => k.startsWith('best:')));

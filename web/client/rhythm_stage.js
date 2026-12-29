@@ -677,10 +677,10 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     c.globalAlpha = 0.25; c.fillRect(0, 0, w, Math.max(4, h * 0.012));
     c.globalAlpha = 0.9; c.fillRect(0, 0, w * Math.max(0, Math.min(1, hud.done || 0)), Math.max(4, h * 0.012));
     // Along the bottom, under the lanes' keys: at the top it lay over the last lane on a phone, where the notes come in.
-    const words = [hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${Math.round(hud.times * 10) / 10}` : ''].filter(Boolean).join('   ');
+    const words = [hud.said || '', hud.run >= 3 ? `${hud.run} in a row` : '', hud.times > 1 ? `x${Math.round(hud.times * 10) / 10}` : ''].filter(Boolean).join('   ');
     c.textBaseline = 'bottom'; c.textAlign = 'center';
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
-    if (words) { c.font = `800 ${size}px ${font}`; say(words, w / 2, h - size * 0.2, size); }
+    if (words) { const fits = Math.min(size, Math.floor((w * 0.94) / (words.length * 0.56))); c.font = `800 ${fits}px ${font}`; say(words, w / 2, h - size * 0.2, fits); }
     c.restore();
   }
 }

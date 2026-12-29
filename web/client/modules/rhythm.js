@@ -91,6 +91,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { SETS, pieceFile } from '../play_pieces.js';
+import { signsAt, signsSvg, signWords } from '../rhythm_signs.js';
 import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt } from '../rhythm_tempo.js';
 import { TEMPO_WORTHS, TEMPO_WORTH_DEFAULT } from '../rhythm_score.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
@@ -209,6 +210,7 @@ export const DEFAULTS = Object.freeze({
   //   FOR 'speed', and it wins: Mike asked for it, a song that eases off helps most the person least likely to find a setting, and it goes
   //   no further than a quarter. The score is not changed for the speed: a slower song that also scored less would be told off twice.
   follow: 'speed',
+  signs: 'place',
   tempoWorth: TEMPO_WORTH_DEFAULT,       // why, in rhythm_score.js
   laneKeys: LANE_KEYS,
   showLate: 0,
@@ -319,6 +321,9 @@ const SETTINGS = [
   { key: 'backdrop', label: 'The place you play in', kind: 'choice', default: 'song', level: 'essential',
     note: 'Only for this game. "Place", at the top of the game, changes it too.',
     options: [{ value: 'song', label: 'Each song has its own' }, { value: 'theme', label: 'The scene this screen\'s theme has' }, { value: 'clear', label: 'My own background' }, { value: 'plain', label: 'Plain and dark' }, ...listScenes()] },
+  { key: 'signs', label: 'The tempo and score while you play', kind: 'choice', default: 'place', level: 'standard',
+    options: [{ value: 'place', label: 'On signs in the place' }, { value: 'screen', label: 'In words along the bottom' }, { value: 'off', label: 'Not shown' }],
+    note: 'Where there is no room for a sign, or the place has none, it is in words along the bottom.' },
   { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
     options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
     note: 'It is still by itself on a device that asks for less motion.' },
@@ -435,6 +440,7 @@ registerModule(
     const kitOn = () => cfg.pressSound !== 'song';
     const wantsLive = () => cfg.jam || kitOn() || cfg.missedNote !== 'whole';
     let band = null, turns = null;                           // who is playing: { song, lead, look }; when the song turns, in ms (rhythm_turns.js)
+    let signsSaid = '';     // what the signs in the place say now (rhythm_signs.js)
     let trail = null;       // the tempo of the song playing, written down (rhythm_tempo.js)
     let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
@@ -771,6 +777,27 @@ registerModule(
       return mode === 'one' ? ['Press'] : mode === 'two' ? [`${k[0]} or ${k[1]}`, `${k[2]} or ${k[3]}`] : k;
     };
     const jamSeconds = () => TRACKS.find((x) => x.id === map?.own)?.seconds || 60;
+    // The tempo and the score, on the place's own signs, or in words where there are none. Only drawn again when what they say changes.
+    function putSigns(said) {
+      const at = said && backdrop?.made ? signsAt(...Object.values(stageSize())) : null;
+      const key = at ? JSON.stringify([backdrop.made, at, said.left, said.right]) : '';
+      let el = backEl?.querySelector('.rh-signs');
+      if (key !== signsSaid || (key && !el)) {
+        signsSaid = key;
+        if (!key) el?.remove();
+        else {
+          if (!el) { el = backEl.ownerDocument.createElement('div'); el.className = 'rh-signs'; el.setAttribute('aria-hidden', 'true'); backEl.appendChild(el); }
+          el.innerHTML = signsSvg(backdrop.made, at, said);
+        }
+      }
+      return !!at;
+    }
+    function scoreHud(r) {
+      const times = r.times * r.pace;
+      if (cfg.signs === 'off') { putSigns(null); return { run: r.run, times }; }
+      const said = signWords({ bpm: TRACKS.find((x) => x.id === map?.own)?.bpm || 0, speed: trail ? follow?.state().speed ?? 1 : 1, score: r.score, times, run: r.run });
+      return { run: r.run, times: 1, said: putSigns(cfg.signs === 'place' ? said : null) ? '' : said.words };
+    }
     function paintStage() {
       if (!song || !stageEl) return;
       const t = now();
@@ -789,7 +816,7 @@ registerModule(
       }
       const last = v.notes[v.notes.length - 1];
       drawStage({ t: v.t - (Number(cfg.showLate) || 0) * (follow?.state().speed ?? 1), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
-        mode: cfg.playMode, hud: { run: r.run, times: r.times * r.pace, done: last ? v.t / (last.end ?? last.ms) : 0 } });
+        mode: cfg.playMode, hud: { ...scoreHud(r), done: last ? v.t / (last.end ?? last.ms) : 0 } });
       stagePainted = true;
     }
     // What the band plays from here on. A kit has the tune's place while it is on, so then only the chords change.
@@ -804,6 +831,7 @@ registerModule(
     // One frame of anything on the stage: a song, the computer playing one, or the test's own notes.
     function drawStage({ t, mode, hud = null, windowOf, ...what }) {
       const at = now();
+      if (!hud || jam) putSigns(null);          // a demo and playing along have no score
       if (hud) {
         backdrop?.hour?.(turns ? lookAt(t, turns) : hourAt(hud.done, LOOKS));
         if (turns) playBand(lookAt(t + BAND_EARLY_MS, turns));
@@ -1606,6 +1634,7 @@ registerModule(
           if (!/^(song|kit:[\w-]{1,40})$/.test(next.pressSound)) next.pressSound = DEFAULTS.pressSound;
           next.bandShift = oneOf(next.bandShift, ['turns', 'same'], DEFAULTS.bandShift);
           next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
+          next.signs = oneOf(next.signs, ['place', 'screen', 'off'], DEFAULTS.signs);
           next.tempoWorth = oneOf(next.tempoWorth, Object.keys(TEMPO_WORTHS), DEFAULTS.tempoWorth);
           if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
