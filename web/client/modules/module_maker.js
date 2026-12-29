@@ -493,7 +493,7 @@ function mountProjects(el, project) {
   el.addEventListener('change', named); el.addEventListener('input', typed); el.addEventListener('keydown', enter);
   return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { gone = true; offOld?.(); offMade(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
-const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project) => mountLine(el, project, { btn, stopFirst: STOP_FIRST }), projects: mountProjects };
+const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project, root, light) => mountLine(el, project, { btn, stopFirst: STOP_FIRST, light }), projects: mountProjects };
 const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Time', projects: 'Projects' };
 const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'Wires', projects: 'Projects' };
 
@@ -539,7 +539,7 @@ function make(type, pane) {
         + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
       hand.bar();
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
-      if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
+      if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root, () => light); side.draw(); }
       guide?.draw();
       if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
       if (lit && !el.contains(light.current())) light.restart();

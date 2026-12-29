@@ -179,7 +179,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     // On a button somebody went to with the keyboard, Space presses it, as on any page.
     if (e.code === 'Space' && e.target.closest?.('button')) return;
     const way = KEYS[e.code];
-    if (way) { mine(); view().hold(way, e.type === 'keydown'); return; }
+    if (way) { mine(); view().hold(way, e.type === 'keydown', e.repeat); return; }
     if (e.type !== 'keydown') { if (e.code === 'Space') mine(); return; }         // letting Space go would press the lit button
     if (e.code === 'Space') { mine(); if (!e.repeat) view().jump(); } else if (e.code === 'KeyE') { mine(); if (!e.repeat) view().press(); } else if (e.code === 'Escape' && onEscape) { mine(); onEscape(); }
   }
