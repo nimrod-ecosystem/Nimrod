@@ -889,7 +889,11 @@ registerModule(
       if (run) stop();
       if (check) stopCheck('');
       clearRest();
-      demoStage = null; songsOpen = true; shown = LIST_PAGE; midiSaid = '';
+      demoStage = null; songsOpen = true; shown = LIST_PAGE;
+      // THE RESULTS LIE IN THE LIST'S OWN PLACE, after it, so left up they are on top of it and take every press and scroll (Mike, 2026-12-28: *"the
+      // game is effectively glitched into a lock"*). Put away, and not thrown away: Back brings them up again.
+      resultEl.hidden = true;
+      midiSaid = '';
       wantStatus('');                 // the list's own words, not the last song's
       paintSongs(); render(); ensureLoop();
       getPads().then(() => paintSongs()).catch((err) => console.error('rhythm: pads', err));       // the kits' names
@@ -908,6 +912,12 @@ registerModule(
       songsOpen = false;
       walk?.destroy(); walk = null;
       songsEl.hidden = true; songsEl.innerHTML = '';
+    }
+    function backFromSongs() {
+      closeSongs();
+      if (!started) { toStartScreen(); return; }
+      resultEl.hidden = !resultEl.innerHTML;
+      render('back'); ensureLoop();
     }
     async function fillOwn(read) {
       const mine = ++scan;
@@ -996,7 +1006,7 @@ registerModule(
       if (dead || !b || !songsEl.contains(b)) return;
       if (!armed) { armed = true; tones?.resume(); }
       const d = b.dataset;
-      if (d.rhClose != null) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+      if (d.rhClose != null) { backFromSongs(); return; }
       if (d.rhCheck != null) { startCheck(); return; }
       if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
       if (d.rhBackNext != null) {       // one press to the next, round all of them: the settings row is there for going straight to one
@@ -1150,7 +1160,7 @@ registerModule(
     }
     function onMapClick(e) {
       if (dead || !(e.target instanceof Element)) return;
-      if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); } else openSongs(); return; }
+      if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) backFromSongs(); else openSongs(); return; }
       if (e.target.closest('[data-rh-open]')) { try { fileEl?.click(); } catch (err) { console.error('rhythm: open', err); } return; }
       if (e.target.closest('[data-rh-forget]')) {
         forgetMap(); paintMap(); sayMap(''); showResult(null);
@@ -1590,7 +1600,7 @@ registerModule(
         bus.subscribe(`${GAME}/prev`, () => (songsOpen ? walk?.prev() : press(null, cfg.playMode === 'two' ? 0 : null)));
         // back stops the beat (a person stopping it, not a gate: nothing waits behind it).
         bus.subscribe(`${GAME}/back`, () => {
-          if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+          if (songsOpen) { backFromSongs(); return; }
           if (check) { stopCheck('Stopped. Nothing was changed.'); return; }
           if (song) { stopSong(); render('back'); ensureLoop(); return; }
           if (run && !run.demo) stop('back');
