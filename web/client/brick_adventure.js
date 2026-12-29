@@ -8,14 +8,19 @@
 //   calm    no fights. What could go either way is rolled for
 //   fight   the same, and a watchman can be fought as well: that comes first in the list, and the kind ways past it are still there
 //   story   nothing is rolled: whatever is tried works, so it is a story to walk through
+// THE DIE, THE HEARTS, AND THE TURNS ARE ANYBODY'S (rng.js, dice_face.js, hearts.js, turns.js). What a roll or a heart is worth here is this file's.
 // THE RULES ARE OURS. One six-sided die. A roll of `need` or more works. Each miss makes the next try at the same thing one easier, so
 // nobody is ever stuck; a friend within two spaces adds one. In a fight a hit takes a heart and a 6 takes two; then it swings back,
 // unless you held your shield up. Out of hearts, you are back at the way in with all of them.
 // NOBODY LOSES: there is no end but the good ones, nothing is taken away, and what a fight has done stays done.
 // WALKING IS FREE, any distance the steps allow. Argued: a move limit makes a board more of a puzzle (FOR), and makes most turns
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
-// TURNS: with one player there are none. With more, doing something ends a turn; walking and talking do not.
+// TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
+import { rollWords } from './dice_face.js';
+import { changeHearts } from './hearts.js';
+import { rollDie } from './rng.js';
+import { goodTurns, passTurn, whoseTurn } from './turns.js';
 import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
 import { readLevels } from './brick_levels.js';
@@ -57,7 +62,7 @@ export function boardOf(adventure, id) {
 
 export const adventureNow = (g) => adventureById(g.adventure);
 export const sceneNow = (g) => adventureNow(g).boards[g.board];
-export const playerNow = (g) => g.players[g.turn];
+export const playerNow = whoseTurn;
 
 /** Does `when` hold? Words with a space between: a flag, '!flag', 'has:item'. All of them have to. PURE. */
 export const holds = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => {
@@ -158,8 +163,10 @@ export function stroll(g, x, z) {
 const friendNear = (g, p) => g.players.some((o) => o !== p && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= NEAR);
 /** What has to be rolled for a try, 1 to 6: a miss and a friend each make it one less. PURE. */
 export const needFor = (g, tryId, extra = 0) => Math.max(1, LUCK[g.luck] - (g.misses[tryId] || 0) - (friendNear(g, playerNow(g)) ? 1 : 0) - extra);
-const heartsOf = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
-export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? heartsOf(g, spot) : 0);
+// How many are left is kept as a number, for a player (`hearts`) and for a foe (`foes`), as games kept before have it.
+const heartsLeft = (left, most, lost) => changeHearts({ left, most }, -lost).left;
+const foeLeft = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
+export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? foeLeft(g, spot) : 0);
 
 /** What can be done here: [{ id, label, need }]; `need` only where a die is rolled. The last is always to walk on. PURE. */
 export function choicesNow(g) {
@@ -175,7 +182,7 @@ export function choicesNow(g) {
   out.push({ id: 'on', label: 'Walk on' });
   return out;
 }
-const rollDie = (rand) => 1 + Math.min(DIE - 1, Math.floor(rand() * DIE));
+const rolledWords = (p, n) => `${rollWords({ rolls: [n], total: n }, nameOf(p))} `;
 
 /** Do one of them. Returns what happened, for the sounds: 'talk' | 'yes' | 'miss' | 'hit' | 'sleep' | 'go' | 'end' | 'on', or null. */
 export function choose(g, id, rand = Math.random) {
@@ -186,17 +193,17 @@ export function choose(g, id, rand = Math.random) {
   if (id === 'on') { p.at = null; p.shield = false; g.line = ''; return 'on'; }
   if (id === 'shield') {
     p.shield = true; g.line = `${nameOf(p)} ${p.name ? 'holds' : 'hold'} up a shield. The next swing is easier, and nothing can reach you through it.`;
-    nextTurn(g); return 'yes';
+    passTurn(g); return 'yes';
   }
   if (id === 'swing') return swing(g, spot, p, mine.need, rand);
   const c = spot.choices.find((x) => x.id === id), tryId = `${spot.id}.${id}`;
   let rolled = '';
   if (mine.need) {
-    g.die = rollDie(rand); rolled = `${nameOf(p)} rolled a ${g.die}. `;
+    g.die = rollDie(DIE, rand); rolled = rolledWords(p, g.die);
     if (g.die < mine.need) {
       g.misses[tryId] = (g.misses[tryId] || 0) + 1;
       g.line = `${rolled}${c.miss}${needFor(g, tryId) < mine.need ? ' It will be a bit easier next time.' : ''}`;
-      nextTurn(g); return 'miss';
+      passTurn(g); return 'miss';
     }
   }
   for (const f of c.set || []) if (!g.flags.includes(f)) g.flags.push(f);
@@ -205,12 +212,12 @@ export function choose(g, id, rand = Math.random) {
   if (c.go) {
     const was = g.board; g.board = c.go;
     arrive(g, was); g.line = sceneNow(g).say;
-    nextTurn(g); return 'go';
+    passTurn(g); return 'go';
   }
   g.line = `${rolled}${c.say}`;
-  if (c.sleep) { putToSleep(g, spot); nextTurn(g); return 'sleep'; }
+  if (c.sleep) { putToSleep(g, spot); passTurn(g); return 'sleep'; }
   if (c.talk) return 'talk';
-  nextTurn(g);
+  passTurn(g);
   return 'yes';
 }
 function putToSleep(g, spot) {
@@ -218,24 +225,24 @@ function putToSleep(g, spot) {
   for (const p of g.players) if (p.at === spot.id) { p.at = null; p.shield = false; }
 }
 function swing(g, spot, p, need, rand) {
-  g.die = rollDie(rand);
+  g.die = rollDie(DIE, rand);
   const words = { ...FIGHT, ...adventureNow(g).fight }, guarded = p.shield, tryId = `${spot.id}.swing`, hit = g.die >= need;
   p.shield = false;
-  let line = `${nameOf(p)} rolled a ${g.die}. `;
+  let line = rolledWords(p, g.die);
   if (hit) {
     g.misses[tryId] = 0;
-    g.foes[spot.id] = Math.max(0, heartsOf(g, spot) - (g.die === DIE ? 2 : 1));
+    g.foes[spot.id] = heartsLeft(foeLeft(g, spot), spot.foe.hearts, g.die === DIE ? 2 : 1);
     if (!g.foes[spot.id]) {
-      putToSleep(g, spot); nextTurn(g);
+      putToSleep(g, spot); passTurn(g);
       g.line = `${line}${words.beat}`;
       return 'sleep';
     }
     line += `${g.die === DIE ? words.big : words.hit} `;
   } else { g.misses[tryId] = (g.misses[tryId] || 0) + 1; line += 'It only just misses. '; }
   if (guarded) line += 'It swings back, and hits your shield.';
-  else if (rollDie(rand) < BACK_NEED) line += 'It swings back, and misses.';
+  else if (rollDie(DIE, rand) < BACK_NEED) line += 'It swings back, and misses.';
   else {
-    p.hearts -= 1;
+    p.hearts = heartsLeft(p.hearts, HEARTS, 1);
     if (p.hearts > 0) line += `It swings back, and gets ${p.name || 'you'}: ${p.hearts} ${p.hearts === 1 ? 'heart' : 'hearts'} left.`;
     else {
       const { start } = boardOf(adventureNow(g), g.board);
@@ -244,10 +251,9 @@ function swing(g, spot, p, need, rand) {
     }
   }
   g.line = line;
-  nextTurn(g);
+  passTurn(g);
   return hit ? 'hit' : 'miss';
 }
-const nextTurn = (g) => { g.turn = (g.turn + 1) % g.players.length; };
 
 // ---- for the panel ----
 /** Everybody and everything drawn on the board now: [{ kind, id, x, z, y, ... }], the back first. PURE. */
@@ -276,13 +282,15 @@ export function cellNear(g, px, py, most) {
 }
 /** The bag in words, '' when it is empty. PURE. */
 export const bagWords = (g) => g.bag.map((i) => adventureNow(g).items[i] || i).join(', ');
+/** The same bag as things for the shared inventory (inventory.js `createBag`). The story keeps its own list, so one saved before this has its things. PURE. */
+export const bagThings = (g) => g.bag.map((i) => { const w = adventureNow(g).items[i] || i; return { key: `adventure:${g.adventure}.${i}`, label: w.charAt(0).toUpperCase() + w.slice(1) }; });
 
 /** A game kept earlier, checked against the adventure as it is now, or null. PURE. */
 export function gameFrom(saved) {
   try {
     const g = JSON.parse(JSON.stringify(saved)), a = ADVENTURES.find((x) => x.id === g.adventure);
     if (g.v !== 1 || !a || !a.boards[g.board] || !MODES.includes(g.mode) || !LUCK[g.luck] || g.end) return null;
-    if (!Array.isArray(g.players) || !g.players.length || g.players.length > PLAYERS_MAX || !g.players[g.turn]) return null;
+    if (!Array.isArray(g.players) || !g.players.length || g.players.length > PLAYERS_MAX || !goodTurns(g)) return null;
     if (![g.flags, g.bag].every((l) => Array.isArray(l) && l.every((s) => typeof s === 'string')) || typeof g.line !== 'string') return null;
     if (![g.misses, g.foes].every((o) => o && typeof o === 'object')) return null;
     const { tops, start } = boardOf(a, g.board);

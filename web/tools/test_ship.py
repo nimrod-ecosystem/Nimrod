@@ -166,6 +166,36 @@ class PushesWhatItCheckedTest(unittest.TestCase):
         self.assertNotIn('newer', said)
         self.assertNotIn('the tests also saw', said)
 
+    # --- the list of every module's settings: the program that makes it is played by `made` ---------------------------------------
+    def settings_list(self, made, code=0):
+        f = self.root / 'web' / 'client' / 'module_settings.json'
+        f.parent.mkdir(exist_ok=True)
+        f.write_text('old', encoding='utf-8')
+        (f.parent / 'clock.js').write_text('x', encoding='utf-8')
+        sha, real = self.commit('two'), subprocess.run
+
+        def run(args, *a, **k):
+            if 'make_module_settings.py' not in ' '.join(map(str, args)):
+                return real(args, *a, **k)
+            f.write_text(made, encoding='utf-8')
+            return subprocess.CompletedProcess(args, code, 'no Chrome found', '')
+        with mock.patch.object(S, 'ROOT', self.root), mock.patch.object(S.subprocess, 'run', run):
+            return S.settings_list_stale(['web/client/clock.js'], sha), S.settings_list_stale(['web/client/dev/clock_test.html', 'web/server/app.py'], sha)
+
+    def test_a_stale_list_of_settings_stops_it_and_says_what_to_do(self):
+        (stop, said), other = self.settings_list('new')
+        self.assertTrue(stop)
+        self.assertIn('commit it', said)
+        self.assertEqual(other, (False, ''))
+
+    def test_a_list_that_is_right_or_cannot_be_made_here_does_not(self):
+        self.assertEqual(self.settings_list('old')[0], (False, 'up to date'))
+
+    def test_no_chrome_is_said_and_the_push_goes_on(self):
+        stop, said = self.settings_list('old', code=2)[0]
+        self.assertFalse(stop)
+        self.assertIn('no Chrome found', said)
+
     # --- --on-github: GitHub is played by a function, and the place pushed to is the same scratch folder -----------------------------
     def on_github(self, answer, **k):
         """`answer(sha, asks)`: what GitHub says about this commit's run at that asking; None for no answer."""

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ai_settings_list.js — every setting a module declares, as the server reads it — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  textarea{width:100%;height:12rem}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>ai_settings_list.js</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<p>What belongs in <code>web/client/module_settings.json</code> (<code>py -3.13 web/tools/make_module_settings.py</code> puts it there):</p>
+<textarea id="made" readonly></textarea>
+<script type="module">
+import { settingData, settingsList, settingsText, everyManifest } from '../ai_settings_list.js';
+const box = document.getElementById('results');
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `   ${detail}`}`;
+  box.append(d);
+};
+try {
+  check('on or off, one of a list, a number with both ends, a color', settingData({ key: 'a', default: true }).kind === 'toggle'
+    && settingData({ key: 'b', kind: 'choice', options: ['x', 'y'] }).options.length === 2 && settingData({ key: 'c', kind: 'number', min: 1, max: 5 }).max === 5
+    && settingData({ key: 'd', kind: 'color' }).kind === 'color');
+  check('*** nothing typed, no key, no picture, nobody playing, and no list made on a screen ***', [{ key: 'a', kind: 'text' }, { key: 'b', kind: 'text', secret: true },
+    { key: 'c', kind: 'picture' }, { key: 'd', kind: 'players' }, { key: 'e', kind: 'choice', options: ['x', 'y'], liveChoices: true },
+    { key: 'f', kind: 'number', min: 1 }, { key: 'g', kind: 'choice', options: ['x'] }, null].every((d) => settingData(d) === null));
+  const all = await everyManifest();
+  check('every module on Home was read', all.length > 100, all.length);
+  const text = settingsText(settingsList(all));
+  document.getElementById('made').value = text;
+  check('it is JSON', JSON.parse(text).modules._dashboard[0].key === 'theme');
+  const kept = (await (await fetch('../module_settings.json', { cache: 'no-store' })).text()).replace(/\r/g, '');
+  const a = kept.split('\n'), b = text.split('\n'), at = b.findIndex((l, i) => l !== a[i]);
+  check('*** module_settings.json has what the modules declare now ***', kept === text, `run  py -3.13 web/tools/make_module_settings.py  and commit the file; line ${at + 1} should be: ${(b[at] || '').slice(0, 200)}`);
+} catch (e) { check('nothing broke on the way', false, e.stack); }
+const s = document.getElementById('summary');
+s.textContent = `${pass} passed, ${fail} failed`;
+s.className = fail ? 'fail' : 'pass';
+</script>
+</body>
+</html>

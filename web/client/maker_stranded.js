@@ -3,7 +3,7 @@
 //
 // REAL HISTORY STAYS AS IT WAS CHECKED. While a world says it is real, its places and inventions can be taken out and their costs changed, but not reworded or added to: the game would tell
 // somebody that it really happened. "Make it a made-up world" opens all of it, and takes the dates away. AGAINST: one more press before changing a name.
-import { BESIDE, CARRY_EFFECTS, EFFECTS, HISTORY, LOOKS, START, TEXT, TROUBLE_EFFECTS, checkWorld, inOrder } from './stranded_world.js';
+import { BESIDE, CARRY_EFFECTS, EFFECTS, HISTORY, LOOKS, OUR_WORLDS, START, TEXT, TROUBLE_EFFECTS, checkWorld, inOrder } from './stranded_world.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
 
 export const WORLDS_ROW = 'stranded_worlds', WORLD_KEY = 'world_';
@@ -34,6 +34,9 @@ function worldParts(w) {
   const parts = [{ title: 'The world', rows: [
     { say: [words('Its name', (x) => x, 'name', TEXT.name)], acts: [] }, { say: [words('One line about it', (x) => x, 'about', TEXT.about, true)], acts: [] }, { say: [words('How it starts', (x) => x, 'intro', TEXT.intro, true)], acts: [] },
     { say: [w.real ? 'This is real history, so its places and inventions keep the words that were checked.' : 'This is a made-up world, so no dates or history are shown.'], acts: [w.real && { label: 'Make it a made-up world', go: () => edit(w, (x) => { x.real = false; }) }] },
+    // What the parts are for. Real history keeps its time machine, as it keeps its other words.
+    ...(w.real ? [] : [{ say: [words('What needs new parts', (x) => x.goal, 'name', TEXT.name), words('Its name on the map', (x) => x.goal, 'label', TEXT.name)], acts: [] },
+      { say: [words('What went wrong', (x) => x.goal, 'broken', TEXT.does), words('What runs out. {n} is how many more seasons', (x) => x.goal, 'power', TEXT.does)], acts: [] }]),
     { say: ['A camp starts with', ...Object.keys(START).map((k) => number(START[k].label, (x) => x.start, k))], acts: [] }] }];
   for (const p of inOrder(w.places)) {
     const at = (x) => x.places[p.id], tree = w.research[p.id], rows = [w.real ? { say: [`${p.when}. ${p.about}`], acts: [] } : { say: [words('Its name', at, 'place', TEXT.place)], acts: [like(at)] }];
@@ -79,7 +82,7 @@ export const STRANDED_WORLDS = {
   about: 'A world is places, buildings, and what may happen there.',
   async all(row) {
     const own = Object.entries(obj(row)).filter(([k, v]) => k.startsWith(WORLD_KEY) && typeof v?.world?.name === 'string').sort((a, b) => (Number(b[1].updated) || 0) - (Number(a[1].updated) || 0));
-    return [{ name: HISTORY.name, list: HISTORY }, ...own.map(([, v]) => ({ name: v.world.name.slice(0, TEXT.name), list: v.world }))];
+    return [...OUR_WORLDS.map((x) => ({ name: x.name, list: x })), ...own.map(([, v]) => ({ name: v.world.name.slice(0, TEXT.name), list: v.world }))];
   },
   shape: (raw) => { const r = checkWorld(raw, { shape: true }); return { list: r.world, why: r.problems[0] || '' }; },
   wrong: (w) => { const { problems, advice } = checkWorld(w); return { problems, advice }; },

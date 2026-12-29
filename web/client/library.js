@@ -154,11 +154,15 @@ export const MODULE_CATEGORIES = Object.freeze({
   charts: ['tracking', 'visual'],   // (2026-10-07, row 2.62) what played, drawn: keeping track, and something to look at
   play_objects: ['tracking', 'visual'],   // (2026-10-07, row 2.62 step 4) the same, as a stack, a pie or posters in a room
   bricks: ['3d', 'visual'],   // bricks module (row 2.76): every Nimrod part, one module, under the 3D chip
-  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'],   // brick builder (2026-10-09): make a model; Build it
+  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'], buildpieces: ['games', '3d', 'learning'],   // brick builder (2026-10-09): make a model; Build it
   electronics: ['games', 'learning', 'tools'],   // row 2.758: wire an ESP32 on the screen
   synth: ['learning', 'tools'],   // row 2.873: wire up a sound and play it
   instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
   drum_pads: ['learning', 'tools'],   // row 2.876: sixteen pads to play
+  clips: ['learning', 'tools'],   // row 2.876: loops to start and stop
+  stems: ['learning', 'tools'],   // row 2.876: a song taken apart, to mix while it plays
+  studio: ['tools'],   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+  bedtime: ['tools'],   // row 2.876: a lullaby, and a house whose windows go dark one by one
   mixing_board: ['tools'],   // row 2.876: how loud each panel is
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card

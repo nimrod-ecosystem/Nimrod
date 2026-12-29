@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>walk_ways — where somebody can stand, and the best way there</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>walk_ways — where somebody can stand, and the best way there (row 2.895)</h1>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { groundFor, wayTo, reachFrom, nearestSpot, PERSON, SQUARES_MOST } from '../walk_ways.js';
+import { roomToWalk, atDoor, wayThrough } from '../place_ways.js';
+import { starterHouse, readPlace, addThing, changeThing, doorsOf, sizeOf } from '../world_place.js';
+import { addRule } from '../place_rules.js';
+import { createMaker } from '../world_things.js';
+import { shapePoints, addRoute, changeRoute, removeRoute, addPoint, dropPoint, changePoint, trackOf, whereAt, ontoFloor } from '../place_routes.js';
+import { removeRule } from '../place_rules.js';
+import { createWalker } from '../walker.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
+const J = (v) => JSON.stringify(v), r2 = (v) => Math.round(v * 100) / 100;
+const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));      // whatever order they were written in
+try {
+  const size = [6, 3, 6], box = (id, x, z, w, d, h, more = {}) => ({ id, x, z, y: 0, w, d, h, ...more });
+  const go = (solids, from, to, who, more = {}) => wayTo(groundFor({ size, solids, ...more }, who), from, to);
+  const straight = go([], [-2, 0, 0], [2, 0, 0]);
+  check('*** an empty room: straight there, two points ***', straight.points.length === 2 && Math.abs(straight.long - 4) < 0.25, J(straight));
+  const slant = go([], [-2, 0, -1], [2, 0, 1.2]); check('*** on a slant: one straight line, and no staircase ***', slant.points.length === 2 && Math.abs(slant.long - Math.hypot(4, 2.2)) < 0.25, J(slant));
+  const wall = box('wall', 0, -0.6, 0.3, 4.8, 2), round = go([wall], [-2, 0, -2], [2, 0, -2]);
+  check('*** a wall in the way: around its open end ***', round && round.long > 6 && round.points.some((p) => p[2] > 1.8 + PERSON.wide / 2 - 0.12), J(round));
+  check('no way at all: null', go([box('wall', 0, 0, 0.3, 6, 2)], [-2, 0, 0], [2, 0, 0]) === null);
+  const gap = (g) => [box('a', 0, -1.5 - g / 4, 0.3, 3 - g / 2, 2), box('b', 0, 1.5 + g / 4, 0.3, 3 - g / 2, 2)];
+  check('a gap is wide enough for a cat and not for a person', go(gap(0.36), [-2, 0, 0], [2, 0, 0]) === null && !!go(gap(0.36), [-2, 0, 0], [2, 0, 0], { wide: 0.2, tall: 0.3 }) && !!go(gap(0.7), [-2, 0, 0], [2, 0, 0]));
+
+  // ---- the size of who walks ----
+  const stool = box('stool', 0, 0, 0.5, 6, 0.45);
+  check('*** a stool is a wall to a person and a step to a giant ***', go([stool], [-2, 0, 0], [2, 0, 0]) === null && !!go([stool], [-2, 0, 0], [2, 0, 0], { step: 0.6 }));
+  const pan = box('pan', 0, 0, 0.3, 0.3, 0.05), ant = { wide: 0.02, tall: 0.02, step: 0.06 }, small = groundFor({ size: [1, 1, 1], solids: [pan] }, ant), on = (g, id) => g.spots.some((s) => s.on === id);
+  check('*** a frying pan is a floor to somebody small enough ***', on(small, 'pan') && on(groundFor({ size, solids: [pan] }), 'pan'));
+  const table = { ...box('table', 0, 0, 2, 2, 0.05), y: 1.4 }, mid = groundFor({ size, solids: [table] }), here = mid.at[Math.floor(mid.nz / 2) * mid.nx + Math.floor(mid.nx / 2)].map((k) => r2(mid.spots[k].y)).sort((a, b) => a - b);
+  check('*** one place, two heights: under a table and on it ***', J(here) === '[0,1.45]', J(here));
+  check('... under it is no place for somebody taller', !groundFor({ size, solids: [table] }, { tall: 1.5 }).spots.some((s) => s.y === 0 && Math.hypot(s.x, s.z) < 0.5));
+  check('... and the two are not the same place: on it, you cannot walk off', ![...reachFrom(mid, [0, 1.45, 0])].some((k) => mid.spots[k].y === 0));
+  const stairs = [0.2, 0.4, 0.6].map((h, i) => box(`s${i}`, -1 + i * 0.5, 0, 0.5, 2, h)), up = go(stairs, [-2.5, 0, 0], [0, 0.6, 0]);
+  check('*** stairs are climbed ***', up && r2(up.points.at(-1)[1]) === 0.6 && up.points.every((p, i) => !i || p[1] - up.points[i - 1][1] <= 0.61), J(up));
+  const ledge = box('ledge', 1.5, 0, 3, 6, 1), ladder = box('ladder', -0.04, 0, 0.08, 0.5, 1, { walk: { how: 'climb', cost: 1 } });
+  check('a ladder goes up a ledge that is too high to step on, for who can climb', !go([ledge], [-2, 0, 0], [2, 1, 0])?.points.some((p) => p[1] === 1) && r2(go([ledge, ladder], [-2, 0, 0], [2, 1, 0])?.points.at(-1)[1]) === 1, J(go([ledge, ladder], [-2, 0, 0], [2, 1, 0])));
+
+  // ---- what is liked ----
+  const path = [box('p1', -2, 1, 0.6, 2.4, 0.02), box('p2', 0, 2, 4.6, 0.6, 0.02), box('p3', 2, 1, 0.6, 2.4, 0.02)].map((b) => ({ ...b, walk: { how: 'walk', cost: 0.4 } })), a = [-2, 0, 0], b = [2, 0, 0], liked = go(path, a, b), plain = go(path.map((x) => ({ ...x, walk: undefined })), a, b);
+  check('*** the sidewalk is taken, though it is farther ***', liked.long > plain.long + 2 && liked.points.some((p) => p[2] > 1.7) && plain.points.every((p) => Math.abs(p[2]) < 0.3), J([r2(liked.long), r2(plain.long)]));
+  check('... and not when it is much too far', go(path.map((x) => ({ ...x, walk: { how: 'walk', cost: 0.9 } })), a, b).long < plain.long + 0.3);
+  const pond = box('pond', 0, 0, 2, 5, 0.02, { walk: { how: 'swim', cost: 1 } });
+  check('*** around a pond, and a duck goes across ***', go([pond], a, b).points.some((p) => Math.abs(p[2]) > 2.4) && go([pond], a, b, { wide: 0.2, tall: 0.3, does: ['walk', 'swim'] }).long < 4.3, J(go([pond], a, b)));
+  const fire = box('fire', 0, 0, 1, 1, 0.1, { walk: { how: 'no', cost: 1 } }), hot = groundFor({ size, solids: [fire] });
+  const thin = groundFor({ size, solids: [box('puddle', 0, 0, 2, 2, 0, { walk: { how: 'no', cost: 1 } }), box('mat', 2, 2, 1, 1, 0, { walk: { how: 'walk', cost: 0.5 } })] }); check('*** what lies flat with no thickness counts too, and not the floor under it ***', !thin.spots.some((s) => Math.abs(s.x) < 0.99 && Math.abs(s.z) < 0.99) && thin.spots.some((s) => s.on === 'mat' && s.cost === 0.5));
+  check('nobody stands in a fire', !hot.spots.some((s) => Math.abs(s.x) < 0.49 && Math.abs(s.z) < 0.49) && !!wayTo(hot, a, b));
+  check('no floor, only what floats in it', groundFor({ size, floor: null, solids: [box('raft', 0, 0, 2, 2, 0.1)] }).spots.every((s) => s.on === 'raft'));
+  check('the nearest place to stand, and how near is near enough', nearestSpot(hot, [0, 0, 0]) >= 0 && wayTo(hot, a, [0, 0, 0], { within: 0.1 }) === null && !!wayTo(hot, a, [0, 0, 0]));
+
+  // ---- it is the best way: the same as trying every one ----
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let wrong = 0, tried = 0;
+  for (let n = 0; n < 12; n++) {
+    const g = groundFor({ size: [3, 3, 3], solids: Array.from({ length: 5 }, (_, i) => box(`b${i}`, rnd() * 3 - 1.5, rnd() * 3 - 1.5, 0.2 + rnd(), 0.2 + rnd(), rnd() > 0.5 ? 0.1 : 1, { walk: { how: 'walk', cost: 0.3 + rnd() * 3 } })) }, { wide: 0.4 });
+    if (g.spots.length < 2) continue;
+    const s = nearestSpot(g, [-1.2, 0, -1.2]), cost = g.spots.map(() => Infinity); cost[s] = 0;
+    const next = (k) => { const p = g.spots[k], q = []; for (const di of [-1, 0, 1]) for (const dj of [-1, 0, 1]) { if (!di && !dj) continue; const cell = (i, j) => (i < 0 || j < 0 || i >= g.nx || j >= g.nz ? [] : g.at[j * g.nx + i].filter((t) => Math.abs(g.spots[t].y - p.y) <= g.who.step + 1e-6)); if (di && dj && (!cell(p.i + di, p.j).length || !cell(p.i, p.j + dj).length)) continue; q.push(...cell(p.i + di, p.j + dj)); } return q; };
+    for (let more = true; more;) { more = false; g.spots.forEach((p, k) => { if (cost[k] < Infinity) for (const t of next(k)) { const q = g.spots[t], c = cost[k] + Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * (p.cost + q.cost) / 2; if (c < cost[t] - 1e-9) { cost[t] = c; more = true; } } }); }
+    const to = [1.2, 0, 1.2], got = wayTo(g, [-1.2, 0, -1.2], to), best = cost[nearestSpot(g, to)]; tried += 1;
+    if (got ? Math.abs(got.cost - best) > 1e-3 : best < Infinity) wrong += 1;
+  }
+  check('*** twelve rooms by chance: no cheaper way was missed ***', tried > 8 && !wrong, J([tried, wrong]));
+  const town = groundFor({ size: [400, 20, 400], solids: [] }); check('a whole town: the squares get bigger, not more', town.nx * town.nz <= SQUARES_MOST * 1.02 && !!wayTo(town, [-150, 0, -150], [150, 0, 100]), J([town.nx, town.nz]));
+
+  // ---- a house ----
+  const home = readPlace(starterHouse()), maker = createMaker(), room = roomToWalk(home, 'a', maker), gate = doorsOf(home, 'a').find((d) => d.to === 'b');
+  check('the furniture is in the way, and the rug and the window are not', room.solids.some((s) => s.id === 't2') && !room.solids.some((s) => s.id === 't9') && groundFor(room).spots.some((s) => s.on === 't1'));
+  const over = wayThrough(home, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] });
+  check('*** from the living room to the bedroom, through the door ***', over?.legs.length === 2 && over.legs[0].door === gate.id && over.legs[1].room === 'b' && over.legs[1].door === null, J(over));
+  // The way is walked by walker.js, which knows nothing of it: it must get there and bump into nothing. A little slimmer than who it was found for, since
+  // it is steered here by turning 5 cm early.
+  const walk = (k) => { const leg = over.legs[k], r = roomToWalk(home, leg.room, maker), w = createWalker({ size: r.size, solids: r.solids, at: leg.points[0], how: { radius: 0.16 } }), hit = []; for (const p of leg.points.slice(1)) for (let n = 0; n < 900; n++) { const s = w.state().at, x = p[0] - s[0], z = p[2] - s[2], l = Math.hypot(x, z); if (l < 0.05) break; const e = w.step(1 / 60, { x: x / l, z: z / l }); if (e.bumped && !['north', 'south', 'east', 'west'].includes(e.bumped)) hit.push(e.bumped); } const e = w.state().at, z = leg.points.at(-1); return { far: Math.hypot(e[0] - z[0], e[2] - z[2]), hit: [...new Set(hit)] }; };
+  const w0 = walk(0), w1 = walk(1); check('*** walker.js walks it, and bumps into nothing ***', w0.far < 0.1 && w1.far < 0.1 && !w0.hit.length && !w1.hit.length, J([w0, w1]));
+  const [, , deep] = sizeOf(home, 'a'), p = atDoor(home, 'a', gate), got = addThing(home, 'a', 'bookcase'), shut = changeThing(got.place, 'a', got.id, { x: p[0], z: p[2], turn: 270, size: 2 });
+  check('a bookcase in front of the door shuts it', wayThrough(shut, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }) === null && deep > 0);
+  check('a giant does not fit through, and in one room no door is needed', wayThrough(home, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }, { who: { tall: 2.2 } }) === null && wayThrough(home, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'a', at: [1, 0, 1] }).legs.length === 1);
+  const flood = addRule(home, { find: { is: 'floor' }, to: { of: 'water' } }).place;
+  check('*** the floors turned to water by a rule: nobody walks there, and a duck swims ***', wayThrough(flood, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }) === null && !!wayThrough(flood, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }, { who: { wide: 0.2, tall: 0.3, does: ['swim', 'walk'] } }));
+  check('a room that is not there', wayThrough(home, maker, { room: 'z', at: [0, 0, 0] }, { room: 'a', at: [0, 0, 0] }) === null);
+
+  // ---- routes ----
+  const [ra, rb] = [home.rooms.a.id, home.rooms.b.id], same = (p, q, near = 0.12) => Math.hypot(p[0] - q[0], p[2] - q[2]) < near;
+  const beat = addRoute(home, { name: 'Night guard', go: 'back', points: [{ room: ra, x: -1, z: 1, wait: 2 }, { room: rb, x: 0, z: 1, wait: 3, face: 90 }] }), track = trackOf(beat.place, beat.place.routes[0], maker), at = (s) => whereAt(track, s);
+  check('*** kept, and read again the same; without it the house opens anywhere ***', sorted(readPlace(JSON.parse(J(beat.place)))) === sorted(beat.place) && beat.place.format !== home.format && removeRoute(beat.place, beat.id).format === home.format, J(beat.place.routes));
+  check('*** there, a wait, back, a wait, and again ***', at(1).room === 'a' && !at(1).moving && at(3).moving && at(track.stops[1].t + 1).room === 'b' && !at(track.stops[1].t + 1).moving && at(track.stops[1].t + 1).turn === 90 && same(at(track.long + 1).at, at(1).at) && at(track.long + 1).stop.lap === 1, J(track.stops));
+  check('*** the same at any moment, however long nobody looked ***', J(at(track.long * 5000 + 3.5).at.map(r2)) === J(at(3.5).at.map(r2)) && at(track.long * 5000 + 3.5).room === at(3.5).room);
+  let jump = 0; for (let s = 0; s < track.long * 2; s += 0.05) { const p = at(s), q = at(s + 0.05); if (p.room === q.room && Math.hypot(p.at[0] - q.at[0], p.at[2] - q.at[2]) > 0.05 * 1.2 + 0.13) jump += 1; }
+  check('nobody jumps: each moment is a step from the last one', !jump, String(jump));
+  check('... and it takes as long as it is far', Math.abs(track.long - 5 - 2 * wayThrough(home, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }).long / 1.2) < 0.2, J(track.long));
+  const ring = addRoute(home, { go: 'around', points: shapePoints('square', { room: ra, at: [0, 0.3], wide: 2, deep: 1.4 }) }), rt = trackOf(ring.place, ring.place.routes[0], maker);
+  check('*** around a square: four stops, and home again ***', rt.stops.length === 4 && same(whereAt(rt, rt.long - 0.001).at, whereAt(rt, 0).at) && whereAt(rt, rt.long * 2.01).stop.lap === 2, J(rt.stops));
+  const o1 = addRoute(home, { go: 'once', points: [{ room: ra, x: -1, z: 1 }, { room: ra, x: 1, z: 1 }] }), ot = trackOf(o1.place, o1.place.routes[0], maker);
+  check('once, and then they stay', whereAt(ot, 999).done && !whereAt(ot, 999).moving && same(whereAt(ot, 999).at, [1, 0, 1]) && !whereAt(ot, 0.1).done);
+  const lost = changeRoute(beat.place, beat.id, { points: [{ room: ra, x: -1, z: 1 }, { room: 'r99', x: 0, z: 0 }, { room: rb, x: 0, z: 1 }] }), lt = trackOf(lost, lost.routes[0], maker);
+  check('*** a point nobody can get to is said, and passed by ***', J(lt.missed) === '[1]' && whereAt(lt, lt.stops[1].t + 0.01).room === 'b', J(lt.missed));
+  const three = addPoint(ring.place, ring.id, 0, { room: ra, x: 0, z: -0.3 }); check('a point put in, moved, and taken away; the last two stay', three.routes[0].points.length === 5 && changePoint(three, ring.id, 1, { x: 0.5 }).routes[0].points[1].x === 0.5 && dropPoint(three, ring.id, 1).routes[0].points.length === 4 && dropPoint(o1.place, o1.id, 0) === o1.place);
+  check('one point is no route, and what is damaged is left out', addRoute(home, { points: [{ room: ra, x: 0, z: 0 }] }) === null && !readPlace({ ...JSON.parse(J(home)), routes: [null, 4, { points: 'x' }] }).routes);
+  const cat = { room: ra, thing: 't8' }, self = addRoute(home, { who: cat, points: [{ room: ra, x: home.rooms.a.things.find((t) => t.id === 't8').x, z: 1.6 }, { room: ra, x: 0, z: 1 }] });
+  check('who walks it is not in their own way', !!trackOf(self.place, self.place.routes[0], maker) && whereAt(trackOf(self.place, self.place.routes[0], maker), 0.5).at[0] > 1);
+  const near2 = ontoFloor(home, 'a', maker, [{ room: ra, x: -2.05, z: 0 }]); check('*** a new point inside the fireplace comes out beside it ***', near2[0].x > -2 && groundFor(room).spots.some((s) => s.y < 0.1 && s.x === near2[0].x && s.z === near2[0].z), J(near2));
+  check('shapes', shapePoints('line', { room: ra }).length === 2 && shapePoints('circle', { room: ra, wide: 3 }).every((p) => Math.abs(Math.hypot(p.x, p.z) - 1.5) < 1e-9));
+  const both = addRule(beat.place, { find: { is: 'floor' }, to: { of: 'snow' } }); check('a rule taken away leaves the routes and their format', removeRule(both.place, both.id).routes.length === 1 && removeRule(both.place, both.id).format === beat.place.format && both.id !== beat.id);
+} catch (e) { check('nothing thrown', false, e.stack || String(e)); }
+const sum = document.getElementById('summary'); sum.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`; sum.className = failed ? 'fail' : 'pass'; document.title = sum.textContent;
+</script>
+</body>
+</html>

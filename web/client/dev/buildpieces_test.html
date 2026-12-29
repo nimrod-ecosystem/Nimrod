@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>buildpieces — Build from pieces: a real thing from so many pieces, then as you like</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}.info{color:#3c5346}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  body>p{max-width:80ch}
+  .box{position:relative;width:1100px;height:640px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>buildpieces — Build from pieces</h1>
+<p>Mike, 2026-12-29: <i>"these are the pieces in the spice rack, and then you can have like one window where it's the spice rack and the other window where
+it's the brick builder"</i>. This checks the box of pieces and that nothing outside it gets in, the places offered to two switches, that two switches can build
+the whole spice rack, that both windows turn on the shared view controls, the lesson, and that free build opens when it is built and is kept.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { LEVELS, levelById, farOf, targetOf, kitOf, kitLeft, placesFor, shiftOf, lessonOf, pieceKey, progressWords } from '../build_levels.js';
+import { SET_IDS, setBuild } from '../brick_sets.js';
+import { matchBuilds, normalizeBuild, footprint, createEditor, newBuild, GRID } from '../brick_builder.js';
+import { BUILD_PREFIX, SHARED_KEY } from '../brick_models.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_VERBS } from '../actions.js';
+import { applyTheme } from '../theme.js';
+import { TYPE } from '../modules/buildpieces.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+function info(t) { const d = document.createElement('div'); d.className = 'info'; d.textContent = `      ${t}`; out.append(d); }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const tick = () => new Promise((r) => { setTimeout(r, 0); });
+function memState(seed = {}) {
+  let data = structuredClone(seed); const subs = new Set();
+  return { load: () => Promise.resolve(data), get: () => structuredClone(data),
+    set(p) { data = { ...data, ...structuredClone(p) }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const SPICE = levelById('spice');
+async function open(state = memState({ stages: { at: 'spice' } }), shared = memState()) {
+  const host = document.createElement('div'); host.className = 'box'; document.getElementById('host').append(host); applyTheme(host, 'default');
+  const bus = createBus();
+  const inst = mountModule(TYPE, { mount: host, bus, state, personId: null, instanceId: 'bp', makeState: (k) => (k === SHARED_KEY ? shared : memState()) });
+  await inst.init(); await tick();
+  const go = (w) => bus.publish(`${TYPE}/${w}`, {});
+  return { host, bus, inst, state, shared, go, p: () => inst.impl.__probe(), view: () => inst.impl.__view(), model: () => inst.impl.__model(), target: inst.impl.__target(),
+    text: (q) => host.querySelector(q).textContent, side: (a) => host.querySelector(`[data-bp-act="${a}"]`) };
+}
+
+try {
+  section('*** the box of pieces and the places, worked out from the model ***');
+  {
+    const target = targetOf(SPICE); const kit = kitOf(target.parts);
+    check('the spice rack: 18 pieces of 5 kinds, 12 of them pockets', SPICE.id === 'spice' && target.parts.length === 18 && kit.length === 5 && kit.find((k) => k.part === 'box4')?.count === 12, J(kit.map((k) => [k.title, k.count])));
+    check('it stands as it was made: settling it moved nothing', matchBuilds(setBuild('spice').parts, target.parts, { turns: false }).same);
+    const left = kitLeft(kit, target.parts.slice(0, 5));
+    check('what is left is what is not in the model', [...left.values()].reduce((a, b) => a + b, 0) === 13, J([...left]));
+    const pocket = target.parts.find((p) => p.part === 'box4');
+    const spots = placesFor(target.parts, [], pocket);
+    check('*** a pocket: its 12 places, and the 2 where a riser as wide goes ***', spots.length === 14, String(spots.length));
+    check('...the front row first, left to right', spots[0].z > spots.at(-1).z && spots[0].x < spots[1].x && spots[0].z === spots[1].z);
+    const moved = target.parts.slice(0, 3).map((p) => ({ ...p, x: p.x + GRID }));
+    check('*** built one cell over: the places move over too ***', J(shiftOf(target.parts, moved)) === J([GRID, 0]) && placesFor(target.parts, moved, pocket).every((s) => target.parts.some((t) => t.x + GRID === s.x && t.z === s.z)));
+    check('the words', progressWords({ right: 1, total: 18 }) === '1 of 18 pieces is where it goes.' && progressWords({ right: 2, total: 18 }) === '2 of 18 pieces are where they go.');
+    const lesson = lessonOf(target);
+    check('*** the lesson: every piece in just one step, from the bottom up ***', lesson.length === 3 && J(lesson.flatMap((s) => s.ids).sort()) === J(target.parts.map((p) => p.id).sort()) && /^Step 1 of 3\. Start with: /.test(lesson[0].words) && lesson[0].words.includes(`${kit.at(-1).count} × ${kit.at(-1).title}`), J(lesson.map((s) => s.words)));
+    // Any set could be a level: each piece's own place is among those offered when its turn comes.
+    const bad = [];
+    for (const id of SET_IDS) {
+      const t = targetOf({ name: id, what: { build: () => setBuild(id) } }); const put = [];
+      for (const q of t.parts) {
+        if (!placesFor(t.parts, put, q).some((s) => s.x === q.x && s.z === q.z)) { bad.push(`${id} ${q.id}`); break; }
+        put.push(q);
+      }
+      info(`${id}: ${t.parts.length} pieces of ${kitOf(t.parts).length} kinds`);
+    }
+    check('every set we have could be a level this way', !bad.length, bad.join(', '));
+  }
+
+  section('*** the levels, from easy to hard ***');
+  {
+    check('seven, the stool first, each id once', LEVELS.length === 7 && LEVELS[0].id === 'stool' && new Set(LEVELS.map((l) => l.id)).size === 7);
+    const bad = [];
+    for (const l of LEVELS) {
+      const t = targetOf(l); const ed = createEditor({ ...newBuild({ name: l.name }), floor: t.floor });
+      if (t.parts.some((p) => p.to)) bad.push(`${l.id}: a piece is held only by its side`);
+      for (const p of t.parts) {
+        ed.setHand({ part: p.part, w: p.w, l: p.l, h: p.h, colour: p.colour, rot: p.rot, tip: p.tip || 0 });
+        if (!placesFor(t.parts, ed.get().parts, p, t.floor).some((s) => s.x === p.x && s.z === p.z)) { bad.push(`${l.id}: no place for ${p.id}`); break; }
+        ed.setCursor(p.x / GRID, p.z / GRID); ed.put();
+      }
+      const m = matchBuilds(t.parts, ed.get().parts);
+      if (!m.same) bad.push(`${l.id}: ${m.right} of ${m.total}`);
+      info(`${l.name}: ${t.parts.length} pieces of ${kitOf(t.parts).length} kinds, ${lessonOf(t).length} steps`);
+    }
+    check('*** every one can be built from above, from only its own pieces ***', !bad.length, bad.join('; '));
+    check('what is kept: the place, and the spice rack from when it was the only one', farOf({}).at === 'stool' && farOf({ done_spice: 1 }).at === 'spice' && farOf({ done_spice: 1 }).done.spice.times === 1 && farOf({ stages: { at: 'gone' } }).at === 'stool');
+
+    const g = await open(memState());
+    check('somebody new starts with the stool', g.p().level === 'stool' && /^5 pieces/.test(g.text('[data-progress]')) && g.host.querySelector('[data-levels]').hidden);
+    const press = async (w) => { g.go(w); await tick(); };
+    const lit = () => g.host.querySelector('[data-bp-act][data-guide="1"]')?.dataset.bpAct;
+    for (let n = 0; n < 20 && lit() !== 'levels'; n++) await press('next');
+    await press('select');
+    check('*** two switches open the list, a picture each, and are on the first ***', g.p().picking && lit() === 'go:stool' && g.host.querySelectorAll('[data-levels] svg').length === 7 && g.host.querySelector('[data-show]').hidden, String(lit()));
+    for (let n = 0; n < 20 && lit() !== 'go:train'; n++) await press('next');
+    await press('select');
+    check('*** and pick one: its model, its box, and an empty floor ***', g.p().level === 'train' && !g.p().picking && g.text('[data-name]') === 'Train engine' && g.target.parts.length === 5 && g.inst.impl.__target().parts.length === 12 && !g.view().editor.get().parts.length && g.host.querySelector('[data-model-board] svg') !== null);
+    g.view().press('put'); await tick();
+    g.side('levels').click(); g.side('go:stool').click(); await tick();
+    const stool = g.inst.impl.__target(); g.view().editor.setParts(stool.parts); await tick();
+    check('built: it is kept, and the next is offered by name', farOf(g.state.get()).done.stool?.times === 1 && !g.side('nextLevel').hidden && g.side('nextLevel').textContent === 'Next: Chair');
+    g.view().press('undo'); await tick(); g.view().press('redo'); await tick();
+    check('...undo and redo do not count it twice', farOf(g.state.get()).done.stool.times === 1);
+    g.side('nextLevel').click(); await tick();
+    check('...and goes there, with free build still to be opened', g.p().level === 'chair' && !g.p().done && g.side('free').hidden);
+    g.side('levels').click();
+    check('the list says which are built', /built/.test(g.side('go:stool').textContent) && !/built/.test(g.side('go:chair').textContent));
+    g.side('go:train').click(); await tick();
+    check('*** each level is as it was left ***', g.view().editor.get().parts.length === 1);
+    g.inst.destroy();
+    const h = await open(g.state);
+    check('*** opened again: on the level it was left on ***', h.p().level === 'train' && h.view().editor.get().parts.length === 1);
+    h.inst.destroy();
+  }
+
+  section('*** two windows, one set of view controls ***');
+  {
+    const m = getManifest(TYPE);
+    check('registered on the new core, in the catalog, quiet when nobody is at it, and on a switch', m?.core === 'new' && !!CATALOG.find((c) => c.type === TYPE) && HEALTH_EXPECT[TYPE]?.idle === true && MODULE_VERBS[TYPE]?.select === `${TYPE}/select`);
+    const g = await open();
+    const pic = () => g.host.querySelector('[data-model-board] svg').outerHTML; const mine = () => g.host.querySelector('[data-board] svg').outerHTML;
+    check('the finished model in one, an empty floor in the other, and what there is to do', g.host.querySelectorAll('[data-model-board] svg').length === 1 && !g.view().editor.get().parts.length && /^18 pieces/.test(g.text('[data-progress]')));
+    let a = pic(); let b = mine();
+    g.host.querySelector('[data-model-window] [data-act="look:turnRight"]').click();
+    check('*** a button turns the model, and leaves the builder where it was ***', pic() !== a && mine() === b);
+    a = pic(); g.view().press('look:turnRight');
+    check('*** the same word turns the builder, and leaves the model ***', mine() !== b && pic() === a);
+    const board = g.host.querySelector('[data-model-board]'); const r = board.getBoundingClientRect(); const was = g.model().look.state();
+    const ev = (type, x, y, button) => board.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 5, pointerType: 'mouse', button, buttons: 2, clientX: r.left + x, clientY: r.top + y }));
+    ev('pointerdown', 50, 50, 2); ev('pointermove', 90, 70, -1); ev('pointerup', 90, 70, 2);
+    const now = g.model().look.state();
+    check('*** the right button turns it any way, not in steps ***', now.turn !== was.turn && now.tilt !== was.tilt, J([was, now]));
+    board.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, bubbles: true, cancelable: true, clientX: r.left + 60, clientY: r.top + 60 }));
+    check('the wheel comes closer', g.model().look.state().span < now.span);
+    for (const way of ['top', 'bottom', 'back', 'left']) g.model().press(`look:${way}`);
+    check('every set view is there, under "More ways to look"', g.model().look.state().turn === 270 && g.host.querySelectorAll('[data-model-window] [data-act^="look:"]').length === g.model().look.ways().length);
+    g.side('steps').click();
+    check('*** the steps show in the same window ***', g.p().step === 0 && /^Step 1 of 3/.test(g.text('[data-lesson]')));
+    a = pic(); g.side('stepNext').click();
+    check('...the next one adds to it, and it still turns', pic() !== a && g.p().step === 1 && (a = pic(), g.model().press('look:front'), pic() !== a));
+    g.side('steps').click();
+    check('...and the whole model comes back', g.p().step === -1 && g.host.querySelector('[data-lesson]').hidden);
+    g.inst.destroy();
+    check('destroy empties the place', g.host.innerHTML === '');
+  }
+
+  section('*** only the pieces in the box ***');
+  {
+    const g = await open(); const ed = g.view().editor;
+    check('the first kind is in the hand, and each says how many are left', ed.hand().part === 'box4' && /12 left/.test(g.host.querySelector('[data-act="kit:0"]').textContent));
+    let n = 0; for (let i = 0; i < 14; i++) { ed.setCursor((i % 4) * 2, Math.floor(i / 4) * 2); if (ed.put()) n += 1; }
+    check('*** 12 pockets go in and a 13th does not ***', n === 12 && ed.get().parts.length === 12, String(n));
+    await tick();
+    check('...then the next kind is in the hand', ed.hand().part === 'brick' && g.p().left[0] === 0);
+    g.host.querySelector('[data-act="kit:0"]').click();
+    check('...and an empty kind cannot be picked', ed.hand().part === 'brick' && /used every one/.test(g.view().say()));
+    ed.undo(); await tick();
+    check('*** taken back, it is in the box again ***', g.p().left[0] === 1 && /1 left/.test(g.host.querySelector('[data-act="kit:0"]').textContent));
+    const key = pieceKey(ed.hand());
+    for (const act of ['w+', 'h+', 'colorNext', 'paint', 'road']) g.view().press(act);
+    check('no other size or color', pieceKey(ed.hand()) === key);
+    const before = ed.get().parts.length; ed.select([ed.get().parts[0].id]);
+    check('no copies', ed.copySelected() === false && ed.get().parts.length === before);
+    ed.select([]);
+    check('no shelves of other parts, and no merging', !g.host.querySelector('[data-act^="shelf:"]') && g.host.querySelector('[data-act="selMerge"]').hidden);
+    g.host.querySelector('[data-act="startOver"]').click(); await tick();
+    check('"Put every piece back" does, and Undo takes them out again', ed.get().parts.length === 0 && g.p().left[0] === 12 && ed.undo() && ed.get().parts.length === before);
+    g.inst.destroy();
+  }
+
+  section('*** on a phone ***');
+  {
+    const g = await open(); g.host.style.width = '390px'; g.host.style.height = '844px'; await tick();
+    const box = g.host.querySelector('[data-side]').getBoundingClientRect();
+    const away = ['kit:0', 'put', 'up', 'left', 'right', 'down'].filter((a) => { const r = g.host.querySelector(`[data-act="${a}"]`).getBoundingClientRect(); return !r.height || r.top < box.top - 1 || r.bottom > box.bottom + 1; });
+    check('*** a piece, the arrows, and "Put it here" are all in sight without scrolling ***', !away.length, `${away.join(', ')} not in the ${Math.round(box.height)}px there are`);
+    check('...and nothing runs off the side', g.host.querySelector('.bp').scrollWidth <= 390, String(g.host.querySelector('.bp').scrollWidth));
+    g.inst.destroy();
+  }
+
+  section('*** two switches build the whole spice rack ***');
+  let state; let shared;
+  {
+    const g = await open(); state = g.state; shared = g.shared; const { target } = g; const kit = kitOf(target.parts);
+    let presses = 0; const press = async (w) => { presses += 1; g.go(w); await tick(); };
+    await press('next');
+    check('the first press lights the first piece', g.p().guide?.stage === 'piece' && g.host.querySelector('[data-act="kit:0"]').dataset.guide === '1');
+    // A pocket at the back before its risers: it goes down, and is not right.
+    await press('select');
+    check('*** select takes it, and next goes over its places ***', g.p().guide?.stage === 'place' && g.p().places === 14);
+    await press('select');
+    check('...select puts it down', g.view().editor.get().parts.length === 1 && g.p().match.right === 1);
+    const back = Math.min(...target.parts.filter((p) => p.part === 'box4').map((p) => p.z));
+    for (let i = 0; i < 20 && g.view().editor.cursor().z * GRID !== back; i++) await press('next');
+    await press('select');
+    check('*** a pocket at the back with no riser under it sits too low, and does not count ***', g.view().editor.get().parts.length === 2 && g.p().match.right === 1, J(g.p().match));
+    g.view().press('undo'); g.view().press('undo'); await tick(); presses = 0;
+    // Now in order, as a person who has looked at the model would.
+    const stuck = [];
+    for (const t of target.parts) {
+      const i = kit.findIndex((k) => k.key === pieceKey(t));
+      const holding = () => g.p().guide?.stage === 'place' && pieceKey(g.view().editor.hand()) === pieceKey(t);
+      if (!holding()) {
+        if (g.p().guide?.stage === 'place') { for (let n = 0; n < 40 && g.p().guide.at !== g.p().places; n++) await press('prev'); await press('select'); }
+        if (!g.p().guide) await press('next');
+        for (let n = 0; n < 40 && g.host.querySelector(`[data-act="kit:${i}"]`).dataset.guide !== '1'; n++) await press('next');
+        await press('select');
+      }
+      const there = () => { const c = g.view().editor.cursor(); return c.x * GRID === t.x && c.z * GRID === t.z; };
+      for (let n = 0; n < 40 && !there(); n++) await press('next');
+      if (!holding() || !there()) { stuck.push(t.id); break; }
+      await press('select');
+    }
+    check('*** built, with next and select and nothing else ***', !stuck.length && g.p().match.same && g.p().done, J([stuck, g.p().match]));
+    info(`${presses} presses for 18 pieces`);
+    check('it says so', /You built it/.test(g.text('[data-progress]')) && /You built it/.test(g.view().say()), g.view().say());
+    check('*** and free build is open ***', !g.side('free').hidden && !g.side('keep').hidden);
+    for (let n = 0; n < 40 && g.side('free').dataset.guide !== '1'; n++) await press('next');
+    await press('select');
+    check('...reached with the same two switches, starting from the finished model', g.p().mode === 'free' && g.view().editor.get().parts.length === 18);
+
+    section('*** free build: as many as you like, kept, and handed to the Brick builder ***');
+    const ed = g.view().editor;
+    for (let i = 0; i < 15; i++) { ed.setHand({ part: 'box4', w: 80, l: 80, h: 40, colour: '#3366aa' }); ed.setCursor(0, 0); ed.put(); }
+    check('*** any color, and more than the box ever had ***', ed.get().parts.length === 33 && !!g.host.querySelector('[data-act="shelf:bricks"]'));
+    const seen = new Set(); for (let n = 0; n < 220; n++) { g.go('next'); const el = g.host.querySelector('[data-bp-act][data-guide="1"]'); if (el) seen.add(el.dataset.bpAct); }
+    check('every button in turn reaches the model\'s side too', seen.has('level') && seen.has('keep') && seen.has('steps'), [...seen].join(','));
+    g.side('keep').click(); await tick(); await tick();
+    const k = Object.keys(shared.get()).filter((x) => x.startsWith(BUILD_PREFIX));
+    check('*** "Keep it" puts it with the Brick builder\'s models ***', k.length === 1 && normalizeBuild(shared.get()[k[0]]).parts.length === 33, J(k));
+    g.side('level').click(); await tick();
+    check('back to the level: it is as it was left', g.p().mode === 'level' && g.view().editor.get().parts.length === 18 && g.p().match.same);
+    g.inst.destroy();
+    const h = await open(state, shared);
+    check('*** opened again: built, and free build open with what was made ***', h.p().done && h.p().match.same && (h.side('free').click(), h.view().editor.get().parts.length === 33));
+    h.inst.destroy();
+  }
+
+  section('*** built anywhere, any way round; and kept half way ***');
+  {
+    const g = await open(); const { target } = g;
+    const turned = target.parts.map((q, i) => { const f = footprint(q); return { ...q, id: `q${i}`, rot: (q.rot + 1) % 4, x: 1200 - q.z - f.d, z: q.x + 80, y: 0 }; });
+    g.view().editor.setParts(turned.slice(0, 7)); await tick();
+    const words = g.text('[data-progress]');
+    check('half way: 7 of 18, wherever it stands and however it is turned', /^7 of 18/.test(words), words);
+    const h = await open(g.state);
+    check('*** opened again, it is as it was left ***', h.view().editor.get().parts.length === 7 && h.p().left.reduce((a, b) => a + b, 0) === 11 && !h.p().done);
+    h.inst.destroy();
+    g.view().editor.setParts(turned); await tick();
+    check('*** turned a quarter and moved over: built ***', g.p().match.same, J(g.p().match));
+    g.inst.destroy();
+    const late = memState(); const q = await open(late);
+    late.set({ work_spice: { floor: target.floor, parts: target.parts.slice(0, 4) } }); await tick();
+    check('what was kept arriving late is opened, if nothing was put down', q.view().editor.get().parts.length === 4);
+    late.set({ switches: 'buttons' }); q.go('next');
+    check('"Every button in turn": the builder\'s own light', !q.p().guide && !!q.view().lit());
+    q.inst.destroy();
+  }
+} catch (err) {
+  check('the suite ran to the end', false, String(err && err.stack || err));
+}
+
+// To look at (not checked): just started, and half built.
+{
+  const t = targetOf(SPICE);
+  for (const parts of [[], t.parts.slice(0, 11)]) { try { await open(memState(parts.length ? { work_spice: { floor: t.floor, parts } } : {})); } catch (err) { console.error(err); } }
+}
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

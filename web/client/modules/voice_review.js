@@ -27,6 +27,7 @@ import { createIdbPairStore, createMemoryPairStore, voiceRecordingOptionsFrom } 
 import { mountVoiceReview } from '../voice_review.js';
 import { available as fsAvailable, pickFolder } from '../fs_sink.js';
 import { PLACE_MODULE_TOPIC } from '../actions.js';
+import { followPerson } from '../person_known.js';
 
 export const VOICE_MODEL_MODULE = 'voice_model';
 /** The pointer the "Your own voice model" tab shows. `canSwitch`: this panel can become the module. Pure. */
@@ -73,6 +74,7 @@ registerModule(
     let panel = null;
     let model = null;
     let store = null;
+    let offWho = null;
     return {
       init() {
         root = document.createElement('div');
@@ -112,18 +114,22 @@ registerModule(
           }
           if (!showModel) panel?.refresh?.();
         });
-        panel = mountVoiceReview(body, {
+        // One person's recordings are for that person's screen only. A screen can learn whose it is, or that it is somebody
+        // else's, after this opened: the list, and anything playing, goes, and the other person's is opened (person_known.js).
+        offWho = followPerson(ctx, (personId) => { try { panel?.destroy(); } catch { /* gone */ } panel = mountVoiceReview(body, {
           store,
-          personId: ctx.personId || null,
+          personId,
           keepDays: () => {
             try { return voiceRecordingOptionsFrom(ctx.personRow?.() || {}).keepDays; } catch { return null; }
           },
           fs: { available: () => fsAvailable(), pickFolder: () => pickFolder() },
-        });
+        }); });
       },
       onResize() {},
       onHide() {},
       destroy() {
+        try { offWho?.(); } catch { /* gone */ }
+        offWho = null;
         try { panel?.destroy(); } catch { /* gone */ }
         panel = null;
         model = null;

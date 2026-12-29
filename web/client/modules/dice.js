@@ -6,6 +6,7 @@ import { createPorts } from '../ports.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { DICE_CSS, DICE_LOOKS, DICE_MOST, DICE_SIDES, dieHtml, lookOfDice, rollDice, rollWords } from '../dice_face.js';
 import { esc } from '../esc.js';
+import { addShelf } from '../inventory.js';
 
 export const DICE_PORTS = [
   { id: 'rolled', direction: 'out', class: 'event', type: 'number', label: 'What it rolled' },
@@ -31,6 +32,18 @@ const CSS = `${DICE_CSS}
 .dc-row{display:flex;flex-wrap:nowrap;justify-content:center;gap:2cqw;--die:min(calc(84cqw / var(--n)), 44cqh, 220px)}
 .dc-say{margin:0;font-size:clamp(14px,7cqmin,34px);line-height:1.2;font-weight:700;color:var(--text-strong,var(--text))}
 @container (max-height:190px){.dc-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}`;
+
+// ---- their shelf in the inventory (row 2.896): every set, in every size there is ----
+const STYLE_ID = 'dice-shelf-style';
+/** 'ink.20' as a drawing, showing its highest side, or '' for a die there is none of. As big as whatever it is put in. */
+export function drawDie(name) {
+  const [look, n] = String(name).split('.'), sides = Number(n);
+  if (!DICE_LOOKS.some(([id]) => id === look) || !DICE_SIDES.includes(sides) || typeof document === 'undefined') return '';
+  if (!document.getElementById(STYLE_ID)) document.head.append(Object.assign(document.createElement('style'), { id: STYLE_ID, textContent: DICE_CSS }));
+  return `<span aria-hidden="true" style="display:grid;place-items:center;width:100%;height:100%;container-type:size;--die:100cqmin">${dieHtml(sides, { sides, look })}</span>`;
+}
+addShelf({ id: 'dice', title: 'Dice', about: 'Every set, in every size. The Dice panel rolls them.', draw: drawDie,
+  things: () => DICE_LOOKS.flatMap(([look, group]) => DICE_SIDES.map((n) => ({ key: `dice:${look}.${n}`, label: `Die with ${n} sides`, group, art: `dice:${look}.${n}` }))) });
 
 registerModule(
   { type: 'dice', title: 'Dice', core: 'new', dependsOn: 'none', importance: 'optional',

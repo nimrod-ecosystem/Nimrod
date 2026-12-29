@@ -68,6 +68,8 @@ LINKS = {
     'based.cooking', 'en-word.net', 'en.wiktionary.org', 'science.nasa.gov', 'www.fda.gov', 'www.nationalgeographic.com',
     'www.nps.gov', 'claude.ai', 'platform.claude.com', 'www.improv-wifi.com', 'desk.tailnet.ts.net',
     'your-computer.your-tailnet.ts.net',
+    # (2026-12-29) where the Yarn file format is written down, named in a comment (conversation_yarn.js).
+    'docs.yarnspinner.dev',
 }
 SKIP_DIRS = {'dev', 'packs_review', 'lessons', 'node_modules'}
 HOST_RE = re.compile(r'(?:https?|wss?|stuns?|turns?):(?://)?([a-z0-9.-]+\.[a-z]{2,})', re.I)

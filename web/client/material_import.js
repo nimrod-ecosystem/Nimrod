@@ -224,21 +224,23 @@ export function physicsOf(json) {
   return out;
 }
 
+/** A picture inside a glTF file, or beside it: a Blob. `buffers`: the file's own, a Uint8Array each; `beside`: Map(path -> () => Blob). Throws with a sentence. */
+export async function pictureOf(json, buffers, beside, info) {
+  const t = json.textures?.[info.index], source = t?.extensions?.EXT_texture_webp?.source ?? t?.source, img = json.images?.[source];
+  if (!img) throw new Error('one of its pictures is of a kind a browser can\'t read');
+  if (img.bufferView !== undefined) {
+    const v = json.bufferViews[img.bufferView], b = buffers[v.buffer || 0];
+    if (!b) throw new Error('its pictures are in another file');
+    return new Blob([b.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)], { type: img.mimeType });
+  }
+  if (/^data:image\//.test(img.uri || '')) return (await fetch(img.uri)).blob();
+  const name = decodeURIComponent(img.uri || ''), path = [...beside.keys()].find((p) => p === name || p.endsWith(`/${name}`));
+  if (!path) throw new Error(`its picture ${name} is missing. Choose it together with the .gltf file, or export a .glb`);
+  return beside.get(path)();
+}
 async function fromGltf(json, bin, beside, into, notes) {
   const toScreen = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);        // the file's colors are amounts of light
-  const picture = async (info) => {
-    const t = json.textures?.[info.index], source = t?.extensions?.EXT_texture_webp?.source ?? t?.source, img = json.images?.[source];
-    if (!img) throw new Error('one of its pictures is of a kind a browser can\'t read');
-    if (img.bufferView !== undefined) {
-      const v = json.bufferViews[img.bufferView];
-      if (!bin || v.buffer) throw new Error('its pictures are in another file');
-      return new Blob([bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)], { type: img.mimeType });
-    }
-    if (/^data:image\//.test(img.uri || '')) return (await fetch(img.uri)).blob();
-    const name = decodeURIComponent(img.uri || ''), path = [...beside.keys()].find((p) => p === name || p.endsWith(`/${name}`));
-    if (!path) throw new Error(`its picture ${name} is missing. Choose it together with the .gltf file, or export a .glb`);
-    return beside.get(path)();
-  };
+  const picture = (info) => pictureOf(json, [bin], beside, info);
   const physics = physicsOf(json);
   for (const [i, m] of (json.materials || []).entries()) {
     const label = m.name || `Material ${i + 1}`, p = m.pbrMetallicRoughness || {};

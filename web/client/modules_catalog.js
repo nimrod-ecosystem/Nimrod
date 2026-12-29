@@ -1840,6 +1840,56 @@ export const CATALOG = [
       + 'Solo to hear only that one. There is one for everything together, and one for each kind of sound, such as calls or games. It is '
       + 'the same volume as the Sound button on the bar and each panel\u2019s settings.',
   },
+  // Row 2.876 (2026-12-29): loops to start and stop.
+  {
+    type: 'clips',
+    stage: 'beta',
+    title: 'Clips',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Loops to start and stop, always on the beat.',
+    needs: 'Nothing. A MIDI keyboard or pads if you want to play it with those.',
+    why: 'Press a clip and it comes in on the next bar and goes round until you press it again. Start a whole row at once, or have a clip play '
+      + 'only while you hold it. Clips answer to touch, the number keys, MIDI pads, a switch, or a wire from another panel. To make your '
+      + 'own, put notes on a grid, as steps or as a piano roll. Your clips are kept for you.',
+  },
+  // Row 2.876 (2026-12-29): a song's parts, in and out.
+  {
+    type: 'stems',
+    stage: 'beta',
+    title: 'Song parts',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Take a song apart and mix it while it plays.',
+    needs: 'Nothing.',
+    why: 'Pick a song and press Play. Bring the drums, the bass, or the tune in and out, and add a trumpet, a flute, strings, a ghost choir, or a '
+      + 'music box. Each part has its own loudness and its own filter, from muffled to thin. A game, a rule, or a wire from another '
+      + 'panel can bring a part in too.',
+  },
+  // Row 2.876 (2026-12-29): a real mixer or controller.
+  {
+    type: 'studio',
+    stage: 'beta',
+    title: 'Studio gear',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A real mixer, moving the music here.',
+    needs: 'A mixer or a controller with a MIDI cable or USB, and Chrome or Edge.',
+    why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
+      + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
+  },
+  // Row 2.876 (2026-12-29): a lullaby, and the lights going out.
+  {
+    type: 'bedtime',
+    stage: 'beta',
+    title: 'Bedtime song',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A lullaby, and the lights go out one by one.',
+    needs: 'Nothing. A real light can follow it, if you set one up.',
+    why: 'Press Start. A house at night has six lit windows, and one goes dark at a time while the song gets slower and quieter. When the last is '
+      + 'out, the night light is on. You choose the song and how many minutes it takes.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',
@@ -1891,6 +1941,19 @@ export const CATALOG = [
     why: 'At the easy levels the next part is offered as two or three pictures that light in turn: one press takes the '
       + 'lit one and the right one snaps into place, so one switch can build every model. A wrong one just is not '
       + 'offered again. From the middle level the model is built in the brick builder and checked as it goes.',
+  },
+  // Row 2.898 (2026-12-29): a real thing from so many pieces, then free build.
+  {
+    type: 'buildpieces',
+    stage: 'beta',
+    title: 'Build from pieces',   // title-casing the type would say "Buildpieces"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Build a stool, a train, a spice rack, and more from just their own pieces, then change them any way you like.',
+    needs: 'Nothing. What you build is kept for you.',
+    why: 'Seven things to build, from easy to hard. The finished one is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
+      + 'it takes, and it says how many are where they go. If you would like to be shown, it goes together a step at a time. When it is built, free build '
+      + 'opens, with every part, size, and color. Two switches can build all of it: pick a piece, then a place.',
   },
   // brick games (2026-10-10, row 2.76): a one-press tower game, and a picture built from bricks.
   {

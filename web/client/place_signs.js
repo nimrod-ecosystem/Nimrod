@@ -1,13 +1,20 @@
-// rhythm_signs.js - THE TEMPO AND THE SCORE, ON SIGNS THAT STAND IN THE PLACE (row 2.861).
+// place_signs.js - TWO SIGNS THAT STAND IN A PLACE, FOR ANY GAME TO WRITE ON (row 2.861).
 // Mike, 2026-12-28: *"I'd rather see the diegetic"* kind: *"the Christmas lights on the house or something, showing like things like tempo and
 // score"*, *"written in the snow somehow, for like the winter one, or something on banners for the castle one"*, and *"if it doesn't fit, we can
-// just do it on the screen."*
+// just do it on the screen."* Made for the rhythm game, and lifted out of it (Mike, 2026-12-29: *"No module should ever have an asset that's
+// locked inside of it"*): a sign takes any big word and any small line, and knows nothing of songs.
 //
-// Two signs stand by the way out of the building every path starts from: the tempo on the left, the score on the right. Each is made of what its
-// place is made of. A place is 1600 by 900 (play_places.js) and is drawn to cover the stage, so its sides are cut off on a phone and its top on
-// something wide: `signsAt` finds where there is room, or says there is none, and then the words go on the screen (rhythm_stage.js).
-//   FOR signs beside the buttons, nearer the eye: easier to read. AGAINST: the notes land there.
-// A sign is still. Only its numbers change, so it is never a flash.
+//   const at = signsAt(width, height, place);                       // null: no room, so say it on the screen instead
+//   if (at) el.innerHTML = signsSvg(place, at, { left: { big: '3', under: 'lives' }, right: { big: '120', under: 'points' } });
+//
+// `place` is one of play_places.js's (its id), or a material of your own choosing for a place it does not know: { kind: 'chalk' }, { kind:
+// 'board', look: { wood: '#6a5a4a' }, foot: 700 } (`foot`: how far down the picture it stands). `el` covers the place. For one sign, leave a side out.
+//
+// They stand by the way out of the building every path in play_places.js starts from, one on each side. Each is made of what its place is made
+// of. A place is 1600 by 900 and is drawn to cover the stage, so its sides are cut off on a phone and its top on something wide: `signsAt` finds
+// where there is room.
+//   FOR signs back there, and not nearer the eye, where they are easier to read: what a game asks somebody to press is in front.
+// A sign is still. Only its words change, so it is never a flash.
 
 import { esc } from './esc.js';
 
@@ -16,6 +23,8 @@ export const SIGN_W = 230, SIGN_H = 128;
 const FOOT = 342, DOOR = 118, BY_THE_HOUSE = 165, EDGE = 8;
 // The castle has a moat where the others have land, so its pair stands on the near bank: further back, their posts were in the water.
 const FEET = Object.freeze({ castleRoads: 390 });
+export const SIGN_KINDS = Object.freeze(['board', 'lights', 'snow', 'banner', 'stone', 'chalk', 'neon', 'brass']);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const BIG = 58, SMALL = 25;          // the two sizes of letter on a sign, in the place's own units
 // Smaller than this on the screen, in px, and it is not read at a glance: no small line under 10, no sign at all if the number would be under 15.
 const SMALL_PX = 10, BIG_PX = 15, WANT_PX = 14;
@@ -23,7 +32,7 @@ const SMALL_PX = 10, BIG_PX = 15, WANT_PX = 14;
 /** Where the two signs go on a stage `w` by `h` px, in `place`: { left, right, foot, k, small }, or null for no room. `k`: how much bigger than drawn. PURE. */
 export function signsAt(w, h, place = '') {
   if (!(w > 0) || !(h > 0)) return null;
-  const s = Math.max(w / 1600, h / 900), half = w / 2 / s, top = (900 - h / s) / 2, foot = Object.prototype.hasOwnProperty.call(FEET, place) ? FEET[place] : FOOT;
+  const s = Math.max(w / 1600, h / 900), half = w / 2 / s, top = (900 - h / s) / 2, foot = Number.isFinite(place?.foot) ? place.foot : has(FEET, place) ? FEET[place] : FOOT;
   const k = Math.min(Math.max(1, Math.min(1.6, WANT_PX / (SMALL * s))), (half - EDGE - DOOR) / SIGN_W, (foot - top - EDGE) / (SIGN_H + 18));
   if (!(k > 0) || BIG * s * k < BIG_PX) return null;
   const off = Math.min(BY_THE_HOUSE + (SIGN_W * k) / 2, half - EDGE - (SIGN_W * k) / 2);
@@ -57,13 +66,14 @@ const OF = {
   beachPath: ['board', { wood: '#c8a878', edge: '#8a6a44', ink: '#2c1e10' }], cottageGarden: ['board', { wood: '#f4eede', edge: '#6a9a5a', ink: '#23401c' }], eggMeadow: ['board', { wood: '#f8f0fa', edge: '#a07ac0', ink: '#3c2458' }],
   cloverHill: ['stone', { stone: '#a8a89c', edge: '#74786a', ink: '#1c2a1a' }],
 };
+/** What the signs of a place are made of: { kind, face, ink, ... }. `place`: an id, or { kind, look }. PURE. */
 export function signMade(place) {
-  const [kind, look = {}] = Object.prototype.hasOwnProperty.call(OF, place) ? OF[place] : ['board'];
+  const [kind, look = {}] = has(MADE, place?.kind) ? [place.kind, place.look] : has(OF, place) ? OF[place] : ['board'];
   return { kind, ...MADE[kind](look) };
 }
 
 const fit = (text, size, wide) => Math.min(size, wide / Math.max(1, String(text).length * 0.58));
-/** One sign as SVG. `x`: the middle of its foot. PURE. */
+/** One sign as SVG, for a picture of your own. `x`: the middle of its foot. `big`, `under`: its words. PURE. */
 export function signSvg(place, { x, foot, k, small }, { big, under }) {
   const m = signMade(place), low = small && under, dy = (m.down || 0) - (m.up || 0);
   const line = (text, y, size) => {
@@ -74,21 +84,6 @@ export function signSvg(place, { x, foot, k, small }, { big, under }) {
   return `<g transform="translate(${(x - (SIGN_W * k) / 2).toFixed(1)} ${(foot - SIGN_H * k).toFixed(1)}) scale(${k.toFixed(3)})"><ellipse cx="115" cy="128" rx="104" ry="6" fill="#000" fill-opacity=".2"/>${m.face}`
     + `${line(big, low ? 57 : 70, fit(big, BIG, 190))}${low ? line(under, 85, fit(under, SMALL, 190)) : ''}</g>`;
 }
-/** Both, as one picture that lies over the place exactly as the place lies on the stage. `at`: signsAt's. PURE. */
+/** Both, as one picture that lies over the place exactly as the place lies on the stage. `at`: signsAt's. `left`, `right`: { big, under }, or left out. PURE. */
 export const signsSvg = (place, at, { left, right }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" font-family="inherit" font-weight="800">`
   + `${left ? signSvg(place, { ...at, x: at.left }, left) : ''}${right ? signSvg(place, { ...at, x: at.right }, right) : ''}</svg>`;
-
-const signed = (percent) => (percent === 100 ? 'as written' : `${percent > 100 ? '+' : '−'}${Math.abs(percent - 100)}%`);
-/**
- * What they say. `bpm`: the song's own, 0 for a song whose tempo is not known or cannot change; `speed`: 1 as written; `score`, `times`, `run`: the
- * score's. { left, right, words }: `words` is the same on one line, for the screen. PURE.
- */
-export function signWords({ bpm = 0, speed = 1, score = 0, times = 1, run = 0 }) {
-  const pct = Math.round(speed * 100), x = Math.round(times * 10) / 10, now = Math.round((bpm * pct) / 100);
-  const pts = score.toLocaleString('en-US');
-  return {
-    left: bpm ? { big: String(now), under: pct === 100 ? 'beats a minute' : `from ${bpm}, ${signed(pct)}` } : { big: String(run), under: 'in a row' },
-    right: { big: pts, under: x > 1 ? `points, x${x}` : 'points' },
-    words: [`${pts} points`, x > 1 ? `x${x}` : '', bpm ? `tempo ${now}${pct === 100 ? '' : ` (${signed(pct)})`}` : ''].filter(Boolean).join('   '),
-  };
-}
