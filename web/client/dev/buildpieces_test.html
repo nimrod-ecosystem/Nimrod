@@ -148,6 +148,16 @@ try {
     g.inst.destroy();
   }
 
+  section('*** on a phone ***');
+  {
+    const g = await open(); g.host.style.width = '390px'; g.host.style.height = '844px'; await tick();
+    const box = g.host.querySelector('[data-side]').getBoundingClientRect();
+    const away = ['kit:0', 'put', 'up', 'left', 'right', 'down'].filter((a) => { const r = g.host.querySelector(`[data-act="${a}"]`).getBoundingClientRect(); return !r.height || r.top < box.top - 1 || r.bottom > box.bottom + 1; });
+    check('*** a piece, the arrows, and "Put it here" are all in sight without scrolling ***', !away.length, `${away.join(', ')} not in the ${Math.round(box.height)}px there are`);
+    check('...and nothing runs off the side', g.host.querySelector('.bp').scrollWidth <= 390, String(g.host.querySelector('.bp').scrollWidth));
+    g.inst.destroy();
+  }
+
   section('*** two switches build the whole spice rack ***');
   let state; let shared;
   {

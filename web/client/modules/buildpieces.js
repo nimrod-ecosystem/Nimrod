@@ -53,6 +53,15 @@ const CSS = `
 .bp-kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr));gap:.35rem;flex-basis:100%}
 .bp-kit [data-none]{opacity:.45}
 .bp-left{font-weight:800;font-size:1.05rem;color:var(--text-strong, var(--text))}
+/* On a phone the pieces are one row to swipe, a picture and a count each, so the buttons that put one down are in sight under it. The names are still
+   read aloud, and the one in the hand is written lower down. 34rem: wider than a phone held upright, narrower than a tablet. */
+@container (max-width: 34rem) and (max-aspect-ratio: 5/4){
+  .bp-work[data-mode="level"] :is([data-group="kit"],[data-group="move"])>.bb-lab{display:none}
+  .bp-kit{display:flex;overflow-x:auto;padding:4px}
+  .bp-kit .bb-pick{flex:0 0 4.2rem;padding:.2rem}
+  .bp-kit .bb-pick svg{height:2.4rem}
+  .bp-kit .bb-pick>span:last-child{display:none}
+}
 .bp .bb-btn[data-guide="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px;box-shadow:0 0 0 2px var(--surface)}
 `;
 function ensureStyle(doc) {
@@ -104,7 +113,8 @@ registerModule(
       });
       if (inLevel) {
         // The box first: it is what a person picks from, so it is what a light reaches first too.
-        view.el.querySelector('[data-side]').prepend(view.el.querySelector('[data-group="kit"]'));
+        // Where it goes comes straight after, so a small screen shows both without scrolling.
+        view.el.querySelector('[data-side]').prepend(view.el.querySelector('[data-group="kit"]'), view.el.querySelector('[data-group="move"]'));
         for (const a of NOT_SELECTED) { const el = view.el.querySelector(`[data-act="${a}"]`); if (el) el.hidden = true; }
         box = limitPieces(view.editor, kit, { onNone: () => after(() => view.tell('You have used every one of those. Pick another piece.')) });
         if (!box.leftInHand()) box.cycle(1);
