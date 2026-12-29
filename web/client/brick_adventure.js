@@ -282,6 +282,8 @@ export function cellNear(g, px, py, most) {
 }
 /** The bag in words, '' when it is empty. PURE. */
 export const bagWords = (g) => g.bag.map((i) => adventureNow(g).items[i] || i).join(', ');
+/** The same bag as things for the shared inventory (inventory.js `createBag`). The story keeps its own list, so one saved before this has its things. PURE. */
+export const bagThings = (g) => g.bag.map((i) => { const w = adventureNow(g).items[i] || i; return { key: `adventure:${g.adventure}.${i}`, label: w.charAt(0).toUpperCase() + w.slice(1) }; });
 
 /** A game kept earlier, checked against the adventure as it is now, or null. PURE. */
 export function gameFrom(saved) {

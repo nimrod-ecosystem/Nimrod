@@ -44,6 +44,7 @@ import { withPlayed } from '../unlockables.js';
 import { FURNITURE } from '../room_parts.js';
 import { choicesIn, pressSpoken } from '../spoken_choices.js';
 import { applyTheme } from '../theme.js';
+import { bagsIn } from '../inventory.js';
 import * as R from '../brick_adventure.js';
 import { GAME, DEFAULTS, STEP_MS } from '../modules/brick_adventure.js';
 
@@ -301,6 +302,29 @@ try {
     y.press('[data-act="mode"][data-arg="fight"]'); y.press('[data-act="goon"]'); y.press('.ba-side [data-arg="watch1"]');
     check('*** going on with one begun without fights, now with fights picked, has fights ***', old.mode === 'calm' && y.p().g.mode === 'fight' && y.side()[0] === 'swing', J([y.p().g.mode, y.side()]));
     y.inst.destroy();
+  }
+  section('*** what is carried is in the shared inventory ***');
+  {
+    const login = () => { let row = {}; const h = () => ({ load: async () => {}, get: () => structuredClone(row), set(p) { row = { ...row, ...structuredClone(p) }; }, subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {} });
+      return { extra: { makeState: h }, bags: () => bagsIn(row) }; };
+    const settle = () => new Promise((f) => setTimeout(f, 30)), labels = (a) => a.bags().map((b) => b.things.map((t) => t.label).join());
+    const none = login(), n0 = rig({ extra: none.extra }); await settle();
+    check('no story begun: no bag', none.bags().length === 0, J(none.bags()));
+    n0.press('[data-act="start"]'); await settle(); check('one begun: a bag with nothing in it', none.bags().length === 1 && none.bags()[0].title === 'Brick Adventure' && !none.bags()[0].things.length, J(none.bags()));
+    n0.inst.destroy();
+    const old = R.newGame(); old.bag = ['cocoa', 'daisies'];      // a story as it was saved before there was a shared inventory
+    const a = login(), r = rig({ saved: { games: { bell: structuredClone(old) } }, extra: a.extra }); await settle();
+    check('*** a story saved before this has its things in the bag ***', labels(a).join() === 'A flask of cocoa,Daisies' && !a.bags()[0].use, J(a.bags()));
+    r.press('[data-act="goon"]'); await settle();
+    check('... and in the story still, gone on with', r.p().g.bag.join() === 'cocoa,daisies' && r.q('.ba-side').textContent.includes('a flask of cocoa, daisies') && r.row().games.bell.bag.join() === 'cocoa,daisies', J(r.row()));
+    r.press('.ba-side [data-arg="lavender"]'); const take = r.all('.ba-side [data-act="do"]').map((b) => b.dataset.arg).find((x) => x !== 'on'); if (take) r.press(`[data-arg="${take}"]`); await settle();
+    check('*** what is picked up goes in ***', r.p().g.bag.includes('lavender') && labels(a)[0].includes('Lavender'), J([take, r.p().g.bag, a.bags()]));
+    r.press('[data-act="setup"]'); await settle(); check('stopped for now: it is still carried', labels(a)[0].includes('Lavender'), J(a.bags()));
+    r.inst.destroy(); await settle(); check('... and when the panel is gone', labels(a)[0].includes('Lavender'), J(a.bags()));
+    const over = login(), o = rig({ saved: { games: { bell: { ...structuredClone(old), end: Object.keys(A.endings)[0] } } }, extra: over.extra }); await settle();
+    check('a story that is over leaves no bag', over.bags().length === 0, J(over.bags())); o.inst.destroy();
+    const made = login(), m = rig({ extra: { ...made.extra, givenAdventure: { ...ADVENTURES[1], like: ADVENTURES[1].id } } }); m.press('[data-act="start"]'); await settle();
+    check('one being made in the Module Maker is not in it', made.bags().length === 0, J(made.bags())); m.inst.destroy();
   }
   section('*** its buttons on the bar ***');
   {
