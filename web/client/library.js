@@ -134,6 +134,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   puzzle_lock: ['games', 'tools'],   // row 2.838: Hidden behind a puzzle
   escape_maker: ['games', 'tools'],   // row 2.786: Escape room maker
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
+  made: ['games'],   // row 2.878: something built in the Module Maker
   module_maker: ['games', 'tools'], maker_things: ['tools'], maker_numbers: ['tools'], maker_wires: ['tools'],   // row 2.878: Module Maker
   stranded: ['games'],   // row 2.881: Stranded in Time
   inventory: ['games', 'tools'],   // row 2.896: Inventory

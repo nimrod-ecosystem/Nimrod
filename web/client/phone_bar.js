@@ -138,8 +138,10 @@ export async function mountPhoneBar(root, {
     const groups = new Map();
     for (const it of bar?.items || []) groups.set(it.group, [...(groups.get(it.group) || []), it]);
     const key = (id, label, it = {}) => `<button type="button" class="n-btn is-page" data-press="${esc(id)}"${it.on ? ' aria-pressed="true"' : ''}${it.off || it.near ? ' disabled' : ''}${it.near ? ' title="Only on the screen itself"' : ''}>${esc(label)}</button>`;
-    const section = (head, keys) => `<section><h2>${esc(head)}</h2><div class="pb-keys">${keys.join('')}</div></section>`;
-    const html = !bar ? '' : [...groups].map(([g, its]) => section(HEADS[g] || 'More', its.map((it) => key(it.id, it.label, it)))).join('')
+    // Said in words, as a phone has nothing to hover with: a gray button alone does not say why.
+    const why = (its) => { const only = its.filter((it) => it.near).map((it) => `“${it.label}”`); return only.length ? `<p data-near>${esc(only.join(', '))} can only be pressed on the screen itself, not from a phone.</p>` : ''; };
+    const section = (head, keys, more = '') => `<section><h2>${esc(head)}</h2><div class="pb-keys">${keys.join('')}</div>${more}</section>`;
+    const html = !bar ? '' : [...groups].map(([g, its]) => section(HEADS[g] || 'More', its.map((it) => key(it.id, it.label, it)), why(its))).join('')
       + section('Move and choose', MOVES.map(([v, w]) => key(`verb:${v}`, w)));
     if (html !== drawn) {
       // The same button keeps the keyboard's place when its words change.

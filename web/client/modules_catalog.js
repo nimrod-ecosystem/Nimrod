@@ -1584,6 +1584,16 @@ export const CATALOG = [
       + 'Save keeps a version you can go back to, on your device and in your Nimrod folder, and Save as makes another project from this one.',
   },
   {
+    type: 'made',
+    stage: 'beta',
+    title: 'Something you made',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Something you built in the Module Maker, on any dashboard, as a panel of its own.',
+    needs: 'Something saved as a module in the Module Maker, under Projects.',
+    why: 'It starts by itself, and you can walk around in it with the keyboard, a game controller, or one switch. Save it again in the Module Maker, and every panel of it has the change.',
+  },
+  {
     type: 'maker_things',
     stage: 'beta',
     title: 'Maker: Things',

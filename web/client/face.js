@@ -27,7 +27,7 @@ export const FACE_KEY = 'face';
 // five times is a small label filling a panel. These are where the handles stop, not something a module relies on.
 export const FACE_LIMITS = Object.freeze({ move: 100, small: 0.2, big: 5 });
 // What has its own way to move what is in it, or is made of other panels: its things are not this file's.
-export const NO_FACE = new Set(['room', 'village', 'town', 'board', 'dashboard', 'view', 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires', 'options', 'background']);
+export const NO_FACE = new Set(['room', 'village', 'town', 'board', 'dashboard', 'view', 'module_maker', 'made', 'maker_things', 'maker_numbers', 'maker_wires', 'options', 'background']);
 // How much of a module is looked through, and how many pieces are offered. A long table is thousands of elements, and past forty rows a list
 // of pieces is no easier than the module.
 const LOOK_MOST = 1500;

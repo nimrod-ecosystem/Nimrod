@@ -279,7 +279,9 @@ try {
     check('*** hints: mine first, then where to look, then the answer ***', h[0] === 'Look up' && /Picture/.test(h[1]) && h.at(-1) === `The answer: ${[...a].join(', ')}.`, J(h)); p.stop();
     check('what somebody called it is its name', p.ends().find((e) => e.id === chest).name === 'Sea chest in Study');
     check('*** it can be finished, and says so ***', p.canFinish()?.ok === true); p.dropWire(p.get().wires.map((w) => `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`)[0]); check('the way out has its own code, so the bedroom shut does not matter', p.canFinish().ok);
-    p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
+    p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); const W = (a, x, b, y) => ({ from: { instance: a, port: x }, to: { instance: b, port: y } }), shut = p.get(), way = W('names', 'go', out, 'unlock');
+    check('*** a name nobody calls does not open it, and one a button calls does ***', canFinish({ ...shut, wires: [way] }).ok === false && canFinish({ ...shut, wires: [way, W('bar', 'go', 'names', 'go')] }).ok === true && canFinish({ ...shut, wires: [way, W(chest, 'unlocked', 'names', 'go')] }).ok === true);
+    p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
   }
   {
     const lock = { kind: 'dial', code: '472', mixed: true }, tries = Array.from({ length: 200 }, () => dealCode(lock));
@@ -518,7 +520,11 @@ try {
     first.change({ line });
     u = await open({ flashWarning: 'always' }); u.press('play'); check('a screen that warns every time asks again', !!u.note() && !u.playing()); u.end(); check('and it goes with the panel', !document.querySelector('[data-flash-warning]'));
     forgetFlashSeenForTest(); u = await open({ flashLimitPerSecond: 3 }); u.press('play'); check('*** with a flash limit it is played slower, and nothing is asked ***', u.playing() && !u.note()); u.press('stop'); u.end();
-    first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end(); first.destroy();
+    first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end();
+    // A wall filled up with pictures.
+    u = await open(); u.press('side:things'); const said = () => /no free spot on this wall/.test(u.el.querySelector('.mk-bottom').textContent), hung = () => row.get().project.place.rooms.a.things.filter((t) => t.of === 'picture' && t.wall === 'north'), one = () => { u.press('add'); u.press('add:picture'); };
+    one(); check('a new picture where there is a spot: nothing to say', hung().length > 0 && !said()); let n = 1; while (n < 25 && !said()) { one(); n += 1; }
+    check('*** a full wall: it is in the middle, and it says so ***', said() && hung().at(-1).along === 0, J([n, hung().at(-1)])); u.press('undo'); check('and that is over with the next thing done', !said()); u.end(); first.destroy();
   }
   section('the panels');
   {
