@@ -10,7 +10,7 @@
 //   A STEP: { id, ask, did, undid, path }. Whether it is done is worked out from the project each time (`soFar`), so Undo, another panel, and another way of
 //     doing it all count. `path` is where to press, first to last, as selectors: the last one that is on the page now is the one that is ringed.
 //   KEPT beside the projects, in the row's `guide`: { id, project, played, away }. Not in the project: Undo would take it back, and a shared file would carry it.
-//   THE WORDS: one plain, short step at a time, and what happened first. They were written ahead of time, and the first line says so.
+//   THE WORDS: one plain, short step at a time, and what happened first. Splice, an AI on Nimrod's team, edited them. They were written ahead of time, and the first line says so.
 import { tellsTime } from './world_things.js';
 import { named } from './world_place.js';
 
@@ -39,15 +39,15 @@ export const GUIDES = Object.freeze({
   clock: Object.freeze({
     label: 'A clock, with a guide',
     make: (id) => ({ name: 'My clock', place: clockRoom(id) }),
-    hello: 'This guide was written ahead of time. Do a step your own way, or in another order, and it follows you.',
+    hello: 'This guide was written ahead of time. Do the steps your own way or in any order, and it keeps up. You can leave it at any time.',
     over: 'That is a whole clock: a face, a wire, and a look you picked. It is kept in Projects.',
     steps: Object.freeze([
       { id: 'up', ask: 'Put up a clock. Press Things, then Add something, then Wall clock.',
         did: 'The clock is up. Its hands stay at ten past ten, because nothing tells it the time yet.', undid: 'The clock is gone.',
         done: (p) => clocksOf(p).length > 0,
         path: () => [act('side:things'), act('add'), act('add:wallclock')] },
-      { id: 'wire', ask: 'Give it the time. Press Wires, then Add a wire. Pick The time of day, All day long, your clock, and The time it shows.',
-        did: 'The time of day is wired to the clock. A wire runs when you press Play.', undid: 'That wire is gone.',
+      { id: 'wire', ask: 'Give it the time. Press Wires, then Add a wire. Pick “The time of day”, then “All day long”, then your clock, then “The time it shows”.',
+        did: 'The time of day is wired to the clock. The hands still stay put: a wire only runs after you press Play.', undid: 'That wire is gone.',
         done: (p) => clocksOf(p).some((c) => wiredTo(p, c.id)),
         path: (p) => [act('side:wires'), wire('back'), wire('add'), wire('who', DAY), wire('says', 'hour'), wire('then', clockOf(p)?.id || ''), wire('does', TIME)] },
       { id: 'look', ask: 'Change how it looks. Press the clock, then Numbers, then + beside Size or Color.',

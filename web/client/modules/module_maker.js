@@ -474,7 +474,7 @@ function make(type, pane) {
         let took = false; root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => { took = true; } });
         if (!took) say('That works on a screen. Press Use it here to put the Module Maker on one, then press Open it big there.');   // the Modules page has no dashboards to change
       },
-      guideaway() { project.setGuide({ ...readGuide(project.guide()), away: true }); project.tell('The guide is put away. It is in Projects when you want it.'); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
+      guideaway() { project.setGuide({ ...readGuide(project.guide()), away: true }); project.tell('The guide is put away. To pick it up again, press Go on with the guide in Projects.'); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
       guidedone() { project.setGuide(null); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
       go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
