@@ -4,7 +4,7 @@
 // you could maybe have it set to like daylight or indoor light, or ... have it go with the lighting of a game. also using
 // light colors and like if they're on or off or whatever, things like that for notifications."
 //
-//   SOURCES say what light they would like.          The background (livescene.js sceneLights), a game, daylight, indoor
+//   SOURCES say what light they would like.          The background (livescene.js sceneLights), a game, music, daylight, indoor
 //                                                    light, a notification. Any module: bus topic `lights/cue`.
 //   EACH LIGHT follows what a person picked for it.  Nothing, until somebody picks (the screen's settings, `lightFields`).
 //   ONE SENDER does the sending.                     `send(id, look)`: Home Assistant's client on a screen, a pretend light in
@@ -26,6 +26,8 @@ import { minFlashPeriodMs } from './flash_limit.js';
 
 /** Any module: `bus.publish(LIGHT_CUE_TOPIC, { source: 'game', color: '#ff8800', brightness: 80 })`. See cleanCue. */
 export const LIGHT_CUE_TOPIC = 'lights/cue';
+/** What a module may speak as. Not `notice`: a notification comes only from the screen, which knows Do not disturb and quiet hours. */
+export const CUE_SOURCES = Object.freeze(['game', 'scene', 'music']);
 
 export const LIGHT_GAPS = Object.freeze([500, 1000, 2000, 5000]);
 export const LIGHT_GAP_DEFAULT_MS = 1000;
@@ -72,6 +74,8 @@ export const FOLLOWS = Object.freeze([
   { value: 'scene', label: 'The background' },
   { value: 'game', label: 'The game' },
   { value: 'game,scene', label: 'The game, or the background when no game has colors' },
+  // (2026-12-29, Mike: "the lights in your room even follow the notes to Twinkle Twinkle Little Star")
+  { value: 'music', label: 'The music' },
   { value: 'daylight', label: 'Daylight, by the time of day' },
   { value: 'indoor', label: 'Indoor light' },
 ]);
@@ -83,7 +87,7 @@ export function lightFields(lights = [], nameOf = (l) => l.name || l.entity_id) 
   return [
     ...lights.flatMap((l) => [
       { key: FOLLOW_PREFIX + l.entity_id, label: `${nameOf(l)} follows`, kind: 'choice', level: 'standard', default: '',
-        options: FOLLOWS.map((f) => ({ ...f })), note: 'Beta. When it stops following, the light goes back to how it was.' },
+        options: FOLLOWS.map((f) => ({ ...f })), note: 'Beta. When it stops following, the light goes back to how it was. The music means what a Nimrod panel plays itself, such as the Background band: the color of the last note, brighter when it is louder.' },
       { key: NOTICE_PREFIX + l.entity_id, label: `${nameOf(l)} shows notifications`, kind: 'toggle', level: 'standard', default: false,
         onLabel: 'Yes: a color for a few seconds', offLabel: 'No',
         note: 'Only for a notification this screen shows now, so not one held by Do not disturb, and not in quiet hours unless it is urgent.' },

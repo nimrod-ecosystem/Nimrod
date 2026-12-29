@@ -208,7 +208,7 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { createLightCues, lightFields, LIGHT_CUE_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -10272,7 +10272,7 @@ export async function mountKiosk(root, {
     offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
     // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
     // already keep to the person's choices and Do not disturb.
-    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (p?.source === 'game' || p?.source === 'scene') lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
   }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;

@@ -17,7 +17,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { createLightCues, cleanCue, colorAt, lightFields, lightGapMs, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY,
-  LIGHT_GAPS, LIGHT_GAP_DEFAULT_MS, LIGHT_RETRY_MS, NOTICE_MS, NOTICE_COLOR } from '../light_cues.js';
+  LIGHT_GAPS, LIGHT_GAP_DEFAULT_MS, LIGHT_RETRY_MS, NOTICE_MS, NOTICE_COLOR, FOLLOWS, CUE_SOURCES } from '../light_cues.js';
 import { sceneLights, listScenes } from '../livescene.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -75,6 +75,25 @@ const last = (w) => w.sent.at(-1)?.look;
     check('...the game when it has', last(w)?.color === '#ff0000');
     await w.go(4000);
     check('...and a cue with a length ends by itself', last(w)?.color === '#0000ff', w.sent);
+
+    // *** MUSIC (2026-12-29): the last note's color, as bright as it is loud, and let go when it stops ***
+    check('"The music" can be picked, and a module may speak as it', FOLLOWS.some((f) => f.value === 'music' && f.label === 'The music') && CUE_SOURCES.includes('music'));
+    check('*** a module cannot speak as a notification, which would get round Do not disturb ***', !CUE_SOURCES.includes('notice'), CUE_SOURCES);
+    for (const other of ['', 'game', 'game,scene']) {
+      w = room({ row: { [F]: other } }); w.hub.cue('music', { color: '#ff8a5c', brightness: 100 }); await w.go(3000);
+      check(`*** music changes no light that follows ${other ? `"${other}"` : 'nothing'} ***`, w.sent.length === 0, w.sent);
+    }
+    w = room({ row: { [F]: 'music' } });
+    w.hub.cue('music', { color: '#ff8a5c', brightness: 100 }); await w.go(1500);
+    check('a light that follows the music takes the note, at the brightness set', last(w)?.color === '#ff8a5c' && last(w).brightness === 60, w.sent);
+    w.hub.cue('music', { color: '#ff8a5c', brightness: 20 }); await w.go(1500);
+    check('...dimmer when it is softer', last(w)?.color === '#ff8a5c' && last(w).brightness === 12, w.sent);
+    w.hub.cue('music', { source: 'music' }); await w.go(1500);
+    check('*** the music stops: put back ***', last(w) === null && w.sent.length === 3, w.sent);
+    w = room({ row: { [F]: 'music' } });
+    for (let i = 0; i < 200; i++) { w.hub.cue('music', { color: i % 2 ? '#ff8a5c' : '#8fd0e8', brightness: i % 3 ? 100 : 20 }); await w.go(50); }
+    check('*** a very fast tune: still at most one change a second ***',
+      w.sent.length > 2 && Math.min(...w.sent.slice(1).map((s, i) => s.at - w.sent[i].at)) >= LIGHT_GAP_DEFAULT_MS, w.sent.length);
 
     // *** NEVER FASTER THAN THE GAP, WHATEVER IS ASKED ***
     const gaps = (x) => x.sent.slice(1).map((s, i) => s.at - x.sent[i].at);
