@@ -14,7 +14,9 @@
 //
 // Sending notes out is midi_out.js, through the same permission.
 //
-// Not here yet: knobs that move something, and a pad used as a switch (that has to go through input.js, with its guard
+// Knobs, faders, and buttons that move something are gear.js and modules/studio.js.
+//
+// Not here yet: a pad used as a switch (that has to go through input.js, with its guard
 // against a contact that bounces; music must not, because a fast roll would lose hits).
 
 import { esc } from './esc.js';
@@ -26,6 +28,7 @@ export function parseMidi(data) {
   const channel = status & 0x0f; const kind = status & 0xf0;
   if (kind === 0x90 && b > 0) return { edge: 'press', note: a & 127, level: (b & 127) / 127, channel };
   if (kind === 0x80 || kind === 0x90) return { edge: 'release', note: a & 127, level: 0, channel };   // many keyboards send "on, at no speed" for up
+  if (kind === 0xe0) return { bend: (((b & 127) << 7) | (a & 127)) / 16383, channel };          // a pitch wheel, or a mixer's long fader
   if (kind !== 0xb0) return null;
   if (a === 64) return { pedal: b >= 64, channel };
   return a === 120 || a === 123 ? { allUp: true, channel } : { knob: a & 127, level: (b & 127) / 127, channel };
@@ -99,6 +102,8 @@ export function createMidiIn({ request = (typeof navigator !== 'undefined' && na
   return {
     state: () => state, names: () => inputs().map((i) => i.name || 'A MIDI device'), turnOn,
     async resume() { if (access) return 'on'; try { if (request && await allowed()) return await turnOn(); } catch { /* it cannot say, so wait to be asked */ } return state; },
+    /** A device's name, from the id a message came with. */
+    nameOf: (id) => access?.inputs?.get?.(id)?.name || '',
     outs: () => (access?.outputs ? [...access.outputs.values()].filter((o) => o.state !== 'disconnected').map((o) => ({ id: o.id, name: o.name || 'A MIDI device' })) : []),
     send(id, bytes, wait = 0) {
       const o = access?.outputs?.get?.(id); if (!o || o.state === 'disconnected') return false;

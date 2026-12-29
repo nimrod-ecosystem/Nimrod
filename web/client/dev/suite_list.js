@@ -296,6 +296,8 @@ export const SUITES = [
   'clips',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
+  // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
+  'studio',
   // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
   // Row 2.876 (2026-12-29): music from a mood somebody types, that goes on from game to game.
   'moods',

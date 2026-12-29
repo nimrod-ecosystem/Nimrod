@@ -1835,6 +1835,18 @@ export const CATALOG = [
       + 'music box. Each part has its own loudness and its own filter, from muffled to thin. A game, a rule, or a wire from another '
       + 'panel can bring a part in too.',
   },
+  // Row 2.876 (2026-12-29): a real mixer or controller.
+  {
+    type: 'studio',
+    stage: 'beta',
+    title: 'Studio gear',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A real mixer, moving the music here.',
+    needs: 'A mixer or a controller with a MIDI cable or USB, and Chrome or Edge.',
+    why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
+      + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',

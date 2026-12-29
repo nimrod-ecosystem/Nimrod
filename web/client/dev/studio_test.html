@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>studio: a real mixer, moving what is here</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Studio gear (row 2.876)</h1>
+<p>The mixer here is made up. No real one has been tried.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createMidiIn, parseMidi } from '../midi_in.js';
+import * as G from '../gear.js';
+import { TYPE, SETTINGS, TOPICS, GEAR_PORTS, SLOTS, SAY_MS, choicesFor, controlsOf } from '../modules/studio.js';
+import { PARTS, TOPICS as STEMS } from '../modules/stems.js';
+import { MOOD_TOPICS } from '../moods.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify; const near = (a, b, by) => Math.abs(a - b) <= by;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function desk({ allowed = false } = {}) {
+  const sent = []; const input = { id: 'in1', name: 'Desk MIDI In', state: 'connected', onmidimessage: null, close: () => Promise.resolve() };
+  const access = { inputs: new Map([['in1', input]]), outputs: new Map([['o1', { id: 'o1', name: 'Other', state: 'connected', send: () => sent.push('wrong') }], ['o2', { id: 'o2', name: 'Desk MIDI Out', state: 'connected', send: (b) => sent.push([...b]) }]]), onstatechange: null };
+  let asked = 0; const midi = createMidiIn({ request: async () => { asked += 1; return access; }, allowed: async () => allowed });
+  return { midi, sent, asked: () => asked, touch: (...b) => input.onmidimessage?.({ data: Uint8Array.from(b) }) };
+}
+
+(async () => {
+  try {
+    section('*** which control it is ***');
+    {
+      const of = (...b) => G.controlOf(parseMidi(b));
+      check('a knob, a fader, a pad', J(of(0xb0, 7, 64)) === J({ id: 'cc:0:7', value: 64 / 127, button: false }) && of(0xe2, 127, 127).id === 'bend:2' && of(0xe2, 127, 127).value === 1 && of(0xe2, 0, 0).value === 0 && of(0x99, 36, 127).id === 'note:9:36' && of(0x99, 36, 127).button);
+      check('a button that sends full and nothing', of(0xb0, 20, 127).button && of(0xb0, 20, 0).button && of(0xb0, 64, 127).id === 'cc:0:64'); check('a clock is not a control', of(0xf8) === null && G.controlOf(null) === null);
+      check('*** what is sent back is what it sends ***', J(G.bytesFor('cc:0:7', 1)) === J([0xb0, 7, 127]) && J(G.bytesFor('note:9:36', 1)) === J([0x99, 36, 127]) && [0, 0.25, 0.5, 1].every((v) => near(parseMidi(G.bytesFor('bend:2', v)).bend, v, 0.001)) && ['cc:16:1', 'cc:0:200', 'kazoo', '', null].every((x) => G.bytesFor(x, 1) === null));
+      check('its way in and its way out are one desk', G.outFor([{ name: 'Other' }, { name: 'Desk MIDI Out' }], 'Desk MIDI In').name === 'Desk MIDI Out' && G.outFor([{ name: 'Other' }], 'Desk') === null);
+    }
+    section('*** no jumps ***');
+    {
+      let clock = 0; const got = []; const h = G.createHold({ set: (v) => got.push(v), now: () => clock }); h.move(0.1, 0.8); h.move(0.4, 0.8); check('*** far from the thing: it moves nothing ***', got.length === 0 && !h.has()); h.move(0.85, 0.8); check('*** past it: it has hold ***', h.has() && J(got) === J([0.85])); h.move(0.3, 0.85); check('...and keeps it, however fast', got.at(-1) === 0.3);
+      clock = 5000; h.move(0.31, 0.9); check('*** something else moved the thing since: it takes hold again first ***', got.at(-1) === 0.3 && !h.has()); const free = G.createHold({ set: (v) => got.push(v), now: () => clock }); free.move(0.5, null); check('where nobody knows: at once', got.at(-1) === 0.5);
+      clock = 9000; const f = G.createHold({ set() {}, now: () => clock }); check('a desk with motors is sent there, once', f.follow(0.7) && !f.follow(0.7) && f.follow(0.2)); f.move(0.2, 0.2); check('...and not while a hand is on it', !f.follow(0.9)); clock += 5000; check('...but after', f.follow(0.9));
+    }
+
+    section('*** the panel, with no eyes on it ***');
+    {
+      const bus = createBus(), d = desk(), base = memoryState({}), spoken = [], sent = [], timers = []; let clock = 1e6; for (const t of [STEMS.part, MOOD_TOPICS.volume, 'clips/toggle', 'verb/volume-up', 'stems/toggle']) bus.subscribe(t, (m) => sent.push([t, m]));
+      const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default');
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('g1'), rootBus: bus, state: base, instanceId: 'g1', midi: d.midi, now: () => clock, output: { say: (t) => spoken.push(t) }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
+      await mod.init(); const inst = mod.impl; const $ = (q) => box.querySelector(q), press = (a) => $(`[data-act="${a}"]`).click(), rest = () => { clock += 600; for (const t of timers.splice(0)) t.fn?.(); }, say = () => spoken.at(-1);
+      check('*** nothing is asked for, and nothing is used, until somebody turns it on ***', d.asked() === 0 && !inst.__probe().on && !$('[data-act="learn"]')); press('on'); await sleep(20); check('on: it says what it found', inst.__probe().on && /Desk MIDI In/.test(say()), say()); d.touch(0xb0, 7, 60); check('a control it has not learned does nothing', inst.__probe().list.every((x) => !x) && sent.length === 0);
+      press('learn'); d.touch(0xb0, 7, 60); check('*** learning: touch it, and it is added and said ***', /Control 1 added, a knob or fader/.test(say()), say()); d.touch(0x90, 40, 100); d.touch(0x80, 40, 0); d.touch(0xb0, 20, 127); d.touch(0xb0, 20, 0); check('a pad and a button', inst.__probe().list.filter(Boolean).length === 3 && /Control 3 added, a button/.test(say()), J(inst.__probe().list.filter(Boolean))); press('learn'); check('done', /3 controls/.test(say()));
+      const pick = (i, v) => { const s = $(`[data-to="${i}"]`); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }; pick(0, 'level:trumpet'); check('*** what it moves is picked from a list, and said ***', /Trumpet, how loud/.test(say()) && base.get().controls[0].to === 'level:trumpet'); press('next:0'); check('...or one press at a time', base.get().controls[0].to !== 'level:trumpet'); pick(0, 'level:trumpet');
+      bus.publish(STEMS.state, { parts: { trumpet: 0.8 } }); check('*** its fader is sent to where the part is, on the right device ***', J(d.sent) === J([[0xb0, 7, 102]]), J(d.sent)); d.touch(0xb0, 7, 20); d.touch(0xb0, 7, 30); check('*** a knob that is somewhere else moves nothing... ***', !sent.some((x) => x[0] === STEMS.part)); rest(); check('*** ...and says which way to turn it ***', /Trumpet is at 80%.*Turn it up/.test(say()), say());
+      d.touch(0xb0, 7, 110); d.touch(0xb0, 7, 90); const last = sent.at(-1); check('it has hold', last[0] === STEMS.part && last[1].part === 'trumpet' && near(last[1].level, 90 / 127)); const n = spoken.length; d.touch(0xb0, 7, 80); d.touch(0xb0, 7, 70); check('nothing is said while a hand moves', spoken.length === n); rest(); check('*** the hand stops: its name, and where it is, once ***', spoken.length === n + 1 && say() === 'Trumpet: 55%.', say());
+      pick(1, 'clip:3'); d.touch(0x90, 40, 100); d.touch(0x80, 40, 0); check('*** a pad starts a clip ***', J(sent.filter((x) => x[0] === 'clips/toggle')) === J([['clips/toggle', { clip: 3 }]])); pick(2, 'part:flute'); d.touch(0xb0, 20, 127); d.touch(0xb0, 20, 0); check('a button brings a part in', sent.at(-1)[1].part === 'flute' && sent.at(-1)[1].level > 0); rest(); check('...and says so', /Flute: in/.test(say()), say());
+      pick(2, 'say'); d.touch(0xb0, 20, 127); check('*** a button on the desk says where everything is ***', /Trumpet: 55%/.test(say()) && /Clip 3/.test(say()), say());
+      const name = $('[data-name="0"]'); name.value = 'Left fader'; name.dispatchEvent(new Event('change', { bubbles: true })); check('a name of its own', /called Left fader/.test(say()) && $('li').getAttribute('aria-label') === 'Left fader');
+      const heard = [], rules = []; bus.subscribe(linkTopic(bus, { instance: 'g1', port: 'c1' }), (e) => heard.push(e.value)); bus.subscribe(linkTopic(bus, { instance: 'g1', port: 'b2' }), () => heard.push('press')); bus.subscribe(`${TOPICS.control}1`, (m) => rules.push(m)); d.touch(0xb0, 7, 127); d.touch(0x90, 40, 100); check('*** each one can be wired to anything ***', J(heard) === J([1, 'press']) && rules[0].value === 1 && rules[0].name === 'Left fader', J(heard));
+      d.sent.length = 0; bus.publish(linkTopic(bus, { instance: 'g1', port: 'to2' }), wrapValue({ value: 1, class: 'continuous' })); check('*** ...and anything can light it ***', J(d.sent) === J([[0x90, 40, 127]]), J(d.sent)); base.set({ back: false }); bus.publish(linkTopic(bus, { instance: 'g1', port: 'to2' }), wrapValue({ value: 0, class: 'continuous' })); check('unless that is off', d.sent.length === 1);
+      base.set({ aloud: false }); const k = spoken.length; press('say'); check('with a screen reader: not said twice', spoken.length === k && /Left fader/.test($('[data-say]').textContent)); press('on'); press('on'); await sleep(20); check('...and its words are read by it', $('[data-say]').getAttribute('aria-live') === 'polite'); base.set({ aloud: true });
+      check('*** no light and no heat is on the list ***', ![...choicesFor(true), ...choicesFor(false)].some((x) => /light|lamp|heat|thermostat/i.test(x.name))); check('every button, list, and box has a name', [...box.querySelectorAll('button, select, input')].every((e) => (e.getAttribute('aria-label') || e.textContent).trim().length > 1)); check('every wire end is a good one', portsFor(getManifest(TYPE)).length === GEAR_PORTS.length && GEAR_PORTS.length === SLOTS * 3 && MODULE_VERBS[TYPE].play === TOPICS.say);
+      box.style.width = '360px'; check('a phone: nothing runs off the side', box.firstElementChild.scrollWidth <= box.firstElementChild.clientWidth + 1); box.style.width = ''; press('gone:1'); check('removed, and the others keep their numbers', inst.__probe().list[1] === null && inst.__probe().list[2]?.to === 'say'); const kept = base.get(); mod.destroy(); const s0 = sent.length; d.touch(0xb0, 7, 3); check('closed: the gear moves nothing', sent.length === s0 && box.textContent.trim() === '');
+      const again = desk({ allowed: true }), m2 = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('g2'), rootBus: bus, state: memoryState(kept), instanceId: 'g2', midi: again.midi, output: null }); await m2.init(); check('*** after a restart: on again, with every control as it was ***', m2.impl.__probe().on && m2.impl.__probe().list[0].name === 'Left fader' && m2.impl.__probe().list[2].to === 'say', J(m2.impl.__probe().list.slice(0, 3))); m2.destroy(); box.remove();
+      check('rubbish kept is left out', controlsOf({ controls: [5, { id: 'kazoo' }, { id: 'cc:0:7', to: 'nobody' }, { id: 'cc:0:7' }] }).filter(Boolean).length === 1 && controlsOf(null).length === SLOTS && controlsOf({ controls: [{ id: 'cc:0:7', to: 'nobody' }] })[0].to === '' && SETTINGS.length === 2 && PARTS.length > 4 && SAY_MS > 0);
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>
