@@ -1809,6 +1809,19 @@ export const CATALOG = [
       + 'Solo to hear only that one. There is one for everything together, and one for each kind of sound, such as calls or games. It is '
       + 'the same volume as the Sound button on the bar and each panel\u2019s settings.',
   },
+  // Row 2.876 (2026-12-29): loops to start and stop.
+  {
+    type: 'clips',
+    stage: 'beta',
+    title: 'Clips',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Loops to start and stop, always on the beat.',
+    needs: 'Nothing. A MIDI keyboard or pads if you want to play it with those.',
+    why: 'Press a clip and it comes in on the next bar and goes round until you press it again. Start a whole row at once, or have a clip play '
+      + 'only while you hold it. Clips answer to touch, the number keys, MIDI pads, a switch, or a wire from another panel. To make your '
+      + 'own, put notes on a grid, as steps or as a piano roll. Your clips are kept for you.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',

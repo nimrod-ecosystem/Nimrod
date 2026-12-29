@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>clips: loops to start and stop, and the note editor</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Clips (row 2.876)</h1>
+<p>The timing is checked on a pretend sound card whose clock this page moves. The sound is mixed by the browser, with nothing coming out of a speaker.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBand } from '../band.js';
+import { PHRASES, phraseBy } from '../phrases.js';
+import * as C from '../clips.js';
+import * as E from '../note_editor.js';
+import { TYPE, SETTINGS, TOPICS, CLIP_PORTS, REST_MS, STOP_AFTER_MIN, configFrom } from '../modules/clips.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify; const near = (a, b, by) => Math.abs(a - b) <= by;
+// An ear in place of every instrument: what was asked for, when, and when it was told to stop.
+function ears() { const said = []; return { said, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: [] }; said.push(e); return { stop(t) { e.stops.push(t); } }; }, quiet() {} }) }; }
+function rig(opts = {}) {
+  const ac = createFakeAudioContext(), e = ears(); let look = null;
+  const band = createBand({ fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; }, hidden: () => false, instrumentFor: e.instrumentFor, ...opts });
+  const go = (s) => { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); look?.(); } };
+  return { ac, band, go, ...e };
+}
+const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) };
+
+(async () => {
+  try {
+    section('*** a loop ***');
+    {
+      const r = rig(); r.band.tempo(60);                        // a beat is a second, from 0.1
+      const a = r.band.loop({ phrase: FOURS, sound: 'a' });
+      check('made before the band plays: it waits, and nothing is heard', a.state() === 'waiting' && r.said.length === 0);
+      r.band.play(); r.go(9);
+      check('*** round and round, each note at its moment ***', r.said.length >= 9 && r.said.every((n, i) => near(n.at, 0.1 + i, 0.002) && n.midi === 60 + (i % 4)), J(r.said.map((n) => [n.at, n.midi])));
+      const b = r.band.loop({ phrase: FOURS, sound: 'b' }); const was = b.state(); r.go(3.5); const B = r.said.filter((n) => n.name === 'b');
+      check('*** a second one comes in on the next bar, from its own beginning ***', was === 'waiting' && b.state() === 'playing' && near(B[0].at, 12.1, 0.002) && B[0].midi === 60, J(B[0]));
+      a.stop(); check('stopping: it plays to the end of the bar', a.state() === 'ending'); r.go(6);
+      const A = r.said.filter((n) => n.name === 'a');
+      check('*** ...and not past it ***', a.state() === 'over' && b.state() === 'playing' && near(A.at(-1).at, 15.1, 0.002), J(A.at(-1)));
+      const c = r.band.loop({ phrase: FOURS, sound: 'c' }); c.stop(); check('one that has not begun is taken back', c.state() === 'over'); r.go(6); check('...and is never heard', !r.said.some((n) => n.name === 'c'));
+      const t0 = r.ac.currentTime; const d = r.band.loop({ phrase: FOURS, sound: 'd', at: 'now' }); const D = r.said.find((n) => n.name === 'd');
+      check('*** "now" is now, not after the next look ***', D && D.at - t0 < 0.03 && D.midi === 60, J([t0, D?.at])); r.go(0.5);
+      d.stop('now'); check('...and so is stopping: its note is cut', d.state() === 'over' && D.stops.length === 1); const n0 = r.said.length; r.go(3); check('...with nothing after', !r.said.slice(n0).some((n) => n.name === 'd'));
+      const o = r.band.loop({ phrase: FOURS, sound: 'o', once: true }); r.go(12);
+      check('*** once is once ***', o.state() === 'over' && r.said.filter((n) => n.name === 'o').length === 4);
+      b.phrase({ ...FOURS, notes: [{ at: 0, long: 1, midi: 72 }] }); r.go(1); const n1 = r.said.length; r.go(8); check('the notes can be changed while it plays', r.said.length > n1 && r.said.slice(n1).every((n) => n.midi === 72));
+      const long = r.band.loop({ phrase: { id: 'l', beats: 8, notes: [{ at: 0, long: 8, midi: 50 }] }, sound: 'long', at: 'now' }); r.go(0.3); long.stop('beat');
+      const L = r.said.find((n) => n.name === 'long'); check('a held note ends with its loop', L.stops.length === 1 && L.stops[0] - L.at <= 1.6, J(L)); long.stop('now');
+      const many = Array.from({ length: 30 }, () => r.band.loop({ phrase: FOURS })); check('*** a stuck button does not pile them up ***', many.filter(Boolean).length <= 12 && many.at(-1) === null);
+      check('nonsense is no', !r.band.loop() && !r.band.loop({ phrase: 'nobody' }));
+      r.band.stop(); const n2 = r.said.length; r.go(5); check('*** the band stops: every loop is over ***', many[0].state() === 'over' && b.state() === 'over' && r.band.state().loops === 0 && r.said.length === n2);
+      const e = r.band.loop({ phrase: FOURS, sound: 'e' }); r.band.play(); r.go(1); check('...and it can begin again, from the start', e.state() === 'playing' && r.said.find((n) => n.name === 'e').midi === 60); r.band.destroy();
+
+      const s = rig(); s.band.tempo(60); s.band.loop({ phrase: 'roots', sound: 'x' }); s.band.play(); s.go(5); s.band.loop({ phrase: 'falling', sound: 'y' }); s.go(4.5);
+      check('*** one with chords joins where the others are ***', s.said.find((n) => n.name === 'y')?.midi === phraseBy('falling').notes.find((n) => n.at >= 8).midi, J(s.said.find((n) => n.name === 'y')));
+      s.band.loop({ phrase: 'clock', sound: 'kit:mine' }); s.go(4); check('*** somebody\'s own kit plays the beat ***', s.said.some((n) => n.name === 'kit:mine' && n.hit)); s.band.destroy();
+      const audio = createAudioBus(), v = rig({ audio, audioId: 'b' }); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
+      const w = v.band.loop({ phrase: FOURS }); v.band.play(); v.go(1); const quiet = v.said.length === 0 && w.state() === 'waiting'; audio.setActive('video', false); v.go(1);
+      check('a video has the speaker: the loop waits for it', quiet && v.said.length > 0 && w.state() === 'playing'); v.band.destroy();
+    }
+
+    section('which clips there are');
+    {
+      const mine = { id: 'my_one', name: 'Mine', role: 'bass', beats: 4, notes: [{ at: 0, midi: 40, long: 1 }], made: 5 };
+      const all = C.clipsIn({ phrase_my_one: mine, phrase_x: { ...mine, id: 'roots' }, sound_a: { id: 'a' }, phrase_bad: 7, phrase_my_e: { ...mine, id: 'my_e', notes: [] } }), plain = C.clipsIn({});
+      check('every ready-made phrase is one, in its column', plain.length === Object.values(PHRASES).flat().length && plain.every((c) => PHRASES[c.column].includes(c.phrase)));
+      check('*** somebody\'s own goes under its column, and no other number changes ***', all.length === plain.length + 1 && plain.every((c) => all.find((x) => x.id === c.id).number === c.number) && C.clipOf(all, 'my_one').column === 'bass' && C.clipOf(all, 'my_one').mine);
+      check('no two have one number', new Set(all.map((c) => c.number)).size === all.length);
+      check('a note, a key, and a number find the same clip', C.clipOfNote(all, 36).id === C.clipOfKey(all, 'Digit1').id && C.clipOf(all, 1).id === C.clipOfNote(all, 36).id && C.noteOf(all[0]) === 36 && !C.clipOfNote(all, 3) && !C.clipOfKey(all, 'KeyA'));
+    }
+
+    section('*** the panel ***');
+    const mounted = [];
+    async function panel({ row = {}, shared = memoryState({}), width = 900, midi = null } = {}) {
+      const bus = createBus(), ac = createFakeAudioContext(), timers = []; let look = null; const e = ears();
+      const box = document.createElement('div'); box.className = 'box'; box.style.width = `${width}px`; document.getElementById('host').append(box); applyTheme(box, 'default');
+      const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
+      const state = memoryState(row);
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('c1') : bus, rootBus: bus, state, makeState: () => shared, audio: createAudioBus(), instanceId: 'c1', makeAudioContext: () => ac, instrumentFor: e.instrumentFor,
+        every: (fn) => { look = fn; return () => { look = null; }; }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; }, ...(midi ? { midi } : {}) });
+      await mod.init(); mounted.push(mod);
+      const inst = mod.impl; const $ = (q) => box.querySelector(q);
+      return { bus, state, shared, box, $, states, timers, mod, inst, ...e, probe: () => inst.__probe(), of: (id) => inst.__probe().clips.find((c) => c.id === id).state,
+        go: (s) => { for (let i = 0; i < Math.round(s * 20); i += 1) { ac.currentTime += 0.05; look?.(); } }, press: (a) => $(`[data-act="${a}"]`).click() };
+    }
+    {
+      const p = await panel(); const list = p.probe().clips;
+      check('*** quiet until somebody presses a clip ***', !p.probe().band.playing && list.every((c) => c.state === 'over') && p.box.querySelectorAll('[data-clip]').length === list.length);
+      p.press('clip:roots'); p.go(0.3);
+      check('*** the first press is heard at once ***', p.of('roots') === 'playing' && p.said.length > 0 && p.$('[data-clip="roots"]').getAttribute('aria-pressed') === 'true' && /Playing/.test(p.$('[data-clip="roots"]').textContent));
+      check('...and the rest of the screen is told', J(p.states.at(-1).playing) === '["roots"]');
+      p.press('clip:box'); check('another column joins, on the bar', p.of('box') === 'waiting' && /Starts soon/.test(p.$('[data-clip="box"]').textContent)); p.go(4); check('...and both play', p.of('box') === 'playing' && p.of('roots') === 'playing');
+      p.press('clip:steps'); check('*** one plays in each column: the old one ends as the new one begins ***', p.of('steps') === 'waiting' && p.of('roots') !== 'playing'); p.go(4); check('...and it did', p.of('steps') === 'playing' && p.of('roots') === 'over');
+      p.press('clip:steps'); check('*** a second press stops it, on the bar ***', p.of('steps') === 'ending'); p.press('clip:steps'); check('...and a third does not wait', p.of('steps') === 'over');
+      p.press('stop'); const rest = p.said.length; p.go(3); check('*** Stop: all of it, now ***', p.probe().clips.every((c) => c.state === 'over') && p.said.length === rest && !p.probe().band.playing);
+      p.press('row:1'); p.go(0.3); check('*** a whole row at once ***', p.probe().clips.filter((c) => c.state === 'playing').length === C.COLUMNS.length);
+      const t = p.timers.filter((x) => x.fn && x.ms === STOP_AFTER_MIN * 60000); check('it ends by itself', t.length === 1); t[0].fn(); check('...and says so', !p.probe().band.playing && /by itself/.test(p.probe().said));
+
+      p.press('press'); check('*** a press can mean "while held" ***', p.state.get().press === 'hold');
+      const el = p.$('[data-clip="clock"]'); const fire = (what, x = {}) => el.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerId: 7, button: 0, ...x }));
+      fire('pointerdown'); p.go(0.3); const on = p.of('clock'); fire('pointerup'); check('...down is on, up is off, at once', on === 'playing' && p.of('clock') === 'over', J([on, p.of('clock')]));
+      const key = (what, code) => p.box.firstElementChild.dispatchEvent(new KeyboardEvent(what, { code, bubbles: true, cancelable: true }));
+      key('keydown', 'Digit2'); p.go(1); const second = p.probe().clips.find((c) => c.number === 2).state; key('keyup', 'Digit2'); check('*** a key does the same ***', second === 'playing' && p.probe().clips.find((c) => c.number === 2).state === 'over');
+      key('keydown', 'Digit2'); window.dispatchEvent(new Event('blur')); check('*** a key let go of in another window does not stick ***', p.probe().hands.length === 0 && p.probe().clips.every((c) => c.state === 'over'));
+      p.press('clip:clock'); p.go(1); const sw = p.of('clock'); p.press('clip:clock'); check('a switch has no "let go", so it is on, then off', sw === 'playing' && ['over', 'ending'].includes(p.of('clock'))); p.press('stop');
+      p.press('press'); p.press('clip:box'); p.go(30); check('*** or "once" ***', p.state.get().press === 'once' && p.of('box') === 'over' && p.said.length > 0);
+      const r = p.timers.filter((x) => x.fn && x.ms === REST_MS); check('after the last clip the speaker is given back', r.length === 1); r[0]?.fn(); check('...it was', !p.probe().band.playing);
+      p.press('press'); check('...and round to the start', p.state.get().press === 'loop');
+
+      p.bus.publish(TOPICS.start, { clip: 'warm' }); p.go(0.3); check('*** any message can start one ***', p.of('warm') === 'playing'); p.bus.publish(TOPICS.stop, { clip: 'warm' }); check('...and stop it', p.of('warm') === 'ending'); p.bus.publish(TOPICS.stop); check('...or everything', !p.probe().band.playing);
+      p.bus.publish(TOPICS.hold, { clip: 5, down: true }); p.go(1); const h5 = p.probe().clips.find((c) => c.number === 5).state; p.bus.publish(TOPICS.hold, { clip: 5, down: false }); check('*** ...or hold one, by its number ***', h5 === 'playing' && p.probe().clips.every((c) => c.state === 'over'));
+      for (const x of [null, {}, { clip: 'nobody' }, { clip: NaN }]) for (const w of ['toggle', 'hold', 'row']) p.bus.publish(TOPICS[w], x); check('nonsense breaks nothing', p.box.querySelectorAll('[data-clip]').length === list.length); p.bus.publish(TOPICS.stop);
+      check('every wire end is a good one', portsFor(getManifest(TYPE)).length === CLIP_PORTS.length);
+      const wire = (port, value, edge) => p.bus.publish(linkTopic(p.bus, { instance: 'c1', port }), wrapValue({ value, class: 'event', edge, seq: Math.random() * 1e9 | 0 }));
+      wire('beat', true); p.go(0.3); check('*** a wire from any button starts the beat ***', p.probe().clips.some((c) => PHRASES.beat.some((x) => x.id === c.id) && c.state === 'playing')); p.bus.publish(TOPICS.stop);
+      p.state.set({ press: 'hold' }); wire('notes', { note: 36, level: 1 }, 'press'); p.go(1); const w1 = p.probe().clips[0].state; wire('notes', { note: 36, level: 0 }, 'release'); check('*** a wire of notes holds one ***', w1 === 'playing' && p.probe().clips[0].state === 'over'); p.state.set({ press: 'loop' });
+
+      const s = p.$('[data-sound="bass"]'); s.value = 'ready:marimba'; s.dispatchEvent(new Event('change', { bubbles: true })); p.press('clip:roots'); p.go(0.3); check('*** a column can be played on another sound ***', p.said.at(-1).name === 'ready:marimba', J(p.said.at(-1))); p.press('stop');
+      p.state.set({ tempo: 120 }); check('a rule can move how fast it is', p.probe().band.tempo === 120); p.press('faster'); check('...and so can a press', p.probe().band.tempo > 120);
+      const lit = () => p.box.querySelector('.is-scan')?.dataset.act; for (let i = 0; i < 60 && !/^clip:/.test(lit() || ''); i += 1) { p.bus.publish(`${TYPE}/next`); if (p.box.querySelector('.cl-col.is-scan')) p.bus.publish(`${TYPE}/select`); }
+      const one = lit(); if (/^clip:/.test(one || '')) p.bus.publish(`${TYPE}/select`); p.go(0.3); check('*** one switch can reach a clip and start it ***', p.probe().clips.some((c) => `clip:${c.id}` === one && c.state === 'playing'), String(one)); p.press('stop');
+      check('the verbs are there', MODULE_VERBS[TYPE]?.pause === TOPICS.stop && MODULE_VERBS[TYPE]?.play === TOPICS.row);
+      check('its few buttons go on the bar', p.inst.barWith === 'picked' && p.inst.barButtons().map((b) => b.key).join() === 'stop,press,make'); p.inst.barCarries(true); check('...and off the panel while they are there', !p.$('[data-page] [data-act="make"]')); p.inst.barPress('make'); check('...and work from it', !!p.probe().editor); p.inst.barPress('make'); p.inst.barCarries(false);
+    }
+
+    section('*** the notes: one editor, two views ***');
+    {
+      check('making a phrase longer repeats it, and shorter cuts it', E.withBars(FOURS, 2).notes.length === 8 && E.withBars(FOURS, 2).notes[4].at === 4 && E.withBars(E.withBars(FOURS, 2), 1).notes.length === 4);
+      const rows = E.rowsOf(FOURS, 'steps').map((r) => r.midi), roll = E.rowsOf(FOURS, 'roll').map((r) => r.midi);
+      check('*** the steps are a few that go together, the roll is every key, and both have every note there is ***', FOURS.notes.every((n) => rows.includes(n.midi) && roll.includes(n.midi)) && roll.every((m, i) => !i || m === roll[i - 1] - 1) && roll.length > rows.length && Object.values(PHRASES).flat().every((x) => ['steps', 'roll'].every((v) => x.notes.every((n) => E.rowsOf(x, v).some((r) => (n.hit ? r.hit === n.hit : r.midi === n.midi))))));
+      check('a place is said in words', E.sayStep(0) === 'beat 1' && E.sayStep(22) === 'bar 2, beat 2 and a half');
+      const p = await panel(); const ed = () => p.probe().editor; const kept = () => C.savedPhrases(p.shared.get());
+      p.press('make'); check('a new one opens empty, and nothing is kept yet', ed() && ed().phrase.notes.length === 0 && kept().length === 0);
+      p.press('hearnotes'); check('nothing to play: it says so', !ed().playing && /note in first/.test(p.probe().said));
+      p.press('cell:kick:0'); p.press('cell:snare:4'); check('*** a press puts a note in, and it is kept ***', kept().length === 1 && kept()[0].notes.length === 2 && kept()[0].notes[1].at === 1 && p.said.some((n) => n.hit === 'kick') === false, J(kept()[0]?.notes));
+      check('...said in words, for somebody who cannot see it', /Snare, beat 2/.test(p.probe().said) && /Snare, beat 2/.test(p.$('[data-act="cell:snare:4"]').getAttribute('aria-label')) && p.$('[data-act="cell:snare:4"]').getAttribute('aria-pressed') === 'true');
+      const id = kept()[0].id; check('*** and it is a clip already ***', p.probe().clips.some((c) => c.id === id && c.mine));
+      p.press('hearnotes'); p.go(0.5); check('it plays round and round', ed().playing); p.press('cell:hat:2'); check('...while it is changed', ed().playing && kept()[0].notes.length === 3);
+      p.press('view:roll'); check('*** the piano roll has the same notes ***', ed().view === 'roll' && p.box.querySelectorAll('.ne-cell.is-on').length === 3 && ed().phrase.notes.length === 3); p.press('view:steps');
+      p.press('cell:hat:2'); check('another press takes it out', kept()[0].notes.length === 2); p.press('undonote'); check('Undo', kept()[0].notes.length === 3);
+      p.press('bars:2'); check('two bars, one shown at a time', kept()[0].beats === 8 && kept()[0].notes.length === 6 && p.box.querySelectorAll('.ne-line')[0].querySelectorAll('.ne-cell').length === 16); p.press('pageon'); check('...and the other', !!p.$('[data-act="cell:kick:16"]'));
+      check('a beat is not a tune: the other columns are not offered', !p.$('[data-act="role:bass"]')); p.press('make'); check('Done closes it and stops it', !ed() && kept().length === 1);
+      p.press(`clip:${id}`); p.go(0.3); check('*** and it plays with the rest ***', p.of(id) === 'playing'); p.press('stop');
+
+      p.press('make'); p.press('role:keys'); check('a tune', ed().phrase.role === 'keys'); p.press('view:roll'); p.press('cell:64:4');
+      check('*** a press in the roll chooses the note ***', ed().chosen?.midi === 64 && ed().chosen.at === 1);
+      for (const a of ['longer', 'up', 'later', 'louder']) p.press(a); const n = ed().chosen; check('*** every edit is a button: no drag needed ***', n.long === 0.5 && n.midi === 65 && n.at === 1.25 && n.level === 1 && J(kept().at(-1).notes[0]) === J({ at: 1.25, long: 0.5, midi: 65, level: 1 }), J([n, kept().at(-1)?.notes]));
+      p.press('louder'); check('...and an end is an end', /as far as it goes/.test(p.probe().said) && ed().chosen.level === 1);
+      const cell = (c) => p.$(`[data-act="cell:60:${c}"]`); const pt = (el, what) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerId: 3, button: 0, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 })); };
+      cell(0).scrollIntoView({ block: 'center' }); const count = ed().phrase.notes.length; pt(cell(0), 'pointerdown'); pt(cell(3), 'pointermove'); pt(cell(3), 'pointerup');
+      check('*** a drag to the right makes it as long as that ***', ed().phrase.notes.length === count + 1 && near(ed().chosen.long, 1, 0.01) && kept().at(-1).notes.some((x) => x.midi === 60 && near(x.long, 1, 0.01)), J(ed().chosen)); p.press('undonote'); check('...and is one step to take back', ed().phrase.notes.length === count);
+      pt(cell(8), 'pointerdown'); pt(cell(8), 'pointercancel'); check('a finger that was only scrolling puts nothing in', ed().phrase.notes.length === count);
+      const go = (k) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); cell(0).focus(); go('ArrowRight'); go('ArrowUp'); check('*** the arrow keys go about the grid ***', document.activeElement.dataset.act === 'cell:61:1' && p.box.querySelectorAll('.ne-cell[tabindex="0"]').length === 1, String(document.activeElement.dataset.act));
+      p.press('make');
+      p.press('edit:roots'); p.press('view:roll'); p.press(p.$('.ne-cell.is-on').dataset.act); p.press('up'); check('*** a ready-made one is copied, not changed ***', kept().length === 3 && kept().at(-1).id.startsWith('my_') && PHRASES.bass[0].notes[0].midi === 36 && !kept().at(-1).chords); p.press('make');
+      const q = await panel({ shared: p.shared, width: 360 }); check('*** another panel has them too ***', q.probe().clips.filter((c) => c.mine).length === 3);
+      q.press('make'); check('a phone: half a bar, with room for a finger', q.box.querySelectorAll('.ne-line')[0].querySelectorAll('.ne-cell').length === 8 && q.$('.ne-cell').getBoundingClientRect().width > 24 && q.box.firstElementChild.scrollWidth <= q.box.firstElementChild.clientWidth + 1, String(q.$('.ne-cell').getBoundingClientRect().width));
+      check('every button says what it is', [...q.box.querySelectorAll('button')].every((b) => (b.getAttribute('aria-label') || b.textContent).trim()));
+      for (const m of mounted) m.destroy(); check('gone: nothing left behind', document.getElementById('host').textContent.trim() === '');
+      check('settings: rubbish is the usual', J(configFrom({ press: 9, at: 'x', tempo: 'y' })) === J(configFrom({})) && SETTINGS.every((f) => f.key in configFrom({})));
+    }
+
+    section('*** the sound itself ***');
+    {
+      const secs = 8, rate = 32000, ac = new OfflineAudioContext(1, secs * rate, rate); let look = null; const looks = [];
+      const band = createBand({ fx: null, volume: 1, makeContext: () => ac, hidden: () => false, every: (fn) => { look = fn; return () => { look = null; }; } });
+      const all = C.COLUMNS.map((c) => band.loop({ phrase: PHRASES[c][0], level: 0.7 })); const ok = band.play();
+      for (let s = 0.128; s < secs; s += 0.128) looks.push(ac.suspend(s).then(() => { if (s > 5 && s < 5.13) all.forEach((l) => l.stop('now')); look?.(); return ac.resume(); }));
+      const y = (await ac.startRendering()).getChannelData(0); const top = (a, b) => y.subarray(a * rate, b * rate).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      check('*** one in every column at once: it sounds, and never clips ***', ok && top(0, 5) > 0.05 && top(0, secs) <= 1, String(top(0, 5))); check('...and stopped is silent', top(7, 8) < 0.02, String(top(7, 8)));
+      band.destroy();
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ LEFT_OUT = frozenset({
 })
 CARRIES = frozenset({
     "adventure", "algebra", "ask_ball", "band", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
-    "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "drum_pads", "electronics",
+    "bricks", "calculator", "card_box", "card_sort", "clips", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "drum_pads", "electronics",
     "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hello_window", "how_big", "indoor_weather", "instruments", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
     "livecams", "maker_numbers", "maker_things", "maker_wires", "mixing_board", "module_maker", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
     "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "readout", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
