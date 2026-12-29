@@ -17,6 +17,7 @@
 // then works on the machine gets away, somebody who presses Next and nothing else does not. They are here together, and nowhere else.
 import { mulberry32 } from './rng.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
+import { treeOf, entryOf, helpOf } from './stranded_research.js';
 
 export const SEASONS = Object.freeze(['Spring', 'Summer', 'Fall', 'Winter']);
 export const NUMBERS = Object.freeze({
@@ -32,14 +33,24 @@ export const NUMBERS = Object.freeze({
 });
 export const LEVELS = Object.freeze({ gentle: { label: 'Gentle', need: 6, harm: 0.5 }, regular: { label: 'Regular', need: NUMBERS.need, harm: 1 } });
 
+/** HOW LONG A GAME IS (Mike, 2026-12-28: "the length of the game", and a quick campaign). `need` is a share of the level's machine parts, so that a short game can be won
+ *  and a long one is not over early; the shares come from playing hundreds of each (the table is on row 2.881). */
+export const LENGTHS = Object.freeze({
+  quick: { label: 'Quick, 2 years', seasons: 8, need: 0.6 }, regular: { label: 'Regular, 3 years', seasons: NUMBERS.seasons, need: 1 }, long: { label: 'Long, 5 years', seasons: 20, need: 2 },
+});
+export const partsFor = (level, length) => Math.max(1, Math.round(LEVELS[level].need * LENGTHS[length].need));
+
 export const JOBS = Object.freeze([
   { id: 'farm', label: 'Farm', does: 'Grows food, and the harvest is in fall.' },
   { id: 'gather', label: 'Gather', does: 'Cuts one tree each for wood, which opens up land, and finds a little wild food except in winter.' },
   { id: 'build', label: 'Build', does: 'Puts up the building you picked.' },
   { id: 'craft', label: 'Make goods', does: 'Turns one wood into two goods, to trade and for the machine.' },
   { id: 'machine', label: 'Fix the machine', does: 'Makes one part from one wood and one of the goods.' },
+  { id: 'study', label: 'Study', does: 'Works out what you picked on the Research page.' },
 ].map(Object.freeze));
 const JOB_IDS = JOBS.map((j) => j.id);
+/** The jobs there are in this place: Study only where there is something checked to work out (stranded_research.js). Pure. */
+export const jobsIn = (g) => JOBS.filter((j) => j.id !== 'study' || treeOf(g.era));
 
 // WHERE AND WHEN. Every line about a place is from the article named last, read 2026-12-28. `colors`: walls, roof, ground, for the bricks.
 // `woods`: how much of the land starts under trees, a guess for the game and not a fact about the place.
@@ -92,7 +103,7 @@ export const OFFERS = 3;
 // placement", "you need to cut down trees and things like that to reclaim more space", and "bigger". So a building goes on any cells it fits on, there are no plots,
 // and each person gathering takes down one tree a season, which is where the wood comes from. The first clearing has room for the smaller buildings, and little or
 // none for the ones six by six: those often want trees down first.
-// The size is ARGUED: three times the ground of the first version, and what still draws in a blink. AGAINST: nobody will clear all of it in twelve seasons.
+// The size is ARGUED: about two and a half times the ground of the first version, and what still draws in a blink. AGAINST: nobody will clear all of it in twelve seasons.
 export const TREE = 4, RIVER = 4, ROAD = 4, TREES_ACROSS = 14, TREES_DEEP = 11;
 export const LAND = Object.freeze({ w: RIVER + TREES_ACROSS * TREE, d: TREES_DEEP * TREE + ROAD });
 export const FIELD = Object.freeze({ x: 20, z: 18, w: 6, d: 6 }), MACHINE = Object.freeze({ x: 30, z: 18, w: 6, d: 6 });
@@ -191,11 +202,11 @@ function drawOffers(g) {
 }
 
 /** A new landing. `carry`: what came along from the last one. Pure. */
-export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', carry = null, jumps = 0 } = {}) {
-  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular';
+export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', length = 'regular', carry = null, jumps = 0 } = {}) {
+  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular', T = Object.hasOwn(LENGTHS, length) ? length : 'regular';
   const people = N.people + (gives.people || 0);
-  const g = { v: 2, era: eraById(era).id, seed: seed >>> 0, level: L, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
-    parts: 0, need: LEVELS[L].need + (gives.need || 0), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0 }, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
+  const g = { v: 2, era: eraById(era).id, seed: seed >>> 0, level: L, length: T, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
+    parts: 0, need: Math.max(1, partsFor(L, T) + (gives.need || 0)), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0, study: 0 }, known: [], study: null, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
   g.jobs.gather += people - N.people;
   g.next = drawEvent(g, 0); g.offers = drawOffers(g);
   return g;
@@ -219,19 +230,23 @@ function fromPlots(s) {
 export function readSaved(s) {
   if (!s || typeof s !== 'object' || ![1, 2].includes(s.v) || !ERAS.some((e) => e.id === s.era) || !LEVELS[s.level]) return null;
   if (!['season', 'people', 'food', 'wood', 'goods', 'parts', 'need', 'crop', 'trust', 'seed', 'jumps'].every((k) => whole(s[k]))) return null;
+  if (s.jobs && s.jobs.study === undefined) s = { ...s, jobs: { ...s.jobs, study: 0 } };      // from before there was research
   if (!s.jobs || !JOB_IDS.every((j) => whole(s.jobs[j])) || working(s) > s.people) return null;
   const ok = (b) => b && buildingById(b.id) && (s.v === 1 || onLand(b));
   if (![s.built, s.offers, s.log, s.told].every(Array.isArray) || !s.built.every(ok) || (s.making && !(ok(s.making) && whole(s.making.left)))) return null;
   if (s.v === 2 && (!Array.isArray(s.cut) || !s.cut.every((i) => TREES.includes(i)) || (s.mark && !onLand(s.mark)))) return null;
-  return structuredClone({ ...(s.v === 1 ? fromPlots(s) : s), offers: s.offers.filter(buildingById) });
+  const known = Array.isArray(s.known) ? s.known.filter((id) => entryOf(s.era, id)) : [], study = s.study && entryOf(s.era, s.study.id) && whole(s.study.left) ? s.study : null;
+  return structuredClone({ ...(s.v === 1 ? fromPlots(s) : s), known, study, offers: s.offers.filter(buildingById) });
 }
 
-export const working = (g) => JOB_IDS.reduce((n, j) => n + g.jobs[j], 0);
+export const working = (g) => JOB_IDS.reduce((n, j) => n + (g.jobs[j] || 0), 0);
 export const idle = (g) => g.people - working(g);
 export const has = (g, id) => g.built.some((b) => b.id === id);
 export const seasonName = (g) => SEASONS[g.season % 4];
 export const yearNo = (g) => Math.floor(g.season / 4) + 1;
-export const seasonsLeft = (g) => Math.max(0, NUMBERS.seasons - g.season);
+/** How many seasons the battery lasts, from the start. A game saved before there were lengths is a regular one. Pure. */
+export const seasonsIn = (g) => (LENGTHS[g.length] || LENGTHS.regular).seasons;
+export const seasonsLeft = (g) => Math.max(0, seasonsIn(g) - g.season);
 /** What the neighbors are owed this year. Pure. */
 export const shareOf = (g) => NUMBERS.share + (yearNo(g) - 1) * NUMBERS.shareMore;
 
@@ -241,7 +256,8 @@ export const farmRoom = (g) => NUMBERS.fieldMost * (has(g, 'farm') ? 2 : 1);
 export const cutting = (g) => nextTrees(g, g.jobs.gather + (g.jobs.gather && has(g, 'sawmill') ? 1 : 0));
 /** One more (+1) or fewer (-1) in a job. The same game back when it cannot be. Pure. */
 export function setJob(g, job, by) {
-  const to = g.jobs[job] + by;
+  const to = (g.jobs[job] || 0) + by;
+  if (job === 'study' && !treeOf(g.era)) return g;
   if (g.over || to < 0 || (by > 0 && idle(g) < by) || (job === 'farm' && to > farmRoom(g))) return g;
   return { ...g, jobs: { ...g.jobs, [job]: to } };
 }
@@ -249,7 +265,7 @@ export function setJob(g, job, by) {
 export function startBuilding(g, at) {
   const b = buildingById(at?.id);
   if (!b || g.over || g.making || !g.offers.includes(b.id) || g.wood < b.wood || inTheWay(g, at)) return g;
-  return { ...g, wood: g.wood - b.wood, making: { id: b.id, x: at.x, z: at.z, turn: at.turn ? 1 : 0, left: b.work - (goodSpot(g, at) ? 1 : 0) }, offers: [] };
+  return { ...g, wood: g.wood - b.wood, making: { id: b.id, x: at.x, z: at.z, turn: at.turn ? 1 : 0, left: Math.max(1, b.work - (goodSpot(g, at) ? 1 : 0) - helpOf(g, 'build')) }, offers: [] };
 }
 /** Cut toward this piece of ground from now on. Pure. */
 export function markTrees(g, at) { const a = groundOf(at); return g.over || !onLand(at) ? g : { ...g, mark: { x: Math.round(a.x + a.w / 2), z: Math.round(a.z + a.d / 2) } }; }
@@ -257,21 +273,21 @@ export function markTrees(g, at) { const a = groundOf(at); return g.over || !onL
 /** What this season would bring as things stand, before trouble: for the numbers beside the jobs. Pure. */
 export function expected(g) {
   const s = g.season % 4, j = g.jobs, N = NUMBERS;
-  const crop = N.crop[s] ? j.farm * (N.crop[s] + (has(g, 'water') ? 1 : 0)) : 0;
+  const crop = N.crop[s] ? j.farm * (N.crop[s] + (has(g, 'water') ? 1 : 0) + helpOf(g, 'grow') + (s === 0 ? helpOf(g, 'spring') : s === 1 ? helpOf(g, 'summer') : 0)) : 0;
   const trees = cutting(g).length, wood = trees * N.wood1 + (has(g, 'tools') ? Math.min(trees, j.gather) : 0), craft = Math.min(j.craft, g.wood + wood);
-  const goods = craft * (has(g, 'workshop') ? 3 : 2) + (has(g, 'market') ? 1 : 0);
+  const goods = craft * (has(g, 'workshop') ? 3 : 2) + (has(g, 'market') ? 1 : 0) + (craft ? helpOf(g, 'goods') : 0);
   const fixed = Math.min(j.machine, g.wood + wood - craft, g.goods + goods);
-  return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed && has(g, 'shed') ? 1 : 0), eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
+  return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed ? (has(g, 'shed') ? 1 : 0) + helpOf(g, 'parts') : 0), study: j.study && g.study ? j.study + helpOf(g, 'study') : 0, eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
 }
 
 /** ONE SEASON. The game after it, with what happened in `told` and a line in `log`. Pure. */
 export function season(before) {
   if (before.over) return before;
   const g = structuredClone(before), N = NUMBERS, era = eraById(g.era), s = g.season % 4, ev = g.next, told = [], start = { food: g.food };
-  const harm = LEVELS[g.level].harm * (has(g, 'hall') ? 0.5 : 1), x = expected(g);
+  const harm = LEVELS[g.level].harm * (has(g, 'hall') ? 0.5 : 1), kept = helpOf(g, 'kept') ? 0.5 : 1, x = expected(g);
   // The fields.
   let crop = x.crop;
-  if (ev === 'dry' && crop) { const lost = Math.round(crop * 0.5 * harm); crop -= lost; told.push(`It was dry, and the field grew ${lost} less.`); }
+  if (ev === 'dry' && crop) { const lost = Math.round(crop * 0.5 * harm * (helpOf(g, 'dry') ? 0.5 : 1)); crop -= lost; told.push(`It was dry, and the field grew ${lost} less.`); }
   if (ev === 'fine' && crop) { const more = Math.round(crop * 0.5); crop += more; told.push(`The weather was kind, and the field grew ${more} more.`); }
   g.crop += crop;
   let came = x.forage;
@@ -284,7 +300,7 @@ export function season(before) {
   g.wood += x.wood - x.craft - x.fixed; g.goods += x.goods - x.fixed; g.parts += x.parts;
   if (x.parts) told.push(`The machine has ${x.parts} more ${x.parts === 1 ? 'part' : 'parts'}.`);
   if (g.jobs.machine > x.fixed) told.push('Some people at the machine had no wood or goods to work with.');
-  if (ev === 'storm') { const lost = Math.min(g.wood, Math.round(4 * harm)); g.wood -= lost; told.push(lost ? `The storm carried off ${lost} wood.` : 'The storm found no wood to carry off.'); }
+  if (ev === 'storm') { const lost = Math.min(g.wood, Math.round(4 * harm * kept)); g.wood -= lost; told.push(lost ? `The storm carried off ${lost} wood.` : 'The storm found no wood to carry off.'); }
   // The building.
   if (g.making && g.jobs.build) {
     g.making.left -= g.jobs.build;
@@ -295,8 +311,13 @@ export function season(before) {
       if (id === 'hall') g.trust += 1;
     }
   }
+  // What somebody is working out.
+  if (x.study) {
+    g.study.left -= x.study;
+    if (g.study.left <= 0) { const e = entryOf(g.era, g.study.id); g.known = [...(g.known || []), e.id]; g.study = null; told.push(`Worked out: ${e.label.toLowerCase()}. ${e.does}`); }
+  }
   // Mice before supper, then supper, then what will not keep.
-  if (ev === 'mice' && !has(g, 'store')) { const lost = Math.round(g.food * 0.25 * harm); g.food -= lost; if (lost) told.push(`Mice ate ${lost} food.`); }
+  if (ev === 'mice' && !has(g, 'store')) { const lost = Math.round(g.food * 0.25 * harm * kept); g.food -= lost; if (lost) told.push(`Mice ate ${lost} food.`); }
   const ate = Math.min(g.food, before.people); g.food -= ate;
   let short = before.people - ate;
   if (s === 3) {
@@ -317,13 +338,13 @@ export function season(before) {
   if (short) {
     const gone = Math.min(g.people, Math.max(1, Math.round((short / 3) * harm))); g.people -= gone;
     told.push(`There was not enough to go around, and ${gone === 1 ? 'one person' : `${gone} people`} went to live with the neighbors.`);
-    for (const j of ['craft', 'machine', 'build', 'gather', 'farm']) while (working(g) > g.people && g.jobs[j]) g.jobs[j] -= 1;
+    for (const j of ['study', 'craft', 'machine', 'build', 'gather', 'farm']) while (working(g) > g.people && g.jobs[j]) g.jobs[j] -= 1;
   }
   g.log.push({ jobs: before.jobs, people: before.people, came, ate, lost: Math.max(0, start.food + came - ate - g.food), food: g.food, wood: g.wood, goods: g.goods, parts: g.parts });
   g.season += 1;
   if (g.parts >= g.need) g.over = 'away';
   else if (g.people < 2 || g.trust <= 0) g.over = 'stayed';
-  else if (g.season >= N.seasons) g.over = 'flat';
+  else if (g.season >= seasonsIn(g)) g.over = 'flat';
   g.next = drawEvent(g, g.season);
   if (!g.making) g.offers = drawOffers(g);
   g.told = told.length ? told : ['A quiet season.'];
