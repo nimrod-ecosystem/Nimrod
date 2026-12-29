@@ -31,6 +31,7 @@
 //   talks to the world only through ctx.
 
 import { registerModule } from '../module.js';
+import { effectRule, ensurePageMotion } from '../page_motion.js';
 import { keepStats } from '../kept_stats.js';
 import { scanField, whenScanning } from '../walk_light.js';
 import { ownScoreField } from '../score_source.js';
@@ -181,10 +182,11 @@ const CSS = `
 .pp-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .pp-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
 .pp-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
-@keyframes pp-splash{from{transform:scale(.6);opacity:.2}to{transform:none;opacity:1}}
-.pp-moving .pp-fresh{animation:pp-splash 420ms cubic-bezier(.2,1.4,.4,1) both;transform-box:fill-box;transform-origin:center}
+.pp-moving .pp-fresh{transform-box:fill-box;transform-origin:center}
+${effectRule('.pp-moving .pp-fresh', 'grow', { ms: 420, see: 0.2, ease: 'cubic-bezier(.2,1.4,.4,1)', asked: true })}
 `;
 function ensureStyle(doc) {
+  ensurePageMotion(doc);
   if (!doc || doc.getElementById?.(STYLE_ID)) return;
   const el = doc.createElement('style');
   el.id = STYLE_ID; el.textContent = CSS;

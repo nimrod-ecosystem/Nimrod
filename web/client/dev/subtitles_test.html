@@ -486,7 +486,8 @@ try {
     check('*** the older line glides up from where it was (no jump) ***',
       glides(a).length === 1 && /translateY\([1-9]/.test(JSON.stringify(glides(a)[0].effect.getKeyframes()[0].transform)),
       JSON.stringify(glides(a).map((x) => x.effect.getKeyframes()[0])));
-    check('...the new one rises in at the bottom', getComputedStyle(b).animationName === 'subs-rise', getComputedStyle(b).animationName);
+    check('...the new one rises in at the bottom', getComputedStyle(b).animationName === 'pm-rise'
+      && getComputedStyle(b).getPropertyValue('--pm-far').trim() === '100%', getComputedStyle(b).animationName);
     check('one panel, the lines left-aligned like a message thread',
       box.classList.contains('subs-panel') && getComputedStyle(a).textAlign === 'start'
       && rgb(getComputedStyle(box).backgroundColor)?.a === 1, getComputedStyle(box).backgroundColor);
