@@ -73,9 +73,9 @@ const CSS = `
 .bt-moon.is-lit{fill:#ffb36b}
 .bt-say{font-size:clamp(15px,2.2vmin,22px)}
 `;
-const pane = (i) => { const x = 118 + (i % 3) * 58, y = 78 + Math.floor(i / 3) * 52; return `<g><rect class="bt-pane" data-lamp="${i}" x="${x}" y="${y}" width="36" height="34" rx="2"/><path d="M${x + 18} ${y}v34M${x} ${y + 17}h36" stroke="#0d1530" stroke-width="2"/></g>`; };
+const pane = (i) => { const x = 124 + (i % 3) * 58, y = 78 + Math.floor(i / 3) * 52; return `<g><rect class="bt-pane" data-lamp="${i}" x="${x}" y="${y}" width="36" height="34" rx="2"/><path d="M${x + 18} ${y}v34M${x} ${y + 17}h36" stroke="#0d1530" stroke-width="2"/></g>`; };
 const PICTURE = `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true"><g fill="#8d97c4">${[[30, 30], [70, 62], [350, 90], [372, 34], [300, 22], [48, 110]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}</g>`
-  + `<path d="M84 70 200 14l116 56z" fill="#3a2f45"/><path d="M98 70h204v130H98z" fill="#2b2a44"/>${Array.from({ length: LAMPS }, (_, i) => pane(i)).join('')}<path d="M0 200h400v20H0z" fill="#121a2c"/><circle class="bt-moon" data-night cx="350" cy="182" r="13"/><path d="M340 194h20v8h-20z" fill="#4a4560"/></svg>`;
+  + `<path d="M84 70 200 14l116 56z" fill="#3a2f45"/><path d="M98 70h204v130H98z" fill="#2b2a44"/>${Array.from({ length: LAMPS }, (_, i) => pane(i)).join('')}<path d="M-4000 200h8400v4000H-4000z" fill="#121a2c"/><circle class="bt-moon" data-night cx="350" cy="182" r="13"/><path d="M340 194h20v8h-20z" fill="#4a4560"/></svg>`;
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', routesSound: true, settings: SETTINGS, ports: BED_PORTS,
