@@ -64,10 +64,11 @@ async function panel(screen, { saved = {}, size = [960, 540], host = null, wait 
   if (!host) { el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(el); }
   const id = `inv${++made}`, state = login().handle('panel');
   state.set(saved);
-  const ctx = { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', personId: screen.personId, instanceId: id }, inst = mountModule(TYPE, ctx);
+  // `personId` is a getter, as the kiosk's is: mountModule copies a plain value as it is now, so a person learned later would not reach the panel.
+  const inst = mountModule(TYPE, { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', get personId() { return screen.personId; }, instanceId: id });
   inst.init();
   if (wait) await inst.impl.__ready();
-  return { ctx, inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
+  return { inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
     press: (a, arg) => { const b = [...el.querySelectorAll(`[data-act="${a}"]`)].find((x) => arg === undefined || x.dataset.arg === arg); b?.click(); return !!b; },
     pub: (v) => screen.bus.publish(`${TYPE}/${v}`), end() { inst.destroy(); if (!host) el.remove(); } };
 }
@@ -175,7 +176,7 @@ try {
     const held = await panel(one, { wait: false, saved: { show: 'hold' } });
     await later(60);
     check('things to unlock wait until it is known what is unlocked', !held.probe().things.length && held.text().includes('Getting them'), held.text());
-    for (const p of [all, quick, left, held]) p.ctx.personId = 'p1';
+    one.personId = 'p1';
     tell({ settled: true, personId: 'p1' });
     await Promise.all([all, quick, left, held].map((p) => p.inst.impl.__ready()));
     check('then it opens on what is carried, unless a bag was picked', left.probe().bag === 'carried:x' && all.probe().bag === 'songs' && all.text().includes('A game'), J([left.probe().bag, all.probe().bag]));
