@@ -15,25 +15,15 @@
 import { canWire, wireSentence, OTHER_SOURCES } from './wires.js';
 import { renderOptions } from './edit_mode.js';
 import { esc } from './esc.js';
+import { GROUP_NAME_MOST, nameIn, cleanNotes } from './graph_notes.js';
 
-export const GROUP_NAME_MOST = 40;       // as a thing's own name (maker_puzzles.js NAME_MOST)
+export { GROUP_NAME_MOST, cleanNotes };
 const W = 210, HEAD = 44, ROW = 28, GAP_X = 90, GAP_Y = 28;       // a box: two words wide, a head a finger can press, and a line of words for each end
 const ZOOMS = [0.3, 2];                  // smaller than this and the names cannot be read. Bigger, and one box is the screen
 
 // =====================================================================================================
 // WHAT TO DRAW. `notes`: { groups: { id: { name, in? } }, in: { <end>: <group> }, at: { <end or group>: [x, y] } }. PURE, all of it.
 // =====================================================================================================
-const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const nameIn = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, GROUP_NAME_MOST) : '');
-export function cleanNotes(raw) {
-  const o = isObj(raw) ? raw : {}, groups = {}, within = {}, at = {};
-  for (const [id, g] of Object.entries(isObj(o.groups) ? o.groups : {})) if (isObj(g)) groups[id] = { name: nameIn(g.name) || 'A group', ...(typeof g.in === 'string' ? { in: g.in } : {}) };
-  // A group in a group that is gone, or round in a ring, is on the outside.
-  for (const id of Object.keys(groups)) { const seen = new Set([id]); let up = groups[id].in; while (up) { if (!Object.hasOwn(groups, up) || seen.has(up)) { delete groups[id].in; break; } seen.add(up); up = groups[up].in; } }
-  for (const [id, g] of Object.entries(isObj(o.in) ? o.in : {})) if (typeof g === 'string' && Object.hasOwn(groups, g)) within[id] = g;
-  for (const [id, p] of Object.entries(isObj(o.at) ? o.at : {})) if (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) at[id] = [Math.round(p[0]), Math.round(p[1])];
-  return { groups, in: within, at };
-}
 /** The groups a thing is in, the nearest first. */
 const upFrom = (notes, g) => { const out = []; for (let x = g; x && out.length < 99; x = notes.groups[x]?.in) out.push(x); return out; };
 /**
@@ -125,25 +115,25 @@ function ensureCss(doc) {
   const s = doc.createElement('style');
   s.id = CSS_ID;
   s.textContent = `
-.ng{position:fixed;inset:0;z-index:calc(var(--z-menus,600) + 40);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--surface);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;pointer-events:auto}
-.ng-top,.ng-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ng-top{padding:6px 10px;border-bottom:1px solid var(--border)}.ng-top strong{margin:0 8px}
-.ng-view{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:color-mix(in srgb,var(--text) 5%,var(--surface))}
-.ng-world{position:absolute;left:0;top:0;transform-origin:0 0}
-.ng-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-.ng-lines .ng-line{fill:none;stroke:var(--text);stroke-width:2.5;opacity:.65}.ng-lines .ng-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:stroke;cursor:pointer}
-.ng-lines [data-off] .ng-line{stroke-dasharray:4 6}.ng-lines [data-on] .ng-line{stroke:var(--focus,var(--accent));stroke-width:5;opacity:1}
-.ng-box{position:absolute;width:${W}px;box-sizing:border-box;background:var(--surface);border:2px solid var(--border);border-radius:10px;cursor:pointer;touch-action:none}
-.ng-box[data-kind="group"]{border-width:4px;border-style:double}.ng-box[data-kind="away"]{border-style:dashed}
-.ng-box[aria-pressed="true"]{border-color:var(--focus,var(--accent));box-shadow:0 0 0 3px var(--focus,var(--accent))}.ng-box[data-no]{opacity:.4}
-.ng-box:focus-visible{outline:4px solid var(--focus,var(--accent));outline-offset:3px}
-.ng-head{height:${HEAD - 2}px;display:flex;align-items:center;padding:0 12px;font-weight:700;white-space:nowrap;overflow:hidden}
-.ng-head span,.ng-port span{overflow:hidden;text-overflow:ellipsis}
-.ng-port{height:${ROW}px;display:flex;align-items:center;padding:0 12px;font-size:13px;white-space:nowrap;position:relative}.ng-port[data-side="out"]{justify-content:flex-end}
-.ng-port::before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid var(--text);background:var(--surface);box-sizing:border-box}
-.ng-port[data-side="in"]::before{left:-7px}.ng-port[data-side="out"]::before{right:-7px;background:var(--text)}
-.ng-say{padding:8px 12px;border-top:1px solid var(--border);max-height:42vh;overflow:auto}.ng-say p{margin:0 0 6px}.ng-say ul{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:6px}
-.ng-say li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ng-say li>span{flex:1 1 16em}
-.ng-in{min-height:44px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .6em}`;
+.ngr{position:fixed;inset:0;z-index:calc(var(--z-menus,600) + 40);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--surface);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;pointer-events:auto}
+.ngr-top,.ngr-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ngr-top{padding:6px 10px;border-bottom:1px solid var(--border)}.ngr-top strong{margin:0 8px}
+.ngr-view{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:color-mix(in srgb,var(--text) 5%,var(--surface))}
+.ngr-world{position:absolute;left:0;top:0;transform-origin:0 0}
+.ngr-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.ngr-lines .ngr-line{fill:none;stroke:var(--text);stroke-width:2.5;opacity:.65}.ngr-lines .ngr-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:stroke;cursor:pointer}
+.ngr-lines [data-off] .ngr-line{stroke-dasharray:4 6}.ngr-lines [data-on] .ngr-line{stroke:var(--focus,var(--accent));stroke-width:5;opacity:1}
+.ngr-box{position:absolute;width:${W}px;box-sizing:border-box;background:var(--surface);border:2px solid var(--border);border-radius:10px;cursor:pointer;touch-action:none}
+.ngr-box[data-kind="group"]{border-width:4px;border-style:double}.ngr-box[data-kind="away"]{border-style:dashed}
+.ngr-box[aria-pressed="true"]{border-color:var(--focus,var(--accent));box-shadow:0 0 0 3px var(--focus,var(--accent))}.ngr-box[data-no]{opacity:.4}
+.ngr-box:focus-visible{outline:4px solid var(--focus,var(--accent));outline-offset:3px}
+.ngr-head{height:${HEAD - 2}px;display:flex;align-items:center;padding:0 12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.ngr-head span,.ngr-port span{overflow:hidden;text-overflow:ellipsis}
+.ngr-port{height:${ROW}px;display:flex;align-items:center;padding:0 12px;font-size:13px;white-space:nowrap;position:relative}.ngr-port[data-side="out"]{justify-content:flex-end}
+.ngr-port::before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid var(--text);background:var(--surface);box-sizing:border-box}
+.ngr-port[data-side="in"]::before{left:-7px}.ngr-port[data-side="out"]::before{right:-7px;background:var(--text)}
+.ngr-say{padding:8px 12px;border-top:1px solid var(--border);max-height:42vh;overflow:auto}.ngr-say p{margin:0 0 6px}.ngr-say ul{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:6px}
+.ngr-say li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ngr-say li>span{flex:1 1 16em}
+.ngr-in{min-height:44px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .6em}`;
   (doc.head || doc.documentElement).append(s);
 }
 
@@ -160,14 +150,14 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   const doc = near.ownerDocument, host = near.closest('.kiosk') || doc.body, had = doc.activeElement, win = doc.defaultView || globalThis;
   ensureCss(doc);
   const el = doc.createElement('div');
-  el.className = 'ng'; el.dataset.nodeGraph = '';
+  el.className = 'ngr'; el.dataset.nodeGraph = '';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
-  el.innerHTML = '<div class="ng-top"></div><div class="ng-view"><div class="ng-world"><svg class="ng-lines" aria-hidden="true"></svg><div class="ng-boxes"></div></div></div><div class="ng-say"><div></div><div></div></div>';
+  el.innerHTML = '<div class="ngr-top"></div><div class="ngr-view"><div class="ngr-world"><svg class="ngr-lines" aria-hidden="true"></svg><div class="ngr-boxes"></div></div></div><div class="ngr-say"><div></div><div></div></div>';
   host.append(el);
   const [top, view, say] = el.children, world = view.firstChild, [lines, boxes] = world.children, [words, more] = say.children;
   let inside = null, layers = [], opts = null, optsFor = '', unwatch = null, picked = [], many = false, wire = null, from = null, said = '', closed = false, seen = { nodes: [], edges: [] }, places = {}, sight = { x: 40, y: 40, k: 1 }, drag = null, moved = false;
   const read = () => cleanNotes(notes.get());
-  const btn = (act, id, words, more = '') => `<button type="button" class="n-btn is-soft" data-ng="${act}" data-id="${esc(id)}"${more}>${esc(words)}</button>`;
+  const btn = (act, id, words, more = '') => `<button type="button" class="n-btn is-soft" data-ngr="${act}" data-id="${esc(id)}"${more}>${esc(words)}</button>`;
   const endOf = (id) => ends().find((e) => e.id === id);
   const portOf = (f) => endOf(f.instance)?.sends.find((p) => p.id === f.port);
   const fitting = (e) => (from && e ? e.takes.filter((t) => canWire(portOf(from), t.field ? null : t, t.field || null).ok) : []);
@@ -192,7 +182,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     lines.innerHTML = seen.edges.map((e) => {
       const [x1, y1] = spot(e.from, e.fromKey), [x2, y2] = spot(e.to, e.toKey), bend = Math.max(50, Math.abs(x2 - x1) / 2);
       const d = `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
-      return `<g data-wire="${esc(e.id)}"${e.off ? ' data-off' : ''}${wire === e.id || picked.includes(e.from) || picked.includes(e.to) ? ' data-on' : ''}><path class="ng-line" d="${d}"/><path class="ng-hit" d="${d}"/></g>`;
+      return `<g data-wire="${esc(e.id)}"${e.off ? ' data-off' : ''}${wire === e.id || picked.includes(e.from) || picked.includes(e.to) ? ' data-on' : ''}><path class="ngr-line" d="${d}"/><path class="ngr-hit" d="${d}"/></g>`;
     }).join('');
   }
   const sentences = (list) => (list.length ? `<ul>${list.map((e) => `<li><span>${esc(e.words)}${e.off ? ` <em>(${esc(e.off)})</em>` : ''}</span>${connect ? btn('remove', e.id, 'Remove', ` aria-label="${esc(`Remove: ${e.words}`)}"`) : ''}</li>`).join('')}</ul>` : '');
@@ -201,14 +191,14 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (from) {
       const e = picked.length === 1 ? endOf(picked[0]) : null, can = fitting(e);
       const start = `<p><b>${esc(`From “${portOf(from)?.label || from.port}” in ${endOf(from.instance)?.name || 'a thing that is gone'}.`)}</b> `;
-      return `${start}${e ? esc(can.length ? `What should it do to ${e.name}?` : `${e.name} can’t take that one.`) : 'Now press what it should change.'}</p><div class="ng-row">${can.map((t) => btn('into', t.id, t.label)).join('')}${btn('nofrom', '', 'Never mind')}</div>`;
+      return `${start}${e ? esc(can.length ? `What should it do to ${e.name}?` : `${e.name} can’t take that one.`) : 'Now press what it should change.'}</p><div class="ngr-row">${can.map((t) => btn('into', t.id, t.label)).join('')}${btn('nofrom', '', 'Never mind')}</div>`;
     }
     if (wire) { const e = seen.edges.find((x) => x.id === wire); if (e) return sentences([e]) + status; }
-    if (many) return `<p>Press each one that belongs together. ${picked.length ? `${picked.length} chosen.` : ''}</p><div class="ng-row">${picked.length > 1 ? btn('group', '', 'Put them in a group') : ''}${btn('many', '', 'Never mind')}</div>${status}`;
+    if (many) return `<p>Press each one that belongs together. ${picked.length ? `${picked.length} chosen.` : ''}</p><div class="ngr-row">${picked.length > 1 ? btn('group', '', 'Put them in a group') : ''}${btn('many', '', 'Never mind')}</div>${status}`;
     if (picked.length === 1) {
       const n = seen.nodes.find((x) => x.id === picked[0]), e = endOf(picked[0]), mine = seen.edges.filter((x) => x.from === picked[0] || x.to === picked[0]);
-      if (n?.kind === 'group') return `<p><b>${esc(n.name)}</b>, a group of ${n.count}.</p>${sentences(mine)}<div class="ng-row">${btn('open', n.id, 'Go inside')}<label>Its name <input class="ng-in" data-ng-name="${esc(n.id)}" maxlength="${GROUP_NAME_MOST}" value="${esc(n.name)}" autocomplete="off"></label>${btn('ungroup', n.id, 'Take the group apart')}</div>${status}`;
-      if (e) return `<p><b>${esc(e.name)}</b></p>${sentences(mine)}${look(e.id) ? `<div class="ng-row">${btn('look', e.id, 'Look inside')}</div>` : ''}${!connect ? '' : e.sends.length ? `<p>Start a wire when:</p><div class="ng-row">${e.sends.map((p) => btn('from', p.id, p.label)).join('')}</div>` : '<p>It sends nothing. A wire can end here.</p>'}${read().in[e.id] ? `<div class="ng-row">${btn('out', e.id, 'Take it out of its group')}</div>` : ''}${status}`;
+      if (n?.kind === 'group') return `<p><b>${esc(n.name)}</b>, a group of ${n.count}.</p>${sentences(mine)}<div class="ngr-row">${btn('open', n.id, 'Go inside')}<label>Its name <input class="ngr-in" data-ngr-name="${esc(n.id)}" maxlength="${GROUP_NAME_MOST}" value="${esc(n.name)}" autocomplete="off"></label>${btn('ungroup', n.id, 'Take the group apart')}</div>${status}`;
+      if (e) return `<p><b>${esc(e.name)}</b></p>${sentences(mine)}${look(e.id) ? `<div class="ngr-row">${btn('look', e.id, 'Look inside')}</div>` : ''}${!connect ? '' : e.sends.length ? `<p>Start a wire when:</p><div class="ngr-row">${e.sends.map((p) => btn('from', p.id, p.label)).join('')}</div>` : '<p>It sends nothing. A wire can end here.</p>'}${read().in[e.id] ? `<div class="ngr-row">${btn('out', e.id, 'Take it out of its group')}</div>` : ''}${status}`;
       return sentences(mine) + status;
     }
     return `<p>${esc(hint ? hint() : seen.nodes.length ? 'Press a box to see what it does and to start a wire. Press a line to read it.' : 'There is nothing here to wire yet.')}</p>${status}`;
@@ -247,19 +237,19 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     places = placesOf(seen, n.at);
     picked = picked.filter((id) => seen.nodes.some((x) => x.id === id));
     if (from && !portOf(from)) from = null;
-    const at = doc.activeElement, key = at && el.contains(at) ? [at.dataset.ng, at.dataset.id, at.dataset.box] : null;
+    const at = doc.activeElement, key = at && el.contains(at) ? [at.dataset.ngr, at.dataset.id, at.dataset.box] : null;
     const path = upFrom(n, inside).reverse();
     top.innerHTML = `${btn('back', '', inside ? '◀ Out of this group' : layers.length ? `◀ Out of ${title}` : '◀ Back to the list')}<strong>${esc([...layers.map((l) => l.title), title, ...path.map((g) => n.groups[g].name)].join(', then '))}</strong>
       ${btn('many', '', 'Make a group', ` aria-pressed="${many}"`)}${btn('tidy', '', 'Tidy up')}${btn('in', '', 'Closer')}${btn('away', '', 'Further')}${btn('fit', '', 'See it all')}`;
     boxes.innerHTML = seen.nodes.map((b) => {
       const no = from && !(b.kind === 'group' ? membersOf(b.id).some((e) => fitting(e).length) : fitting(endOf(b.id)).length);
-      return `<div class="ng-box" role="button" tabindex="0" data-box="${esc(b.id)}" data-kind="${b.kind}" aria-pressed="${picked.includes(b.id)}"${no ? ' data-no' : ''} style="left:${places[b.id][0]}px;top:${places[b.id][1]}px;height:${heightOf(b)}px" aria-label="${esc(`${b.name}${b.kind === 'group' ? `, a group of ${b.count}` : ''}`)}">
-        <div class="ng-head"><span>${esc(b.name)}</span></div>${b.ports.map((p) => `<div class="ng-port" data-side="${p.side}" title="${esc(p.label)}"><span>${esc(p.label)}</span></div>`).join('')}</div>`;
+      return `<div class="ngr-box" role="button" tabindex="0" data-box="${esc(b.id)}" data-kind="${b.kind}" aria-pressed="${picked.includes(b.id)}"${no ? ' data-no' : ''} style="left:${places[b.id][0]}px;top:${places[b.id][1]}px;height:${heightOf(b)}px" aria-label="${esc(`${b.name}${b.kind === 'group' ? `, a group of ${b.count}` : ''}`)}">
+        <div class="ngr-head"><span>${esc(b.name)}</span></div>${b.ports.map((p) => `<div class="ngr-port" data-side="${p.side}" title="${esc(p.label)}"><span>${esc(p.label)}</span></div>`).join('')}</div>`;
     }).join('');
     drawLines();
     words.innerHTML = sayHtml();
     drawOptions();
-    if (key) [...el.querySelectorAll('[data-ng],[data-box]')].find((x) => x.dataset.ng === key[0] && x.dataset.id === key[1] && x.dataset.box === key[2])?.focus({ preventScroll: true });
+    if (key) [...el.querySelectorAll('[data-ngr],[data-box]')].find((x) => x.dataset.ngr === key[0] && x.dataset.id === key[1] && x.dataset.box === key[2])?.focus({ preventScroll: true });
   }
   function pick(id) {
     said = ''; wire = null;
@@ -342,8 +332,8 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   view.addEventListener('pointercancel', drop);
   view.addEventListener('dblclick', (e) => { const n = seen.nodes.find((x) => x.id === boxAt(doc.elementFromPoint?.(e.clientX, e.clientY))); if (n?.kind === 'group') act('open', n.id); else if (n) goIn(n.id); });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-  el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest?.('[data-ng]'); if (b) act(b.dataset.ng, b.dataset.id); });
-  el.addEventListener('change', (e) => { const g = e.target.dataset?.ngName, n = read(); if (!g || !n.groups[g]) return; n.groups[g].name = nameIn(e.target.value) || 'A group'; notes.set(n); draw(); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest?.('[data-ngr]'); if (b) act(b.dataset.ngr, b.dataset.id); });
+  el.addEventListener('change', (e) => { const g = e.target.dataset?.ngrName, n = read(); if (!g || !n.groups[g]) return; n.groups[g].name = nameIn(e.target.value) || 'A group'; notes.set(n); draw(); });
   // Ahead of the screen's own keys, and only for what is a key here: a letter typed in a name is the box's.
   function onKey(e) {
     const on = e.target?.nodeType ? e.target : null;      // a key sent to the window itself is in no box

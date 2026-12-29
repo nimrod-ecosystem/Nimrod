@@ -864,6 +864,7 @@
   {"key":"stallBackMs","label":"While something else shows, check again every","kind":"choice","default":60000,"options":[{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"}]}
  ],
  "made": [
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],
@@ -884,6 +885,7 @@
  ],
  "module_maker": [
   {"key":"snap","label":"Turn and size in steps when dragging","kind":"toggle","default":true,"on":"On","off":"Off"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],

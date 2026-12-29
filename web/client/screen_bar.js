@@ -59,7 +59,7 @@ export function readBar(bar, lent = {}) {
     if (!label || seen.has(id)) continue;
     seen.add(id);
     const row = key ? lent[group]?.items?.find((it) => it.key === key) : null;
-    out.push({ el, key, group, item: { id, label, group, off: !!el.disabled, near: row?.near === true,
+    out.push({ el, key, group, item: { id, label, group, off: !!el.disabled, near: row?.near === true || el.dataset.near === '1',
       on: el.getAttribute('aria-pressed') === 'true' || el.dataset.on === '1' || el.dataset.lit === '1' || el.classList.contains('on') } });
   }
   return out;

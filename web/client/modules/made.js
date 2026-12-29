@@ -3,7 +3,7 @@
 // Mike, 2026-12-27: "not even just a video game maker. Maybe it's a module maker."
 //
 // ONE MODULE FOR ALL OF THEM, and which one is a setting. FOR a module each: every one would have its own name in the list of modules. AGAINST, and it won: that list is the site's own,
-// in files, and one that somebody made is theirs, in their row. The panel is called what they called it (`titleNow`).
+// in files, and one that somebody made is theirs, on their login. The panel is called what they called it (`titleNow`).
 //
 // IT STARTS BY ITSELF: a wall that goes by the time of day is no use until somebody presses Play. It waits only when it can flash fast (flash_warning.js): then it is still, with a Play
 // button, until somebody says to play it. Out of sight it stops, and starts over when it is back.
@@ -12,7 +12,7 @@
 import { registerModule, getManifest } from '../module.js';
 import { bindWalk } from '../control_walk.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
-import { createMarkedButtons } from '../panel_buttons.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { flashLimit } from '../flash_limit.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
@@ -20,22 +20,27 @@ import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { allPortsOf, SET } from '../wires.js';
 import { ROW, createProject } from '../maker_project.js';
-import { readMade, listMade, forPanel } from '../maker_made.js';
+import { readMade, listMade, forPanel, createMadeRows } from '../maker_made.js';
 import { btn, putStyle, createPlaying } from '../maker_play.js';
 import { mountMakerView } from '../maker_view.js';
 import { createMaker } from '../world_things.js';
 
 const TYPE = 'made';
+const PLAIN = 'Something you made can’t be shown on a shared dashboard yet. It plays on the login it belongs to.';
 const HOW = 'Nothing is saved as a module yet. Open the Module Maker, press Projects, and press Save it as a module.';
 
 registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
-  { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, options: [{ value: '', label: 'None yet' }],
-    note: 'What you saved as a module in the Module Maker, under Projects.' }, ...walkLightFields()],
+  { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, keepWithPanel: true, options: [{ value: '', label: 'None yet' }],        // the panel's own: shared, a pick on one was every panel's, and a new one opened on it
+    note: 'What you saved as a module in the Module Maker, under Projects.' }, PANEL_BUTTONS_FIELD, ...walkLightFields()],
   description: 'Something you built in the Module Maker, on its own. It starts by itself, and you can walk around in it.' }, (ctx) => {
   const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-  const rowOf = (k) => { try { return ctx.makeState?.(k) || null; } catch { return null; } };
-  const kept = rowOf(ROW), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
-  let el = null, offs = [], light = null, cfg = { ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false;        // asked: what is kept has come, or could not
+  const rowOf = (k, opts) => { try { return ctx.makeState?.(k, opts) || null; } catch { return null; } };
+  // Saved again in the Module Maker, which has a handle of its own on this row: only one that polls hears that (state.js), and it is what turns the push on. The push tells it at once.
+  // 15 seconds is for when the push is down: the row can be two megabytes, so not every second and a half, and nobody waits half a minute. A guess.
+  // Somebody a dashboard is shared with is not given what is on the owner's login, and theirs is not for this dashboard: a pick of theirs would be missing for the owner.
+  const shared = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
+  const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : listMade(all.get()).filter((m) => m.ok)), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
+  let el = null, offs = [], light = null, cfg = { ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false;        // asked: what is kept has come, or could not. sure: it came
 
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
   const still = reducedMotionOf(ctx);
@@ -59,7 +64,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     const playing = !!project?.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, lit = light?.current()?.dataset?.act;
     const asking = hand?.settle() || '', stage = el.querySelector('.mk-stage'), top = el.querySelector('.mk-top');
     hand?.fresh();
-    stage.hidden = !playing;
+    stage.hidden = !playing; el.querySelector('.mk-main').dataset.list = playing ? '' : '1';
     if (playing && !view) {
       const row = () => read(bricks), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
       view = mountMakerView(stage, { project, maker, row, still, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
@@ -71,23 +76,25 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (lit && !el.contains(light.current())) light.restart();
   }
   function choose() {
-    const all = listMade(read(kept)).filter((m) => m.ok);
-    if (!asked && !all.length) return '<p role="status">One moment.</p>';
-    return `<h2>Something you made</h2><p>${what ? 'That one is not here any more. ' : ''}${all.length ? 'Which one?' : HOW}</p><div class="mk-row">${all.map((m) => btn(`pick:${m.id}`, m.name)).join('')}</div>`;
+    if (shared()) return `<h2>Something you made</h2><p role="status">${PLAIN}</p>`;
+    const those = listed();
+    if (!asked && !those.length) return '<p role="status">One moment.</p>';
+    return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.name)).join('')}</div>`;
   }
   /** What was chosen, or what is kept, has changed. The same one as before goes on as it is. */
   function look() {
     if (dead || !el) return;
-    const got = what ? readMade(read(kept), what) : null, now = got ? JSON.stringify(got.project) : '';
+    const got = what && !shared() ? readMade(all.get(), what) : null, now = got ? JSON.stringify(got.project) : '';
+    if (got) sure = true;
     if (got && now === text) return;
     if (!got && !made) { bars(); return; }
     made = got; text = now; open(); if (made && !away) hand.play(false); bars();
   }
   const DO = { play() { hand?.play(); }, pick(id) { try { state?.set?.({ what: id }); } catch (err) { console.error('made: which one', err); } what = id; look(); } };
 
-  const marked = createMarkedButtons(ctx);        // its own buttons go on the bar when this fills the screen
+  const marked = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${TYPE}/${v}`) });        // its buttons go on the bar while it is picked, or fills the screen
   return {
-    ...marked.impl,
+    ...marked.impl, ownVerbs: () => hand?.ownVerbs() || null, pressVerb: (verb) => !!hand?.pressVerb(verb),        // its own Rewind, for the bar and a voice (maker_play.js)
     init() {
       putStyle(doc);
       mount.innerHTML = '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';
@@ -100,15 +107,15 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       });
       const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-      const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
+      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
       marked.attach(el);
       light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
-      bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), kept?.subscribe?.(look));
-      Promise.resolve(kept?.load?.()).catch(() => {}).then(() => { asked = true; look(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
+      bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), all.subscribe(look));
+      Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
     },
-    settingsChoices: () => ({ what: listMade(read(kept)).filter((m) => m.ok).map((m) => ({ value: m.id, label: m.name })) }),
+    settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.name })) }),
     titleNow: () => made?.name || '',
     onResize() {},
     onHide() { away = true; light?.sleep(); project?.stop(); hand?.calm(); },      // nobody is there to see it, and a hidden picture would go on being drawn
@@ -116,6 +123,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     destroy() {
       if (dead) return; dead = true;
       for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
+      all.destroy(); for (const r of [kept, bricks]) { try { r?.destroy?.(); } catch { /* gone */ } }
       close(); marked.destroy(); light?.destroy(); mount.innerHTML = '';
     },
   };

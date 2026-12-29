@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>own verbs: the bar's Rewind reaches a name in something somebody built</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #root{position:relative;width:720px;height:560px;margin-top:16px;border:1px solid #ddd8b4;overflow:hidden}
+  #root .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>own verbs: the bar's Rewind reaches a name in something somebody built</h1>
+<p>Row 2.894. Mike, 2026-12-29: “this function is called rewind, and then anything throughout the whole node tree that calls rewind in that ends up being
+that function”. Needs the server, for the last section.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="root"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { verbTopic, directionTopic } from '../actions.js';
+import { createVerbRouter } from '../input_router.js';
+import { paintMediaButtons } from '../transport_bar.js';
+import { readBar } from '../screen_bar.js';
+import { asRemotePress } from '../sender.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
+import { readProject, newProject } from '../maker_project.js';
+import { MADE, makeMade } from '../maker_made.js';
+import { ownVerbsOf } from '../maker_play.js';
+import { mountModule } from '../module.js';
+import '../modules/made.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+
+const stage = document.getElementById('stage'), root = document.getElementById('root'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await wait(40); } return false; };
+const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+/** A bus that says what went by. */
+const heard = () => { const bus = createBus(), seen = [], pub = bus.publish; bus.publish = (t, ...rest) => { seen.push(String(t)); return pub(t, ...rest); }; return { bus, seen }; };
+
+try {
+  // A house with a lamp, and a name that turns it on and off.
+  const base = newProject(1), lampId = base.place.rooms.a.things.find((t) => t.of === 'floorlamp').id, lamp = `${base.place.id}.${base.place.rooms.a.id}.${lampId}`;
+  const W = (f, t) => ({ from: { instance: f[0], port: f[1] }, to: { instance: t[0], port: t[1] } }), toLamp = (id) => W(['names', id], [lamp, 'toggle']);
+  const make = (names, wires, more = {}) => readProject({ ...base, name: 'My tape', format: 'nimrod.project.v8', needs: ['names', ...(more.bar ? ['bar'] : [])], names, wires, ...more });
+  const tape = make({ rewind: { label: 'Go back' }, quiet: { label: 'Quiet' } }, [toLamp('rewind'), toLamp('quiet')]);
+
+  section('what a project says a verb does');
+  {
+    check('it is a project', !!tape && tape.wires.length === 2, J(tape?.wires));
+    check('*** Rewind is its own, by the words it has there; a name Nimrod has no verb for is not one ***', J(ownVerbsOf(tape)) === J({ rewind: { id: 'rewind', label: 'Go back' } }), J(ownVerbsOf(tape)));
+    check('*** a name that goes nowhere is not on the bar ***', ownVerbsOf({ ...tape, wires: [] }) === null);
+    check('one inside a group is that group’s', ownVerbsOf({ ...tape, names: { rewind: { label: 'Rewind', in: 'g1' } } }) === null);
+    check('no names at all', ownVerbsOf({ ...tape, names: undefined }) === null);
+    check('*** a button of its own that calls it is that button already ***', ownVerbsOf({ ...tape, wires: [...tape.wires, W(['bar', 'b'], ['names', 'rewind'])] }).rewind.onBar === true);
+    check('*** one that reaches another panel is for the room only ***', ownVerbsOf({ ...tape, wires: [W(['names', 'rewind'], ['clock1', 'do:next'])] }).rewind.near === true);
+  }
+
+  section('the router asks the panel, only where its table has nothing');
+  {
+    const { bus } = heard(), asked = [], no = [], got = [];
+    bus.subscribe(bus.instanceTopic('m1', 'made/next'), () => got.push('next'));
+    const r = createVerbRouter({ bus, modules: () => [{ id: 'm1', type: 'made' }], onUnhandled: (u) => no.push(u.verb), own: (m, verb) => { asked.push(`${m.id}:${verb}`); return verb === 'rewind' || verb === 'next'; } });
+    bus.publish(verbTopic('rewind'));
+    check('*** a spoken or a switched Rewind reaches it ***', asked.join() === 'm1:rewind' && !no.length, `${asked} ${no}`);
+    bus.publish(verbTopic('next'));
+    check('*** Next goes on walking it, whatever it says: nobody is left stuck in one ***', got.join() === 'next' && asked.length === 1, asked.join());
+    bus.publish(directionTopic('right'));
+    check('a controller’s right is still Next', got.length === 2 && asked.length === 1, `${got} ${asked}`);
+    bus.publish(verbTopic('forward')); check('one it does not answer is said to be unanswered', no.join() === 'forward', no.join());
+    r.setPaused(true); bus.publish(verbTopic('rewind')); check('with a menu in front, it is not asked', asked.filter((a) => a === 'm1:rewind').length === 1); r.destroy();
+  }
+
+  section('the bar’s buttons');
+  {
+    const bar = document.createElement('div'), b = (a) => bar.querySelector(`[data-act="${a}"]`), up = () => [...bar.children].filter((x) => !x.hidden).map((x) => x.textContent).join();
+    bar.innerHTML = '<button data-act="mediatrackprev" hidden>⏮ Previous track</button><button data-act="mediarewind" hidden>⏪ Rewind</button><button data-act="mediastop" hidden>⏹ Stop</button><button data-act="mediaforward" hidden>Fast forward ⏩</button><button data-act="mediatracknext" hidden>Next track ⏭</button>'; stage.append(bar);
+    paintMediaButtons(bar, { own: { rewind: { label: 'Go back' }, stop: { label: 'Enough', near: true } }, name: 'My tape' });
+    check('*** only the ones it answers, by its own words ***', up() === '⏪ Go back,⏹ Enough' && !b('mediarewind').disabled && /My tape/.test(b('mediarewind').title), up());
+    const far = readBar(bar).map((x) => [x.item.id, x.item.near]);
+    check('*** a phone is told which is for the room only ***', J(far) === J([['act:mediarewind', false], ['act:mediastop', true]]), J(far));
+    paintMediaButtons(bar, { playing: true, canSeek: true, seekSec: 10, name: 'Music' });
+    check('*** Music next: its words are back ***', up() === '⏮ Previous track,⏪ Rewind 10s,⏹ Stop,Fast forward 10s ⏩,Next track ⏭' && !b('mediastop').dataset.near, up());
+    paintMediaButtons(bar, null); check('a panel with neither has none', up() === ''); bar.remove();
+  }
+
+  section('the panel itself');
+  {
+    const makeScene = (c, o) => { queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => [400, 300, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+    const { bus, seen } = heard(), row = kept({ [`${MADE}${tape.id}`]: makeMade(tape) }), el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
+    const told = []; bus.subscribe(SHELL_GAME_BAR_CHANGED, () => told.push(1));
+    const m = mountModule('made', { mount: el, bus, rootBus: bus, personId: null, instanceId: 't1', state: kept({ what: tape.id, buttonsAt: 'panel' }), makeState: (k) => (k === 'module_maker' ? row : kept()), makerIO: { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, screenPanels: () => [], panelRec: () => null, reducedMotion: false, chooseMode: () => 'point' });
+    m.init(); await wait(60);
+    const i = m.impl || m, hits = () => seen.filter((t) => t.includes(lampId) && t.includes('toggle')).length;
+    check('*** playing, it says what Rewind is here ***', i.ownVerbs()?.rewind?.label === 'Go back', J(i.ownVerbs()));
+    check('*** and the bar was told, even with its own buttons kept on the panel ***', told.length > 0);
+    const n = hits(); check('*** pressed: the lamp hears it, once ***', i.pressVerb('rewind') === true && hits() === n + 1, `${n} then ${hits()}`);
+    check('a verb it has no name for is not taken', i.pressVerb('forward') === false && hits() === n + 1);
+    asRemotePress(() => i.pressVerb('rewind')); check('from a phone too, when it stays inside', hits() === n + 2, hits());
+    const t = told.length; m.onHide(); check('*** out of sight, it answers nothing, and the bar is told ***', i.ownVerbs() === null && i.pressVerb('rewind') === false && told.length > t); m.onShow(); check('and back', !!i.ownVerbs()?.rewind);
+    m.destroy(); check('closed, it answers nothing', !i.ownVerbs() && !i.pressVerb('rewind')); el.remove();
+  }
+
+  section('a real screen: the bar’s Rewind, and the word said');
+  {
+    const USER = `ownverbs-${Math.floor(Math.random() * 1e6)}`, profiles = createProfilesClient({ user: USER });
+    const p = await profiles.create('Own verbs'); await profiles.addModule(p.id, 'made');
+    const row = createState({ url: profiles.stateURL(p.id, 'module_maker'), user: USER }); await row.load().catch(() => {});
+    row.set({ [`${MADE}${tape.id}`]: makeMade(tape) }); await row.flush(); row.destroy?.();
+    const { bus, seen } = heard(), k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus, screenKey: true });
+    const b = (a) => root.querySelector(`.k-controls [data-act="${a}"]`), hits = () => seen.filter((t) => t.includes(lampId) && t.includes('toggle')).length;
+    const pick = () => root.querySelector(`[data-act="pick:${tape.id}"]`);
+    check('(setup) it asks which one', await until(pick), root.querySelector('.mk')?.textContent.slice(0, 160));
+    check('before one is chosen, there is no Rewind', b('mediarewind').hidden === true);
+    pick()?.click();
+    check('*** chosen, the bar has its Rewind, by its own words, and no Stop ***', await until(() => !b('mediarewind').hidden && /Go back/.test(b('mediarewind').textContent)) && b('mediastop').hidden, b('mediarewind').textContent);
+    let n = hits(); b('mediarewind').click(); check('*** the bar’s Rewind does it, once ***', await until(() => hits() > n, 2000) && hits() === n + 1, `${n} then ${hits()}`);
+    n = hits(); bus.publish(verbTopic('rewind')); check('*** “rewind” said, or on a switch, does it, once ***', await until(() => hits() > n, 2000) && hits() === n + 1, `${n} then ${hits()}`);
+    k.destroy(); root.innerHTML = '';
+  }
+} catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

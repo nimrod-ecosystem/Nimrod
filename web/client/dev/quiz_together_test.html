@@ -26,7 +26,7 @@ stranger refused, a whole turn end to end).</p>
 <div id="hostC" class="dev"></div>
 
 <script type="module">
-import { harness, rig, sleep, liveRow, fakeTimers } from './quiz_test_rig.js';
+import { harness, rig, barOver, sleep, liveRow, fakeTimers } from './quiz_test_rig.js';
 import { mulberry32 } from '../rng.js';
 import { LADDER_KEY } from '../adaptive_play.js';
 import { TRIVIA_LADDER_KEY } from '../modules/trivia.js';
@@ -133,6 +133,14 @@ function fakeHub() {
     return L;
   }
   return { link, log, room: () => room, handle };
+}
+
+/** The bar in a panel 650 wide, and in one as narrow as a phone, on both screens: the host has three things in it, the other screen two. */
+function clearOfBar(when, A, B) {
+  for (const [w, h] of [[650, 450], [340, 600]]) for (const [who, s, n] of [['the host', A, 3], ['the other screen', B, 2]]) {
+    const r = barOver(s.host, w, h);
+    check(`*** ${when}, ${w} wide, ${who}: the bar covers none of the game's words, and stays in the panel ***`, r.things === n && r.lines > 0 && !r.over.length && !r.out.length, JSON.stringify(r));
+  }
 }
 
 /** One simulated screen: Quiz mix mounted with its own rows, its own socket (from the hub), its own room clock. */
@@ -267,11 +275,13 @@ try {
     await until(() => /Ann's turn/.test(B.text()));
     check('*** the joined screen shows whose turn and where: "Ann\'s turn, on Ann\'s screen" ***', /Ann's turn, on Ann's screen\./.test(B.text()), B.text().slice(0, 200));
     check('...and the round', !!B.host.querySelector('[data-round="1"]'));
+    clearOfBar('asking', A, B);
     A.eng.answer(rightOf(A));
     A.timers.flush();
     await until(() => B.phase() === 'asking');
     check('*** then Bob\'s turn: the host waits, saying so, with "Skip their turn" ***', A.phase() === 'loading'
       && /Bob's turn, on Bob's screen\./.test(A.text()) && !!A.host.querySelector('[data-qm="skip"]'), A.text().slice(0, 200));
+    clearOfBar('waiting for the other', A, B);
     check('the host says it aloud too', /Bob, your turn\./.test(A.said.join(' ')), A.last());
     const turnMsg = hub.log.find((x) => x.msg.kind === 'turn')?.msg;
     check('*** the turn carries the round\'s category, never a question ***', turnMsg && turnMsg.seat === 'd1.0' && turnMsg.category?.group
@@ -307,6 +317,7 @@ try {
     check('the final table on both, by name', /Ann/.test(A.host.querySelector('[data-table]')?.textContent || '')
       && /Bob/.test(B.host.querySelector('[data-table]')?.textContent || ''),
       `${A.host.querySelector('[data-table]')?.textContent} | ${B.host.querySelector('[data-table]')?.textContent}`);
+    clearOfBar('at the end', A, B);
     check('a skipped turn earned Bob nothing', (A.mix().totals['d1.0'] || 0) === hub.log.find((x) => x.msg.kind === 'answer').msg.points);
   }
   {

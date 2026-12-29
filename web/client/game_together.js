@@ -71,7 +71,15 @@ const CSS = `
   align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:72%;font-size:clamp(12px,2.6cqmin,28px)}
 .qm-bar .wg-btn{font-size:inherit;min-height:max(36px,7cqmin)}
 /* A narrow panel: the game's name starts at the left, or this button stands on its end (row 2.767). */
-@container (max-width:420px){.wg:has(.qm-bar) .wg-ask{text-align:left}}
+@container (max-width:420px){.wg:has(.qm-bar:not([data-qm-in])) .wg-ask{text-align:left}}
+/* WHILE PLAYING TOGETHER THE BAR HAS A ROW OF ITS OWN, over the game (2026-12-29): laid over it, its three things stood on the round line, the question, and the
+   end title in a panel 650 wide. AGAINST: the game is a row shorter. FOR: the bar covered part of the game before, and the words under it could not be read. "Play together" by
+   itself, before a game and after one, stays in the corner: every panel of these games has it, played together or not. */
+.wg:has(> [data-sheet-host] > [data-qm-in]){display:flex;flex-direction:column;gap:0}
+.wg:has(> [data-sheet-host] > [data-qm-in]) > *{flex:none}
+.wg:has(> [data-sheet-host] > [data-qm-in]) > [data-body]{flex:1 1 0;height:auto;min-height:0}
+.wg > [data-sheet-host]:has(> [data-qm-in]){order:-1;margin-bottom:2cqmin}
+.qm-bar[data-qm-in]{position:relative;top:auto;right:auto;max-width:none;margin-top:var(--k-dodge-tr, 0px)}
 .qm-chip{background:var(--surface);color:var(--text);border:max(1px,.3cqmin) solid var(--border);border-radius:1em;padding:.2em .7em}
 .qm-sheet{position:absolute;inset:0;z-index:6;overflow:auto;background:var(--bg);color:var(--text);box-sizing:border-box;
   padding:clamp(10px,3cqmin,36px);display:flex;flex-direction:column;gap:clamp(6px,1.6cqmin,20px);font-size:clamp(13px,3.4cqmin,36px)}
@@ -402,7 +410,7 @@ export function createTogether(ctx, hooks) {
   function barHtml(s) {
     if (inRoom() && !(isHost() && (!begun() || showLobby)) && !(isGuest() && room.state().phase === 'lobby')) {
       const label = isHost() ? 'Stop playing together' : 'Leave the game';
-      return `<div class="qm-bar" data-qm-bar><span class="qm-chip" data-qm-code="${esc(room.code())}">Playing together · ${esc(codeWords(room.code()))}</span>`
+      return `<div class="qm-bar" data-qm-bar data-qm-in><span class="qm-chip" data-qm-code="${esc(room.code())}">Playing together · ${esc(codeWords(room.code()))}</span>`
         + (isHost() ? '<button type="button" class="wg-btn" data-qm="lobby">Who is playing</button>' : '')
         + `<button type="button" class="wg-btn" data-qm="stop">${esc(label)}</button></div>`;
     }

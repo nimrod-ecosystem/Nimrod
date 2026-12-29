@@ -2,12 +2,14 @@
 //
 // Moved out of modules/module_maker.js, word for word, when what somebody built became a module of its own (modules/made.js): it is played the same in both.
 // The picture itself is maker_view.js, and what is so while it plays is maker_project.js.
-import { NAMES, reaches } from './maker_names.js';
+import { NAMES, reaches, answers, callName } from './maker_names.js';
 import { BAR, mountBar, nearButtons } from './maker_bar.js';
 import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from './flash_warning.js';
 import { flashLimit } from './flash_limit.js';
 import { flashesFast, flashRate } from './maker_timeline.js';
 import { SYSTEM_TOPICS } from './actions.js';
+import { SHELL_GAME_BAR_CHANGED } from './shell_verbs.js';
+import { remotePressNow } from './sender.js';
 import { scanningOn } from './walk_light.js';
 import { escapeHtml as esc } from './card_face.js';
 import { FACES, wheelOf, faceOf, wants } from './maker_puzzles.js';
@@ -19,7 +21,10 @@ const CSS = `
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
-.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
+/* The picture keeps at least 40% of the panel, as the World Builder's house does, and what is around it scrolls in the rest: together they took nearly all of it
+   on the Modules page. A row that needs less than its share leaves it to the others. With no picture up (data-list) there is nothing to keep room for. */
+.mk-main{display:grid;grid-template-rows:minmax(0,auto) minmax(0,auto) minmax(40cqh,1fr) minmax(0,auto) minmax(0,auto);height:100%}.mk-main[data-list="1"]{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.mk-main>*{min-height:0;box-sizing:border-box}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
 .mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
 .mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--scan-ring,var(--focus,var(--link)))}
 .mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-own{padding:6px 8px;max-height:30cqh;overflow:auto;border-top:1px solid var(--border)}.mk-own:empty{display:none}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
@@ -60,6 +65,22 @@ export function leaves(wires, id, end, seen = new Set()) {
   if (seen.has(end.instance)) return false;
   seen.add(end.instance);
   return wires.some((w) => w.from.instance === end.instance && (w.to.instance === NAMES ? reaches(wires, w.to) : [w.to]).some((e) => leaves(wires, id, e, seen)));
+}
+
+/**
+ * What a project says some of Nimrod's own verbs do in it (maker_names.js `answers`): { rewind: { id, label, onBar?, near? } }, or null. Only a name that goes somewhere: a
+ * Rewind on the bar that does nothing is worse than none. `onBar`: one of its own buttons calls it already, so the bar's Rewind stays away and there are not two. `near`: it can
+ * reach another panel, so a phone may not press it, as with its buttons (`leaves`). Pure.
+ */
+export function ownVerbsOf({ names, wires = [], place }) {
+  const out = {};
+  for (const [verb, id] of Object.entries(answers(names))) {
+    const does = reaches(wires, { instance: NAMES, port: id });
+    if (!does.length) continue;
+    out[verb] = { id, label: names[id].label, ...(wires.some((w) => w.from.instance === BAR && w.to.instance === NAMES && w.to.port === id) ? { onBar: true } : {}),
+      ...(does.some((e) => leaves(wires, place.id, e)) ? { near: true } : {}) };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** The keys of a project's buttons that are only for somebody at the screen. Pure. */
@@ -117,7 +138,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
   const askBar = () => `<p role="status" data-said>${esc(askWords())}</p>${ask.dial ? `<div class="mk-dial">${dialPicture(ask.dial, ask.answer)}</div>` : ''}<div class="mk-row mk-wheels">${ask.dial ? dialButtons(ask.dial).map(([by, text, name]) => btn(`dial:${by}`, text, ` aria-label="${name}"`)).join('') : ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${ask.dial ? '' : btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
   const wonBar = () => `<p role="status" data-said class="mk-won">${esc(project.won())}</p><div class="mk-row">${btn('again', 'Play again', ' is-go')}</div>`;
-  const moves = () => `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>`;
+  // They go on the bar with its own buttons, behind one called Walk: the bar comes up when somebody touches the panel, and lay over the lowest of these. One press more, and then they stay open.
+  const WALK = ' data-bar data-bar-fold="Walk"';
+  const moves = () => `<div class="mk-row" data-bar-has>${[['go:up', '↑ Forward'], ['go:down', '↓ Back'], ['go:left', '← Left'], ['go:right', '→ Right'], ['jump', 'Jump'], ['use', 'Press it']].map(([a, words]) => btn(a, words, WALK)).join('')}</div>`;
   const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
   /** A key while it plays, in the picture or on one of its buttons. `mine()` keeps it from the page. */
   function key(e, mine) {
@@ -144,15 +167,31 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     if (e.code === 'Space') { mine(); if (!e.repeat) view().jump(); } else if (e.code === 'KeyE') { mine(); if (!e.repeat) view().press(); } else if (e.code === 'Escape' && onEscape) { mine(); onEscape(); }
   }
   let own = null;        // its own buttons on the bar (maker_bar.js), while it plays
+  let ended = false, told = 'null';        // told: the verbs the bar last heard of
+  const ownVerbs = () => (!ended && project.playing() ? ownVerbsOf(project.get()) : null);
+  /** The bar shows Rewind only while something here answers it, so it hears when that changes. */
+  const tellVerbs = () => {
+    const now = JSON.stringify(ownVerbs());
+    if (now === told) return;
+    told = now; try { ctx.bus?.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('playing: the bar', err); }
+  };
   return {
-    play, acts, moves,
+    play, acts, moves, ownVerbs,
+    /** One of Nimrod's verbs, from the bar, a switch, or a voice: the name here that answers it is called. False: nothing here does. */
+    pressVerb(verb) {
+      const v = ownVerbs()?.[verb];
+      if (!v) return false;
+      if (!(v.near && remotePressNow())) callName(root, v.id, { from: `verb/${verb}`, instance: project.placed(NAMES) });
+      return true;                 // refused from a phone is still an answer: nothing else should take the press
+    },
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
     bar() {
+      tellVerbs();
       const { bar } = project.get();
       if (!project.playing() || !bar) { own?.destroy(); own = null; return; }
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
     },
-    end() { calm(); own?.destroy(); own = null; },
+    end() { calm(); own?.destroy(); own = null; ended = true; tellVerbs(); },
     ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
     drop() { ask = null; },

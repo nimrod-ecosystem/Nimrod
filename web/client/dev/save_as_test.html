@@ -74,6 +74,7 @@ try {
     check('another thing has none of these', !(await s.list('h2')).versions.length);
     await s.remove('h1', l[0].at); t = 3000; const d = await s.save('h1', 'Castle', { a: 4 });
     check('*** a deleted one is gone, and its number is not used again ***', d.version.n === 4 && (await s.list('h1')).versions.map((x) => x.n).join() === '4,2,1' && await s.open('h1', l[0].at) === null);
+    await s.save('h3', 'Hut', { a: 1 }); await s.save('h3', 'Hut', { a: 2 }); check('*** all of one thing’s versions, and nothing else’s ***', await s.removeAll('h3') === 2 && !(await s.list('h3')).versions.length && (await s.list('h1')).versions.length === 3 && await s.removeAll('h3') === 0);
     let why = ''; try { await s.save('h1', 'Big', { a: 'x'.repeat(FILE_MOST) }); } catch (e) { why = e.message; } check('far too big is said', /too big/.test(why), why);
     const all = await s.things(); check('things: every version of the kind with what is in it, the newest first', all.length > 0 && all.every((v) => v.thing && v.n) && all.every((v, i) => !i || all[i - 1].at >= v.at), JSON.stringify(all.map((v) => v.at)));
     let threw = false; try { await createSaved({ kind: 'project', idb: { open() { throw new Error('no'); } }, store: memStore() }).things(); } catch { threw = true; } check('*** ...and it throws when it cannot look ***', threw);

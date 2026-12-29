@@ -51,7 +51,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -1666,7 +1666,9 @@ export async function mountKiosk(root, {
     let own = null;
     try {
       const m = runtime?.router?.focused?.();
-      own = m ? moduleVoiceTable(getManifest(m.type)?.voice, { verbs: verbsFor(m.type) }) : null;
+      // (row 2.894) Something built with a Stop of its own: "stop" is that one there, where it means Pause everywhere else.
+      const built = m ? ownVerbsOf(m.id) : null;
+      own = m ? moduleVoiceTable({ ...getManifest(m.type)?.voice, ...(built?.stop ? { stop: 'stop' } : {}) }, { verbs: [...verbsFor(m.type), ...Object.keys(built || {})] }) : null;
     } catch { own = null; }
     // voice open (2026-10-12): while a module opened by voice shows, "go back", "back to the pictures" and the rest close
     // it (voice_open.js VOICE_BACK_PHRASES, each the `close` verb). Declared further down: read when heard.
@@ -2971,6 +2973,11 @@ export async function mountKiosk(root, {
     // login, kept up to date by the push. Null on a local backend (the suites, signed out): no account row there.
     makeNotifyGroups: () => (profiles.notifyGroupsURL && !makeState
       ? createState({ url: profiles.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, push })
+      : null),
+    // (row 2.878) What was saved as a module in the Module Maker, for every dashboard on the login (maker_made.js createMadeRows).
+    // Null signed out and in the suites. A dashboard live on Home is given `makeState` and is still the site's, so it has it.
+    makeMadeRow: (opts = {}) => (user && profiles?.madeModulesURL && (!makeState || embedded)
+      ? createState({ url: profiles.madeModulesURL(), user, cacheKey: `account:${user}:made-modules`, push, ...opts })
       : null),
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
@@ -7903,7 +7910,7 @@ export async function mountKiosk(root, {
   const pausedPanels = new Set();
   const canPausePanel = (rec) => {
     if (!rec) return false;
-    try { return !!verbTarget(rec.type, 'pause') && !!verbTarget(rec.type, 'play'); } catch { return false; }
+    try { const own = ownVerbsOf(rec.id); return ['pause', 'play'].every((v) => !!verbTarget(rec.type, v) || !!own?.[v]); } catch { return false; }
   };
   function playPauseState() {
     let rec = null;
@@ -7925,18 +7932,31 @@ export async function mountKiosk(root, {
     let rec = null;
     try { rec = voiceOpen.rec() || panelSubject(); } catch { rec = null; }
     const m = mediaOf(rec);
-    return m ? { ...m, id: rec.id, name: panelName(rec) } : null;
+    if (m) return { ...m, id: rec.id, name: panelName(rec) };
+    // (row 2.894) Something somebody built answers the ones it has a name for. One of its own buttons on the bar that calls the
+    // same name is that button already: two that do one thing would be two stops for a switch.
+    const all = rec ? ownVerbsOf(rec.id) : null, own = {};
+    for (const v of OWN_MEDIA_VERBS) if (all?.[v] && !all[v].onBar) own[v] = { label: all[v].label, ...(all[v].near ? { near: true } : {}) };
+    return Object.keys(own).length ? { own, id: rec.id, name: panelName(rec) } : null;
+  }
+  // *** WHAT A PANEL SAYS SOME OF NIMROD'S VERBS DO IN IT (row 2.894; Mike, 2026-12-29: "this function is called rewind, and then
+  // anything ... that calls rewind in that ends up being that function"). *** `ownVerbs()` is { verb: { label, onBar?, near? } }, and
+  // `pressVerb(verb)` does it, both on the module (modules/made.js, from maker_play.js). ASKED OF THE PANEL each time, and not kept
+  // in MODULE_VERBS: every made thing is one type, and two of them may mean different things by Rewind.
+  function ownVerbsOf(id) { try { return barPanelImpl(id)?.ownVerbs?.() || null; } catch { return null; } }
+  function pressOwnVerb(id, verb) {
+    try { return !!barPanelImpl(id)?.pressVerb?.(verb); } catch (err) { console.error('kiosk: a verb of its own', err); return false; }
   }
   function mediaPress(verb) {
     if (torn) return false;
     let rec = null;
     try { rec = voiceOpen.rec() || panelSubject(); } catch { rec = null; }
-    if (!rec || !mediaOf(rec)) return false;
+    if (!rec || !(mediaOf(rec) || ownVerbsOf(rec.id))) return false;
     return sendPanelVerb(rec, verb);
   }
   function sendPanelVerb(rec, verb) {
     const t = verbTarget(rec.type, verb);
-    if (!t) return false;
+    if (!t) return pressOwnVerb(rec.id, verb);
     const topic = typeof bus.instanceTopic === 'function' ? bus.instanceTopic(rec.id, t.topic) : t.topic;
     bus.publish(topic, t.payload, { from: 'transport' });
     return true;
@@ -8086,6 +8106,14 @@ export async function mountKiosk(root, {
     try { syncPlayPause(); } catch { /* gone */ }
     return ok;
   }
+  // (row 2.894) What the bar last said about a made panel's own verbs. Panels say "my buttons changed" at every step of a light, so
+  // the whole bar is painted again only when these differ.
+  let ownSaid = '';
+  function syncOwnVerbs() {
+    let now = '';
+    try { now = JSON.stringify([mediaState()?.own || null, playPauseState().can]); } catch { return; }
+    if (now !== ownSaid) syncPlayPause();
+  }
   function syncPlayPause() {
     const s = playPauseState();
     try { paintPlayPause(controlsEl.querySelector('[data-act="playpause"]'), s); } catch { /* not drawn yet */ }
@@ -8098,6 +8126,7 @@ export async function mountKiosk(root, {
     // (2026-11-08) Stop, Rewind and Fast forward follow the same selection.
     let md = null;
     try { md = mediaState(); paintMediaButtons(controlsEl, md); } catch { md = null; /* not drawn yet */ }
+    try { ownSaid = JSON.stringify([md?.own || null, s.can]); } catch { /* asked before this panel is built */ }
     if (useDashboard) { try { bus.publish(SHELL_STATE, { media: md }); } catch { /* not load-bearing */ } }
     // (row 2.191) Mirror: dimmed on a dashboard with no camera panel, where it used to look live and do nothing.
     let mi = null;
@@ -10887,6 +10916,7 @@ export async function mountKiosk(root, {
     moduleNow: () => { try { return panelSubject()?.type || ''; } catch { return ''; } },
     // Row 2.38: an unanswered `back` goes back a dashboard when there is one to go back to (`backUnhandled`).
     onUnhandled: (info) => backUnhandled(info),
+    own: (m, verb) => pressOwnVerb(m.id, verb),       // (row 2.894) a name in something somebody built
     stepping: () => chooseModeNow() === 'step',   // row 2.843: Space is Next while they step through choices
     onFocus: (m) => {
       // (2026-12-02) The notices stop wears its own ring; any other stop takes it off, and is where focus goes back to.
@@ -12072,7 +12102,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_PREV, (p) => { claimed(p); mediaPress('track-prev'); }));
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_NEXT, (p) => { claimed(p); mediaPress('track-next'); }));
   // A game's own buttons on the placed bar (row 2.718): they changed, one was pressed, the bar shows them or stopped.
-  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => tellGameBar()));
+  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => { tellGameBar(); syncOwnVerbs(); }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
     claimed(p);
     // `near`: only somebody at the screen may press it (it opens a microphone or a camera, or answers a call). What brings a press here from
