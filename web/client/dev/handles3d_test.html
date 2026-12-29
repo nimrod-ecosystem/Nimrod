@@ -48,6 +48,12 @@ try {
     check('... an arrow is still on its own line', low.filter((q) => q.kind === 'move').every((q, i) => Math.abs(q.x * l.find((o) => o.id === q.id).y - q.y * l.find((o) => o.id === q.id).x) < 1e-6));
     check('right at the edge, none is pulled onto the middle', fitHandles(l, [300, 225], 600, 230).every((q) => far(q) >= 30));
   }
+  {
+    const deg = (l, id) => { const q = l.find((o) => o.id === id); return Math.atan2(q.y, q.x); }, can = { move: 'xyz', scale: true }, one = layHandles(linesAt(from(0, 0), [0, 0, 0]), can), two = linesAt(from(6, 4), [0, 0, 0]);
+    const was = { 'scale+': deg(one, 'scale-'), 'scale-': deg(one, 'scale+') }, kept = layHandles(two, can, was);
+    check('*** the same thing seen a little differently: the knobs stay in their corners ***', near(deg(kept, 'scale+'), was['scale+'], 1e-6) && near(deg(kept, 'scale-'), was['scale-'], 1e-6), J(kept));
+    const onArrow = layHandles(two, can, { 'scale+': deg(one, 'x+') }); check('... but not where an arrow is now', onArrow.every((a, i) => onArrow.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) >= 40)), J(onArrow));
+  }
   check('only what it can do', ids(layHandles(linesAt(from(45, 35), [0, 0, 0]), { move: 'x' })) === 'x+,x-' && !layHandles(linesAt(from(45, 35), [0, 0, 0]), {}).length);
   check('each says the way it goes', lay.find((h) => h.id === 'x+').label === 'Move it down and right' && lay.find((h) => h.id === 'y+').label === 'Move it higher', J(lay.map((h) => h.label)));
 
