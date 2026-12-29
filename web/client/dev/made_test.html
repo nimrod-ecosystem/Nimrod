@@ -185,6 +185,13 @@ try {
     v.press(`drop:${old.id}`); v.press(`drop:${old.id}`); await till(() => v.acts().includes('dropv')); v.press('dropv'); await wait(); check('the versions ask twice too', (await saved.list(old.id)).versions.length === 2);
     v.press('dropv'); check('*** then they are gone, and the project can still come back ***', await till(() => /versions are deleted too/.test(said())) && !(await saved.list(old.id)).versions.length && v.acts().includes('undrop') && !v.acts().includes('dropv'), said()); check('nothing left behind', v.end());
   }
+  section('until the picture can be drawn');
+  {
+    let ready = null, can = false; const slow = { ...io, makeScene: (c, o) => ({ ...makeScene(c, {}), render: () => can, ready: () => can, ...(ready = () => { can = true; o.onReady(); }, {}) }) };
+    const m = await open('made', kept({ [`${MADE}${built.id}`]: makeMade(built) }), { state: kept({ what: built.id }), more: { makerIO: slow } }), pic = () => m.el.querySelector('.mk-stage'), says = () => getComputedStyle(pic(), '::before').content;
+    check('*** it says that it is coming, and is not a black box ***', /Opening the picture/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'hidden', says());
+    ready(); check('*** ready: the picture, and no words ***', !/Opening/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'visible'); m.end();
+  }
   section('its names, with one switch');
   {
     const W = (f, t) => ({ from: f, to: t }), rewind = { instance: 'names', port: 'rewind' }, lamp = { instance: at(built, lampId), port: 'toggle' };
