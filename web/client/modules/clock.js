@@ -757,9 +757,9 @@ registerModule(
           list.innerHTML = '';
           for (const r of rows) {
             const li = document.createElement('li');
-            li.dataset.zone = r.zone;
-            const city = document.createElement('span'); city.className = 'w-city'; city.textContent = r.city;
-            const t = document.createElement('span'); t.className = 'w-time'; t.textContent = r.time;
+            li.dataset.zone = r.zone; li.dataset.city = r.key;
+            const city = document.createElement('span'); city.className = 'w-city'; city.dataset.cityName = r.key; city.textContent = r.city;
+            const t = document.createElement('span'); t.className = 'w-time'; t.dataset.cityTime = r.key; t.textContent = r.time;
             const more = document.createElement('span'); more.className = 'w-more';
             more.textContent = r.day ? `${r.day}, ${r.ahead}` : r.ahead;
             li.append(city, t, more);
@@ -1014,10 +1014,10 @@ registerModule(
         const q = (s) => mount.querySelector(s);
         const shown = (el) => !!el && !el.hidden;
         const out = [];
-        if (shown(q('[data-date]')) || shown(q('[data-when]'))) {
-          out.push({ id: 'date', label: 'The date', el: shown(q('[data-date]')) ? q('[data-date]') : q('[data-when]'),
-            also: [q('[data-when]')].filter(shown), keys: ['showDate', 'tz'], help: 'The day and the date under the time.' });
-        }
+        // The two lines under the time are two things, each with a place of its own on the face (face.js). With the date off, its row is on
+        // the line that is left, so it can be turned on again from there.
+        if (shown(q('[data-date]'))) out.push({ id: 'date', label: 'The date', el: q('[data-date]'), keys: ['showDate', 'tz'], help: 'The date under the time.' });
+        if (shown(q('[data-when]'))) out.push({ id: 'when', label: 'The part of the day', el: q('[data-when]'), keys: ['showDate', 'tz'], help: 'The line under the time: morning, afternoon, evening, or night.' });
         if (shown(q('[data-time]'))) {
           out.push({ id: 'time', label: 'The time', el: q('[data-time]'), keys: ['hour12', 'seconds', 'size', 'tz'],
             help: 'The time itself: 12 or 24 hours, seconds, its size and its time zone.' });
@@ -1031,6 +1031,13 @@ registerModule(
             help: 'When the alarm rings, on which days, and for how long.' });
         }
         if (shown(q('[data-world]'))) {
+          for (const li of mount.querySelectorAll('[data-city]')) {
+            const key = li.dataset.city, name = li.querySelector('[data-city-name]'), at = li.querySelector('[data-city-time]');
+            const say = name?.textContent || 'A city';
+            if (name) out.push({ id: `${key}-name`, label: `${say}: the name`, el: name, keys: [key], help: 'Which city this is.' });
+            if (at) out.push({ id: `${key}-time`, label: `${say}: the time`, el: at, keys: ['hour12'], help: 'The time there now.' });
+            out.push({ id: key, label: say, el: li, keys: [key, 'hour12'], help: 'One city: its name, its time, and how far ahead or behind it is.' });
+          }
           out.push({ id: 'world', label: 'The other places', el: q('[data-world]'), keys: ['mode', 'world1', 'world2', 'world3', 'hour12'],
             help: 'Which places the world clock shows beside this one.' });
         }

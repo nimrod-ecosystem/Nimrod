@@ -53,6 +53,9 @@
 //             its turn (['x', 'y', 'size', 'rotate'] for a room or village piece). The one editor (editor.js) shows
 //             those first, under "Transform", and the rest under its settings. Absent: it has no transform of its own.
 //             Carried onto the selection as `transformKeys` ([] when absent); nothing else reads it.
+//     face    (row 2.878, 2026-12-29) not the module's to give: face.js puts it on the things of every ordinary panel. Where the
+//             thing is on the face, how big, its turn, and shown or hidden: `{ fields, transformKeys, values(), set(patch), actions }`,
+//             shown after the thing's own rows and kept apart from them.
 //     siteDefault (row 2.145 step 5c, 2026-10-31) () => { kind, path, body } | null: this thing, as it is now, as an entry
 //             for the site's own defaults (nimrod_defaults.js: a room's `rooms` [preset], a village's `village` [scene],
 //             a Town place's `town` [deck, place]). Only the one editor reads it, for an owner's "Save as the site default"
@@ -78,6 +81,7 @@ import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
 import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
 import { OWN_FLAG, SAVE_AS_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
+import { withFace, faceButtons } from './face.js';   // where each piece of a module's face is (row 2.878)
 import { wordsElementAt, recordChange, showWordsInPlace, norm, LINE_MAX } from './wording_edit.js';   // the site's words (note FC 2)
 
 export const EDIT_PANEL_TOPIC = 'shell/edit-panel';   // { id?, on?: true|false } -- absent `on` toggles
@@ -177,9 +181,9 @@ export function targetsOf(rec) {
     raw = fn ? fn() : null;
   } catch (err) { console.error(`edit mode: ${rec.type} editTargets`, err); raw = null; }
   if (Array.isArray(raw) && raw.length) {
-    return raw.filter((t) => t && t.id && t.el && typeof t.el.contains === 'function')
+    return faced(rec, raw.filter((t) => t && t.id && t.el && typeof t.el.contains === 'function')
       .map((t) => ({ ...t, id: String(t.id), label: String(t.label || t.id),
-        also: (Array.isArray(t.also) ? t.also : []).filter((e) => e && typeof e.contains === 'function') }));
+        also: (Array.isArray(t.also) ? t.also : []).filter((e) => e && typeof e.contains === 'function') })));
   }
   const decl = DECLARED_TARGETS[rec.type] || [];
   const root = rec.el;
@@ -189,8 +193,10 @@ export function targetsOf(rec) {
     const el = root.querySelector(d.selector);
     if (el) out.push({ id: d.id, label: d.label, el, keys: [...d.keys], help: d.help || null });
   }
-  return out;
+  // A kind of module the site knows, and nothing said about what is in it: its pieces are found in what it drew (face.js).
+  return getManifest(rec.type) || out.length ? faced(rec, out) : out;
 }
+const faced = (rec, list) => { try { return withFace(rec, list); } catch (err) { console.error(`edit mode: ${rec.type} face`, err); return list; } };
 
 /** Which target a press on `node` chose: the first (nearest-first) whose element holds it, else null. */
 export function targetAt(targets, node) {
@@ -205,7 +211,7 @@ export function targetAt(targets, node) {
  * `fields` are settings_fields.js fields (normalised). A target's `keys` pick from the module's own;
  * its `fields` are its own; no target = the whole panel's.
  */
-export function selectionFor(rec, target = null, { pressed = null } = {}) {
+export function selectionFor(rec, target = null, { pressed = null, words = null } = {}) {
   const type = rec?.type || '';
   const manifest = (() => { try { return getManifest(type) || null; } catch { return null; } })();
   const title = rec?.title || manifest?.title || type || 'This panel';
@@ -215,8 +221,21 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
   if (target && Array.isArray(target.fields)) fields = target.fields.map((f) => normalizeField(f)).filter(Boolean);
   else if (target && Array.isArray(target.keys)) fields = target.keys.map((k) => all.find((f) => f.key === k)).filter(Boolean);
   else fields = all;
-  const read = typeof target?.values === 'function' ? target.values : () => rec?.state?.get?.() || {};
-  const write = typeof target?.set === 'function' ? target.set : (patch) => rec?.state?.set?.(patch);
+  // What is shown beside the thing's own rows and kept somewhere else: the site's words in it (`words`), and where it is on the face.
+  const beside = [words, target?.face].filter((x) => x && Array.isArray(x.fields))
+    .map((x) => ({ ...x, fields: x.fields.map((f) => normalizeField(f)).filter(Boolean) }));
+  const own = { read: typeof target?.values === 'function' ? target.values : () => rec?.state?.get?.() || {},
+    write: typeof target?.set === 'function' ? target.set : (patch) => rec?.state?.set?.(patch) };
+  const read = beside.length ? () => Object.assign({}, own.read(), ...beside.map((b) => b.values())) : own.read;
+  const write = beside.length ? (patch) => {
+    const rest = { ...patch };
+    for (const b of beside) {
+      const part = {};
+      for (const f of b.fields) if (f.key in rest) { part[f.key] = rest[f.key]; delete rest[f.key]; }
+      if (Object.keys(part).length) b.set(part);
+    }
+    if (Object.keys(rest).length) own.write(rest);
+  } : own.write;
   // What it IS, in Nimrod's words (cat_help.js): the target's own sentence, else what was pressed (a room
   // object, a control that names itself), else the panel's module.
   let help = target?.help || null;
@@ -254,6 +273,7 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
   if (sharedHere && !target) {
     try { fields = [...setupFields(st, title).map((f) => normalizeField(f)).filter(Boolean), ...fields]; } catch { /* the rows without it */ }
   }
+  if (beside.length) fields = [...fields, ...beside.flatMap((b) => b.fields)];
   return {
     panelId: rec?.id || null, type, title,
     target: target ? { id: target.id, label: target.label } : null,
@@ -262,8 +282,8 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     kept,
     fields,
     // (row 2.145 step 1: which fields are its Transform -- the contract above. Only keys it really has.)
-    transformKeys: Array.isArray(target?.transformKeys)
-      ? target.transformKeys.map(String).filter((k) => fields.some((f) => f.key === k)) : [],
+    transformKeys: [...(Array.isArray(target?.transformKeys) ? target.transformKeys : []), ...(target?.face?.transformKeys || [])]
+      .map(String).filter((k) => fields.some((f) => f.key === k)),
     // A target's LINKS (2026-10-02, a brick-built piece's "Open its bricks"): `{ id, label, href, note? }`,
     // drawn under the rows as ordinary links that open in a new tab. Not settings: nothing is written.
     // And its BUTTONS (row 2.110, 2026-10-21: a room piece's "Take it out" and "Undo"): `{ id, label, run, note? }`,
@@ -271,7 +291,7 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     suggest: target?.suggest && typeof target.suggest.for === 'function' ? target.suggest : null,
     keepsTyping: target?.keepsTyping === true,
     asking: target?.asking === true,
-    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...keptAction]
+    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...(target?.face?.actions || []), ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
         ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}) })),
@@ -753,7 +773,15 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     const t = (site || (targetId ? active.targets.find((x) => x.id === targetId) : active.targets.find((x) => x.whole))) || null;
     if ((t ? t.id : null) !== active.chosen) active.optionsOpen = false;   // a new choice starts with its handles
     active.chosen = t ? t.id : null;
-    const sel = selectionFor(active.rec, t, { pressed });
+    // A piece face.js found may hold the site's own words (a button's Start): both are its rows, the words and where it is.
+    const words = t?.found && pressed ? siteWordsTarget(active, pressed) : null;
+    const sel = selectionFor(active.rec, t, { pressed, words });
+    // The whole panel says what is on its face, each a press away: a small piece is hard to hit, and a hidden one is easy to forget.
+    if (!t) {
+      const later = (id) => setTimer(() => { if (active) select(id); }, 0);
+      sel.actions = [...faceButtons(active.rec, active.targets, later).map((b) => (b.id.startsWith('piece:') ? b
+        : { ...b, run: () => { b.run(); later(null); } })), ...sel.actions];
+    }
     active.sel = sel;
     // *** A THING WITH HANDLES, CHANGED FROM ITS ROWS (row 2.145, Mike 2026-11-02: "moving an object with the panel's
     // buttons leaves its box and handles behind"). *** The module redraws the thing (the village draws its whole scene
@@ -791,18 +819,18 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         const set = s.set, patch = s.patch, suggest = s.suggest;
         s.set = (k, v) => { const ok = set(k, v); if (ok) again(); return ok; };
         s.patch = (p) => { const ok = patch(p); if (ok) again(); return ok; };
-        if (t.redraws) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
+        if (t.redraws || t.face) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
           ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); return r; } } : a));
         if (suggest) s.suggest = { ...suggest, pick: (...x) => { const r = suggest.pick(...x); again(); return r; } };
         return s;
       };
       dress(sel);
       // `this`, not `sel`: the choice is also handed on as a copy (published below), and each copy brings itself up to date.
-      if (t.redraws) sel.refresh = function refresh() {
+      if (t.redraws || t.face) sel.refresh = function refresh() {
         if (!active || active.sel !== sel) return;
         const now = targetsOf(active.rec).find((x) => x.id === id);
         if (!now) return;
-        const fresh = dress(selectionFor(active.rec, now, { pressed }));
+        const fresh = dress(selectionFor(active.rec, now, { pressed, words }));
         for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
       };
     }

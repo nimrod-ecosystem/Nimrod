@@ -2847,7 +2847,7 @@ export function createArrangement({
       if (editMode?.active?.()?.target !== a.target || !h.el.isConnected) return;
       roomHandles = lib.attachHandles({ el: h.el, host, piece: h.piece || {}, floor: h.floor !== false, movable: h.movable !== false,
         turnable: h.turnable ?? h.movable !== false,
-        geometry: h.geometry === 'svg' ? lib.svgGeometry : lib.htmlGeometry,
+        geometry: typeof h.geometry === 'function' ? h.geometry : h.geometry === 'svg' ? lib.svgGeometry : lib.htmlGeometry,
         onCommit: (patch) => {
           if (!patch) return;
           try { h.onCommit(patch); } catch (err) { console.error('arrangement: handles', err); }
