@@ -47,6 +47,9 @@ try {
   const one = { players: people('Ann'), turn: 0, round: 1 };
   check('one player: always theirs, and each turn is a round', T.passTurn(one) && T.whoseTurn(one).name === 'Ann' && one.round === 2);
   check('nobody playing is nobody\'s turn', T.whoseTurn(null) === null && T.whoseTurn({ players: [], turn: 0 }) === null);
+  const two = people('Ann', 'Bo');
+  check('the nth turn, for a game that only counts: round and round, always the same one alone, and nobody with none', J([0, 1, 2, 5].map((n) => T.playerAt(two, n).name)) === J(['Ann', 'Bo', 'Ann', 'Bo'])
+    && T.playerAt(people('Ann'), 7).name === 'Ann' && T.playerAt([], 0) === null && T.playerAt(null, 3) === null);
   check('the words', T.turnWords({ name: 'Ann' }) === 'Ann, your turn' && T.turnWords({ name: '' }) === 'Your turn');
   check('a turn that makes no sense is not gone on with', T.goodTurns(g) && T.goodTurns(plain)
     && [null, {}, { ...g, turn: 3 }, { ...g, turn: -1 }, { ...g, turn: '1' }, { ...g, order: [0, 3] }, { ...g, order: [] }, { ...g, order: 'x' }, { ...g, round: 0 }, { ...plain, players: [] }].every((x) => !T.goodTurns(x)));
