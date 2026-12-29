@@ -44,7 +44,7 @@ import { createBus } from '../bus.js';
 import { asRemotePress } from '../sender.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
-import { verbTopic, createDefaultRegistry, CALL_CONTROL_TOPIC } from '../actions.js';
+import { verbTopic, createDefaultRegistry, CALL_CONTROL_TOPIC, MODULE_VERBS } from '../actions.js';
 import { routeFor, ROUTES, duplicatePhrases } from '../input_speech.js';
 
 const out = document.getElementById('results');
@@ -789,6 +789,49 @@ try {
     d.hangup('done');
     check('*** LIVE: the caller hanging up ends the hosted call: the view goes by itself ***',
       await settled(() => !k.callView() && !k.callScanHeld(), 6000));
+
+    // ---- 4b. THE PRESS THAT TURNS A CALL AWAY STAYS WITH THE CALL (2026-12-29) ----
+    // It gave the scan back in the middle of the press, so the panels' router acted on the same press.
+    {
+      const panel = k.runtime.router.focused();
+      // Photos answers no select or back, so for this part the panel is given both, as a talk board or a game has.
+      const was = MODULE_VERBS[panel.type];
+      MODULE_VERBS[panel.type] = { ...was, select: 'press-test/select', back: 'press-test/back' };
+      const topics = k.runtime.router.targets();
+      const got = [];
+      const offs = ['next', 'select', 'back']
+        .map((v) => kbus.subscribe(kbus.instanceTopic(panel.id, topics[v]?.topic || `press-test/${v}`), () => got.push(v)));
+      for (const v of ['next', 'select', 'back']) kbus.publish(verbTopic(v));
+      check('(setup) with no call, each press reaches the panel', got.join() === 'next,select,back', `${got.join()} ${JSON.stringify(topics)}`);
+      got.length = 0;
+      await callOnce();
+      check('(setup) it rings', await settled(() => notice().showing(), 9000));
+      kbus.publish(verbTopic('next'));
+      check('(setup) Decline is lit', notice().lit() === 'decline');
+      kbus.publish(verbTopic('select'));
+      await sleep(50);
+      check('*** LIVE: turning a call away with a switch (Decline, select) does not press the panel underneath ***',
+        !notice().showing() && got.length === 0, got.join());
+      check('LIVE: ...and the caller hears "declined"', await settled(() => dEnded.at(-1) === 'declined', 6000), JSON.stringify(dEnded));
+      await callOnce();
+      check('(setup) it rings once more', await settled(() => notice().showing(), 9000));
+      kbus.publish(verbTopic('back'));
+      await sleep(50);
+      check('*** LIVE: ...nor does Back ***', !notice().showing() && got.length === 0, got.join());
+      await settled(() => dEnded.length > 0 && !k.callScanHeld(), 4000);
+      const ans2 = dAns.length;
+      await callOnce();
+      check('(setup) it rings, to be answered', await settled(() => notice().showing(), 9000));
+      kbus.publish('call/answer');
+      check('(setup) answered', await settled(() => dAns.length > ans2 && !!k.callView() && k.callTransport().isLive(), 15000));
+      kbus.publish(verbTopic('back'));
+      check('*** LIVE: Back hangs up, and that press does not reach the panel either ***',
+        await settled(() => !k.callView() && !k.callScanHeld(), 6000) && got.length === 0, got.join());
+      kbus.publish(verbTopic('next'));
+      check('*** LIVE: the next press is the panel\'s again ***', got.join() === 'next', got.join());
+      offs.forEach((off) => off());
+      MODULE_VERBS[panel.type] = was;
+    }
 
     // ---- 5. "DON'T RING HERE" ----
     k.menu.open();

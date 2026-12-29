@@ -8445,6 +8445,12 @@ export async function mountKiosk(root, {
       }
     } catch { /* no router yet */ }
   }
+  // LET GO AFTER THE PRESS THAT ENDED IT (2026-12-29). The panels' router hears every verb after this does, so giving the
+  // scan back at once let the same press through: turning a call away with a switch also pressed whatever panel was
+  // underneath (or, with Back, could go back a dashboard), and so did hanging up. A microtask runs once the whole press has been handled, and before the next one can arrive.
+  function letGoCallScan() {
+    queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.()) holdCallScan(false); });
+  }
   // While the call view shows: one stop, Hang up. Nothing is lit at first (a stray select does nothing);
   // `back` hangs up, as it does on a Call panel (actions.js `call: { back: 'call/back' }`, which hangs up there too).
   // call loadouts (2026-10-09): WITH A TALK BOARD in the call view, next / prev / select are the BOARD's (its own
@@ -8581,7 +8587,7 @@ export async function mountKiosk(root, {
         transport: t, host: kioskEl, bus,
         mode: () => callNoticeModeOf(settings.get() || {}),
         output: () => output,
-        holdScan: (on) => { if (on) holdCallScan(true); else if (!callView) holdCallScan(false); },
+        holdScan: (on) => { if (on) holdCallScan(true); else letGoCallScan(); },
         openCall: (from, opts) => openCallView(from, opts),
         // Mike, 2026-10-12: a caller on the person's "May drop in" list is answered by itself after the person's own
         // countdown (`dropInSeconds`, 10 s by default); everybody else waits for Answer. null = wait.
@@ -8903,7 +8909,7 @@ export async function mountKiosk(root, {
     else { try { cv.state?.destroy?.(); } catch { /* gone */ } }
     try { cv.events?.destroy?.(); } catch { /* gone */ }
     try { cv.box.remove(); } catch { /* gone */ }
-    if (!torn && !callNotice?.showing?.()) holdCallScan(false);
+    letGoCallScan();
     void why;
     return true;
   }
