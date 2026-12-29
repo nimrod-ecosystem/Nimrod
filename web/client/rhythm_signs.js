@@ -14,18 +14,20 @@ import { esc } from './esc.js';
 export const SIGN_W = 230, SIGN_H = 128;
 // Where a sign's foot is: just past the far edge of the land, above where the road splits. `DOOR`: half of the way kept clear in the middle.
 const FOOT = 342, DOOR = 118, BY_THE_HOUSE = 165, EDGE = 8;
+// The castle has a moat where the others have land, so its pair stands on the near bank: further back, their posts were in the water.
+const FEET = Object.freeze({ castleRoads: 390 });
 const BIG = 58, SMALL = 25;          // the two sizes of letter on a sign, in the place's own units
 // Smaller than this on the screen, in px, and it is not read at a glance: no small line under 10, no sign at all if the number would be under 15.
 const SMALL_PX = 10, BIG_PX = 15, WANT_PX = 14;
 
-/** Where the two signs go on a stage `w` by `h` px: { left, right, foot, k, small }, or null for no room. `k`: how much bigger than drawn. PURE. */
-export function signsAt(w, h) {
+/** Where the two signs go on a stage `w` by `h` px, in `place`: { left, right, foot, k, small }, or null for no room. `k`: how much bigger than drawn. PURE. */
+export function signsAt(w, h, place = '') {
   if (!(w > 0) || !(h > 0)) return null;
-  const s = Math.max(w / 1600, h / 900), half = w / 2 / s, top = (900 - h / s) / 2;
-  const k = Math.min(Math.max(1, Math.min(1.6, WANT_PX / (SMALL * s))), (half - EDGE - DOOR) / SIGN_W, (FOOT - top - EDGE) / (SIGN_H + 18));
+  const s = Math.max(w / 1600, h / 900), half = w / 2 / s, top = (900 - h / s) / 2, foot = Object.prototype.hasOwnProperty.call(FEET, place) ? FEET[place] : FOOT;
+  const k = Math.min(Math.max(1, Math.min(1.6, WANT_PX / (SMALL * s))), (half - EDGE - DOOR) / SIGN_W, (foot - top - EDGE) / (SIGN_H + 18));
   if (!(k > 0) || BIG * s * k < BIG_PX) return null;
   const off = Math.min(BY_THE_HOUSE + (SIGN_W * k) / 2, half - EDGE - (SIGN_W * k) / 2);
-  return { left: 800 - off, right: 800 + off, foot: FOOT, k, small: SMALL * s * k >= SMALL_PX };
+  return { left: 800 - off, right: 800 + off, foot, k, small: SMALL * s * k >= SMALL_PX };
 }
 
 const r = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${more}/>`;

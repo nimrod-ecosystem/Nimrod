@@ -795,7 +795,7 @@ registerModule(
     const jamSeconds = () => TRACKS.find((x) => x.id === map?.own)?.seconds || 60;
     // The tempo and the score, on the place's own signs, or in words where there are none. Only drawn again when what they say changes.
     function putSigns(said) {
-      const at = said && backdrop?.made ? signsAt(...Object.values(stageSize())) : null;
+      const at = said && backdrop?.made ? signsAt(...Object.values(stageSize()), backdrop.made) : null;
       const key = at ? JSON.stringify([backdrop.made, at, said.left, said.right]) : '';
       let el = backEl?.querySelector('.rh-signs');
       if (key !== signsSaid || (key && !el)) {

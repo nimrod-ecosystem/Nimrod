@@ -516,6 +516,7 @@ try {
       check(`${w}x${h}: both are whole, clear of the way out of the house, and big enough to read`, at.left - wide >= 800 - half - 0.5 && at.right + wide <= 800 + half + 0.5 && at.left + wide <= 800 - 110 && at.right - wide >= 910
         && at.foot - 146 * at.k >= (900 - h / k) / 2 - 0.5 && 58 * k * at.k >= 15 && at.small, J(at));
     }
+    check('the castle\'s stand on the near bank of its moat, and not in it', signsAt(960, 540, 'castleRoads').foot > 382 && signsAt(960, 540, 'cabinPath').foot === signsAt(960, 540).foot);
     check('no room: no signs', signsAt(200, 120) === null && signsAt(0, 0) === null);
     const said = signWords({ bpm: 96, speed: 1.15, score: 12340, times: 2.88, run: 9 });
     check('*** the tempo now, where it began, and how much faster; the score, and what it is multiplied by ***', said.left.big === '110' && said.left.under === 'from 96, +15%' && said.right.big === '12,340' && said.right.under === 'points, x2.9', J(said));
