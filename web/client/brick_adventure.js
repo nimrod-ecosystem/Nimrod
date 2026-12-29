@@ -17,7 +17,7 @@
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
 // TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
-import { holdsWhen, wordsNow } from './conversation.js';
+import { carryOut, holdsWhen, listsOf, wordsNow } from './conversation.js';
 import { rollWords } from './dice_face.js';
 import { changeHearts } from './hearts.js';
 import { rollDie } from './rng.js';
@@ -65,9 +65,10 @@ export const adventureNow = (g) => adventureById(g.adventure);
 export const sceneNow = (g) => adventureNow(g).boards[g.board];
 export const playerNow = whoseTurn;
 
-// What has to be so, and which words are said then, are read by the shared conversation system (conversation.js), from what this game remembers. `seen:` is its word
+// What has to be so, which words are said then, and what a choice sets, clears, gives, and takes are the shared conversation system's (conversation.js), done to this
+// game's own `flags` and `bag`, which are saved as they always were. The roll, and where a choice leads on the boards, are this file's. `seen:` is its word
 // for a page somebody has been to. There are no pages here, so it is never so, and problemsIn says to use a flag.
-const known = (g) => ({ flag: (f) => g.flags.includes(f), has: (i) => g.bag.includes(i), seen: () => false });
+const known = (g) => { const { flags, bag } = listsOf(g); return { flag: flags.has, has: bag.has, seen: () => false }; };
 /** Does `when` hold in this game? PURE. */
 export const holds = (g, when = '') => holdsWhen(when, known(g));
 const sayOf = (g, spot) => wordsNow(spot.say, known(g));
@@ -207,8 +208,7 @@ export function choose(g, id, rand = Math.random) {
       passTurn(g); return 'miss';
     }
   }
-  for (const f of c.set || []) if (!g.flags.includes(f)) g.flags.push(f);
-  g.bag = [...g.bag.filter((i) => !(c.take || []).includes(i)), ...(c.give || []).filter((i) => !g.bag.includes(i))];
+  carryOut(c, listsOf(g));
   if (c.end) { g.end = c.end; g.line = `${rolled}${adventureNow(g).endings[c.end].say}`; return 'end'; }
   if (c.go) {
     const was = g.board; g.board = c.go;
@@ -222,7 +222,7 @@ export function choose(g, id, rand = Math.random) {
   return 'yes';
 }
 function putToSleep(g, spot) {
-  if (!g.flags.includes(spot.id)) g.flags.push(spot.id);
+  listsOf(g).flags.set(spot.id);
   for (const p of g.players) if (p.at === spot.id) { p.at = null; p.shield = false; }
 }
 function swing(g, spot, p, need, rand) {
