@@ -75,10 +75,11 @@ function ensureCss(doc) {
   if (doc.getElementById(CSS_ID)) return;
   const s = doc.createElement('style');
   s.id = CSS_ID;
+  // Absolute, inside its grid area: an edge that took a cell would push the panels, which say no place of their own, into the next one.
   s.textContent = `
-.pl{--pl:${GRAB_PX}px;position:relative;z-index:4;pointer-events:none;touch-action:none;background:transparent;border-radius:4px}
-.pl[data-pl="col"]{width:var(--pl);justify-self:start;margin-left:calc((var(--pl) + var(--k-panel-gap,0px)) / -2);cursor:col-resize}
-.pl[data-pl="row"]{height:var(--pl);align-self:start;margin-top:calc((var(--pl) + var(--k-panel-gap,0px)) / -2);cursor:row-resize}
+.pl{--pl:${GRAB_PX}px;position:absolute;z-index:4;pointer-events:none;touch-action:none;background:transparent;border-radius:4px}
+.pl[data-pl="col"]{left:0;top:0;bottom:0;width:var(--pl);margin-left:calc((var(--pl) + var(--k-panel-gap,0px)) / -2);cursor:col-resize}
+.pl[data-pl="row"]{left:0;right:0;top:0;height:var(--pl);margin-top:calc((var(--pl) + var(--k-panel-gap,0px)) / -2);cursor:row-resize}
 .pl::after{content:"";position:absolute;inset:0;margin:auto;border-radius:2px;background:var(--focus,var(--accent));opacity:0}
 .pl[data-pl="col"]::after{width:3px}.pl[data-pl="row"]::after{height:3px}
 .pl:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:1px}

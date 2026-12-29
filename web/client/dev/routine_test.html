@@ -20,6 +20,7 @@ The fixtures are made up.</p>
 <div id="summary">running...</div>
 
 <script type="module">
+import { shownTime } from '../clock_hours.js';   // 12 or 24 hours is the clock's, which another page may have set in the same browser
 import { parseRule, occursOn, parseRoutine, routineTitle, describe, slotsOn, slotForRun, routineStatus, recordEntry,
   appendRun, parseRecords, recordFileName, isRoutine } from '../routine.js';
 import { parseTodo, updateTask } from '../todo_md.js';
@@ -64,7 +65,7 @@ try {
     J(r.steps) === J([{ text: 'Fill the can', notes: ['Use the rain barrel when it has water.'] },
       { text: 'The two by the window', notes: ['Not the cactus.'] }, { text: 'The fern', notes: [] }]) && J(r.intro) === J(['Before any step.']), J(r));
   check('a step ticked in the file is still a step (the file is the written routine, not a run)', r.steps[1].text === 'The two by the window');
-  check('the schedule, said', describe(r) === 'Every day at 08:00 and 18:00' && describe(parseRoutine(bins, doc.lines)) === 'Every week on Monday');
+  check('the schedule, said', describe(r) === `Every day at ${shownTime('08:00')} and ${shownTime('18:00')}` && describe(parseRoutine(bins, doc.lines)) === 'Every week on Monday');
   check('➕ created is read and not shown', parseRoutine(bins, doc.lines).created === '2026-12-01' && routineTitle(bins.text) === 'Bins out');
   check('the times may come after the rule too', J(parseRoutine({ text: 'X 🔁 every day 🕒 07:30', line: 0 }, ['x']).times) === J(['07:30']));
   check('*** a change to the task by the list (a tick, a due date) keeps the schedule in its words ***',

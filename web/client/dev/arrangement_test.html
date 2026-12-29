@@ -206,6 +206,8 @@ try {
       'showPrimary', 'applyModules', 'focusedRec', 'focusPlaced', 'focusRing', 'paintFocus', 'unplacedDefs',
       'showUnplaced', 'showModule', 'instanceTitle', 'recFor', 'remountPanel', 'swapPanel', 'applyLayout',
       'patchMirror', 'cycleMirrorSize', 'cycleMirrorCorner', 'destroy',
+      // Row 2.878: the edges between panels, and panels stacked as tabs.
+      'canSize', 'keepSizes', 'putBehind', 'takeFromTabs',
       // 2026-10-03: "Show a small clock" writes the corner clock's corner (overlay_test drives it).
       'patchClock',
       // Stage R (2026-09-30): free placement -- placement_test.html drives these.
@@ -343,6 +345,24 @@ try {
     line.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     check('two quick presses put it back, and nothing is left on the layout', !('sizes' in saved) && J(saved.slots) === J(['p1', 't1']), J(saved));
     t.arr.destroy();
+    // On GitHub, 2026-12-29: an edge took up a cell of the grid, so on a two by two dashboard the second row had no height. Every layout, as somebody
+    // saved it before there were sizes: each panel where the layout's own shares put it, and the same with the edges taken away.
+    for (const p of L.PRESETS.filter((x) => !x.page)) {
+      const ids = ['p1', 't1', 'k1', 'a1'].slice(0, p.slots);
+      let old = { preset: p.id, slots: ids };
+      const o = make({ modules: ids.map((id) => M[id]), layoutStore: { get: () => old, save: (next) => { old = next; } } });
+      Object.assign(o.stageEl.style, { position: 'relative', inset: 'auto', width: '1200px', height: '600px' });
+      o.arr.resolve(old); o.arr.partition();
+      await o.arr.mountLayout();
+      const at = () => { const s = o.stageEl.getBoundingClientRect(); return [...o.stageEl.querySelectorAll('.k-cell')].map((c) => { const r = c.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height].map(Math.round); }); };
+      const withLines = at(), edges = o.stageEl.querySelectorAll('.pl').length;
+      o.stageEl.querySelectorAll('.pl').forEach((x) => x.remove());
+      const without = at(), area = withLines.reduce((n, [, , w, h]) => n + w * h, 0);
+      check(`*** ${p.label}: an old layout looks as it did, and its panels fill the screen ***`, J(withLines) === J(without) && withLines.length === p.slots && Math.abs(area - 1200 * 600) < 3000
+        && withLines.every(([, , w, h]) => w > 100 && h > 100) && edges === P.linesOf(p.id).length && !('sizes' in old), `${J(withLines)} / ${J(without)}, ${edges} edges`);
+      o.arr.destroy();
+    }
+
     const plain = make({ modules: [M.p1, M.t1] });
     plain.arr.resolve({ preset: 'side', slots: ['p1', 't1'] }); plain.arr.partition();
     await plain.arr.mountLayout();

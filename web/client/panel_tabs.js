@@ -20,7 +20,7 @@ function ensureCss(doc) {
 .k-stage.k-grid .k-cell[data-tabbed]{flex-direction:column}
 .k-stage.k-grid .k-cell[data-tabbed]>.k-mod{min-height:0;container-type:size;container-name:cell}
 .k-tabs{flex:none;display:flex;gap:4px;overflow-x:auto;padding:4px 6px 0;position:relative;z-index:1;pointer-events:auto;background:var(--surface);color:var(--text);border-bottom:1px solid var(--border)}
-.k-tabs .n-btn{flex:none;min-height:44px;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-end-start-radius:0;border-end-end-radius:0}
+.k-tabs .n-btn{flex:none;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-end-start-radius:0;border-end-end-radius:0}
 .k-tabs .n-btn[aria-selected="true"]{font-weight:700;box-shadow:inset 0 -4px 0 var(--focus,var(--accent))}`;
   (doc.head || doc.documentElement).append(s);
 }

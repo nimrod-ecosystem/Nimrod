@@ -127,7 +127,6 @@ function ensureCss(doc) {
   s.textContent = `
 .ng{position:fixed;inset:0;z-index:calc(var(--z-menus,600) + 40);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--surface);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;pointer-events:auto}
 .ng-top,.ng-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ng-top{padding:6px 10px;border-bottom:1px solid var(--border)}.ng-top strong{margin:0 8px}
-.ng .n-btn{min-height:44px}
 .ng-view{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:color-mix(in srgb,var(--text) 5%,var(--surface))}
 .ng-world{position:absolute;left:0;top:0;transform-origin:0 0}
 .ng-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
