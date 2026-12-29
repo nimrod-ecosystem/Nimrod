@@ -6,7 +6,7 @@
 // CHECKED FIRST (register.py --find brick; grep for users of brick_models.js, props3d.js, and world_things.js): brick_models.js already had
 // twelve models, how to read them, and three users (the Brick builder, Build it, World Builder). They were in that file; now they are here.
 //
-// EACH IS [id, kind, plan]. What a plan may say is at the top of brick_models.js: "brick x y z wide high deep color", in 40 mm cells.
+// EACH IS [id, kind, plan]. What a plan may say is at the top of brick_models.js: "brick x y z wide high deep color", in 40 mm cells, and the thin parts.
 //   size      furniture is drawn at 150 mm a cell in a room, animals and plants at 80, the rest at 60 (world_things.js CELL_M).
 //   order     add at the end: the builder shows them in this order, beginning with the first.
 //   kept      an id is saved in people's places ('brick:base-chair'), so one that has been live keeps its id.
@@ -196,21 +196,18 @@ brick 3 6 2 2 2 1 1
 brick 2 6 0 1 2 2 5
 brick 2 6 3 1 2 2 5
 brick 2 6 2 1 3 1 1`],
-  // Batch 2, 2026-12-29. No rug: it is thin plates, and a plan has only bricks.
+  // Batch 2, 2026-12-29. The fridge and the safe are open boxes with a plate for a door, held by a bracket inside: a wall of thick bricks
+  // took about twice the filament in the storehouse that was tried both ways (row 2.883).
   ['fridge', 'furniture', `name: Fridge
-brick 0 0 0 4 1 4 5
-brick 0 1 0 4 6 1 2
-brick 0 1 1 1 6 2 2
-brick 3 1 1 1 6 2 2
-brick 0 1 3 4 6 1 2
-brick 0 7 0 4 1 4 5
-brick 0 8 0 4 2 1 2
-brick 0 8 1 1 2 2 2
-brick 3 8 1 1 2 2 2
-brick 0 8 3 4 2 1 2
-brick 0 10 0 4 1 4 5
-brick 3 3 4 1 3 1 4
-brick 3 8 4 1 1 1 4`],
+box 0 0 0 4 6 4 2 front
+box 0 6 0 4 4 4 2 front
+bracket 1 0+5 3 2 front 5
+bracket 1 6+5 3 2 front 5
+wall 0 0+5 3 4 6 front 2
+wall 0 6+5 3 4 4 front 2
+plate 0 on 0 4 4 5
+part brick 120 125 165 40 40 120 0 0 4
+part brick 120 285 165 40 40 40 0 0 4`],
   ['sink', 'furniture', `name: Kitchen sink
 brick 0 0 0 6 1 4 5
 brick 0 1 0 1 4 4 2
@@ -248,18 +245,20 @@ brick 1 9 2 1 1 1 5
 brick 0 11 0 3 1 2 5
 brick 1 12 0 1 1 1 4`],
   ['safe', 'furniture', `name: Safe
-brick 0 0 0 4 1 4 5
-brick 0 1 0 4 3 1 2
-brick 0 1 1 1 3 2 2
-brick 3 1 1 1 3 2 2
-brick 0 1 3 4 3 1 2
-brick 0 4 0 4 1 4 5
-brick 1 2 4 1 1 1 4
-brick 3 1 4 1 2 1 3`],
+box 0 0 0 4 4 4 2 front
+bracket 1 0+5 3 2 front 5
+wall 0 0+5 3 4 4 front 2
+plate 0 on 0 4 4 5
+part brick 40 85 165 40 40 40 0 0 4
+part brick 120 45 165 40 40 80 0 0 3`],
   ['smalltable', 'furniture', `name: Small table
 brick 0 0 0 1 3 1 2
 brick 3 0 0 1 3 1 2
 brick 0 0 2 1 3 1 2
 brick 3 0 2 1 3 1 2
 brick 0 3 0 4 1 3 4`],
+  ['rug', 'furniture', `name: Rug
+plate 0 0 0 5 6 2
+plate 5 0 0 5 6 2
+plate 2 on 1 6 4 4`],
 ]);

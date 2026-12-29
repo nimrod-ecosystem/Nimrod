@@ -25,7 +25,10 @@ house ... And then we could have those as like base models of the games."</i> No
 import { GRID, COLOURS, MAX_PARTS, normalizeBuild, normalizePart, settle, worldBoxes, jointsOf, newBuild, exampleBuild } from '../brick_builder.js';
 import { mergeParts, toStl } from '../brick_merge.js';
 import { inventory, piecesHeld, dowelPlan } from '../brick_joints.js';
-import { BASE_IDS, KINDS, PLAN_EXAMPLE, PLAN_LONGEST, basePlan, readPlan, writePlan, planWords, fixWords, askForModel, holdUp, standsAlone, ownModels, modelsFor, modelById, modelSvg } from '../brick_models.js';
+import { BASE_IDS, KINDS, PLAN_EXAMPLE, PLAN_LONGEST, basePlan, readPlan, writePlan, planWords, fixWords, askForModel, holdUp, standsAlone, planPen, buildFrom, ownModels, modelsFor, modelById, modelSvg } from '../brick_models.js';
+import { PART_IDS } from '../brick_parts.js';
+import { SETS, setBuild } from '../brick_sets.js';
+import { boardBuild } from '../brick_board.js';
 import { SHAPE_SIZES, readStl, cellsOf, boxesFrom, modelFromStl } from '../brick_from_shape.js';
 import { FROM, LEVEL_IDS, LEVELS, modelTargets, targetsFor, choicesFor, buildOrder } from '../build_it.js';
 import { mountModule } from '../module.js';
@@ -63,6 +66,7 @@ try {
     check(`${m.name}: no mistakes, stays as made, one piece, every brick fits a printer`, !problems.length && stays(build) && !shares(build.parts)
       && piecesHeld(build, dowelPlan(build), true) === 1 && inventory(build, { bed: 256 }).rows.every((r) => r.fits), J([problems, piecesHeld(build, dowelPlan(build), true)]));
   }
+  check('none of ours has a part that comes off', BASE_IDS.every((id) => !readPlan(basePlan(id)).notes.length));
   check('a chair, a shelf, a boat and a house are there, and every kind has a name', ['chair', 'shelf', 'boat', 'house'].every((k) => BASE_IDS.includes(k)) && modelsFor().every((m) => KINDS[m.kind]));
   check('each is a copy: changing one changes nobody else\'s', (() => { const a = modelById('base-chair'); a.build.parts.pop(); return modelById('base-chair').build.parts.length === a.build.parts.length + 1; })());
   check('its picture, from four sides', new Set([0, 1, 2, 3].map((side) => modelSvg(modelById('base-boat').build, { side }))).size === 4);
@@ -90,9 +94,42 @@ try {
     check('...and still do when saved and read again', stays(normalizeBuild(JSON.parse(J(arm)))));
     check('what stands by itself is not held to anything', readPlan(PLAN_EXAMPLE).build.parts.every((p) => !p.to));
     check('a model written as a plan reads back the same', BASE_IDS.every((id) => { const b = modelById(`base-${id}`).build; return matchBuilds(b.parts, readPlan(writePlan(b)).build.parts, { turns: false }).same; }));
-    check('...and one with thin parts says it cannot be', writePlan(exampleBuild('organizer')) === null);
+    check('...and one with a road says it cannot be', writePlan(boardBuild()) === null);
     const w = planWords('a rowing\n boat');
     check('what an AI is told: the thing, the form, the rules; and its example has no mistake', /a rowing boat/.test(w) && w.includes(PLAN_EXAMPLE) && w.includes(`longer than ${PLAN_LONGEST}`) && !readPlan(PLAN_EXAMPLE).problems.length);
+  }
+
+  section('*** plates, walls, brackets, boxes, and any other part ***');
+  {
+    const same = (a, b) => matchBuilds(a.parts, b.parts, { turns: false }).same;
+    const back = (b) => { const r = readPlan(writePlan(b)); return !r.problems.length && !!r.build && same(b, r.build); };
+    const sides = ['back', 'front', 'left', 'right'];
+    const room = (h) => readPlan(`name: Room\nplate 0 0 0 4 4 3\n${sides.map((s, i) => { const [x, z] = { back: [0, 0], front: [0, 3], left: [0, 0], right: [3, 0] }[s]; const [bx, bz] = i < 2 ? [1, z] : [x, 1]; return `wall ${x} ${h} ${z} 4 2 ${s} ${i + 1}\nbracket ${bx} ${h} ${bz} 2 ${s} 5`; }).join('\n')}`);
+    const a = room('0+5');
+    check('*** a floor and four walls, a bracket in each: no mistakes, and one piece with its dowels ***', !a.problems.length && !a.notes.length && a.build.parts.length === 9 && piecesHeld(a.build, dowelPlan({ ...a.build, dowels: { mode: 'practical' } })) === 1 && stays(a.build) && !shares(a.build.parts), J([a.problems, a.notes]));
+    const wallAt = (i) => { const b = worldBoxes(a.build.parts[1 + i * 2])[0]; const f = worldBoxes(a.build.parts[0])[0]; return [b.x0 - f.x0, b.y0, b.z0 - f.z0, b.x1 - f.x0, b.y1, b.z1 - f.z0]; };
+    check('a wall is just outside the floor, its foot level with the top of it', J([0, 1, 2, 3].map(wallAt)) === '[[0,5,-5,160,85,0],[0,5,160,160,85,165],[-5,5,0,0,85,160],[160,5,0,165,85,160]]', J([0, 1, 2, 3].map(wallAt)));
+    check('*** "on" finds the same heights by itself ***', !room('on').problems.length && same(room('on').build, a.build), J(room('on').problems));
+    const roof = readPlan('box 0 0 0 4 2 2 1\nplate 0 on 0 4 2 4');
+    check('a plate on an open box: kept, and said to be a separate piece, which is not a mistake', !roof.problems.length && roof.build.parts.length === 2 && roof.build.parts[1].y === 80 && roof.notes.length === 1 && /separate piece/.test(roof.notes[0]), J(roof));
+    const arm = readPlan('box 0 0 0 4 2 2 1\nplate 0 2 0 4 2 4\nbrick 4 1 0 1 1 1 2');
+    check('...also when something beside it has to be held', !arm.problems.length && arm.build.parts.length === 3 && stays(arm.build), J(arm.problems));
+    check('a box opens six ways', ['up', 'down', 'back', 'front', 'left', 'right'].every((w) => { const b = readPlan(`box 0 0 0 4 2 3 1 ${w}`).build; return b && writePlan(b).includes(w === 'up' ? 'box 1 0 1 4 2 3 1\n' : `4 2 3 1 ${w}`); }));
+    const bad = [];
+    for (const part of PART_IDS) for (let tip = 0; tip < 6; tip++) for (let rot = 0; rot < 4; rot++) {
+      if (!back(buildFrom([normalizePart({ id: 'p1', part, w: 160, l: 120, h: part === 'baseplate' ? 5 : 80, x: 40, y: 0, z: 40, tip, rot, colour: 'theme2' })], 'One'))) bad.push([part, tip, rot].join());
+    }
+    check('*** every kind of part, every way round, written and read back the same ***', !bad.length, J(bad));
+    check('...and every set, and an example with boxes', Object.keys(SETS).every((id) => back(setBuild(id))) && back(exampleBuild('organizer')));
+    const say = (l) => readPlan(`brick 0 0 0 1 1 1\n${l}`).problems.join();
+    check('*** what cannot be made is left out, and said ***', /needs a side/.test(say('wall 0 0 0 2 2 1')) && /5 or 10 mm/.test(say('plate 0 0 2 2 2 1 7')) && /nearest is 80 x 80 x 40/.test(say('box 0 0 5 1 1 1 1')) && /not a kind/.test(say('part sofa 1 2 3 4 5 6 0 0')) && /nearest/.test(say('part baseplate 0 0 80 50 80 5 0 0 1')));
+    check('a sentence that starts with one of the words is not a line', say('Part of the wall is blue.\nBox it up!\nPlate 2 is the roof') === '');
+    const solid = readPlan('brick 0 0 0 2 1 1 1\nplate 0 1 0 1 1 2\nbrick 5 0 5 1 1 1\nbrick 9 3 9 1 1 1\nmerge');
+    check('merge: one piece to print; what does not touch the floor is left out', solid.build.parts.length === 3 && new Set(solid.build.parts.map((p) => p.one)).size === 1 && solid.build.parts[0].one && solid.problems.length === 1 && /\nmerge\n$/.test(writePlan(solid.build)), J(solid.problems));
+    const pen = planPen(); pen.plate(0, 0, 0, 4, 4, 3); pen.wall(0, 'on', 0, 4, 2, 'back', 1); pen.bracket(1, '0+5', 0, 2, 'back', 5);
+    check('the same words as functions', same(buildFrom(holdUp(pen.parts).parts, 'x'), readPlan('plate 0 0 0 4 4 3\nwall 0 on 0 4 2 back 1\nbracket 1 0+5 0 2 back 5').build));
+    let threw = ''; try { pen.wall(0, 0, 0, 4, 2, 1); } catch (e) { threw = e.message; } check('...and a mistake in one throws', /needs a side/.test(threw));
+    check('an AI is still told only about bricks', !/\b(wall|bracket|plate) x/.test(planWords('a hut')));
   }
 
   section('*** asking an AI (a pretend one) ***');
