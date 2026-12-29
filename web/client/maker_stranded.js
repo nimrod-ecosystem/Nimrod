@@ -3,7 +3,7 @@
 //
 // REAL HISTORY STAYS AS IT WAS CHECKED. While a world says it is real, its places and inventions can be taken out and their costs changed, but not reworded or added to: the game would tell
 // somebody that it really happened. "Make it a made-up world" opens all of it, and takes the dates away. AGAINST: one more press before changing a name.
-import { BESIDE, CARRY_EFFECTS, EFFECTS, HISTORY, LOOKS, START, TEXT, TROUBLE_EFFECTS, checkWorld, inOrder } from './stranded_world.js';
+import { BESIDE, CARRY_EFFECTS, EFFECTS, HISTORY, LOOKS, OUR_WORLDS, START, TEXT, TROUBLE_EFFECTS, checkWorld, inOrder } from './stranded_world.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
 
 export const WORLDS_ROW = 'stranded_worlds', WORLD_KEY = 'world_';
@@ -79,7 +79,7 @@ export const STRANDED_WORLDS = {
   about: 'A world is places, buildings, and what may happen there.',
   async all(row) {
     const own = Object.entries(obj(row)).filter(([k, v]) => k.startsWith(WORLD_KEY) && typeof v?.world?.name === 'string').sort((a, b) => (Number(b[1].updated) || 0) - (Number(a[1].updated) || 0));
-    return [{ name: HISTORY.name, list: HISTORY }, ...own.map(([, v]) => ({ name: v.world.name.slice(0, TEXT.name), list: v.world }))];
+    return [...OUR_WORLDS.map((x) => ({ name: x.name, list: x })), ...own.map(([, v]) => ({ name: v.world.name.slice(0, TEXT.name), list: v.world }))];
   },
   shape: (raw) => { const r = checkWorld(raw, { shape: true }); return { list: r.world, why: r.problems[0] || '' }; },
   wrong: (w) => { const { problems, advice } = checkWorld(w); return { problems, advice }; },
