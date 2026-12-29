@@ -32,10 +32,12 @@ import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
-import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES } from '../rhythm_song.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES, TYPING, TYPE_GAP_MS } from '../rhythm_song.js';
 import { keepStats } from '../kept_stats.js';
 import { signsAt, signSvg, signsSvg, signMade, SIGN_KINDS } from '../place_signs.js';
 import { pickScene, sceneForSong, sceneForName } from '../scene_choice.js';
+import { spell, wordNow, wordsToType, wordsWhole, fingerOf, HOME_KEYS } from '../typed_words.js';
+import { HAND_TIER } from '../word_builder_words.js';
 import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords, signWords } from '../rhythm_tempo.js';
 import { stageLayout, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
@@ -359,6 +361,65 @@ try {
     const e = new KeyboardEvent('keydown', { key: { arrowleft: 'ArrowLeft', arrowdown: 'ArrowDown', arrowup: 'ArrowUp', arrowright: 'ArrowRight' }[k] || k, bubbles: true, cancelable: true }); document.body.dispatchEvent(e);
     check('*** eight on the panel: its key hits its note, and the page does not scroll ***', t.probe().round.hits === 1 && e.defaultPrevented, J(t.probe().song));
     t.inst.destroy();
+  }
+
+  section('*** typing: every note is a letter ***');
+  {
+    const at = (list) => list.map((ms) => ({ ms, lane: 0, row: 0, colour: 0, cut: 1 }));
+    const twelve = spell(at([0, 500, 1000, 1500, 3000, 3500, 4000, 6000, 6500, 7000, 7500, 8000]), ['moon', 'cat', 'river'], () => 0.3);
+    check('*** a word to each run of notes, ending where the tune takes a breath ***', twelve.map((n) => n.letter).join('') === 'mooncatriver' && twelve.map((n) => n.word).join('') === '000011122222', twelve.map((n) => n.letter).join(''));
+    check('a letter to every note, however many there are, and whatever words there are', [0, 1, 2, 3, 5, 7, 29].every((k) => [['cat', 'lion'], ['banana'], []].every((words) => { const n = spell(at(Array.from({ length: k }, (_, i) => i * 400)), words, () => 0.6); return n.length === k && n.every((x) => /^[a-z]$/.test(x.letter)); })));
+    check('*** each letter comes down to the finger that types it ***', [...'abcdefghijklmnopqrstuvwxyz'].every((l) => fingerOf(l) >= 0 && fingerOf(l) < 8) && HOME_KEYS.slice(0, 7).every((l, i) => fingerOf(l) === i) && fingerOf('t') === 3 && fingerOf('y') === 4 && fingerOf('p') === 7 && twelve.every((n) => n.colour === (n.finger > 3 ? 1 : 0)));
+    const easy = wordsToType(HAND_TIER), hard = wordsToType(HAND_TIER, { how: 2 });
+    check('easy songs have short, everyday words, and hard ones have them all', easy.length > 200 && easy.every((w) => w.length <= 5 && HAND_TIER[w] === 1) && hard.length > easy.length && hard.some((w) => w.length === 8) && wordsToType(HAND_TIER, { how: 2, long: 'short' }).every((w) => w.length <= 4), `${easy.length} ${hard.length}`);
+    const states = { 0: 'hit', 1: 'missed' }, w = wordNow(twelve, { state: (i) => states[i] || '' });
+    check('the word being typed, letter by letter, and the one after it', w.now.map((x) => x.state).join() === 'hit,missed,next,' && w.next === 'cat' && wordNow(twelve, { state: () => 'hit' }) === null && wordNow(twelve, { from: 7, state: (i) => (i < 7 ? 'hit' : '') }).next === '', J(w));
+    check('words with every letter hit are counted', J(wordsWhole(twelve, (i) => i !== 5)) === J({ whole: 2, of: 3 }));
+
+    const song = async (o = {}) => { const el = fakeSong(), run = createSongRun({ url: 'x', mode: TYPING, notes: at([1000, 2000, 3000, 3000]), words: ['cat'], makeAudio: () => el, ...o }); await run.start(); return { el, run, type: (s, letter) => { el.currentTime = s; return run.press({ letter, tile: fingerOf(letter) }); } }; };
+    let g = await song();
+    check('two at once are one letter: nobody types two', g.run.view().notes.length === 3 && g.run.view().notes.every((n) => n.end == null && tileOfNote(n, TYPING) === n.finger));
+    check('*** a letter not asked for does nothing, and the right one still counts ***', g.type(1, 'x')?.verdict === 'ignored' && g.type(1, 't')?.verdict === 'ignored' && g.type(1.05, 'c')?.verdict === 'hit' && g.run.result().misses === 0, J(g.run.result()));
+    check('the right letter too soon is told so', g.type(1.6, 'a')?.verdict === 'early');
+    check('a switch, which says no letter, counts for any', (g.el.currentTime = 3, g.run.press({}))?.verdict === 'hit' && J(g.run.result().words) === J({ whole: 0, of: 1 }), J(g.run.result()));
+    g = await song({ wrongLetter: 'miss' });
+    check('...or it is a miss, for whoever sets that', g.type(1, 'x')?.verdict === 'wrong' && g.type(1.05, 'c')?.verdict !== 'hit', J(g.run.result()));
+    g = await song({ waits: true });
+    g.el.currentTime = 1; g.run.step();
+    check('*** a song that waits, waits for the letter: typing at your own pace ***', g.run.state().waiting && g.run.press({ letter: 'x' })?.verdict === 'ignored' && g.run.state().waiting && g.run.press({ letter: 'c' })?.verdict === 'hit' && !g.run.state().waiting);
+    check('*** all of a song of ours is kept: none is quicker than the least time between letters ***', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return c.every((n, i) => !i || n.ms - c[i - 1].ms >= TYPE_GAP_MS || n.ms === c[i - 1].ms); }));
+
+    const t = mount({ saved: { playMode: TYPING }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const notes = t.probe().typing, key = (k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); document.body.dispatchEvent(e); return e; };
+    check('*** in the game: the words come, the buttons are the keys the fingers rest on ***', notes?.length > 10 && t.probe().labels.join('') === 'ASDFJKL;', J(notes?.slice(0, 5)));
+    last().currentTime = notes[0].ms / 1000 - 0.6; t.clock.tick(16);
+    check('each note carries its letter, as large as its button', t.probe().stage.frame.draw.some((d) => d.letter === notes[0].letter && d.r > stageLayout(TYPING, 960, 540)[0].r * 0.8), J(t.probe().stage.frame.draw.slice(0, 2)));
+    last().currentTime = notes[0].ms / 1000;
+    const slip = notes[0].letter === 'q' ? 'z' : 'q';
+    const wrong = key(slip); t.clock.run(1000);
+    check('*** a slip says which letter is wanted, and counts nothing ***', wrong.defaultPrevented && t.say().includes(`The next letter is ${notes[0].letter.toUpperCase()}`) && t.probe().round.hits === 0 && t.probe().song.misses === 0, t.say());
+    last().currentTime = notes[0].ms / 1000;
+    const right = key(notes[0].letter.toUpperCase(), { shiftKey: true });
+    check('*** the letter is a hit, and is not the screen\'s own key ***', right.defaultPrevented && t.probe().round.hits === 1 && t.probe().stage.pops.length === 1, J(t.probe().round));
+    check('Space and Backspace do nothing in the middle of a word', key(' ').defaultPrevented && key('Backspace').defaultPrevented && t.probe().song.playing && t.probe().round.hits === 1);
+    check('...and Ctrl with a letter is the browser\'s', !key('r', { ctrlKey: true }).defaultPrevented);
+    last().fire('ended'); await sleep(0);
+    check('the results say how many words were whole', /of \d+ words typed whole/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+    check('*** the last word, still being typed, does not open the menu ***', key('m').defaultPrevented && key(' ').defaultPrevented && !t.probe().song);
+    t.clock.run(2000);
+    check('...and a moment later the keys are the screen\'s again', !key('m').defaultPrevented);
+    btn(t, '[data-rh-songs-open]').click();
+    check('it is one of the ways to play in the list', btn(t, '[data-rh-way="type"]')?.getAttribute('aria-pressed') === 'true' && btn(t, '[data-rh-way="type"]').textContent === 'Typing');
+    t.inst.destroy();
+
+    const c2 = [], c = new Proxy({ canvas: null }, { get: (o, k) => (k === 'fillText' ? (s, x, y) => c2.push([s, x, y]) : k === 'measureText' ? (s) => ({ width: s.length * 60 }) : o[k] !== undefined ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    for (const [W, H] of [[960, 540], [390, 760]]) {
+      c2.length = 0; const l = stageLayout(TYPING, W, H);
+      paintFrame(c, { frame: { draw: [] }, layout: l, mode: TYPING, skin: overScene(skinFor('fall'), 'fall'), w: W, h: H, hud: { run: 5, times: 1, done: 0.2, word: { now: [...'umbrella'].map((letter, i) => ({ letter, state: i ? '' : 'next' })), next: 'umbrella' } } });
+      const low = l[0].y + l[0].r, word = c2.filter((x) => /^[A-Z]$/.test(x[0]));
+      check(`${W} by ${H}: the word is under the buttons, all of it on the screen, over the other words`, word.length === 16 && word.every((x) => x[1] >= 0 && x[1] < W && x[2] > low && x[2] < H), J(word.slice(-1)));
+    }
   }
 
   section('words and keys on the buttons');

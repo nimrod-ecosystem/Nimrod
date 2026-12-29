@@ -80,7 +80,7 @@ import { createControlWalk } from '../control_walk.js';
 import { mountScene, listScenes } from '../livescene.js';
 import { filterWith, searchBoxHTML } from '../sort_filter.js';
 import { boundByPerson, isTyping } from '../input_keyboard.js';
-import { createSongRun, tileOfNote, targetsFor, lightTimes, PLAY_MODES, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
+import { createSongRun, tileOfNote, targetsFor, lightTimes, WAYS_TO_PLAY, TYPING, WRONG_LETTERS, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
   WAIT_CHOICES, WAIT_DEFAULT, GIVE_UP_CHOICES, GIVE_UP_DEFAULT } from '../rhythm_song.js';
 import {
   songFrame, paintFrame, stageLayout, nearestTarget, skinFor, themeAt, overScene, withPieces, piecesReady, arriveFor, NOTE_LEFT_DEFAULT, NOTE_RIGHT_DEFAULT,
@@ -93,6 +93,8 @@ import { createGameTones } from '../game_tones.js';
 import { SETS, pieceFile } from '../play_pieces.js';
 import { signsAt, signsSvg } from '../place_signs.js';
 import { BACKDROPS, pickScene, sceneForSong } from '../scene_choice.js';
+import { HOME_KEYS, fingerOf, wordNow, wordsToType } from '../typed_words.js';
+import { createWordLevel, allowedWords } from '../word_filter.js';
 import { createTempoTrail, tempoKey, addTempo, tempoWords, bpmAt, signWords } from '../rhythm_tempo.js';
 import { TEMPO_WORTHS, TEMPO_WORTH_DEFAULT } from '../rhythm_score.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
@@ -154,6 +156,7 @@ export function keysFor(mode, raw) {
   if (mode === 'six') return ['s', 'd', 'f', 'j', 'k', 'l'];
   // Sixteen lie across the keyboard as they do across the screen: Q is a little left of A, A of W, and so on, left hand and then right.
   if (mode === 'sixteen') return [...'qawsedrfujikolp;'];
+  if (mode === TYPING) return [...HOME_KEYS];
   if (mode === 'eight') return ['a', 's', 'w', 'd', 'arrowleft', 'arrowdown', 'arrowup', 'arrowright'];
   return laneKeysOf(raw);
 }
@@ -222,6 +225,9 @@ export const DEFAULTS = Object.freeze({
   chordSound: 'song',
   tempoWorth: TEMPO_WORTH_DEFAULT,       // why, in rhythm_score.js
   laneKeys: LANE_KEYS,
+  // Typing (rhythm_song.js argues the wrong letter). The words go with the level: easy songs have short, everyday ones.
+  wrongLetter: 'ignore',
+  typeWords: 'level',
   showLate: 0,
   // Each song in a place of its own. FOR the theme's own scene: it matches the rest of the screen. AGAINST, and it decides it: every song then
   // looks the same, and Mike asked for them to differ. Whoever has chosen the theme's scene keeps it.
@@ -324,10 +330,16 @@ const SETTINGS = [
       { value: 'six', label: 'Six: three for each hand' },
       { value: 'eight', label: 'Eight: each hand, and every way to cut' },
       { value: 'sixteen', label: 'Sixteen: each hand, and the slanted cuts too' },
+      { value: TYPING, label: 'Typing: every note is a letter of a word' },
     ],
     note: 'For two buttons, Back is left and Next is right, and so are the two mouse buttons. A single switch always counts. A map with more is folded down to fit.' },
   { key: 'laneKeys', label: 'The four lanes\' keys, left to right', kind: 'text', default: LANE_KEYS, level: 'standard', maxLength: 8,
     note: 'Four different keys. With two buttons, the first two are left and the last two are right.' },
+  { key: 'wrongLetter', label: 'Typing: a letter that was not asked for', kind: 'choice', default: 'ignore', level: 'standard',
+    options: [{ value: 'ignore', label: 'Does nothing: try again' }, { value: 'miss', label: 'Is a miss' }], appliesWhen: (v) => v.playMode === TYPING },
+  { key: 'typeWords', label: 'Typing: the words', kind: 'choice', default: 'level', level: 'standard',
+    options: [{ value: 'level', label: 'Longer on a harder level' }, { value: 'short', label: 'Short: three or four letters' }, { value: 'any', label: 'Any length' }], appliesWhen: (v) => v.playMode === TYPING,
+    note: 'Which words may be used at all is "Words the games may use", in the screen\'s own settings.' },
   { key: 'noteArrive', label: 'How a song\'s notes arrive', kind: 'choice', default: 'auto', level: 'standard',
     options: [
       { value: 'auto', label: 'Slide in, unless this device asks for less motion' },
@@ -382,7 +394,7 @@ export const VERDICT_WORDS = Object.freeze({ hit: '✓ On the beat!', early: '�
 registerModule(
   { type: GAME, title: 'Rhythm tiles', core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     canFlash: true,   // row 2.124: up to five beats a second with no limit set (flash_warning.js shows a note, once)
-    description: 'Notes come to a target as a song plays; press as each one lands. One switch, two buttons, four keys, a mouse or touch. '
+    description: 'Notes come to a target as a song plays; press as each one lands. One switch, two buttons, four keys, a mouse or touch, or typing words. '
       + 'It comes with its own songs, and it can play Beat Saber maps from a folder on your own device. It keeps to the screen\'s flashing limit when one is set.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
@@ -460,6 +472,7 @@ registerModule(
     let trail = null;       // the tempo of the song playing, written down (rhythm_tempo.js)
     let follow = null, followFrom = null, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from (null: the setting); its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
+    let words = null, wordsAsked = null, wordLevel = null, typedAt = -1e9;      // to type: word -> how common, once wanted; when the last letter was typed
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
     // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
     const playsLive = () => !!map?.own && liveOk === true && armed && !!makeLiveSong && (wantsLive() || !map.url);
@@ -560,6 +573,7 @@ registerModule(
     // ---- a song ----------------------------------------------------------------------------------------
     function startSong() {
       if (dead || !mapReady()) return;
+      if (cfg.playMode === TYPING && !words) { getWords().then(() => { if (!dead && !hidden && !song && started && !songsOpen && mapReady()) startSong(); }); return; }
       if (run) stop();
       songLimit = limitNow();
       let live = null;
@@ -572,12 +586,13 @@ registerModule(
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true && !jamming, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
         ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: topNow() / 100, tempoWorth: cfg.tempoWorth } : {}),
+        ...typingOf(TRACK_LEVELS.indexOf(map.info?.difficulties?.[map.picked]?.difficulty)),
         wallNow: now, smooth: !live, onHeld: (i, share) => part?.held(i, share),
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
         onGiveUp: () => { if (song === made) { wantStatus('Playing on. A press makes it wait again.'); ensureLoop(); } },
         ...(live ? { makeAudio: () => asAudio(live) } : makeSongAudio ? { makeAudio: makeSongAudio } : {}) });
-      song = made;
+      song = made; hitLetters.clear();
       jam = jamming ? createJam({ song: live, parts: partsOf(map.own), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
@@ -661,7 +676,7 @@ registerModule(
       const bit = (n, words) => (n ? `<li><b>${n}</b> ${words}</li>` : '');
       resultEl.innerHTML = `<h3>${esc(r.name)}</h3><p class="rh-stars" role="img" aria-label="${r.stars} of 5 stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(5 - r.stars)}</span></p>`
         + `<p class="rh-points"><b>${r.score.toLocaleString()}</b> points${r.best === 'new' ? ', your best yet' : r.best ? `. Your best is ${Math.max(r.best, r.score).toLocaleString()}` : ''}</p>`
-        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.went && r.bpm ? `<li>From <b>${bpmAt(r.bpm, r.went.start)}</b> to <b>${bpmAt(r.bpm, r.went.end)}</b> beats a minute${r.went.top > 100 ? `, <b>${bpmAt(r.bpm, r.went.top)}</b> at the fastest (${r.went.top}%)` : ''}${r.faster > 0 ? `. The speed earned <b>${r.faster.toLocaleString()}</b> of your points` : ''}</li>` : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
+        + `<ul>${bit(r.perfect, 'perfect')}${bit(r.great, 'great')}${bit(r.good, 'good')}${bit(r.total - r.hits, 'not hit')}${bit(r.longest, 'in a row at most')}${r.words ? `<li><b>${r.words.whole}</b> of ${r.words.of} words typed whole</li>` : ''}${r.went && r.bpm ? `<li>From <b>${bpmAt(r.bpm, r.went.start)}</b> to <b>${bpmAt(r.bpm, r.went.end)}</b> beats a minute${r.went.top > 100 ? `, <b>${bpmAt(r.bpm, r.went.top)}</b> at the fastest (${r.went.top}%)` : ''}${r.faster > 0 ? `. The speed earned <b>${r.faster.toLocaleString()}</b> of your points` : ''}</li>` : ''}${r.holds ? bit(r.held, `of ${r.holds} held to the end`) : ''}</ul>`;
     }
     /** One of Nimrod's own songs: made here, then played like any other. */
     function ownReader(id) {
@@ -688,7 +703,7 @@ registerModule(
       if (hidden) { toStartScreen(); return; }
       if (mapReady()) startSong(); else { wantStatus('This screen cannot play the song.'); render(); ensureLoop(); }
     }
-    function songPress(tile, side, by = null) {
+    function songPress(tile, side, by = null, letter = null) {
       if (!song.state().playing) {                  // paused, or the browser refused sound until a press: this is that press
         Promise.resolve(song.resume()).catch(() => {});
         wantStatus(`${jam ? 'Play along with' : 'Playing'} ${map?.name || ''}`);
@@ -703,7 +718,14 @@ registerModule(
         render(); ensureLoop();
         return;
       }
-      const j = song.press({ tile, side, by });
+      const j = song.press({ tile, side, by, letter });
+      if (j?.verdict === 'ignored') {               // a slip: nothing is counted, and it says what is wanted
+        sampler?.sound();
+        lightTarget(tile ?? 0);
+        wantStatus(`${letter.toUpperCase()} is not it. The next letter is ${song.view().notes[j.i].letter.toUpperCase()}.`);
+        render(); ensureLoop();
+        return;
+      }
       part?.press(j);
       sampler?.sound();
       follow?.press(j);
@@ -712,15 +734,28 @@ registerModule(
       if (j.verdict === 'hit') {
         streak++;
         if (round) round.hits++;
+        hitLetters.add(j.i);
         if (cfg.hitSound && tones && !part) tones.tone(SONG_TICK[j.tier.id], SONG_TICK.ms, { type: 'triangle', level: 0.4 });
         pops = pops.filter((x) => x.target !== j.tile);       // one word over a target at a time
         pops.push({ word: j.tier.word, target: j.tile, at: now() });
         if (lightOn) bursts.push({ target: j.tile, side: song.view().notes[j.i]?.colour === 1 ? 1 : 0, at: now() });
       } else streak = 0;
-      wantStatus(j.verdict === 'wrong' ? '✗ That was a different button' : VERDICT_WORDS[j.verdict]);      // a song has buttons, not lit tiles
+      wantStatus(j.verdict === 'wrong' ? `✗ That was a different ${letter ? 'letter' : 'button'}` : VERDICT_WORDS[j.verdict]);      // a song has buttons, not lit tiles
       render();
       ensureLoop();
     }
+
+    // ---- typing (typed_words.js) ---------------------------------------------------------------------------
+    const hitLetters = new Set();       // the notes whose letter was typed in time, for the word on the stage
+    // The word games' own list of common words, asked for only by somebody who types: it brings a dictionary with it. With none, there are still the little ones.
+    function getWords() {
+      if (!wordLevel) { wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx }); wordLevel.load(); }
+      wordsAsked ||= import('../word_builder_words.js').then((m) => { words = m.HAND_TIER; }).catch((err) => { console.error('rhythm: words', err); words = {}; });
+      return wordsAsked;
+    }
+    // `how`: which of the levels there are; a level with another name (Expert) is a hard one.
+    const typingOf = (how) => (cfg.playMode !== TYPING ? {} : { wrongLetter: cfg.wrongLetter, rand,
+      words: allowedWords(wordsToType(words || {}, { how: how < 0 ? TRACK_LEVELS.length - 1 : how, long: cfg.typeWords }), wordLevel?.get()) });
 
     // ---- the song's stage (rhythm_stage.js) ----------------------------------------------------------------
     // A press lights its target, the only thing on the stage that ever lights; a flash limit holds how often (mashing cannot strobe it).
@@ -833,7 +868,8 @@ registerModule(
       }
       const last = v.notes[v.notes.length - 1];
       drawStage({ t: v.t - (Number(cfg.showLate) || 0) * (follow?.state().speed ?? 1), notes: v.notes, lights: v.lights, answered: v.answered, missed: v.missed, holding: v.holding, windowOf: v.windowOf,
-        mode: cfg.playMode, hud: { ...scoreHud(r), done: last ? v.t / (last.end ?? last.ms) : 0 } });
+        mode: cfg.playMode, hud: { ...scoreHud(r), done: last ? v.t / (last.end ?? last.ms) : 0,
+          ...(cfg.playMode === TYPING ? { word: wordNow(v.notes, { from: stageFrom, state: (i) => (v.missed(i) ? 'missed' : v.answered(i) ? (hitLetters.has(i) ? 'hit' : 'missed') : '') }) } : {}) } });
       stagePainted = true;
     }
     // THE TEMPO, EASED (rhythm_follow.js): two buttons over the song, "-" and "=" on a keyboard, and "down" and "up" for a switch. They take the
@@ -1074,14 +1110,14 @@ registerModule(
       if (!songsOpen || !songsEl) return;
       if (choosing) { songsEl.innerHTML = placesHtml(); songsEl.hidden = false; return; }
       const pressed = (on) => ` aria-pressed="${on ? 'true' : 'false'}"`;
-      const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut', sixteen: 'Sixteen' };
+      const ways = { one: 'One button', two: 'Two buttons', three: 'Three', four: 'Four', six: 'Six', eight: 'Eight, every way to cut', sixteen: 'Sixteen', [TYPING]: 'Typing' };
       const best = (id, level) => Number(stats[bestKey(id, level, cfg.playMode)]) || 0;
       const keeps = lib.canKeepFolder();
       const top = songsEl.scrollTop;
       const typing = songsEl.contains(document.activeElement) && document.activeElement.matches('[data-rh-find]');
       songsEl.innerHTML = '<div class="rh-songs-row"><button type="button" data-rh-close>Back</button><button type="button" data-rh-check>Check my timing</button>'
         + '<button type="button" data-rh-beat>Just the beat</button></div>'
-        + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
+        + `<div class="rh-songs-row" role="group" aria-label="How to play">${WAYS_TO_PLAY.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}${midi?.on() ? '' : `<span role="status">${esc(midiSaid)}</span>`}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-places>Place: ${esc(placeName(cfg.backdrop))}. Change</button></div>`
@@ -1168,13 +1204,29 @@ registerModule(
     // ---- keys and fingers in a song -------------------------------------------------------------------
     const letGo = (by) => { if (fingers.delete(by)) song?.release(by); };
     const letAllGo = () => { for (const by of [...fingers]) letGo(by); };
+    // TYPING HAS THE WHOLE KEYBOARD while a song plays, as the lanes have their keys: M would open the menu in the middle of MOON. Space and Backspace do
+    // nothing, since a typist presses them without meaning to and they would pause the song or leave it. A key somebody gave a job of its own keeps it
+    // (a switch box may send Space). And for a moment after the song: the last word is often still being typed.
+    //   A second and a half: FOR longer, a slow typist. AGAINST: a key that does nothing seems broken.
+    const LAST_WORD_MS = 1500;
+    function onTyped(e, key) {
+      const letter = /^[a-z]$/.test(key) ? key : null;
+      if ((!letter && key !== ' ' && key !== 'backspace') || isTyping(e.target) || boundByPerson(e)) return false;
+      if (!song && now() - typedAt > LAST_WORD_MS) return false;
+      e.preventDefault(); e.stopPropagation();
+      if (!letter || e.repeat || !song) return true;
+      typedAt = now();
+      press(fingerOf(letter), null, `key:${key}`, letter);
+      return true;
+    }
     function onLaneKey(e) {
+      if (!dead && !hidden && cfg.playMode === TYPING && !e.ctrlKey && !e.altKey && !e.metaKey && (song ? song.state().playing : !songsOpen) && onTyped(e, String(e.key || '').toLowerCase())) return;
       if (dead || hidden || !song || e.ctrlKey || e.altKey || e.metaKey || !song.state().playing) return;
       const key = String(e.key || '').toLowerCase();
       // The number pad is the sixteen pads (or the keys somebody gave them), where there are pads to play.
       const pad = pads && !isTyping(e.target) && !boundByPerson(e) && (kitOn() || cfg.playMode === 'sixteen') ? pads.padOfKey(cfg.pressSound, e.code) : -1;
       if (pad >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) padPress(pad, 1, `key:${key}`); return; }
-      const at = keysFor(cfg.playMode, cfg.laneKeys).indexOf(key);
+      const at = cfg.playMode === TYPING ? -1 : keysFor(cfg.playMode, cfg.laneKeys).indexOf(key);
       if (at < 0 && canEase() && (key === '-' || key === '=' || key === '+') && !isTyping(e.target) && !boundByPerson(e)) { e.preventDefault(); e.stopPropagation(); ease(key === '-' ? -1 : 1); return; }
       if (at < 0 || isTyping(e.target) || boundByPerson(e)) return;
       e.preventDefault(); e.stopPropagation();       // the screen's own shortcut on that letter waits until the song is over
@@ -1322,9 +1374,10 @@ registerModule(
     function startDemo() {
       if (!songFirst() || cfg.attractSound === true) { start({ demo: true }); return; }
       const mode = cfg.playMode;
+      if (mode === TYPING && !words) { getWords().then(() => { if (!dead && !hidden && !started && demo && !demoRested && !run && !demoStage && !songsOpen) startDemo(); }); return; }
       const notes = chartOf(cfg.ownSong, cfg.ownLevel);
       const limit = limitNow();
-      const thin = createSongRun({ notes, mode, window: cfg.window, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || LEAD_DEFAULT, flashLimit: limit, makeAudio: () => null }).view();
+      const thin = createSongRun({ notes, mode, window: cfg.window, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || LEAD_DEFAULT, flashLimit: limit, makeAudio: () => null, ...typingOf(TRACK_LEVELS.indexOf(cfg.ownLevel)) }).view();
       clearStage();
       demoStage = { mode, notes: thin.notes, lights: thin.lights, next: 0 };
       ensureLoop();
@@ -1455,12 +1508,12 @@ registerModule(
     }
 
     // ---- a press ------------------------------------------------------------------------------------
-    function press(tile = null, side = null, by = null) {
+    function press(tile = null, side = null, by = null, letter = null) {
       if (dead || songsOpen) return;
       if (check) { check.taps.push(now() - check.from); return; }
       if (loading) return;           // its song is on the way
       if (startGame()) return;       // waiting for Start: any press is Start, and the beat begins
-      if (song) { songPress(tile, side, by); return; }
+      if (song) { songPress(tile, side, by, letter); return; }
       if (!armed) { armed = true; tones?.resume(); if (run) tones?.setActive(cfg.sound !== 'off'); }
       quietBeats = 0;
       clearRest();
@@ -1602,7 +1655,7 @@ registerModule(
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
         follow: follow ? follow.state() : null, nextLevel, turns, band: band ? band.look : null,
-        labels: song ? labelsFor(cfg.playMode) : null, sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
+        labels: song ? labelsFor(cfg.playMode) : null, typing: song && cfg.playMode === TYPING ? song.view().notes.map(({ ms, letter, finger, word }) => ({ ms, letter, finger, word })) : null, sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
         jam: jam ? { presses: jam.presses, scale: jam.scale } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
@@ -1676,7 +1729,9 @@ registerModule(
           next.signs = oneOf(next.signs, ['place', 'screen', 'off'], DEFAULTS.signs);
           next.tempoWorth = oneOf(next.tempoWorth, Object.keys(TEMPO_WORTHS), DEFAULTS.tempoWorth);
           if (next.ownLevel !== was.ownLevel || next.follow !== was.follow || next.startTempo !== was.startTempo || next.topTempo !== was.topTempo) { nextLevel = null; followFrom = null; }
-          next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
+          next.playMode = oneOf(next.playMode, WAYS_TO_PLAY, DEFAULTS.playMode);
+          next.wrongLetter = oneOf(next.wrongLetter, WRONG_LETTERS, DEFAULTS.wrongLetter);
+          next.typeWords = oneOf(next.typeWords, ['level', 'short', 'any'], DEFAULTS.typeWords);
           next.pattern = oneOf(next.pattern, PATTERNS, DEFAULTS.pattern);
           if (!Object.prototype.hasOwnProperty.call(WINDOWS, next.window)) next.window = DEFAULTS.window;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
@@ -1686,7 +1741,7 @@ registerModule(
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (tileEls.length && Number(next.tiles) !== tileEls.length) { tileEls = []; }
           // A song restarts on the rows it is worked out from; the beat, on its own.
-          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam', 'follow', 'startTempo', 'topTempo']
+          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam', 'follow', 'startTempo', 'topTempo', ...(next.playMode === TYPING ? ['wrongLetter', 'typeWords'] : [])]
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
           if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'backdropShift', 'pieces'].some((k) => next[k] !== was[k])) {
             if (next.backdropShift !== was.backdropShift) newPlace();
@@ -1777,7 +1832,7 @@ registerModule(
         fileEl?.removeEventListener('change', onMapFile);
         mount.removeEventListener('pointerdown', onPointerDown);
         walk?.destroy(); walk = null;
-        midi?.destroy(); midi = null; pads?.destroy();
+        midi?.destroy(); midi = null; pads?.destroy(); wordLevel?.destroy(); wordLevel = null;
         backdrop?.destroy(); backdrop = null;
         songsEl?.removeEventListener('click', onSongsClick);
         songsEl?.removeEventListener('change', onSongsChange);
