@@ -203,6 +203,14 @@ if (!motionOn) {
     check('*** the stage draws itself: every light and every player ***', g.el?.querySelectorAll('.cs-beam').length === S.LIGHTS.length && g.el.querySelectorAll('.cs-player').length === S.BAND.length);
     const bad = g.anims.filter((a) => (a.effect?.getKeyframes?.() || []).some((kf) => Object.keys(kf).some((k) => !['offset', 'easing', 'composite', 'computedOffset', 'transform', 'translate'].includes(k))));
     check('*** it moves, and every movement is a transform: nothing gets brighter or darker, so nothing flashes ***', g.anims.length > 0 && bad.length === 0, `${g.anims.length} moving, ${bad.length} not a transform`);
+    // (2026-12-29) The bars and the haze are the shared swell and drift. Only something that has `translate` is moved 20 times a second in a room, and that is the beams alone.
+    const of = (cls) => g.anims.filter((a) => a.effect.target.classList.contains(cls)), near = (a, b) => Math.abs(a - b) < 0.01;
+    const ends = (a) => { const { delay, duration } = a.effect.getComputedTiming(); a.pause(); return [0, duration].map((t) => { a.currentTime = delay + t; return new DOMMatrix(getComputedStyle(a.effect.target).transform); }); };
+    check('*** a bar goes from under half its height to all of it, and the haze a little to each side ***', of('cs-bar').length > 0 && of('cs-haze').length === 2
+      && of('cs-bar').every((a) => { const h = Number(a.effect.target.style.getPropertyValue('--h')), [x, y] = ends(a); return a.animationName === 'pl-swell' && near(x.d, h * 0.45) && near(y.d, h) && near(x.a, 1); })
+      && of('cs-haze').every((a) => { const w = parseFloat(getComputedStyle(a.effect.target).width), [x, y] = ends(a); return a.animationName === 'pl-drift' && near(x.e, -0.07 * w) && near(y.e, 0.07 * w); }));
+    const goes = (a) => a.effect.getKeyframes().some((kf) => 'translate' in kf);
+    check('*** only the beams are marked to be moved more often in a room ***', of('cs-beam').every(goes) && g.anims.filter(goes).length === S.LIGHTS.length);
     const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);
     const usual = secs(g.el);
     g.el.stageSign.frame([['#ffffff']]);
