@@ -74,6 +74,24 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
       s.destroy();
       window.fetch = realFetch;
     }
+    // The read after such a write is slow, and something is changed meanwhile. `second`: how long that change takes to send.
+    for (const [second, when] of [[300, 'still being sent'], [5, 'already sent']]) {
+      let puts = 0;
+      window.fetch = async (url, opts = {}) => {
+        if (opts.method !== 'PUT') { await sleep(150); return new Response(JSON.stringify({ data: { cols: 3 }, version: 1 }), { status: 200 }); }
+        const n = ++puts;
+        if (n > 1) await sleep(second);
+        return new Response(JSON.stringify(n === 1 ? { version: 1, not_kept: ['board'] } : { version: n }), { status: 200 });
+      };
+      const s = createState({ url: '/fake', user: 'u', debounceMs: 1, onNotKept: () => {} });
+      s.set({ cols: 3, board: {} });
+      await sleep(50);
+      s.set({ cols: 9 });
+      await sleep(500);
+      check(`*** a change made while that read is out stays, ${when} when the read comes back ***`, puts === 2 && s.get().cols === 9, JSON.stringify({ puts, now: s.get() }));
+      s.destroy();
+      window.fetch = realFetch;
+    }
     section('*** state.js: the real polling loop backs off on failure ***');
     {
       const { calls, fetchImpl } = timedFailingFetch(3, {

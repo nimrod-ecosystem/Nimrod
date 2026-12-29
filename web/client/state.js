@@ -236,7 +236,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
           try {
             const got = await fetchServer();
-            if (!dirty) {
+            // Not over a change made while that read was out: still to send, being sent (`writing` counts this write too), or sent.
+            if (!dirty && writing === 1 && got.version >= version) {
               data = got.data; serverData = data; version = got.version;
               if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
               notify();
