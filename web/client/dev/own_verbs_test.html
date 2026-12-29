@@ -130,6 +130,30 @@ try {
     n = hits(); bus.publish(verbTopic('rewind')); check('*** “rewind” said, or on a switch, does it, once ***', await until(() => hits() > n, 2000) && hits() === n + 1, `${n} then ${hits()}`);
     k.destroy(); root.innerHTML = '';
   }
+
+  section('two panels: the lit tab and the buttons are one panel’s');
+  {
+    const USER = `ownverbs2-${Math.floor(Math.random() * 1e6)}`, profiles = createProfilesClient({ user: USER });
+    const p = await profiles.create('Own verbs, two'); await profiles.addModule(p.id, 'made'); await profiles.addModule(p.id, 'clock');
+    const ids = ((await profiles.get(p.id)).modules || []).map((m) => m.id);
+    const put = async (key, v) => { const st = createState({ url: profiles.stateURL(p.id, key), user: USER }); await st.load().catch(() => {}); st.set(v); await st.flush(); st.destroy?.(); };
+    await put('module_maker', { [`${MADE}${tape.id}`]: makeMade(tape) });
+    await put('settings', { kiosk: { layout: { preset: 'side', slots: [ids[0], ids[1]] } } });
+    const k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), screenKey: true });
+    const pick = () => root.querySelector(`[data-act="pick:${tape.id}"]`), group = () => root.querySelector('.k-controls [data-picked-bar]:not([hidden])');
+    const lit = () => [...root.querySelectorAll('.k-controls .k-dot.on')].map((b) => b.dataset.id).join(), tab = (id) => root.querySelector(`.k-controls .k-dot[data-id="${id}"]`);
+    const walk = () => /Walk/.test(group()?.textContent || ''), touch = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerId: 1 }));
+    check('(setup) both are up', await until(() => pick() && tab(ids[1])), lit());
+    const made = pick().closest('.k-mod'), clock = [...root.querySelectorAll('.k-mod')].find((x) => x !== made && !x.contains(made) && !made.contains(x));
+    pick().click(); tab(ids[0]).click();
+    check('its tab is lit, and Walk is on the bar', await until(() => lit() === ids[0] && walk()), `${lit()} ${group()?.textContent}`);
+    touch(clock); await wait(120);
+    check('*** the other panel touched, with nothing of its own for the bar: the tab and the buttons are still this one’s ***', lit() === ids[0] && walk(), `${lit()} ${group()?.textContent}`);
+    tab(ids[1]).click();
+    check('*** the other tab pressed: it is lit, and Walk is gone ***', await until(() => lit() === ids[1] && !group()), `${lit()} ${group()?.textContent}`);
+    touch(made); check('this one touched: its buttons come up, under its own name', await until(walk) && !!group().querySelector('[data-picked-name]').textContent, group()?.textContent);
+    k.destroy(); root.innerHTML = '';
+  }
 } catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
 const s = document.getElementById('summary');
 s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
