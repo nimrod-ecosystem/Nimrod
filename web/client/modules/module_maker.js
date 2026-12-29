@@ -250,7 +250,7 @@ function mountThings(el, project) {
     else if (a === 'add' && !arg) adding = true;
     else if (a === 'add') {
       const place = project.get().place, room = project.room(), on = forWall(arg), got = addThing(place, room, arg, on ? { wall: 'north', y: on.up } : {});
-      if (got) { const t = openSpot(got.place, room, thingIn(got.place, room, got.id), box), kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
+      if (got) { const was = thingIn(got.place, room, got.id), t = openSpot(got.place, room, was, box), full = was.wall && t === was, kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }, full ? 'There is no free spot on this wall, so it’s in the middle. Move it where you want it.' : ''); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
     }
     draw();
   }

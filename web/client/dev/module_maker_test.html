@@ -518,7 +518,11 @@ try {
     first.change({ line });
     u = await open({ flashWarning: 'always' }); u.press('play'); check('a screen that warns every time asks again', !!u.note() && !u.playing()); u.end(); check('and it goes with the panel', !document.querySelector('[data-flash-warning]'));
     forgetFlashSeenForTest(); u = await open({ flashLimitPerSecond: 3 }); u.press('play'); check('*** with a flash limit it is played slower, and nothing is asked ***', u.playing() && !u.note()); u.press('stop'); u.end();
-    first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end(); first.destroy();
+    first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end();
+    // A wall filled up with pictures.
+    u = await open(); u.press('side:things'); const said = () => /no free spot on this wall/.test(u.el.querySelector('.mk-bottom').textContent), hung = () => row.get().project.place.rooms.a.things.filter((t) => t.of === 'picture' && t.wall === 'north'), one = () => { u.press('add'); u.press('add:picture'); };
+    one(); check('a new picture where there is a spot: nothing to say', hung().length > 0 && !said()); let n = 1; while (n < 25 && !said()) { one(); n += 1; }
+    check('*** a full wall: it is in the middle, and it says so ***', said() && hung().at(-1).along === 0, J([n, hung().at(-1)])); u.press('undo'); check('and that is over with the next thing done', !said()); u.end(); first.destroy();
   }
   section('the panels');
   {
