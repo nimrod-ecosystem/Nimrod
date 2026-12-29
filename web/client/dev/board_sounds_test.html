@@ -248,6 +248,25 @@ try {
     await home.remove(k2.file);
     check('*** remove: off this device; the Nimrod folder\'s copy is left for the person ***',
       !(await home.has(k2.file)) && !!root.kids.get('Board sounds').kids.get(k2.file));
+
+    // TWO LOGINS ON ONE BROWSER: one place for sounds, and each has a mark for whose it is.
+    let login = 'ann'; const shared = dbName('two'); usedDbs.push(shared);
+    const both = createBoardSounds({ dbName: shared, folder: false, whose: () => login });
+    const ofAnn = await both.keep(wavBlob(), { word: 'Tea' });
+    login = 'bob'; const ofBob = await both.keep(wavBlob(), { word: 'Milk' });
+    login = null; const ofNobody = await both.keep(wavBlob(), { word: 'Old' });
+    const sees = async (who) => { login = who; return both.own.list(); };
+    const annSees = await sees('ann'), bobSees = await sees('bob');
+    check('*** each login\'s list has their own and not the other\'s ***', J(annSees.mine.map((x) => x.word)) === '["Tea"]' && J(bobSees.mine.map((x) => x.word)) === '["Milk"]', J([annSees, bobSees]));
+    check('*** one with no mark is counted, with nothing about it ***', annSees.unmarked === 1 && bobSees.unmarked === 1 && !J([annSees, bobSees]).includes('Old') && !J([annSees, bobSees]).includes(ofNobody.file));
+    check('the list has no sounds in it, and nobody\'s name', !J(annSees).includes('blob') && !J(annSees).includes('"by"'), J(annSees));
+    login = 'bob';
+    check('*** neither can play the other\'s from it, or one with no mark ***', !(await both.own.url(ofAnn.file)) && !(await both.own.url(ofNobody.file)) && !!(await both.own.url(ofBob.file)));
+    const tried = [await both.own.remove(ofAnn.file), await both.own.remove(ofNobody.file)];
+    check('*** ...or delete them ***', tried.every((r) => r.ok === false) && (await both.has(ofAnn.file)) && (await both.has(ofNobody.file)), J(tried));
+    check('their own, they can', (await both.own.remove(ofBob.file)).ok && !(await both.has(ofBob.file)));
+    const out2 = await sees(null);
+    check('*** with nobody signed in, nothing is listed, played, or deleted ***', !out2.mine.length && !(await both.own.url(ofAnn.file)) && !(await both.own.remove(ofAnn.file)).ok && (await both.has(ofAnn.file)), J(out2));
     check('*** none of that made a single request off this device ***', offDevice().length === before, J(offDevice().slice(before)));
   }
 
