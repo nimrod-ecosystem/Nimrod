@@ -122,7 +122,7 @@ export function sayValue(type, name, value) {
   if (k.unit === '%') return `${Math.round(turnOf(k, value) * 100)}%`;
   if (k.unit === 's') return value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1)} s`;
   if (k.unit === 'Hz') return value < 1000 ? `${Math.round(value)} Hz` : `${(value / 1000).toFixed(1)} kHz`;
-  if (k.step) return value > 0 ? `+${value}` : String(value);
+  if (k.step) return value > 0 && k.min < 0 ? `+${value}` : String(value);
   return `${value < 10 ? Number(value.toFixed(value < 1 ? 2 : 1)) : Math.round(value)}${k.unit ? ` ${k.unit}` : ''}`;
 }
 
@@ -355,7 +355,7 @@ export const READY = Object.freeze({
     ['envelope', { attack: 0.9, sustain: 1, release: 2.5 }], ['output', { level: 0.8 }]],
   ['b1.sound>b5.sound', 'b2.sound>b5.sound', 'b3.sound>b5.sound', 'b4.move>b5.move', 'b5.sound>b6.sound', 'b6.sound>b7.sound', 'b7.sound>b8.sound']),
   whale: make('Whale song', [['tone', { shape: 'sine', bendBy: 9 }], ['drift', { rate: 0.7 }], ['drift', { rate: 0.5 }], ['grit', { kind: 'fold', amount: 0.3 }], ['volume', { level: 0.6, moveBy: 0.5 }],
-    ['envelope', { attack: 0.5, sustain: 1, release: 1.5 }], ['echo', { time: 0.7, again: 0.6, mix: 0.6 }], ['output', { level: 0.9 }]],
+    ['envelope', { attack: 0.5, sustain: 1, release: 1.5 }], ['echo', { time: 0.7, again: 0.6, mix: 0.6 }], ['output', { level: 0.6 }]],
   ['b2.move>b1.bend', 'b1.sound>b4.sound', 'b4.sound>b5.sound', 'b3.move>b5.move', 'b5.sound>b6.sound', 'b6.sound>b7.sound', 'b7.sound>b8.sound']),
   // --- they play by themselves: hold one key ---
   lights: make('Running lights', [['tone', { shape: 'square' }], ['steps', { rate: 7, s1: 0, s2: 7, s3: 12, s4: 4, s5: 7, s6: 12, s7: 4, s8: 7, hold: 0.4 }], ['drift', { rate: 0.4 }], ['filter', { cutoff: 1100, edge: 6, moveBy: 1.5 }], ['volume', { level: 0, moveBy: 0.8 }],
@@ -372,14 +372,14 @@ export const READY = Object.freeze({
   ['b3.notes>b1.bend', 'b3.notes>b2.bend', 'b3.beat>b6.move', 'b4.move>b5.move', 'b1.sound>b5.sound', 'b2.sound>b5.sound', 'b5.sound>b6.sound', 'b6.sound>b7.sound', 'b7.sound>b8.sound']),
   // --- the weirder ones ---
   talker: make('Talking machine', [['tone', { shape: 'sawtooth', octave: -1, bendBy: 1.5 }], ['drift', { rate: 3 }], ['steps', { rate: 5, count: 7, s1: -6, s2: 5, s3: 0, s4: 9, s5: -3, s6: 7, s7: -9, hold: 0.7 }], ['filter', { kind: 'bandpass', cutoff: 600, edge: 10, moveBy: 1 }], ['filter', { kind: 'bandpass', cutoff: 1700, edge: 12, moveBy: 0.8 }], ['volume', { level: 0.2, moveBy: 0.7 }],
-    ['envelope', { attack: 0.02, sustain: 1, release: 0.15 }], ['output', { level: 1 }]],
-  ['b2.move>b1.bend', 'b3.move>b4.move', 'b2.move>b5.move', 'b3.beat>b6.move', 'b1.sound>b4.sound', 'b1.sound>b5.sound', 'b4.sound>b6.sound', 'b5.sound>b6.sound', 'b6.sound>b7.sound', 'b7.sound>b8.sound']),
-  marbles: make('Dropped marbles', [['tone', { shape: 'sine', octave: 2, bendBy: 7 }], ['drift', { rate: 5 }], ['steps', { rate: 11, count: 7, beats: 'gallop', hold: 0.15 }], ['volume', { level: 0, moveBy: 0.8 }],
-    ['envelope', { attack: 0.003, decay: 1.5, sustain: 0.35, release: 0.3 }], ['echo', { time: 0.19, again: 0.6, mix: 0.6 }], ['output', { level: 0.9 }]],
+    ['grit', { amount: 0.9 }], ['envelope', { attack: 0.02, sustain: 1, release: 0.15 }], ['output', { level: 0.9 }]],
+  ['b2.move>b1.bend', 'b3.move>b4.move', 'b2.move>b5.move', 'b3.beat>b6.move', 'b1.sound>b4.sound', 'b1.sound>b5.sound', 'b4.sound>b6.sound', 'b5.sound>b6.sound', 'b6.sound>b7.sound', 'b7.sound>b8.sound', 'b8.sound>b9.sound']),
+  marbles: make('Dropped marbles', [['tone', { shape: 'sine', octave: 2, bendBy: 7 }], ['drift', { rate: 5 }], ['steps', { rate: 11, count: 7, beats: 'gallop', hold: 0.25 }], ['volume', { level: 0, moveBy: 1 }],
+    ['envelope', { attack: 0.003, decay: 1.5, sustain: 0.6, release: 0.3 }], ['echo', { time: 0.19, again: 0.6, mix: 0.6 }], ['output', { level: 0.9 }]],
   ['b2.move>b1.bend', 'b3.beat>b4.move', 'b1.sound>b4.sound', 'b4.sound>b5.sound', 'b5.sound>b6.sound', 'b6.sound>b7.sound']),
   radio: make('Broken radio', [['tone', { shape: 'triangle', bendBy: 5 }], ['noise', { level: 0.35 }], ['drift', { rate: 2 }], ['grit', { kind: 'crush', amount: 0.75 }], ['filter', { kind: 'bandpass', cutoff: 1400, edge: 4, moveBy: 1.5 }], ['drift', { rate: 4 }], ['volume', { level: 0.5, moveBy: 0.6 }],
-    ['envelope', { attack: 0.02, sustain: 0.9, release: 0.2 }], ['output', { level: 1 }]],
-  ['b3.move>b1.bend', 'b1.sound>b4.sound', 'b2.sound>b4.sound', 'b4.sound>b5.sound', 'b3.move>b5.move', 'b5.sound>b7.sound', 'b6.move>b7.move', 'b7.sound>b8.sound', 'b8.sound>b9.sound']),
+    ['grit', { amount: 0.9 }], ['envelope', { attack: 0.02, sustain: 0.9, release: 0.2 }], ['output', { level: 0.9 }]],
+  ['b3.move>b1.bend', 'b1.sound>b4.sound', 'b2.sound>b4.sound', 'b4.sound>b5.sound', 'b3.move>b5.move', 'b5.sound>b7.sound', 'b6.move>b7.move', 'b7.sound>b8.sound', 'b8.sound>b9.sound', 'b9.sound>b10.sound']),
   start: make('One tone', [['tone', { shape: 'triangle' }], ['output']], ['b1.sound>b2.sound']),
 });
 /** One of READY, as a sound of its own. */

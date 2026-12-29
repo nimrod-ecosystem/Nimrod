@@ -268,6 +268,12 @@ try {
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, ...at(to) }));
     check('*** ...and dropped on a jack, it is in, and dashed ***', p().patch.cables.some(([a, b]) => a === 'b4.move' && b === 'b3.move') && !view.editor.hand() && !!host.querySelector('[data-cable="b4.move>b3.move"] [stroke-dasharray]'), J(p().patch.cables));
 
+    // the row of steps
+    act('ready:lights'); const tall = host.querySelector('[data-block="b2"]').getBoundingClientRect(); const tops = [...host.querySelectorAll('.sy-col')].map((c) => c.getBoundingClientRect().top);
+    check('*** Steps is no taller than a screen, and every column begins at the top ***', tall.height < 760 && Math.max(...tops) - Math.min(...tops) < 2, `${tall.height} ${tops.join()}`);
+    check('a count is said without a plus, and a step with one', host.querySelector('[data-value="b2.count"]').textContent === 'How many steps: 8' && host.querySelector('[data-value="b2.s2"]').textContent === 'Step 2: +7');
+    act('ready:start'); act('add:filter'); jack('in:b2.sound').click(); jack('in:b3.sound').click(); jack('out:b3.sound').click(); jack('in:b2.sound').click();
+
     // a knob
     const cut = () => p().patch.blocks.find((b) => b.id === 'b3').set.cutoff; const was = cut();
     act('more:b3.cutoff'); check('+ turns it up, and it says so', cut() > was && /Brightness: 2\.\d kHz|Brightness: 1\.9 kHz/.test(host.querySelector('[data-value="b3.cutoff"]').textContent), host.querySelector('[data-value="b3.cutoff"]').textContent);

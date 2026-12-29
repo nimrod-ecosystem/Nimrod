@@ -70,6 +70,8 @@ try {
     for (const k of I.INSTRUMENTS) {
       const ph = I.phraseOf(k); const s = I.phraseSeconds(ph);
       const d = await hear(readySound(k), s + 0.3, (i, ac) => { for (const [midi, at, long] of ph) i.play(ac, ac.destination, { midi, at, long }); });
+      const loud = Math.max(...Array.from({ length: Math.floor(s * 4) }, (_, n) => { const q = span(d, n / 4, (n + 1) / 4); return Math.sqrt(q.reduce((a, v) => a + v * v, 0) / q.length); }));
+      check(`"${I.readyName(k)}": about as loud as the others`, loud > 0.025 && loud < 0.2, loud);      // the loudest quarter second. Measured 2026-12-28: most are 0.05 to 0.15
       check(`"${I.readyName(k)}": what it plays is heard within half a second, and is under the ceiling`, d.every(Number.isFinite) && peak(d, 0, 0.5) > 0.005 && peak(d) > 0.05 && peak(d) <= CEILING, `${peak(d, 0, 0.5)} ${peak(d)}`);
     }
     check('nothing plays for more than four seconds, or more notes than fit', I.INSTRUMENTS.every((k) => I.phraseSeconds(I.phraseOf(k)) <= 4 && I.phraseOf(k).length <= MAX_NOTES));
@@ -115,8 +117,8 @@ try {
   {
     const m = getManifest(TYPE); const card = CATALOG.find((c) => c.type === TYPE);
     check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.launch === `${TYPE}/note`);
-    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = []; const acs = []; let speaking = null; let gain = null;
-    const audio = { register: (_, o) => { gain = o.onGain; }, setActive: (_, on) => { speaking = on; }, unregister() {} };
+    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = []; const acs = []; let speaking = null; const gains = new Map(); const on_ = new Set(); const gain = (v) => { for (const f of gains.values()) f(v); };   // the keys and the drone each have a speaker
+    const audio = { register: (id, o) => { gains.set(id, o.onGain); }, setActive: (id, on) => { on_[on ? 'add' : 'delete'](id); speaking = on_.size > 0; }, unregister() {} };
     const ctx = { mount: host, bus, state, personId: null, instanceId: 'i1', profileId: 'p', audio, makeState: (k) => { made.push(k); return shared; },
       makeAudioContext: () => { const a = new OfflineAudioContext(1, RATE, RATE); a.resume = async () => {}; acs.push(a); return a; } };
     const inst = mountModule(TYPE, ctx); await inst.init();

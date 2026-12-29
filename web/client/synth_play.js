@@ -74,7 +74,7 @@ export function driftLine(random = Math.random, turns = DRIFT_N, fine = DRIFT_FI
 const GRIT = { warm: (x) => Math.tanh(12 * x), fold: (x) => Math.sin(4 * Math.PI * x), crush: (x) => Math.round(24 * x) / 24 };
 /** How hard it is pushed in, and how much comes out, at an amount of 0 to 1. PURE. */
 export function gritLevels(kind, amount) {
-  if (kind === 'crush') { const p = 1 / (1 + amount * 11); return { into: p, out: 1 / p }; }    // 24 levels each way, down to 2
+  if (kind === 'crush') { const levels = Math.round(24 / (1 + amount * 11)); return { into: levels / 24, out: 24 / levels }; }    // 24 levels each way, down to 2. Whole ones, so full stays full
   if (kind === 'fold') { const p = 0.05 + amount * 0.6; return { into: p, out: 1 / Math.sin(Math.min(Math.PI / 2, 4 * Math.PI * p)) }; }
   const p = (0.2 + amount * 5) / 12; return { into: p, out: 1 / Math.tanh(12 * p) };
 }

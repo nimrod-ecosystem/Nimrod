@@ -42,9 +42,11 @@ const CSS = `
 .sy .n-btn[aria-pressed="true"]{border-width:4px;border-color:var(--text-strong, currentColor)}
 .sy-say{min-height:1.4em;font-weight:700;color:var(--text-strong, var(--text))}
 .sy-rack{flex:1 0 auto;overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
-.sy-in{position:relative;display:flex;gap:2.6rem;align-items:center;width:max-content;min-width:100%;padding:.8rem}
+.sy-in{position:relative;display:flex;gap:2.6rem;align-items:flex-start;width:max-content;min-width:100%;padding:.8rem}
 .sy-col{display:flex;flex-direction:column;gap:.8rem}
 .sy-block{width:13.5rem;padding:.5rem;border-radius:10px;border:2px solid var(--border);background:var(--see-box,var(--surface));display:flex;flex-direction:column;gap:.35rem}
+.sy-block[data-type="steps"]{width:26rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:.35rem .8rem}      /* eleven knobs one under another were taller than the screen */
+.sy-block[data-type="steps"]>:not(.sy-knob){grid-column:1/-1}
 .sy-block h4{margin:0;font-size:1.05rem;color:var(--text-strong, var(--text))}
 .sy-what{font-size:.9rem}
 .sy-jacks{display:flex;justify-content:space-between;gap:.4rem}
@@ -108,7 +110,7 @@ export function mountSynthView(host, opts = {}) {
     const jacks = (side, list) => `<div>${Object.entries(list).map(([j, o]) => { const key = jackKey(side, id, j);
       return `<button type="button" class="n-btn sy-jack${side === 'out' ? ' is-out' : ''}" data-act="jack:${key}" data-jack="${key}" data-walk-key="${key}"><i></i><span>${o.label}${side === 'in' && o.kind === 'sound' ? ' in' : ''}${side === 'out' && o.kind === 'sound' ? ' out' : ''}</span></button>`; }).join('')}</div>`;
     const knobs = Object.entries(s.knobs); const deep = knobs.filter(([, k]) => k.deep);
-    return `<section class="sy-block" data-block="${id}" data-walk-section data-walk-key="block:${id}" aria-label="${name}"><h4>${name}</h4><p class="sy-what">${s.what}</p>`
+    return `<section class="sy-block" data-block="${id}" data-type="${b.type}" data-walk-section data-walk-key="block:${id}" aria-label="${name}"><h4>${name}</h4><p class="sy-what">${s.what}</p>`
       + `<div class="sy-jacks">${jacks('in', s.ins)}${jacks('out', s.outs)}</div>${knobs.filter(([, k]) => !k.deep).map(([n, k]) => knobHtml(b, n, k)).join('')}`
       + (deep.length || b.type !== 'output' ? `<details data-more="${id}"${open.has(id) ? ' open' : ''}><summary>More</summary>${deep.map(([n, k]) => knobHtml(b, n, k)).join('')}${b.type === 'output' ? '' : btn(`remove:${id}`, 'Take this away')}</details>` : '')
       + '</section>';
