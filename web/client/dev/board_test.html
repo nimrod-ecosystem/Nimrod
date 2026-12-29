@@ -1171,7 +1171,7 @@ try {
     inst.init();
     await sleep(20);
     const p = () => inst.impl.__probe(), row = () => host.querySelector('[data-replies]'), btn = (i) => host.querySelector(`[data-reply="${i}"]`);
-    const cards = () => JSON.stringify([...host.querySelectorAll('.ab-card')].map((c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }));
+    const cards = () => JSON.stringify([...host.querySelectorAll('.ab-card')].map((c) => { const r = c.getBoundingClientRect(), h = host.getBoundingClientRect(); return [r.left - h.left, r.top - h.top, r.width, r.height].map(Math.round); }));      // from the board's own corner: the page grows as results are listed
     check('off to start: no row, and nothing listened to', row().hidden && !p().replies.length);
     st.set({ replies: true });
     await sleep(20);
