@@ -59,6 +59,8 @@ try {
   check('*** what somebody brought in comes first, in a group of its own ***', q('section').dataset.group === 'yours' && q('section h2').textContent === 'Yours, on this device');
   check('a tile for every movement', all('[data-movement]').length === ours.length + 1);
   check('*** only those near view are drawn ***', await until(() => page.drawn() > 0) && page.drawn() < ours.length / 2, String(page.drawn()));
+  // The host is short and scrolls, so that not everything is near view. The first of ours is under the one brought in, out of sight.
+  q('[data-group="gestures"] .mv-tile').scrollIntoView();
   check('ours move', await until(() => !!q('.mv-pic svg style')));
   check('...and one brought in holds still in the list', calls.length > 0 && calls.every((c) => c.still === true));
   q('[data-moving]').click();
@@ -75,8 +77,10 @@ try {
 
   section('one, large');
   const tile = (id) => q(`[data-movement="${id}"]`);
+  tile('walk').scrollIntoView();
+  check('its picture in the list moves', await until(() => !!tile('walk').querySelector('style')));
   tile('walk').click();
-  check('a press opens it, moving, and those behind hold still', q('dialog').open && !!q('.mv-stage style') && !q('.mv-pic style') && 'walkOnly' in q('dialog').dataset);
+  check('a press opens it, moving, and those behind hold still', q('dialog').open && !!q('.mv-stage style') && !q('.mv-pic style') && !!tile('walk').querySelector('svg') && 'walkOnly' in q('dialog').dataset);
   check('a walk is not offered on the cat', !q('[data-who="cat"]') && all('[data-who]').length === 2);
   const before = q('.mv-stage svg').innerHTML.length;
   pick('[data-top]', 'thumbsUp');
@@ -86,7 +90,7 @@ try {
   q('[data-who="child"]').click(); check('on a child', q('[data-who="child"]').getAttribute('aria-pressed') === 'true' && !!q('.mv-stage svg'));
   q('[data-hold]').click(); check('held still, and it says how to go on', !q('.mv-stage style') && q('[data-hold]').textContent === 'Move');
   q('[data-close]').click();
-  check('Close puts it away, and the list moves again', await until(() => !q('dialog') && !!q('.mv-pic style')) && document.activeElement === tile('walk'));
+  check('Close puts it away, and the list moves again', await until(() => !q('dialog') && !!tile('walk').querySelector('style')) && document.activeElement === tile('walk'));
   tile('tailSwish').click(); check('the cat shows what is the cat\'s', q('[data-who="cat"]').getAttribute('aria-pressed') === 'true' && q('[data-top]').hidden); q('[data-close]').click();
   await until(() => !q('dialog'));
   calls.length = 0; tile('abc.0').click();
