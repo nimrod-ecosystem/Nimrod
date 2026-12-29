@@ -335,4 +335,94 @@ brick 4 1 0 1 3 1 5
 brick 1 4 0 3 1 1 5
 wall 2 2 0 1 2 front 2
 wall 3 2 0 1 1 front 3`],
+  // Batch 4, 2026-12-29: the things most of the site's files name that had no brick one yet, counted by searching for each word.
+  ['cat', 'living', `name: Cat
+brick 0 0 0 6 2 2 4
+brick 0 2 0 3 2 2 4
+brick 0 4 0 1 1 1 5
+brick 2 4 0 1 1 1 5
+brick 1 2 2 1 1 1 3
+brick 0 0 2 2 1 1 4
+brick 3 0 2 3 1 1 5`],
+  ['duck', 'living', `name: Duck
+brick 1 0 0 4 2 5 4
+brick 2 2 0 2 1 1 4
+brick 2 2 3 2 3 2 5
+brick 2 3 5 2 1 1 3
+brick 0 1 1 1 1 3 2
+brick 5 1 1 1 1 3 2`],
+  ['fish', 'living', `name: Fish
+brick 2 0 0 2 1 3 2
+brick 1 1 1 4 3 1 3
+brick 0 2 1 1 1 1 3
+brick 5 2 1 1 1 1 3
+brick 6 1 1 1 3 1 4
+brick 2 4 1 2 1 1 4
+brick 1 3 2 1 1 1 5
+brick 3 2 2 1 1 1 4`],
+  ['flower', 'living', `name: Flower
+brick 0 0 0 3 1 3 5
+brick 1 1 1 1 4 1 1
+brick 2 2 1 1 1 1 1
+brick 0 3 1 1 1 1 1
+brick 1 5 1 1 2 1 4
+brick 0 5 1 1 1 1 3
+brick 2 5 1 1 1 1 3
+brick 1 5 0 1 1 1 3
+brick 1 5 2 1 1 1 3`],
+  ['castle', 'building', `name: Castle
+brick 0 0 0 2 5 2 2
+brick 6 0 0 2 5 2 2
+brick 0 0 6 2 5 2 2
+brick 6 0 6 2 5 2 2
+brick 2 0 0 4 3 1 1
+brick 0 0 2 1 3 4 1
+brick 7 0 2 1 3 4 1
+brick 2 0 7 1 3 1 1
+brick 5 0 7 1 3 1 1
+brick 2 3 7 4 1 1 1
+brick 2 4 7 1 1 1 1
+brick 5 4 7 1 1 1 1
+brick 7 3 3 1 1 1 1
+brick 0 3 3 1 1 1 1
+brick 0 5 0 2 1 2 3
+brick 6 5 0 2 1 2 3
+brick 0 5 6 2 1 2 3
+brick 6 5 6 2 1 2 3
+brick 3 0 1 2 6 3 2
+brick 3 6 1 2 1 3 3
+brick 3 7 2 1 2 1 4`],
+  ['lantern', 'furniture', `name: Lantern
+brick 0 0 0 4 1 4 5
+brick 0 1 0 1 3 1 2
+brick 3 1 0 1 3 1 2
+brick 0 1 3 1 3 1 2
+brick 3 1 3 1 3 1 2
+brick 1 1 1 2 2 2 4
+brick 0 4 0 4 1 4 5
+brick 1 5 1 2 1 2 5`],
+  ['cauldron', 'furniture', `name: Cauldron
+brick 1 0 0 1 1 1 5
+brick 5 0 0 1 1 1 5
+brick 1 0 4 1 1 1 5
+brick 5 0 4 1 1 1 5
+brick 3 0 3 1 1 2 3
+brick 1 1 0 5 1 5 5
+brick 1 2 0 5 2 1 5
+brick 1 2 4 5 2 1 5
+brick 1 2 1 1 2 3 5
+brick 5 2 1 1 2 3 5
+brick 2 2 1 3 1 3 1
+brick 3 3 2 1 1 1 1
+brick 0 3 2 1 1 1 2
+brick 6 3 2 1 1 1 2`],
+  ['telescope', 'furniture', `name: Telescope
+brick 1 0 2 5 1 1 2
+brick 3 0 0 1 1 2 2
+brick 3 0 3 1 1 2 2
+brick 3 1 2 1 4 1 2
+brick 1 4 2 2 1 1 5
+brick 2 5 2 3 1 1 4
+brick 4 6 2 3 1 1 4
+brick 7 6 2 1 1 1 5`],
 ]);
