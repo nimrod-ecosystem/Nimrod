@@ -10,8 +10,8 @@
 import { MOVEMENT_GROUPS, WHO, ourMovements, myMovements, groupOf, inGroup, catCan, canGoOnTop } from './movement_list.js';
 import { filterWith, searchBoxHTML, selectHTML, ensureSortFilterCss } from './sort_filter.js';
 import { prefersStill } from './page_motion.js';
+import { esc } from './esc.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Half and double: far enough from normal to see at once. */
 const SPEEDS = [{ id: '0.5', label: 'Half speed' }, { id: '1', label: 'Normal speed' }, { id: '2', label: 'Double speed' }];
 /** What to try on top of another: six that people know at sight, out of the many that could go there. */
