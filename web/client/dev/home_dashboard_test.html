@@ -23,7 +23,7 @@ Pure — no server. The page itself is <code>home_page_test.html</code>.</p>
 import {
   HOME_DEFAULTS, HOME_SETTINGS, KEEP_CHOICES, PROFILE_SUBJECT, readHomeSettings, cycleHomeSetting,
   homeSettingLabel, chromeSurfaceFor, homeLanding, emptyHistory, readHistory, wouldOverwrite,
-  saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
+  saveFile, fileIdOf, saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
   createDraft, remapSnapshot, INSTANCE_SURFACE_KEY, cleanName,
   homeBarItems, homeShellLabel, homeMenuModel, homeStatusText, BAR_HIDE_CHOICES, homeShows,
 } from '../home_dashboard.js';
@@ -182,6 +182,19 @@ try {
     check('names are tidied (spaces) before they are compared', cleanName('  My   room ') === 'My room' && wouldOverwrite(doc, 'My  room'));
     let threw = false; try { commitVersion(doc, { name: '' }); } catch { threw = true; }
     check('committing with no name refuses rather than saving under ""', threw);
+  }
+
+  section('*** a save as a file in the Nimrod folder too (row 2.878, beta) ***');
+  {
+    const calls = [], fake = (folder, more = {}) => ({ list: async () => ({ versions: [], folder }), save: async (...a) => { calls.push(a); return { folder: 'saved' }; }, ...more });
+    const doc = commitVersion(commitVersion(emptyHistory(), { name: 'Old', snapshot: { settings: { n: 1 } }, at: 1 }), { name: 'My room', snapshot: { settings: { n: 2 }, 'x--youtube': { apiKey: 'abc', apiKeyFor: 'account', rows: [{ accessToken: 't', word: 'hi' }] } }, at: 2 });
+    check('*** no folder set up: nothing is kept on this device, as the account has it ***', await saveFile(fake('none'), { pid: 'p-1', key: 'history', doc }) === 'none' && !calls.length);
+    const said = await saveFile(fake('ready'), { pid: 'p-1', key: 'history', doc });
+    check('*** a folder: the newest save goes in, under its name and the dashboard\'s id ***', said === 'saved' && calls.length === 1 && calls[0][0] === 'p-1' && calls[0][1] === 'My room' && calls[0][2].settings.n === 2, J(calls));
+    check('*** a key or a token typed into a setting is not in the file, and the rest is ***', J(calls[0][2]['x--youtube']) === J({ apiKeyFor: 'account', rows: [{ word: 'hi' }] }) && doc.versions[0].snapshot['x--youtube'].apiKey === 'abc', J(calls[0][2]));
+    check('a module\'s own saves go by its panel', fileIdOf('p-1', 'history-i-9') === 'i-9' && fileIdOf('p-1', 'history') === 'p-1');
+    const err = console.error; console.error = () => {}; const bad = await saveFile(fake('ready', { save: async () => { throw new Error('full'); } }), { pid: 'p-1', key: 'history', doc }); console.error = err;
+    check('one that cannot be written does not undo the save', bad === 'failed');
   }
 
   section('*** the history: newest first, pruned to "keep", restore deletes nothing ***');

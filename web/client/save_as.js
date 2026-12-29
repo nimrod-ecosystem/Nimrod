@@ -4,7 +4,8 @@
 //
 // CHECKED FIRST (register.py --find save as, versions, preset; then the repo): dashboards, module settings, communication boards, and synth sounds each have a
 // Save as of their own, and none can be used by another. The Module Maker keeps your work as you go and had no way back past Undo. Where the files go is
-// recipes_kept.js's way (this device, and the Nimrod folder when there is one). The Module Maker was the first to use this, and talking boards and the Synth bench keep their versions here too (2026-12-29); dashboards and module settings are not moved yet.
+// recipes_kept.js's way (this device, and the Nimrod folder when there is one). The Module Maker was the first to use this, and talking boards and the Synth bench keep their versions here too (2026-12-29); a dashboard keeps its history with the
+// account and puts a file in the folder from here (home_dashboard.js saveFile). Module settings are not moved yet.
 //
 //   SAVE puts a version in the list, numbered. Nothing in the list is written over. SAVE AS makes another one, under its own name, and leaves this one alone:
 //   the host does that, as only it knows what "another one" is. GO BACK TO IT puts a version in the place of what is there now: the host's too, so its Undo works.

@@ -473,6 +473,31 @@ export function versionSnapshot(doc, i) {
   return v ? clone(v.snapshot) : null;
 }
 
+// ---------------------------------------------------------------------------------------------------
+// A SAVE AS A FILE TOO (row 2.878, 2026-12-29, beta). The history above stays with the account, so it is on every device. Each press of Save also puts a file in
+// the Nimrod folder, on the shared Save (save_as.js, handed in as `saved` made with `ask: false`: a switch cannot answer the browser's question).
+//   With no folder set up, nothing is kept here: the account has it already. A folder that cannot be written to now gets what it missed at a later Save.
+//   A key or a password typed into a setting is left out: a file gets copied and handed on. (Its own box stays empty if the file is opened somewhere else.)
+//   A file is not opened from here yet. History is still the way back.
+// ---------------------------------------------------------------------------------------------------
+const PRIVATE_KEY = /(api_?key|token|secret|password|passcode)$/i;
+/** The same settings with keys and passwords left out. PURE. */
+export function withoutKeys(v) {
+  if (Array.isArray(v)) return v.map(withoutKeys);
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !PRIVATE_KEY.test(k)).map(([k, x]) => [k, withoutKeys(x)]));
+}
+/** Which files are this dashboard's, or this module's: the dashboard's id, or the panel's. PURE. */
+export const fileIdOf = (pid, key) => String(key === PROFILE_HISTORY_KEY ? pid : String(key).replace(HISTORY_PREFIX, '')).replace(/[^\w-]/g, '').slice(-60);
+/** The newest save in `doc`, into the folder. 'none' (no folder), or what the folder said: 'saved', 'not-allowed', 'failed'. Does not throw: the save itself is done. */
+export async function saveFile(saved, { pid, key, doc } = {}) {
+  try {
+    const v = readHistory(doc).versions[0], id = fileIdOf(pid, key);
+    if (!v || !id || (await saved.list(id)).folder === 'none') return 'none';
+    return (await saved.save(id, v.name, withoutKeys(v.snapshot))).folder;
+  } catch (err) { console.error('home: the file of a save', err); return 'failed'; }
+}
+
 /** Ready-made names for Save as (Design: choosing a name is one press; typing with one switch is slow). */
 export function suggestNames(doc, { base = '', day = '' } = {}) {
   const d = readHistory(doc);
