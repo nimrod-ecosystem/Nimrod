@@ -23,6 +23,8 @@ import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel, createMadeRows } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
 import { createSaved } from '../save_as.js';
+import { shareableKeys, withSharedLayer } from '../shared_settings.js';
+import { getManifest } from '../module.js';
 import { leaves, nearOf } from '../maker_play.js';
 import { fromFile, readdressed } from '../maker_project.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
@@ -139,6 +141,15 @@ try {
     let asked = 0; const s = await open('made', kept(), { state: kept({ what: built.id }), more: { sharedHere: () => true, makeMadeRow: () => { asked += 1; return login(); } } });
     check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
     check('nothing left open', hs.size === 0, hs.size);
+  }
+  section('which one is the panel\'s own');
+  {
+    const row = kept({ [`${MADE}${built.id}`]: makeMade(built) }), keys = shareableKeys(getManifest('made')), all = kept(), panel = () => withSharedLayer(kept(), all, { keys });
+    const a = await open('made', row, { state: panel() }); check('nobody chose one yet: it asks which, and none is missing', /Which one\?/.test(a.el.textContent) && !/not here/.test(a.el.textContent) && !a.playing(), a.el.textContent.slice(0, 90));
+    a.press(`pick:${built.id}`); await wait(); const b = await open('made', row, { state: panel() });
+    check('*** picked on one panel, a new one still asks ***', a.playing() && !b.playing() && /Which one\?/.test(b.el.textContent) && !/not here/.test(b.el.textContent), b.el.textContent.slice(0, 90)); check('where its buttons go is still for all of them', keys.has('buttonsAt') && !keys.has('what')); a.end(); b.end();
+    const none = () => ({ get: () => ({}), load: () => Promise.resolve(), answered: () => Promise.resolve(false), subscribe: () => () => {}, startPolling() {}, destroy() {} });
+    const c = await open('made', kept(), { state: kept({ what: built.id }), more: { makeMadeRow: none } }); check('*** the connection is down: it is not said to be gone ***', /can’t be reached/.test(c.el.textContent) && !/not here any more/.test(c.el.textContent), c.el.textContent.slice(0, 90)); c.end();
   }
   section('the picture keeps its room');
   {
