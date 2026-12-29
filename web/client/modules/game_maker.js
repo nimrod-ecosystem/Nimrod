@@ -15,7 +15,7 @@
 //   A GAME IS CHECKED EVERY TIME IT IS OPENED, kept ones too: a row can be older than the rules, or have been written by something else.
 //   KEPT for the person (`ctx.makeState('game_maker')`), one key a game, so two devices changing two games lose neither.
 //   SHARING is by file or by paste. There is no gallery, on purpose: whatever strangers can post, somebody has to watch.
-//   NOT HERE YET: adding and removing rules by hand. The words and numbers in them can be changed.
+//   HERE the words and numbers in a rule can be changed. Rules, pieces, and scenes are added and taken out in the Module Maker (../maker_lists.js).
 import { registerModule } from '../module.js';
 import { bindWalk } from '../control_walk.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
@@ -103,7 +103,10 @@ registerModule(
 
     // ---- the games kept here --------------------------------------------------------------------------------------------------------
     const store = () => shared || state;
+    /** ONE GAME AND NO OTHER, handed over by the Module Maker (../maker_lists.js): nothing is listed, looked into, or kept here, and it starts with a press. */
+    const given = ctx.givenGame || null;
     const mine = () => {
+      if (given) return [];
       let row = {};
       try { row = store()?.get?.() || {}; } catch { /* none */ }
       return Object.entries(row).filter(([k, v]) => k.startsWith(GAME_PREFIX) && typeof v?.game?.name === 'string')
@@ -124,6 +127,7 @@ registerModule(
     /** Keep a checked game as a new one of theirs. */
     function add(game) { open = { id: newId(), game: { ...game, name: nextName(game.name) }, mine: true }; save(); }
     function find(id) {
+      if (given) { const r = checkGame(given); note = r.game ? '' : r.problems[0]; return r.game && { id: 'given', game: r.game, mine: false }; }
       const own = mine().find((x) => x.id === id), raw = own?.raw || EXAMPLES.find((x) => x.id === id)?.game;
       if (!raw) return null;
       const r = checkGame(raw);
@@ -134,6 +138,7 @@ registerModule(
     // ---- the pages ---------------------------------------------------------------------------------------------------------------------
     const say = () => `<p role="status" data-note>${esc(note)}</p>`;
     function homePage() {
+      if (given) return `<h2>${esc(given.name)}</h2>${given.about ? `<p>${esc(given.about)}</p>` : ''}${say()}<div class="gm-row">${btn('play:given', 'Play', true)}</div>`;
       const row = (id, g, own) => `<li><b>${esc(String(g.name).slice(0, MAX.name))}</b>${typeof g.about === 'string' ? `<p>${esc(g.about.slice(0, MAX.about))}</p>` : ''}<div class="gm-row">${btn(`play:${id}`, 'Play', true)}${btn(`look:${id}`, own ? 'Look inside, or change it' : 'Look inside')}</div></li>`;
       const own = mine();
       return `<h2>${TITLE}</h2>${say()}<ul class="gm-list">${EXAMPLES.map((x) => row(x.id, x.game, false)).join('')}${own.map((x) => row(x.id, x.raw, true)).join('')}</ul>`
@@ -173,7 +178,7 @@ registerModule(
           + `<p class="gm-soft">There at the start: ${esc(s.show.join(', ') || 'nothing')}</p><ul class="gm-rules">${s.rules.map((_, i) => rule(id, i)).join('')}</ul>`).join('')}`
         + `<h3>The pieces</h3><ul class="gm-list">${Object.entries(g.pieces).map(piece).join('')}</ul>`;
     }
-    const playPage = () => `<div class="gm-playing"><div class="gm-row" style="margin:0">${btn('leave', '◀ Other games')}<b>${esc(open.game.name)}</b></div><div class="gm-stage" data-stage></div><p class="gm-hear" role="status" data-hear></p></div>`;
+    const playPage = () => `<div class="gm-playing"><div class="gm-row" style="margin:0">${btn('leave', given ? '◀ Back' : '◀ Other games')}<b>${esc(open.game.name)}</b></div><div class="gm-stage" data-stage></div><p class="gm-hear" role="status" data-hear></p></div>`;
 
     function draw() {
       if (dead || !el) return;
@@ -207,8 +212,8 @@ registerModule(
       const wait = held === 'pause' ? 'Paused.' : held === 'rest' ? 'Resting. Nothing is lost.' : v.looped ? 'This game got tangled up in its own rules, so it was stopped.' : '';
       stage.innerHTML = `${top ? `<div class="gm-top">${top}</div>` : ''}${middle}`
         + (wait ? `<p class="gm-words">${wait}</p>` : '')
-        + (held ? `<div class="gm-over">${btn('keep', 'Keep playing', true)}${btn('leave', 'Other games')}</div>`
-          : over ? `<div class="gm-over">${btn('again', 'Play again', true)}${btn('leave', 'Other games')}</div>`
+        + (held ? `<div class="gm-over">${btn('keep', 'Keep playing', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
+          : over ? `<div class="gm-over">${btn('again', 'Play again', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
             : `<div class="gm-buttons">${buttonsOf(g, v.scene).map((id) => (here(id) ? buttonFace({ id, ...g.pieces[id] }) : buttonGap())).join('')}</div>`);
       // A keyboard keeps its place, and goes to the first button when the one it was on is gone.
       if (had) ([...stage.querySelectorAll('button')].find((b) => (b.dataset.press || b.dataset.act) === had) || stage.querySelector('button'))?.focus({ preventScroll: true });

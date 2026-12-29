@@ -257,6 +257,10 @@ try {
   {
     const o = rig(), asked = []; o.bus.subscribe('speech/open', (m) => { asked.push(m.module); m.claim(); }); o.press('[data-act="own"]');
     check('*** Build your own opens the Module Maker with an adventure, and starts no game here ***', asked[0] === 'module_maker' && takeAsk() === 'adventure' && !o.p().g);
+    { const mine = { ...ADVENTURES[1], like: ADVENTURES[1].id, title: 'My castle <b>' }, x = rig({ extra: { givenAdventure: mine } });
+      check('*** handed a changed copy, it has that one and no other ***', x.q('h2').textContent === 'My castle <b>' && !x.q('[data-act="story"]') && !x.q('[data-act="own"]'), x.el.textContent.slice(0, 200));
+      x.press('[data-act="start"]'); x.press('.ba-side [data-act="go"]'); check('... it plays, on its own boards', x.p().g.board === mine.start && x.all('.ba-fig').length === R.figuresNow(x.p().g).length);
+      check('*** and no game of it is kept with theirs ***', !x.row()?.games, J(x.row())); const as = x.p().g.adventure; x.inst.destroy(); check('... and it is gone when the panel is', /^given-/.test(as) && R.newGame({ adventure: as }).adventure !== as); }
     const r = rig();
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
     r.press('[data-act="look"]');

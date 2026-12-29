@@ -241,6 +241,14 @@ try {
     check('*** it ends with stars, points and what was hit ***', !res.hidden && /points/.test(res.textContent) && !!res.querySelector('.rh-stars[aria-label]'), res.textContent);
     check('the best is kept, and the counts from before are too', Object.keys(t.state.get().stats || {}).some((k) => k.startsWith('best:')) && t.probe().stats.songs === 1, J(t.state.get().stats));
     check('*** the next press plays the next song, so one switch reaches them all ***', t.probe().nextOwn === TRACKS[1].id && t.say().includes(TRACKS[1].title), t.say());
+    // What is really on top where somebody presses, and not only what says it is hidden.
+    await cssReady(t.host);
+    btn(t, '[data-rh-songs-open]').click();
+    const list = btn(t, '[data-rh-songs]'), top = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+    list.scrollIntoView({ block: 'center' });
+    check('*** Songs, opened from the results, is on top and can be pressed ***', !list.hidden && res.hidden && top(btn(t, '[data-rh-close]')) && top(list), `${list.hidden} ${res.hidden}`);
+    btn(t, '[data-rh-close]').click();
+    check('...and Back goes to the results again', list.hidden && !res.hidden && /points/.test(res.textContent) && top(res));
     t.clock.run(5000); t.pub('select');
     check('...and does', await until(() => t.probe().song?.playing && t.probe().map.name === TRACKS[1].title), J(t.probe().map));
     check('the results have gone', res.hidden);

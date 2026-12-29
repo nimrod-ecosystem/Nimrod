@@ -329,7 +329,7 @@ registerModule(
         // (row 2.235) A story written ahead: FIRST when no storyteller has ever answered on this device, so one switch (whose
         // first press lights the first button and the next presses it) reaches it; after "Start an adventure" otherwise.
         const writtenFirst = writtenList.length > 0 && !storytellerAnswered(ctx.aiStorage || undefined);
-        const writtenBtn = writtenList.length ? `<button${writtenFirst && !carry ? ' class="primary"' : ''} data-adv-act="written">Play a story written ahead</button>` : '';
+        const writtenBtn = writtenList.length ? `<button${writtenFirst && !carry ? ' class="primary"' : ''} data-adv-act="written">${writtenList.length === 1 ? `Play “${esc(writtenList[0].title)}”` : 'Play a story written ahead'}</button>` : '';
         root.innerHTML = `<div class="adv-menu">
           <h2>Stories in town</h2>
           <p class="adv-soft">Play a story where you choose what happens, or talk with somebody in town. An AI (artificial intelligence) storyteller makes it up as you go${writtenList.length ? ', or play one written ahead' : ''}.</p>
