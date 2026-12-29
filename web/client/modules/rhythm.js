@@ -91,6 +91,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
 import { createFollow, levelAfter, FOLLOWS, FASTEST } from '../rhythm_follow.js';
+import { hourAt, turnsOf, lookAt, bandFor, LOOKS, BAND_EARLY_MS } from '../rhythm_turns.js';
 import { createMidiPlay } from '../midi_in.js';
 import { createLiveSong, liveEnough } from '../live_song.js';
 import { createPart, asAudio } from '../rhythm_part.js';
@@ -210,6 +211,9 @@ export const DEFAULTS = Object.freeze({
   backdrop: 'theme',
   backdropMotion: 'gentle',
   backdropShift: 'slow',
+  // The band changes where the song turns (rhythm_turns.js). FOR the song as it was written: it is what people know. AGAINST, and it decides it:
+  // Mike asked for it, the same tune three ways is less of the same, and one press here puts it back.
+  bandShift: 'turns',
   pieces: 'theme',
   // The button is there by default, FOR: nobody finds a feature that is off. AGAINST: a screen nobody brings a map to carries a button
   // it will not use, and a system file picker is a poor thing to open by accident on a kiosk. So it is a row.
@@ -308,6 +312,9 @@ const SETTINGS = [
   { key: 'backdropMotion', label: 'How much that scene moves', kind: 'choice', default: 'gentle', level: 'standard',
     options: [{ value: 'gentle', label: 'The usual' }, { value: 'calm', label: 'Slower' }, { value: 'still', label: 'Not at all' }],
     note: 'It is still by itself on a device that asks for less motion.' },
+  { key: 'bandShift', label: 'As a song goes on, its instruments', kind: 'choice', default: 'turns', level: 'standard',
+    options: [{ value: 'turns', label: 'Change where the song does' }, { value: 'same', label: 'Stay the same' }],
+    note: 'In Nimrod\'s own songs, on a device fast enough to play them live. The notes stay the same.' },
   { key: 'backdropShift', label: 'The place behind a song changes', kind: 'choice', default: 'slow', level: 'standard',
     options: [{ value: 'slow', label: 'With each song, and slowly from day to evening' }, { value: 'song', label: 'With each song' }, { value: 'same', label: 'Not at all' }],
     note: 'For the scenes with a path, except the castle, which keeps the time of day.' },
@@ -417,6 +424,7 @@ registerModule(
     let pads = null, padsAsked = null, sampler = null, struck = null, midi = null;     // the kits, once wanted (rhythm_sampler.js); the song on one; the real pad just hit
     const kitOn = () => cfg.pressSound !== 'song';
     const wantsLive = () => cfg.jam || kitOn() || cfg.missedNote !== 'whole';
+    let band = null, turns = null;                           // who is playing: { song, lead, look }; when the song turns, in ms (rhythm_turns.js)
     let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
@@ -541,6 +549,8 @@ registerModule(
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
       follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom, set: live ? (x) => live.speed(x) : null }) : null;
+      turns = map.own && !jam ? turnsOf(map.own) : null;
+      band = live && !jam ? { song: live, lead: partsOf(map.own).lead, look: 0 } : null;
       if (sinkId != null) song.setSink(sinkId);
       // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
       if (backUsed && cfg.backdropShift !== 'same') newPlace();
@@ -567,7 +577,7 @@ registerModule(
     function stopSong() {
       const s = song;
       if (follow) followFrom = follow.state().speed;
-      song = null; part = null; jam = null; follow = null; sampler = null; lit = null; round = null; fingers.clear();
+      song = null; part = null; jam = null; follow = null; sampler = null; band = null; turns = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
       if (s) report(false);
@@ -719,18 +729,18 @@ registerModule(
         ? Promise.all([import('../village_kit.js'), import('../play_pieces.js'), import('../medieval_theme.js')]).then(([kit, p, m]) => kit.sceneSvg({ ...p.BACKDROP_RECIPES[id], time: m.lightAt() }))
         : import('../play_places.js').then((p) => {
           const place = backSeed && cfg.backdropShift !== 'same' ? p.varied(p.PLACES[id], backSeed) : p.PLACES[id];
-          looks = p.hoursOf(place); svgOf = p.placeSvg; lookAt = p.hourAt;
+          looks = p.hoursOf(place); svgOf = p.placeSvg;
           return svgOf(place);
         });
-      let looks = [], svgOf = null, lookAt = null, at = 0;
+      let looks = [], svgOf = null, at = 0;
       const put = (svg) => { box.insertAdjacentHTML('beforeend', svg); const el = box.lastElementChild; el?.setAttribute('preserveAspectRatio', 'xMidYMid slice'); return el; };
       drawn.then((svg) => { if (box.isConnected) put(svg); }).catch((err) => console.error('rhythm: made backdrop', err));
       return { made: id, look: () => at, destroy: () => box.remove(),
         // LATER IN THE DAY as the song goes on (Mike: *"just gradually shifting from one to another"*): the next picture comes up over the last one
         // so slowly that nobody sees it move (`rh-later`, rhythm.css), and then the one under it is taken away. Held still, it stays as it is.
-        hour(done) {
+        hour(look) {
           if (looks.length < 2 || cfg.backdropShift !== 'slow' || backEl.hasAttribute('data-still') || !box.firstElementChild) return;
-          const to = lookAt(done, looks.length);
+          const to = Math.min(look, looks.length - 1);
           if (to <= at) return;
           at = to;
           const el = put(svgOf(looks[at], `-${at}`));
@@ -769,10 +779,22 @@ registerModule(
         mode: cfg.playMode, hud: { run: r.run, times: r.times, done: last ? v.t / (last.end ?? last.ms) : 0 } });
       stagePainted = true;
     }
+    // What the band plays from here on. A kit has the tune's place while it is on, so then only the chords change.
+    function playBand(look) {
+      const to = band && cfg.bandShift !== 'same' ? look : 0;
+      if (!band || to === band.look) return;
+      const { tune, chords } = bandFor(band.lead, to);
+      if (!sampler) band.song.instrument('tune', tune);
+      band.song.instrument('chords', chords);
+      band.look = to;
+    }
     // One frame of anything on the stage: a song, the computer playing one, or the test's own notes.
     function drawStage({ t, mode, hud = null, windowOf, ...what }) {
       const at = now();
-      if (hud) backdrop?.hour?.(hud.done);
+      if (hud) {
+        backdrop?.hour?.(turns ? lookAt(t, turns) : hourAt(hud.done, LOOKS));
+        if (turns) playBand(lookAt(t + BAND_EARLY_MS, turns));
+      }
       const { w, h } = stageSize();
       const layout = stageLayout(mode, w, h);
       stageFrame = songFrame({ t, mode, ...what, ...(windowOf ? { windowOf } : {}),
@@ -889,7 +911,11 @@ registerModule(
       if (run) stop();
       if (check) stopCheck('');
       clearRest();
-      demoStage = null; songsOpen = true; shown = LIST_PAGE; midiSaid = '';
+      demoStage = null; songsOpen = true; shown = LIST_PAGE;
+      // THE RESULTS LIE IN THE LIST'S OWN PLACE, after it, so left up they are on top of it and take every press and scroll (Mike, 2026-12-28: *"the
+      // game is effectively glitched into a lock"*). Put away, and not thrown away: Back brings them up again.
+      resultEl.hidden = true;
+      midiSaid = '';
       wantStatus('');                 // the list's own words, not the last song's
       paintSongs(); render(); ensureLoop();
       getPads().then(() => paintSongs()).catch((err) => console.error('rhythm: pads', err));       // the kits' names
@@ -908,6 +934,12 @@ registerModule(
       songsOpen = false;
       walk?.destroy(); walk = null;
       songsEl.hidden = true; songsEl.innerHTML = '';
+    }
+    function backFromSongs() {
+      closeSongs();
+      if (!started) { toStartScreen(); return; }
+      resultEl.hidden = !resultEl.innerHTML;
+      render('back'); ensureLoop();
     }
     async function fillOwn(read) {
       const mine = ++scan;
@@ -996,7 +1028,7 @@ registerModule(
       if (dead || !b || !songsEl.contains(b)) return;
       if (!armed) { armed = true; tones?.resume(); }
       const d = b.dataset;
-      if (d.rhClose != null) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+      if (d.rhClose != null) { backFromSongs(); return; }
       if (d.rhCheck != null) { startCheck(); return; }
       if (d.rhBeat != null) { closeSongs(); forgetMap(); paintMap(); nextOwn = null; started = true; state?.set?.({ startWith: 'beat' }); cfg.startWith = 'beat'; start(); return; }
       if (d.rhBackNext != null) {       // one press to the next, round all of them: the settings row is there for going straight to one
@@ -1150,7 +1182,7 @@ registerModule(
     }
     function onMapClick(e) {
       if (dead || !(e.target instanceof Element)) return;
-      if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); } else openSongs(); return; }
+      if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) backFromSongs(); else openSongs(); return; }
       if (e.target.closest('[data-rh-open]')) { try { fileEl?.click(); } catch (err) { console.error('rhythm: open', err); } return; }
       if (e.target.closest('[data-rh-forget]')) {
         forgetMap(); paintMap(); sayMap(''); showResult(null);
@@ -1470,7 +1502,7 @@ registerModule(
         songsOpen, backdrop: backdrop ? backEl.querySelector('.ls')?.dataset.scene || null : null, own: { state: own.state, levels: own.levels.length, busy: own.busy, said: own.said }, loading: !!loading, nextOwn,
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
-        follow: follow ? follow.state() : null, nextLevel,
+        follow: follow ? follow.state() : null, nextLevel, turns, band: band ? band.look : null,
         labels: song ? labelsFor(cfg.playMode) : null, sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
         jam: jam ? { presses: jam.presses, scale: jam.scale } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
@@ -1538,6 +1570,7 @@ registerModule(
           if (!TRACKS.some((t) => t.id === next.ownSong)) next.ownSong = DEFAULTS.ownSong;
           next.ownLevel = oneOf(next.ownLevel, TRACK_LEVELS, DEFAULTS.ownLevel);
           if (!/^(song|kit:[\w-]{1,40})$/.test(next.pressSound)) next.pressSound = DEFAULTS.pressSound;
+          next.bandShift = oneOf(next.bandShift, ['turns', 'same'], DEFAULTS.bandShift);
           next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
           if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
@@ -1590,7 +1623,7 @@ registerModule(
         bus.subscribe(`${GAME}/prev`, () => (songsOpen ? walk?.prev() : press(null, cfg.playMode === 'two' ? 0 : null)));
         // back stops the beat (a person stopping it, not a gate: nothing waits behind it).
         bus.subscribe(`${GAME}/back`, () => {
-          if (songsOpen) { closeSongs(); if (started) { render('back'); ensureLoop(); } else toStartScreen(); return; }
+          if (songsOpen) { backFromSongs(); return; }
           if (check) { stopCheck('Stopped. Nothing was changed.'); return; }
           if (song) { stopSong(); render('back'); ensureLoop(); return; }
           if (run && !run.demo) stop('back');

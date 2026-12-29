@@ -11,7 +11,7 @@
 // hand. TWO KINDS OF NOTE, ALWAYS: `left` is round and `right` comes to four points, so the hands differ by shape in every theme, as they do
 // in the plain game. A BUTTON HAS A DARK MIDDLE, where its key is written in white.
 //
-// A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'chute' | 'beam' | 'road' | 'air', drawn by rhythm_stage.js,
+// A SET (`SETS`) is what one scene uses: which pieces, which of them turn, and `lane`: 'road' | 'beam', drawn by rhythm_stage.js,
 // because a lane is as long as its panel. `top` is where the far end of the lanes is in the 1600 by 900 picture behind, so a road comes out
 // of the gate and a beam out of its lamp: y, how far apart the lanes still are there (1: as at the bottom), and how big a note is there.
 // `cross`: every lane is ONE path from `top` to here, then a street across, then its own lane down to its button (Mike, 2026-12-27: *"the split
@@ -134,8 +134,8 @@ export const PLAY_PIECES = Object.freeze({
   lampKite: { name: 'Little lamp', theme: 'diwali', color: '#3b8fe0', svg: (c) => `<path d="${diamond(48)}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M50 16Q64 36 50 50Q36 36 50 16Z" fill="#ffe6a8"/><path d="M22 52H78Q70 74 50 74Q30 74 22 52Z" fill="#fff" fill-opacity=".6"/>` },
 });
 
-// WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things slide down a chute, roll along a road, or fall through the air or
-// the water (`air`), each into something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
+// WOULD IT MAKE SENSE IF YOU WERE STANDING THERE? (Mike, 2026-12-27.) Things come along a path, or down a beam of light from its lamp,
+// each to something that could catch it. A road goes to a door, and the door is open (`gate`: its size, for the game to
 // draw it with its bars up, since the kit's gatehouse has them down).
 // A PATH in one of play_places.js's places: out of a door (or a gap in the trees) far away, then parting. Its colors: the ground, its edge, its stones; then 'boards' where it is
 // planks, and the third color is the gaps between them.
@@ -150,16 +150,16 @@ const TWO_STREETS = Object.freeze({ ...PATH, cross: Object.freeze({ ...PATH.cros
 const LONG = Object.freeze({ ...PATH, cross: Object.freeze({ ...crossAt(424, 0.42, 0.52), walk: 0.2, turn: 0.16 }) });
 const SHOVELED = ['#5f6b78', '#e6eef4', '#7d8a97'];
 export const SETS = Object.freeze({
-  nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'air', tint: '#7fb5a5', turns: ['yarnBall'], top: null },
+  nimrod: { button: 'catBed', left: 'yarnBall', right: 'toyFish', lane: 'road', road: ['#5c6a68', '#36443f', '#7a8a86'], turns: ['yarnBall'], top: WINDING, backdrop: 'catGarden' },
   fall: { button: 'basketTop', left: 'roundApple', right: 'fallLeaf', lane: 'road', road: ['#6f4f30', '#4a3420', '#8a6540'], turns: ['roundApple'], top: WINDING, backdrop: 'woodsPath' },
   winter: { button: 'snowRing', left: 'snowball', right: 'iceCrystal', lane: 'road', road: SHOVELED, turns: ['snowball'], top: LONG, backdrop: 'cabinPath' },
-  ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'air', tint: '#7fd6e8', turns: [], top: null },
-  night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'air', tint: '#8fb0ea', turns: [], top: null },
-  cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'chute', rail: ['#7a1450', '#ff9ac8', '#ff2e88', '#2de2e6', '#07060f'], turns: [], top: null },
-  cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'air', tint: '#f3d8a8', turns: ['sewingButton'], top: null },
+  ocean: { button: 'coralRing', left: 'pearl', right: 'angelfish', lane: 'road', road: ['#a89c74', '#746c50', '#d4c89c'], turns: [], top: WINDING, backdrop: 'shipwreck' },
+  night: { button: 'lens', left: 'moonStone', right: 'brightStar', lane: 'road', road: ['#566080', '#333c58', '#7480a0'], turns: [], top: LONG, backdrop: 'starHill' },
+  cyberpunk: { button: 'neonPort', left: 'neonDisc', right: 'dataChip', lane: 'road', road: ['#1e1b34', '#2de2e6', '#3e3466'], turns: [], top: TWO_STREETS, backdrop: 'neonStreet' },
+  cozy: { button: 'cushion', left: 'sewingButton', right: 'quiltPatch', lane: 'road', road: ['#86695a', '#584438', '#a4866f'], turns: ['sewingButton'], top: TWO_STREETS, backdrop: 'teaLane' },
   halloween: { button: 'cauldronTop', left: 'roundPumpkin', right: 'kiteGhost', behind: [null, 'friendlyGhost'], lane: 'road', road: ['#4e475c', '#2a2436', '#6c6480'], turns: ['roundPumpkin'], top: TWO_STREETS, backdrop: 'graveyard' },
   christmas: { button: 'wreath', left: 'bauble', right: 'giftTag', lane: 'road', road: SHOVELED, turns: [], top: PATH, backdrop: 'lightsStreet' },
-  steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'chute', turns: ['gear', 'cog'], top: null },
+  steampunk: { button: 'gear', left: 'cog', right: 'plate', lane: 'road', road: ['#6a5240', '#3c2c20', '#8a6c50'], turns: ['gear', 'cog'], top: LONG, backdrop: 'engineYard' },
   spring: { button: 'flowerRing', left: 'roundBlossom', right: 'butterflyKite', lane: 'road', road: ['#9a8464', '#6e5a3e', '#bda684'], turns: ['roundBlossom'], top: WINDING, backdrop: 'cottageGarden' },
   summer: { button: 'sandRing', left: 'beachBall', right: 'paperKite', lane: 'road', road: ['#b48a5c', '#6e4f30', '#8a6540', 'boards'], turns: ['beachBall'], top: PATH, backdrop: 'beachPath' },
   harvest: { button: 'basketTop', left: 'roundPumpkin', right: 'fallLeaf', lane: 'road', road: ['#7a5c3a', '#54391f', '#96744c'], turns: ['roundPumpkin'], top: LONG, backdrop: 'farmLane' },

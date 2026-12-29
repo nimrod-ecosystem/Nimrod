@@ -30,6 +30,15 @@
   border: .14em solid currentColor; box-sizing: border-box;
 }
 
+/* On a call (call_sign.js): filled, because the room is being sent. The call's own view is a full layer at --z-floating,
+   drawn after this column, so while the sign shows the whole column is lifted above it: what says somebody is listening
+   must not be under the call. The width stops short of the middle, where the call's Hang up is; on a narrow screen the
+   sign goes under that button instead (its 2.5vmin and 56px, kiosk.js openCallView). */
+.live-notices .call-sign { max-width: min(38vw, 26em); border-radius: 1.2em; }
+.live-notices .call-sign .ml-dot { background: currentColor; }
+.live-notices:has(> .call-sign:not([hidden])) { z-index: calc(var(--z-floating, 900) + 1); }
+@media (max-width: 700px) { .live-notices .call-sign { max-width: none; margin-top: calc(2.5vmin + 56px); } }
+
 /* Recording: a SQUARE, filled, so "recording" and "microphone on" differ in shape, not colour. */
 .live-notices .rec-live .ml-dot { border-radius: .12em; background: currentColor; }
 .live-notices .rec-live[data-phase="paused"] .ml-dot { background: transparent; }
