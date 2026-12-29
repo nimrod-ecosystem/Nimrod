@@ -15,8 +15,8 @@
 // AGAINST, and it wins: a guard in another room costs nothing until you look, is where they would have been when you do, and is in the same place on two screens.
 // It holds until something interrupts them. Then walker.js takes over from where whereAt says they are, and that is for whoever writes the chase.
 import { lastOf, cleanRoute, stamped, ROUTES_MAX, POINTS_MAX } from './world_place.js';
-import { wayThrough } from './place_ways.js';
-import { PERSON } from './walk_ways.js';
+import { wayThrough, roomToWalk } from './place_ways.js';
+import { PERSON, groundFor } from './walk_ways.js';
 
 export const GO = Object.freeze({ back: 'There and back', around: 'Around and around', once: 'Once' });
 /** How many points a circle has. Enough to look round from above, few enough to move one by hand. */
@@ -48,6 +48,19 @@ export const changePoint = (place, id, n, change) => { const r = ofRoute(place, 
 export const addPoint = (place, id, n, point) => { const r = ofRoute(place, id); return r && r.points.length < POINTS_MAX ? changeRoute(place, id, { points: r.points.toSpliced(n + 1, 0, point) }) : place; };
 /** A point taken away. The last two stay: with one there is nowhere to go. */
 export const dropPoint = (place, id, n) => { const r = ofRoute(place, id); return r && r.points.length > 2 ? changeRoute(place, id, { points: r.points.toSpliced(n, 1) }) : place; };
+
+/** Points of one room moved to the nearest floor somebody can stand on, for a new shape: its corner may come out inside the fireplace. `room` its letter. Pure. */
+export function ontoFloor(place, room, maker, points, who = PERSON) {
+  const floor = groundFor(roomToWalk(place, room, maker), who).spots.filter((s) => s.y <= who.step), far = (s, p) => Math.hypot(s.x - p.x, s.z - p.z);
+  return floor.length ? points.map((p) => { const s = floor.reduce((a, b) => (far(b, p) < far(a, p) ? b : a)); return { ...p, x: s.x, z: s.z }; }) : points;
+}
+/** Who walks a route, for the way to be found for somebody of that size: a cat goes under a table. A person when nobody does. Pure. */
+export function walkerOf(place, route, maker) {
+  const t = route.who && Object.values(place.rooms).find((r) => r.id === route.who.room)?.things.find((x) => x.id === route.who.thing);
+  if (!t) return PERSON;
+  const [w, h, d] = maker.get(t).size.map((v) => v * t.size);
+  return { ...PERSON, wide: Math.max(w, d), tall: h, step: Math.min(PERSON.step, h / 2) };       // up half its own height, and no more than a person
+}
 
 // ---- where they are ------------------------------------------------------------------------------------------------------------------
 /**

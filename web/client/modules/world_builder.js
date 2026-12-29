@@ -15,6 +15,7 @@
 // look_around3d.js (the escape rooms' picture and views), props3d.js, brick_models.js, and walk_light.js.
 //
 //   FIND AND REPLACE (../place_rules.js, row 2.895): "everything made of wood" is turned to snow, and back again.
+//   ROUTES (../place_routes.js): on the floor plan, points somebody walks between, dragged or moved with buttons, and a dot to see them walk it.
 //   EVERYTHING THAT CAN BE PRESSED IS A REAL BUTTON over its place in the picture, as the escape rooms have it, so a finger, a keyboard, a
 //   screen reader and one switch press the same thing. A thing can be dragged, and the buttons under the picture do all that dragging does.
 //   WHILE A THING IS CHOSEN the switch goes round its own buttons only. Done lets it go.
@@ -36,6 +37,7 @@ import { WINDOW_VIEWS } from '../window_view.js';
 import { shelf, labelOf, canWear, canHue, hasLight, isBrick, forWall, createMaker, HUES, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS, BRICK_LOOKS } from '../world_things.js';
 import { dressed, found, choices, addRule, changeRule, removeRule, settle, canTurn, matWord, findWords, ruleWords, TO_LOOKS } from '../place_rules.js';
 import { IS } from '../model_tags.js';
+import { GO, shapePoints, addRoute, changeRoute, removeRoute, changePoint, addPoint, dropPoint, trackOf, whereAt, walkerOf, ontoFloor } from '../place_routes.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
 
 export const TYPE = 'world_builder';
@@ -87,6 +89,8 @@ const CSS = `
 .wb-spot[data-wall]{border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);cursor:grab}
 .wb-plan .wb-spot:is([data-wall],[data-door])[aria-pressed="true"]{border:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 70%,var(--surface))}
 .wb-plan .wb-spot[data-door] > span{opacity:0}.wb-plan .wb-spot[data-door]:is(:hover,:focus-visible,.is-scan) > span{opacity:1}
+.wb-spot[data-point]{border:2px solid var(--accent);border-radius:50%;background:color-mix(in srgb,var(--surface) 70%,transparent);cursor:grab}.wb-spot[data-point] > span{opacity:1;padding:0;background:none}
+.wb-plan .wb-spot[data-point][aria-pressed="true"]{border:4px solid var(--accent)}.wb-plan .wb-spot[data-point][aria-pressed="true"] > span{opacity:1}
 .wb-plan .wb-spot[data-door]{border-color:var(--accent);background:color-mix(in srgb,var(--surface) 55%,transparent)}
 .wb-bar{max-height:46cqh;overflow:auto;padding:8px 10px 10px;border-top:1px solid var(--border)}
 .wb{container-type:size}
@@ -114,6 +118,8 @@ registerModule(
     let page = 'model';              // model | plan | in | rules
     let ask = null, askTo = '', back = '';      // the find and replace being made: { is, of }; what its second step shows, 'looks' or 'things'; the room to go back to
     let mark = null;                 // on the plan, what is chosen: { room } | { room, wall } | { door }
+    let way = null;                  // on the plan, the routes: { id, n } the one chosen and which of its points, either may be null
+    let walks = null;                // somebody seen walking it: { from, timer }
     let frame = null;                // the part of the plan that is seen, held still while something is dragged
     let side = 0, cut = true, sure = 0, note = '';
     let room = '', at = 'north';     // which room, and which way: a wall, or 'above'
@@ -227,6 +233,52 @@ registerModule(
       return b === 'out' ? `Door outside from: ${nameOf(a)}` : `Door between: ${nameOf(a)} and ${nameOf(b)}`;
     }
     const planPage = () => '<div class="wb-in"><div class="wb-stage wb-plan"><p class="wb-where" role="status"></p><div class="wb-sheet"><svg aria-hidden="true" preserveAspectRatio="none"></svg><div class="wb-spots"></div></div></div><div class="wb-bar"></div></div>';
+    // ---- routes, on the plan ------------------------------------------------------------------------------------------------------------------
+    const PACE = 0.3;                // metres a second a press changes a route's speed by: four presses from a stroll to a run
+    const routeNow = () => (way?.id && (place.routes || []).find((r) => r.id === way.id)) || null;
+    const letterOf = (id) => Object.keys(place.rooms).find((k) => place.rooms[k].id === id);
+    /** A point of a route in the plan's own cells, or null when its room is gone; and back again: the room there, or null in a wall. */
+    const onPlan = (plan, p) => { const r = plan.rooms[letterOf(p.room)]; return r ? [r.x + r.w / 2 + p.x / place.cell, r.z + r.d / 2 + p.z / place.cell] : null; };
+    function offPlan(plan, [x, z]) {
+      const hit = Object.entries(plan.rooms).find(([, r]) => x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d);
+      return hit ? { room: place.rooms[hit[0]].id, x: (x - hit[1].x - hit[1].w / 2) * place.cell, z: (z - hit[1].z - hit[1].d / 2) * place.cell } : null;
+    }
+    // Finding the way takes a moment, so it is done once for a house and a route, and not while a finger moves.
+    let worked = { place: null, id: '', track: null };
+    function track() {
+      const r = routeNow(); if (!r) return null;
+      if (worked.place !== place || worked.id !== r.id) worked = { place, id: r.id, track: trackOf(place, r, maker, { who: walkerOf(place, r, maker) }) };
+      return worked.track;
+    }
+    function routeSvg(plan, points) {
+      const line = (pts, more) => `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width=".16" stroke-linejoin="round"${more}/>`;
+      if (drag?.pt) return line([...points, ...(routeNow().go === 'around' ? points.slice(0, 1) : [])], ' stroke-dasharray=".3 .3"');
+      const at = (room, v) => onPlan(plan, { room: place.rooms[room].id, x: v[0], z: v[2] });
+      return (track()?.steps || []).filter((s) => !s.still).map((s) => line([at(s.room, s.from), at(s.room, s.to)], ' stroke-linecap="round"')).join('') + '<circle class="wb-walks" r=".3" fill="var(--accent)" stroke="var(--surface)" stroke-width=".1" visibility="hidden"/>';
+    }
+    /** The dot, where they are now. Ten times a second: it is a dot, and this runs on small computers too. */
+    function walkOn() {
+      if (!walks) return;
+      const t = track(), dot = page === 'plan' && el.querySelector('.wb-walks');
+      if (dead || !t || page !== 'plan') { walkOff(); return; }
+      if (dot) { const w = whereAt(t, (now() - walks.from) / 1000), p = onPlan(planOf(place), { room: place.rooms[w.room].id, x: w.at[0], z: w.at[2] }); dot.setAttribute('cx', p[0].toFixed(2)); dot.setAttribute('cy', p[1].toFixed(2)); dot.setAttribute('visibility', 'visible'); }
+      walks.timer = setT(walkOn, 100);
+    }
+    function walkOff() { if (walks) clearT(walks.timer); walks = null; }
+    function wayBar(say, back) {
+      const r = routeNow(), p = r && way.n != null ? r.points[way.n] : null, on = (yes) => ` aria-pressed="${!!yes}"`;
+      if (!r) return say(note ? '' : 'A route is where somebody walks. Choose one, or make one.') + row(btn('noways', '◀ Back', ' is-go'), ...(place.routes || []).map((x) => btn(`way:${x.id}`, x.name)), btn('newway:line', 'New: between two points'), btn('newway:square', 'New: a square'), btn('newway:circle', 'New: a circle'), back);
+      if (panel === 'who') {
+        const all = Object.values(place.rooms).flatMap((k) => k.things.filter((t) => !t.wall).map((t) => ({ id: `${k.id}.${t.id}`, label: `${labelOf(t.of, brickRow())}, ${k.name}` })));
+        return say('Who walks it?') + row(btn('close', '◀ Back', ' is-go'), btn('waywho:', 'Nobody yet', on(!r.who)), pick('waywho', all, r.who ? `${r.who.room}.${r.who.thing}` : null));
+      }
+      if (p) return say(`${r.name}, point ${way.n + 1}${p.wait ? `. A wait of ${p.wait} ${p.wait === 1 ? 'second' : 'seconds'}` : ''}.`) + row(btn(`way:${r.id}`, 'Done', ' is-go'), btn('nudge:left', '← Left'), btn('nudge:right', 'Right →'), btn('nudge:up', '↑ Up'), btn('nudge:down', '↓ Down'),
+        btn('ptwait:1', 'Wait longer'), btn('ptwait:-1', 'Wait less', p.wait ? '' : ' disabled'), btn('ptface', Number.isFinite(p.face) ? 'Turn while waiting' : 'Choose which way to look'), ...(Number.isFinite(p.face) ? [btn('ptnoface', 'Look any way')] : []),
+        btn('newpt', 'Add a point after it'), btn('nopt', 'Take this point away', r.points.length < 3 ? ' disabled' : ''), back);
+      const t = track(), lost = t ? t.missed.map((n) => n + 1) : null, bad = !t ? 'There is no way between these points.' : lost.length ? `Nobody can get to ${lost.length === 1 ? 'point' : 'points'} ${lost.join(', ')}, so ${lost.length === 1 ? 'it is' : 'they are'} passed by.` : '';
+      return say(`${r.name}. ${bad}`) + row(btn('ways', 'Done', ' is-go'), btn('walk', walks ? 'Stop' : 'See them walk', t ? '' : ' disabled'), ...r.points.map((x, n) => btn(`pt:${n}`, `Point ${n + 1}`)), btn('newpt', 'Add a point'),
+        pick('waygo', Object.entries(GO).map(([id, label]) => ({ id, label })), r.go), btn('pace:-1', 'Slower', r.speed <= PACE ? ' disabled' : ''), btn('pace:1', 'Faster'), btn('panel:who', 'Who walks it'), btn('noway', 'Take the route away'), back);
+    }
     /** The plan, drawn: `plan` is the one under a finger, or the place's own. */
     function layPlan(plan = planOf(place)) {
       if (dead || page !== 'plan') return;
@@ -246,42 +298,47 @@ registerModule(
         + (drag ? '' : all.map(([id, r]) => place.rooms[id].things.filter((t) => !t.wall).map((t) => {
           const [w, , d] = boxOf(t).map((v) => (v * t.size) / c), x = r.x + r.w / 2 + t.x / c, z = r.z + r.d / 2 + t.z / c;
           return rect(x - w / 2, z - d / 2, w, d, '#ffffff', ` fill-opacity=".34" stroke="#000" stroke-opacity=".4" stroke-width=".06" transform="rotate(${-t.turn} ${r1(x)} ${r1(z)})"`);
-        }).join('')).join(''));
-      const list = all.map(([id, r]) => ({ act: `room:${id}`, words: nameOf(id), kind: 'room', on: mark?.room === id, x: r.x, z: r.z, w: r.w, d: r.d }));
-      const m = mark?.room && plan.rooms[mark.room];
+        }).join('')).join(''))
+        + (routeNow() ? routeSvg(plan, (drag?.pt ? drag.points : routeNow().points).map((p) => onPlan(plan, p)).filter(Boolean)) : '');
+      const list = way ? (drag?.pt ? drag.points : routeNow()?.points || []).map((p, n) => ({ p: onPlan(plan, p), n })).filter((x) => x.p).map(({ p, n }) => ({ act: `pt:${n}`, words: String(n + 1), kind: 'point', on: way.n === n, x: p[0], z: p[1], w: 0, d: 0 })) : all.map(([id, r]) => ({ act: `room:${id}`, words: nameOf(id), kind: 'room', on: mark?.room === id, x: r.x, z: r.z, w: r.w, d: r.d }));
+      const m = !way && mark?.room && plan.rooms[mark.room];
       if (m) for (const wall of WALLS) {
         const { dx, dz } = WALL[wall];
         list.push({ act: `wall:${wall}`, words: SIDE[wall], kind: 'wall', on: mark.wall === wall, x: dx > 0 ? m.x + m.w : dx < 0 ? m.x - 1 : m.x, z: dz > 0 ? m.z + m.d : dz < 0 ? m.z - 1 : m.z, w: dx ? 1 : m.w, d: dz ? 1 : m.d });
       }
       // The door under a finger keeps its button, whatever place it has come to: taken out of the page, it would let go of the finger.
-      for (const d of plan.doors) list.push({ act: `gate:${drag?.door && mark?.door === doorKey(d) ? drag.arg : doorKey(d)}`, words: gateWord(plan, d), kind: 'door', on: mark?.door === doorKey(d), x: d.x, z: d.z, w: d.along === 'x' ? d.n : 1, d: d.along === 'x' ? 1 : d.n });
+      if (!way) for (const d of plan.doors) list.push({ act: `gate:${drag?.door && mark?.door === doorKey(d) ? drag.arg : doorKey(d)}`, words: gateWord(plan, d), kind: 'door', on: mark?.door === doorKey(d), x: d.x, z: d.z, w: d.along === 'x' ? d.n : 1, d: d.along === 'x' ? 1 : d.n });
       const old = new Map([...box.children].map((b) => [b.dataset.act, b])), pc = (v, all2) => `${r1((v / all2) * 100)}%`;
-      box.toggleAttribute('data-walk-skip', !!(mark || panel));
+      box.toggleAttribute('data-walk-skip', !!(mark || panel || way));
       list.forEach((t, i) => {
         let b = old.get(t.act); old.delete(t.act);
         if (!b) { b = Object.assign(doc.createElement('button'), { type: 'button', className: 'wb-spot' }); b.dataset.act = t.act; b.dataset[t.kind] = '1'; b.append(doc.createElement('span')); }
         if (b.firstChild.textContent !== t.words) b.firstChild.textContent = t.words;
         b.setAttribute('aria-pressed', String(!!t.on));
         const least = t.kind === 'room' ? '0px' : `${SPOT_MIN}px`;      // a wall is thin on a phone, and still has to be held
-        b.style.cssText = `left:${pc(t.x + t.w / 2 - f.x, f.w)};top:${pc(t.z + t.d / 2 - f.z, f.d)};width:max(${least},${pc(t.w, f.w)});height:max(${least},${pc(t.d, f.d)});z-index:${{ room: 1, wall: 10, door: 20 }[t.kind]}`;
+        b.style.cssText = `left:${pc(t.x + t.w / 2 - f.x, f.w)};top:${pc(t.z + t.d / 2 - f.z, f.d)};width:max(${least},${pc(t.w, f.w)});height:max(${least},${pc(t.d, f.d)});z-index:${{ room: 1, wall: 10, door: 20, point: t.on ? 31 : 30 }[t.kind]}`;
         if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
       });
       for (const b of old.values()) b.remove();
-      q('.wb-where').textContent = 'Floor plan';
+      q('.wb-where').textContent = way ? 'Routes' : 'Floor plan';
     }
     const row = (...b) => `<div class="wb-row">${b.join('')}</div>`;
     function planBar() {
       const say = (w = '') => `<p role="status">${esc([w, note].filter(Boolean).join(' '))}</p>`, plan = planOf(place), back = btn('undo', 'Undo', gone0());
+      if (way) return wayBar(say, back);
       if (panel === 'names' && mark?.room) return say(`What is this room?`) + row(btn('close', '◀ Back', ' is-go'), ...ROOM_NAMES.map((n) => btn(`named:${n}`, n === nameOf(mark.room) ? `${n} ✓` : n, ` aria-pressed="${n === nameOf(mark.room)}"`)));
       const door = mark?.door && plan.doors.find((d) => doorKey(d) === mark.door);
       if (door) return say(`${gateWord(plan, door)}.`) + row(btn('unmark', 'Done', ' is-go'), ...(door.along === 'x' ? [btn('slide:-1', '← Left'), btn('slide:1', 'Right →')] : [btn('slide:-1', '↑ Up'), btn('slide:1', '↓ Down')]), btn('doorlook', 'Change its look'), btn('nodoor', 'Take the door away'), back);
       if (mark?.wall) return say(`${nameOf(mark.room)}: ${SIDE[mark.wall].toLowerCase()}.`) + row(btn(`room:${mark.room}`, '◀ Back', ' is-go'), btn('shift:1', 'Move it out'), btn('shift:-1', 'Move it in'), btn('newdoor', 'Put a door here'), btn('newroom', 'Add a room here'), back);
       if (mark?.room) return say(`${nameOf(mark.room)}. Choose one of its walls to move it, or to add a door or a room.`)
         + row(btn('unmark', 'Done', ' is-go'), ...WALLS.map((w) => btn(`wall:${w}`, SIDE[w])), btn('panel:names', 'Name this room'), btn(`enter:${mark.room}`, 'Go inside'), btn('noroom', 'Take this room away', Object.keys(plan.rooms).length < 2 ? ' disabled' : ''), back);
-      return say(note ? '' : 'Choose a room, or a door.') + row(btn('model', 'Back to the model', ' is-go'), back);
+      return say(note ? '' : 'Choose a room, or a door.') + row(btn('model', 'Back to the model', ' is-go'), btn('ways', 'Routes'), back);
     }
     /** What is chosen, if it is still there. */
     function keepMark() {
+      if (way?.id && !routeNow()) way = { id: null, n: null };
+      if (way?.n != null && !routeNow().points[way.n]) way = { ...way, n: null };
+      if (!way?.id && panel === 'who') panel = '';
       if (mark?.room && !place.rooms[mark.room]) mark = null;
       if (mark?.door && !planOf(place).doors.some((d) => doorKey(d) === mark.door)) mark = null;
       if (!mark?.room && panel === 'names') panel = '';
@@ -406,14 +463,14 @@ registerModule(
     let barWas = '', ruleStep = '';
     function bar() {
       if (page === 'model' || page === 'rules') return;
-      const html = page === 'plan' ? planBar() : barHtml(), box = q('.wb-bar'), mode = `${page}|${panel}|${sel}|${at === 'above'}|${mark?.room}|${mark?.wall}|${!!mark?.door}`;
+      const html = page === 'plan' ? planBar() : barHtml(), box = q('.wb-bar'), mode = `${page}|${panel}|${sel}|${at === 'above'}|${mark?.room}|${mark?.wall}|${!!mark?.door}|${way ? `${way.id}.${way.n != null}` : ''}`;
       if (box.dataset.html === html) return;
       const had = doc.activeElement?.closest?.('[data-act]'), act = had && box.contains(had) ? had.dataset.act : null, lit = light.current(), litAct = lit && box.contains(lit) ? lit.dataset.act : null;
       box.innerHTML = html; box.dataset.html = html;
       const same = (a) => [...box.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a && !b.disabled);
       // A keyboard keeps its place, and in a new set of buttons goes to the first.
       if (act) (same(act) || box.querySelector('button'))?.focus({ preventScroll: true });
-      if (mode !== barWas) { box.scrollTop = 0; box.parentElement.querySelector('.wb-spots').toggleAttribute('data-walk-skip', !!(sel || panel || (page === 'plan' && mark))); light.restart(); }
+      if (mode !== barWas) { box.scrollTop = 0; box.parentElement.querySelector('.wb-spots').toggleAttribute('data-walk-skip', !!(sel || panel || (page === 'plan' && (mark || way)))); light.restart(); }
       else if (litAct && light.current() && !box.contains(light.current())) { const to = light.stops().indexOf(same(litAct)); if (to >= 0) { light.restart(); for (let i = 0; i < to; i++) light.next(); } }
       barWas = mode;
     }
@@ -507,11 +564,45 @@ registerModule(
         change(next, 'Those things are changed now, for good. Undo brings it back.'); draw(); },
       drop(id) { change(removeRule(place, id), 'Taken away. Undo brings it back.'); draw(); },
       model() { leave(); },
-      plan() { const here = el.contains(doc.activeElement); page = 'plan'; mark = null; panel = ''; note = ''; draw(); if (here) el.querySelector('.wb-bar button')?.focus({ preventScroll: true }); },
+      plan() { const here = el.contains(doc.activeElement); page = 'plan'; mark = null; way = null; panel = ''; note = ''; draw(); if (here) el.querySelector('.wb-bar button')?.focus({ preventScroll: true }); },
       room(id) { if (!place.rooms[id]) return; mark = { room: id }; panel = ''; note = ''; bar(); layPlan(); },
       wall(w) { if (!mark?.room || !WALL[w]) return; mark = { room: mark.room, wall: w }; panel = ''; note = ''; bar(); layPlan(); },
       gate(key) { if (!planOf(place).doors.some((d) => doorKey(d) === key)) return; mark = { door: key }; panel = ''; note = ''; bar(); layPlan(); },
       unmark() { mark = null; panel = ''; note = ''; bar(); layPlan(); },
+      ways() { walkOff(); way = { id: null, n: null }; mark = null; panel = ''; note = ''; bar(); layPlan(); },
+      noways() { walkOff(); way = null; panel = ''; note = ''; bar(); layPlan(); },
+      way(id) { if (way?.id !== id) walkOff(); way = { id, n: null }; panel = ''; note = ''; keepMark(); bar(); layPlan(); },
+      newway(shape) {
+        const k = place.rooms[room] ? room : Object.keys(place.rooms)[0], [w, , d] = sizeOf(place, k), least = 1.2, n = (place.routes || []).length + 1;      // 60 cm from each wall, where somebody can stand
+        const got = addRoute(place, { name: `Route ${n}`, go: shape === 'line' ? 'back' : 'around', points: ontoFloor(place, k, maker, shapePoints(shape, { room: place.rooms[k].id, wide: Math.max(0.5, w - least), deep: Math.max(0.5, d - least) })) });
+        if (!got) { note = 'That is as many routes as one house can have.'; bar(); return; }
+        way = { id: got.id, n: null }; change(got.place, 'Drag its points where you like, into any room.'); bar(); layPlan();
+      },
+      noway() { if (!way?.id) return; walkOff(); const id = way.id; way = { id: null, n: null }; change(removeRoute(place, id), 'Taken away. Undo brings it back.'); bar(); layPlan(); },
+      waygo(go) { if (!routeNow()) return; change(changeRoute(place, way.id, { go })); bar(); layPlan(); },
+      pace(by) { const r = routeNow(); if (!r) return; change(changeRoute(place, way.id, { speed: Math.max(PACE, r.speed + Number(by) * PACE) })); bar(); layPlan(); },
+      waywho(id) { if (!routeNow()) return; const [k, thing] = (id || '').split('.'); change(changeRoute(place, way.id, { who: id ? { room: k, thing } : null })); panel = ''; bar(); layPlan(); },
+      walk() { if (walks) { walkOff(); bar(); layPlan(); return; } if (!track()) return; walks = { from: now(), timer: null }; bar(); walkOn(); },
+      pt(n) { if (!routeNow()?.points[Number(n)]) return; way = { ...way, n: Number(n) }; panel = ''; note = ''; bar(); layPlan(); },
+      nudge(to) {
+        const r = routeNow(), p = r?.points[way.n], plan = planOf(place), from = p && onPlan(plan, p); if (!from) return;
+        const [dx, dz] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[to], by = STEP / place.cell;
+        // A wall is a cell thick: past it is the next room, if there is one.
+        for (let k = 1; k * by <= 1 + by; k++) { const next = offPlan(plan, [from[0] + dx * by * k, from[1] + dz * by * k]); if (next) { change(changePoint(place, r.id, way.n, next)); bar(); layPlan(); return; } }
+        no('There is no floor that way.');
+      },
+      ptwait(by) { const p = routeNow()?.points[way.n]; if (!p) return; change(changePoint(place, way.id, way.n, { wait: Math.max(0, (p.wait || 0) + Number(by)) })); bar(); layPlan(); },
+      ptface() { const p = routeNow()?.points[way.n]; if (!p) return; const face = Number.isFinite(p.face) ? (p.face + TURN_STEP) % 360 : 0; change(changePoint(place, way.id, way.n, { face }), `Looking ${{ 0: 'to the front', 90: 'to the right', 180: 'to the back', 270: 'to the left' }[face] || 'to a corner'}.`); bar(); layPlan(); },
+      ptnoface() { if (routeNow()?.points[way.n]) { change(changePoint(place, way.id, way.n, { face: undefined })); bar(); layPlan(); } },
+      newpt() {
+        const r = routeNow(); if (!r) return;
+        // Halfway to the next one, when that is in the same room; or a step to the side of the one before.
+        const n = way.n ?? r.points.length - 1, a = r.points[n], b = r.points[(n + 1) % r.points.length], mid = b.room === a.room && b !== a ? { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } : { x: a.x + STEP, z: a.z + STEP };
+        const next = addPoint(place, r.id, n, { room: a.room, ...mid });
+        if (next === place) { no('That is as many points as one route can have.'); return; }
+        way = { ...way, n: n + 1 }; change(next, 'There is a new point. Move it where you like.'); bar(); layPlan();
+      },
+      nopt() { const n = way?.n; if (n == null || !routeNow()) return; way = { ...way, n: null }; change(dropPoint(place, way.id, n), 'Taken away. Undo brings it back.'); bar(); layPlan(); },
       shift(by) {
         if (!mark?.wall) return;
         const got = pushWall(place, planOf(place), mark.room, mark.wall, Number(by));
@@ -616,14 +707,16 @@ registerModule(
       DO[word](arg);
     }
     // A key held down on a button is one press; the ones that move a thing may repeat.
-    const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && !/^(move|shift|slide):/.test(e.target.closest?.('[data-act]')?.dataset.act || 'move:')) e.preventDefault(); };
+    const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && !/^(move|shift|slide|nudge):/.test(e.target.closest?.('[data-act]')?.dataset.act || 'move:')) e.preventDefault(); };
 
     // ---- dragging: the thing's own foot follows the finger, so holding it by the top is the same ---------------------------------------------------
     function onDown(e) {
       dragged = false;
       if (page === 'plan') {                // a wall or a door on the plan
-        const b = e.target.closest?.('.wb-spot[data-wall],.wb-spot[data-door]'); if (!b || e.button) return;
-        const [kind, arg] = b.dataset.act.split(':'), plan = planOf(place), door = kind === 'gate' && plan.doors.find((d) => doorKey(d) === arg);
+        const b = e.target.closest?.('.wb-spot[data-wall],.wb-spot[data-door],.wb-spot[data-point]'); if (!b || e.button) return;
+        const [kind, arg] = b.dataset.act.split(':'), plan = planOf(place);
+        if (kind === 'pt') { const { points } = routeNow(); drag = { plan, pt: true, n: Number(arg), points, start: onPlan(plan, points[Number(arg)]), by: e.pointerId, from: [e.clientX, e.clientY], cell: q('.wb-sheet').clientWidth / frame.w, on: false, next: null }; return; }
+        const door = kind === 'gate' && plan.doors.find((d) => doorKey(d) === arg);
         drag = { plan, kind, arg, door, by: e.pointerId, from: [e.clientX, e.clientY], cell: q('.wb-sheet').clientWidth / frame.w, on: false, next: null };
         return;
       }
@@ -639,7 +732,12 @@ registerModule(
       if (!drag.on) {
         if (Math.hypot(dx, dy) < DRAG_FROM) return;
         drag.on = true;
-        if (drag.plan) { mark = drag.door ? { door: drag.arg } : { room: mark.room, wall: drag.arg }; try { q('.wb-stage').setPointerCapture(e.pointerId); } catch { /* as below */ } }
+        if (drag.pt) { walkOff(); panel = ''; way = { ...way, n: drag.n }; try { q('.wb-stage').setPointerCapture(e.pointerId); } catch { /* as below */ } } else if (drag.plan) { mark = drag.door ? { door: drag.arg } : { room: mark.room, wall: drag.arg }; try { q('.wb-stage').setPointerCapture(e.pointerId); } catch { /* as below */ } }
+      }
+      if (drag.pt) {
+        const next = offPlan(drag.plan, [drag.start[0] + dx / drag.cell, drag.start[1] + dy / drag.cell]);
+        if (next) { drag.next = next; drag.points = drag.points.map((p, i) => (i === drag.n ? { ...p, ...next } : p)); layPlan(); }       // over a wall it waits at the last floor it was on
+        return;
       }
       if (drag.plan) {
         const { plan, door, arg, cell } = drag, w = WALL[arg], far = Math.round((door ? (door.along === 'x' ? dx : dy) : dx * w.dx + dy * w.dz) / cell);
@@ -669,6 +767,7 @@ registerModule(
       if (!d.on) return;
       dragged = e.type === 'pointerup';           // the click that comes with letting go is not a press
       win.setTimeout(() => { dragged = false; }, 0);
+      if (d.pt) { if (d.next && e.type === 'pointerup') change(changePoint(place, way.id, d.n, d.next)); bar(); layPlan(); return; }
       if (d.plan) {
         if (d.door) mark = { door: d.arg };
         if (d.next && e.type === 'pointerup') build(d.next.plan, '', d.door ? { door: d.next.door } : null); else { note = ''; bar(); layPlan(); }
@@ -701,20 +800,20 @@ registerModule(
         const again = () => { if (dead || page !== 'model') return; if ((Number(read(shared || state).home?.updated) || 0) > updated) { load(); undo = []; draw(); } };
         sub(state, (s) => { apply(s); again(); });
         if (shared && shared !== state) sub(shared, again);
-        const off = bus?.subscribe?.(`${TYPE}/back`, () => { if (page === 'model') return; if (page === 'rules') { if (askTo) DO.tofind(); else if (ask) DO.norule(); else DO.norules(); return; } if (panel) DO.close(); else if (page === 'plan' && mark) { if (mark.wall) DO.room(mark.room); else DO.unmark(); } else if (sel) DO.done(); else leave(); });
+        const off = bus?.subscribe?.(`${TYPE}/back`, () => { if (page === 'model') return; if (page === 'rules') { if (askTo) DO.tofind(); else if (ask) DO.norule(); else DO.norules(); return; } if (panel) DO.close(); else if (page === 'plan' && way) { if (way.n != null) DO.way(way.id); else if (way.id) DO.ways(); else DO.noways(); } else if (page === 'plan' && mark) { if (mark.wall) DO.room(mark.room); else DO.unmark(); } else if (sel) DO.done(); else leave(); });
         if (typeof off === 'function') offs.push(off);
       },
       onResize() {},                  // look_around3d.js watches its own size
-      onHide() { stopGoing(); watchSky(false); drag = null; light?.sleep(); if (page === 'in') redo(); else layPlan(); },
+      onHide() { stopGoing(); walkOff(); watchSky(false); drag = null; light?.sleep(); if (page === 'in') redo(); else layPlan(); },
       onShow() { if (page === 'in') watchSky(true); },
       destroy() {
-        dead = true; stopGoing(); watchSky(false);
+        dead = true; stopGoing(); walkOff(); watchSky(false);
         offLight(); light?.destroy(); eye?.destroy(); eye = scene = null;
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      __probe: () => ({ page, room, at, sel, mark, panel, note, place, undo: undo.length, going: going != null, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
+      __probe: () => ({ page, room, at, sel, mark, way, walks: !!walks, panel, note, place, undo: undo.length, going: going != null, cut, side, sky, on3d: !!eye?.on(), scene, views, size }),
     };
   },
 );

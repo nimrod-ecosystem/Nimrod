@@ -529,6 +529,30 @@ try {
     m.destroy();
   }
 
+  section('routes, on the plan');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('plan'); press('ways');
+    const spot = (act) => all('.wb-spot').find((b) => b.dataset.act === act), ev = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 11, clientX: x, clientY: y, button: 0 }));
+    check('no route yet: only new ones to make, and no wall or door in the way', !!has('newway:line') && !all('.wb-spot').length);
+    press('newway:line'); const id = p().way.id, r = () => saved().routes.find((x) => x.id === id);
+    check('*** a line: two points, with a number on each, big enough for a finger ***', all('.wb-spot[data-point]').map((b) => b.textContent).join() === '1,2' && all('.wb-spot[data-point]').every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48) && r().go === 'back' && !!q('.wb-sheet polyline'), J(saved()?.routes));
+    const two = spot('pt:1'), at = two.getBoundingClientRect(), sheet = q('.wb-sheet').getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, plan = planOf(saved()), cell = sheet.width / (Math.max(...Object.values(plan.rooms).map((k) => k.x + k.w)) - Math.min(...Object.values(plan.rooms).map((k) => k.x)) + 6);
+    ev('pointerdown', two, x, y); ev('pointermove', two, x + cell * 2, y); ev('pointermove', two, x + cell * 5, y + cell); ev('pointerup', two, x + cell * 5, y + cell);
+    check('*** dragged through the wall, the point is in the bedroom ***', r().points[1].room === saved().rooms.b.id && p().way.n === 1, J(r().points));
+    press(`way:${id}`); check('... and the way there is found, through the door', !/no way|Nobody can/.test(q('.wb-bar').textContent) && all('.wb-sheet polyline').length >= 2, q('.wb-bar').textContent);
+    press('undo'); check('... one step to undo', r().points[1].room === saved().rooms.a.id);
+    press('pt:0'); const x0 = r().points[0].x; press('nudge:right'); check('buttons move it too', Math.abs(r().points[0].x - x0 - STEP) < 1e-6);
+    press('ptwait:1'); press('ptwait:1'); press('ptface'); press('ptface'); check('a wait, and a way to look', r().points[0].wait === 2 && r().points[0].face === 45, J(r().points[0])); press('ptnoface'); check('... or none', r().points[0].face === undefined);
+    press('newpt'); check('*** a point put in between the two ***', r().points.length === 3 && p().way.n === 1 && r().points[1].x > r().points[0].x && r().points[1].x < r().points[2].x, J(r().points)); press('nopt'); check('... and taken away', r().points.length === 2 && p().way.n === null);
+    press('waygo:around'); press('pace:1'); press('panel:who'); const cat = all('[data-act^="waywho:"]').find((b) => /Plant/.test(b.textContent)); press(cat.dataset.act); check('around, faster, and somebody to walk it', r().go === 'around' && r().speed === 1.5 && `${r().who.room}.${r().who.thing}` === cat.dataset.act.slice(7), J(r()));
+    press('walk'); wait(100); const dot = q('.wb-walks'), was = dot.getAttribute('cx'); wait(3000); check('*** a dot walks it ***', dot.getAttribute('visibility') === 'visible' && q('.wb-walks').getAttribute('cx') !== was && p().walks, was);
+    press('walk'); check('... and stops, with nothing left running', !p().walks && !timers.length);
+    press('walk'); press('ways'); press('newway:square'); press('ways'); press('newway:circle'); check('a square has four points and a circle twelve', saved().routes.map((k) => k.points.length).join() === '2,4,12' && !timers.length, saved().routes.map((k) => k.points.length).join());
+    check('the house opens again with its routes', J(readPlace(copy(saved()))) === J(saved()));
+    press('noway'); check('taken away', saved().routes.length === 2); press(`way:${id}`); press('pt:0'); for (let i = 0; i < 3; i++) bus.publish(`${TYPE}/back`); check('Back goes out one step at a time: the point, the route, the routes', p().page === 'plan' && !p().way && !!has('room:a'), J(p().way));
+    m.destroy(); check('and it leaves nothing running', !timers.length);
+  }
+
   section('find and replace');
   {
     rows = { world_builder: kept(), brick_builder: kept() }; start(); press('rules');

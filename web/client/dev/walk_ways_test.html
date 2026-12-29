@@ -20,7 +20,7 @@ import { roomToWalk, atDoor, wayThrough } from '../place_ways.js';
 import { starterHouse, readPlace, addThing, changeThing, doorsOf, sizeOf } from '../world_place.js';
 import { addRule } from '../place_rules.js';
 import { createMaker } from '../world_things.js';
-import { shapePoints, addRoute, changeRoute, removeRoute, addPoint, dropPoint, changePoint, trackOf, whereAt } from '../place_routes.js';
+import { shapePoints, addRoute, changeRoute, removeRoute, addPoint, dropPoint, changePoint, trackOf, whereAt, ontoFloor } from '../place_routes.js';
 import { removeRule } from '../place_rules.js';
 import { createWalker } from '../walker.js';
 const out = document.getElementById('results'); let done = 0, failed = 0;
@@ -113,6 +113,7 @@ try {
   check('one point is no route, and what is damaged is left out', addRoute(home, { points: [{ room: ra, x: 0, z: 0 }] }) === null && !readPlace({ ...JSON.parse(J(home)), routes: [null, 4, { points: 'x' }] }).routes);
   const cat = { room: ra, thing: 't8' }, self = addRoute(home, { who: cat, points: [{ room: ra, x: home.rooms.a.things.find((t) => t.id === 't8').x, z: 1.6 }, { room: ra, x: 0, z: 1 }] });
   check('who walks it is not in their own way', !!trackOf(self.place, self.place.routes[0], maker) && whereAt(trackOf(self.place, self.place.routes[0], maker), 0.5).at[0] > 1);
+  const near2 = ontoFloor(home, 'a', maker, [{ room: ra, x: -2.05, z: 0 }]); check('*** a new point inside the fireplace comes out beside it ***', near2[0].x > -2 && groundFor(room).spots.some((s) => s.y < 0.1 && s.x === near2[0].x && s.z === near2[0].z), J(near2));
   check('shapes', shapePoints('line', { room: ra }).length === 2 && shapePoints('circle', { room: ra, wide: 3 }).every((p) => Math.abs(Math.hypot(p.x, p.z) - 1.5) < 1e-9));
   const both = addRule(beat.place, { find: { is: 'floor' }, to: { of: 'snow' } }); check('a rule taken away leaves the routes and their format', removeRule(both.place, both.id).routes.length === 1 && removeRule(both.place, both.id).format === beat.place.format && both.id !== beat.id);
 } catch (e) { check('nothing thrown', false, e.stack || String(e)); }
