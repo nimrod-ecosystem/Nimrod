@@ -14,7 +14,7 @@
 //   NO SOUND before the press that starts a game. Nothing moves by itself but the numbers of a timer.
 //   A GAME IS CHECKED EVERY TIME IT IS OPENED, kept ones too: a row can be older than the rules, or have been written by something else.
 //   KEPT for the person (`ctx.makeState('game_maker')`), one key a game, so two devices changing two games lose neither.
-//   SHARING is by file or by paste. There is no gallery, on purpose: whatever strangers can post, somebody has to watch.
+//   SHARING is by file or by paste (../share_file.js). Who made it goes in the file only when they write a name. There is no gallery, on purpose: whatever strangers can post, somebody has to watch.
 //   HERE the words and numbers in a rule can be changed. Rules, pieces, and scenes are added and taken out in the Module Maker (../maker_lists.js).
 import { registerModule } from '../module.js';
 import { bindWalk } from '../control_walk.js';
@@ -24,7 +24,8 @@ import { createGameTones } from '../game_tones.js';
 import { createPlayWatch } from '../game_start.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { EXAMPLES } from '../game_examples.js';
-import { KINDS, FIELD_LABELS, MAX, checkGame, readGame, sayRule, withValue, instructions } from '../game_file.js';
+import { KINDS, FIELD_LABELS, MAX, checkGame, sayRule, withValue, instructions } from '../game_file.js';
+import { BY_MOST, TEXT_MOST, cleanBy, makeShare, readShare, readShareFile } from '../share_file.js';
 import { createRun, buttonsOf } from '../game_run.js';
 import { isThing, fieldFace, moveField, acrossField } from '../game_field.js';
 import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords, pictureSvg } from '../game_pieces.js';
@@ -96,7 +97,7 @@ registerModule(
     const setT = ctx.setTimer || ((f, ms) => setTimeout(f, ms)), clearT = ctx.clearTimer || ((h) => clearTimeout(h));
     let el = null, dead = false, hidden = false, cfg = { ...DEFAULTS };
     let view = 'home';               // home | make | look | play
-    let open = null;                 // the game looked at or played: { id, game, mine }
+    let open = null;                 // the game looked at or played: { id, game, mine, by }
     let note = '', sure = 0;
     let want = '', pasted = '', wrong = [], advice = [];
     let spots = [];                  // the boxes in the rules, as sayRule gave them
@@ -114,11 +115,11 @@ registerModule(
       let row = {};
       try { row = store()?.get?.() || {}; } catch { /* none */ }
       return Object.entries(row).filter(([k, v]) => k.startsWith(GAME_PREFIX) && typeof v?.game?.name === 'string')
-        .map(([k, v]) => ({ id: k.slice(GAME_PREFIX.length), raw: v.game, updated: Number(v.updated) || 0 })).sort((a, b) => b.updated - a.updated);
+        .map(([k, v]) => ({ id: k.slice(GAME_PREFIX.length), raw: v.game, by: cleanBy(v.by), updated: Number(v.updated) || 0 })).sort((a, b) => b.updated - a.updated);
     };
     const newId = () => Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rand() * 31) % 31]).join('');
     function save() {
-      try { store()?.set?.({ [GAME_PREFIX + open.id]: { game: structuredClone(open.game), updated: Math.round(now()) } }); }
+      try { store()?.set?.({ [GAME_PREFIX + open.id]: { game: structuredClone(open.game), updated: Math.round(now()), ...(open.by ? { by: open.by } : {}) } }); }
       catch (err) { console.error('game maker: save', err); note = 'That could not be saved.'; }
     }
     function nextName(base) {
@@ -129,14 +130,14 @@ registerModule(
       return n > 1 ? `${cut} ${n}` : base;
     }
     /** Keep a checked game as a new one of theirs. */
-    function add(game) { open = { id: newId(), game: { ...game, name: nextName(game.name) }, mine: true }; save(); }
+    function add(game, by = '') { open = { id: newId(), game: { ...game, name: nextName(game.name) }, mine: true, by }; save(); }
     function find(id) {
       if (given) { const r = checkGame(given); note = r.game ? '' : r.problems[0]; return r.game && { id: 'given', game: r.game, mine: false }; }
       const own = mine().find((x) => x.id === id), raw = own?.raw || EXAMPLES.find((x) => x.id === id)?.game;
       if (!raw) return null;
       const r = checkGame(raw);
       if (!r.game) { note = `“${String(raw.name).slice(0, MAX.name)}” cannot be opened. ${r.problems[0]}`; return null; }
-      return { id, game: r.game, mine: !!own };
+      return { id, game: r.game, mine: !!own, by: own?.by || '' };
     }
 
     // ---- the pages ---------------------------------------------------------------------------------------------------------------------
@@ -177,7 +178,7 @@ registerModule(
       return `<div class="gm-row">${btn('home', '◀ Back')}<h2>${esc(g.name)}</h2></div>${say()}`
         + `<div class="gm-row">${btn(`play:${open.id}`, 'Play', true)}${own ? '' : btn('own', 'Make my own copy to change')}${btn('file', 'Save it as a file')}${own ? btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it') : ''}</div>`
         + `<div data-advice>${list(advice, 'gm-wrong')}</div>`
-        + (own ? `<label>Name<input type="text" data-e="name" maxlength="${MAX.name}" value="${esc(g.name)}"></label>` : '')
+        + (own ? `<label>Name<input type="text" data-e="name" maxlength="${MAX.name}" value="${esc(g.name)}"></label><label>Made by (this goes in the file; leave it empty to leave it out)<input type="text" data-e="by" maxlength="${BY_MOST}" value="${esc(open.by)}"></label>` : '')
         + `<h3>What happens</h3>${Object.entries(g.scenes).map(([id, s]) => `<h4>${esc(id)}${id === g.start ? ' <span class="gm-soft">the first scene</span>' : ''}${s.ending ? ' <span class="gm-soft">an ending</span>' : ''}</h4>`
           + `<p class="gm-soft">There at the start: ${esc(s.show.join(', ') || 'nothing')}</p><ul class="gm-rules">${s.rules.map((_, i) => rule(id, i)).join('')}</ul>`).join('')}`
         + `<h3>The pieces</h3><ul class="gm-list">${Object.entries(g.pieces).map(piece).join('')}</ul>`;
@@ -287,20 +288,18 @@ registerModule(
       if (!dead && q('[data-note]')) q('[data-note]').textContent = note;
     }
     /** A game from outside, as text: kept and opened, or the reasons it cannot be. */
-    function take(text) {
-      const r = readGame(text);
+    function take(text) { took(readShare(text), text); }
+    function took(r, text) {
       wrong = r.problems; advice = r.advice;
-      if (!r.game) { note = `There ${wrong.length === 1 ? 'is one thing' : `are ${wrong.length} things`} to put right.`; pasted = String(text).slice(0, MAX.file); go('make'); return; }
-      pasted = ''; add(r.game); note = 'It works. It is in your list now.';
+      if (!r.thing) { note = `There ${wrong.length === 1 ? 'is one thing' : `are ${wrong.length} things`} to put right.`; pasted = String(text).slice(0, TEXT_MOST); go('make'); return; }
+      pasted = ''; add(r.thing, r.by); note = 'It works. It is in your list now.';
       go('look');
     }
     async function takeFile(file) {
-      let text = null;
-      // Four bytes is the longest a letter can be, so a file past that is too long whatever is in it, and is not read at all.
-      try { text = file.size > MAX.file * 4 ? null : await file.text(); } catch { /* said below */ }
+      const r = await readShareFile(file);
       if (dead || (view !== 'home' && view !== 'make')) return;
-      if (text === null) { note = 'That file could not be read, or is far too big to be a game.'; draw(); return; }
-      take(text);
+      if (!r.text) { note = r.problems[0]; draw(); return; }      // not read at all, so there is nothing to put right
+      took(r, r.text);
     }
     const DO = {
       home() { note = ''; advice = []; go('home'); },
@@ -313,10 +312,12 @@ registerModule(
       copy() { copy(orders(), '[data-orders]'); },
       copywrong() { copy(`The game you wrote cannot be played yet. Please fix these and send the whole file again:\n${wrong.map((w) => `- ${w}`).join('\n')}`); },
       check() { take(pasted); },
-      own() { add(open.game); note = 'This copy is yours. Change what you like.'; go('look'); },
+      own() { add(open.game, open.by); note = 'This copy is yours. Change what you like.'; go('look'); },
       file() {
-        const url = win.URL.createObjectURL(new Blob([JSON.stringify(open.game, null, 1)], { type: 'application/json' }));
-        const a = Object.assign(doc.createElement('a'), { href: url, download: `${open.game.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'game'}.json` });
+        const f = makeShare('game', open.game, { by: open.by });
+        if (!f.text) { note = `That could not be saved as a file. ${f.problems[0]}`; settle(); return; }
+        const url = win.URL.createObjectURL(new Blob([f.text], { type: 'application/json' }));
+        const a = Object.assign(doc.createElement('a'), { href: url, download: f.filename });
         a.click(); setTimeout(() => win.URL.revokeObjectURL(url), 10000);        // ten seconds: long after the browser has taken it
       },
       delete() {
@@ -359,6 +360,7 @@ registerModule(
       if (t.dataset?.file !== undefined) { const f = t.files?.[0]; t.value = ''; if (f) takeFile(f); return; }
       if (view !== 'look' || !open?.mine || !t.dataset?.e) return;
       const [what, a, b] = t.dataset.e.split(':'), v = t.type === 'number' ? (t.value.trim() === '' ? NaN : Number(t.value)) : t.value;
+      if (what === 'by') { open.by = cleanBy(v); note = v.trim() && !open.by ? 'A web address can’t go there.' : 'Kept.'; save(); settle(); return; }
       let next = structuredClone(open.game);
       if (what === 'name') next.name = v;
       else if (what === 'piece') { if (!KINDS[next.pieces[a].kind].keys[b].must && (v === '' || Number.isNaN(v))) delete next.pieces[a][b]; else next.pieces[a][b] = v; }

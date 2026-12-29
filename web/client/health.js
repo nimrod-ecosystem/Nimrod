@@ -123,6 +123,7 @@ export const HEALTH_EXPECT = {
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
   module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
   stranded: { idle: true },   // row 2.881: a camp waits for as long as it takes
+  inventory: { idle: true },   // row 2.896: a bag waits to be opened
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
@@ -149,6 +150,7 @@ export const HEALTH_EXPECT = {
   hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
   indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },
+  buildpieces: { idle: true },   // row 2.898: a model waits for as long as it takes
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
   brickmosaic: { idle: true },

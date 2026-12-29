@@ -1,0 +1,1450 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "facts",
+ "name": "Renaissance Italy",
+ "generated": "2026-12-29",
+ "items": [
+  {
+   "kind": "fact",
+   "text": "Filippo Brunelleschi built a hoist to lift heavy loads for the dome of Florence’s cathedral. Two oxen walked in a circle to run it, and it could go from up to down without turning them around.",
+   "topic": "inventions",
+   "note": "It also had three speeds.",
+   "sources": [
+    {
+     "url": "https://museoleonardiano.it/en/opera/three-speed-winch/",
+     "title": "Three-speed winch",
+     "publisher": "Museo Leonardiano di Vinci"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/magazine/article/Il-Duomo",
+     "title": "Brunelleschi’s Dome",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "building",
+    "machines",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "oxen",
+    "gears and screws",
+    "a very long rope"
+   ],
+   "led_to": [
+    "the dome of Florence’s cathedral"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__001",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1420",
+    "precision": "year",
+    "about": true,
+    "source": "https://museoleonardiano.it/en/opera/three-speed-winch/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://www.nationalgeographic.com/magazine/article/Il-Duomo",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The dome of Florence’s cathedral was built from 1420 to 1436, without a wooden frame to hold it up while they worked. It’s still the largest dome ever built of brick or stone.",
+   "topic": "inventions",
+   "note": "The lantern on top was added later.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Florence_Cathedral",
+     "title": "Florence Cathedral",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+     "title": "Filippo Brunelleschi",
+     "publisher": "MacTutor, University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "building",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "bricks laid in a herringbone pattern",
+    "machines to lift the loads"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__002",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1420",
+    "to": "1436",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Florence_Cathedral"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Sometime between 1415 and 1420, Filippo Brunelleschi worked out how to draw buildings so they look as deep as they do in real life. He showed people with a painting, a mirror, and a hole to look through. That way of drawing is called perspective.",
+   "topic": "art",
+   "note": "The painting is lost, and the story comes from people who wrote about it later.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Perspective_(graphical)",
+     "title": "Perspective (graphical)",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+     "title": "Filippo Brunelleschi",
+     "publisher": "MacTutor, University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "drawing",
+    "perspective",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a mirror"
+   ],
+   "led_to": [
+    "painters all over Italy using perspective"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__003",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1415",
+    "to": "1420",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Perspective_(graphical)"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+    "problem": "The sources put his work on this anywhere from 1415 to 1420, not only around 1420.",
+    "fix": "Changed the date to a span."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1435, Leon Battista Alberti wrote a book that explained how to paint with perspective. He told painters to think of a picture as a window that opens on the world.",
+   "topic": "art",
+   "note": "He wrote it in Latin first, and an Italian one came the next year.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/De_pictura",
+     "title": "De pictura",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Alberti/",
+     "title": "Leone Battista Alberti",
+     "publisher": "MacTutor, University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "perspective",
+    "books",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "Brunelleschi’s work on perspective"
+   ],
+   "led_to": [
+    "painters learning perspective from a book"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "inference"
+   },
+   "id": "facts__place-renaissance-italy__004",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1435",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/De_pictura"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Alberti/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Masaccio painted the Holy Trinity on a church wall in Florence between 1425 and 1428. It looks as if there’s a real room behind the wall. He was only in his 20s.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Holy_Trinity_(Masaccio)",
+     "title": "Holy Trinity (Masaccio)",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+     "title": "Filippo Brunelleschi",
+     "publisher": "MacTutor, University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "painting",
+    "perspective",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "perspective"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__005",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1425",
+    "to": "1428",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Holy_Trinity_(Masaccio)"
+   },
+   "note": "Different sources give different years inside that span.",
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
+    "problem": "The source gives two dates for the painting, 1425 to 1426 and 1426 to 1428.",
+    "fix": "Changed the date to a wider span, and said so in the note."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1421, Florence gave Brunelleschi one of the first patents we know of. It was for a boat to carry marble up the Arno River. The boat sank on its first trip.",
+   "topic": "inventions",
+   "note": "The sources give 1427 and 1428 for the boat.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Filippo_Brunelleschi",
+     "title": "Filippo Brunelleschi",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://geologywriter.com/?p=230",
+     "title": "The Sea Going Monster",
+     "publisher": "GeologyWriter, David B. Williams"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "boats",
+    "law",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-renaissance-italy__006",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1421",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Filippo_Brunelleschi"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://geologywriter.com/?p=230",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1474, Venice passed a law for inventors. If somebody made something new and useful, nobody else could copy it for ten years without asking.",
+   "topic": "inventions",
+   "note": "It’s often called the first patent law.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Venetian_Patent_Statute",
+     "title": "Venetian Patent Statute",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://copyrighthistory.org/cam/commentary/i_1474/i_1474_com_288200795317.html",
+     "title": "Commentary on the Venetian Statute on Industrial Brevets (1474)",
+     "publisher": "Primary Sources on Copyright"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "law",
+    "inventors",
+    "venice",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "led_to": [
+    "about 2,000 patents in Venice by 1788"
+   ],
+   "links_from": {
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__007",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1474",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Venetian_Patent_Statute"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://copyrighthistory.org/cam/commentary/i_1474/i_1474_com_288200795317.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1427, Florence counted up what families owned, so it could tax them. A war with Milan had left the city deep in debt. Historians still use those records.",
+   "topic": "history",
+   "note": "The count was called the catasto.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Republic_of_Florence",
+     "title": "Republic of Florence",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://cds.library.brown.edu/projects/catasto/overview.html",
+     "title": "Online Catasto of 1427",
+     "publisher": "Brown University"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Catasto",
+     "title": "Catasto",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "taxes",
+    "florence",
+    "families",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a big war debt"
+   ],
+   "led_to": [
+    "records that historians still use"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__008",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1427",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Republic_of_Florence"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Catasto",
+    "problem": "The war is not called a long one. It was with Milan, and it ended in 1427.",
+    "fix": "Said which war it was."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The silk guild in Florence paid for a home for children whose parents couldn’t keep them. It opened in 1445, and it hired teachers so the boys could learn to read and write.",
+   "topic": "history",
+   "note": "It’s the Ospedale degli Innocenti. Girls were taught to sew and cook.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ospedale_degli_Innocenti",
+     "title": "Ospedale degli Innocenti",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://brunelleschi.imss.fi.it/itineraries/place/IstitutoInnocentiOspedaleInnocenti.html",
+     "title": "Istituto degli Innocenti",
+     "publisher": "Museo Galileo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "children",
+    "florence",
+    "silk",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "money from the silk guild"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__009",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1445",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Ospedale_degli_Innocenti"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://brunelleschi.imss.fi.it/itineraries/place/IstitutoInnocentiOspedaleInnocenti.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The library at San Marco in Florence opened in 1444. It had 400 books on 64 benches, and it’s often called the first public library of the Renaissance.",
+   "topic": "history",
+   "note": "The books came from Niccolò Niccoli, who wanted them open to everybody.",
+   "sources": [
+    {
+     "url": "https://www.historyofinformation.com/detail.php?id=286",
+     "title": "Foundation of the Library of the Dominican Convent of San Marco",
+     "publisher": "History of Information"
+    },
+    {
+     "url": "https://brunelleschi.imss.fi.it/itineraries/place/MuseoSanMarco.html",
+     "title": "Museo di San Marco",
+     "publisher": "Museo Galileo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "libraries",
+    "books",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "Niccolò Niccoli’s books",
+    "money from Cosimo de’ Medici"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__010",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1444",
+    "precision": "year",
+    "source": "https://www.historyofinformation.com/detail.php?id=286"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://brunelleschi.imss.fi.it/itineraries/place/MuseoSanMarco.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1423, Venice opened a hospital on an island for people with the plague. Ships’ crews had to stay there for 40 days before they could come into the city. The word quarantine comes from the Italian for 40.",
+   "topic": "science",
+   "note": "The first quarantine was in Dubrovnik, in 1377.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lazzaretto_Vecchio",
+     "title": "Lazzaretto Vecchio",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://wwwnc.cdc.gov/eid/article/19/2/12-0312_article",
+     "title": "Lessons from the History of Quarantine, from Plague to Influenza A",
+     "publisher": "Emerging Infectious Diseases, CDC"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "plague",
+    "venice",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "led_to": [
+    "Genoa doing the same in 1467"
+   ],
+   "links_from": {
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__011",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1423",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Lazzaretto_Vecchio"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://wwwnc.cdc.gov/eid/article/19/2/12-0312_article",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The first books printed in Italy were made at an abbey in Subiaco, near Rome, by two printers who brought the idea from Germany. The oldest one we still have was finished in 1465.",
+   "topic": "inventions",
+   "note": "It’s a book by Cicero.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Arnold_Pannartz",
+     "title": "Arnold Pannartz and Konrad Sweynheym",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "printing",
+    "books",
+    "rome",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "printing with metal letters, from Germany"
+   ],
+   "led_to": [
+    "a press in Rome in 1467"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__012",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1465",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Arnold_Pannartz"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Arnold_Pannartz",
+    "problem": "Only one source so far, so it needs another. One of the two printers may have been from Prague, so “from Germany” was too sure.",
+    "fix": "Said that they brought the idea from Germany."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Nuns at a convent in Florence set the type for printed books from 1476 to 1484. One of them was Sister Marietta. The press made about 100 different books.",
+   "topic": "inventions",
+   "note": "It was the convent of San Jacopo di Ripoli.",
+   "sources": [
+    {
+     "url": "https://blogs.library.duke.edu/rubenstein/2016/03/10/women-at-work-the-nuns-of-the-ripoli-press/",
+     "title": "Women at Work: the Nuns of the Ripoli Press",
+     "publisher": "Duke University Libraries"
+    },
+    {
+     "url": "https://bridwell.omeka.net/exhibits/show/fiftywomen/earlyprinters/marietta",
+     "title": "Suor Marietta",
+     "publisher": "Bridwell Library"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "printing",
+    "women",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a printing press"
+   ],
+   "links_from": {
+    "needs": "inference"
+   },
+   "id": "facts__place-renaissance-italy__013",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1476",
+    "to": "1484",
+    "precision": "year",
+    "source": "https://blogs.library.duke.edu/rubenstein/2016/03/10/women-at-work-the-nuns-of-the-ripoli-press/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://bridwell.omeka.net/exhibits/show/fiftywomen/earlyprinters/marietta",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1501, Aldus Manutius of Venice printed a book small enough to carry around. It was the first one printed all in italics, the slanted letters we still use.",
+   "topic": "inventions",
+   "note": "The book was by the Roman poet Virgil, and Francesco Griffo cut the letters.",
+   "sources": [
+    {
+     "url": "https://exhibits.lib.byu.edu/aldine/5Virgil.html",
+     "title": "Virgil, Works (1501)",
+     "publisher": "Brigham Young University Library"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Aldus_Manutius",
+     "title": "Aldus Manutius",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "printing",
+    "books",
+    "venice",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "printing",
+    "italic letters"
+   ],
+   "led_to": [
+    "small books all over Europe"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__014",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1501",
+    "precision": "year",
+    "source": "https://exhibits.lib.byu.edu/aldine/5Virgil.html"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Aldus_Manutius",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Luca Pacioli’s math book was printed in Venice in 1494. It had the first printed lesson on keeping accounts by writing everything down twice. Merchants there were already doing it.",
+   "topic": "inventions",
+   "note": "It’s called double-entry bookkeeping.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Summa_de_arithmetica",
+     "title": "Summa de arithmetica",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pacioli/",
+     "title": "Luca Pacioli",
+     "publisher": "MacTutor, University of St Andrews"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "math",
+    "money",
+    "venice",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "printing",
+    "the way merchants already kept accounts"
+   ],
+   "led_to": [
+    "the way accounts are still kept"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__015",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1494",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Summa_de_arithmetica"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pacioli/",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1400s, Florence made more eyeglasses than anywhere else, and some of the best. They helped people read when their eyes got old. Glasses for seeing far away came along in the middle of the century.",
+   "topic": "inventions",
+   "sources": [
+    {
+     "url": "https://sites.utexas.edu/ransomcentermagazine/2012/04/17/medieval-spectacles/",
+     "title": "Early printed book contains rare evidence of medieval spectacles",
+     "publisher": "Harry Ransom Center"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Glasses",
+     "title": "Glasses",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "glasses",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-renaissance-italy__016",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1401",
+    "to": "1500",
+    "precision": "century",
+    "source": "https://sites.utexas.edu/ransomcentermagazine/2012/04/17/medieval-spectacles/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Glasses",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around 1450, a glassmaker on the island of Murano, near Venice, found a way to make glass as clear as crystal. Before that, most glass in Europe looked a little brown or green.",
+   "topic": "inventions",
+   "note": "His name was Angelo Barovier.",
+   "sources": [
+    {
+     "url": "https://www.ngv.vic.gov.au/essay/liquid-light-500-years-of-venetian-glass/",
+     "title": "Liquid Light: 500 Years of Venetian Glass",
+     "publisher": "National Gallery of Victoria"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Cristallo",
+     "title": "Cristallo",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "glass",
+    "venice",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "quartz",
+    "ash from plants by the sea",
+    "manganese"
+   ],
+   "led_to": [
+    "other countries copying Venice’s glass"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__017",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1450",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.ngv.vic.gov.au/essay/liquid-light-500-years-of-venetian-glass/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Cristallo",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1440s, Luca della Robbia of Florence found out how to cover clay statues in a shiny colored glaze. It kept the colors bright, and it helped the statues last.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Luca_della_Robbia",
+     "title": "Luca della Robbia",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sculpture",
+    "clay",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "clay",
+    "tin glaze"
+   ],
+   "led_to": [
+    "his nephew and great-nephews making them too"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__018",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1440",
+    "to": "1449",
+    "precision": "decade",
+    "source": "https://en.wikipedia.org/wiki/Luca_della_Robbia"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Luca_della_Robbia",
+    "problem": "Only one source so far, so it needs another. The source says the glaze made them last longer. It doesn’t say that they could go outside.",
+    "fix": "Took that out."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "From about 1450 on, water wheels in northern Italy ran machines that twisted silk thread, on hundreds of bobbins at once. Some were as tall as a four-story building. The idea spread from Bologna.",
+   "topic": "inventions",
+   "note": "It spread across the country around Venice.",
+   "sources": [
+    {
+     "url": "https://historyandpolicy.org/opinion-articles/articles/a-historical-model-for-clean-renewable-energy-the-proto-industrial-revolution-of-the-16th-century-in-the-veneto/",
+     "title": "A historical model for clean, renewable energy",
+     "publisher": "History & Policy"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Silk_throwing",
+     "title": "Silk throwing",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "silk",
+    "water",
+    "machines",
+    "bologna",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a water wheel",
+    "raw silk"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__019",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1450",
+    "to": "1599",
+    "precision": "decade",
+    "about": true,
+    "source": "https://historyandpolicy.org/opinion-articles/articles/a-historical-model-for-clean-renewable-energy-the-proto-industrial-revolution-of-the-16th-century-in-the-veneto/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Silk_throwing",
+    "problem": "The source describes the tallest machines as part of a change that ran from about 1450 into the 1500s, not only the 1400s.",
+    "fix": "Changed the date."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the mid-1400s, Florence asked its farmers to plant five to 50 mulberry trees a year. Silkworms eat the leaves. There still wasn’t enough silk, so more came from other countries.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/",
+     "title": "Medieval silkworm farming",
+     "publisher": "Medievalists.net"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "silk",
+    "farming",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "silkworms"
+   ],
+   "led_to": [
+    "more raw silk from Tuscany"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "inference"
+   },
+   "id": "facts__place-renaissance-italy__020",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1440",
+    "to": "1460",
+    "precision": "decade",
+    "about": true,
+    "source": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/",
+    "problem": "Only one source so far, so it needs another. The source says that the city asked farmers, not that it told them.",
+    "fix": "Changed the word."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Wool cloth was the biggest business in Florence for hundreds of years, from about 1200 to 1600. A lot of the best wool came from England, and later from Spain.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader",
+     "title": "The Business of Florence Is (the Wool) Business",
+     "publisher": "Business History Review"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "wool",
+    "cloth",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "wool from other countries"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__021",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1200",
+    "to": "1600",
+    "precision": "century",
+    "about": true,
+    "source": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader",
+    "problem": "Only one source so far, so it needs another.",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Between 1452 and 1458, Bertola da Novate built 18 locks on a canal near Milan. A lock is like a water elevator, and it lets a boat go up or down a hill.",
+   "topic": "inventions",
+   "note": "Gates that close in a V came to Milan too. Some sources say they were his idea, and others say Leonardo da Vinci’s.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lock_(water_navigation)",
+     "title": "Lock (water navigation)",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Naviglio_di_Bereguardo",
+     "title": "Naviglio di Bereguardo",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://lindahall.org/experience/digital-exhibitions/centuries-of-civil-engineering/01-canals",
+     "title": "Canals",
+     "publisher": "Linda Hall Library"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "canals",
+    "milan",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "a canal",
+    "money from Francesco Sforza"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__022",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1452",
+    "to": "1458",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Lock_(water_navigation)"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://lindahall.org/experience/digital-exhibitions/centuries-of-civil-engineering/01-canals",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around 1461, somebody noticed white stones in the hills at Tolfa, near Rome. They had alum in them, which makes dye stick to cloth. Until then, most of Italy’s alum came from Turkish lands.",
+   "topic": "science",
+   "note": "His name was Giovanni da Castro.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tolfa",
+     "title": "Tolfa",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://media.fupress.com/files/pdf/24/13616/37616",
+     "title": "A study of the search for alum in the 1400s (in French)",
+     "publisher": "Firenze University Press"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dye",
+    "cloth",
+    "rome",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "knowing what alum rock looks like"
+   ],
+   "led_to": [
+    "the pope and the Medici selling alum"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-renaissance-italy__023",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1461",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Tolfa"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://media.fupress.com/files/pdf/24/13616/37616",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the mountains of Italy, a lot of people made bread from chestnuts. Wheat was hard to grow there, so mills ground chestnuts into flour.",
+   "topic": "history",
+   "note": "This goes back to the Middle Ages.",
+   "sources": [
+    {
+     "url": "https://www.medievalists.net/2016/04/when-bread-grew-on-trees/",
+     "title": "When Bread Grew on Trees",
+     "publisher": "Medievalists.net"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Castanea_sativa",
+     "title": "Castanea sativa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "food",
+    "chestnuts",
+    "farming",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "chestnut trees",
+    "a mill"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__024",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1000",
+    "to": "1500",
+    "precision": "century",
+    "about": true,
+    "source": "https://www.medievalists.net/2016/04/when-bread-grew-on-trees/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Castanea_sativa",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Lorenzo Ghiberti got the job of making a pair of bronze doors for Florence in 1425, and they were finished in 1452. He made each picture in wax first, then poured bronze where the wax had been.",
+   "topic": "art",
+   "note": "Michelangelo said they could be the gates of paradise.",
+   "sources": [
+    {
+     "url": "https://www.harvardmagazine.com/2007/03/the-gates-of-paradise-html",
+     "title": "The Gates of Paradise",
+     "publisher": "Harvard Magazine"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/arts-culture/the-gates-of-paradise-174431341/",
+     "title": "The Gates of Paradise",
+     "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Florence_Baptistery",
+     "title": "Florence Baptistery",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bronze",
+    "sculpture",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "wax",
+    "bronze",
+    "gold"
+   ],
+   "links_from": {
+    "needs": "source"
+   },
+   "id": "facts__place-renaissance-italy__025",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1425",
+    "to": "1452",
+    "precision": "year",
+    "source": "https://www.harvardmagazine.com/2007/03/the-gates-of-paradise-html"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Florence_Baptistery",
+    "problem": "He got the job in 1425, but another source says the work itself began by 1429.",
+    "fix": "Said how long the job took, not how long he worked."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Alessandra Strozzi was a widow in Florence who wrote to her sons about money, family, and the news. Seventy-three of her letters, from 1447 to 1470, are still around.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi",
+     "title": "Alessandra Macinghi Strozzi",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "letters",
+    "women",
+    "florence",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-renaissance-italy__026",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1447",
+    "to": "1470",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi",
+    "problem": "Only one source so far, so it needs another.",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some farmers in Tuscany in the 1400s worked somebody else’s land and gave the owner a share of what they grew. Owners had less say over those families then than they did later on.",
+   "topic": "history",
+   "note": "It’s called sharecropping, or mezzadria in Italian.",
+   "sources": [
+    {
+     "url": "https://www.medievalists.net/2009/08/labor-use-and-landlord-control-sharecropping-and-household-structure-in-fifteenth-century-tuscany/",
+     "title": "Labor Use and Landlord Control: Sharecropping and Household Structure in Fifteenth-Century Tuscany",
+     "publisher": "Medievalists.net"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Mezzadria",
+     "title": "Mezzadria",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "farming",
+    "tuscany",
+    "renaissance italy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-renaissance-italy__027",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-29"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1401",
+    "to": "1500",
+    "precision": "century",
+    "source": "https://www.medievalists.net/2009/08/labor-use-and-landlord-control-sharecropping-and-household-structure-in-fifteenth-century-tuscany/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-29",
+    "source_url": "https://en.wikipedia.org/wiki/Mezzadria",
+    "problem": "",
+    "fix": ""
+   }
+  }
+ ]
+}

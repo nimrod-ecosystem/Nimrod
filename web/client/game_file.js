@@ -254,6 +254,7 @@ export function checkGame(raw, { rand, shape = false } = {}) {
   if (problems.length) return done();
   const t = tryOut(game, { rand });
   if (t.loop) bad(`In the scene "${t.loop}", rules set each other off and never stop.`);
+  if (t.slow) bad('This game does so much at each press that it could not be tried out. Take some rules out, or some of what they do.');
   if (t.stuck) bad(`A player can get stuck in the scene "${t.stuck}": there was nothing to press that does anything, and no timer running.`);
   if (t.crowded) crowd(t.crowded);
   if (!problems.length && !t.ended) advice.push(`Pressing at random for ${t.games} games never got to an ending. It may only be long, or it may need a second look.`);
@@ -275,17 +276,21 @@ export function readGame(text, opts) {
 /** The same numbers each time, so a file is not right today and wrong tomorrow. */
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 /**
- * Play it many times, pressing at random. { games, ended, stuck, loop, crowded }: the last three are the scene it was seen in, or ''.
+ * Play it many times, pressing at random. { games, ended, stuck, loop, crowded, slow }: stuck, loop, and crowded are the scene it was seen in, or ''.
  * SIXTY GAMES OF UP TO 400 PRESSES, argued: enough to go down the ways through a game this size many times, and over in a blink.
  * FOUR when something moves: every step of a ball is worked out, and it is tried again at each change in the Module Maker. In two of them the paddle keeps up with
  * the ball by itself, so it is seen won; in the others it is wherever the presses left it, so it is seen lost.
+ * SLOW: a file from a stranger can be written so that each press does thousands of things, and trying it out would hold the page still for minutes. It is
+ * given up after TRY_MS: two seconds, argued: many times what any game of ours takes, and short enough to wait for.
  */
-export function tryOut(game, { rand = seeded(20261226), games = Object.values(game.pieces).some(isThing) ? 4 : 60, presses = 400 } = {}) {
-  const out = { games, ended: 0, stuck: '', loop: '', crowded: '' };
-  for (let g = 0; g < games && !out.loop && !out.stuck; g++) {
+export const TRY_MS = 2000;
+export function tryOut(game, { rand = seeded(20261226), games = Object.values(game.pieces).some(isThing) ? 4 : 60, presses = 400, most = TRY_MS } = {}) {
+  const out = { games, ended: 0, stuck: '', loop: '', crowded: '', slow: false }, end = performance.now() + most;
+  for (let g = 0; g < games && !out.loop && !out.stuck && !out.slow; g++) {
     const run = createRun(game, { rand, helped: g % 2 === 0 });
     run.start();
     for (let n = 0; n <= presses; n++) {
+      if (performance.now() > end) { out.slow = true; break; }
       const v = run.view();
       if (v.looped) { out.loop = v.scene; break; }
       if (v.ended) { out.ended += 1; break; }

@@ -698,8 +698,9 @@ try {
       autoFinishMs: 1000,
     });
     dir.init();
-    await sleep(250);
     const d = () => dir.impl.__probe();
+    for (let i = 0; i < 40 && !d().wallpaperMounted; i++) await sleep(250);      // up to 10 s: a busy test machine is slower than one wait
+    await sleep(250);
 
     check('the container mounted a wallpaper', d().wallpaperMounted === true);
     check('*** and it is DOWN while something is playing ***', d().wallpaperUp === false);

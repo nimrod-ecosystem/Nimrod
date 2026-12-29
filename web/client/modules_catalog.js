@@ -1613,6 +1613,17 @@ export const CATALOG = [
     needs: 'A Module Maker on the same dashboard.',
     why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
   },
+  // row 2.896 (2026-12-29): one bag for everything, on any dashboard.
+  {
+    type: 'inventory',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'One bag for whatever you have: what you carry in a game, things to unlock, bricks, songs, sounds, room pieces, and clothes.',
+    needs: 'Nothing for the site’s own things. A game that hands over what you carry, for that part.',
+    why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
+      + 'Wire it to another panel and it sends the name of what you pick.',
+  },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
     type: 'stranded',
@@ -1881,6 +1892,19 @@ export const CATALOG = [
     why: 'At the easy levels the next part is offered as two or three pictures that light in turn: one press takes the '
       + 'lit one and the right one snaps into place, so one switch can build every model. A wrong one just is not '
       + 'offered again. From the middle level the model is built in the brick builder and checked as it goes.',
+  },
+  // Row 2.898 (2026-12-29): a real thing from so many pieces, then free build.
+  {
+    type: 'buildpieces',
+    stage: 'beta',
+    title: 'Build from pieces',   // title-casing the type would say "Buildpieces"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Build a stool, a train, a spice rack, and more from just their own pieces, then change them any way you like.',
+    needs: 'Nothing. What you build is kept for you.',
+    why: 'Seven things to build, from easy to hard. The finished one is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
+      + 'it takes, and it says how many are where they go. If you would like to be shown, it goes together a step at a time. When it is built, free build '
+      + 'opens, with every part, size, and color. Two switches can build all of it: pick a piece, then a place.',
   },
   // brick games (2026-10-10, row 2.76): a one-press tower game, and a picture built from bricks.
   {

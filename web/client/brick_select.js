@@ -9,13 +9,20 @@
 // TWO MODES AND NOT A PRESS THAT DOES BOTH, argued. FOR one press: Tinkercad has no modes; a new piece is dragged in from a shelf. AGAINST: here a
 // press on a piece puts the next one on top of it, which is most of building, and a switch has one press to give. So: Place, or Select.
 //
-// MOUSE: press a piece; Shift or Ctrl adds another; drag to move what is selected; drag from an empty place to draw a box round several.
-// TOUCH: the same, with "Choose more than one" for the Shift.
+// MOUSE: press a piece; Shift or Ctrl adds another; drag to move what is selected; Shift and drag from an empty place to draw a box round several.
+//        A plain drag from an empty place slides the view, as on every map and builder here (row 2.884; orbit3d.js). AGAINST: Blender and Tinkercad draw
+//        the box with it. FOR: the same drag does the same thing everywhere, and a box is wanted less often than another place to look at. Where the
+//        page has no moving view, the plain drag still draws the box.
+//        What is selected has handles too (handles3d.js, the same ones in every builder): arrows along the floor's two ways, and a knob for quarter turns.
+//        No arrow for up, since a piece comes to rest on what is under it, and none for size, since a part comes in the sizes it is printed in.
+// TOUCH: the same, with "Choose more than one" for the Shift, and "Draw a box round several": then the next drag, from anywhere, draws it.
 // KEYS: arrows move what is selected (with nothing selected, or with Shift, the ring); Enter selects; R turns; Delete takes away; Ctrl+A all,
 //       Ctrl+D copy, Ctrl+G group, Ctrl+Shift+G apart; Escape lets go; N and Shift+N the next and last piece.
-// A SWITCH: every one of those is a button. "Next piece" goes round all of them, so one inside a stack can be reached.
+// A SWITCH: every one of those is a button. "Next piece" goes round all of them, so one inside a stack can be reached. After "Draw a box round several",
+//       two pieces chosen one after the other are its corners, seen from above: everything between them is selected. Two taps do the same.
 
-import { GRID, specOf, togetherWith, solidWith } from './brick_builder.js';
+import { attachHandles3d } from './handles3d.js';
+import { GRID, specOf, togetherWith, solidWith, worldBoxes } from './brick_builder.js';
 
 /** How far a press travels before it is a drag, in screen pixels. A shaky press that slides less than this still only selects. A guess, wider
  *  than the 3 to 5 a desktop uses; a move by mistake is one Undo. */
@@ -34,7 +41,7 @@ export function partsWords(parts, all = parts) {
 export const modeHtml = (btn) => `<div class="bb-row" data-group="mode"><p class="bb-lab">What a press does</p>${btn('modePlace', '⬇ Place pieces', ' aria-pressed="true"')}${btn('modeSelect', '☝ Select pieces', ' aria-pressed="false"')}</div>`;
 export const selectHtml = (btn) => `<div class="bb-row" data-group="picked" hidden><p class="bb-lab">Selected: <span data-picked></span></p>`
   + `${btn('selTurn', '↻ Turn')}${btn('selCopy', 'Copy')}${btn('selRemove', 'Take away')}`
-  + `${btn('selMore', 'Choose more than one', ' aria-pressed="false"')}${btn('selAll', 'Select all')}${btn('selNone', 'Let go')}`
+  + `${btn('selMore', 'Choose more than one', ' aria-pressed="false"')}${btn('selBox', 'Draw a box round several', ' aria-pressed="false"')}${btn('selAll', 'Select all')}${btn('selNone', 'Let go')}`
   + `${btn('selGroup', 'Group them')}${btn('selMerge', 'Merge into one piece')}${btn('selSplit', 'Take apart')}`
   + `${btn('selLeft', '↖ Move left')}${btn('selUp', '↗ Move back')}${btn('selDown', '↙ Move to the front')}${btn('selRight', '↘ Move right')}`      // a mouse drags, so these are last
   + `${btn('selHand', 'Pick it up to change it')}</div>`;
@@ -51,15 +58,18 @@ const PLACING = ['sidePrev', 'sideNext', 'slide'];
  *   hold(on)          keep the picture's scale while something is dragged
  *   spotOf(part)      where the middle of a part is on the screen: { x, y } px
  *   way(dx, dz)       a step as it is seen -> a step of the model, in cells
+ *   place(at)         where a place in the model ([x, y, z] mm) is on the board, in px from its corner, or null when it is not shown: for the handles
  *   solid(parts)      null when they can be one solid piece, else why not, in words
  */
-export function createSelect({ ed, root, board, tell, redraw, under, level, hold, spotOf, way, solid }) {
+export function createSelect({ ed, root, board, tell, redraw, under, level, hold, spotOf, way, place, solid }) {
   let on = false;
   let more = false;       // each press adds a piece, for touch and a switch
+  let boxing = null;      // the next drag, or the next two pieces, make a box: { first: pid or null }
   let over = null;        // the piece a press would select
   let ring = true;        // the ring on a cell is wanted: arrows are being used, not a mouse
   let going = null;       // a press that is down
   let boxEl = null;
+  let pulled = null;      // a handle is held: { parts, go }, what it would be if let go now, and how to make it so
 
   const ids = () => ed.selected().map((p) => p.id);
   const parts = () => ed.get().parts;
@@ -68,16 +78,56 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
   const say = (ok, yes, no) => { tell(ok ? yes : no); return ok; };
   const nothing = () => { tell('Nothing is selected. Press a piece first.'); return false; };
 
+  // ---- the handles ----
+  const middle = (list) => { const b = list.flatMap(worldBoxes); return ['x', 'y', 'z'].map((k) => (Math.min(...b.map((q) => q[`${k}0`])) + Math.max(...b.map((q) => q[`${k}1`]))) / 2); };
+  const chosenIn = (all) => { const mine = new Set(ids()); return all.filter((p) => mine.has(p.id)); };
+  /** What a handle asks for, in whole cells and quarter turns. The editor turns clockwise from above; the handle's degrees go the other way. */
+  const cells = (c) => (c.kind === 'turn' ? [-Math.round(c.turn / 90)] : [Math.round(c.move[0] / GRID), Math.round(c.move[2] / GRID)]);
+  const handles = place ? attachHandles3d({
+    host: board, project: place, can: { move: 'xz', turn: true }, unit: GRID, step: { move: GRID, turn: -90 },
+    onPreview(c) {
+      const by = cells(c); const next = c.kind === 'turn' ? ed.turnedTo(...by) : ed.movedTo(...by);
+      // Past an edge it stays at the last place it fits, as when the piece itself is dragged.
+      if (next) pulled = { parts: next.parts, go: () => (c.kind === 'turn' ? ed.turnSelected(...by) : ed.moveSelected(...by)), did: c.kind === 'turn' ? 'Turned.' : 'Moved.' };
+      redraw();
+      return { at: middle(chosenIn(pulled?.parts || parts())) };
+    },
+    onCommit(c) {
+      const did = pulled; pulled = null;
+      if (c.by === 'press') { if (c.kind === 'turn') press('selTurn'); else say(ed.moveSelected(...cells(c)), 'Moved.', 'That is the edge. It cannot go that way.'); } else if (did?.go()) tell(did.did);
+      redraw();
+    },
+    onCancel() { pulled = null; redraw(); },
+  }) : null;
+  const layHandlesNow = () => {
+    const mine = on && !boxing && !going?.moved ? chosenIn(pulled?.parts || parts()) : [];
+    handles?.show(mine.length ? { id: mine.map((p) => p.id).join(), name: words(), at: middle(mine) } : null);
+  };
+  const sizes = handles && typeof ResizeObserver === 'function' ? new ResizeObserver(() => handles.place()) : null;
+  sizes?.observe(board);
+
   function mode(next) {
     if (on === next) return false;
-    on = next; more = false; going = null;
+    on = next; more = false; going = null; boxing = null;
     over = on ? ed.here()?.id || null : null;
     if (on) ed.setCursor(ed.cursor().x, ed.cursor().z); else ed.select([]);
     tell(on ? 'Press a piece to select it. Drag it to move it.' : 'Placing pieces.');
     return true;
   }
+  /** One corner of a box, then the other: all the pieces whose middle is between them, seen from above. */
+  function corner(pid) {
+    const flat = (list) => { const b = list.flatMap(worldBoxes); return [Math.min(...b.map((q) => q.x0)), Math.min(...b.map((q) => q.z0)), Math.max(...b.map((q) => q.x1)), Math.max(...b.map((q) => q.z1))]; };
+    const one = parts().find((p) => p.id === pid);
+    if (!one) { tell('No piece here. Choose a piece for the corner.'); return false; }
+    const first = parts().find((p) => p.id === boxing.first);
+    if (!first) { boxing.first = pid; tell('That is one corner. Now choose the piece at the opposite corner.'); return true; }
+    const [x0, z0, x1, z1] = flat([first, one]); boxing = null;
+    ed.select(parts().filter((p) => { const f = flat([p]); const x = (f[0] + f[2]) / 2; const z = (f[1] + f[3]) / 2; return x >= x0 && x <= x1 && z >= z0 && z <= z1; }).map((p) => p.id), more);
+    tell(`Selected: ${words()}.`); return true;
+  }
   /** The piece the ring is on, selected; or let go, if it was and more than one is being chosen, or it was the only one. */
   function toggle(pid = over) {
+    if (boxing) return corner(pid);
     const kin = kinOf(pid);
     if (!kin.length) { const had = ed.select([]); tell(had ? 'Nothing is selected now.' : 'No piece here.'); return had; }
     const now = ids(); const was = now.includes(pid);
@@ -119,8 +169,9 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
         return true;
       }
       case 'selMore': more = !more; tell(more ? 'Each press adds a piece. Press one again to let it go.' : 'One piece at a time.'); return true;
+      case 'selBox': boxing = boxing ? null : { first: null }; tell(boxing ? 'Drag to draw a box, or choose the pieces at two opposite corners.' : 'No box.'); return true;
       case 'selAll': return say(ed.select(parts().map((p) => p.id)), `Selected: ${words()}.`, parts().length ? 'They are all selected.' : 'There are no pieces yet.');
-      case 'selNone': more = false; return say(ed.select([]), 'Nothing is selected now.', 'Nothing was selected.');
+      case 'selNone': more = false; boxing = null; return say(ed.select([]), 'Nothing is selected now.', 'Nothing was selected.');
       case 'selGroup': return ids().length ? say(ed.join('grp'), 'Grouped. A press on one selects them all.', 'A group needs two pieces or more. Choose another one too.') : nothing();
       case 'selMerge': {
         const mine = ed.selected();
@@ -147,7 +198,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     if (e.ctrlKey || e.metaKey) return ({ a: 'selAll', d: 'selCopy', g: e.shiftKey ? 'selSplit' : 'selGroup' })[k] || null;
     if (e.altKey) return null;
     if (k === 'n') return e.shiftKey ? 'piecePrev' : 'pieceNext';
-    if (k === 'Escape') return ids().length ? 'selNone' : null;
+    if (k === 'Escape') return boxing || ids().length ? 'selNone' : null;
     if (ids().length && !e.shiftKey) return ({ ArrowLeft: 'selLeft', ArrowRight: 'selRight', ArrowUp: 'selUp', ArrowDown: 'selDown' })[k] || null;
     return null;
   }
@@ -163,7 +214,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     going.at = pid && level(e, going.y);
     try { board.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is not there: a test's */ }
     over = pid; ring = false;
-    if (pid && !was) { ed.select([pid], add); tell(`Selected: ${words()}.`); }
+    if (boxing) going.box = true; else if (pid && !was) { ed.select([pid], add); tell(`Selected: ${words()}.`); }
     redraw();
   }
   function drag(e) {
@@ -176,7 +227,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     const [x, y] = going.from;
     if (!going.moved && Math.hypot(e.clientX - x, e.clientY - y) < DRAG_PX) return;
     going.moved = true;
-    if (!going.pid) { drawBox(x, y, e.clientX, e.clientY); return; }
+    if (!going.pid || going.box) { drawBox(x, y, e.clientX, e.clientY); return; }
     const to = level(e, going.y);
     const by = [Math.round((to.x - going.at.x) / GRID), Math.round((to.z - going.at.z) / GRID)];
     if (going.by && by.join() === going.by.join()) return;
@@ -189,9 +240,11 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     const g = going; if (!g) return;
     going = null; hold(false); boxEl?.remove(); boxEl = null;
     if (e.type === 'pointercancel') { redraw(); return; }
-    if (g.moved && g.pid) {
+    if (g.box && !g.moved) corner(g.pid);
+    else if (g.moved && g.pid && !g.box) {
       if (g.by && (g.by[0] || g.by[1])) { ed.moveSelected(...g.by); tell('Moved.'); }
     } else if (g.moved) {
+      boxing = null;
       const [x0, x1] = [g.from[0], e.clientX].sort((a, b) => a - b); const [y0, y1] = [g.from[1], e.clientY].sort((a, b) => a - b);
       ed.select(parts().filter((p) => { const s = spotOf(p); return s && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1; }).map((p) => p.id), g.add);
       tell(`Selected: ${words()}.`);
@@ -213,6 +266,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
 
   /** The buttons as they are now. */
   function sync() {
+    layHandlesNow();
     const el = (a) => root.querySelector(`[data-act="${a}"]`);
     el('modePlace').setAttribute('aria-pressed', String(!on)); el('modeSelect').setAttribute('aria-pressed', String(on));
     for (const [m, rows] of Object.entries(SHOWN)) for (const g of rows) root.querySelector(`[data-group="${g}"]`).hidden = (m === 'select') !== on;
@@ -222,9 +276,11 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     el('put').textContent = !on ? '⬇ Put it here' : over && mine.some((p) => p.id === over) ? '☝ Let this one go' : '☝ Select this one';
     if (!on) return;
     root.querySelector('[data-picked]').textContent = words();
+    el('selBox').setAttribute('aria-pressed', String(!!boxing)); el('selBox').disabled = all.length < 2 && !boxing;
     el('selMore').setAttribute('aria-pressed', String(more));
     const kinds = new Set(mine.map((p) => togetherWith(all, p)[0].id)).size;
     for (const a of [...Object.keys(WAYS), 'selTurn', 'selCopy', 'selRemove', 'selNone']) el(a).disabled = !mine.length;
+    if (boxing) el('selNone').disabled = false;      // it stops the box too
     el('selHand').disabled = mine.length !== 1;
     el('selAll').disabled = !all.length || mine.length === all.length;
     el('selGroup').disabled = kinds < 2;
@@ -233,14 +289,17 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
   }
 
   return {
-    on: () => on, press, colour, keyAct, down, drag, up, sync,
+    on: () => on, press,
+    /** Is a press here on nothing, so that a drag from it may slide the view? Not with Shift or Ctrl held, or while a box is being made. `hit`: as under(). */
+    bare: (e, hit) => !hit?.pid && !boxing && !e.shiftKey && !e.ctrlKey && !e.metaKey, colour, keyAct, down, drag, up, sync,
     /** What a press began is off: a second finger came down, to look about. */
-    cancel() { if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
+    cancel() { handles?.cancel(); if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
     /** The ring has gone to another cell: on the piece there. */
     aimed() { ring = true; if (on) over = ed.here()?.id || null; },
     /** What to draw: the parts (where a drag would leave them), and the ids ringed. */
-    draw: () => ({ ring, parts: going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
+    draw: () => ({ ring, parts: pulled?.parts || going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
     colourNow: () => { const c = new Set(ed.selected().map((p) => p.colour)); return c.size === 1 ? [...c][0] : null; },
-    reset() { over = null; going = null; more = false; },
+    reset() { handles?.cancel(); over = null; going = null; more = false; boxing = null; },
+    destroy() { sizes?.disconnect(); handles?.destroy(); },
   };
 }

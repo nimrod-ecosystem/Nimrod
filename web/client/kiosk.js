@@ -86,7 +86,7 @@ import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS }
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -196,7 +196,7 @@ import {
 import { VOICE_MODEL_FIELDS } from './voice_model.js';
 import { VOICE_ID_FIELDS, voiceIdOptionsFrom, createEnrolment, mountEnrolment } from './voice_id.js';
 import {
-  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, normalizeAllowed, INTERCOM_ACTIONS, INTERCOM_FIELDS,
+  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, INTERCOM_ACTIONS, INTERCOM_FIELDS,
   createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
@@ -414,6 +414,7 @@ import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Gam
 import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/stranded.js';   // registers 'stranded' (row 2.881: Stranded in Time)
+import './modules/inventory.js';   // registers 'inventory' (row 2.896: one bag for what every game and shelf holds)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
@@ -434,6 +435,7 @@ import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';       // registers 'stackline' (brick games, 2026-10-10: Stack to the line)
 import './modules/brickmosaic.js';     // registers 'brickmosaic' (brick games, 2026-10-10: Brick mosaic)
 import './modules/fill_plate.js';      // registers 'fill_plate' (rows 2.699 and 2.713: a plate to cover, and its word games)
@@ -7010,11 +7012,9 @@ export async function mountKiosk(root, {
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
       // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - on the list, or "May use the intercom" / the guardian set on the people list - so a screen nobody set up
+      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
-      ...(normalizeAllowed(r.intercomAllowed).length
-        || (Array.isArray(r.screenPeople) && r.screenPeople.some((e) => e && (e.intercom === true || e.guardian === true)))
-        ? INTERCOM_FIELDS : []),
+      ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js
@@ -8486,6 +8486,12 @@ export async function mountKiosk(root, {
       }
     } catch { /* no router yet */ }
   }
+  // LET GO AFTER THE PRESS THAT ENDED IT (2026-12-29). The panels' router hears every verb after this does, so giving the
+  // scan back at once let the same press through: turning a call away with a switch also pressed whatever panel was
+  // underneath (or, with Back, could go back a dashboard), and so did hanging up. A microtask runs once the whole press has been handled, and before the next one can arrive.
+  function letGoCallScan() {
+    queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.()) holdCallScan(false); });
+  }
   // While the call view shows: one stop, Hang up. Nothing is lit at first (a stray select does nothing);
   // `back` hangs up, as it does on a Call panel (actions.js `call: { back: 'call/back' }`, which hangs up there too).
   // call loadouts (2026-10-09): WITH A TALK BOARD in the call view, next / prev / select are the BOARD's (its own
@@ -8622,7 +8628,7 @@ export async function mountKiosk(root, {
         transport: t, host: kioskEl, bus,
         mode: () => callNoticeModeOf(settings.get() || {}),
         output: () => output,
-        holdScan: (on) => { if (on) holdCallScan(true); else if (!callView) holdCallScan(false); },
+        holdScan: (on) => { if (on) holdCallScan(true); else letGoCallScan(); },
         openCall: (from, opts) => openCallView(from, opts),
         // Mike, 2026-10-12: a caller on the person's "May drop in" list is answered by itself after the person's own
         // countdown (`dropInSeconds`, 10 s by default); everybody else waits for Answer. null = wait.
@@ -8944,7 +8950,7 @@ export async function mountKiosk(root, {
     else { try { cv.state?.destroy?.(); } catch { /* gone */ } }
     try { cv.events?.destroy?.(); } catch { /* gone */ }
     try { cv.box.remove(); } catch { /* gone */ }
-    if (!torn && !callNotice?.showing?.()) holdCallScan(false);
+    letGoCallScan();
     void why;
     return true;
   }

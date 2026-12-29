@@ -480,6 +480,20 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
         r.impl.__probe().counting === false && r.impl.__probe().phase === 'ringing');
       r.impl.__end('hangup');
     }
+    for (const [who, press] of [['this room', (r) => r.bus.publish(CALL_HANGUP)], ['a remote for this room', (r) => asRemotePress(() => r.bus.publish(CALL_HANGUP))],
+      ['the caller', (r, ended) => ended('remote')]]) {
+      let ended = null;
+      const callTransport = { onIncoming() {}, onEnded(cb) { ended = cb; }, answer: async () => true, hangup() {} };
+      const r = rig({ declineSeconds: 0 }, { dropIn: () => true, callTransport });
+      await r.impl.__incoming({ name: 'Mike', by: 'mike@x' });
+      await sleep(20);
+      const was = r.impl.__probe().phase;
+      press(r, ended);
+      await sleep(10);
+      check(`*** a call that answered by itself can be ended by ${who} (Mike, 2026-12-29: either side can hang up) ***`,
+        was === 'connected' && r.impl.__probe().phase === 'idle', `${was} ${r.impl.__probe().phase}`);
+      r.inst.destroy();
+    }
     {
       const r = rig({ declineSeconds: null }, { dropIn: () => true });
       await r.impl.__incoming({ name: 'Mike', by: 'mike@x' });

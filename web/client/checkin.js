@@ -148,7 +148,7 @@ export function mediaWords({ audio, video } = {}) {
 
 // What the checker is told when it ends, and what the checker's page says. Kept here so both ends agree on the words.
 export const END_REASONS = Object.freeze({
-  'not-allowed': 'This account may not check in on that screen. Whoever looks after it can allow it on the Remote page (“May check in quietly”).',
+  'not-allowed': 'This account may not check in on that screen. Whoever looks after it can allow it on the Remote page (“Auto answer”).',
   busy: 'Someone else is checking in on that screen right now.',
   'in-a-call': 'That screen is on a call or the intercom right now. Try calling instead.',
   'room-ended': 'Someone at the screen ended the check-in.',
