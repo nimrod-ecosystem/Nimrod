@@ -157,6 +157,23 @@ try {
     er.close();
   }
 
+  // *** BRICK ADVENTURE, FULL SCREEN (Mike, 2026-12-28): "The where to that's above the buttons. When I play in full screen, the top button ... covers the where to". ***
+  for (const [width, height] of [[1280, 720], [390, 780]]) {
+    const ba = await open(['brick_adventure'], { width, height, is: '.ba', full: (b) => b });
+    const q = (x) => ba.box.querySelector(x), at = `${width}x${height}`, keys = () => ba.game().map((b) => b.dataset.game);
+    check(`*** ${at}: Brick Adventure's Start is on the bar ***`, await until(() => keys().includes('start:')), keys().join());
+    ba.press('start:');
+    check(`${at}: where to go is on the bar, and not twice`, await until(() => keys().filter((k) => k.startsWith('go:')).length > 3 && ![...ba.box.querySelectorAll('.ba-side [data-bar]')].some((b) => b.getBoundingClientRect().width > 2)), keys().join());
+    await sleep(450);
+    const ask = [...ba.box.querySelectorAll('.ba-bag')].find((p) => p.textContent === 'Where to?').getBoundingClientRect(), bar = ba.bar().getBoundingClientRect(), all = ba.box.getBoundingClientRect(), side = q('.ba-side').getBoundingClientRect();
+    check(`*** ${at}: "Where to?" can be read: nothing lies over it ***`, ask.height > 0 && ask.bottom <= bar.top + 1 && ask.bottom <= side.bottom + 1, `ask ${ask.bottom}, bar ${bar.top}, side ${side.bottom}`);
+    check(`${at}: the bar is under the game, and leaves it more than half`, q('.ba').getBoundingClientRect().bottom <= bar.top + 1 && bar.height < all.height / 2, `bar ${bar.height} of ${all.height}`);
+    if (new URLSearchParams(location.search).get('look') === `adventure-${width}`) { document.body.prepend(ba.box); await sleep(60000); }
+    ba.press(keys().find((k) => k.startsWith('go:')));
+    check(`${at}: a press on the bar goes there`, await until(() => keys().some((k) => k === 'do:on')), keys().join());
+    ba.close();
+  }
+
   const two = await open(['word_hands', 'solitaire'], { layout: 'side', width: 960 });
   await sleep(300);
   check('*** beside another panel the bar is everybody’s, and the game keeps its own buttons ***',
