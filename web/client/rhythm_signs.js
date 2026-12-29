@@ -36,7 +36,8 @@ const bulbs = (colors) => Array.from({ length: 26 }, (_, i) => {
 }).join('');
 // What a sign is made of. `face`: its picture, 230 by 128, foot at the bottom. `big`, `small`: the letters.
 const MADE = {
-  board: ({ wood = '#8a5c34', edge = '#5c3a1e', ink = '#fff3d8' }) => ({ face: posts(edge) + r(4, 4, 222, 94, edge, ' rx="7"') + r(10, 10, 210, 40, wood, ' rx="3"') + r(10, 53, 210, 39, wood, ' rx="3"'), ink }),
+  // One wide plank. Two looked more like wood, and the gap between them ran through the number as if it were crossed out.
+  board: ({ wood = '#8a5c34', edge = '#5c3a1e', ink = '#fff3d8' }) => ({ face: posts(edge) + r(4, 4, 222, 94, edge, ' rx="7"') + r(10, 10, 210, 82, wood, ' rx="3"'), ink }),
   lights: ({ colors = ['#ff6b5a', '#ffd36e', '#7fe0a0', '#7fc6ff'] }) => ({ face: posts('#4a3426') + r(2, 2, 226, 98, '#4a3426', ' rx="8"') + r(14, 14, 202, 74, '#14202c', ' rx="4"') + bulbs(colors), ink: '#ffe6a0', glow: '#ffb84a' }),
   snow: () => ({ face: '<path d="M0 128Q4 60 40 34Q78 2 122 8Q176 4 202 40Q228 66 230 128Z" fill="#dfe9f1"/><path d="M8 124Q18 66 48 44Q82 14 122 20Q170 16 194 50Q216 74 222 124Z" fill="#f6fafc"/>', ink: '#41607c', edge: '#ffffff', down: 12 }),
   banner: ({ cloth = '#8c2f3a', trim = '#e8c25a' }) => ({ face: r(8, 0, 8, 128, '#5c4028') + r(214, 0, 8, 128, '#5c4028') + `<path d="M12 8H218V98L166 86L115 100L64 86L12 98Z" fill="${cloth}" stroke="${trim}" stroke-width="5" stroke-linejoin="round"/><circle cx="12" cy="3" r="7" fill="${trim}"/><circle cx="218" cy="3" r="7" fill="${trim}"/>`, ink: '#fff0c4', up: 5 }),
