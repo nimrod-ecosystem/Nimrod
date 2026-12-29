@@ -154,6 +154,8 @@ try {
     check('a clue goes into the notebook', /Notebook \(1 new\)/.test(q('.ep-tools').textContent) && /tall clock/.test(line()), line());
     q('[data-q="notes"]').click();
     check('the notebook opens over the room, and its buttons are the only ones then', !q('.ep-book').hidden && /keep for ever/.test(q('.ep-book').textContent) && q('.ep-spots').inert);
+    { const bar = getComputedStyle(q('.ep-foot > .er-bar')), page = getComputedStyle(q('.ep-book'));
+      check('*** the words over the open notebook are the color of its own words, with no edge ***', bar.color === page.color && bar.textShadow === 'none', `${bar.color} on ${page.backgroundColor}, ${bar.textShadow}`); }
     q('[data-q="fresh"]').click();
     check('starting again asks once first', /Yes, start/.test(q('.ep-book').textContent) && three.game().notes.length === 1);
     bus.publish(`${GAME}/back`, {});
