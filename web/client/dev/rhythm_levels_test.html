@@ -38,6 +38,7 @@ import { signsAt, signSvg, signsSvg, signMade, SIGN_KINDS } from '../place_signs
 import { pickScene, sceneForSong, sceneForName } from '../scene_choice.js';
 import { spell, wordNow, wordsToType, wordsWhole, fingerOf, HOME_KEYS } from '../typed_words.js';
 import { HAND_TIER } from '../word_builder_words.js';
+import { smallSong } from './midi_bytes.js';
 import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords, signWords } from '../rhythm_tempo.js';
 import { stageLayout, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
 import { createJam, scaleFor } from '../rhythm_jam.js';
@@ -810,8 +811,8 @@ try {
   {
     // A live song that makes no sound: its clock is moved by hand.
     const lives = [];
-    const liveSong = (can = true) => ({ id }) => {
-      const { events, stepMs } = partsOf(id);
+    const liveSong = (can = true) => ({ id, song = partsOf(id) }) => {
+      const { events, stepMs } = song;
       const notes = events.filter((e) => e.part === 'tune').map((e) => ({ i: e.i, ms: Math.round(e.step * stepMs), long: Math.round(e.steps * stepMs), midi: e.midi }));
       const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
         ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
@@ -857,6 +858,39 @@ try {
     t.pub('select'); await until(() => t.probe().song?.playing);
     check('*** "keep the song whole" plays it as it always was ***', lives.length === had && mixed === 3);
     t.inst.destroy();
+
+    // A SONG OF THEIR OWN, AS A MIDI FILE (midi_song.js)
+    {
+      const folder = { ...noFolder, keptFolder: async () => ({ dir: dirH('songs', [fileH('My tune.mid', smallSong())]), state: 'ready' }) };
+      t = mount({ saved: { playMode: 'four' }, extra: live(true, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click();
+      check('*** a MIDI file in the folder is in the list, with its levels ***', await until(() => t.host.querySelectorAll('[data-rh-play]').length === 3) && /My tune/.test(btn(t, '[data-rh-list]').textContent), btn(t, '[data-rh-songs]').textContent.slice(-200));
+      check('...and says which part you play', /You play: Flute/.test(btn(t, '[data-rh-tune]').textContent));
+      btn(t, '[data-rh-tune]').click();
+      check('...which can be another', /You play: Bass/.test(btn(t, '[data-rh-tune]').textContent) && document.activeElement === btn(t, '[data-rh-tune]'));
+      btn(t, '[data-rh-tune]').click();
+      t.host.querySelectorAll('[data-rh-play]')[2].click();
+      check('*** it plays live, on our instruments, and nothing is mixed ***', await until(() => t.probe().song?.playing) && lives.length === had + 1 && lives.at(-1).notes.length === 8, `${lives.length - had}`);
+      s = lives.at(-1);
+      for (const { ms } of s.notes) { s.at = ms; t.pub('select'); t.clock.tick(16); }
+      check('*** a press is its own note, and hitting them speeds it up ***', J(s.played) === J([60, 62, 64, 65, 67, 69, 71, 72]) && s.speeds.at(-1) > 1 && t.probe().round.hits === 8, J([s.played, s.speeds]));
+      s.ends.forEach((f) => f()); await sleep(0);
+      check('the result has its tempo, and nothing about it is kept by name', /From 120 to/.test(btn(t, '[data-rh-result]').textContent) && !Object.keys(t.state.get().stats).some((k) => /^(best|tempo):/.test(k)), btn(t, '[data-rh-result]').textContent);
+      t.inst.destroy();
+
+      t = mount({ saved: { jam: true, playMode: 'four' }, extra: live(true, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click(); await until(() => btn(t, '[data-rh-play]'));
+      btn(t, '[data-rh-play]').click(); await until(() => t.probe().song?.playing);
+      t.pub('select');
+      check('it can be played along with, too', t.probe().jam?.scale.length === 4 && lives.at(-1).played.length === 1 && lives.at(-1).parts.tune === 0, J(t.probe().jam));
+      t.inst.destroy();
+
+      t = mount({ extra: live(false, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click(); await until(() => btn(t, '[data-rh-play]'));
+      btn(t, '[data-rh-play]').click();
+      check('*** no sound to be had live: all of it is made first, and played ***', await until(() => t.probe().song?.playing, 10000) && lives.length === had + 1 && lives.at(-1).gone && t.probe().map?.name === 'My tune', J([lives.length - had, t.probe().map]));
+      t.inst.destroy();
+    }
 
     // PLAYING ALONG (rhythm_jam.js)
     {

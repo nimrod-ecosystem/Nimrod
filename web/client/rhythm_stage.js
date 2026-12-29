@@ -700,7 +700,8 @@ function paintWord(c, { now, next }, { y, w, h, foot, skin, font }) {
     c.fillStyle = l.state === 'hit' ? skin.good : '#ffffff';
     const at = y + room / 2;
     c.strokeText(l.letter, x, at); c.fillText(l.letter, x, at);
-    // Told by a line under it as well as by color.
+    // Told by a line as well as by color: under the one wanted now, and through one that was missed.
+    if (l.state === 'missed') c.fillRect(x, at - size * 0.04, (wide[i] - 0.06) * size, Math.max(2, size * 0.08));
     if (l.state === 'next') c.fillRect(x, at + size * 0.44, (wide[i] - 0.06) * size, Math.max(2, size * 0.08));
     x += wide[i] * size;
   });

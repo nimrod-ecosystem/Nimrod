@@ -75,6 +75,8 @@ import { readMapZip, whyNot } from '../beatmap.js';
 import * as library from '../rhythm_library.js';
 import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, sectionsOf, renderTrack, partsOf } from '../rhythm_tracks.js';
 import { encodeWav } from '../recorder.js';
+import { isMidi, MIDI_ACCEPT } from '../midi_file.js';
+import { readMidiSong } from '../midi_song.js';
 import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS, LATE_MIN, LATE_MAX, SHOW_MIN, SHOW_MAX, STEP_MS } from '../rhythm_timing.js';
 import { createControlWalk } from '../control_walk.js';
 import { mountScene, listScenes } from '../livescene.js';
@@ -320,7 +322,7 @@ const SETTINGS = [
   { key: 'goodRoundPct', label: 'A good round is at least', kind: 'choice', default: 75, level: 'advanced',
     options: [50, 75, 90, 100].map((v) => ({ value: v, label: `${v}% on the beat` })) },
   { key: 'mapButton', label: 'Opening maps from this device', default: true, level: 'standard', onLabel: 'Shown', offLabel: 'Hidden',
-    note: 'Plays Beat Saber maps from this device, one .zip or a folder of them. They stay on this device.' },
+    note: 'Plays MIDI songs (.mid) and Beat Saber maps from this device, one file or a folder of them. They stay on this device.' },
   { key: 'playMode', label: 'How to play a song', kind: 'choice', default: PLAY_MODE_DEFAULT, level: 'standard',
     options: [
       { value: 'one', label: 'One button: any press, for every note' },
@@ -475,7 +477,11 @@ registerModule(
     let words = null, wordsAsked = null, wordLevel = null, typedAt = -1e9;      // to type: word -> how common, once wanted; when the last letter was typed
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
     // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
-    const playsLive = () => !!map?.own && liveOk === true && armed && !!makeLiveSong && (wantsLive() || !map.url);
+    // Two kinds of song are notes and can be: Nimrod's own (`own`), and a MIDI file of somebody's (`parts`). A recording cannot.
+    const isNotes = (m) => !!(m?.own || m?.parts);
+    const songParts = (m) => m.parts || partsOf(m.own);
+    const bpmOfSong = (m) => (m?.parts ? Math.round(m.parts.bpm) : TRACKS.find((x) => x.id === m?.own)?.bpm || 0);
+    const playsLive = () => isNotes(map) && liveOk === true && armed && !!makeLiveSong && (wantsLive() || !map.url);
     const songSink = { setSink(id) { sinkId = id; song?.setSink(id); } };
     const mapReady = () => (!!map?.url || playsLive()) && !!map.notes?.length;
     const report = createPlayReporter(bus, ctx);
@@ -577,10 +583,10 @@ registerModule(
       if (run) stop();
       songLimit = limitNow();
       let live = null;
-      if (playsLive()) { try { live = makeLiveSong({ id: map.own, volume: 1, ...(audio?.effects ? { fx: audio.effects() } : {}) }); } catch (err) { console.error('rhythm: live song', err); } }
-      if (!live && !map.url) { liveOk = false; playOwn(map.own, TRACK_LEVELS[map.picked]); return; }
+      if (playsLive()) { try { live = makeLiveSong({ id: map.own || 'midi', ...(map.parts ? { song: map.parts } : {}), volume: 1, ...(audio?.effects ? { fx: audio.effects() } : {}) }); } catch (err) { console.error('rhythm: live song', err); } }
+      if (!live && !map.url) { playMixed(); return; }
       const jamming = cfg.jam === true && !!live;
-      const follows = !!map.own && !jamming && cfg.songWaits !== true;      // a song that waits is always on time
+      const follows = isNotes(map) && !jamming && cfg.songWaits !== true;      // a song that waits is always on time
       const made = createSongRun({ url: map.url, notes: jamming ? [] : map.notes, mode: cfg.playMode, window: cfg.window,
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
@@ -593,13 +599,13 @@ registerModule(
         onGiveUp: () => { if (song === made) { wantStatus('Playing on. A press makes it wait again.'); ensureLoop(); } },
         ...(live ? { makeAudio: () => asAudio(live) } : makeSongAudio ? { makeAudio: makeSongAudio } : {}) });
       song = made; hitLetters.clear();
-      jam = jamming ? createJam({ song: live, parts: partsOf(map.own), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
+      jam = jamming ? createJam({ song: live, parts: songParts(map), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
-      sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
+      sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: songParts(map).lead, buttons: targetsFor(cfg.playMode) }) : null;
       follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom ?? startNow() / 100, home: startNow(), fastest: topNow(), moves: cfg.follow !== 'same', set: live ? (x) => live.speed(x) : null }) : null;
-      trail = follow && live ? createTempoTrail(sectionsOf(map.own)) : null;       // a song that cannot change speed has no tempo to keep
+      trail = follow && live ? createTempoTrail(map.own ? sectionsOf(map.own) : { starts: [0] }) : null;       // a song that cannot change speed has no tempo to keep
       turns = map.own && !jam ? turnsOf(map.own) : null;
-      band = live && !jam ? { song: live, lead: partsOf(map.own).lead, look: 0, key: '0,song,song' } : null;
+      band = live && !jam ? { song: live, lead: songParts(map).lead, look: 0, key: '0,song,song' } : null;
       playBand(0);                     // somebody's own choice of instruments, from the first note
       if (sinkId != null) song.setSink(sinkId);
       // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
@@ -619,10 +625,20 @@ registerModule(
       ensureLoop();
       Promise.resolve(made.start()).then((r) => {
         if (song !== made || r?.ok) return;
-        if (live) { liveOk = false; const { own, picked } = map; stopSong(); playOwn(own, TRACK_LEVELS[picked]); return; }     // the mixed one, then
+        if (live) { stopSong(); playMixed(); return; }
         wantStatus(r?.reason === 'no-audio' ? 'This screen cannot play the song.' : 'Press to hear the song.');
         ensureLoop();
       }).catch((err) => console.error('rhythm: song', err));
+    }
+    // No sound to be had live after all: the same song mixed whole, then.
+    async function playMixed() {
+      const m = map;
+      liveOk = false;
+      if (m.own) { playOwn(m.own, TRACK_LEVELS[m.picked]); return; }
+      wantStatus('Getting the song ready…'); render(); ensureLoop();
+      await pickDifficulty(m.picked, { quiet: true });
+      if (dead || map !== m || !started || hidden) return;
+      if (mapReady()) startSong(); else { wantStatus('This screen cannot play the song.'); render(); ensureLoop(); }
     }
     function stopSong() {
       const s = song;
@@ -639,7 +655,7 @@ registerModule(
       // PLAYING ALONG HAS NO END AND NO RESULT: round again, for as long as somebody is playing. Nothing is counted or kept.
       if (played) { if (pressed && !dead && !hidden) startSong(); else if (!dead) toStartScreen(); return; }
       nextOwn = of?.own ? TRACKS[(TRACKS.findIndex((t) => t.id === of.own) + 1) % TRACKS.length].id : null;
-      if (did && cfg.follow === 'both') {
+      if (did && of?.own && cfg.follow === 'both') {
         const to = levelAfter({ level: of.picked, levels: TRACK_LEVELS.length, share: did.share, speed: did.speed, fastest: topNow() });
         if (to !== of.picked) followFrom = null;                  // another level starts at the song's own speed
         nextLevel = TRACK_LEVELS[to];
@@ -658,7 +674,7 @@ registerModule(
           note: `Rhythm: ${r.hits} of ${r.total} on the beat in a song` })).catch((err) => console.error('rhythm: points', err));
       }
       scheduleDemo();
-      showResult({ ...r, went, bpm: TRACKS.find((x) => x.id === of?.own)?.bpm || 0, longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
+      showResult({ ...r, went, bpm: bpmOfSong(of), longest: r.best, name: of?.name || '', best: key && r.score > before && before > 0 ? 'new' : before, next: nextOwn });
       render('ended');
       ensureLoop();
     }
@@ -828,7 +844,7 @@ registerModule(
       const k = keysFor(mode, cfg.laneKeys).map((x) => KEY_WORDS[x] || x.toUpperCase());
       return mode === 'one' ? ['Press'] : mode === 'two' ? [`${k[0]} or ${k[1]}`, `${k[2]} or ${k[3]}`] : k;
     };
-    const jamSeconds = () => TRACKS.find((x) => x.id === map?.own)?.seconds || 60;
+    const jamSeconds = () => map?.parts?.seconds || TRACKS.find((x) => x.id === map?.own)?.seconds || 60;
     // The tempo and the score, on the place's own signs, or in words where there are none. Only drawn again when what they say changes.
     function putSigns(said) {
       const at = said && backdrop?.made ? signsAt(...Object.values(stageSize()), backdrop.made) : null;
@@ -847,7 +863,7 @@ registerModule(
     function scoreHud(r) {
       const times = r.times * r.pace;
       if (cfg.signs === 'off') { putSigns(null); return { run: r.run, times }; }
-      const said = signWords({ bpm: TRACKS.find((x) => x.id === map?.own)?.bpm || 0, speed: trail ? follow?.state().speed ?? 1 : 1, score: r.score, times, run: r.run });
+      const said = signWords({ bpm: bpmOfSong(map), speed: trail ? follow?.state().speed ?? 1 : 1, score: r.score, times, run: r.run });
       return { run: r.run, times: 1, said: putSigns(cfg.signs === 'place' ? said : null) ? '' : said.words };
     }
     function paintStage() {
@@ -879,7 +895,7 @@ registerModule(
     const topNow = () => Math.max(startNow(), Math.min(200, Number(cfg.topTempo) || FASTEST));
     function ease(by) {
       if (!canEase()) return;
-      const changed = follow.ease(by), s = follow.state(), bpm = bpmAt(TRACKS.find((x) => x.id === map.own)?.bpm || 0, Math.round(s.speed * 100));
+      const changed = follow.ease(by), s = follow.state(), bpm = bpmAt(bpmOfSong(map), Math.round(s.speed * 100));
       wantStatus(changed ? `${by < 0 ? 'Slower' : 'Faster'}: ${bpm} beats a minute.` : by > 0 ? `${bpm} is the fastest you have earned so far.` : `${bpm} is as slow as it goes.`);
       render(); ensureLoop();
     }
@@ -1061,7 +1077,7 @@ registerModule(
         } });
         if (dead || mine !== scan) return;
         own = { ...own, busy: false, levels: got.levels, more: got.more,
-          said: got.levels.length ? `${got.levels.length} level${got.levels.length === 1 ? '' : 's'}${got.more ? ', the most this list holds' : ''}.` : 'No levels there. A level is a .zip, or a folder with an Info.dat in it.' };
+          said: got.levels.length ? `${got.levels.length} level${got.levels.length === 1 ? '' : 's'}${got.more ? ', the most this list holds' : ''}.` : 'No songs or levels there. A song is a .mid file; a level is a .zip, or a folder with an Info.dat in it.' };
       } catch (err) {
         console.error('rhythm: levels', err);
         if (dead || mine !== scan) return;
@@ -1103,7 +1119,7 @@ registerModule(
         const at = own.levels.indexOf(l);
         const by = [l.artist && `by ${l.artist}`, l.mapper && `level by ${l.mapper}`].filter(Boolean).join(', ');
         return `<li data-walk-key="${at}"><div class="rh-song"><b>${esc(l.title)}</b><span>${esc(by)}</span>${l.problem ? `<span class="rh-why">${esc(l.problem)}</span>` : ''}</div>`
-          + `<div class="rh-levels">${l.problem ? '' : l.difficulties.map((d, i) => (d.problem ? '' : `<button type="button" data-rh-play="${at}:${i}" aria-label="${esc(`${l.title}, ${levelWords(d)}`)}">${esc(levelWords(d))}</button>`)).join('')}</div></li>`;
+          + `<div class="rh-levels">${l.read?.choices?.length > 1 ? `<button type="button" data-rh-tune="${at}" aria-label="${esc(`${l.title}: you play ${l.read.choices[l.read.tune].name}. Change`)}">You play: ${esc(l.read.choices[l.read.tune].name)}. Change</button>` : ''}${l.problem ? '' : l.difficulties.map((d, i) => (d.problem ? '' : `<button type="button" data-rh-play="${at}:${i}" aria-label="${esc(`${l.title}, ${levelWords(d)}`)}">${esc(levelWords(d))}</button>`)).join('')}</div></li>`;
       }).join('') + (list.length > shown ? '<li><button type="button" data-rh-more>Show more</button></li>' : '');
     }
     function paintSongs() {
@@ -1123,11 +1139,11 @@ registerModule(
         + `<div class="rh-songs-row"><button type="button" data-rh-places>Place: ${esc(placeName(cfg.backdrop))}. Change</button></div>`
         + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}${cfg.backdrop === 'song' ? `. ${esc(sceneName(sceneForSong({ own: t.id })))}` : ''}</span>${tempoSaid(t)}</div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
-        + (!isOwnOpen() ? '' : `<h3>Your levels</h3><p class="rh-own-note">Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
-          + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my levels folder</button>' : ''}`
+        + (!isOwnOpen() ? '' : `<h3>Your songs and levels</h3><p class="rh-own-note">Songs as MIDI files (.mid), played on Nimrod's own instruments, and Beat Saber maps you downloaded, still zipped or not. They are read on this device and never sent anywhere.${keeps ? '' : ' This browser can\'t remember a folder, so you choose the files each time.'}</p>`
+          + `<div class="rh-songs-row">${own.state === 'ask' ? '<button type="button" data-rh-allow>Open my folder</button>' : ''}`
           + `<button type="button" data-rh-folder>${own.dir ? 'Choose another folder…' : 'Choose a folder…'}</button><button type="button" data-rh-pick-files>Choose files…</button>`
           + `${own.dir && own.state === 'ready' && !own.busy ? '<button type="button" data-rh-again>Look again</button>' : ''}${own.dir ? '<button type="button" data-rh-forget-folder>Forget the folder</button>' : ''}</div>`
-          + '<input type="file" multiple accept=".zip,application/zip" data-rh-files hidden aria-label="Beat Saber maps, as .zip files"><input type="file" webkitdirectory multiple data-rh-folder-files hidden aria-label="A folder of Beat Saber maps">'
+          + `<input type="file" multiple accept=".zip,application/zip,${MIDI_ACCEPT}" data-rh-files hidden aria-label="MIDI songs, and Beat Saber maps as .zip files"><input type="file" webkitdirectory multiple data-rh-folder-files hidden aria-label="A folder of MIDI songs and Beat Saber maps">`
           + `<p data-rh-own-say role="status">${esc(own.said)}</p>${own.levels.length > 12 ? searchBoxHTML({ attr: 'data-rh-find', label: 'Find a song', placeholder: 'Find a song', value: find }) : ''}`
           + `<ul data-rh-list>${levelsHtml()}</ul>`);
       songsEl.hidden = false;
@@ -1176,6 +1192,14 @@ registerModule(
         state?.set?.({ startWith: 'song', ownSong: id, ownLevel: level });
         nextOwn = null; nextLevel = null; followFrom = null;
         playOwn(id, level);
+        return;
+      }
+      if (d.rhTune) {
+        const read = own.levels[Number(d.rhTune)]?.read;
+        if (!read) return;
+        read.setTune((read.tune + 1) % read.choices.length);
+        paintSongs();
+        songsEl.querySelector(`[data-rh-tune="${Number(d.rhTune)}"]`)?.focus();
         return;
       }
       if (d.rhPlay) { const [at, i] = d.rhPlay.split(':').map(Number); playLevel(own.levels[at], i); return; }
@@ -1246,7 +1270,7 @@ registerModule(
       try { if (map?.url) URL.revokeObjectURL(map.url); } catch { /* gone */ }
       map = null;
     }
-    const mapName = (file) => String(file?.name || 'the song').replace(/\.zip$/i, '') || 'the song';
+    const mapName = (file) => String(file?.name || 'the song').replace(/\.(zip|midi?|kar|rmi)$/i, '') || 'the song';
     const diffLabel = (d) => (d.characteristic && d.characteristic !== 'Standard' ? `${d.difficulty} (${d.characteristic})` : d.difficulty);
     function paintMap() {
       if (!mapEl) return;
@@ -1264,7 +1288,7 @@ registerModule(
       if (song) { stopSong(); render('back'); }
       sayMap('Reading the map…');
       let read;
-      try { read = await readZip(file); } catch (err) { console.error('rhythm: map', err); read = { problem: 'That map could not be read.' }; }
+      try { read = await (isMidi(file.name) ? readMidiSong(file) : readZip(file)); } catch (err) { console.error('rhythm: map', err); read = { problem: 'That map could not be read.' }; }
       if (dead) return;
       if (read.problem) { sayMap(read.problem); return; }
       if (!read.info?.difficulties?.length) { sayMap('That map has no levels in it.'); return; }
@@ -1296,15 +1320,16 @@ registerModule(
         paintMap();
         return;
       }
-      if (m.own && (kitOn() || cfg.playMode === 'sixteen')) {
+      const notes = !!m.own || typeof m.read.parts === 'function';
+      if (notes && (kitOn() || cfg.playMode === 'sixteen')) {
         try { await (await getPads()).ready(cfg.pressSound); } catch (err) { console.error('rhythm: pads', err); }      // no kit: the song's own notes
         if (dead || map !== m) return;
       }
-      if (m.own && makeLiveSong && armed && wantsLive() && liveOk === null) {
+      if (notes && makeLiveSong && armed && wantsLive() && liveOk === null) {
         try { liveOk = (await (ctx.liveEnough || liveEnough)()).ok === true; } catch { liveOk = false; }
         if (dead || map !== m) return;
       }
-      if (!m.url && !(m.own && liveOk === true && armed && wantsLive())) {
+      if (!m.url && !(notes && liveOk === true && armed && wantsLive())) {
         let blob = null;
         try { blob = await m.read.song(); } catch (err) { console.error('rhythm: song', err); }
         if (dead || map !== m) return;
@@ -1316,6 +1341,7 @@ registerModule(
       }
       m.picked = i;
       m.notes = got.notes;
+      m.parts = m.read.parts?.() || null;
       if (run && !run.demo) stop();     // a beat going: the next press plays the song
       paintMap();
       say(`${m.name} is ready. Any press plays it.`);
@@ -1669,7 +1695,7 @@ registerModule(
           + '<div class="rh-wrap gs-host" data-rh-root><div class="rh" data-rh>'
           // The map's row is on top: the Start button (game_start.js) sits along the bottom of a panel and would cover it.
           + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-places-open>Place…</button><span class="rh-levels" data-rh-ease hidden role="group" aria-label="The tempo"><button type="button" data-rh-slower>Slower</button><button type="button" data-rh-faster>Faster</button></span><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
-          + '<input type="file" accept=".zip,application/zip" data-rh-file hidden aria-label="A Beat Saber map, as a .zip">'
+          + `<input type="file" accept=".zip,application/zip,${MIDI_ACCEPT}" data-rh-file hidden aria-label="A Beat Saber map, as a .zip, or a song as a MIDI file">`
           + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Close the map</button>'
           + '<span class="rh-map-say" data-rh-map-say role="status" aria-live="polite" hidden></span></div>'
           + '<div class="rh-tiles" data-tiles></div><div class="rh-back" data-rh-back aria-hidden="true"></div><canvas class="rh-stage" data-rh-stage aria-label="The song: notes coming to a target"></canvas>'
