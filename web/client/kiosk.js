@@ -8017,11 +8017,20 @@ export async function mountKiosk(root, {
     let rec = null, subject = null;
     try { subject = panelSubject(); } catch { subject = null; }
     try { rec = voiceOpen.rec() || menuPanelRecs().find((r) => r.id === pickedId) || subject; } catch { rec = subject; }
-    const impl = rec?.instance?.impl;
-    if (impl?.barWith !== 'picked') return null;
-    let items = null;
-    try { items = impl.barButtons?.() || null; } catch { items = null; }
-    if (!Array.isArray(items) || !items.length) return null;
+    const lent = (r) => {
+      const impl = r?.instance?.impl;
+      if (impl?.barWith !== 'picked') return null;
+      let list = null;
+      try { list = impl.barButtons?.() || null; } catch { list = null; }
+      return Array.isArray(list) && list.length ? list : null;
+    };
+    // A PRESS ON A PANEL WITH NOTHING FOR THE BAR LEAVES THE LIT TAB'S BUTTONS THERE (2026-12-29). The tab is `panelSubject()`, and a
+    // press does not move it. The buttons went, the tab still said the panel they belong to, and that panel had put its own away for
+    // the bar, so they were nowhere. ARGUED against moving the tab with the press: it says what a switch works, and somebody else's
+    // touch on another panel would change that. Touch a panel with buttons of its own and those come up, under its own name.
+    let items = lent(rec);
+    if (!items && subject && subject.id !== rec?.id) { rec = subject; items = lent(rec); }
+    if (!items) return null;
     // Back and Next are put away only when they would do the same thing to the same panel.
     const nav = subject?.id === rec.id && ['prev', 'next'].every((d) => items.some((it) => it.does === d));
     return { id: rec.id, name: panelName(rec), items, nav };
