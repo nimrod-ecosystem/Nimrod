@@ -110,6 +110,7 @@ import { ALPHA_WORDS, giveAlpha } from '../alpha.js';
 import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
+import { tellSaidTo } from '../shown_elsewhere.js';
 import { mountTeamRoom } from '../team_room.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
@@ -1077,7 +1078,8 @@ registerModule(
       el.className = 'pp-card pp-chat';
       el.dataset.ppChat = '';
       w.append(el);
-      talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
+      const said = ctx.bus ? tellSaidTo(ctx.bus, ctx.instanceId || 'people') : null;      // (row 2.899) a board here offers replies to it
+      talk = { el, said, view: mountChat(el, { onLast: (l) => said?.set(l), personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
         told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
       // THE TEAM ROOM (row 2.731, team_room.js): hidden unless this is the site's owner, signed in.
       const room = root.ownerDocument.createElement('div');
@@ -1089,7 +1091,7 @@ registerModule(
     function dropChat() {
       if (!talk) return;
       const t = talk; talk = null;
-      try { t.view.destroy(); t.told?.destroy(); t.room?.view.destroy(); } catch (err) { console.error('people: conversation', err); }
+      try { t.view.destroy(); t.told?.destroy(); t.said?.destroy(); t.room?.view.destroy(); } catch (err) { console.error('people: conversation', err); }
       t.el.remove(); t.room?.el.remove();
     }
     function render() {
@@ -1980,7 +1982,8 @@ registerModule(
         offs.push(() => doc.removeEventListener('visibilitychange', vis));
       },
       onResize() {},
-      onHide() {},
+      onHide() { talk?.said?.hide(true); },
+      onShow() { talk?.said?.hide(false); },
       destroy() {
         // Something typed in About me and not yet saved is saved now, before the page goes.
         clearTimeout(aboutTimer);
