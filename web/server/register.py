@@ -501,7 +501,12 @@ def _nearness(kind, r, words):
             return 0
         if all(w in name for w in words):
             return 1
-        return 2 if all(w in f"{name} {r['words']}".lower() for w in words) else 4
+        said = r['words'].lower().split()
+        if not all(w in f"{name} {r['words']}".lower() for w in words):
+            return 4
+        # A row's words are written most usual first, so an earlier one is closer: "graph" is Charts before it is the wiring of a
+        # made module. A fraction, so it only orders rows within this step.
+        return 2 + next((i for i, w in enumerate(said) if words[0] in w), len(said)) / (len(said) + 1)
     if kind == 'modules' and all(w in name for w in words):
         return 3
     return 5
