@@ -20,7 +20,7 @@ import { numberWords, CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CAR
 import { GO_ON, readYarn, writeYarn } from '../conversation_yarn.js';
 import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
-import { repliesTo } from '../response_tree.js';
+import { REPLY_PLACES, repliesTo } from '../response_tree.js';
 import * as storyAI from '../story_ai.js';
 
 const out = document.getElementById('results');
@@ -200,6 +200,17 @@ title: Deck
   check('*** hard news gets a kind reply first, and nothing cheerful ***', ['I had a rough day today.', 'Grandma passed away', 'I’m not doing well', 'Thanks, it was a hard week'].every((x) => said(x)[0] === 'I’m sorry to hear that' && !said(x).some((r) => /good one/i.test(r))));
   check('...but a question, or missing you, is not hard news', said('Are you sick?')[0] !== 'I’m sorry to hear that' && said('Miss you!')[0] !== 'I’m sorry to hear that');
   check('anything else has the everyday ones', J(said('We saw a heron today.')) === J(['Tell me more', 'Okay', 'Thank you', 'Talk soon']) && said('').length === 4);
+  // One message for each place, so a kind added without a place (or a place nothing leads to) is found.
+  const says = { either: 'Tea or coffee?', hello: 'Hi there', how: 'How are you?', thanks: 'Thank you so much', love: 'I love you', sorry: 'Sorry I am late', happy: 'Happy birthday!', hard: 'I had a rough day',
+    bye: 'Bye for now', when: 'When will you be home?', where: 'Where is it?', who: 'Who is that?', why: 'Why not?', what: 'What is for dinner?', everyday: 'We saw a heron' };
+  const yn = ['agree', 'disagree', 'maybe', 'question'], places = REPLY_PLACES.map((x) => x.id), own = (id, source) => said(says[id] || 'Is it raining?', { saved: { [id]: ['Mine one', 'Mine two'] }, source });
+  check('*** every kind of reply takes a person\'s own words ***', J([...yn, ...Object.keys(says)].sort()) === J([...places].sort()) && places.every((id) => own(id).includes('Mine one')), J(places.filter((id) => !own(id).includes('Mine one'))));
+  check('mine first: only theirs, where they have some', Object.keys(says).filter((id) => id !== 'either').every((id) => J(own(id)) === J(['Mine one', 'Mine two'])) && J(own('either')) === J(['Tea', 'Coffee', 'Mine one', 'Mine two']), J(own('thanks')));
+  check('both: theirs, then ours', J(own('thanks', 'both')) === J(['Mine one', 'Mine two', 'You’re welcome', 'Any time']), J(own('thanks', 'both')));
+  check('suggested: ours, as with none saved', places.every((id) => J(own(id, 'suggested')) === J(said(says[id] || 'Is it raining?'))));
+  check('*** only mine: nothing of ours, even when that is nothing ***', places.every((id) => { const r = own(id, 'mine'); return r.length && r.every((t) => /^Mine/.test(t)); }) && places.every((id) => said(says[id] || 'Is it raining?', { source: 'mine' }).length === 0), J(places.map((id) => own(id, 'mine'))));
+  check('words kept for "yes" are not said to a thank you', J(said('Thanks!', { saved: { agree: 'Yep' } })) === J(said('Thanks!')));
+  check('what is kept for anything else fills in, where nothing nearer is kept', said('I love you', { saved: { everyday: 'Ha!' } }).at(-1) === 'Ha!');
   check('*** a person\'s own words come first at their place ***', said('Is it raining?', { saved: { agree: 'Yep' } })[0] === 'Yep');
   check('always as many as asked for, and no two alike', ['Hi', 'thanks', 'a or b?', 'ok', 'when?', '???', 'I love you'].every((s) => { const l = said(s); return l.length === 4 && new Set(l).size === 4; }) && said('hi', { most: 2 }).length === 2);
   check('love is only said back', said('I love this song').every((x) => !/love/i.test(x)) && said('Love you!')[0] === 'Love you too');
