@@ -26,6 +26,9 @@ import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
 import { isBarSwipeAway, isBarSwipeBack, BAR_SWIPE_MS } from '../bar_toggle.js';
 import { barGroups } from '../transport_bar.js';
+import { createMarkedButtons } from '../panel_buttons.js';
+import { createControlWalk } from '../control_walk.js';
+import { BAR_BUTTON_ACTIONS, SYSTEM_ACTIONS } from '../actions.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -155,6 +158,78 @@ try {
     check('...and a click in the picture steps up to a thing', await until(() => er.game().some((b) => b.dataset.game === 'way:back')));
     if (new URLSearchParams(location.search).get('look') === 'escape') { document.body.prepend(er.box); await sleep(60000); }
     er.close();
+  }
+
+  // ---- a game that marks its buttons (createMarkedButtons), and hardware buttons by number (bar_numbers.js) ----
+  {
+    const done = [];
+    const game = document.createElement('div');
+    const page = (choices) => { game.innerHTML = `<p>What now?</p><button data-act="gear" data-bar-has>⚙</button><button data-act="map" data-map>a place on the map</button>`
+      + choices.map((c) => `<button data-act="go" data-arg="${c.id}" ${c.more || ''} data-bar${c.say ? `="${c.say}"` : ''}${c.off ? ' disabled' : ''}>${c.label}<small>and why</small></button>`).join(''); };
+    game.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) done.push(b.dataset.arg || b.dataset.act); });
+    document.body.append(game);
+    let told = 0;
+    const m = createMarkedButtons({ instanceId: 'g', bus: { publish: () => { told++; } } });
+    page([{ id: 'mill', label: 'Go to the mill' }, { id: 'inn', label: 'Go to the inn', off: true }, { id: 'one', label: '+', more: 'aria-label="One more logger"' }]);
+    m.attach(game);
+    const keys = () => (m.impl.barButtons() || []).map((b) => b.key).join();
+    check('*** the marked buttons are the bar’s list, with what they are, and not the reasons ***',
+      JSON.stringify(m.impl.barButtons()) === JSON.stringify([{ key: 'go:mill', label: 'Go to the mill', on: false, off: false }, { key: 'go:inn', label: 'Go to the inn', on: false, off: true },
+        { key: 'go:one', label: 'One more logger', on: false, off: false }]), JSON.stringify(m.impl.barButtons()));
+    const one = game.querySelector('[data-arg="mill"]'), gear = game.querySelector('[data-bar-has]'), map = game.querySelector('[data-map]');
+    check('...and drawn in the game until the bar shows them', seen(one) && seen(gear));
+    m.impl.barCarries(true);
+    check('*** on the bar: put away in the game, what the bar has already too, and what is pressed where it is stays ***', !seen(one) && !seen(gear) && seen(map));
+    const walk = createControlWalk(game);
+    check('*** a switch still walks them, in order, and not the gray one or the one the bar has ***',
+      walk.stops().map((b) => b.dataset.arg || b.dataset.act).join() === 'map,mill,one', walk.stops().map((b) => b.dataset.arg || b.dataset.act).join());
+    walk.next(); walk.next(); await sleep(20);
+    check('*** ...and the bar’s list says which the light is on ***', m.impl.barButtons().filter((b) => b.on).map((b) => b.key).join() === 'go:mill');
+    walk.select();
+    check('...and a press presses it', done.join() === 'mill', done.join());
+    m.impl.barPress('go:inn'); m.impl.barPress('go:one');
+    check('a press from the bar: the choice itself, and nothing for a gray one', done.join() === 'mill,one', done.join());
+    await sleep(20);
+    const before = told;
+    page([{ id: 'boat', label: 'Take the boat', say: 'Boat', more: 'data-bar-near' }, { id: 'boat', label: 'Take the other boat' }]);
+    await sleep(20);
+    check('*** the choices change, and the bar is told by itself, once ***', told === before + 1 && keys() === 'go:boat,go:boat#2', `${told - before} ${keys()}`);
+    check('...shorter words for the bar, and one only somebody at the screen may press', m.impl.barButtons()[0].label === 'Boat' && m.impl.barButtons()[0].near === true && !('near' in m.impl.barButtons()[1]));
+    m.impl.barPress('go:mill');
+    check('*** a late press on a choice that has gone does nothing ***', done.join() === 'mill,one', done.join());
+    game.querySelector('p').textContent = 'What now, then?'; await sleep(20);
+    check('...and words that change tell the bar nothing', told === before + 1);
+    m.impl.barCarries(false);
+    check('...the bar goes away: they are in the game again', seen(game.querySelector('[data-arg="boat"]')));
+    walk.destroy(); m.destroy(); game.remove();
+    check('...and at the end there is nothing on the list', m.impl.barButtons() === null);
+  }
+  check('eight numbers and one that changes what the bar shows can be bound', BAR_BUTTON_ACTIONS.length === 8
+    && [...BAR_BUTTON_ACTIONS.map((a) => a.id), 'shell/bar-turn'].every((id) => SYSTEM_ACTIONS.some((a) => a.id === id)));
+  {
+    const n = await open(['word_hands']);
+    await until(() => n.game().length > 1 && !n.own().length);
+    const nos = () => [...n.box.querySelectorAll('[data-bar-no]')].filter(seen).map((b) => `${b.dataset.barNo}:${b.dataset.game || b.dataset.act || ''}`);
+    check('*** nobody has a number bound: no numbers on the bar ***', nos().length === 0, nos().join());
+    const labels = n.game().map((b) => b.dataset.game);
+    let sent = null; n.bus.subscribe('shell/state', (s) => { if (s?.gameBar) sent = s.gameBar; });
+    const input = n.k.runtime.input;
+    const bind = (i) => input.addBinding({ id: `t-bar-${i}`, device: 'keyboard', control: `F${i}`, edge: 'press', actionId: `shell/bar-button-${i}`, holdMs: 0, lockoutMs: 0 });
+    bind(1); bind(2);
+    n.k.barNumbers().sync();
+    check('*** two buttons bound: 1 and 2 are drawn on the first two ***', nos().join() === `1:${labels[0]},2:${labels[1]}`, nos().join());
+    n.bus.publish('shell/bar-turn', {});
+    check('*** change what the bar shows: 1 and 2 are the next two ***', nos()[0] === `1:${labels[2]}`, `${nos().join()} of ${labels.join()}`);
+    for (let i = 0; i < 20 && n.bar().dataset.game !== 'open'; i++) n.bus.publish('shell/bar-turn', {});
+    await sleep(60);
+    check('*** ...past the last, the rest of the bar, and the game’s are not counted there ***', n.bar().dataset.game === 'open' && nos().length > 0 && !n.box.querySelector('.tb-game [data-bar-no]'), nos().join());
+    for (let i = 0; i < 40 && n.bar().dataset.game === 'open'; i++) n.bus.publish('shell/bar-turn', {});
+    await sleep(60);
+    check('...and round to the game’s first again', nos()[0] === `1:${labels[0]}`, nos().join());
+    n.bus.publish('shell/bar-button', { n: labels.indexOf('solo') + 1 });
+    check('*** button 1 to 8 presses what is in that place ***', await until(() => n.wh().dataset.phase === 'take'), `${n.wh().dataset.phase} ${labels.join()}`);
+    check('...and what the bar was sent is plain: it can go to another screen', (() => { try { return sent.items.length > 1 && JSON.stringify(structuredClone(sent)) === JSON.stringify(sent); } catch { return false; } })());
+    n.close();
   }
 
   const two = await open(['word_hands', 'solitaire'], { layout: 'side', width: 960 });
