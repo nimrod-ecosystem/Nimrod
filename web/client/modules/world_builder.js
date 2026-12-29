@@ -67,7 +67,12 @@ const CSS = `
 .wb h2{margin:0;font-size:1.3em}.wb h3{margin:.7em 0 .3em;font-size:1em}.wb p{margin:.3em 0}
 .wb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .wb .n-btn{touch-action:manipulation}
-.wb-page{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;height:100%;padding:12px}
+.wb-page{display:grid;grid-template-rows:auto minmax(40cqh,1fr) minmax(0,auto);gap:8px;height:100%;padding:12px}
+/* The house keeps at least 40% of the panel, and the buttons scroll in what is left: they took all of it on the Modules page. 40% is a
+   little under the 54% a room keeps (.wb-bar), since this page has a title too. Below 300px that would leave less than two rows of 48px
+   buttons, so there the title, its message, and the gaps give way. */
+.wb-acts{min-height:0;overflow:auto;align-content:flex-start;padding:6px;margin:-6px}
+@container (max-height:300px){.wb-page{gap:4px;padding:6px}.wb-page > :first-child{display:flex;flex-wrap:wrap;gap:0 .8em;align-items:baseline}.wb-page h2{font-size:1.05em}.wb-page p{margin:0}}
 .wb-model{min-height:0;display:grid;place-items:center;overflow:hidden}.wb-model{touch-action:none;cursor:grab}.wb-model svg{display:block;width:100%;height:100%;max-height:100%}
 .wb-in{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
 .wb-stage{position:relative;overflow:hidden;isolation:isolate;min-height:0;background:var(--surface-alt,var(--surface));text-shadow:none}
@@ -224,7 +229,7 @@ registerModule(
       if (newer()) return `<div class="wb-page"><div><h2>${TITLE}</h2><p role="status">${NEWER}</p></div></div>`;
       bricksNow = modelOf(dressed(place, { row: brickRow() }), { cut, base: false });
       return `<div class="wb-page"><div><h2>${esc(place.name)}</h2><p role="status">${esc(note)}</p></div><div class="wb-model">${houseSvg()}</div>`
-        + `<div class="wb-row">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
+        + `<div class="wb-row wb-acts">${Object.entries(place.rooms).map(([id, r]) => btn(`enter:${id}`, `Go into: ${r.name}`, ' is-go')).join('')}`
         + `${btn('side', 'Turn it')}${btn('look:in', '+ Closer')}${btn('look:out', '− Farther')}${lookBtns()}${btn('cut', cut ? 'Show the whole walls' : 'Cut the walls away')}${undo.length ? btn('undo', 'Undo') : ''}${btn('plan', 'Change the rooms')}${btn('rules', 'Find and replace')}${btn('copy', 'Put a copy in the Brick Builder')}`
         + `${btn('fresh', sure > now() ? 'Press again to start over' : 'Start over')}</div></div>`;
     }
@@ -634,9 +639,9 @@ registerModule(
         const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
         eye?.destroy(); eye = scene = null;
         for (const k of ['plain', 'wait', 'gliding']) delete el.dataset[k];
-        const top = page === 'rules' && el.querySelector('.wb-rules')?.scrollTop, step = page === 'rules' ? `${!!ask}|${askTo}` : '';
+        const list = page === 'rules' ? '.wb-rules' : '.wb-acts', top = el.querySelector(list)?.scrollTop, step = page === 'rules' ? `${!!ask}|${askTo}` : 'model';
         el.innerHTML = page === 'rules' ? rulesPage() : modelPage(); barWas = '';
-        if (top && step === ruleStep) el.querySelector('.wb-rules').scrollTop = top;      // a choice made far down the list leaves the list where it was
+        if (top && step === ruleStep && el.querySelector(list)) el.querySelector(list).scrollTop = top;      // a choice made far down the list leaves the list where it was
         ruleStep = step;
         bindLook();
         const all = [...el.querySelectorAll('[data-act]')];
