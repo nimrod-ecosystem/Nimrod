@@ -73,10 +73,10 @@ export function chartsHtml(g) {
     + `<details><summary>The numbers</summary><div class="st-scroll"><table><tr><th>Season</th><th>People</th><th>Food</th><th>Came in</th><th>Eaten</th><th>Lost or given</th><th>Wood</th><th>Goods</th><th>Parts</th></tr>`
     + g.log.map((r, i) => `<tr><th>${when(i)}</th>${['people', 'food', 'came', 'ate', 'lost', 'wood', 'goods', 'parts'].map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join('') + '</table></div></details>';
 }
-/** What is known from about a year, for the timeline: the nearest hundred years, and wider only while that has fewer than twelve things in it (a guess at a line worth looking along). Pure. */
+/** What is known from about a year, for the timeline: the nearest hundred years, and twice as wide only while that has fewer than twelve things in it (a guess at a line worth looking along). Pure. */
 export function around(index, year) {
   let items = [];
-  for (const by of [50, 200, 1000, 5000, Infinity]) {
+  for (const by of [50, 100, 200, 400, 800, 1600, 3200, Infinity]) {
     items = (index?.items || []).filter((it) => { if (!it.when) return false; const e = extentOf(it.when); return e.a <= year + by && e.b >= year - by && e.b - e.a <= 4 * by; });
     if (items.length >= 12) break;
   }
@@ -250,6 +250,8 @@ registerModule(
         default: return;
       }
       render();
+      // A page starts under the season's news, so on a small screen what was asked for would be out of sight: go to it.
+      if (what === 'page' && !(both && LOWER.includes(arg))) { const side = root.querySelector('.st-side'), at = side?.querySelector('.st-page'); if (at) side.scrollTop += at.getBoundingClientRect().top - side.getBoundingClientRect().top - 8; }
     }
 
     // ---- drawing ---------------------------------------------------------------------------------------------------------
