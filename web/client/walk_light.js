@@ -53,9 +53,9 @@ export const walkLightFields = () => [
  * `settings()` gives `{ lightMoves, scanMs }`; `ctx` answers for 'auto' (`whenScanning`); `flash()` the screen's flash limit. Has next / prev / select, so control_walk.js
  * `bindWalk(bus, type, light)` binds it like a walk. Call `restart()` after drawing something new: the light goes to the first stop.
  */
-export function createWalkLight(root, { settings = () => ({}), ctx = null, flash = () => FLASH_LIMIT_DEFAULT, laps = WALK_LIGHT_LAPS,
+export function createWalkLight(root, { settings = () => ({}), ctx = null, flash = () => FLASH_LIMIT_DEFAULT, laps = WALK_LIGHT_LAPS, within = null,
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
-  const walk = createControlWalk(root, { follow: false });
+  const walk = createControlWalk(root, { follow: false, within });        // `within`: () => a question that takes the light over, or null (control_walk.js)
   let timer = null, awake = false, steps = 0, pressing = false;
   const auto = () => whenScanning(ctx, settings().lightMoves);
   const stop = () => { if (timer != null) { clearTimer(timer); timer = null; } };
@@ -66,6 +66,8 @@ export function createWalkLight(root, { settings = () => ({}), ctx = null, flash
       Math.max(Number(settings().scanMs) || WALK_LIGHT_DEFAULTS.scanMs, minFlashPeriodMs(flash())));
   }
   function restart() { if (!awake) return; steps = 0; walk.clear(); walk.next(); arm(); }
+  /** The light on `el`, for one that is awake: into a question, and back to what asked it. */
+  function lightOn(el) { if (!awake || !el) return; steps = 0; walk.light(el); arm(); }
   function sleep() { awake = false; stop(); walk.clear(); }
   /** True when the press was used up by waking the light. */
   function wakes() {
@@ -88,7 +90,7 @@ export function createWalkLight(root, { settings = () => ({}), ctx = null, flash
       try { walk.select(); } finally { pressing = false; }
       arm();
     },
-    restart, sleep, stops: walk.stops, current: walk.current, moving: () => timer != null,
+    restart, lightOn, sleep, stops: walk.stops, current: walk.current, moving: () => timer != null,
     destroy() { sleep(); root?.removeEventListener?.('click', onClick, true); walk.destroy(); },
   };
 }

@@ -12,7 +12,7 @@ import { createScene3d, node, part, box, ball, lathe } from './scene3d.js';
 import { createOrbit } from './orbit3d.js';
 import { roomScene, poseOf, pointAt } from './world_room3d.js';
 import { attachHandles3d } from './handles3d.js';
-import { PRESS, middleOf, canOf, askOf } from './world_handles.js';
+import { PRESS, middleOf, canOf, isSmall, askOf } from './world_handles.js';
 import { WALL, WALLS, TURN_STEP, doorsOf, keepIn, reach, thingIn, changeThing } from './world_place.js';
 import { isButton, labelOf } from './world_things.js';
 import { createWalker, WALK } from './walker.js';
@@ -92,7 +92,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   let size = [1, 1, 1], scene = null, light = null, dead = false, frame = null, last = 0, drag = null, stale = false, swing = 0, walker = null, padJump = false, padUse = false, opened = new Map(), wantRoom = false, resting = false;
   let handles = null, late = false;               // the arrows and knobs on the picked thing (Build only); `late`: something changed while one was held
   const held = new Set(), nudges = [];
-  const room = () => project.room(), place = () => project.get().place, back = () => (project.looking?.() ?? null) !== null, now = () => (project.playing() || back() ? project.nowIn(room()) : {});       // back: looking at how it was
+  const room = () => project.room(), place = () => project.get().place, back = () => (project.looking?.() ?? project.seen?.() ?? null) !== null, now = () => (project.playing() || back() ? project.nowIn(room()) : {});       // back: looking at how it was
   const boxOf = (t) => maker.get(t).size, keyOf = (id) => (id[0] === 'd' ? `${place().id}.${id}` : `${place().id}.${place().rooms[room()].id}.${id}`);
   /** What it is called: by whoever built it, or by what it is. */
   const nameOf = (id, or) => project.does?.(keyOf(id))?.name || or;
@@ -128,7 +128,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   function layHandles() {
     const got = scene && !drag ? chosen() : null, r = got && scene.rectOf(got.t.id), at = r && middleOf(size, got.t, boxOf(got.t)), mid = at && scene.spotOf(at);
     const seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= el.clientWidth && mid[1] <= el.clientHeight;
-    handles.show(seen ? { id: got.key, at, name: nameOf(got.t.id, labelOf(got.t.of, row())), can: canOf(got.t) } : null);
+    handles.show(seen ? { id: got.key, at, name: nameOf(got.t.id, labelOf(got.t.of, row())), can: canOf(got.t, { small: isSmall(el.clientWidth, el.clientHeight) }) } : null);
   }
   function show() {
     if (dead) return;
