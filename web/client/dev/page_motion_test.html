@@ -19,7 +19,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { harness } from './quiz_test_rig.js';
-import { PAGE_EFFECTS, PAGE_PRESETS, arrive, presetCss, effectRule, ensurePageMotion, pageMotionCss, prefersStill } from '../page_motion.js';
+import { PAGE_EFFECTS, PAGE_LOOPS, loopRule, PAGE_PRESETS, arrive, presetCss, effectRule, ensurePageMotion, pageMotionCss, prefersStill } from '../page_motion.js';
+import { mountScene, listScenes, listOverlays } from '../livescene.js';
 import { reducedMotionOf } from '../game_kit.js';
 
 const { check, section, finish } = harness();
@@ -44,7 +45,7 @@ try {
   check('every effect has a name, words to find it by, a length, and one way of moving',
     ids.every((id) => { const e = PAGE_EFFECTS[id]; return e.name && e.words.length && e.ms > 0 && e.ease && !!e.from !== !!e.frames; }));
   const rules = [...document.getElementById('page-motion-css').sheet.cssRules].flatMap((r) => (r instanceof CSSSupportsRule ? [...r.cssRules] : [r])).filter((r) => r instanceof CSSKeyframesRule).map((r) => r.name);
-  check('*** the browser reads every one of them ***', rules.join() === ids.map((i) => `pm-${i}`).join(), rules.join());
+  check('*** the browser reads every one of them ***', rules.join() === [...ids.map((i) => `pm-${i}`), ...Object.keys(PAGE_LOOPS).map((i) => `pl-${i}`)].join(), rules.join());
   check('every variable a frame uses has a usual value, and none is spare', ids.every((id) => {
     const used = new Set([...(PAGE_EFFECTS[id].from || PAGE_EFFECTS[id].frames).matchAll(/--pm-(\w+)/g)].map((m) => m[1]));
     return [...used].sort().join() === Object.keys(PAGE_EFFECTS[id].vars).sort().join();
@@ -127,6 +128,42 @@ try {
     check('nothing there to play it on is not an error', true);
     box.remove();
   }
+
+  section('what goes on and on');
+  const ends = { sway: ['transform', 'rotate(-7deg)', 'rotate(9deg)', '-7deg', '9deg'], drift: ['transform', 'translateX(-4px)', 'translateX(4px)', '-4px', '4px'], bob: ['transform', 'translateY(0px)', 'translateY(-4px)', '0px', '-4px'],
+    glow: ['opacity', '0.35', '1', '.35', '1'], swell: ['transform', 'scale(1, 1)', 'scale(0.88, 1.12)', '1, 1', '.88, 1.12'] };
+  const box = document.createElement('div'); box.style.cssText = 'width:100px;height:20px'; host.append(box);
+  const st = document.createElement('style'), plain = document.createElement('div'); host.append(st, plain); plain.style.cssText = box.style.cssText; box.className = 'lp';
+  const same = (el, prop) => { const v = getComputedStyle(el)[prop]; return prop === 'opacity' ? v : [...new DOMMatrix(v).toFloat32Array()].map((n) => n.toFixed(3)).join(); };
+  for (const [id, [prop, a, b, from, to]] of Object.entries(ends)) {
+    st.textContent = loopRule('.lp', id, { from, to, ms: 1000, asked: true });
+    const an = box.getAnimations()[0]; an.pause();
+    const at = (t, want) => { an.currentTime = t; plain.style[prop] = want; const ok = same(box, prop) === same(plain, prop); plain.style[prop] = ''; return ok; };
+    check(`*** ${id}: from one end to the other, and back ***`, at(0, a) && at(1000, b) && at(2000, a) && an.effect.getTiming().iterations === Infinity, `${an.animationName}`);
+  }
+  st.textContent = loopRule('.lp', 'spin', { ms: 1000, asked: true });
+  check('spin: around, and on around the same way', box.getAnimations()[0]?.effect.getTiming().direction === 'normal' && box.getAnimations()[0].animationName === 'pl-spin');
+  st.textContent = loopRule('.lp', 'sway', { ms: 0, asked: true }); box.style.animationDuration = '7s';
+  check('with no time of its own it takes the thing\'s', box.getAnimations()[0]?.effect.getTiming().duration === 7000);
+  check('unless somebody has asked, it is only for a screen with motion', /^@media \(prefers-reduced-motion: no-preference\)/.test(loopRule('.x', 'glow')) && !/@media/.test(loopRule('.x', 'glow', { asked: true })));
+  box.remove(); st.remove(); plain.remove();
+
+  section('the scenes and the rooms');
+  const inside = (rules) => [...rules].flatMap((r) => (r instanceof CSSKeyframesRule ? [r.name] : r.cssRules ? inside(r.cssRules) : []));
+  const known = () => new Set([...document.styleSheets].flatMap((x) => { try { return inside(x.cssRules); } catch { return []; } }));
+  const stage = document.createElement('div'); stage.style.cssText = 'position:relative;width:400px;height:240px'; host.append(stage);
+  const lost = new Set(), shared = new Set();
+  for (const { value: id } of listScenes()) {
+    const one = mountScene(stage, { scene: id, overlays: listOverlays().map((o) => o.value), motion: 'gentle' }), have = known();        // a drawing may bring its own
+    for (const el of stage.querySelectorAll('*')) for (const n of getComputedStyle(el).animationName.split(', ')) { if (n.startsWith('pl-')) shared.add(n); if (n !== 'none' && !have.has(n)) lost.add(`${id} ${n}`); }
+    one.destroy();
+  }
+  stage.remove();
+  check('*** every movement a scene names is there ***', !lost.size, [...lost].slice(0, 6).join());
+  check('...and all six shared ones are used by a scene (on a screen with motion)', prefersStill() || shared.size === Object.keys(PAGE_LOOPS).length, [...shared].join());
+  const room = await fetch('../room_scene.css').then((r) => r.text()), own = new Set([...room.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
+  const names = [...room.matchAll(/animation:\s*([\w-]+)/g)].map((m) => m[1]).filter((n) => n !== 'none');
+  check(`the room\'s too: ${names.join(', ')}`, names.length > 5 && names.every((n) => own.has(n) || PAGE_LOOPS[n.replace(/^pl-/, '')]));
 
   section('the pages that use it name effects that exist');
   for (const f of ['modules/story.js', 'modules/didyouknow.js']) {
