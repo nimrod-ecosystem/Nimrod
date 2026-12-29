@@ -74,6 +74,7 @@ PARTS = [
     ('Question and answer game', 'quiz trivia choices wrong right hint miss flow', 'quiz_view.js', 'quizModule', 'The whole host: screen, voice, switch, points. The rules are quiz_flow.js.'),
     ('Difficulty that adapts', 'level ladder rating easier harder', 'adaptive_play.js', 'adaptiveSettings', 'Players, turns, ratings and review.'),
     ('Players', 'who is playing seats guest teams', 'player_picker.js', 'normalizeSeats seatName', 'One way to pick the players.'),
+    ('The line that says how a game is going', 'status message words paused press to play news what a press does under the game', 'game_line.js', 'gameLine GAME_LINES', 'Give it what is true and the game\'s own words; it says which comes first. Waiting for Start is in it.'),
     ('Turns and rounds', 'whose turn next player order round take turns pass', 'turns.js', 'newTurns whoseTurn passTurn isLastTurn turnWords goodTurns', 'Three plain fields in a game\'s own data, so a kept game keeps its turn. Who follows whom, with teams, is teams.js.'),
     ('Playing together on two screens', 'multiplayer lobby remote turn invite', 'game_together.js', 'createTogether', 'The layer every turn game shares.'),
     ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
