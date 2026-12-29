@@ -203,6 +203,7 @@ registerModule(
     let choices = [];
     let talks = new Map();
     let opened = null;          // (row 2.899) the file being played, as talk_file.js gives it
+    const givenTalk = ctx.givenTalk || null;       // (row 2.899) one being made in the Module Maker: played as a file is, and never kept, since it changes under it
     let filePick = null, fileWhy = [];
     let note = '';
     let setupReason = '';
@@ -322,6 +323,7 @@ registerModule(
         root.innerHTML = `<div class="adv-menu">
           <h2>Stories in town</h2>
           <p class="adv-soft">Play a story where you choose what happens, or talk with somebody in town. An AI (artificial intelligence) storyteller makes it up as you go${writtenList.length ? ', or play one written ahead' : ''}.${talks.size ? ' The people in town have things to say with no AI, too.' : ''}</p>
+          ${givenTalk ? `<button class="primary" data-adv-act="given">Play “${esc(givenTalk.title)}”</button>` : ''}
           ${carry ? `<button class="primary" data-adv-act="carry">${carry}</button>` : ''}
           ${writtenFirst ? writtenBtn : ''}
           <button class="${carry || writtenFirst ? '' : 'primary'}" data-adv-act="adventure">Start an adventure</button>
@@ -383,6 +385,7 @@ registerModule(
       if (!story) return;
       if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); return; }
       // A place in a file is no use without the file. No room for it: neither is kept, and it plays all the same.
+      if (storyKind === 'file' && opened.given) return;
       if (storyKind === 'file' && !keepTalkFile(saveKey(), opened)) { forgetStoryLocal(saveKey()); return; }
       const kept = { ...story.toJSON(), character };
       saveStoryLocal(saveKey(), kept);
@@ -658,6 +661,7 @@ registerModule(
         case 'talk': return talkWith(el?.dataset?.advWho);
         case 'talkwritten': return beginTalk(character);
         case 'talkai': return begin('talk', character);
+        case 'given': if (givenTalk) { opened = { conversation: givenTalk, given: true }; return beginFile(); } return null;
         case 'fileview': view = 'file'; fileWhy = []; note = ''; cursor = -1; render(); return null;
         case 'filepick': return pickFile();
         case 'example': return saveExample();

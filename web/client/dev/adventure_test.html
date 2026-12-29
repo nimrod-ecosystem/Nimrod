@@ -32,6 +32,7 @@ import { MODULE_CATEGORIES } from '../library.js';
 import { auditManifests } from '../settings_audit.js';
 import { talkTo, townTalkReady } from '../town_talk.js';
 import { checkAdventure, ADVENTURE_SCHEMA } from '../adventure_written.js';
+import { CONVERSATION_SCHEMA, checkConversation } from '../conversation.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -328,6 +329,13 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
   HF.state.set({ keepOnDevice: false });
   check('*** keep on this device turned off: the file goes too ***', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestF')));
   HF.inst.destroy(); HF.mount.remove();
+
+  // ---- (row 2.899) a talk being made in the Module Maker ----
+  const HG = host({ ai: null, id: 'advtestG', state0: { lightMoves: 'off' }, extra: { aiStorage: memStore(), givenTalk: checkConversation({ schema: CONVERSATION_SCHEMA, id: 'mine', title: 'Mine', start: 'a', people: { p: { name: 'Pat', like: 'queen' } }, nodes: { a: { who: 'p', say: 'Hi there.', choices: [{ label: 'Bye', end: true }] } } }).conversation } });
+  HG.mount.querySelector('[data-adv-act="given"]').click(); await until(() => HG.p().view === 'story' && !HG.p().thinking);
+  check('*** one being made is offered first, and played ***', HG.p().say === 'Hi there.' && J(HG.p().choices) === J(['Bye']) && !!HG.mount.querySelector('.adv-face svg'), J(HG.p().say));
+  check('...and is not kept: it changes under it', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestG')));
+  HG.inst.destroy(); HG.mount.remove();
 
   const tAI = stubAI([turn('Hello! Mind the sawdust.', ['Hi Jack', 'What are you making?'])]);
   const H6 = host({ ai: tAI, id: 'advtest6' });
