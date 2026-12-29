@@ -18,9 +18,10 @@ stay on it, gets the kind OTHER, the same as a title that says nothing: so the o
 States: `working`; `waiting`; `finished` (stopped within FINISHED_S); `resting` (stopped longer ago, still open).
 
 WAITING FOR AN ANSWER (Mike, 2026-12-28: "have like a light or something on their desk"). The app calls a session that asked something and
-stopped "idle", the same as one that is done, so the session says so itself, from its own shell:
-    py -3.13 -m team.threads waiting      before it stops on a question for the owner
-    py -3.13 -m team.threads answered     when the answer has come
+stopped "idle", the same as one that is done, so the session says so itself, from its own shell, last thing before it stops:
+    py -3.13 -m team.threads waiting
+The mark goes by itself when the session starts working again (`look`, from the coordinator's own sweep, so with no office open too).
+    py -3.13 -m team.threads answered     takes it away by hand: for a session whose background work kept it "busy" all along
 That is an empty file named after the session, in ~/.nimrod_team/waiting on this computer: not what was asked, nor of whom. While the
 session works it is drawn working, whatever the mark says.
 """
@@ -189,6 +190,19 @@ class Threads:
         self.waiting = waiting
         self._at, self._last, self._asked = None, [], set()
 
+    def look(self) -> None:
+        """Take away the mark of every session that began to work after it was put there. With no marks, no session file is read."""
+        marks = {}
+        for name in asked_now(self.waiting):
+            try:
+                marks[name] = (Path(self.waiting or WAITING_DIR) / name).stat().st_mtime
+            except OSError:
+                pass                                      # taken away this moment
+        for s in self._read() if marks else ():
+            at, since = marks.get(str(s.get('sessionId'))), s.get('statusUpdatedAt')
+            if at is not None and s.get('status') == 'busy' and isinstance(since, (int, float)) and since / 1000 > at:
+                say_waiting(s['sessionId'], False, self.waiting)
+
     def __call__(self, names: bool = False) -> list[dict]:
         t = self.now()
         if self._at is None or not 0 <= t - self._at < self.keep_s:
@@ -221,7 +235,7 @@ def main(argv=None) -> int:
     if not say_waiting(os.environ.get('CLAUDE_CODE_SESSION_ID'), what[0] == 'waiting'):
         print('This is not inside a Claude session, so there is nobody to mark.')
         return 1
-    print('The AI office shows a light on your desk while you are stopped.' if what[0] == 'waiting' else 'The light on your desk is off.')
+    print('The AI office shows a light on your desk from when you stop until you work again.' if what[0] == 'waiting' else 'The light on your desk is off.')
     return 0
 
 
