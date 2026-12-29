@@ -17,6 +17,7 @@ const when = (at) => { const d = new Date(at); return `${d.toLocaleDateString([]
  * `saved`: createSaved(). `now()`: { id, name, thing } as it is. `others()`: the names that are taken. `goBack(thing, version)` and `saveAs(name)` give words to say.
  * `btn(act, label, more)` draws a button. `redraw()` when something here changed.
  */
+// KEPT HERE: it is a shared part (register.py), and the Module Maker is the first to use it.
 export function createSaveView({ saved, doc = document, now, others = () => [], goBack, saveAs, btn, redraw = () => {}, download = handOver }) {
   let of = null, list = null, where = 'none', note = '', sure = 0, timer = null, naming = null, all = false, busy = false, dead = false;
   const calm = () => { clearTimeout(timer); timer = null; sure = 0; };

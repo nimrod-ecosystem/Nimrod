@@ -86,6 +86,7 @@ PARTS = [
     ('Save, Save as, and versions', 'save saved keep copy version versions history go back restore file project duplicate', 'save_as.js', 'createSaved readSaved', 'Numbered versions on this device and in the Nimrod folder under Projects. The buttons are save_as_view.js. A dashboard, a board, and a synth sound still have their own.'),
     ('The stages of a game', 'level levels stage next unlock progress campaign far', 'stages.js', 'createStages cleanStages', 'A list, picking one, going on to the next, and how far somebody got. Not how hard it is: that is difficulty.js.'),
     ('Bouncing: a ball and what it hits', 'bump collision collide hit box physics paddle rebound', 'bounce.js', 'touches bounceOff keepIn keepLively landsAt', 'Flat: is a ball touching a box, which way it comes off, and where it will come down. Brickbreaker uses it.'),
+    ('A number kept in a range', 'clamp limit between least most 0 1 bound', 'clamp.js', 'clamp clamp01', 'And what it is when it is no number at all.'),
     ('Gliding back and forth, and stopping on a press', 'glide sweep one switch paddle crane moves by itself follow', 'glide.js', 'glide pressGlide follow', 'Between two ends, and toward where it is wanted when it sets off again. Brickbreaker\'s paddle.'),
     ('A field with a ball, a paddle, bricks, and blocks', 'moving things field bump game pieces rules pong breakout', 'game_field.js', 'createField fieldFace moveField', 'Says what bumped what and nothing else; rules do the rest (game_file.js). For the Game Maker.'),
     ('Walls of bricks somebody drew', 'brickbreaker level levels stage pattern grid', 'brick_walls.js', 'checkWalls OUR_WALLS stagesOf ownWalls', 'A set of walls as rows of letters, and what each kind of brick does. Drawn in the Module Maker (maker_walls.js).'),
@@ -216,6 +217,7 @@ OWN_COPY = {
     'a color picker of its own': (r'type="color"', ('color_picker.js',), ''),
     'a yes or no box from the browser': (r'\b(?:window|globalThis)\.(?:confirm|alert|prompt)\(', ('ask_in_place.js',), ''),
     'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
+    'a clamp01 of its own': (r'\b(?:const|function)\s+clamp01\b', ('clamp.js', 'lut.js'), ''),   # lut.js runs it for every point of a color table
     'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('esc.js', 'quiz_flow.js'), ''),
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
     'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js', 'live_song.js', 'synth_play.js'), ''),   # live_song.js plays through game_tones.js's way to the speaker

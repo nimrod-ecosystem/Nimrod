@@ -73,7 +73,10 @@ const CSS = `
 .gm-top .gm-meter{margin:0}.gm-meter b{font-variant-numeric:tabular-nums;color:var(--text-strong,var(--text))}
 .gm-words{margin:0;text-align:center;font-size:clamp(18px,5cqmin,42px);line-height:1.3;overflow-wrap:anywhere}
 .gm-stage > .gm-picture{align-self:center;height:clamp(72px,28cqmin,260px);min-height:44px;flex-shrink:1;aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
-.gm-field{align-self:center;display:block;width:min(100%,88cqh);min-width:min(100%,220px);aspect-ratio:1.6;border:2px solid var(--border);border-radius:clamp(6px,1.5cqmin,14px);touch-action:none}   /* 88 of the height across is 55 of it high: the buttons have the rest */
+.gm-field{align-self:center;display:block;flex:0 1 auto;height:min(55cqh,60cqw);width:auto;max-width:100%;min-height:48px;aspect-ratio:1.6;border:2px solid var(--border);border-radius:clamp(6px,1.5cqmin,14px);touch-action:none}   /* the buttons have the rest. 60 of the width high is 96 of it across. It gives way first, so the bricks and the paddle are seen together; 48 is as small as a button */
+/* A short panel with a field in it: everything round the field is small, so what is left is the field's. */
+@container (max-height:380px){.gm-playing:has(.gm-field){gap:4px}.gm-stage:has(.gm-field){gap:5px;padding:5px}.gm-stage:has(.gm-field) .gm-top{font-size:16px}
+.gm-stage:has(.gm-field) .gm-buttons{flex:0 0 auto;gap:6px;grid-auto-rows:minmax(44px,auto)}.gm-stage:has(.gm-field) .gm-press{flex-direction:row;padding:4px 10px}.gm-stage:has(.gm-field) .gm-press .ab-sym{width:30px}}
 .gm-ball{fill:var(--text-strong,var(--text))}.gm-paddle{fill:var(--accent)}.gm-block{fill:var(--border);stroke:var(--text);stroke-width:.3}
 .gm-brick{fill:var(--accent);stroke:var(--surface);stroke-width:.3}.gm-brick[data-row="1"]{fill:color-mix(in srgb,var(--accent) 62%,var(--text))}.gm-brick.is-tough{stroke:var(--text-strong,var(--text));stroke-width:.7}.gm-brick.is-gone{display:none}
 .gm-buttons{flex:1 0 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
