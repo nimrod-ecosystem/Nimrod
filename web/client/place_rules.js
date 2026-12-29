@@ -19,7 +19,7 @@
 // after the other would make it all oak. Where two find the same thing, the later one is used.
 //
 // NOT DONE: single pieces inside a brick model (the roof of a house on a shelf). It is changed as a whole, by what the whole of it is.
-import { FORMAT, FORMAT_RULES, RULES_MAX, cleanRule, lastOf } from './world_place.js';
+import { stamped, RULES_MAX, cleanRule, lastOf } from './world_place.js';
 import { readTags, isWords } from './model_tags.js';
 import { material, FAMILIES } from './materials.js';
 import { fits, counted } from './tag_find.js';
@@ -83,7 +83,7 @@ export const ruleWords = (rule, row = null) => `${findWords(rule.find)}: now ${(
 export const TO_LOOKS = Object.freeze([...new Map([...['grass', 'snow', 'ice', 'sand', 'earth', 'water', 'leaf'].filter((id) => material(id)).map((id) => ({ id, label: upper(material(id).label), color: material(id).color })), ...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS].map((l) => [l.id, l])).values()]);
 
 // ---- changing them: each gives a new place, as world_place.js does ---------------------------------------------------------------
-const withRules = (place, rules) => { const { rules: gone, ...p } = place; return rules.length ? { ...p, format: FORMAT_RULES, rules } : { ...p, format: FORMAT }; };
+const withRules = (place, rules) => { const { rules: gone, ...p } = place; return stamped(rules.length ? { ...p, rules } : p); };
 /** One more rule: { place, id }, or null when it says nothing to find or to change to, or there are as many as a place takes. */
 export function addRule(place, rule) {
   const rules = place.rules || [], last = lastOf(place) + 1, clean = cleanRule({ ...rule, id: `k${last}` });

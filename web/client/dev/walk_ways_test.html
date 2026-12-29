@@ -20,6 +20,8 @@ import { roomToWalk, atDoor, wayThrough } from '../place_ways.js';
 import { starterHouse, readPlace, addThing, changeThing, doorsOf, sizeOf } from '../world_place.js';
 import { addRule } from '../place_rules.js';
 import { createMaker } from '../world_things.js';
+import { shapePoints, addRoute, changeRoute, removeRoute, addPoint, dropPoint, changePoint, trackOf, whereAt } from '../place_routes.js';
+import { removeRule } from '../place_rules.js';
 import { createWalker } from '../walker.js';
 const out = document.getElementById('results'); let done = 0, failed = 0;
 function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
@@ -90,6 +92,28 @@ try {
   const flood = addRule(home, { find: { is: 'floor' }, to: { of: 'water' } }).place;
   check('*** the floors turned to water by a rule: nobody walks there, and a duck swims ***', wayThrough(flood, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }) === null && !!wayThrough(flood, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }, { who: { wide: 0.2, tall: 0.3, does: ['swim', 'walk'] } }));
   check('a room that is not there', wayThrough(home, maker, { room: 'z', at: [0, 0, 0] }, { room: 'a', at: [0, 0, 0] }) === null);
+
+  // ---- routes ----
+  const [ra, rb] = [home.rooms.a.id, home.rooms.b.id], same = (p, q, near = 0.12) => Math.hypot(p[0] - q[0], p[2] - q[2]) < near;
+  const beat = addRoute(home, { name: 'Night guard', go: 'back', points: [{ room: ra, x: -1, z: 1, wait: 2 }, { room: rb, x: 0, z: 1, wait: 3, face: 90 }] }), track = trackOf(beat.place, beat.place.routes[0], maker), at = (s) => whereAt(track, s);
+  check('*** kept, and read again the same; without it the house opens anywhere ***', J(readPlace(JSON.parse(J(beat.place)))) === J(beat.place) && beat.place.format !== home.format && removeRoute(beat.place, beat.id).format === home.format, J(beat.place.routes));
+  check('*** there, a wait, back, a wait, and again ***', at(1).room === 'a' && !at(1).moving && at(3).moving && at(track.stops[1].t + 1).room === 'b' && !at(track.stops[1].t + 1).moving && at(track.stops[1].t + 1).turn === 90 && same(at(track.long + 1).at, at(1).at) && at(track.long + 1).stop.lap === 1, J(track.stops));
+  check('*** the same at any moment, however long nobody looked ***', J(at(track.long * 5000 + 3.5).at.map(r2)) === J(at(3.5).at.map(r2)) && at(track.long * 5000 + 3.5).room === at(3.5).room);
+  let jump = 0; for (let s = 0; s < track.long * 2; s += 0.05) { const p = at(s), q = at(s + 0.05); if (p.room === q.room && Math.hypot(p.at[0] - q.at[0], p.at[2] - q.at[2]) > 0.05 * 1.2 + 0.13) jump += 1; }
+  check('nobody jumps: each moment is a step from the last one', !jump, String(jump));
+  check('... and it takes as long as it is far', Math.abs(track.long - 5 - 2 * wayThrough(home, maker, { room: 'a', at: [-1, 0, 1] }, { room: 'b', at: [0, 0, 1] }).long / 1.2) < 0.2, J(track.long));
+  const ring = addRoute(home, { go: 'around', points: shapePoints('square', { room: ra, at: [0, 0.3], wide: 2, deep: 1.4 }) }), rt = trackOf(ring.place, ring.place.routes[0], maker);
+  check('*** around a square: four stops, and home again ***', rt.stops.length === 4 && same(whereAt(rt, rt.long - 0.001).at, whereAt(rt, 0).at) && whereAt(rt, rt.long * 2.01).stop.lap === 2, J(rt.stops));
+  const o1 = addRoute(home, { go: 'once', points: [{ room: ra, x: -1, z: 1 }, { room: ra, x: 1, z: 1 }] }), ot = trackOf(o1.place, o1.place.routes[0], maker);
+  check('once, and then they stay', whereAt(ot, 999).done && !whereAt(ot, 999).moving && same(whereAt(ot, 999).at, [1, 0, 1]) && !whereAt(ot, 0.1).done);
+  const lost = changeRoute(beat.place, beat.id, { points: [{ room: ra, x: -1, z: 1 }, { room: 'r99', x: 0, z: 0 }, { room: rb, x: 0, z: 1 }] }), lt = trackOf(lost, lost.routes[0], maker);
+  check('*** a point nobody can get to is said, and passed by ***', J(lt.missed) === '[1]' && whereAt(lt, lt.stops[1].t + 0.01).room === 'b', J(lt.missed));
+  const three = addPoint(ring.place, ring.id, 0, { room: ra, x: 0, z: -0.3 }); check('a point put in, moved, and taken away; the last two stay', three.routes[0].points.length === 5 && changePoint(three, ring.id, 1, { x: 0.5 }).routes[0].points[1].x === 0.5 && dropPoint(three, ring.id, 1).routes[0].points.length === 4 && dropPoint(o1.place, o1.id, 0) === o1.place);
+  check('one point is no route, and what is damaged is left out', addRoute(home, { points: [{ room: ra, x: 0, z: 0 }] }) === null && !readPlace({ ...JSON.parse(J(home)), routes: [null, 4, { points: 'x' }] }).routes);
+  const cat = { room: ra, thing: 't8' }, self = addRoute(home, { who: cat, points: [{ room: ra, x: home.rooms.a.things.find((t) => t.id === 't8').x, z: 1.6 }, { room: ra, x: 0, z: 1 }] });
+  check('who walks it is not in their own way', !!trackOf(self.place, self.place.routes[0], maker) && whereAt(trackOf(self.place, self.place.routes[0], maker), 0.5).at[0] > 1);
+  check('shapes', shapePoints('line', { room: ra }).length === 2 && shapePoints('circle', { room: ra, wide: 3 }).every((p) => Math.abs(Math.hypot(p.x, p.z) - 1.5) < 1e-9));
+  const both = addRule(beat.place, { find: { is: 'floor' }, to: { of: 'snow' } }); check('a rule taken away leaves the routes and their format', removeRule(both.place, both.id).routes.length === 1 && removeRule(both.place, both.id).format === beat.place.format && both.id !== beat.id);
 } catch (e) { check('nothing thrown', false, e.stack || String(e)); }
 const sum = document.getElementById('summary'); sum.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`; sum.className = failed ? 'fail' : 'pass'; document.title = sum.textContent;
 </script>
