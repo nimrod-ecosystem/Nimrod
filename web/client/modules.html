@@ -925,6 +925,9 @@ import { readTrialRecord, syncTrial, previewScopeFor, browserNotesSource, startT
   TRYING_LABEL } from './try_new.js';
 import { localScopeRows, clearLocalScope, createLocalBackend } from './local_store.js';
 import * as HD from './home_dashboard.js';
+import { createSaved } from './save_as.js';
+import { SPEECH_PASS_FIELDS } from './speech_engines.js';
+import { fieldsFor } from './settings_fields.js';
 // 2026-10-02: your Home is your profile -- started from an example (dashboards.js), edited with Design's
 // edit bar over the real dashboard (home_profile.js).
 import * as HP from './home_profile.js';
@@ -2209,10 +2212,11 @@ async function resolveLandings() {
 // it stays the landing even for somebody with no Home yet.
 async function makeHome(key, { name = null, snapshot = null, refs = null, asHome = true, firstIsHome = true } = {}) {
   const r = await HOME.maker.ensure(key);
+  let doc = null;
   if (r.created) {
     const rows = await madeRows(r.id, refs, snapshot);
     if (Object.keys(rows).length) await writeRows(r.id, rows);
-    await writeHistory(r.id, HD.PROFILE_HISTORY_KEY, (doc) => HD.commitVersion(doc, {
+    doc = await writeHistory(r.id, HD.PROFILE_HISTORY_KEY, (was) => HD.commitVersion(was, {
       name: name || PREBUILT_DASHBOARDS[key].name, snapshot: rows, keep: HOME.settings.keepVersions }));
   }
   // (Either landing, made: Your people or Start here -- 2026-10-04.)
@@ -2226,7 +2230,7 @@ async function makeHome(key, { name = null, snapshot = null, refs = null, asHome
     HOME.place = 'landing';
   }
   HOME.undo.clear();
-  return { ...r, home };
+  return { ...r, home, doc };
 }
 /** A preview's rows (`snapshot`, under the preview's ids in `refs`) as rows of the made dashboard `id`. */
 async function madeRows(id, refs, snapshot) {
@@ -3399,6 +3403,17 @@ async function writeHistory(pid, key, change) {
   return next;
 }
 
+// (row 2.878, beta) A press of Save also puts a file in the Nimrod folder (home_dashboard.js saveFile). Not waited for: the save is done, and a folder on a drive
+// that is asleep must not hold the page. A save the page makes by itself puts none there.
+let saveFiles = null;
+function fileToo(pid, key, doc) {
+  // The save is done by now: nothing here may make the page say it was not.
+  try {
+    const secret = HD.secretNames([...listManifests().flatMap((m) => fieldsFor(m)), ...SPEECH_PASS_FIELDS]);
+    HD.saveFile(saveFiles ||= createSaved({ kind: 'dashboard', ask: false }), { pid, key, doc, secret });
+  } catch (err) { console.error('home: the file of a save', err); }
+}
+
 async function commitSave(name, { asHome = null } = {}) {
   const t = HOME.target;
   const draft = HOME.draft;
@@ -3410,7 +3425,7 @@ async function commitSave(name, { asHome = null } = {}) {
       const snapshot = draft.snapshot();
       await draft.commitLive();
       const restoredFrom = HOME.restoredFrom;
-      await writeHistory(t.docPid, t.docKey, (doc) => HD.commitVersion(doc, { name, snapshot, keep, restoredFrom }));
+      fileToo(t.docPid, t.docKey, await writeHistory(t.docPid, t.docKey, (doc) => HD.commitVersion(doc, { name, snapshot, keep, restoredFrom })));
       HOME.restoredFrom = null;
       toast(`Saved as “${name}”.`);
     } else if (t.kind === 'module') {
@@ -3419,8 +3434,8 @@ async function commitSave(name, { asHome = null } = {}) {
       const mod = await ensureModuleInstance(HOME.profiles, HOME.defaultId, prof, t.type);
       const rows = HD.remapSnapshot(snapshot, { [t.previewKey]: mod.id });
       await writeRows(HOME.defaultId, rows);
-      await writeHistory(HOME.defaultId, HD.HISTORY_PREFIX + mod.id,
-        (doc) => HD.commitVersion(doc, { name, snapshot: rows, keep }));
+      fileToo(HOME.defaultId, HD.HISTORY_PREFIX + mod.id, await writeHistory(HOME.defaultId, HD.HISTORY_PREFIX + mod.id,
+        (doc) => HD.commitVersion(doc, { name, snapshot: rows, keep })));
       draft.reset();
       const view = currentView();
       HOME.busy = false;
@@ -3431,6 +3446,7 @@ async function commitSave(name, { asHome = null } = {}) {
       // whatever was changed while trying it, on top.
       // (The landing, saved by somebody who has a Home already, is their own landing -- not their Home.)
       const r = await makeHome(t.key, { name, snapshot: draft.snapshot(), refs: t.refs, asHome: asHome ?? !(t.landing && HOME.home) });
+      if (r.doc) fileToo(r.id, HD.PROFILE_HISTORY_KEY, r.doc);
       draft.reset();
       HOME.busy = false;
       await openSubject(HD.PROFILE_SUBJECT, { view: 'edit' });
@@ -3471,7 +3487,8 @@ function dialogHTML(d) {
     const vs = (HOME.doc?.versions || []);
     return `<h2 id="home-dlg-h">History</h2>
       <p>Your last ${keep} saves are kept. You can change how many in the ⚙ menu, under This page. Restoring one
-        deletes nothing. It opens as unsaved changes, and saving it adds a new version.</p>
+        deletes nothing. It opens as unsaved changes, and saving it adds a new version. If this browser may write in
+        your Nimrod folder, each Save also puts a file there, under Projects (beta).</p>
       <div class="vers">${vs.length ? vs.map((v, i) => `<div class="ver"><span>${esc(v.name)}
         <small>${esc(when(v.at))}${i === 0 ? ' · newest' : ''}${v.restoredFrom ? ' · a restored version' : ''}</small></span>
         <button type="button" class="hbtn" data-home-dlg="restore" data-i="${i}">Restore</button></div>`).join('')

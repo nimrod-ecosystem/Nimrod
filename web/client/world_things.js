@@ -25,8 +25,8 @@ const boats = (g, w, h) => {
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
 /**
- * name -> { label, is, of?, group, wall?, up?, wears?, came?, light?, presses?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
- * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `is`, `of`: model_tags.js; without `of` it is made of what it `came` in. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
+ * name -> { label, is, of?, group, wall?, up?, wears?, came?, light?, presses?, tells?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
+ * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `tells`: it is a clock with hands, and `make` takes `time`, [hour, minute]. `is`, `of`: model_tags.js; without `of` it is made of what it `came` in. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
  */
 export const THINGS = Object.freeze({
   sofa: { label: 'Sofa', is: ['seat', 'furniture'], group: 'Seats', wears: 'cloth', came: 'bluecloth', make: P.sofa },
@@ -43,7 +43,7 @@ export const THINGS = Object.freeze({
   fridge: { label: 'Fridge', is: ['machine', 'storage'], of: 'metal', group: 'Kitchen', wears: 'material', came: 'white', make: P.fridge },
   sink: { label: 'Kitchen sink', is: ['furniture', 'container'], group: 'Kitchen', wears: 'material', came: 'pine', make: P.sink },
   fireplace: { label: 'Fireplace', is: ['fire', 'furniture'], group: 'Around the room', wears: 'material', came: 'stone', light: { at: [0, 0.5, 0.5], color: [1.5, 0.75, 0.3], reach: 3.5 }, make: P.fireplace },
-  tallclock: { label: 'Grandfather clock', is: ['clock', 'furniture'], group: 'Around the room', wears: 'material', came: 'walnut', make: (o) => P.tallClock({ time: [10, 10], ...o }) },
+  tallclock: { label: 'Grandfather clock', is: ['clock', 'furniture'], group: 'Around the room', wears: 'material', came: 'walnut', tells: true, make: (o) => P.tallClock({ time: [10, 10], ...o }) },
   floorlamp: { label: 'Floor lamp', is: ['light', 'furniture'], group: 'Around the room', wears: 'material', came: 'brass', light: { at: [0, 1.42, 0], color: [1.1, 0.85, 0.5], reach: 3.5 }, make: P.floorLamp },
   rug: { label: 'Rug', is: ['rug'], of: 'cloth', group: 'Around the room', make: P.rug },
   plant: { label: 'Plant', is: ['plant'], of: 'leaves', group: 'Around the room', make: P.plant },
@@ -60,7 +60,7 @@ export const THINGS = Object.freeze({
   blackboard: { label: 'Blackboard', is: ['sign'], group: 'For a wall', wall: true, up: 1.5, wears: 'material', came: 'oak', make: P.blackboard },
   coat: { label: 'Coat on a hook', is: ['clothes'], group: 'For a wall', wall: true, up: 1.4, wears: 'cloth', came: 'bluecloth', make: P.coat },
   button: { label: 'Button', is: ['button'], of: 'plastic', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
-  wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', make: P.wallClock },
+  wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', tells: true, make: P.wallClock },
 });
 const BRICK = 'brick:';
 /** How big one 40 mm brick cell of a model is at full size, metres, by the kind of model: a chair of ours is 3 cells wide. A house or a
@@ -80,6 +80,9 @@ export const canWear = (t) => isBrick(t.of) || !!known(t.of)?.wears;
 export const canHue = canWear;
 export const hasLight = (of) => !!known(of)?.light;
 export const isButton = (of) => !!known(of)?.presses;
+export const tellsTime = (of) => !!known(of)?.tells;
+/** Hours since midnight, as a wire has them (15.5), as a clock's [hour, minute]. Pure. */
+export function timeOf(hours) { const m = ((Math.round(hours * 60) % 1440) + 1440) % 1440; return [Math.floor(m / 60), m % 60]; }
 export const labelOf = (of, row = null) => (isMine(of) ? myModels.about(mineId(of))?.name || 'A model kept on another device' : isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
 /** What a thing in a place is and is made of (model_tags.js): what the person said of it, what it is dressed in, then what it came as.
  *  Painted a plain color it is still made of what it was, and a window is still glass in another frame. */
@@ -160,7 +163,7 @@ function shine(n, hue) {
 /**
  * A maker of things that remembers what it has measured, since measuring one means building it. `row()` the person's Brick builder row,
  * `five()` the theme's five brick colors as #rrggbb, `sky()` the one outside now (sky.js skyFrom).
- * `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }, with `t.hue` and its light as they are now: they do not change its size, so
+ * `get(t)` -> { node(id), size: [wide, high, deep] at size 1, light }, with `t.hue`, its light, and a clock's `t.time` as they are now: they do not change its size, so
  * it is not measured again, and a hue can go round all day. `light` is null when it is out. `wear(name, hue)` -> a material for a part. One whose pattern is a picture is
  * a plain color until the picture is made, and then `later()` is called: make the room again.
  */
@@ -186,7 +189,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     const k = known(t.of), look = isMine(t.of) ? myModels.look(mineId(t.of)) : null;
     if (look) return (name) => node(name, { parts: look.parts });
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted, or is still being read: a plain box
-    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
+    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.tells && Number.isFinite(t.time) ? { time: timeOf(t.time) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
   }
   return {
     wear, row,
@@ -196,7 +199,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
       const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
-        const make = raw({ ...t, hue: undefined, lighthue: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
+        const make = raw({ ...t, hue: undefined, lighthue: undefined, time: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
         const off = k?.wall ? [mid(0), mid(1), 0] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
         got = { off, size: b.hi.map((v, a) => v - b.lo[a]), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };

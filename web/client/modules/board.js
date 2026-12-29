@@ -78,6 +78,10 @@ const DEFAULT_CLIP_BASE = new URL('../aac/audio', import.meta.url).href;
 // the person's Nimrod folder - and the one lookup order, own -> shipped -> the browser's voice (board_sounds.js).
 import { createBoardSounds, createWordRecorder, clipChoices, soundFilesOf } from '../board_sounds.js';
 import { normalizeBoard, tierOf, gridOf, BUILTIN_BOARDS, YESNO } from '../aac_vocab.js';
+import { repliesTo } from '../response_tree.js';           // (row 2.899, beta) things to say back
+import { watchReplyWords, REPLY_WORDS_KEY } from '../reply_words.js';      // ...in the person's own words
+import { watchSaidTo, REPLIES_SETTLE_MS } from '../shown_elsewhere.js';
+import { PERSON_KNOWN } from '../person_known.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';   // (row 2.290) the "I have something to say" signal
 import { TONES, TONE_LABELS, toneOf } from '../tone.js';     // (2026-11-28) how the words are said
 import { createMediaSourcesClient } from '../media_sources.js';
@@ -85,7 +89,9 @@ import { personSources } from '../person_known.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
 import { mountBoardEditor, blankBoard } from '../board_editor.js';
 import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
-import { draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
+import { createSaved } from '../save_as.js';
+import { when } from '../save_as_view.js';
+import { boardThing, draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
   removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM,
   emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames, overWords, dropBoard, undropBoard } from '../board_draft.js';
 import { SYMBOL_NAMES, symbolLabel, suggestSymbols } from '../aac_symbols.js';
@@ -179,6 +185,11 @@ const FIT_SPARE = 0.96;
 // the board failing at its actual job to keep a convenience visible, which is the wrong trade
 // every time. The setting is still in the menu at any size.
 const SWITCHER_MIN_H = 220;
+// THINGS TO SAY BACK (row 2.899), a row of four under the cards. 52px a row: two lines of 16px words and their edges, and past
+// the 44px a finger needs. 130px a reply: "How are you?" on one line and the longest of ours on two; four across where they fit, else two
+// and two. AGAINST a fixed height: a long name in "this or that" can be cut short; a row that grew would move the cards.
+// At most a quarter of the board: the cards are what a person relies on, so on a small panel they keep the room.
+const REPLIES = 4, REPLY_H = 52, REPLY_W = 130, REPLY_GAP = 6, REPLIES_SHARE = 1 / 4;
 
 // *** HOW LOPSIDED A CARD MAY GET BEFORE THE GRID IS TURNED. ***
 //
@@ -265,6 +276,7 @@ const DEFAULTS = {
   showBoards: false,
   // The message bar (row 2.190, 2026-11-02): OFF to start. See its SETTINGS entry.
   messageBar: false,
+  replies: false,      // (row 2.899, beta) things to say back. OFF to start. See its SETTINGS entry.
   // Hides the row (and, until row 2.95, the gear). See the SETTINGS entry for the way back out, which is the only
   // part of a lock worth arguing about.
   locked: false,
@@ -482,6 +494,18 @@ export const SETTINGS = [
     level: 'standard', onLabel: 'Yes — a line above the cards, kept when the board changes', offLabel: 'No',
     note: 'Each word is still said when it is pressed. "Say it" says the whole line; ⌫ takes off the last word; Clear '
       + 'empties it; Spell it spells the last word a letter at a time, then comes back here. A switch reaches them at the end of each pass, while the line has words.' },
+  // *** THINGS TO SAY BACK (row 2.899, beta). *** Mike, 2026-12-29: "if this person says that, here's some things you might say back to
+  // them", one system for the whole site. What was said is the open conversation in "Messages for you" on this same screen
+  // (shown_elsewhere.js watchSaidTo); the replies are response_tree.js repliesTo's, which Messages offers too. No AI, and nothing leaves the
+  // screen. A press SAYS it and does not send it: Messages sends, and a board that wrote to somebody would be a surprise.
+  // Checked first (2026-12-29): the boards had nothing like it. The Quick reactions board is fixed cards.
+  // OFF TO START, ARGUED: FOR on - an answer that fits is one press. AGAINST, and it wins: up to four more stops for one switch, and a little
+  // less room for the cards. The room is kept while the setting is on, so replies that come and go do not move a card.
+  { key: 'replies', label: 'Offer things to say back (beta)', kind: 'toggle', default: false,
+    level: 'standard', onLabel: 'Yes — up to four, under the cards', offLabel: 'No',
+    note: 'They fit the last message in the conversation open in “Messages for you”, when that is on the same screen. Pressing one says it out loud. '
+      + 'It does not send anything. A switch reaches them at the end of each pass. A small panel leaves them out.' },
+  // WHOSE WORDS, AND THEIR OWN (row 2.345), are the person's and not this panel's: reply_words.js. The button to them is in `menuItems`.
   // *** LOCK. AND THE ONLY QUESTION THAT MATTERS ABOUT A LOCK IS HOW YOU GET BACK OUT. ***
   //
   // `CLAUDE.md`: *"a caregiver locked out of their own lock is worse than no lock at all."*
@@ -766,6 +790,8 @@ registerModule(
     // which of its buttons the scan is on (one of MSG_STOPS), or null while the scan is on a card.
     let message = [];
     let litMsg = null;
+    // (row 2.899) Things to say back: what was said, the replies up now, and when they last changed. A reply's stop is 'rep:<n>', in `litMsg`.
+    let saidWatch = null, replyWords = null, saidLast = null, replies = [], repliesAt = 0, replyNote = '';
     // *** WHEN THE CURRENTLY-LIT CELL BECAME LIT, VIA THE SCANNER'S OWN STEP. ***
     //
     // The one timestamp this file was missing — "the AAC board reporting 0ms means the
@@ -975,6 +1001,7 @@ registerModule(
       // that has to give way. Called from here rather than only from `applyConfig` because a
       // resize does not change the config and would otherwise never re-ask.
       drawBoards();
+      drawReplies();
     }
 
     // Row 2.161 (FIT_FLOOR_PX above): each card's words at the size that fits the card's width.
@@ -1176,6 +1203,7 @@ registerModule(
       for (const b of mount.querySelectorAll('[data-msg-act]')) {
         b.classList.toggle('ab-lit', !!scan && litMsg === `msg:${b.dataset.msgAct}`);
       }
+      for (const b of mount.querySelectorAll('[data-reply]')) b.classList.toggle('ab-lit', !!scan && litMsg === `rep:${b.dataset.reply}`);
     }
 
     // ------------------------------------------------------------------------------------
@@ -1227,6 +1255,65 @@ registerModule(
     }
 
     // ------------------------------------------------------------------------------------
+    // THINGS TO SAY BACK (row 2.899; the setting argues it)
+    // ------------------------------------------------------------------------------------
+    /** Whether the row has its place on this board, and how many across. */
+    function repliesRoom() {
+      const a = mount.querySelector('.aboard'), h = a?.clientHeight || 0, w = a?.clientWidth || 0;
+      const across = !w || w >= REPLIES * REPLY_W + (REPLIES + 1) * REPLY_GAP ? REPLIES : 2, rows = REPLIES / across;
+      return { across, fits: !h || rows * (REPLY_H + REPLY_GAP) <= h * REPLIES_SHARE };
+    }
+    /** What may be answered now: only a message to the person this screen is for. */
+    const saidNow = () => (saidLast && ctx.personId && saidLast.for === ctx.personId ? saidLast : null);
+    function drawReplies() {
+      const row = mount.querySelector('[data-replies]');
+      if (!row) return;
+      const room = repliesRoom(), show = !!cfg.replies && room.fits, said = saidNow(), own = replyWords?.options();
+      const next = show && said && own && !drafting ? repliesTo(said.text, { most: REPLIES, ...own }).map((r) => r.text) : [];
+      if (next.join('|') !== replies.join('|')) { replies = next; repliesAt = now(); replyNote = ''; }
+      row.hidden = !show;
+      row.style.gridTemplateColumns = `repeat(${room.across}, minmax(0, 1fr))`;
+      row.style.gridAutoRows = `${REPLY_H}px`;
+      [...row.querySelectorAll('[data-reply]')].forEach((b, i) => {
+        if (b.textContent !== (replies[i] || '')) b.textContent = replies[i] || '';
+        b.disabled = !replies[i];
+      });
+      row.querySelector('[data-reply-note]').textContent = replyNote;
+      // The light on a reply that is gone goes to the first card. Otherwise new ones join as the pass comes round (startScan): somebody
+      // partway to a card is not sent back to the start because a message came in.
+      if (litMsg?.startsWith('rep:') && !replies[Number(litMsg.slice(4))]) refreshScanItems();
+    }
+    /** Listen to what is said to the person while the setting is on, and to nobody while it is off. */
+    function followSaid() {
+      if (cfg.replies && !saidWatch && bus?.subscribe) {
+        replyWords = watchReplyWords(ctx, () => { if (!destroyed && replyWords) { drawReplies(); paint(); } });
+        saidWatch = watchSaidTo(bus, (l) => { saidLast = l; if (!destroyed) { drawReplies(); paint(); } });
+      } else if (!cfg.replies && saidWatch) { saidWatch.destroy(); replyWords?.destroy(); saidWatch = replyWords = null; saidLast = null; }
+    }
+    /** Say one, however it was pressed. Out loud, in this room: not into a call, not to whoever wrote, and not into the board's record of
+     *  chosen words, because it can hold words from somebody's message. */
+    function sayReply(i) {
+      if (destroyed || drafting) return false;
+      drawReplies();                      // the screen's person may have changed since it was drawn
+      const text = replies[i];
+      if (!text) return false;
+      if (now() - repliesAt < REPLIES_SETTLE_MS) { replyNote = 'These changed. Press again to say one.'; drawReplies(); return false; }
+      replyNote = '';
+      if (wantsOn) {                      // as for a card: they are answering now
+        wantsOn = false;
+        try { bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: false, reason: 'composing' }); } catch (err) { console.error('board: the signal', err); }
+      }
+      try {
+        const tone = toneOf(cfg.tone);
+        if (ctx.output?.say) ctx.output.say(text, { source: 'board', ...(tone !== 'plain' ? { data: { tone } } : {}) });
+        else speak(text);
+      } catch (err) { console.error('board: say a reply', err); }
+      if (cfg.messageBar) { message = [...message, text]; drawMessage(); refreshScanItems(); }      // it joins the line, as a card's word does
+      drawReplies();
+      return true;
+    }
+
+    // ------------------------------------------------------------------------------------
     // SPELL IT OUT, OVER THE BOARD (2026-12-25)
     // ------------------------------------------------------------------------------------
     // Mike: "a nested function within an AAC board ... take this word and put it into the spell it out, and then bounce me over to the spell it out
@@ -1250,7 +1337,7 @@ registerModule(
       const el = mount.querySelector('[data-spell-over]'), own = createBus();
       if (!el) return;
       el.hidden = false;
-      for (const s of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
+      for (const s of ['[data-msg]', '[data-boards]', '[data-grid]', '[data-replies]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
       spell = { el, bus: own, inst: null, timer: null };
       try {
         spell.inst = mountModule(SPELL, extendCtx(ctx, { mount: el, bus: own, state: memoryState(), events: null, ...('personId' in ctx ? {} : { personId: null }),
@@ -1285,7 +1372,7 @@ registerModule(
       if (s.timer != null) clearTimer(s.timer);
       try { s.inst?.destroy(); } catch (err) { console.error('board: spell it out', err); }
       s.el.innerHTML = ''; s.el.hidden = true;
-      for (const q of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(q); if (n) n.inert = false; }
+      for (const q of ['[data-msg]', '[data-boards]', '[data-grid]', '[data-replies]']) { const n = mount.querySelector(q); if (n) n.inert = false; }
       if (!quiet) { startScan(); paint(); }
     }
 
@@ -1603,7 +1690,8 @@ registerModule(
       // Only real cards are scanned. Stepping onto a hole would offer somebody an option that
       // is not there, and on a 15-second step that is fifteen seconds of nothing.
       const idxs = board.cells.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
-      return cfg.messageBar && message.length ? [...idxs, ...MSG_STOPS] : idxs;
+      // (row 2.899) Things to say back come last of all, so every stop that was there keeps its place.
+      return [...idxs, ...(cfg.messageBar && message.length ? MSG_STOPS : []), ...replies.map((_, i) => `rep:${i}`)];
     }
     // A change to the stops is handed to the scanner BEFORE its `select()`, so the pause after a choice still holds.
     function refreshScanItems() {
@@ -1642,6 +1730,8 @@ registerModule(
         items: scanItems(),
         settings: () => ({ stepMs: cfg.stepMs, pauseMs: cfg.pauseMs, restart: 'first' }),
         onStep: (i) => {
+          // (row 2.899) Replies that came or went join or leave here, as the pass comes round.
+          if (scan && (i === scan.items()[0] || String(i).startsWith('rep:')) && scanItems().join() !== scan.items().join()) { scan.setItems(scanItems()); return; }
           if (typeof i === 'string') litMsg = i;
           else { litMsg = null; lit = i; }
           litAt = now(); paint();
@@ -1998,12 +2088,15 @@ registerModule(
     let wantNew = false;     // "Make a new board": the next draft starts empty
     let soundDlg = null;     // (stage 2) the recorder dialog, open only while the board is being edited
 
-    // (row 2.184 stage 2) A sound kept while editing and then replaced, removed or thrown away is deleted from this
-    // device: nothing else can be using it (board_editor.js's rule). The person's Nimrod folder copy is never deleted here.
-    function dropFresh(file) {
-      if (!drafting || !file || !drafting.fresh?.has(file)) return;
-      drafting.fresh.delete(file);
-      try { soundsNow()?.remove?.(file); } catch { /* gone */ }
+    // (row 2.184 stage 2) A sound recorded, replaced, or removed while editing is only noted (`fresh`), and is looked at when Undo can no longer bring it back:
+    // at Save, when the changes are thrown away, and when the editor closes. (2026-12-29: it went at once, so Undo brought back a card with no voice.)
+    // Then `tidySounds` takes away what nothing uses. The person's Nimrod folder copy is never deleted here.
+    function noteSound(file) { if (drafting && file) (drafting.fresh ||= new Set()).add(file); }
+    /** Put another draft, or none, in the place of this one. Its Undo goes with it, and so may the sounds it noted. */
+    function setDraft(next) {
+      const files = [...(drafting?.fresh || [])];
+      drafting = next;
+      tidySounds(files);
     }
     function closeSoundDialog() { try { soundDlg?.close?.(); } catch { /* gone */ } soundDlg = null; }
     function openSound(cellId, mode) {
@@ -2017,8 +2110,7 @@ registerModule(
         onKept: (r) => {
           if (!drafting || !r || !r.file) return;
           const prev = (drafting.draft.cells || []).find((x) => x && x.id === cellId)?.sound?.file || null;
-          if (prev && prev !== r.file) dropFresh(prev);
-          (drafting.fresh ||= new Set()).add(r.file);
+          noteSound(prev); noteSound(r.file);
           changeDraft((b) => {
             const k = (b.cells || []).findIndex((x) => x && x.id === cellId);
             return { board: k < 0 ? b : draftSetCell(b, k, { sound: { file: r.file, from: r.from } }) };
@@ -2036,9 +2128,117 @@ registerModule(
 
     const editingMe = () => { try { return !!mount.closest?.('[data-editing]'); } catch { return false; } };
 
+    // *** VERSIONS (row 2.878, 2026-12-29, beta): the shared Save (save_as.js). *** Every Save also keeps a numbered version, and the board as it was when no
+    // version has it yet (one saved before today, or on another device). The question before saving over a board stays, as Mike asked for it.
+    //   A version's sounds are kept for as long as it is: see `tidySounds`. Old versions are deleted by hand, after a question (`dropVersions`), and not by a count or
+    //   an age: a rule that throws away somebody's old recordings by itself is a surprise. AGAINST: nobody may ever do it, and they add up, a few KB each.
+    //   The id has the panel in it: a copied dashboard has its own list, and somebody else's copy does not show the first person's.
+    //   One thing at a time (`keeping`): a version is kept before anybody looks at which sounds nothing uses.
+    const VERSIONS_SHOWN = 4;        // at a time: one switch goes past every one of them to reach Cancel. A guess
+    let versionStore = null, keeping = Promise.resolve(), versions = null, versionsFor = null;
+    const versionsNow = () => (versionStore ||= ctx.boardVersions || createSaved({ kind: 'board', ask: false }));
+    const versionId = (kept) => `${String(ctx.instanceId || 'board').replace(/[^\w-]/g, '').slice(-34)}-${kept}`;
+    const sameThing = (a, b) => JSON.stringify(boardThing(a)) === JSON.stringify(boardThing(b));
+    function keepVersions(kept, boards) {
+      keeping = keeping.then(async () => {
+        try { for (const b of boards) await versionsNow().save(versionId(kept), b.name, boardThing(b)); return true; }
+        catch (err) { console.error('board: a version', err); return false; }
+      });
+    }
+    /** Boards that are gone for good: their versions go too, and the recordings only those used. Nothing on the screen could reach them any more. This device's:
+     *  another device that saved versions of the same board still has its own. */
+    function forgetVersions(kepts) {
+      if (!kepts.length) return;
+      keeping = keeping.then(async (was) => {
+        for (const kept of kepts) {
+          const id = versionId(kept), gone = [];
+          try {
+            await versionsNow().list(id);                    // the Nimrod folder's too, when it can be read now
+            for (const v of await versionsNow().things(id)) if (await versionsNow().remove(id, v.at)) gone.push(v);
+          } catch (err) { console.error('board: versions of a board that is gone', err); }
+          tidySounds([...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))]);
+        }
+        return was;
+      });
+    }
+    /** What the Versions list shows of the board at `key`, read ahead of the press: { list, now } with `now` whether the newest one is the board as it is saved. */
+    function lookForVersions(key) {
+      const mine = versionsFor = {}, saved = key && !isBuiltIn(key) ? ownAt(key) : null;
+      versions = null;
+      if (!saved?.kept) { versions = { list: [], now: false, kept: false }; return; }
+      keeping.then(async () => {
+        let list = [];
+        try { await versionsNow().list(versionId(saved.kept)); list = await versionsNow().things(versionId(saved.kept)); } catch (err) { console.error('board: versions', err); }
+        if (destroyed || versionsFor !== mine) return;
+        const now = !!list[0] && sameThing(list[0].thing, saved);
+        versions = { list: now ? list.slice(1) : list, now, kept: true };
+      });
+    }
+    /** Those of `files` this panel does not use: no board, draft, or deleted board here, and no version on this device. Throws when the versions cannot be read. */
+    async function unusedHere(files) {
+      const things = await versionsNow().things();
+      const row = state?.get?.() || {};
+      const used = new Set([...things.map((v) => v.thing), ...ownBoards(row).map((x) => x.board), row.deletedBoard?.board, row.boardDraft, drafting?.draft].flatMap((b) => [...soundFilesOf(b)]));
+      return files.filter((f) => !used.has(f));
+    }
+    /** Those of `files` no other dashboard names. A copied dashboard has a copy of the board and not of its recordings, so both boards name the same ones (found by
+     *  reading, 2026-12-29: replacing one on either took it from both). Asked of the site, which has every dashboard; with nobody signed in there are none.
+     *  This panel's own rows are left out, because what was just saved may not have arrived there: its own, and the one it has where it is switched to. */
+    async function unusedElsewhere(files) {
+      if (typeof ctx.profiles?.soundsUsed !== 'function') return files;
+      const id = String(ctx.instanceId || ''), used = new Set(await ctx.profiles.soundsUsed(files, { pid: ctx.profileId || '', keys: id ? [id, `${id}--board`] : [] }));
+      return files.filter((f) => !used.has(f));
+    }
+    /** Take away the sounds in `files` that nothing uses. Going back to a version has to bring the voice in it back too. Whenever it cannot be told, the sounds
+     *  stay: a few KB too many against somebody's voice. The site is asked outside `keeping`, so a slow connection does not hold up a Save, and what this
+     *  panel uses is looked at again after the answer. */
+    function tidySounds(files) {
+      const cannot = (err) => { console.error('board: tidying sounds', err); };
+      if (!files.length) return;
+      keeping = keeping.then(async (kept) => {
+        const free = kept === false ? [] : await unusedHere(files);
+        if (!free.length) return;
+        unusedElsewhere(free).then((left) => {
+          if (left.length) keeping = keeping.then(async () => { for (const f of await unusedHere(left)) soundsNow()?.remove?.(f); }).catch(cannot);
+        }).catch(cannot);
+      }).catch(cannot);
+    }
+    /** Delete versions of the board at `key`, FROM THE ANSWER TO A QUESTION, and the recordings only they used. The board itself and the version that is the same as
+     *  it are not among them (`lookForVersions`). A recording Undo could still bring back here stays. */
+    function dropVersions(list, key) {
+      const kept = !cfg.locked && key && !isBuiltIn(key) ? ownAt(key)?.kept : null;
+      if (!drafting || !kept || !list.length) return;
+      const busy = 'Deleting…', id = versionId(kept);
+      drafting.ask = null; drafting.drop = null; drafting.note = busy; versions = null;
+      keeping = keeping.then(async () => {
+        const gone = [];
+        for (const v of list) { try { if (await versionsNow().remove(id, v.at)) gone.push(v); } catch (err) { console.error('board: deleting a version', err); } }
+        const back = new Set((drafting?.undo.boards() || []).flatMap((b) => [...soundFilesOf(b)]));
+        const files = [...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))];
+        for (const f of files) if (back.has(f)) noteSound(f);
+        tidySounds(files.filter((f) => !back.has(f)));
+        if (destroyed || !drafting) return;
+        if (drafting.note === busy) {
+          const left = list.length - gone.length;
+          drafting.note = left ? `${left === 1 ? 'One version' : `${left} versions`} could not be deleted.` : gone.length === 1 ? `Version ${gone[0].n} is deleted.` : `${gone.length} versions are deleted.`;
+        }
+        lookForVersions(drafting.key);
+        applyConfig();
+      });
+      applyConfig();
+    }
+    /** Into the DRAFT, as one step for Undo: the board people use changes when Save is pressed, like any other change. */
+    function goBackTo(v) {
+      if (!drafting || cfg.locked) return;
+      const { id, kept } = drafting.draft;
+      drafting.back = null;
+      const done = changeDraft(() => ({ board: normalizeBoard({ ...v.thing, id, ...(kept ? { kept } : {}) }), note: `Version ${v.n} is here to look at. Press Save to use it, or Undo to have back what was here.` }));
+      if (!done) { drafting.ask = null; drafting.note = `Version ${v.n} is the same as what is here now.`; applyConfig(); }
+    }
+
     const isBuiltIn = (key) => Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, key || '');
-    const newDraft = (key, from, note = '') => ({ of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
-      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null });
+    const newDraft = (key, from, note = '') => { lookForVersions(key); return { of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
+      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null, page: 0, back: null, drop: null }; };
     /** Is this kept draft of the board now showing? One kept before boards had keys (`__key`) goes by the board's id. */
     const draftIsHere = (kept) => !!kept && !!kept.__of && (kept.__key ? kept.__key === keyNow() : kept.__of === board.id);
 
@@ -2066,7 +2266,7 @@ registerModule(
     function endDraft() {
       if (!drafting) return;
       closeSoundDialog();
-      drafting = null;
+      setDraft(null);
       applyConfig();
     }
     /** One change to the draft: `fn(draft)` returns { board, note? }. Kept, drawn, and one step for Undo. */
@@ -2093,17 +2293,27 @@ registerModule(
     /** Write a board onto the row (over the one at `key`, or as a new one), and tidy the sounds nothing uses any more. */
     function writeBoard(key, made) {
       const was = state?.get?.() || {};
-      const put = putBoard(was, key, made);
+      const old = key ? ownAt(key) : null, { kept: _, ...clean } = made;      // a copy starts its own versions
+      const put = putBoard(was, key, clean);
+      const now = ownBoards({ ...was, ...put.patch }).find((x) => x.key === put.key)?.board;
+      if (now) keepVersions(now.kept, [...(old ? [old] : []), now]);
       writeRow({ ...put.patch, boardId: put.key, boardDraft: null });
       return put.key;
     }
     /** Every change to somebody's boards goes through here: written once, and the sounds nothing uses any more taken away.
-     *  A deleted board keeps its sounds while it can still be put back. */
+     *  A deleted board keeps its sounds and its versions while it can still be put back. */
     function writeRow(patch) {
       const was = state?.get?.() || {};
       const next = { ...was, ...patch };
-      // (2026-12-29) NO SOUND IS DELETED HERE FOR NOW. A copied dashboard's board names the same recordings as this one, so taking away the ones this panel had
-      // stopped using took them from the other board too, for good. Leftovers are a few KB each. `tidySounds` (board-care) brings the tidying back, asking first.
+      try {
+        const all = (row) => [...ownBoards(row).map((x) => x.board), row.deletedBoard?.board];
+        const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
+        const had = [...[...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]), ...(drafting?.fresh || [])];
+        if (drafting) drafting.fresh = null;      // the draft ends with this write, and its Undo
+        const ids = (row) => new Set(all(row).map((b) => b?.kept).filter(Boolean)), still = ids(next);
+        forgetVersions([...ids(was)].filter((k) => !still.has(k)));
+        tidySounds([...new Set(had)].filter((f) => !used.has(f)));
+      } catch (err) { console.error('board: tidying sounds', err); }
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
       cfg = { ...cfg, ...patch };
     }
@@ -2186,9 +2396,9 @@ registerModule(
 
     function throwDraft() {
       if (!drafting) return false;
-      for (const f of [...(drafting.fresh || [])]) dropFresh(f);
+      for (const f of soundFilesOf(drafting.draft)) noteSound(f);
       try { state?.set?.({ ...(state.get?.() || {}), boardDraft: null }); } catch (err) { console.error('board: draft', err); }
-      drafting = newDraft(keyNow(), boardFor(cfg.boardId), 'The changes were thrown away.');
+      setDraft(newDraft(keyNow(), boardFor(cfg.boardId), 'The changes were thrown away.'));
       applyConfig();
       return true;
     }
@@ -2325,7 +2535,7 @@ registerModule(
               { id: 'sound-play', label: 'Play its sound', run: () => { playCellSound(c.sound.file); } },
               { id: 'sound-remove', label: 'Remove the sound', note: 'The board then says the word in its own voice.',
                 run: () => {
-                  dropFresh(c.sound.file);
+                  noteSound(c.sound.file);
                   changeDraft((b) => { const k = at(b); return { board: k < 0 ? b : draftSetCell(b, k, { sound: undefined }) }; });
                 } },
             ] : []),
@@ -2356,7 +2566,7 @@ registerModule(
       const slotNow = empty.includes(drafting.slot) ? drafting.slot : empty[0];
       const grid = el('[data-grid]');
       const whole = { id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true, keepsTyping: true };
-      const cancel = { id: 'cancel', at: drafting.ask === 'delete' ? 'delete' : 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
+      const cancel = { id: 'cancel', at: { delete: 'delete', versions: 'versions', back: `version-${drafting.back?.at}`, drop: 'versions-drop', 'drop-sure': drafting.drop?.at }[drafting.ask] || 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
       // Cancel takes the pressed button's place, so a second press by accident changes nothing.
       if (drafting.ask === 'over') {
         const was = ownAt(drafting.key)?.name || 'Your board';
@@ -2370,11 +2580,61 @@ registerModule(
         return out;
       }
       if (drafting.ask === 'delete') {
-        const gone = dropBoard(state?.get?.() || {}, drafting.key);
+        const row = state?.get?.() || {}, gone = dropBoard(row, drafting.key), last = row.deletedBoard?.board;
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
           help: `Delete your board “${gone?.board.name || d.name}”? This panel will show “${boardFor(gone?.next).name}” instead. You can put it back until you delete another one.`
+            + (last ? ` ${last.name ? `“${last.name}”` : 'The board'}, which you deleted before, can no longer be put back once you do this, and its old versions are deleted too.` : '')
             + (stepFor(d, drafting.key) === 'nothing' ? '' : ' Changes you have not saved are not kept.'),
           actions: [{ id: 'delete-yes', at: 'put-back', label: 'Delete it', run: () => { deleteBoard(); } }, cancel] });
+        return out;
+      }
+      const list = versions?.list || [], start = drafting.page * VERSIONS_SHOWN, more = start + VERSIONS_SHOWN < list.length;
+      const nameOf = (v) => `Version ${v.n}, ${when(v.at)}${sameName(v.name, d.name) ? '' : `, “${v.name}”`}`;
+      const older = list.length > VERSIONS_SHOWN ? [{ id: 'versions-more', label: more ? 'Show older ones' : 'Show the newest ones', run: () => { drafting.page = more ? drafting.page + 1 : 0; applyConfig(); } }] : [];
+      if (drafting.ask === 'versions') {
+        const help = !versions ? 'Still looking for versions. Press Look again in a moment.'
+          : !versions.kept ? 'No versions yet. The next Save keeps one of the board as it was, and one of the board as it is then.'
+            : !list.length && versions.now ? 'The only version so far is the board as it was last saved.'
+              : !list.length ? 'No versions of this board are here. A version stays on the device that saved it, unless both devices use the same Nimrod folder.'
+                : `Go back to an earlier “${d.name}”? It opens here first, and nothing changes for anybody until you press Save.${versions.now ? '' : ' The board as it was last saved is not in this list. It was probably saved on another device.'}`;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {}, help,
+          actions: [
+            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `version-${v.at}`, label: `Go back to ${nameOf(v)}`, run: () => {
+              if (stepFor(drafting.draft, drafting.key) === 'nothing') { goBackTo(v); return; }
+              drafting.ask = 'back'; drafting.back = v; applyConfig();
+            } })),
+            ...older,
+            ...(list.length ? [{ id: 'versions-drop', label: 'Delete old versions…', run: () => { drafting.ask = 'drop'; drafting.page = 0; applyConfig(); } }] : []),
+            ...(versions ? [] : [{ id: 'versions-look', label: 'Look again', run: () => { applyConfig(); } }]),
+            cancel,
+          ] });
+        return out;
+      }
+      if (drafting.ask === 'drop') {
+        const sure = (at, which) => () => { drafting.ask = 'drop-sure'; drafting.drop = { at, which }; applyConfig(); };
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `Which old versions of “${d.name}” should be deleted? You are asked once more before anything goes.`,
+          actions: [
+            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `drop-${v.at}`, label: `Delete ${nameOf(v)}`, run: sure(`drop-${v.at}`, [v]) })),
+            ...older,
+            ...(list.length > 1 ? [{ id: 'drop-all', label: `Delete all ${list.length} of them`, run: sure('drop-all', list) }] : []),
+            cancel,
+          ] });
+        return out;
+      }
+      if (drafting.ask === 'drop-sure') {
+        const which = drafting.drop?.which || [], one = which.length === 1;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `Delete ${one ? nameOf(which[0]) : `all ${which.length} old versions`} of “${d.name}”? ${one ? 'It' : 'They'} cannot be brought back. The board itself stays as it is. `
+            + `Recordings that nothing else uses are deleted from this device too. Recordings in your Nimrod folder stay there.`,
+          actions: [{ id: 'drop-yes', at: 'versions', label: one ? 'Delete it' : 'Delete them', run: () => { dropVersions(which, drafting.key); } }, cancel] });
+        return out;
+      }
+      if (drafting.ask === 'back') {
+        const v = drafting.back;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `You have changes you have not saved. Version ${v.n} would take their place here. Undo brings them back until you close the editor.`,
+          actions: [{ id: 'back-yes', label: `Go back to Version ${v.n}`, run: () => { goBackTo(v); } }, cancel] });
         return out;
       }
       if (drafting.ask === 'name') {
@@ -2427,6 +2687,7 @@ registerModule(
           } },
           { id: 'save', label: 'Save', run: () => { pressSave(); } },
           { id: 'save-as', label: 'Save as…', note: 'Makes another board, and leaves this one as it was.', run: () => { pressSaveAs(); } },
+          ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'versions', label: 'Versions…', note: 'Earlier saves of this board (beta).', run: () => { drafting.ask = 'versions'; drafting.note = ''; drafting.page = 0; applyConfig(); } }] : []),
           { id: 'throw', label: 'Throw away these changes', note: 'Goes back to the board as it was last saved.', run: () => { throwDraft(); } },
           ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'delete', label: 'Delete this board…', run: () => { drafting.ask = 'delete'; applyConfig(); } }] : []),
           ...(state?.get?.()?.deletedBoard?.board ? [{ id: 'put-back', label: `Put back “${state.get().deletedBoard.board.name || 'the deleted board'}”`,
@@ -2508,7 +2769,7 @@ registerModule(
       // (big ideas 2 and 4) With a character on, the person's own figure is asked for now, so the first press has it.
       if (cfg.sayIt && cfg.sayIt !== 'off') sayItFigure();
       // (row 2.184) A lock ends the draft (it is kept); the panel shows the draft only while it is being edited.
-      if (drafting && (cfg.locked || !editingMe())) { closeSoundDialog(); drafting = null; }
+      if (drafting && (cfg.locked || !editingMe())) { closeSoundDialog(); setDraft(null); }
       board = drafting ? drafting.draft : boardFor(cfg.boardId);
       loadOwnSounds();                       // own board clips: the cards' own sounds, ready before a press
       drawBoards();
@@ -2529,6 +2790,7 @@ registerModule(
       pointed = false;
       applyAppearance();
       draw();
+      followSaid(); drawReplies();      // (row 2.899)
       drawMessage();          // (row 2.190) the line stays; only whether it shows follows the setting
       startScan();
     }
@@ -2552,6 +2814,7 @@ registerModule(
         packs: packs ? packs.packs.map((p) => p.id) : null, packMissed: [...packMissed],
         spelling: spell?.inst?.impl?.__probe?.()?.spelling || null, spellLit: spell?.inst?.impl?.__probe?.()?.lit?.dataset?.act || null,
         message: [...message], litMsg, scanItems: scan ? scan.items() : null,   // (row 2.190) the message bar
+        replies: [...replies], repliesShown: !mount.querySelector('[data-replies]')?.hidden,
         // The shared layers AS DRAWN, so a test asserts the elements rather than the string
         // that made them.
         surface: !!mount.querySelector('[data-surface]'),
@@ -2636,6 +2899,10 @@ registerModule(
             </div>
             <div class="ab-boards" data-boards role="group" aria-label="which board" hidden></div>
             <div class="ab-grid" data-grid role="group" aria-label="AAC board"></div>
+            <div class="ab-replies" data-replies role="group" aria-label="things to say back" hidden>
+              ${Array.from({ length: REPLIES }, (_, i) => `<button type="button" class="ab-reply" data-reply="${i}" disabled></button>`).join('')}
+              <p class="ab-reply-note" data-reply-note role="status"></p>
+            </div>
             <div class="ab-flight" data-flight aria-hidden="true"></div>
             <div class="ab-editor" data-editor hidden role="dialog" aria-label="edit board"></div>
             <div class="ab-spell" data-spell-over hidden></div>
@@ -2694,6 +2961,17 @@ registerModule(
           if (!b || !mount.contains(b) || b.disabled) return;
           if (messageAct(b.dataset.msgAct) && scan) scan.select();
         });
+        // (row 2.899) Things to say back. A tap is this reply and nothing else (draw() says why), and nothing at all where touching is turned off.
+        listen(mount, 'pointerdown', (e) => { if (e.target.closest('[data-replies]')) e.stopPropagation(); });
+        listen(mount, 'click', (e) => {
+          const b = e.target.closest('[data-reply]');
+          if (!b || !mount.contains(b) || b.disabled) return;
+          e.stopPropagation();
+          if (cfg.tapSelects === false && e.detail > 0) return;
+          if (sayReply(Number(b.dataset.reply)) && scan) scan.select();
+        });
+        // A different person on this screen: what was said to the last one is not theirs to answer.
+        bus?.subscribe?.(PERSON_KNOWN, () => { if (!destroyed && cfg.replies) { drawReplies(); paint(); } });
         listen(mount, 'click', (e) => {
           const chip = e.target.closest('[data-board]');
           if (!chip || !mount.contains(chip)) return;
@@ -2756,6 +3034,7 @@ registerModule(
           if (!pointed && followScan()) return;
           // (row 2.190) The scan on one of the message bar's buttons presses it.
           if (scan && litMsg && !pointed) {
+            if (litMsg.startsWith('rep:')) { if (sayReply(Number(litMsg.slice(4))) && scan) scan.select(); return; }
             const act = litMsg.slice(4);
             if (messageAct(act) && scan) scan.select();
             return;
@@ -2832,6 +3111,8 @@ registerModule(
           { kind: 'item', id: 'board-new-old', label: 'Make a new board with the old board maker', closesMenu: true, disabled: locked,
             hint: locked ? why : (draftNew ? 'the form; carries on from the one left unfinished' : 'the form, starting from an empty board'),
             run: () => { if (!cfg.locked) openEditor('new'); } },
+          // (row 2.899) Their own words are the person's, on every screen of theirs. It changes no board, so the lock does not stop it.
+          ...(cfg.replies ? [{ kind: 'item', id: 'board-reply-words', page: REPLY_WORDS_KEY, label: 'Things to say back: whose words…', hint: 'your own words for each kind of message' }] : []),
         ];
       },
 
@@ -2841,8 +3122,9 @@ registerModule(
 
       destroy() {
         destroyed = true;
+        setDraft(null);   // the sounds an unfinished edit left behind
         lookAgain();      // takes its timer away
-        try { offWants(); } catch { /* gone */ }
+        try { offWants(); saidWatch?.destroy(); replyWords?.destroy(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
         closeSpell({ quiet: true });

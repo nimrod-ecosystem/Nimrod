@@ -305,6 +305,7 @@ import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
 import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
+import { replyWordsPage, REPLY_WORDS_KEY } from './reply_words.js';   // (rows 2.345, 2.899) a person's own words for things to say back
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
 import { openAskMore, ASK_LABEL, ASK_MENU_TYPES } from './ask_more.js';
@@ -5741,7 +5742,7 @@ export async function mountKiosk(root, {
   const DEVICE_ROW_IDS = new Set(['restart-open', `set:${ALL_SOUND_ROW}`, 'speaker-test', 'mic-test', 'user-folders', 'go-desktop',
     'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
   const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
-  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
+  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity', REPLY_WORDS_KEY]);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
   const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
@@ -5801,6 +5802,7 @@ export async function mountKiosk(root, {
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
       { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
+      { rank: 0.6, id: 'replies-head', label: 'Things to say back', has: /^reply-words$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
   };
@@ -7109,6 +7111,10 @@ export async function mountKiosk(root, {
   }));
   const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
+  // (rows 2.345, 2.899, beta) THEIR OWN WORDS FOR THINGS TO SAY BACK, a page: nineteen boxes would bury the rest of the tab.
+  const replyWordsCtx = () => (embedded ? { get personId() { return menuPid(); }, makePersonState: embedPersonState } : childCtx({ id: REPLY_WORDS_KEY }));
+  const replyWordsItems = () => (!menuPerson()?.set || !menuPid() ? [] : [{ kind: 'item', id: REPLY_WORDS_KEY, page: REPLY_WORDS_KEY, label: 'Whose words to offer (beta)',
+    hint: 'your own words for each kind of message, for the communication boards', ...MENU_TAB.people(3) }]);
   function usualStartItems() {
     const pid = menuPid();
     if (!pid || torn) return [];
@@ -9107,7 +9113,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -9639,6 +9645,7 @@ export async function mountKiosk(root, {
       // LESSON TOPICS (moved here from the Settings panel's own list, 2026-10-03; its id 'sc-mode' kept, so the
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
       get 'sc-mode'() { return lessonTopicsPage(); },
+      get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
       get 'holiday-looks'() { return holidayLooksPage(); },   // (row 2.241) `holidayLooksPage` argues it
       // A PAGE SET UP SOMEWHERE ELSE, ON A SCREEN (2026-10-04; page_links.js): the address and a code to scan,
       // instead of opening /claude.html or /reviews.html over the dashboard. Back is the menu's own.

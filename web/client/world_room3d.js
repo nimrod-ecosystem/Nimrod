@@ -19,11 +19,11 @@ export function poseOf(size, t) {
   const f = wallFrame(size, t.wall);
   return { at: [f.foot[0] + f.right[0] * t.along, t.y, f.foot[2] + f.right[2] * t.along], turn: [0, f.turn, 0], scale: t.size };
 }
-const MOVES = ['x', 'z', 'y', 'along', 'turn', 'size'], LIVE = [...MOVES, 'hue', 'lighthue', 'brightness'], SWUNG = [0, -78, 0];       // as far as world_builder.js opens a door to go through it
+const MOVES = ['x', 'z', 'y', 'along', 'turn', 'size'], LIVE = [...MOVES, 'hue', 'lighthue', 'brightness', 'time'], SWUNG = [0, -78, 0];       // as far as world_builder.js opens a door to go through it
 /**
  * The room as a scene: { root, size, light }. `maker` is world_things.js createMaker's.
  * `now`: what is so at this moment, over what is kept (row 2.878: a wire moves it, and the house is not changed): { [thing's id]: { on, shown, x, z,
- * y, along, turn, size, hue, lighthue, brightness }, [this room's id]: { wallhue, floorhue }, [door's id]: { open }, [rule's id]: { on } }. What is not in it is as the house has it. FOR ONE ROOM:
+ * y, along, turn, size, hue, lighthue, brightness, time }, [this room's id]: { wallhue, floorhue }, [door's id]: { open }, [rule's id]: { on } }. What is not in it is as the house has it. FOR ONE ROOM:
  * a thing's id is only its own inside its room.
  */
 export function roomScene(place, id, maker, { now = {} } = {}) {

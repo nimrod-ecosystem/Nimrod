@@ -17,6 +17,7 @@
 //   A LOCKED DOOR TO OUTSIDE IS THE WAY OUT: going through it, once open, is the end, and what it says are the last words.
 import { normalizePort } from './links.js';
 import { NUMBERS, dealDial } from './safe_dial.js';
+import { GUIDES } from './maker_guide.js';
 import { starterHouse, addThing, changeThing, doorsOf, named } from './world_place.js';
 
 export const SAY_MOST = 240;          // letters, as escape_design.js TEXT.say: what fits under the picture without scrolling
@@ -182,8 +183,9 @@ export function canFinish({ place, room, does = {}, wires = [] }) {
   const far = rooms.filter((r) => !seen.has(r)).map((r) => place.rooms[r].name);
   return { ok: false, say: `nothing that can be reached opens the way out.${far.length ? ` Nobody can get to: ${far.join(', ')}.` : ''}` };
 }
-/** The scenes a project can start from. The words are what a game asks for (maker_ask.js); `house` has its own first wires (modules/module_maker.js). */
+/** The scenes a project can start from. The words are what a game asks for (maker_ask.js); `house` has its own first wires (modules/module_maker.js), and each in GUIDES a guide beside it. */
 export const STARTS = Object.freeze({
+  ...GUIDES,
   house: Object.freeze({ label: 'A house', make: null }),
   escape: Object.freeze({ label: 'An escape room', make: escapeStart }),
   adventure: Object.freeze({ label: 'An adventure', make: adventureStart }),

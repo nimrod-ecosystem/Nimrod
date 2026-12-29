@@ -72,6 +72,7 @@
 // wanted: a tracker that ships off by default and is turned on per device, per room. If the
 // gate turns out to be the right answer, it is a small change and it should be a deliberate one.
 
+import { clamp01 } from './clamp.js';
 export const AIM_TOPIC = 'input/aim';
 
 // Viewport pixels -> 0..1. Exported because every producer needs exactly this and there is no
@@ -101,7 +102,6 @@ export function aimIn(aim, el, { inside = true } = {}) {
   return { x: clampTo(px, r.width), y: clampTo(py, r.height) };
 }
 
-function clamp01(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; }
 function clampTo(v, max) { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0; }
 
 export function createAim({

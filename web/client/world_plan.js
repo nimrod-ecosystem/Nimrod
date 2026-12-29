@@ -104,6 +104,7 @@ export function moveWall(place, plan, id, wall, by) {
   return mended(plan, { rooms, doors });
 }
 /** The same, as far toward `want` as it goes: { plan, by }. */
+// KEPT HERE: it moves the wall of a house's plan, with its doors. A wall in the way of a ball or a person is bounce.js or walker.js.
 export function pushWall(place, plan, id, wall, want) {
   let best = { plan, by: 0 };
   for (let i = 1; i <= Math.abs(want); i++) { const by = Math.sign(want) * i, next = moveWall(place, plan, id, wall, by); if (!next) break; best = { plan: next, by }; }
@@ -113,6 +114,7 @@ export function pushWall(place, plan, id, wall, want) {
 // ---- the doors -------------------------------------------------------------------------------------------------------------------------------
 const BY_WALL = 0.6;                                                     // metres: nearer than this, a thing is in front of a door in that wall
 /** What stands or hangs along a room's wall, as [from, to] in the plan's cells. */
+// KEPT HERE: what is in the way of a new door, in the plan's own cells.
 function alongWall(place, plan, id, wall, boxOf) {
   const r = plan.rooms[id], { dx, dz } = WALL[wall], [a, b] = span(r, wall), mid = (a + b) / 2, half = ((dx ? r.w : r.d) * place.cell) / 2, out = [];
   for (const t of (boxOf && place.rooms[id]?.things) || []) {

@@ -75,6 +75,8 @@ try {
     await s.remove('h1', l[0].at); t = 3000; const d = await s.save('h1', 'Castle', { a: 4 });
     check('*** a deleted one is gone, and its number is not used again ***', d.version.n === 4 && (await s.list('h1')).versions.map((x) => x.n).join() === '4,2,1' && await s.open('h1', l[0].at) === null);
     let why = ''; try { await s.save('h1', 'Big', { a: 'x'.repeat(FILE_MOST) }); } catch (e) { why = e.message; } check('far too big is said', /too big/.test(why), why);
+    const all = await s.things(); check('things: every version of the kind with what is in it, the newest first', all.length > 0 && all.every((v) => v.thing && v.n) && all.every((v, i) => !i || all[i - 1].at >= v.at), JSON.stringify(all.map((v) => v.at)));
+    let threw = false; try { await createSaved({ kind: 'project', idb: { open() { throw new Error('no'); } }, store: memStore() }).things(); } catch { threw = true; } check('*** ...and it throws when it cannot look ***', threw);
     const none = createSaved({ kind: 'project', idb: { open() { throw new Error('no'); } }, store: memStore() }); why = ''; try { await none.save('h1', 'A', { a: 1 }); } catch (e) { why = e.message; } check('a device that can’t keep one says so', /could not keep/.test(why), why);
   }
 

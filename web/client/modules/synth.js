@@ -15,6 +15,10 @@
 // under them. AGAINST: the Electronics bench keeps every change. The difference is that a circuit is right or wrong, and a sound is
 // a taste.
 //
+// VERSIONS (row 2.878, 2026-12-29, beta): Save also keeps a numbered version, on the shared Save (../save_as.js): on this device, and in the Nimrod folder when
+// the browser already allows it (it does not ask, as a switch could not answer). The first Save over a sound keeps it as it was, too. The sound itself stays
+// where it was, in the person's row. Going back puts a version on the bench, and Save is still what changes the sound a game plays.
+//
 // *** IT ENDS BY ITSELF. ***  A key held down ends after a while (../synth_speaker.js), and "Play a tune" stops TUNE_REST_MS after the
 // last press (30 s). Whoever is there may not be able to stop it. It makes no sound until somebody plays it. Off the screen, it is silent.
 //
@@ -28,6 +32,8 @@ import { LETTERS_FIELD } from '../piano_keys.js';
 import { mountSynthView } from '../synth_view.js';
 import { bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
+import { createSaved, SHOWN } from '../save_as.js';
+import { when } from '../save_as_view.js';
 import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
 
 export const TYPE = 'synth';
@@ -83,6 +89,38 @@ registerModule(
     }
     function hush() { if (tuneTimer) tune(false); view?.allUp(); midi?.allUp(); speaker?.hush(); }
 
+    // ---- versions -----------------------------------------------------------------------------------------------------------
+    let store = null; let keeping = Promise.resolve(); let versions = []; let versionsOf = null;
+    const storeNow = () => (store ||= ctx.soundVersions || createSaved({ kind: 'sound', ask: false }));
+    const asThing = ({ blocks, cables }) => ({ blocks, cables });         // not its name: calling it something else is not another version
+    /** Not while a question is open among these rows: drawing them again would take it away. The next press draws them. */
+    const showVersions = () => { if (!dead && !mount.querySelector('.aip')) view?.sounds(); };
+    function keepVersions(id, sounds) {
+      keeping = keeping.then(async () => { for (const s of sounds) await storeNow().save(id, s.name, asThing(s)); })
+        .catch((err) => { console.error('synth: a version', err); if (!dead) view?.tell('The sound is saved. This device could not keep a version to go back to.'); })
+        .then(() => { if (!dead) { versionsOf = null; showVersions(); } });
+    }
+    /** The versions of the sound on the bench, looked up once for each sound and after each Save. */
+    function versionsHtml(btn, esc, kept) {
+      if (versionsOf !== kept.id) {
+        const id = versionsOf = kept.id; versions = [];
+        keeping.then(async () => { await storeNow().list(id); return storeNow().things(id); }).catch((err) => { console.error('synth: versions', err); return []; })
+          .then((list) => { if (dead || versionsOf !== id) return; versions = list; if (list.length) showVersions(); });
+      }
+      // The newest is left out when it is the sound as it is saved: the button under "Yours" is that one.
+      const list = versions[0] && same(versions[0].thing, kept) ? versions.slice(1) : versions;
+      return list.length ? `<details data-walk-section><summary>Earlier versions (beta)</summary><div class="sy-row">${list.slice(0, SHOWN).map((v) => btn(`back:${v.at}`, esc(`Version ${v.n}, ${when(v.at)}`))).join('')}</div></details>` : '';
+    }
+    async function goBack(at, el) {
+      const v = versions.find((x) => x.at === at); const now = current(); const kept = mine().find((s) => s.id === now.id);
+      if (!v || !kept) return;
+      if (!same(kept, now)) {
+        const yes = await confirmInPlace(el, { lines: [`Go back to Version ${v.n}? What you changed since the last Save is not kept.`], yes: 'Go back to it' });
+        if (dead || !yes || current().id !== now.id) return;
+      }
+      show(normalizePatch({ ...v.thing, name: kept.name, id: kept.id }), `Version ${v.n} is on the bench. Press Save to keep it as ${kept.name}.`);
+    }
+
     // ---- keeping it ---------------------------------------------------------------------------------------------------------
     /** What is on the bench, with this panel. A moment after the last turn of a knob, not at each one. */
     function keepBench() {
@@ -97,14 +135,16 @@ registerModule(
         + `${kept ? btn('rename', 'Rename') + btn('delete', 'Delete') : ''}</div>`
         + `<details data-walk-section><summary>Ready-made sounds</summary><div class="sy-row">${Object.entries(READY).map(([k, s]) => btn(`ready:${k}`, s.name)).join('')}</div></details>`
         + (list.length ? `<div class="sy-row"><p class="sy-lab">Yours</p>${list.map((s) => btn(`mine:${s.id}`, esc(s.name), ` aria-pressed="${s.id === now?.id}"`)).join('')}</div>` : '')
+        + (kept ? versionsHtml(btn, esc, kept) : '')
         + `<div class="sy-row">${midi.html(btn)}</div>`;
     }
     function show(patch, words) { rewire(); view.load(patch); view.tell(words); keepBench(); }
     function save(asNew) {
-      const list = mine(); const now = current(); const kept = list.some((s) => s.id === now.id);
+      const list = mine(); const now = current(); const kept = list.find((s) => s.id === now.id);
       const next = kept && !asNew ? { ...now } : { ...now, id: null, name: nextName(list) };
       const patch = normalizePatch({ ...next, updated: Date.now() });
       put({ [`${SOUND_PREFIX}${patch.id}`]: patch });
+      keepVersions(patch.id, [...(kept && !asNew ? [kept] : []), patch]);
       view.load(patch); keepBench();
       view.tell(`Saved: ${patch.name}.`);
     }
@@ -128,6 +168,7 @@ registerModule(
       if (act === 'tune') tune(!tuneTimer);
       else if (act === 'midi') midi.press();
       else if (act === 'save' || act === 'copy') save(act === 'copy');
+      else if (verb === 'back') goBack(Number(arg), el).catch((err) => console.error('synth: going back', err));
       else if (act === 'rename' || act === 'delete') onAsk(act, el).catch((err) => console.error('synth: asking', err));
       else if (verb === 'ready') { const s = readySound(arg); if (!s) return false; show(s, `${s.name}. Play it, then turn something.`); }
       else if (verb === 'mine') { const s = mine().find((x) => x.id === arg); if (!s) return false; show(s, `${s.name}.`); }
