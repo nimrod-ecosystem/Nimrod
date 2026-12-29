@@ -360,7 +360,7 @@ function mountNumbers(el, project) {
 function mountWires(el, project, root) {
   el.innerHTML = '<div data-held></div><div data-list></div>';
   const held = el.firstChild, list = el.lastChild;
-  const panel = mountWiresPanel(list, { wiring: { bus: root, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
+  const panel = mountWiresPanel(list, { wiring: { bus: root, notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
   return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
 }

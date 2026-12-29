@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>node graph: the wires as boxes and lines</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>node graph: the wires as boxes and lines</h1>
+<p>No server needed. Row 2.878: what is drawn, where each box goes, groups in groups, and making and reading a wire by pressing.</p>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { graphOf, placesOf, cleanNotes, grouped, ungrouped, openGraph, GROUP_NAME_MOST } from '../node_graph.js';
+import { wireSentence, linkId } from '../wires.js';
+import { mountWiresPanel } from '../wires_panel.js';
+
+let passed = 0, failed = 0;
+const out = document.getElementById('results'), stage = document.getElementById('stage'), J = (v) => JSON.stringify(v);
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? '✓' : '✗'} ${name}${ok || !more ? '' : ` (${more})`}`; out.append(d); }
+
+const S = (id, label, cls = 'event', type = 'signal') => ({ id, label, class: cls, type, direction: 'out' });
+const T = (id, label, cls = 'event', type = 'signal') => ({ id, label, class: cls, type, direction: 'in' });
+const ENDS = () => [
+  { id: 'b', name: 'Button', type: 'button', sends: [S('pressed', 'Pressed')], takes: [] },
+  { id: 'd', name: 'Dice', type: 'dice', sends: [S('rolled', 'Rolled')], takes: [T('roll', 'Roll')] },
+  { id: 'p', name: 'Photos', type: 'photos', sends: [], takes: [T('next', 'Next'), { id: 'set:speed', label: 'Speed', direction: 'in', field: { key: 'speed', type: 'number' } }] },
+  { id: 'n', name: 'Notes', type: 'notes', sends: [], takes: [] },
+];
+const wire = (a, ap, b, bp, more = {}) => { const w = { from: { instance: a, port: ap }, to: { instance: b, port: bp }, ...more }; return { id: linkId(w), kind: 'link', ...w }; };
+const W2 = () => [wire('b', 'pressed', 'd', 'roll'), wire('d', 'rolled', 'p', 'next')];
+
+try {
+  section('a wire, in a sentence');
+  {
+    const e = [...ENDS(), { id: 'v', name: 'Radio', sends: [S('volume', 'Volume', 'continuous', 'number')], takes: [] }];
+    check('something that happens', wireSentence(W2()[0], e) === 'When “Pressed” happens in Button, “Roll” happens in Dice.', wireSentence(W2()[0], e));
+    const v = wire('v', 'volume', 'p', 'set:speed', { source: { kind: 'link' } });
+    check('*** a number that is followed ***', wireSentence(v, e) === 'It takes “Volume” from Radio, and uses it for “Speed” in Photos.', wireSentence(v, e));
+    check('a setting that moves on', /“Speed” in Photos moves on a step\.$/.test(wireSentence(wire('b', 'pressed', 'p', 'set:speed', { source: { kind: 'link', how: 'step' } }), e)));
+    check('the time of day', wireSentence({ id: 'r', from: null, source: { kind: 'clock' }, to: { instance: 'p', port: 'set:speed' } }, e) === 'The time of day sets “Speed” in Photos.');
+    check('a panel that is gone', /a panel that is gone/.test(wireSentence(wire('zz', 'x', 'd', 'roll'), e)));
+  }
+
+  section('what is drawn');
+  {
+    const g = graphOf({ ends: ENDS(), wires: W2() });
+    check('a box for each, a line for each', g.nodes.length === 4 && g.edges.length === 2, J(g.nodes.map((n) => n.id)));
+    check('a box shows only the ends that have a wire', J(g.nodes.find((n) => n.id === 'p').ports.map((x) => x.label)) === '["Next"]');
+    const at = placesOf(g);
+    check('what starts it is on the left', at.b[0] < at.d[0] && at.d[0] < at.p[0], J(at));
+    check('what has no wire is underneath', at.n[1] > at.b[1], J(at));
+    check('a place somebody chose is kept', J(placesOf(g, { d: [7, 9] }).d) === '[7,9]');
+    const ring = placesOf(graphOf({ ends: ENDS(), wires: [...W2(), wire('d', 'rolled', 'd', 'roll'), wire('p', 'x', 'b', 'y')] }));
+    check('a ring of wires still has places', Object.values(ring).every((p) => p.every(Number.isFinite)) && new Set(Object.values(ring).map(J)).size === 4, J(ring));
+    const long = Array.from({ length: 60 }, (_, i) => ({ id: `x${i}`, name: `X${i}`, sends: [S('o', 'Out')], takes: [T('i', 'In')] })), all = [];
+    for (let i = 0; i < 60; i++) for (let j = i + 1; j < Math.min(60, i + 5); j++) all.push(wire(`x${i}`, 'o', `x${j}`, 'i'));
+    const t0 = performance.now(); placesOf(graphOf({ ends: long, wires: all }));
+    check('sixty boxes and over two hundred wires do not hang', performance.now() - t0 < 2000, String(performance.now() - t0));
+  }
+
+  section('groups');
+  {
+    const one = grouped({}, ['b', 'd'], { id: 'g1', name: 'Rolling' });
+    const g = graphOf({ ends: ENDS(), wires: W2(), notes: one });
+    check('*** two boxes become one ***', J(g.nodes.map((n) => n.id).sort()) === '["g1","n","p"]' && g.nodes.find((n) => n.id === 'g1').count === 2, J(g.nodes));
+    check('the wire inside is not drawn, the one going out is', g.edges.length === 1 && g.edges[0].from === 'g1' && g.edges[0].to === 'p');
+    check('and says whose end it is', g.nodes.find((n) => n.id === 'g1').ports[0].label === 'Dice: Rolled');
+    const inn = graphOf({ ends: ENDS(), wires: W2(), notes: one, inside: 'g1' });
+    check('inside: both, and what they are joined to outside', inn.nodes.length === 3 && inn.nodes.find((n) => n.id === 'p').kind === 'away' && inn.edges.length === 2, J(inn.nodes));
+    const two = grouped(one, ['g1', 'p'], { id: 'g2', name: 'All' });
+    check('a group in a group', J(graphOf({ ends: ENDS(), wires: W2(), notes: two }).nodes.map((n) => n.id).sort()) === '["g2","n"]' && graphOf({ ends: ENDS(), wires: W2(), notes: two }).nodes.find((n) => n.id === 'g2').count === 3);
+    const back = ungrouped(two, 'g1');
+    check('taken apart, its things are in the one round it', back.in.b === 'g2' && back.in.d === 'g2' && !back.groups.g1, J(back));
+    check('all apart, it is as it was', J(ungrouped(ungrouped(two, 'g2'), 'g1').in) === '{}');
+    const bad = cleanNotes({ groups: { a: { name: 'x'.repeat(99), in: 'b' }, b: { in: 'a' }, c: { in: 'zz' } }, in: { b: 'zz', d: 'a' }, at: { d: [1, 'x'], p: [1.4, 2] } });
+    check('a ring of groups, a group that is gone, and a bad place are put right', !(bad.groups.a.in && bad.groups.b.in) && !bad.groups.c.in && !bad.in.b && !bad.at.d && J(bad.at.p) === '[1,2]' && bad.groups.a.name.length === GROUP_NAME_MOST, J(bad));
+  }
+
+  section('the picture');
+  {
+    let wires = W2(), notes = {}, closed = '';
+    const g = openGraph(stage, { ends: ENDS, wires: () => wires, notes: { get: () => notes, set: (n) => { notes = JSON.parse(J(n)); } },
+      connect: (a, b) => { wires = [...wires, wire(a.instance, a.port, b.instance, b.port)]; return { ok: true }; }, remove: (id) => { wires = wires.filter((w) => w.id !== id); }, onClose: (w) => { closed = w; } });
+    const el = document.querySelector('[data-node-graph]'), box = (id) => el.querySelector(`[data-box="${id}"]`);
+    const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ng="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
+    const point = (type, x, y, on) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 5, button: 0 }));
+    const tap = (id) => { const r = box(id).getBoundingClientRect(), x = r.left + 20, y = r.top + 10; point('pointerdown', x, y, box(id)); point('pointerup', x, y, box(id)); };
+    check('it is over the whole screen, with every box', el.getBoundingClientRect().width === innerWidth && el.querySelectorAll('[data-box]').length === 4);
+    check('every box can be seen', [...el.querySelectorAll('[data-box]')].every((b) => { const r = b.getBoundingClientRect(), v = el.querySelector('.ng-view').getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }));
+    tap('d');
+    check('*** press a box: every wire it has, in words ***', el.querySelectorAll('.ng-say li').length === 2 && /When “Rolled” happens in Dice, “Next” happens in Photos\./.test(el.textContent), el.querySelector('.ng-say').textContent);
+    tap('b'); press('from', 'pressed');
+    check('starting a wire dims what cannot take it', box('n').hasAttribute('data-no') && !box('p').hasAttribute('data-no'));
+    tap('p'); press('into', 'next');
+    check('*** and pressing the other end makes it ***', wires.length === 3 && g.state().seen.edges.length === 3 && g.state().from === null, J(wires));
+    press('remove', linkId(wires[2]));
+    check('Remove takes it out', wires.length === 2 && el.querySelectorAll('.ng-line').length === 2);
+    const r = box('n').getBoundingClientRect(), was = g.state().places.n.slice();
+    point('pointerdown', r.left + 10, r.top + 10, box('n')); point('pointermove', r.left + 60, r.top + 40, box('n')); point('pointerup', r.left + 60, r.top + 40, box('n'));
+    check('a box is dragged, and stays there', notes.at?.n && notes.at.n[0] > was[0] && notes.at.n[1] > was[1], J(notes));
+    press('many'); tap('b'); tap('d'); press('group');
+    const id = Object.keys(notes.groups)[0];
+    check('*** two chosen become a group ***', !!box(id) && !box('b') && !box('d'), J(notes));
+    const name = el.querySelector('[data-ng-name]'); name.value = 'Rolling'; name.dispatchEvent(new Event('change', { bubbles: true }));
+    check('with a name', notes.groups[id].name === 'Rolling' && box(id).textContent.includes('Rolling'));
+    press('open', id);
+    check('go inside', !!box('b') && !!box('d') && box('p').dataset.kind === 'away' && !box('n'));
+    box('b').focus(); box('b').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter presses a box, and it keeps the focus', g.state().picked[0] === 'b' && document.activeElement === box('b'));
+    press('out', 'b');
+    check('one can be taken out', !box('b') || box('b').dataset.kind === 'away', J(notes.in));
+    const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    esc(); check('Escape comes out of the group first', g.isOpen() && g.state().inside === null);
+    esc(); check('and then closes', !g.isOpen() && closed === 'back' && !document.querySelector('[data-node-graph]'));
+  }
+
+  section('from the list of wires');
+  {
+    let list = [], notes = {};
+    const root = document.createElement('div'); stage.append(root);
+    const p = mountWiresPanel(root, { wiring: { ends: ENDS, list: () => list, addWire: (w) => { list = [...list, { id: linkId(w), kind: 'link', ...w }]; return { ok: true }; }, dropWire: (id) => { list = list.filter((w) => w.id !== id); }, notes: { get: () => notes, set: (n) => { notes = n; } } } });
+    root.querySelector('[data-wire-act="picture"]').click();
+    check('See it as a picture opens it', !!document.querySelector('[data-node-graph]'));
+    check('Back closes it, and the list is still there', p.back() === true && !document.querySelector('[data-node-graph]') && !!root.querySelector('[data-wire-act="add"]'));
+    root.querySelector('[data-wire-act="picture"]').click(); p.destroy();
+    check('and it goes when the list does', !document.querySelector('[data-node-graph]'));
+    const bare = mountWiresPanel(root, { wiring: { ends: ENDS, list: () => [], addWire() {}, dropWire() {} } });
+    check('with nowhere to keep a group, it is not offered', !root.querySelector('[data-wire-act="picture"]')); bare.destroy();
+  }
+} catch (err) { check('the page ran to the end', false, err?.stack || String(err)); }
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

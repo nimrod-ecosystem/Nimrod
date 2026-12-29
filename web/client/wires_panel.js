@@ -12,11 +12,12 @@
 //   Or, for something that keeps its own wires (maker_project.js): { ends(), list() -> [{ id, from, to, off }], addWire(w) -> { ok, why }, dropWire(id), bus }.
 //   wiring  { panels() -> [{ id, type, name, manifest, instance }], read() -> { links, automations }, setLinks(list), automation, bus, status() }
 
-import { endsOf, listWires, canWire, ruleFor, wireWords, linkId, SET, ROUND_THE_DAY } from './wires.js';
+import { endsOf, listWires, canWire, ruleFor, wireSentence, linkId, SET, ROUND_THE_DAY } from './wires.js';
 import { bindableSettings, stopsOf } from './automation.js';
 import { displayValue } from './settings_fields.js';
 import { linkTopic, wrapValue } from './links.js';
 import { esc } from './esc.js';
+import { openGraph } from './node_graph.js';
 
 const CLOCK = '*clock', WAVE = '*wave';     // the two sources that are not a panel, so nobody needs a Clock on the screen to follow the day
 const EXTRA = [{ id: CLOCK, name: 'The time of day', sends: [{ id: 'day', label: 'All day long', class: 'continuous', type: 'number', range: [0, 24] }], takes: [] },
@@ -25,7 +26,8 @@ const HOWS = [['go', 'Go there, and stay'], ['step', 'Move on a step each time']
 const WHY_NOT = { refused: 'It is not running.', 'already-bound': 'Something else changes that setting already. Remove that wire first.' };
 
 export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = () => `wire-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` } = {}) {
-  let step = null, from = null, to = null, manner = null, said = '';
+  let toPicture = false;        // the questions being asked were started from the picture
+  let graph = null, step = null, from = null, to = null, manner = null, said = '';
   const own = typeof wiring.ends === 'function', others = own ? [] : EXTRA;
   const ends = () => (own ? wiring.ends() : endsOf(wiring.panels(), {
     manifestOf: (type) => wiring.panels().find((p) => p.type === type)?.manifest || null,
@@ -39,6 +41,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
   const fitting = (list, port) => list.filter((t) => canWire(port, t.field ? null : t, t.field || null).ok);
 
   function draw() {
+    graph?.draw();
     const all = ends(), senders = [...all.filter((e) => e.sends.length), ...others];
     const sender = senders.find((e) => e.id === from?.instance), port = sender?.sends.find((p) => p.id === from?.port);
     const taker = all.find((e) => e.id === to?.instance);
@@ -51,10 +54,10 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
           const st = w.kind === 'link' ? status.find((s) => linkId(s.link) === w.id) : null;
           const off = own ? w.off : w.kind === 'rule' ? wiring.automation?.status?.(w.ruleId) : st && !st.ok ? 'not working' : '';
           const p = all.find((e) => e.id === w.from?.instance)?.sends.find((x) => x.id === w.from.port);
-          return `<li><span>${esc(wireWords(w, all))}${off && off !== 'running' ? ` <em>(${esc(off)})</em>` : ''}</span>
-            ${p?.class === 'event' && !own ? btn('try', w.id, 'Try it', ` aria-label="Try it: ${esc(wireWords(w, all))}"`) : ''}${btn('remove', w.id, 'Remove', ` aria-label="Remove: ${esc(wireWords(w, all))}"`)}</li>`;
+          return `<li><span>${esc(wireSentence(w, all))}${off && off !== 'running' ? ` <em>(${esc(off)})</em>` : ''}</span>
+            ${p?.class === 'event' && !own ? btn('try', w.id, 'Try it', ` aria-label="Try it: ${esc(wireSentence(w, all))}"`) : ''}${btn('remove', w.id, 'Remove', ` aria-label="Remove: ${esc(wireSentence(w, all))}"`)}</li>`;
         }).join('')}</ul>` : '<p class="em-help">There are no wires here yet.</p>'}
-        <div class="em-act">${btn('add', '', 'Add a wire')}</div>`;
+        <div class="em-act">${btn('add', '', 'Add a wire')}${wiring.notes ? btn('picture', '', 'See it as a picture') : ''}</div>`;
     } else if (step === 'who') { title = 'When what?'; body = senders.map((e) => btn('who', e.id, e.name)).join(''); }
     else if (step === 'says') { title = `${sender.name}: when it does what?`; body = sender.sends.map((p) => btn('says', p.id, p.label)).join(''); }
     else if (step === 'then') {
@@ -99,15 +102,36 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
     }
     said = res.ok ? 'Added.' : res.reason === 'duplicate' ? 'That wire is here already.' : (res.why || WHY_NOT[res.reason] || 'That did not work.');
     step = null; from = null; to = null; manner = null;
+    return res.ok;
   }
 
   const BACK = { who: null, says: 'who', then: 'says', does: 'then', how: 'does', which: 'how' };
-  function goBack() { if (!step) return false; step = BACK[step]; said = ''; draw(); return true; }
+  function goBack() { if (graph) return graph.back(); if (!step) return false; step = BACK[step]; said = ''; draw(); return true; }
 
+  const drop = (w) => {
+    if (own) wiring.dropWire(w.id);
+    else if (w.kind === 'rule') wiring.automation.remove(w.ruleId);
+    else wiring.setLinks((wiring.read().links || []).filter((l) => linkId(l) !== w.id));
+  };
+  /** All of it as boxes and lines (node_graph.js), over the screen. A wire that has more to ask is asked here, and the picture comes back after. */
+  function picture() {
+    if (graph) return;
+    graph = openGraph(root, { ends, wires: listed, notes: wiring.notes, onActivity, newId,
+      connect(a, b) {
+        from = a; to = b;
+        const port = ends().find((e) => e.id === a.instance).sends.find((p) => p.id === a.port);
+        if (b.port.startsWith(SET) && port.class === 'event') { step = 'how'; toPicture = true; return { ask: true }; }
+        const ok = finish();
+        return { ok, why: said };
+      },
+      remove(id) { const w = listed().find((x) => x.id === id); if (w) drop(w); },
+      onClose() { graph = null; if (!root.isConnected) return; draw(); if (step) root.querySelector('[data-wire-act]')?.focus({ preventScroll: true }); } });
+  }
   function act(what, id) {
     onActivity();
     said = '';
-    if (what === 'add') step = 'who';
+    if (what === 'add') { step = 'who'; toPicture = false; }
+    else if (what === 'picture') { picture(); return; }
     else if (what === 'back') { goBack(); return; }
     else if (what === 'who') { from = { instance: id, port: null }; step = 'says'; }
     else if (what === 'says') { from.port = id; step = 'then'; }
@@ -122,9 +146,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
     else {
       const w = listed().find((x) => x.id === id);
       if (w && what === 'remove') {
-        if (own) wiring.dropWire(id);
-        else if (w.kind === 'rule') wiring.automation.remove(w.ruleId);
-        else wiring.setLinks((wiring.read().links || []).filter((l) => linkId(l) !== id));
+        drop(w);
         said = 'Removed.';
       } else if (w && what === 'try') {
         const p = ends().find((e) => e.id === w.from.instance)?.sends.find((x) => x.id === w.from.port);
@@ -137,9 +159,10 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       }
     }
     draw();
+    if (toPicture && !step) { toPicture = false; picture(); }
   }
   const onClick = (e) => { const b = e.target?.closest?.('[data-wire-act]'); if (b && root.contains(b)) act(b.dataset.wireAct, b.dataset.id); };
   root.addEventListener('click', onClick);
   draw();
-  return { refresh: draw, back: goBack, destroy() { root.removeEventListener('click', onClick); root.innerHTML = ''; } };
+  return { refresh: draw, back: goBack, destroy() { graph?.close(); graph = null; root.removeEventListener('click', onClick); root.innerHTML = ''; } };
 }

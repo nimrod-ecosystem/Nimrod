@@ -8,7 +8,7 @@
 //   ins      name -> { kind, label }. `knobs` are given to run beside them. kind: 'go' (do it now), 'list', 'number', 'text', or 'any' (whatever was in the list)
 //   run      ({ ins }, rand) => outs. PURE: the same ins and the same draws give the same outs
 //
-// NOT DRAWN ANYWHERE YET: the node graph waits for Mike's answer on the plan.
+// NOT DRAWN YET: node_graph.js draws a screen's panels and a project's things. The pieces inside a module are its next layer down.
 import { rollDie, shuffle } from './rng.js';
 import { changeHearts } from './hearts.js';
 
