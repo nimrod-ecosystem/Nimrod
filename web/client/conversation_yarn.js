@@ -58,9 +58,10 @@ function cutLine(raw) {
 
 /**
  * Read a .yarn file: { ok, problems: [sentence], notes: [sentence], conversation }. `problems` are why it can't be played, `notes` what was left out.
- * `id`, `title`: used when the file has none of its own. PURE.
+ * `id`, `title`: used when the file has none of its own. `onlyReached`: read only the pages the first one leads to, for a file from another program: a
+ * game often starts its pages by name, so many have nothing leading to them. It starts at the page called Start, Yarn's own habit, or else the first. PURE.
  */
-export function readYarn(text, { id = 'conversation', title = '' } = {}) {
+export function readYarn(text, { id = 'conversation', title = '', onlyReached = false } = {}) {
   const problems = [], notes = [], no = (m) => { if (!problems.includes(m)) problems.push(m); }, note = (m) => { if (!notes.includes(m)) notes.push(m); };
   if (typeof text !== 'string' || !text.trim()) return { ok: false, problems: ['There is nothing in it.'], notes, conversation: null };
   if (text.length > YARN_MOST) return { ok: false, problems: ['It is too long to read here.'], notes, conversation: null };
@@ -227,17 +228,29 @@ export function readYarn(text, { id = 'conversation', title = '' } = {}) {
     return c;
   }
 
-  const seenTitles = new Set();
+  const bodies = new Map();
   for (const p of pages) {
     const t = p.head.title;
     if (!t || !new RegExp(`^${NAME}$`).test(t)) { no(`Line ${p.line}: a page needs a title of letters, digits, and _, starting with a letter.`); continue; }
-    if (seenTitles.has(t)) { no(`Two pages are called ${t}.`); continue; }
-    seenTitles.add(t);
-    pageFrom(t, treeOf(p.body), null, p.head);
+    if (bodies.has(t)) { no(`Two pages are called ${t}.`); continue; }
+    bodies.set(t, p);
+    // What starts out true may be said on a page that is not read below.
+    for (const { raw } of p.body) { const m = new RegExp(`^\\s*<<declare\\s+\\$(${NAME})\\s*=\\s*true\\b`).exec(raw); if (m) flags.add(m[1]); }
   }
+  const start = onlyReached && !pages[0].head.conversation && bodies.has('Start') ? 'Start' : pages[0].head.title;
+  const reached = new Set();
+  for (const next = onlyReached ? [start] : [...bodies.keys()]; next.length;) {
+    const t = next.shift(), p = bodies.get(t);
+    if (!p || reached.has(t)) continue;
+    const before = new Set(Object.keys(nodes));
+    reached.add(t); pageFrom(t, treeOf(p.body), null, p.head);
+    if (onlyReached) for (const id of Object.keys(nodes)) if (!before.has(id)) for (const c of nodes[id].choices) if (c.to) next.push(c.to);
+  }
+  const spare = bodies.size - reached.size;
+  if (onlyReached && spare > 0) note(spare === 1 ? 'A page nothing leads to was left out.' : `${spare} pages nothing leads to were left out.`);
   if (problems.length) return { ok: false, problems, notes, conversation: null };
   const head = pages[0].head, r = checkConversation({ schema: CONVERSATION_SCHEMA, id: head.conversation || id, version: Number(head.version) || 1,
-    title: head.name || title || head.title.replace(/_/g, ' '), start: head.title, people, flags: [...flags], nodes: { ...nodes } });
+    title: head.name || title || head.title.replace(/_/g, ' '), start, people, flags: [...flags], nodes: { ...nodes } });
   return { ...r, notes };
 }
 

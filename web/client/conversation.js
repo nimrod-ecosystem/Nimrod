@@ -172,30 +172,47 @@ export function checkConversation(raw) {
   return { ok: true, problems, conversation: { schema: CONVERSATION_SCHEMA, id: raw.id, version, title, start: raw.start, people, flags: names(raw.flags, 'flags'), nodes } };
 }
 
+// ---- what a page or a choice does ----
+/**
+ * Carry out one step's `set`, `clear`, `take` and `give`, for any game that has steps like these. `where`: { flags: { set(f), clear(f) }, bag: { give(id), take(id) } },
+ * whatever keeps them. Things are taken before they are given, so a trade for the same thing leaves them holding it. Gives back `did`, what happened, added to one already begun.
+ */
+export function carryOut(step, { flags, bag }, did = { set: [], clear: [], give: [], take: [] }) {
+  for (const f of step.set || []) { flags.set(f); did.set.push(f); }
+  for (const f of step.clear || []) { flags.clear(f); did.clear.push(f); }
+  for (const i of step.take || []) { bag.take(i); did.take.push(i); }
+  for (const i of step.give || []) { bag.give(i); did.give.push(i); }
+  return did;
+}
+/** The same two for a game that keeps plain lists, `holder.flags` and `holder.bag`, as a saved game does. The lists are replaced and never changed, and each is read afresh. */
+export function listsOf(holder) {
+  const add = (k) => (x) => { if (!holder[k].includes(x)) holder[k] = [...holder[k], x]; }, drop = (k) => (x) => { holder[k] = holder[k].filter((y) => y !== x); };
+  return { flags: { has: (f) => holder.flags.includes(f), set: add('flags'), clear: drop('flags') }, bag: { has: (i) => holder.bag.includes(i), give: add('bag'), take: drop('bag') } };
+}
+
 // ---- having one ----
 /**
  * One conversation, being had. `conversation` is a checked one. Everything but `say` answers at once:
  *   { ok, node, who, person, say, choices: [words], end, did }      `did`: { set, clear, give, take }, what just happened, for a game to act on
  *   fill(words)   the last thing done to any words before they are shown (Adventure's place names)
  *   bag           { has(id), give(id), take(id) }: whatever holds this person's things. Without one it keeps its own list
+ *   memory        { has(flag), set(flag), clear(flag) }: flags kept somewhere else, for a game where one set is shared by everybody in it. As with a bag, the
+ *                 one who hands it over looks after it: starting again or opening a save here does not touch it, a save here does not hold it, and the
+ *                 conversation's own `flags` (what is true at the beginning) are theirs to put in. listsOf(game) gives both
  *   answer        async ({ said, who, person, line, about, choices, title }) => { say } or { pick: 0 } or null. For an AI, see the top
  *   onMove(turn)  told of every move
  */
-export function createConversation(conversation, { fill = (s) => s, bag = null, answer = null, onMove = null } = {}) {
-  let at = null, line = '', over = false, count = 0, flags = new Set(conversation.flags || []), mine = new Set(), seen = new Set(), used = new Set();
+export function createConversation(conversation, { fill = (s) => s, bag = null, memory = null, answer = null, onMove = null } = {}) {
+  let at = null, line = '', over = false, count = 0, flags = new Set(memory ? [] : conversation.flags || []), mine = new Set(), seen = new Set(), used = new Set();
   let asking = 0;
   const has = (i) => (bag ? !!bag.has(i) : mine.has(i));
-  const now = { flag: (f) => flags.has(f), has, seen: (id) => seen.has(id) };
+  const now = { flag: (f) => (memory ? !!memory.has(f) : flags.has(f)), has, seen: (id) => seen.has(id) };
   const node = () => (at ? conversation.nodes[at] : null);
   /** The choices that are up: [{ i, c }], `i` its place in the node, so a saved `once` is still the right one. */
   const open = () => (over || !node() ? [] : node().choices.map((c, i) => ({ i, c })).filter(({ i, c }) => holdsWhen(c.when, now) && !(c.once && used.has(`${at}/${i}`))));
   const labels = () => open().map(({ c }) => fill(c.label));
-  function carryOut(o, did) {
-    for (const f of o.set || []) { flags.add(f); did.set.push(f); }
-    for (const f of o.clear || []) { flags.delete(f); did.clear.push(f); }
-    for (const i of o.take || []) { if (bag) bag.take?.(i); else mine.delete(i); did.take.push(i); }
-    for (const i of o.give || []) { if (bag) bag.give?.(i); else mine.add(i); did.give.push(i); }
-  }
+  const where = { flags: memory ? { set: (f) => memory.set?.(f), clear: (f) => memory.clear?.(f) } : { set: (f) => flags.add(f), clear: (f) => flags.delete(f) },
+    bag: bag ? { give: (i) => bag.give?.(i), take: (i) => bag.take?.(i) } : { give: (i) => mine.add(i), take: (i) => mine.delete(i) } };
   const nothing = () => ({ set: [], clear: [], give: [], take: [] });
   function turn(did = nothing(), more = {}) {
     const who = node()?.who || null;
@@ -205,7 +222,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
     at = id;
     const n = node();
     line = [before, fill(wordsNow(n.say, now))].filter(Boolean).join(n.say && before ? '\n' : '');
-    carryOut(n, did);
+    carryOut(n, where, did);
     seen.add(id);                       // after its words are picked, so "seen:" can greet somebody who has been here before
     over = !!n.end || !open().length;
   }
@@ -216,7 +233,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
     start({ before = null } = {}) {
       const b = isObj(before) && before.format === CONVERSATION_SAVE && before.id === conversation.id && before.version === conversation.version ? before : {};
       const kept = (k) => (Array.isArray(b[k]) ? b[k].filter((x) => typeof x === 'string') : []);
-      flags = new Set(b.flags ? kept('flags') : conversation.flags || []); mine = new Set(kept('bag')); seen = new Set(kept('seen')); used = new Set(); over = false; count = 0;
+      flags = new Set(memory ? [] : b.flags ? kept('flags') : conversation.flags || []); mine = new Set(kept('bag')); seen = new Set(kept('seen')); used = new Set(); over = false; count = 0;
       const did = nothing();
       arrive(conversation.start, '', did);
       return moved(turn(did));
@@ -227,7 +244,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
       if (!pick) return { ...turn(), ok: false, reason: 'No such choice.' };
       const { c } = pick, did = nothing(), words = fill(wordsNow(c.say || '', now));
       if (c.once) used.add(`${at}/${pick.i}`);
-      carryOut(c, did);
+      carryOut(c, where, did);
       if (c.end) { line = words || line; over = true; }
       else if (c.to === at && words) { line = words; over = !open().length; }     // an answer, and the same choices again
       else arrive(c.to, words, did);
@@ -265,7 +282,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
         api.start();
         return { ok: false, reason: 'This has changed since it was saved, so it starts again.' };
       }
-      at = s.node; flags = new Set(s.flags); mine = new Set(s.bag); seen = new Set(s.seen); used = new Set(s.used); count = Number(s.turns) || 1;
+      at = s.node; flags = new Set(memory ? [] : s.flags); mine = new Set(s.bag); seen = new Set(s.seen); used = new Set(s.used); count = Number(s.turns) || 1;
       line = typeof s.line === 'string' && s.line ? s.line.slice(0, SAY_MOST * 2) : fill(wordsNow(node().say, now));
       over = s.over === true || !!node().end || !open().length;
       asking += 1;
