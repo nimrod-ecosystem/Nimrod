@@ -195,7 +195,7 @@ def show_status(cfg, status):
 
 
 # LIGHTS THAT FOLLOW (2026-12-27, row 2.850; web/client/light_cues.js decides what each light shows and argues how often).
-#   POST /ha/light {entity_id, look}   look: {color: "#rrggbb", brightness: 1-100} | {off: true} | null (back as it was)
+#   POST /ha/light {entity_id, look, mind}   look: {color: "#rrggbb", brightness: 1-100} | {off: true} | null (back as it was)
 # TICKED LIGHTS ONLY, like every other action. BACK AS IT WAS: kept as a scene before the first color, as the status light is,
 # under its own name, so a status shown over a cue goes back to the cue. Which lights are colored is in the config file
 # (`cueLit`: light -> was it kept), so a restarted page or bridge still puts them back; written only when that changes.
@@ -204,7 +204,18 @@ def show_status(cfg, status):
 # page offers. A flash is two opposing changes, so this is one flash a second; the published ceiling (WCAG) is three. It is
 # here as well because two tabs, or a page gone wrong, would otherwise add up. "Back as it was" waits its turn instead of
 # being refused, because the page that asked may be gone.
+#
+# *** A PERSON'S HAND WINS (2026-12-29, for a bedtime song: a light somebody turns on themselves stays on). *** With `mind: true` the
+# bridge first looks whether the light is still as it was last told. If somebody turned it on or off, or clearly up or down, at the
+# wall, in an app or on a screen, nothing is sent, the light is no longer ours (so nothing puts it back later either), and the
+# answer says why: 'person'. Not seen: a new color at the same brightness, and a change of HAND_PCT or less.
+#   HAND_PCT 12   what a light reports is a point or so off what it was told, and a cheap one more. Less would take that for a hand;
+#                 more would miss somebody turning a dim light up a little.
+#   LAG_S 5       a light may still report the look before this one for a moment, or be on its way between the two.
+# {off: true, keep: true}: turn it off, and that is how it stays: it is not ours afterwards.
 LIGHT_GAP_S = 0.5
+HAND_PCT = 12
+LAG_S = 5.0
 STATUS_WAIT_MS = 5000      # how soon a cue the status light is holding back is asked again: a glance, not a queue
 
 
@@ -222,8 +233,38 @@ def cue_data(look):
     return {'brightness_pct': b, 'rgb_color': [int(c[i:i + 2], 16) for i in (1, 3, 5)]}
 
 
-def show_light(cfg, eid, look):
-    """Show `look` on light `eid`, or put it back for None. Changes and writes cfg. Returns the reply. Raises HAError."""
+def let_go(cfg, eid, told):
+    """The light is not ours any more, and stays as it is. Changes and writes cfg. Returns the reply for "a person has it"."""
+    cfg['cueLit'] = {k: v for k, v in (cfg.get('cueLit') or {}).items() if k != eid}
+    cfg['cueOwed'] = [e for e in (cfg.get('cueOwed') or []) if e != eid]
+    told.pop(eid, None)
+    write_config(cfg)
+    return {'ok': True, 'shown': False, 'why': 'person'}
+
+
+def by_hand(state, told, now):
+    """Did a person change this light since it was told? `state`: Home Assistant's; `told`: {'look', 'before', 'at'}. PURE."""
+    s = state.get('state') if isinstance(state, dict) else None
+    if not told or s not in ('on', 'off'):
+        return False                   # never told by this bridge, or not answering: nothing to compare
+    looks = [told['look']] + ([told['before']] if told.get('before') and now - told['at'] < LAG_S else [])
+    if s == 'off':
+        return not any(x.get('off') for x in looks)
+    lit = [x['brightness'] for x in looks if not x.get('off')]
+    if not lit:
+        return True
+    b = (state.get('attributes') or {}).get('brightness')
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        return False                   # a light that cannot dim: on is on
+    if len(lit) < len(looks):
+        lit.append(0)                  # on its way to or from off
+    return not min(lit) - HAND_PCT <= b * 100 / 255 <= max(lit) + HAND_PCT
+
+
+def show_light(cfg, eid, look, told=None, mind=False):
+    """Show `look` on light `eid`, or put it back for None. Changes and writes cfg. Returns the reply. Raises HAError.
+    `told`: light -> what it was last told (this server's memory); `mind`: leave it alone if a person has changed it since."""
+    told = {} if told is None else told
     lit = dict(cfg.get('cueLit') or {})
     busy = cfg.get('statusShowing') in STATUSES and (status_light(cfg) or {}).get('entity_id') == eid
     owed = [e for e in (cfg.get('cueOwed') or []) if e != eid]
@@ -235,16 +276,18 @@ def show_light(cfg, eid, look):
             cfg['cueOwed'] = owed + [eid]
             write_config(cfg)
             return {'ok': True, 'shown': None, 'why': 'status'}
+        if mind and by_hand(ha(cfg['url'], cfg['token'], 'GET', f'/api/states/{eid}'), told.get(eid), time.monotonic()):
+            return let_go(cfg, eid, told)
         if lit[eid]:
             ha(cfg['url'], cfg['token'], 'POST', '/api/services/scene/turn_on', {'entity_id': f'scene.{sid}'})
         else:
             ha(cfg['url'], cfg['token'], 'POST', '/api/services/light/turn_off', {'entity_id': eid})
-        lit.pop(eid)
-        cfg['cueLit'], cfg['cueOwed'] = lit, owed
-        write_config(cfg)
+        let_go(cfg, eid, told)
         return {'ok': True, 'shown': None}
     if busy:
         return {'ok': True, 'shown': False, 'why': 'status', 'waitMs': STATUS_WAIT_MS}
+    if mind and eid in lit and by_hand(ha(cfg['url'], cfg['token'], 'GET', f'/api/states/{eid}'), told.get(eid), time.monotonic()):
+        return let_go(cfg, eid, told)
     if eid not in lit:
         try:
             ha(cfg['url'], cfg['token'], 'POST', '/api/services/scene/create', {'scene_id': sid, 'snapshot_entities': [eid]})
@@ -261,6 +304,10 @@ def show_light(cfg, eid, look):
         if not modes & COLOUR_MODES:
             data.pop('rgb_color')
     ha(cfg['url'], cfg['token'], 'POST', f'/api/services/light/{"turn_on" if data else "turn_off"}', {'entity_id': eid, **data})
+    if look.get('keep') is True and not data:
+        let_go(cfg, eid, told)
+    else:
+        told[eid] = {'look': look, 'before': (told.get(eid) or {}).get('look'), 'at': time.monotonic()}
     return {'ok': True, 'shown': look}
 
 
@@ -621,7 +668,7 @@ class Handler(BaseHTTPRequestHandler):
                     left = self.server.lit_at.get(eid, -LIGHT_GAP_S) + LIGHT_GAP_S - time.monotonic()
                     if look is not None and left > 0:
                         return self._reply(200, {'ok': True, 'shown': False, 'why': 'too soon', 'waitMs': int(left * 1000) + 1}, origin)
-                    r = show_light(cfg, eid, look)
+                    r = show_light(cfg, eid, look, self.server.told, b.get('mind') is True)
                     if r.get('shown') is not False and not r.get('unchanged'):
                         self.server.lit_at[eid] = time.monotonic()
                     return self._reply(200, r, origin)
@@ -657,6 +704,7 @@ def make_server(port=PORT, origins=None):
     httpd.origins = allowed_origins() if origins is None else set(origins)
     httpd.lock = threading.Lock()
     httpd.lit_at = {}                 # (LIGHT_GAP_S) light -> when it last changed
+    httpd.told = {}                   # (A PERSON'S HAND WINS) light -> what it was last told
     return httpd
 
 

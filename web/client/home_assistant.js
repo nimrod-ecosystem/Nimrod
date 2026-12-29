@@ -106,6 +106,7 @@ export function createHaClient({ base = null, fetchImpl = (...a) => globalThis.f
     // (2026-12-17, status_light.js) the status light: 'emergency' | 'call' | 'dnd' | null.
     show: (status) => ask('POST', '/ha/show', { status: status ?? null }),
     // (2026-12-27, light_cues.js) one ticked light: { color: '#rrggbb', brightness }, { off: true }, or null to put it back.
-    light: (entityId, look) => ask('POST', '/ha/light', { entity_id: entityId, look: look ?? null }),
+    // `mind`: leave it alone if somebody has turned it on or off, or up or down, themselves since (the answer says why: 'person').
+    light: (entityId, look, { mind = false } = {}) => ask('POST', '/ha/light', { entity_id: entityId, look: look ?? null, ...(mind ? { mind: true } : {}) }),
   };
 }
