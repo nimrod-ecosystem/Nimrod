@@ -14,6 +14,7 @@
 import { REPLY_PLACES, SOURCES, SOURCE_DEFAULT, SOURCE_OPTIONS } from './response_tree.js';
 import { forWhoever, personOf } from './person_known.js';
 import { mountChoicePicker } from './choice_picker.js';
+import { esc } from './esc.js';
 
 export const REPLY_WORDS_KEY = 'reply-words';        // the person's row, and the id of its page in the menu
 export const WORDS_MOST = 400;                       // letters for one kind, as on Ask the ball: about twenty short answers
@@ -46,8 +47,6 @@ export function watchReplyWords(ctx, onChange = () => {}) {
   });
   return { options: () => (now && personOf(ctx) === of ? now : null), ready: () => kept.ready(), destroy() { dead = true; now = null; kept.destroy(); } };
 }
-
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** The page in the settings menu: { title, render(el) }. One switch reaches whose words to offer, and Back. The boxes need a keyboard, on the screen or not. */
 export function replyWordsPage({ ctx, onClose = () => {} }) {
