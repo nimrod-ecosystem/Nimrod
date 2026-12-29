@@ -225,6 +225,7 @@ try {
     check('the shelf has our things and the brick models', groups.flatMap((g) => g.items).some((i) => i.of === 'tallclock' && i.label === 'Grandfather clock') && groups.find((g) => g.group === 'Brick models').items.length >= 12, J(groups.map((g) => [g.group, g.items.length])));
     const bed = modelById('base-bed').build, rough = brickNode(bed, { cell: 0.15 }), smooth = brickNode(bed, { cell: 0.15, smooth: true, mat: 'oak' });
     check('*** a brick model has its holes, and smooth it has none, in one material ***', rough.parts.some((p) => p.material === 'soot') && smooth.parts.every((p) => p.material === 'oak') && smooth.parts.length < rough.parts.length, `${rough.parts.length} ${smooth.parts.length}`);
+    { const whole = brickNode(bed, { cell: 0.15, holes: false }), solid = (n) => n.parts.filter((p) => p.material !== 'soot'); check('*** no holes: every brick as it was, edges and colors, and nothing else ***', whole.parts.length === solid(rough).length && whole.parts.every((p, i) => J(p.material) === J(solid(rough)[i].material)) && whole.parts.length < rough.parts.length); }
     check('... and is the same size either way', near(maker.get({ of: 'brick:base-bed', mat: '', look: '' }).size, maker.get({ of: 'brick:base-bed', mat: 'oak', look: 'smooth' }).size, 0.02));
     check('a model that was deleted is a plain box, and says so', maker.get({ of: 'brick:gone', mat: '', look: '' }).size[0] > 0 && labelOf('brick:gone') === 'Something that is gone' && canWear({ of: 'brick:gone' }));
     const turned = boundsOf(node('', { turn: [0, 90, 0], scale: 2, parts: [part(box(1, 1, 3, 0), 'oak')] }));
@@ -448,8 +449,9 @@ try {
       press('undo'); check('... one step at a time to undo', is().frame === '' && is().mat === 'green' && p().sel === d.id); press('done'); check('... and let go', !p().sel && !!has('panel:walls'));
     }
     press('above'); check('from above the ceiling is off', p().at === 'above' && p().scene.node('ceiling').show === false);
-    press('panel:add'); press('add:brick:base-chair'); const c = p().sel; press('smooth');
-    check('*** a chair made of bricks goes in, and can be smooth ***', thingIn(saved(), 'a', c).look === 'smooth' && !!has('smooth')); press('done');
+    press('panel:add'); press('add:brick:base-chair'); const c = p().sel; press('panel:brickas'); press('brickas:whole');
+    check('*** bricks with no holes, and the one it has is marked ***', thingIn(saved(), 'a', c).look === 'whole' && has('brickas:whole').getAttribute('aria-pressed') === 'true'); press('brickas:smooth'); press('close');
+    check('*** a chair made of bricks goes in, and can be smooth ***', thingIn(saved(), 'a', c).look === 'smooth' && !!has('panel:brickas')); press('done');
     press('above'); check('and standing up it is back on', p().at === 'north' && p().scene.node('ceiling').show === true);
   }
   {
@@ -483,7 +485,7 @@ try {
     check('a kept house that cannot be read is not written over', p().place.name === 'Starter house' && J(rows.world_builder.get().home) === J(wrong));
     press('enter:a'); press('panel:walls'); press('walls:brick'); check('*** ... and once something is changed, the damaged one is put aside, not lost ***', saved().rooms.a.walls === 'brick' && J(rows.world_builder.get().aside) === J(wrong));
     press('walls:pink'); check('... and stays there', J(rows.world_builder.get().aside) === J(wrong)); press('close'); press('model');
-    const next = { place: { ...copy(house), format: 'nimrod.place.v2', wires: [1] }, updated: t + 9 };
+    const next = { place: { ...copy(house), format: 'nimrod.place.v9', wires: [1] }, updated: t + 9 };
     press('enter:a'); rows.world_builder.set({ home: next }); press('panel:walls'); press('walls:brick');
     check('*** a house from a newer World Builder, come while somebody is inside: not written over, and it says so ***', J(rows.world_builder.get().home) === J(next) && /not saved/.test(q('.wb-bar').textContent), q('.wb-bar').textContent);
     press('close'); press('undo'); check('... not by Undo either', J(rows.world_builder.get().home) === J(next));
@@ -524,6 +526,52 @@ try {
     press('room:c'); press('enter:c'); check('*** and you can go into the new room ***', p().page === 'in' && p().room === 'c' && /Library/.test(q('.wb-where').textContent));
     press('model'); press('plan'); press('room:c'); press('noroom'); check('a room is taken away, and Undo brings it back', !saved().rooms.c && (press('undo'), !!saved().rooms.c));
     bus.publish(`${TYPE}/back`); check('Back goes to the model', p().page === 'model');
+    m.destroy();
+  }
+
+  section('routes, on the plan');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('plan'); press('ways');
+    const spot = (act) => all('.wb-spot').find((b) => b.dataset.act === act), ev = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 11, clientX: x, clientY: y, button: 0 }));
+    check('no route yet: only new ones to make, and no wall or door in the way', !!has('newway:line') && !all('.wb-spot').length);
+    press('newway:line'); const id = p().way.id, r = () => saved().routes.find((x) => x.id === id);
+    check('*** a line: two points, with a number on each, big enough for a finger ***', all('.wb-spot[data-point]').map((b) => b.textContent).join() === '1,2' && all('.wb-spot[data-point]').every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48) && r().go === 'back' && !!q('.wb-sheet polyline'), J(saved()?.routes));
+    const two = spot('pt:1'), at = two.getBoundingClientRect(), sheet = q('.wb-sheet').getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, plan = planOf(saved()), cell = sheet.width / (Math.max(...Object.values(plan.rooms).map((k) => k.x + k.w)) - Math.min(...Object.values(plan.rooms).map((k) => k.x)) + 6);
+    ev('pointerdown', two, x, y); ev('pointermove', two, x + cell * 2, y); ev('pointermove', two, x + cell * 5, y + cell); ev('pointerup', two, x + cell * 5, y + cell);
+    check('*** dragged through the wall, the point is in the bedroom ***', r().points[1].room === saved().rooms.b.id && p().way.n === 1, J(r().points));
+    press(`way:${id}`); check('... and the way there is found, through the door', !/no way|Nobody can/.test(q('.wb-bar').textContent) && all('.wb-sheet polyline').length >= 2, q('.wb-bar').textContent);
+    press('undo'); check('... one step to undo', r().points[1].room === saved().rooms.a.id);
+    press('pt:0'); const x0 = r().points[0].x; press('nudge:right'); check('buttons move it too', Math.abs(r().points[0].x - x0 - STEP) < 1e-6);
+    press('ptwait:1'); press('ptwait:1'); press('ptface'); press('ptface'); check('a wait, and a way to look', r().points[0].wait === 2 && r().points[0].face === 45, J(r().points[0])); press('ptnoface'); check('... or none', r().points[0].face === undefined);
+    press('newpt'); check('*** a point put in between the two ***', r().points.length === 3 && p().way.n === 1 && r().points[1].x > r().points[0].x && r().points[1].x < r().points[2].x, J(r().points)); press('nopt'); check('... and taken away', r().points.length === 2 && p().way.n === null);
+    press('waygo:around'); press('pace:1'); press('panel:who'); const cat = all('[data-act^="waywho:"]').find((b) => /Plant/.test(b.textContent)); press(cat.dataset.act); check('around, faster, and somebody to walk it', r().go === 'around' && r().speed === 1.5 && `${r().who.room}.${r().who.thing}` === cat.dataset.act.slice(7), J(r()));
+    press('walk'); wait(100); const dot = q('.wb-walks'), was = dot.getAttribute('cx'); wait(3000); check('*** a dot walks it ***', dot.getAttribute('visibility') === 'visible' && q('.wb-walks').getAttribute('cx') !== was && p().walks, was);
+    press('walk'); check('... and stops, with nothing left running', !p().walks && !timers.length);
+    press('walk'); press('ways'); press('newway:square'); press('ways'); press('newway:circle'); check('a square has four points and a circle twelve', saved().routes.map((k) => k.points.length).join() === '2,4,12' && !timers.length, saved().routes.map((k) => k.points.length).join());
+    check('the house opens again with its routes', sorted(readPlace(copy(saved()))) === sorted(saved()));
+    press('noway'); check('taken away', saved().routes.length === 2); press(`way:${id}`); press('pt:0'); for (let i = 0; i < 3; i++) bus.publish(`${TYPE}/back`); check('Back goes out one step at a time: the point, the route, the routes', p().page === 'plan' && !p().way && !!has('room:a'), J(p().way));
+    m.destroy(); check('and it leaves nothing running', !timers.length);
+  }
+
+  section('find and replace');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('rules');
+    check('it says what it is for, and there is nothing to take away yet', p().page === 'rules' && !!has('newrule') && !all('[data-act^="drop:"]').length && /switch it off/.test(q('[role=status]').textContent));
+    press('newrule'); check('nothing chosen, and Next waits', has('turnto:looks').disabled && !!has('findof:wood') && !!has('findis:seat') && !has('findof:grass'), q('.wb').textContent.slice(0, 300));
+    press('findof:wood'); check('*** it counts what it finds, and marks what is chosen ***', /made of wood: \d+ things/.test(q('[role=status]').textContent) && has('findof:wood').getAttribute('aria-pressed') === 'true' && !has('turnto:looks').disabled, q('[role=status]').textContent);
+    press('findis:floor'); check('what it is and what it is made of, together', /^Floor made of wood: 2 things/.test(q('[role=status]').textContent), q('[role=status]').textContent);
+    press('findis:floor'); press('turnto:looks'); check('then what to turn it into', !!has('tolook:snow') && !!has('turnto:things'));
+    press('tolook:snow'); const rule = saved()?.rules?.[0];
+    check('*** a rule is kept, and nothing in the house is changed ***', J(rule?.find) === '{"of":"wood"}' && rule.to.of === 'snow' && saved().rooms.a.floor === 'floorboards' && /now snow/.test(q('.wb').textContent), J(saved()));
+    check('a house with a rule opens again as it was left', sorted(readPlace(copy(saved()))) === sorted(saved()));
+    press('norules'); press('enter:a'); press('thing:t5'); check('inside, a thing says why it looks as it does', /find and replace changes/.test(q('.wb-bar').textContent), q('.wb-bar').textContent); press('done');
+    press('rules'); press(`flip:${rule.id}`); check('*** off, and on ***', saved().rules[0].off === true && has(`flip:${rule.id}`).textContent === 'Switch it on'); press(`flip:${rule.id}`); check('... again', !saved().rules[0].off);
+    press(`settle:${rule.id}`); check('*** made permanent: the house is changed, and the rule is gone ***', saved().rooms.a.floor === 'snow' && !saved().rules && thingIn(saved(), 'a', 't5').mat === 'snow' && saved().format === house.format, J(saved()));
+    press('undo'); check('... and Undo brings back both', saved().rooms.a.floor === 'floorboards' && saved().rules.length === 1);
+    press(`drop:${rule.id}`); check('taken away', !saved().rules);
+    press('newrule'); press('findis:clock'); press('turnto:looks'); press('turnto:things'); check('another thing instead: only what can go where one of these is', !!has('tothing:cat') && !!has('tothing:picture'));
+    press('tothing:cat'); check('*** one stands on the floor and one is on a wall: it says how many it changed ***', /Changed 1 of 2/.test(q('[role=status]').textContent), q('[role=status]').textContent);
+    bus.publish(`${TYPE}/back`); check('Back goes to the room it was opened from', p().page === 'in' && p().room === 'a' && /Sleeping cat/.test(q('.wb-spots').textContent), q('.wb-spots').textContent);
     m.destroy();
   }
 
