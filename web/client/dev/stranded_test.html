@@ -30,6 +30,7 @@ import { normalizeField } from '../settings_fields.js';
 import * as S from '../stranded.js';
 import { campParts, campSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
 import { CORNER } from '../brick_builder.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml } from '../modules/stranded.js';
 
 const out = document.getElementById('results');
@@ -75,7 +76,7 @@ function mount({ saved = {}, seed = 3, size = [1000, 600], real = false, state =
   const inst = mountModule(TYPE, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `st${++count}`,
     output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), ...(real ? {} : { getIndex: async () => { throw new Error('no research in this test'); } }) });
   inst.init(); open.push(inst);
-  const t = { inst, host, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${TYPE}/${v}`), el: (k) => host.querySelector(`[data-act="${k}"]`), press: (k) => t.el(k)?.click(),
+  const t = { inst, host, bus, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${TYPE}/${v}`), el: (k) => host.querySelector(`[data-act="${k}"]`), press: (k) => t.el(k)?.click(),
     go(key) { for (let i = 0; i < 60 && t.probe().lit !== key; i++) t.pub('next'); if (t.probe().lit !== key) return false; t.pub('select'); return true; } };
   return t;
 }
@@ -235,6 +236,18 @@ try {
     tap(36, 26); const first = f.probe(); tap(36, 26);
     check('a finger moves it first, and a second tap puts it down', !first.game.making && first.hand.x === 33 && f.probe().game.making?.x === 33, J([first.hand, f.probe().game.making]));
     f.press('far'); check('the whole map can be seen', f.probe().far && f.probe().view === null);
+  }
+  {
+    const t = mount({ saved: { game: at({ wood: 20 }) } }); await styled(t); const told = []; t.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m)); const bar = () => t.inst.impl.barButtons(), keys = () => bar().map((b) => b.key);
+    check('the bar is lent Next season, the pages, and the map', ['season', 'page:people', 'page:build', 'page:charts', 'page:place', 'far'].every((k) => keys().includes(k)) && !keys().some((k) => k.startsWith('job:')));
+    t.inst.impl.barCarries(true); const shown = [...t.host.querySelectorAll('.st-carry')].filter((r) => { const b = r.getBoundingClientRect(); return b.width > 1 || b.height > 1; });
+    check('while the bar shows them they are not over the game', !shown.length && t.el('job:farm:1').getBoundingClientRect().height >= 44);
+    t.pub('select'); check('one switch still walks them, and the bar shows which is lit', bar().find((b) => b.on)?.key === 'season' && t.go('page:build') && bar().find((b) => b.on)?.key === 'page:build' && told.length > 1, J(bar().filter((b) => b.on)));
+    const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= 20 && S.someSpots(t.probe().game, o).length); t.press(`put:${id}`);
+    check('while something is being placed, the bar has what is for that', keys().includes('down') && keys().includes('cancel') && !keys().includes('season'));
+    t.inst.impl.barPress('down'); check('a press on the bar does it', t.probe().game.making?.id === id); t.inst.impl.barPress('job:farm:1'); t.inst.impl.barPress('season'); check('and only what was lent', t.probe().game.season === 1);
+    t.inst.impl.barCarries(false); check('they are back when the bar is not showing them', t.el('season').getBoundingClientRect().height >= 44 && t.el('season').tabIndex === 0);
+    for (const saved of [{}, { game: at({ over: 'away' }) }, { game: at({ over: 'flat' }) }]) check(`${saved.game?.over || 'the start'} has something for the bar too`, mount({ saved }).inst.impl.barButtons()?.length > 0);
   }
   for (const size of [[1000, 600], [360, 640], [480, 270]]) {
     const t = mount({ size, saved: { game: play(sensible, 'regular', 4).over ? at({ log: play(sensible, 'regular', 4).log.slice(0, 5), season: 5 }) : at() } }); await styled(t);

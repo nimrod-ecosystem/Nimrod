@@ -387,7 +387,7 @@ export function leanFit(layout, leans, w) {
 }
 /** How far a lane leans: across, for each step down. PURE. */
 export const leanOf = (t, top) => { const q = laneCorners(t, top)[1]; return (t.x - q.x) / Math.max(1, t.y - q.y); };
-const LANE_LOOK = { chute: ['#17110c', '#c9a44a'], beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d', '#80755f'], air: ['#0a0e10', '#8a98a0'] };
+const LANE_LOOK = { beam: ['#0b0e18', '#8d7be0'], road: ['#5d5446', '#3f382d', '#80755f'] };
 function drawFlatLane(c, t, skin, w) {
   const [bed, edge] = skin.set.road || LANE_LOOK[skin.set.lane];
   c.globalAlpha = 0.85; c.fillStyle = bed; c.fillRect(0, t.y - t.r * 0.6, w, t.r * 1.2);
@@ -399,7 +399,6 @@ function drawLane(c, t, top, skin, h, right) {
   // `v`: 0 at the button, 1 at the far end, below 0 past the button; `half`: how far from the middle, in button sizes.
   const at = (v, half) => { const k = Math.max(0.1, 1 - v * (1 - top.small)); return [t.x + v * (top.x - t.x) + half * t.r * k, t.y + v * (top.y - t.y)]; };
   const shape = (a, b, ha, hb = ha) => { c.beginPath(); c.moveTo(...at(a, -ha)); c.lineTo(...at(a, ha)); c.lineTo(...at(b, hb)); c.lineTo(...at(b, -hb)); c.closePath(); };
-  const past = top.y < t.y ? -(h - t.y) / (t.y - top.y) : 0;
   if (kind === 'beam') {
     // Dark first, so a note reads on it wherever the show behind is bright; then the light, widening from its lamp to the button.
     // A lamp at the front of a stage stands on something: a post to the floor, and a foot.
@@ -412,29 +411,6 @@ function drawLane(c, t, top, skin, h, right) {
     c.globalAlpha = 1; c.fillStyle = '#1a1e2a'; c.strokeStyle = '#667088'; c.lineWidth = Math.max(1, t.r * 0.05);
     c.beginPath(); c.rect(top.x - t.r * 0.28, top.y - t.r * 0.42, t.r * 0.56, t.r * 0.42); c.fill(); c.stroke();
     c.fillStyle = '#ffe9b8'; c.beginPath(); c.ellipse(top.x, top.y, t.r * 0.26, t.r * 0.09, 0, 0, Math.PI * 2); c.fill();
-    return;
-  }
-  if (kind === 'air') {
-    // Nothing solid: a soft dark column, light enough that eight of them are not bars across a bright room, and enough for a note to read on snow, with a line of the scene's light down each side.
-    const g = c.createLinearGradient(t.x - t.r, 0, t.x + t.r, 0);
-    g.addColorStop(0, 'rgba(10,14,16,0)'); g.addColorStop(0.35, 'rgba(10,14,16,.32)'); g.addColorStop(0.65, 'rgba(10,14,16,.32)'); g.addColorStop(1, 'rgba(10,14,16,0)');
-    c.fillStyle = g; c.fillRect(t.x - t.r, 0, t.r * 2, h);
-    const l = c.createLinearGradient(0, 0, 0, t.y);
-    l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, skin.set.tint);
-    c.globalAlpha = 0.55; c.fillStyle = l;
-    for (const s of [-0.8, 0.74]) c.fillRect(t.x + s * t.r, 0, t.r * 0.06, t.y);
-    c.globalAlpha = 1;
-    return;
-  }
-  if (kind === 'chute') {
-    shape(past, 1, 0.68); c.globalAlpha = 0.85; c.fillStyle = skin.set.rail?.[4] || bed; c.fill(); c.globalAlpha = 1;
-    for (const s of [-1, 1]) {
-      const x = t.x + s * t.r * 0.72, g = c.createLinearGradient(x - t.r * 0.09, 0, x + t.r * 0.09, 0);
-      const [dark, light, mid] = skin.set.rail || ['#6b4a1e', '#f2dfae', '#7a5522'];
-      g.addColorStop(0, dark); g.addColorStop(0.45, light); g.addColorStop(1, mid);
-      c.fillStyle = g; c.fillRect(x - t.r * 0.09, 0, t.r * 0.18, h);
-      c.fillStyle = skin.set.rail?.[3] || edge; for (let y = t.r * 0.6; y < h; y += t.r * 1.5) { c.fillRect(x - t.r * 0.15, y, t.r * 0.3, t.r * 0.16); }
-    }
     return;
   }
 }
