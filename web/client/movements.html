@@ -10,7 +10,7 @@
 <style>
   /* Fallbacks only: theme.js writes the real values on <html> before anything is drawn. */
   :root{
-    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --border:#e4e0c2; --accent:#839958;
+    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --border:#e4e0c2; --accent:#839958; --on-accent:#0A3323;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   *{box-sizing:border-box}
@@ -22,13 +22,15 @@
   .lead{color:var(--text-soft);max-width:62ch;margin-top:0}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
   .row select,.row input{min-height:48px}
-  .n-btn[aria-pressed="true"]{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:-1px;font-weight:700}
+  /* Chosen: filled, with a mark, and no outline. An outline is the switch's light (buttons.css), and the two looked the same. */
+  .n-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);text-shadow:none;font-weight:700}
+  .n-btn[aria-pressed="true"]::before{content:"\2713\00a0";content:"\2713\00a0" / ""}
   .mv-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .mv-tile{padding:8px;text-align:center;min-width:0;overflow-wrap:anywhere}
   .mv-pic{display:block;height:170px;margin-bottom:6px}
   .mv-drawn,.mv-drawn svg{display:block;width:100%;height:100%}
   .mv-large{width:min(560px,94vw);max-height:94vh;overflow:auto;padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text)}
-  .mv-large h2{margin:0 0 .4em}
+  .mv-large h2{margin:0 0 .4em;outline:none}
   .mv-stage{height:min(50vh,420px)}
 </style>
 <!-- (row 2.164) the look this browser last settled on, painted before it is drawn (theme_boot.js) -->

@@ -42,12 +42,24 @@ export const catCan = (motion) => { const j = Object.keys(motion.tracks || {}); 
 /** What can go on over another movement: it has the arms, the head, or the face, and leaves the legs and the body alone. */
 export const canGoOnTop = (motion) => { const p = partsOf(motion); return p.length > 0 && !p.includes('legs') && !p.includes('body') && !p.includes('tail'); };
 
+/** How far one that travels goes in a picture, each way, in the figure's own units (a figure is 200 wide). Just out of sight at the edge of a tile: across
+ *  a stage it goes 420 or 560, and the picture stood empty for half the time. It takes as long as ever, so here it goes more slowly than in a game. */
+const TRIP = 200;
+export function shortTrip(motion) {
+  const x = motion.tracks?.root?.x, far = Math.max(0, ...(x || []).map(([, v]) => Math.abs(v)));
+  if (far <= TRIP) return motion;
+  return { ...motion, tracks: { ...motion.tracks, root: { ...motion.tracks.root, x: x.map(([t, v]) => [t, (v * TRIP) / far]) } } };
+}
+/** Room above the head: the highest jump goes up 30 of them. The same in every picture, so that everybody is one size in all of them. */
+const ABOVE = 32;
+
 function drawOurs(motion, host, { still = true, who = null, speed = 1, layers = [] } = {}) {
   const by = WHO.find((w) => w.id === (who || (motion.tags.includes('cat') && catCan(motion) ? 'cat' : 'adult'))) || WHO[0];
   const box = host.ownerDocument.createElement('div');
   box.className = 'mv-drawn';
   // Around and around, also for one that is played once in a game: here it is being looked at.
-  box.innerHTML = castSvg(by.cast, { motion: { ...motion, loop: true }, animated: !still, speed, layers });
+  box.innerHTML = castSvg(by.cast, { motion: { ...shortTrip(motion), loop: true }, animated: !still, speed, layers });
+  box.querySelector('svg')?.setAttribute('viewBox', `0 ${-ABOVE} 200 ${320 + ABOVE}`);
   host.append(box);
   return { destroy: () => box.remove() };
 }
