@@ -1822,6 +1822,19 @@ export const CATALOG = [
       + 'only while you hold it. Clips answer to touch, the number keys, MIDI pads, a switch, or a wire from another panel. To make your '
       + 'own, put notes on a grid, as steps or as a piano roll. Your clips are kept for you.',
   },
+  // Row 2.876 (2026-12-29): a song's parts, in and out.
+  {
+    type: 'stems',
+    stage: 'beta',
+    title: 'Song parts',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Take a song apart and mix it while it plays.',
+    needs: 'Nothing.',
+    why: 'Pick a song and press Play. Bring the drums, the bass, or the tune in and out, and add a trumpet, a flute, strings, a ghost choir, or a '
+      + 'music box. Each part has its own loudness and its own filter, from muffled to thin. A game, a rule, or a wire from another '
+      + 'panel can bring a part in too.',
+  },
   // Row 2.876 (2026-12-27): sixteen pads.
   {
     type: 'drum_pads',

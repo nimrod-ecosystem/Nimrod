@@ -963,6 +963,8 @@ export const MODULE_VERBS = {
   mixing_board:  { next: 'mixing_board/next', prev: 'mixing_board/prev', select: 'mixing_board/select' },
   // Row 2.876, Clips: next / prev walk the columns and what is in them; play and launch start the first row, pause stops everything.
   clips:         { next: 'clips/next', prev: 'clips/prev', select: 'clips/select', launch: 'clips/row', play: 'clips/row', pause: 'clips/stop' },
+  // Row 2.876, Song parts: next / prev walk the parts and what is on each; launch is the next song, play and pause start and stop it.
+  stems:         { next: 'stems/next', prev: 'stems/prev', select: 'stems/select', launch: 'stems/song', play: 'stems/play', pause: 'stems/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.

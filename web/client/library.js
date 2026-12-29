@@ -158,6 +158,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
   drum_pads: ['learning', 'tools'],   // row 2.876: sixteen pads to play
   clips: ['learning', 'tools'],   // row 2.876: loops to start and stop
+  stems: ['learning', 'tools'],   // row 2.876: a song taken apart, to mix while it plays
   mixing_board: ['tools'],   // row 2.876: how loud each panel is
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card

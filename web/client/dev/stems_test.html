@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stems: a song as its parts</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:800px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Song parts (row 2.876)</h1>
+<p>The timing is checked on a pretend sound card whose clock this page moves. The sound is mixed by the browser, with nothing coming out of a speaker.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as S from '../stems.js';
+import { toneHz } from '../band.js';
+import { TRACKS, partsOf } from '../rhythm_tracks.js';
+import { MUSIC_SCHEMA } from '../music_schema.js';
+import { hasSound, instrumentFor } from '../sound_names.js';
+import { TYPE, SETTINGS, TOPICS, PARTS, STEM_PORTS, STOP_AFTER_MIN, configFrom, sayTone } from '../modules/stems.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus } from '../audio_bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { createAutomation } from '../automation.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify; const near = (a, b, by) => Math.abs(a - b) <= by;
+// An ear in place of every instrument: what was asked for, and when.
+function ears() { const said = []; return { said, instrumentFor: (name) => ({ play(ac, to, n) { said.push({ name, ...n }); return { stop() {} }; }, quiet() {} }) }; }
+function rig(opts = {}) {
+  const ac = createFakeAudioContext(), e = ears(); let look = null;
+  const music = S.createStems({ fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; }, hidden: () => false, instrumentFor: e.instrumentFor, ...opts });
+  const go = (s) => { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); look?.(); } };
+  return { ac, music, go, ...e };
+}
+
+(async () => {
+  try {
+    section('*** the stems, as data ***');
+    {
+      for (const t of TRACKS) {
+        const st = S.stemsOf(t.id), all = S.SONG_PARTS.map((p) => st[p]), raw = partsOf(t.id);
+        check(`"${t.title}": four parts, all as long as the song, with every note of it after the count`, all.every((p) => p && p.schema === MUSIC_SCHEMA && p.beats === (raw.bars - 1) * 4 && p.notes.every((n) => n.at >= 0 && n.at < p.beats))
+          && all.reduce((k, p) => k + p.notes.length, 0) === raw.events.filter((e) => e.step / 2 - 4 >= -1e-9).length, J(all.map((p) => [p?.beats, p?.notes.length])));
+        const x = S.EXTRAS.map((e) => S.extraFor(t.id, e)); const chords = new Set(raw.events.filter((e) => e.part === 'chords').map((e) => e.midi % 12));
+        check(`...and a part of each kind written for it, out of its own chords`, x.every((p) => p?.notes.length > 8 && p.beats === st.tune.beats) && x.filter((p, i) => S.EXTRAS[i].line !== 'double').every((p) => p.notes.every((n) => chords.has(n.midi % 12) && n.midi > 40 && n.midi < 108)), J(x.map((p) => p?.notes.length)));
+      }
+      check('*** a catalog: every stem of every song, each with an id that finds it ***', S.STEM_LIST.length === TRACKS.length * 4 && S.STEM_LIST.every((s) => S.stemBy(s.id)?.id === s.id && s.role && s.tempo && !s.notes && s.tags.length) && S.stemBy('copper-canyon:trumpet').notes.length > 0 && S.stemBy('nobody:tune') === null && S.stemBy('copper-canyon:kazoo') === null);
+      check('every sound named is there', S.EXTRAS.every((e) => hasSound(e.sound)) && S.STEM_LIST.every((s) => { const p = S.stemBy(s.id); return !p.sound || hasSound(p.sound); }));
+      check('somebody far off is not heard, and somebody here is', S.nearness(0, 100) === 1 && S.nearness(100, 100) === 0 && S.nearness(500, 100) === 0 && S.nearness(50, 100) === 0.25 && S.nearness('x', 100) === 0 && S.nearness(-50, 100) === 0.25);
+      check('a filter: muffled, everything, thin', toneHz(-1).low < 400 && toneHz(0).low > 15000 && toneHz(0).high <= 20 && toneHz(1).high > 2000 && toneHz(1).low > 15000);
+    }
+
+    section('*** parts that come and go ***');
+    {
+      const r = rig({ song: 'copper-canyon' }); const of = (name, from = 0) => r.said.slice(from).filter((n) => n.name === name);
+      check('off until it is played', r.said.length === 0); check('played', r.music.play() && r.music.state().playing); r.go(6);
+      const saw = of('saw'), T = S.stemsOf('copper-canyon').tune.notes; const per = 60 / 116;
+      check('*** the song, from its start, each note at its moment ***', saw.length > 3 && saw.every((n, i) => near(n.at, 0.1 + T[i].at * per, 0.003) && n.midi === T[i].midi), J(saw.slice(0, 3)));
+      check('*** a part that is out is not made at all ***', of('ready:brass').length === 0);
+      r.music.part('trumpet', { level: S.nearness(20, 100) }); r.go(6); const X = S.stemBy('copper-canyon:trumpet').notes; const brass = of('ready:brass');
+      check('*** somebody walks by: the trumpet is in, at the place the song has reached ***', brass.length > 2 && brass.every((b) => X.some((n) => n.midi === b.midi && near(0.1 + n.at * per, b.at, 0.003))), J(brass.slice(0, 3)));
+      r.music.part('trumpet', { level: 0 }); r.go(1.5); const k = r.said.length; r.go(6); check('*** ...and gone again, with the song going on ***', of('ready:brass', k).length === 0 && of('saw', k).length > 0);
+      r.music.part('tune', { level: 0 }); r.go(1.5); const k2 = r.said.length; r.go(4); check('any part can go', of('saw', k2).length === 0 && of('bass', k2).length > 0); r.music.part('tune', { level: 1, sound: 'ready:kalimba' }); r.go(5); check('...and come back as something else', of('ready:kalimba').length > 0);
+      check('nonsense is no', !r.music.part('kazoo', { level: 1 }) && r.music.part('tune', { level: 'loud', tone: NaN }) && r.music.state().parts[0].level === 1 && !r.music.bring({ id: 'x', line: 'nothing' }) && !r.music.bring({ id: 'tune', line: 'long' }) && !r.music.bring());
+      check('*** a game can add one of its own ***', r.music.bring({ id: 'king', name: 'The king', line: 'long', sound: 'ready:organ' }) && r.music.part('king', { level: 1 })); r.go(5); check('...and it plays', of('ready:organ').length > 0);
+      r.music.song('cloud-harbor'); r.go(1); check('*** another song, from its start, with the same parts ***', r.music.state().playing && r.music.state().song === 'cloud-harbor' && r.music.state().tempo === 72 && r.music.state().parts.find((p) => p.id === 'king').level === 1);
+      r.music.pace(1.5); check('faster', r.music.state().tempo === 108); r.music.stop(); const k3 = r.said.length; r.go(4); check('*** stopped is stopped ***', r.said.length === k3 && !r.music.state().playing); r.music.play(); r.go(2); check('...and plays again', r.said.length > k3);
+      const long = rig({ song: 'cloud-harbor' }); long.music.play(); const beats = S.stemsOf('cloud-harbor').tune.beats; long.go((beats * 60) / 72 + 4); const first = long.said.filter((n) => n.name === 'bell'); const N = S.stemsOf('cloud-harbor').tune.notes.length;
+      check('*** at its end it goes round ***', first.length > N && first[N].midi === first[0].midi && near(first[N].at - first[0].at, (beats * 60) / 72, 0.01), J([first.length, N])); long.music.destroy(); r.music.destroy(); check('destroyed: it cannot be played', r.music.play() === false);
+    }
+
+    section('*** the panel ***');
+    {
+      const bus = createBus(), ac = createFakeAudioContext(), timers = []; let look = null; const e = ears();
+      const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default'); const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
+      const base = memoryState({}); const auto = createAutomation({ bus }); const state = auto.wrapState('panel', base, { manifest: getManifest(TYPE) });
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('s1'), rootBus: bus, state, makeState: () => memoryState({}), audio: createAudioBus(), instanceId: 's1', makeAudioContext: () => ac, instrumentFor: e.instrumentFor,
+        every: (fn) => { look = fn; return () => { look = null; }; }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
+      await mod.init(); const inst = mod.impl; const $ = (q) => box.querySelector(q); const press = (a) => $(`[data-act="${a}"]`).click(); const part = (id) => inst.__probe().parts.find((p) => p.id === id); const go = (s) => { for (let i = 0; i < s * 20; i += 1) { ac.currentTime += 0.05; look?.(); } };
+      check('*** off until somebody starts it ***', !inst.__probe().playing && box.querySelectorAll('.st-strip').length === PARTS.length); press('toggle'); go(1); check('Play', inst.__probe().playing && e.said.length > 0 && $('[data-act="toggle"]').textContent === 'Stop');
+      press('part:trumpet'); check('*** a press brings a part in ***', part('trumpet').level > 0 && base.get().trumpetLevel > 0 && $('[data-act="part:trumpet"]').getAttribute('aria-pressed') === 'true' && /Trumpet: in/.test(inst.__probe().say)); press('part:trumpet'); check('...and out', part('trumpet').level === 0);
+      press('leveldown:drums'); check('quieter', part('drums').level === 0.9 && /Drums: 90%/.test(inst.__probe().say)); press('tonedown:drums'); check('*** a filter of its own ***', part('drums').tone === -0.1 && /Muffled 10%/.test(inst.__probe().say)); press('levelup:drums'); press('levelup:drums'); check('an end is an end', part('drums').level === 1 && /as far as/.test(inst.__probe().say));
+      const k = $('[data-knob="tone:bass"]'); k.value = 60; k.dispatchEvent(new Event('input', { bubbles: true })); const live = part('bass').tone; const kept = base.get().bassTone; k.dispatchEvent(new Event('change', { bubbles: true }));
+      check('*** a slider is heard as it moves, and kept when it is let go ***', live === 0.6 && kept === undefined && base.get().bassTone === 60 && k.getAttribute('aria-valuetext') === 'Thin 60%');
+      check('*** without seeing it: each strip and slider has a name, and each slider its value in words ***', [...box.querySelectorAll('.st-strip')].every((s) => s.getAttribute('role') === 'group' && s.getAttribute('aria-label')) && [...box.querySelectorAll('input')].every((i) => i.getAttribute('aria-label') && i.getAttribute('aria-valuetext')) && [...box.querySelectorAll('button')].every((b) => (b.getAttribute('aria-label') || b.textContent).trim().length > 1));
+      bus.publish(TOPICS.part, { part: 'flute', level: 0.5, tone: -0.5 }); check('*** any game can say it ***', part('flute').level === 0.5 && part('flute').tone === -0.5 && base.get().fluteLevel === undefined && states.at(-1).parts.flute === 0.5);
+      press('part:flute'); check('...and a press here takes it back', part('flute').level === 0 && part('flute').tone === -0.5); for (const m of [null, {}, { part: 'kazoo', level: 1 }, { part: 'flute', level: 'x' }]) bus.publish(TOPICS.part, m); check('nonsense changes nothing', part('flute').level === 0);
+      check('every wire end is a good one', portsFor(getManifest(TYPE)).length === STEM_PORTS.length); const wire = (port, value, cls) => bus.publish(linkTopic(bus, { instance: 's1', port }), wrapValue({ value, class: cls, seq: cls === 'event' ? Math.random() * 1e9 | 0 : undefined }));
+      wire('strings', 0.7, 'continuous'); check('*** a wire holds a part ***', part('strings').level === 0.7); wire('sparkle_in', true, 'event'); check('...or a button brings one in', part('sparkle').level > 0); wire('sparkle_in', true, 'event'); check('...and out', part('sparkle').level === 0);
+      auto.load([{ id: 'near', source: { kind: 'bus', topic: 'any/near', range: [0, 10] }, target: { instance: 'panel', key: 'choirLevel' }, map: {} }]); bus.publish('any/near', { value: 5 }); check('*** a rule from the Automation window moves one ***', part('choir').level === 0.5, String(part('choir').level));
+      const s = $('[data-sound="tune"]'); s.value = 'ready:marimba'; s.dispatchEvent(new Event('change', { bubbles: true })); go(3); check('a part on another sound', e.said.some((n) => n.name === 'ready:marimba'));
+      press('song:cloud-harbor'); check('another song, and it goes on', inst.__probe().song === 'cloud-harbor' && inst.__probe().playing && $('[data-act="song:cloud-harbor"]').getAttribute('aria-pressed') === 'true');
+      const t = timers.filter((x) => x.fn && x.ms === STOP_AFTER_MIN * 60000); check('*** it ends by itself ***', t.length === 1); t[0].fn(); check('...says so, and what games held is let go', !inst.__probe().playing && /by itself/.test(inst.__probe().say) && part('strings').level === 0);
+      const lit = () => box.querySelector('.is-scan'); for (let i = 0; i < 40 && lit()?.dataset.act !== 'part:trumpet'; i += 1) { bus.publish(`${TYPE}/next`); if (lit()?.getAttribute('aria-label') === 'Trumpet' && lit().matches('.st-strip')) bus.publish(`${TYPE}/select`); }
+      if (lit()?.dataset.act === 'part:trumpet') bus.publish(`${TYPE}/select`); check('*** one switch can bring in the trumpet ***', part('trumpet').level > 0, lit()?.outerHTML.slice(0, 90));
+      check('the verbs are there, and its buttons go on the bar', MODULE_VERBS[TYPE]?.play === TOPICS.play && inst.barButtons().length === 2); inst.barPress('toggle'); check('...and work from it', inst.__probe().playing); box.style.width = '360px'; check('a phone: nothing runs off the side', box.firstElementChild.scrollWidth <= box.firstElementChild.clientWidth + 1);
+      mod.destroy(); auto.destroy(); check('gone: nothing left behind', document.getElementById('host').textContent.trim() === '');
+      check('settings: rubbish is the usual', J(configFrom({ song: 9, drumsLevel: 'x', open: null })) === J(configFrom({})) && SETTINGS.length > PARTS.length * 2 && sayTone(0) === 'Everything');
+    }
+
+    section('*** the sound itself ***');
+    {
+      async function mix(set) {
+        const secs = 7, rate = 32000, ac = new OfflineAudioContext(1, secs * rate, rate); let look = null;
+        const music = S.createStems({ song: 'pocket-robots', fx: null, makeContext: () => ac, hidden: () => false, instrumentFor: (n) => instrumentFor(n), every: (fn) => { look = fn; return () => { look = null; }; } });
+        set(music); music.play(); for (let s = 0.128; s < secs; s += 0.128) ac.suspend(s).then(() => { look?.(); return ac.resume(); });
+        const y = (await ac.startRendering()).getChannelData(0); music.destroy(); let top = 0, sum = 0, fast = 0; for (let i = 1; i < y.length; i += 1) { top = Math.max(top, Math.abs(y[i])); sum += y[i] * y[i]; fast += (y[i] - y[i - 1]) ** 2; }
+        return { top, db: 10 * Math.log10(sum / y.length), bright: fast / sum };
+      }
+      const all = await mix((m) => { for (const e of S.EXTRAS) m.part(e.id, { level: 1 }); }), song = await mix(() => {}), dull = await mix((m) => { for (const p of S.SONG_PARTS) m.part(p, { tone: -1 }); }), thin = await mix((m) => { for (const p of S.SONG_PARTS) m.part(p, { tone: 1 }); });
+      check('*** the song alone, and with everything in: heard, and never clips ***', song.db > -40 && all.db > song.db && all.top <= 1 && song.top <= 1, J([song, all])); check('*** muffled is duller and thin is brighter ***', dull.bright < song.bright && thin.bright > song.bright, J([dull, song, thin]));
+      out.append(`song ${song.db.toFixed(1)} dB, top ${song.top.toFixed(2)}; all in ${all.db.toFixed(1)} dB, top ${all.top.toFixed(2)}\n`);
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

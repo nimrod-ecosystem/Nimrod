@@ -76,7 +76,7 @@ const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3]
       b.phrase({ ...FOURS, notes: [{ at: 0, long: 1, midi: 72 }] }); r.go(1); const n1 = r.said.length; r.go(8); check('the notes can be changed while it plays', r.said.length > n1 && r.said.slice(n1).every((n) => n.midi === 72));
       const long = r.band.loop({ phrase: { id: 'l', beats: 8, notes: [{ at: 0, long: 8, midi: 50 }] }, sound: 'long', at: 'now' }); r.go(0.3); long.stop('beat');
       const L = r.said.find((n) => n.name === 'long'); check('a held note ends with its loop', L.stops.length === 1 && L.stops[0] - L.at <= 1.6, J(L)); long.stop('now');
-      const many = Array.from({ length: 30 }, () => r.band.loop({ phrase: FOURS })); check('*** a stuck button does not pile them up ***', many.filter(Boolean).length <= 12 && many.at(-1) === null);
+      const many = Array.from({ length: 30 }, () => r.band.loop({ phrase: FOURS })); check('*** a stuck button does not pile them up ***', many.filter(Boolean).length <= 16 && many.at(-1) === null);
       check('nonsense is no', !r.band.loop() && !r.band.loop({ phrase: 'nobody' }));
       r.band.stop(); const n2 = r.said.length; r.go(5); check('*** the band stops: every loop is over ***', many[0].state() === 'over' && b.state() === 'over' && r.band.state().loops === 0 && r.said.length === n2);
       const e = r.band.loop({ phrase: FOURS, sound: 'e' }); r.band.play(); r.go(1); check('...and it can begin again, from the start', e.state() === 'playing' && r.said.find((n) => n.name === 'e').midi === 60); r.band.destroy();

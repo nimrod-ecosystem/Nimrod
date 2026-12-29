@@ -294,6 +294,8 @@ export const SUITES = [
   'drum_pads',
   // Row 2.876 (2026-12-29): Clips - loops to start and stop, and the note editor.
   'clips',
+  // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
+  'stems',
   // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
   'mixing_board',
   // Row 2.876 (2026-12-27): a MIDI keyboard or pads - asked for only when turned on, and every note that starts ends.

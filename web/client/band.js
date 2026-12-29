@@ -42,7 +42,11 @@ export const TEMPO = Object.freeze({ min: 40, max: 160, usual: 76 });
 const LATE_S = 0.05;                     // a note later than this is left out: a late one is worse than none
 const CUES_MAX = 8;                      // phrases played once, at the same time. More is a noise, and a stuck button should not pile them up
 
-const LOOPS_MAX = 12;                    // two for each of the Clips panel's columns: one ending while the next begins
+/** What a loop's own filter lets through: -1 is muffled, 0 is everything, 1 is thin, with the low notes gone. One knob for both, as DJs' mixers
+ *  have it: the two are never wanted at once. PURE. */
+export const toneHz = (x) => ({ low: openHz(1 + Math.min(0, x)), high: THIN_HZ[0] * (THIN_HZ[1] / THIN_HZ[0]) ** Math.max(0, x) });
+const THIN_HZ = [20, 3000];              // under all hearing, up to where only the ring of a sound is left
+const LOOPS_MAX = 16;                    // two for each of the Clips panel's columns, one ending while the next begins; or a song's parts (stems.js) and a dozen more
 const TAIL_S = 4;                        // how long a loop's way out stays after it ends: longer than any instrument here rings on
 
 const clamp = (v, lo, hi, d = lo) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -120,11 +124,17 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
   }
   function outOf(l) {
     if (l.out && l.ac === ac) return l.out;
-    l.ac = ac; l.out = ac.createGain(); l.out.gain.value = l.level; l.out.connect(w.door);
+    l.ac = ac; l.out = ac.createGain(); l.out.gain.value = l.level;
+    if (l.tone === null) l.out.connect(w.door);
+    else {                                                 // a filter of its own: both halves are always there, so turning it does not click
+      l.low = ac.createBiquadFilter(); l.low.type = 'lowpass'; l.high = ac.createBiquadFilter(); l.high.type = 'highpass';
+      l.low.frequency.value = toneHz(l.tone).low; l.high.frequency.value = toneHz(l.tone).high;
+      l.out.connect(l.low); l.low.connect(l.high); l.high.connect(w.door);
+    }
     if (l.phrase.role === 'bells' || l.phrase.role === 'call') l.out.connect(w.echo);       // as those places are
     return l.out;
   }
-  function over(l, t) { loops.delete(l); if (l.out) tails.push({ node: l.out, t: t + TAIL_S }); tell('loop', l); }
+  function over(l, t) { loops.delete(l); if (l.out) for (const node of [l.out, l.low, l.high]) if (node) tails.push({ node, t: t + TAIL_S }); tell('loop', l); }
   function sweep(t) { tails = tails.filter((x) => { if (x.t > t) return true; try { x.node.disconnect(); } catch { /* gone */ } return false; }); }
   function look() {
     if (!running) return;
@@ -145,7 +155,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
         between(c.phrase, c.from, a, b, true, (n, beat) => hand(n, c.phrase, c.sound, w.parts.cue, c.level, beat));
         if (c.from + c.phrase.beats <= b) cues.delete(c);
       }
-      for (const l of loops) between(l.phrase, l.base, Math.max(a, l.from), Math.min(b, l.until), false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l));
+      // One turned all the way down is not made, once it has faded, as with the parts.
+      for (const l of loops) if (l.level > 0 || t < l.quietFrom) between(l.phrase, l.base, Math.max(a, l.from), Math.min(b, l.until), false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l));
     }
     const here = beatAt(t);
     for (const l of loops) { if (here >= l.until) over(l, t); else if (!l.begun && here >= l.from) { l.begun = true; tell('loop', l); } }
@@ -222,13 +233,14 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
      * before play() starts with it. -> null, or its handle:
      *   state()      'waiting' for its moment, 'playing', 'ending', or 'over'
      *   stop(when)   at the next 'bar', 'beat', or 'now'. One that has not begun is taken back
-     *   level(x), phrase(p)   louder or quieter; other notes from here on, for whoever is changing them while it plays
+     *   level(x, ms), phrase(p), sound(name)   louder or quieter; other notes, or another instrument, from here on
+     *   tone(x, ms)  its own filter, for one made with `tone`: see toneHz
      */
-    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, anyway = false } = {}) {
+    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false } = {}) {
       const ph = phraseBy(phrase);
       if (dead || !ph || loops.size >= LOOPS_MAX || (!anyway && !fits(ph, COMMON).ok)) return null;
       const from = running ? beatFor(when) : Math.floor(at / BAR) * BAR;
-      const l = { phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: (step ?? !!ph.chords) ? 0 : from, until: once ? from + ph.beats : Infinity, once, begun: false, out: null, ac: null };
+      const l = { phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: (step ?? !!ph.chords) ? 0 : from, until: once ? from + ph.beats : Infinity, once, begun: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
       loops.add(l);
       if (running && when === 'now') {                     // a finger is waiting: what the last look has already gone past is handed over here
         l.from = beatAt(ac.currentTime + 0.01); if (!(step ?? !!ph.chords)) l.base = l.from; if (once) l.until = l.from + ph.beats;
@@ -251,7 +263,16 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
             tell('loop', l);
           }
         },
-        level(x) { l.level = clamp(x, 0, 1, l.level); if (l.out && w) l.out.gain.setTargetAtTime(l.level, ac.currentTime, 0.02); },
+        level(x, ms = 60) {
+          const v = clamp(x, 0, 1, l.level); if (v === l.level) return;
+          if (w && running) outOf(l);                      // made before it is wanted, so it fades in and does not jump
+          l.level = v; if (l.out && w) { l.out.gain.setTargetAtTime(v, ac.currentTime, Math.max(1, ms) / 3000); l.quietFrom = ac.currentTime + ms / 1000; }
+        },
+        tone(x, ms = 60) {
+          if (l.tone === null) return; l.tone = clamp(x, -1, 1, l.tone);
+          if (l.low && w) { const f = toneHz(l.tone), s = Math.max(1, ms) / 3000; l.low.frequency.setTargetAtTime(f.low, ac.currentTime, s); l.high.frequency.setTargetAtTime(f.high, ac.currentTime, s); }
+        },
+        sound(name) { l.sound = name; },
         phrase(p) { const next = phraseBy(p); if (!next) return false; l.phrase = next; return true; },
       };
     },
