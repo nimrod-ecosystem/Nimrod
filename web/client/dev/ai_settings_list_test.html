@@ -45,7 +45,7 @@ try {
   check('*** module_settings.json has what the modules declare now (copy the box below into it) ***', kept === text, `line ${at + 1} should be: ${(b[at] || '').slice(0, 200)}`);
 } catch (e) { check('nothing broke on the way', false, e.stack); }
 const s = document.getElementById('summary');
-s.textContent = `${fail ? `${fail} FAILED / ` : ''}${pass} passed`;
+s.textContent = `${pass} passed, ${fail} failed`;
 s.className = fail ? 'fail' : 'pass';
 </script>
 </body>
