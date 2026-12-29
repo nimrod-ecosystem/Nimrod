@@ -19,9 +19,9 @@ server needed: the rows are fakes.</p>
 <div id="summary">running…</div>
 <script type="module">
 import { shareableKeys, withSharedLayer, OWN_FLAG, sharedRowKey, DEVICE_KEY_RE, setupFields,
-  SETUP_KEY, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, NEW_ON_KEY, setupForNew, startOnMySetup } from '../shared_settings.js';
+  SETUP_KEY, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, NEW_ON_KEY, SETUP_VERSION_KEY, setupForNew, startOnMySetup } from '../shared_settings.js';
 import { getManifest } from '../module.js';
-import { selectionFor } from '../edit_mode.js';
+import { selectionFor, renderOptions } from '../edit_mode.js';
 import '../modules/board.js';
 import '../modules/clock.js';
 const out = document.getElementById('results');
@@ -205,6 +205,35 @@ function fakeRow(initial = {}) {
       B.set({ [FOR_NEW_KEY]: true }); check('there is one at a time', A.get()[FOR_NEW_KEY] === false && B.get()[FOR_NEW_KEY] === true);
       B.set({ [FORGET_SETUP_KEY]: B.currentSetup().id }); check('*** taken off the list, new panels start on the main setup again ***', setupForNew(mine.get()) === null && mine.get()[NEW_ON_KEY] === null, J(mine.get()));
       store['d1/new2'] = fakeRow(); check('... and nothing is written for one', !(await start({ id: 'new2' })) && J(store['d1/new2'].get()) === '{}');
+    }
+    // (row 2.878) versions of a named setup
+    {
+      const { createSaved } = await import('../save_as.js');
+      let t = 1000; const store = () => createSaved({ kind: 'setup', dbName: `setups-${Date.now()}-${Math.random().toString(36).slice(2)}`, folder: false, now: () => (t += 1000) }), one = store();
+      const mine = fakeRow({ level: 3 }), A = withSharedLayer(fakeRow(), mine, { keys, openSetup, versionStore: () => one }), B = withSharedLayer(fakeRow(), mine, { keys, openSetup, versionStore: () => one });
+      const vs = () => A.setupVersions(), rowsOf = () => setupFields(A, 'Clock').find((f) => f.key === SETUP_VERSION_KEY);
+      check('the main setup has no versions, and nothing to keep one', vs() === null && (await A.saveSetupVersion()) === false);
+      A.set({ [SAVE_AS_KEY]: 'Steampunk' }); B.set({ [SETUP_FROM_KEY]: A.currentSetup().id }); A.set({ level: 5, categories: 'art' }); await vs().ready;
+      check('none kept yet: no row for them', vs().list.length === 0 && !rowsOf());
+      const saw = []; const off = A.subscribe((r) => saw.push(r.level)); saw.length = 0;
+      check('*** kept: Version 1, and it is the one it is on ***', (await A.saveSetupVersion()) === true && vs().list.length === 1 && vs().now === vs().list[0].at && /^Version 1, /.test(rowsOf().options[0].label) && rowsOf().options.length === 1 && A.get()[SETUP_VERSION_KEY] === String(vs().list[0].at), J(vs()));
+      check('... and the panel was told nothing, as nothing it shows is different', saw.length === 0, J(saw));
+      A.set({ level: 9, categories: null, face: { a1: { x: 4 } } }); check('changed: as it is now', A.get()[SETUP_VERSION_KEY] === 'now' && rowsOf().options[0].value === 'now');
+      const first = vs().list[0].at; await A.set({ [SETUP_VERSION_KEY]: String(first) });
+      check('*** gone back: every setting, where its pieces are, and on every panel that uses it ***', A.get().level === 5 && A.get().categories === 'art' && !A.get().face && B.get().level === 5, J([A.get(), B.get()]));
+      check('*** ... and how it was before that is a version too ***', vs().list.length === 2 && vs().now === first, J(vs()));
+      await A.set({ [SETUP_VERSION_KEY]: String(vs().list[0].at) }); check('*** so it can be put back ***', A.get().level === 9 && J(A.get().face) === J({ a1: { x: 4 } }), J(A.get()));
+      await A.set({ [SETUP_VERSION_KEY]: String(first) }); check('stepping through them makes no more', vs().list.length === 2);
+      check('one that is not there changes nothing', (await A.set({ [SETUP_VERSION_KEY]: '5' })) === false && A.get().level === 5); check('the choice is never written down', !(SETUP_VERSION_KEY in setupRows.get(A.currentSetup().id).row.get()));
+      const id = A.currentSetup().id; await one.save(id, 'Steampunk', { settings: { level: 2, cameraId: 'front', evil: 1 } }); const C = withSharedLayer(fakeRow({ [SETUP_KEY]: id }), mine, { keys, openSetup, versionStore: () => one }); await C.setupVersions().ready;
+      await C.set({ [SETUP_VERSION_KEY]: String(C.setupVersions().list[0].at) }); const row = setupRows.get(id).row.get(); check('*** only what a setup may hold comes back out of one ***', C.get().level === 2 && !('evil' in row) && !('cameraId' in row), J(row));
+      const log = console.error; let said = 0; console.error = () => { said++; }; const bad = withSharedLayer(fakeRow({ [SETUP_KEY]: id }), mine, { keys, openSetup, versionStore: () => ({ list: async () => ({}), things: async () => [{ at: 7, n: 1, thing: { settings: { level: 1 } } }], save: async () => { throw new Error('full'); } }) });
+      await bad.setupVersions().ready; const went = await bad.set({ [SETUP_VERSION_KEY]: '7' }); console.error = log; check('*** when how it is now can’t be kept, nothing is changed ***', went === false && said === 1 && bad.get().level === 2, J([went, said, bad.get().level]));
+      // in the panel's own settings, by its buttons
+      const host = document.createElement('div'); document.body.append(host); await A.setupVersions().ready; const sel = selectionFor({ id: 'p1', type: 'clock', state: A, instance: null }), view = renderOptions(host, sel, {}), wait = () => new Promise((r) => setTimeout(r, 60));
+      A.set({ level: 7 }); view.refresh(); const had = A.setupVersions().list.length; host.querySelector('[data-em-run="keep-version"]').click(); for (let i = 0; i < 20 && A.setupVersions().list.length === had; i++) await wait(); await wait();
+      check('*** a button keeps one, and the row for them says so by itself ***', A.setupVersions().list.length > had && /Versions of “Steampunk”/.test(host.textContent) && /Version \d+, /.test(host.textContent), host.textContent.slice(0, 300));
+      off(); view.destroy(); host.remove();
     }
     const N = withSharedLayer(fakeRow(), null, { keys, openSetup });
     N.set({ [SAVE_AS_KEY]: 'x' });

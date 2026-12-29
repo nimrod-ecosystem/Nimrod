@@ -25,7 +25,7 @@
 import { createBus } from './bus.js';
 import { createState } from './state.js';
 import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key steps, the screen's settings
-import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
+import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
 import { createEvents } from './events.js';
@@ -3466,6 +3466,8 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** The versions of a named setup are looked up when a panel's settings are first opened: the open menu is drawn again when they have come. */
+  const setupsLooked = new WeakMap(), menuAgain = () => { try { if (menu?.isOpen?.()) menu.refresh(); } catch { /* not up */ } };
   /** A new panel somebody put here themself: on their setup for new ones, when they chose one (shared_settings.js). Before it is shown, so it is not seen to change. */
   async function addMine(type) {
     const mod = await profiles.addModule(profileId, type);
@@ -9394,7 +9396,7 @@ export async function mountKiosk(root, {
           if (key === QUICK_SWAP_FIELD_KEY) { setQuickSwap(rec.id, value); return; }
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
-          if (!taken) rec.state.set({ [key]: value });
+          if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
           if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
@@ -9408,6 +9410,8 @@ export async function mountKiosk(root, {
           // "The usual" (standard), not "Just the essentials": it is chosen once, by whoever sets the screen up, and every
           // row at the essentials level is a stop on a switch user's walk through the panel's tab.
           // (Save as, 2026-11-26) The choice is the main setup, each named setup, or just this panel (setupFields).
+          const looking = rec.state.setupVersions?.()?.ready;       // the versions of a named setup, looked up the first time it is opened here
+          if (looking && setupsLooked.get(rec.state) !== looking) { setupsLooked.set(rec.state, looking); looking.then(menuAgain); }
           return setupFields(rec.state, title).map(normalizeField);
         } catch { return []; }
       })();
@@ -9424,6 +9428,10 @@ export async function mountKiosk(root, {
           const rows = [{ kind: 'item', id: 'setup-save-as', level: 'advanced', label: 'Save these settings as a new setup',
             hint: 'a new setup with what this panel shows now; this panel uses it from now on, and you can name it',
             run: () => { rec.state.set({ [SAVE_AS_KEY]: '' }); } }];
+          if (cur && typeof rec.state.saveSetupVersion === 'function') {
+            rows.push({ kind: 'item', id: 'setup-version', level: 'advanced', label: `Keep a version of “${cur.name}”`, hint: 'how it is now, to go back to later',
+              run: () => { rec.state.saveSetupVersion().then(menuAgain); } });
+          }
           // (plan A5) This panel still has its own values for some shared settings: said, with one press to follow them.
           const differs = (() => { try { return rec.state.ownDiffers?.() || []; } catch { return []; } })();
           if (differs.length) {
@@ -9447,7 +9455,7 @@ export async function mountKiosk(root, {
         // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
       ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
       // The setup rows right after the choice they belong to (the choice and its name are the first rows when present).
-      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY].includes(it.key)).length, 0, ...setupRows);
+      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY].includes(it.key)).length, 0, ...setupRows);
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
       // panel while it is used. A row that says, not a control: it costs a switch nothing to pass.
       try {
