@@ -371,6 +371,11 @@ try {
     check('*** the end is said with the final scores ***', /That is the end of the game\. Ann \d+, Bob \d+\./.test(r.last()), r.last());
     check('the final table is on screen, highest first', !!r.host.querySelector('[data-table]')
       && r.host.querySelectorAll('[data-table] li').length === 2, r.host.querySelector('[data-table]')?.outerHTML);
+    {
+      const again = r.host.querySelector('[data-act="restart"]'), cs = getComputedStyle(again), ring = cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+      const last = Math.max(...[...r.host.querySelectorAll('[data-table] li')].map((l) => l.getBoundingClientRect().bottom)), top = again.getBoundingClientRect().top - ring;
+      check('*** the end: the scores once, in the table, and "Play again" with its ring clear of them ***', !r.host.querySelector('[data-score]') && top >= last, JSON.stringify({ top, last, ring }));
+    }
     r.eng.press('restart');
     check('*** Play again: a new game, round 1, scores at nothing ***', r.mix().round === 1 && Object.keys(r.mix().totals).length === 0
       && r.phase() === 'asking' && cur(r).player.id === 'name:ann', JSON.stringify(r.mix().totals));
