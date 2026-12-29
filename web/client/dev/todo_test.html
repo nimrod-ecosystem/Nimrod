@@ -29,6 +29,7 @@ import { TODO_VERB_TOPICS, TODO_SORTS, TODO_VIEW_KEY, todoView, todoFacets, narr
 import { sortForShowing, subtaskProgress } from '../todo_md.js';
 import { tryQueue, triedBefore, markWorks, markBroken, linkParts } from '../try_next.js';
 import { CATALOG } from '../modules_catalog.js';
+import { shownTime } from '../clock_hours.js';   // 12 or 24 hours is the clock's, which another page may have set in the same browser
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -276,7 +277,7 @@ try {
     check('(setup) read', await until(() => pr().state === 'ok'));
     const row = hostR.querySelector('[data-td-routine]');
     check('*** a task with 🔁 is a routine: its title without the signs, its schedule, a Start button, no tick ***', !!row
-      && row.querySelector('.td-words').textContent === 'Water the plants' && /Every day at 08:00 and 18:00/.test(row.textContent)
+      && row.querySelector('.td-words').textContent === 'Water the plants' && row.textContent.includes(`Every day at ${shownTime('08:00')} and ${shownTime('18:00')}`)
       && !!row.querySelector('[data-td-run]') && !row.querySelector('[data-td-tick]'), row?.textContent);
     check('*** 08:30, no run yet: 08:00 is due (within the hour), 18:00 later ***',
       J([...row.querySelectorAll('[data-td-slot]')].map((s) => s.dataset.tdSlot)) === J(['due', 'later']), row.innerHTML);
@@ -300,7 +301,7 @@ try {
     check('*** the list file is not touched by a run ***', listFile._text() === before);
     check('...back on the list: 08:00 done at 08:30, and it says it was recorded', await until(() => {
       const r2 = hostR.querySelector('[data-td-routine]');
-      return r2 && r2.querySelector('[data-td-slot="done"]') && /08:00: done 08:30/.test(r2.textContent) && /recorded at 08:35/.test(hostR.textContent);
+      return r2 && r2.querySelector('[data-td-slot="done"]') && r2.textContent.includes(`${shownTime('08:00')}: done ${shownTime('08:30')}`) && hostR.textContent.includes(`recorded at ${shownTime('08:35')}`);
     }), hostR.textContent);
     clock = new Date(2026, 11, 13, 19, 30);
     await pr().refresh();

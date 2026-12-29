@@ -177,6 +177,18 @@ function fakeRow(initial = {}) {
     const e1 = setupRows.get(s1.id);
     check('the hosts\' setup handles are all given back once nothing uses the setup', e1.opens === e1.closes, J({ o: e1.opens, c: e1.closes }));
     check('the panel was told of the changes', pSaw > 4, String(pSaw));
+    // (row 2.878) where its pieces are, with a named setup
+    {
+      const a = { a1: { sel: '.x', x: 5 } }, b = { a1: { sel: '.x', x: 9 } }, ownA = fakeRow({ face: a }), ownB = fakeRow();
+      const A = withSharedLayer(ownA, main, { keys, openSetup }), B = withSharedLayer(ownB, main, { keys, openSetup });
+      check('*** a moved piece on the main setup is that panel’s alone ***', J(A.get().face) === J(a) && B.get().face === undefined && main.get().face === undefined && A.landsOn('face') === 'panel');
+      A.set({ [SAVE_AS_KEY]: 'Steampunk' }); const id = A.currentSetup().id;
+      B.set({ [SETUP_FROM_KEY]: id }); check('*** Save as keeps where the pieces are, and another panel that picks it looks the same ***', J(B.get().face) === J(a), J(B.get()));
+      B.set({ face: b }); check('*** moved on one, moved on both, and each panel’s own is left alone ***', J(A.get().face) === J(b) && J(ownA.get().face) === J(a) && ownB.get().face === undefined && B.landsOn('face') === 'shared');
+      A.set({ face: null }); check('put back as drawn is as drawn, not the panel’s own from before', J(A.get().face) === '{}', J(A.get().face));
+      B.set({ face: b }); B.set({ [SETUP_FROM_KEY]: 'panel' }); check('"Just this panel" keeps how it looks', J(B.get().face) === J(b));
+      A.set({ [SETUP_FROM_KEY]: 'main' }); check('*** back on the main setup, its own is back ***', J(A.get().face) === J(a));
+    }
     const N = withSharedLayer(fakeRow(), null, { keys, openSetup });
     N.set({ [SAVE_AS_KEY]: 'x' });
     check('nobody\'s screen: no setups, nothing offered', setupFields(N, 'Trivia').length === 0 && N.setups().length === 0);

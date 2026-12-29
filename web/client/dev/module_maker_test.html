@@ -37,6 +37,7 @@ import '../modules/game_maker.js';
 import '../modules/adventure.js';
 import '../modules/stranded.js';
 import { HISTORY } from '../stranded_world.js';
+import '../modules/brickbreaker.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
@@ -494,8 +495,16 @@ try {
       check('*** Stranded in Time opened: its world is taken apart, and real history can not be reworded ***', list()?.name === HISTORY.name && /This is real history/.test(t.el.textContent) && /It can be played/.test(t.el.textContent) && !labels().includes('What grows there') && button(mid(), 'Pick a year').length === 1, mid().textContent.slice(0, 300));
       button(t.el, 'Make it a made-up world')[0].click(); await wait(); check('*** made up, its places can be, and the game in the middle has no years ***', list().real === false && labels().includes('What grows there') && button(mid(), 'Pick a place').length === 1 && !button(mid(), 'Pick a year').length, mid().textContent.slice(0, 300));
       await type(long().find((b) => b.value === HISTORY.intro), 'The raft came apart on the rocks.'); check('*** how it starts is typed, and the game says it ***', list().intro === 'The raft came apart on the rocks.' && /The raft came apart/.test(mid().textContent), mid().textContent.slice(0, 300));
-      t.press('keep'); const mine = Object.entries(rows.stranded_worlds.get()).filter(([k]) => k.startsWith('world_')); check('*** kept with their worlds, where the game looks for them, and the rest left alone ***', mine.length === 1 && mine[0][1].world.intro === list().intro && rows.stranded_worlds.get().other === 1, J(mine.map(([k]) => k)));
-      check('ours stays as it is', HISTORY.real === true && /time machine/i.test(HISTORY.intro + HISTORY.goal.broken) && readProject(JSON.parse(J(project()))).module.list.intro === list().intro);
+      t.press('keep'); const mine = Object.entries(rows.stranded_worlds.get()).filter(([k]) => k.startsWith('world_')); check('*** kept with their worlds, where the game looks for them, and the rest left alone ***', mine.length === 1 && mine[0][1].world.intro === list().intro && rows.stranded_worlds.get().other === 1 && readProject(JSON.parse(J(project()))).module.list.intro === list().intro, J(mine.map(([k]) => k)));
+      // Brickbreaker's walls. The rest of them is dev/brick_walls_test.html's.
+      rows.brick_walls = kept({}); v.press('side:projects'); v.press('module'); await pickIn('Brick breaker'); v.press('side:projects'); await wait(); await wait();
+      button(t.el, 'Bricks that do things')[0]?.click(); await wait(); const drawn = () => mid().querySelectorAll('.bb-brick').length, first = () => list().walls.gate.rows[0];
+      check('*** Brickbreaker opened: its walls are taken apart, and the first one is up in the middle ***', list()?.walls?.gate && first() === 'aaaaaaaa' && drawn() === [...list().walls.gate.rows.join('')].filter((c) => c !== '.').length, drawn());
+      const n1 = drawn(); await type(boxes().find((b) => b.value === 'aaaaaaaa'), 'aa.aaaaa'); check('*** a brick taken out of a row is gone from the wall ***', first() === 'aa.aaaaa' && drawn() === n1 - 1, J([first(), drawn(), n1]));
+      await type(boxes().find((b) => b.value === 'aa.aaaaa'), 'azaaaaaa'); check('a letter that is no brick is put back, and it says why', first() === 'aa.aaaaa' && /no brick called “z”/.test(said()), said());
+      t.press('keep'); check('kept with their walls', Object.entries(rows.brick_walls.get()).some(([k, x]) => k.startsWith('walls_') && x.walls.walls.gate.rows[0] === 'aa.aaaaa' && !('trying' in x.walls)), J(Object.keys(rows.brick_walls.get())));
+      v.press('undo'); await wait(); check('Undo puts the brick back', first() === 'aaaaaaaa' && drawn() === n1);
+      check('ours stays as it is', HISTORY.real === true && /time machine/i.test(HISTORY.intro + HISTORY.goal.broken));
     }
     for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
   }

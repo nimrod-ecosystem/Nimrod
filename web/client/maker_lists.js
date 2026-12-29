@@ -1,8 +1,8 @@
 // maker_lists.js — A MODULE THAT IS A LIST, TAKEN APART: its parts and its rules, each one a thing to change (row 2.878, 2026-12-28).
 //
 // Mike, 2026-12-28: "You should be able to basically open up and visually dissect and change however you want." Most modules are code, and maker_opened.js shows their
-// outside. These are not: a Game Maker game, a story written ahead, a brick adventure (maker_brick.js), and a world for Stranded in Time (maker_stranded.js) are lists already, and
-// the module that plays them is not changed by any of this. It is handed the list (`ctx.givenGame`, `ctx.writtenStories`, `ctx.givenAdventure`, `ctx.givenWorld`).
+// outside. These are not: a Game Maker game, a story written ahead, a brick adventure (maker_brick.js), a world for Stranded in Time (maker_stranded.js), and Brickbreaker's walls (maker_walls.js) are lists already, and
+// the module that plays them is not changed by any of this. It is handed the list (`ctx.givenGame`, `ctx.writtenStories`, `ctx.givenAdventure`, `ctx.givenWorld`, `ctx.givenWalls`).
 //
 // ONE SHAPE FOR ALL OF THEM, so the pane that shows it (modules/module_maker.js) knows nothing about games or stories:
 //   part    { title, rows: [row] }           row   { say: ['words', box, ...], acts: [press | choose], rule?: true when `say` is one sentence }
@@ -12,12 +12,13 @@
 //
 // TWO CHECKS, because something being made is unfinished most of the time. `shape`: every name in it is a name of something, so it can be shown and gone on with; a
 // change that breaks this is not taken. `wrong`: why it can't be played yet, in words. That is said, and it is kept anyway.
-import { KINDS, MAX, WHENS, IFS, DOS, checkGame, linesFor, sayRule, sayOne, withValue, nameOf } from './game_file.js';
+import { KINDS, FIELD_LABELS as FIELD, MAX, WHENS, IFS, DOS, checkGame, linesFor, sayRule, sayOne, withValue, nameOf } from './game_file.js';
 import { PICTURE_NAMES } from './game_pieces.js';
 import { EXAMPLES } from './game_examples.js';
 import { ADVENTURE_SCHEMA, CHOICES_MAX, LABEL_MAX, NODES_MAX, checkAdventure, loadWrittenStories } from './adventure_written.js';
 import { BRICK_STORIES } from './maker_brick.js';
 import { STRANDED_WORLDS } from './maker_stranded.js';
+import { BRICK_WALLS } from './maker_walls.js';
 import { MAX_CAST, MAX_PAGE_CHARS, STORY_ROLES } from './stories.js';
 import { PLACES } from './town.js';
 
@@ -29,9 +30,8 @@ const freeId = (base, taken) => { let n = 1; while (Object.hasOwn(taken, `${base
 const opt = (value, label = value) => ({ value, label });
 
 // ---- a Game Maker game -------------------------------------------------------------------------------------------------------------------
-const KIND_WORDS = { button: 'Button', words: 'Words', picture: 'Picture', timer: 'Timer', counter: 'Counter' };
-const FIELD = { words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture' };
-const NEW_PIECE = { button: { words: 'Press me' }, words: { words: 'Some words' }, picture: { picture: PICTURE_NAMES[0] }, timer: { seconds: 30 }, counter: { words: 'Points' } };
+const KIND_WORDS = { button: 'Button', words: 'Words', picture: 'Picture', timer: 'Timer', counter: 'Counter', ball: 'Ball', paddle: 'Paddle', bricks: 'Bricks', block: 'Block' };
+const NEW_PIECE = { button: { words: 'Press me' }, words: { words: 'Some words' }, picture: { picture: PICTURE_NAMES[0] }, timer: { seconds: 30 }, counter: { words: 'Points' }, bricks: { rows: 3, across: 6 }, block: { left: 42, top: 34 } };      // a ball and a paddle need nothing said
 const GAME_ROW = 'game_maker', GAME_KEY = 'game_';       // where the Game Maker keeps them (modules/game_maker.js GAME_PREFIX)
 
 function gameParts(g) {
@@ -152,5 +152,5 @@ const STORIES = {
 };
 
 /** By module type. */
-export const LISTS = Object.freeze({ game_maker: GAMES, adventure: STORIES, brick_adventure: BRICK_STORIES, stranded: STRANDED_WORLDS });
+export const LISTS = Object.freeze({ game_maker: GAMES, adventure: STORIES, brick_adventure: BRICK_STORIES, stranded: STRANDED_WORLDS, brickbreaker: BRICK_WALLS });
 export const listsOf = (type) => (Object.hasOwn(LISTS, type) ? LISTS[type] : null);
