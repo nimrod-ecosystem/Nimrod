@@ -25,6 +25,7 @@
 import { ACCEPT } from './word_builder_accept.js';
 import { TIER } from './word_builder_words.js';
 import { heldBack, DEFAULT_WORD_LEVEL } from './word_filter.js';
+import { shuffle } from './rng.js';
 
 export const TWO_LETTER = Object.freeze(('ah am an as at ax be by do go ha he hi if in is it me my no of oh on or ow ox '
   + 'pa so to up us we').split(' '));
@@ -231,14 +232,6 @@ export function newGame({ computers = 0, level = 'easy', lastHand = LAST_HAND, r
       ...Array.from({ length: n }, (_, i) => ({ name: n > 1 ? `Computer ${i + 1}` : 'The computer', computer: true, total: 0 }))] };
   nextRound(g, rand);
   return g;
-}
-
-function shuffle(cards, rand) {
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  return cards;
 }
 
 /** Deal the next round (one card more). The person always takes the first turn. false when there is no next round. */

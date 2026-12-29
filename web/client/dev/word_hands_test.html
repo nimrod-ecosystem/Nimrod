@@ -195,6 +195,13 @@ try {
     const g = R.newGame({ rand: mulberry32(1) });
     g.pile = [...g.pile, ...g.deck.splice(0)];
     const before = g.pile.length, top = R.topOf(g).id;
+    // The shuffle is the site's one now (rng.js). This is the one the game had, so the same draws have to give the same cards.
+    const asBefore = (cards, rand) => { const c = cards.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    check('*** the cards are dealt as they were before the shared shuffle ***', [1, 7, 42].every((seed) => {
+      const d = R.newGame({ computers: 1, rand: mulberry32(seed) }), all = [...d.players.flatMap((p) => p.hand), ...[...d.pile, ...[...d.deck].reverse()]];
+      const want = asBefore([...all].sort((a, b) => a.id - b.id), mulberry32(seed)), dealt = d.players.length * d.sizes[0];
+      return JSON.stringify(want.slice(0, dealt)) === JSON.stringify(all.slice(0, dealt)) && JSON.stringify(want.slice(dealt).reverse()) === JSON.stringify(all.slice(dealt));
+    }));
     check('*** an empty deck is made again from the thrown cards, the top one left ***', R.take(g, 'deck') && g.pile.length === 1 && R.topOf(g).id === top && g.deck.length === before - 2);
   }
 
