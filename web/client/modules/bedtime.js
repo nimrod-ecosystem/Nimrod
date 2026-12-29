@@ -41,6 +41,7 @@ export const SETTINGS = [
   { key: 'volume', label: 'How loud', kind: 'number', min: 10, max: 100, step: 10, default: 40, unit: '%', level: 'essential' },
   { key: 'sound', label: 'Played on', kind: 'choice', default: 'ready:musicbox', level: 'standard',
     options: [['ready:musicbox', 'Music box'], ['ready:keys', 'Piano'], ['ready:kalimba', 'Thumb piano'], ['ready:flute', 'Flute'], ['ready:vibes', 'Soft bells']].map(([value, label]) => ({ value, label })) },
+  { key: 'backdrop', label: 'Behind the house', kind: 'choice', default: 'theme', level: 'standard', options: [{ value: 'theme', label: "The panel's own background" }, { value: 'night', label: 'A night sky' }] },
   PANEL_BUTTONS_FIELD,
 ];
 /** The settings in force, from whatever was saved. PURE. */
@@ -58,7 +59,8 @@ export function nightAt(x) {
 }
 
 const STYLE_ID = 'bedtime-style';
-// The night is the picture's own, in both themes: it is a dark room either way. The words sit on the panel's own colors.
+// The panel's own background shows behind the house, so its lines and the stars take the theme's color and are seen on a light one or a dark one.
+// A night sky is a choice.
 const CSS = `
 .bt{box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:.5rem;display:flex;flex-direction:column;gap:.5rem;color:var(--text);font-family:var(--font);outline:none}
 .bt *{box-sizing:border-box}
@@ -66,7 +68,12 @@ const CSS = `
 .bt:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
 .bt .is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .bt-row{display:flex;flex-wrap:wrap;gap:.35rem}
-.bt svg{flex:1 1 0;min-height:9rem;width:100%;border-radius:.6rem;background:#0d1530}
+.bt svg{flex:1 1 0;min-height:9rem;width:100%;border-radius:.6rem}
+.bt[data-backdrop="night"] svg{background:#0d1530;color:#8d97c4}
+.bt-stars{fill:currentColor;opacity:.6}
+.bt-edge{stroke:currentColor;stroke-opacity:.45;stroke-width:1.5}
+.bt-deep{display:none}
+.bt[data-backdrop="night"] .bt-deep{display:inline}
 .bt-pane{fill:#1b2340;transition:fill ${FADE_S}s linear}
 .bt-pane.is-lit{fill:#ffd27a}
 .bt-moon{fill:#2a3358;transition:fill ${FADE_S}s linear}
@@ -74,8 +81,8 @@ const CSS = `
 .bt-say{font-size:clamp(15px,2.2vmin,22px)}
 `;
 const pane = (i) => { const x = 124 + (i % 3) * 58, y = 78 + Math.floor(i / 3) * 52; return `<g><rect class="bt-pane" data-lamp="${i}" x="${x}" y="${y}" width="36" height="34" rx="2"/><path d="M${x + 18} ${y}v34M${x} ${y + 17}h36" stroke="#0d1530" stroke-width="2"/></g>`; };
-const PICTURE = `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true"><g fill="#8d97c4">${[[30, 30], [70, 62], [350, 90], [372, 34], [300, 22], [48, 110]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}</g>`
-  + `<path d="M84 70 200 14l116 56z" fill="#3a2f45"/><path d="M98 70h204v130H98z" fill="#2b2a44"/>${Array.from({ length: LAMPS }, (_, i) => pane(i)).join('')}<path d="M-4000 200h8400v4000H-4000z" fill="#121a2c"/><circle class="bt-moon" data-night cx="350" cy="182" r="13"/><path d="M340 194h20v8h-20z" fill="#4a4560"/></svg>`;
+const PICTURE = `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true"><g class="bt-stars">${[[30, 30], [70, 62], [350, 90], [372, 34], [300, 22], [48, 110]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}</g>`
+  + `<path d="M84 70 200 14l116 56z" class="bt-edge" fill="#3a2f45"/><path d="M98 70h204v130H98z" class="bt-edge" fill="#2b2a44"/>${Array.from({ length: LAMPS }, (_, i) => pane(i)).join('')}<path class="bt-deep" d="M-4000 200h8400v4000H-4000z" fill="#121a2c"/><path d="M20 200h360v5H20z" class="bt-edge" fill="#121a2c"/><circle class="bt-moon bt-edge" data-night cx="350" cy="182" r="13"/><path d="M340 194h20v8h-20z" fill="#4a4560"/></svg>`;
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional', routesSound: true, settings: SETTINGS, ports: BED_PORTS,
@@ -110,7 +117,7 @@ registerModule(
       band.tempo(at.tempo); band.volume((cfg.volume / 100) * at.level); paint(); timer = setTimer(look, LOOK_MS);
     }
     function apply() {
-      if (dead || !band) return; const was = cfg; cfg = configFrom(here()); own.set(here()); band.volume(cfg.volume / 100);
+      if (dead || !band) return; const was = cfg; cfg = configFrom(here()); root.dataset.backdrop = cfg.backdrop; own.set(here()); band.volume(cfg.volume / 100);
       if (begun !== null) { if (was.song !== cfg.song || was.sound !== cfg.sound) play(); length = cfg.minutes * 60000; look(); } else paint();
     }
     function paint() {
