@@ -29,6 +29,29 @@ export function harness() {
   return { check, section, finish, counts: () => ({ passed, failed }) };
 }
 
+/**
+ * Playing together: what the bar at the top stands on, in a panel this size: { things: how many are in the bar, over: [[a thing in it, the game's words under it]], out: [things
+ * that stick out of the panel] }. The words are measured line by line where they are drawn, not by their box, which is as wide as the panel.
+ */
+export function barOver(host, width, height) {
+  const was = host.style.cssText;
+  Object.assign(host.style, { width: `${width}px`, height: `${height}px` });
+  const root = host.querySelector('[data-quiz-root]'), box = root.getBoundingClientRect(), things = [...root.querySelectorAll('[data-qm-bar] > *')], over = [], out = [];
+  const lines = [], walk = document.createTreeWalker(root.querySelector('[data-body]'), NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim()) continue;
+    const r = document.createRange(); r.selectNodeContents(n);
+    for (const l of r.getClientRects()) if (l.width > 0 && l.height > 0) lines.push([l, n.data.trim()]);
+  }
+  for (const t of things) {
+    const b = t.getBoundingClientRect();
+    if (b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1) out.push(t.textContent);
+    for (const [l, words] of lines) if (l.left < b.right - 1 && l.right > b.left + 1 && l.top < b.bottom - 1 && l.bottom > b.top + 1) over.push([t.textContent, words.slice(0, 60)]);
+  }
+  host.style.cssText = was;
+  return { things: things.length, lines: lines.length, over, out };
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function fakeTimers() {
