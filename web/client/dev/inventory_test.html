@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>inventory — the bag, what a game hands over, and using it from another screen — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #live{width:960px;height:540px;border:1px solid #e4e0c2;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>inventory — one bag for everything (row 2.896)</h1>
+<p>The bag (<code>inventory.js</code>), the shelves (<code>inventory_shelves.js</code>), then the panel. The one at the bottom is real, to use; it forgets when the page closes.</p>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="live"></div>
+<script type="module">
+import '../modules/inventory.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { linkTopic } from '../links.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import { cleanThings, cleanBag, bagsIn, createBag, createCarried, addShelf, shelves, lockOf, NO_ANSWER, PICKED_TOPIC, THINGS_MOST } from '../inventory.js';
+import { drawingOf } from '../inventory_shelves.js';
+import { UNLOCKABLES } from '../unlockables.js';
+import { TYPE, DEFAULTS, settingsNow } from '../modules/inventory.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify, later = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await later(15); } return !!fn(); }
+
+/** One login's rows, as the site keeps them: every handle on a row sees every write, from whichever screen. */
+function login() {
+  const rows = new Map(), subs = new Map();
+  const handle = (key) => ({
+    load: async () => {}, get: () => structuredClone(rows.get(key) || {}), flush: async () => {}, startPolling() {}, destroy() {},
+    set(p) { rows.set(key, { ...(rows.get(key) || {}), ...structuredClone(p) }); for (const f of [...(subs.get(key) || [])]) f(structuredClone(rows.get(key))); },
+    subscribe(f) { if (!subs.has(key)) subs.set(key, new Set()); subs.get(key).add(f); return () => subs.get(key).delete(f); } });
+  return { rows, handle, person: (pid, key) => handle(`person/${pid}/${key}`), dash: (id) => (key) => handle(`${id}/${key}`) };
+}
+const events = () => ({ load: async () => {}, get: () => ({ events: [] }), subscribe: () => () => {}, append: async () => {}, startPolling() {}, destroy() {} });
+/** A screen on that login: its own bus and dashboard, and one person. */
+const screenOf = (acct, id, personId = 'p1') => ({ bus: createBus(), makeState: acct.dash(id), makePersonState: acct.person, makeEvents: events, personId });
+let made = 0;
+async function panel(screen, { saved = {}, size = [960, 540], host = null } = {}) {
+  const el = host || document.createElement('div');
+  if (!host) { el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(el); }
+  const id = `inv${++made}`, state = login().handle('panel');
+  state.set(saved);
+  const inst = mountModule(TYPE, { ...screen, rootBus: screen.bus, mount: el, state, events: null, user: 'u', profileId: 'd', personId: screen.personId, instanceId: id });
+  inst.init();
+  await inst.impl.__ready();
+  return { inst, el, id, state, probe: () => inst.impl.__probe(), text: () => el.querySelector('.inv').textContent,
+    press: (a, arg) => { const b = [...el.querySelectorAll(`[data-act="${a}"]`)].find((x) => arg === undefined || x.dataset.arg === arg); b?.click(); return !!b; },
+    pub: (v) => screen.bus.publish(`${TYPE}/${v}`), end() { inst.destroy(); if (!host) el.remove(); } };
+}
+const KEY = { key: 'game:key', label: 'Brass key', what: 'It is cold.' }, APPLE = { key: 'game:apple', label: 'Apple', art: 'hold:apple' };
+
+(async () => {
+try {
+  section('a thing and a bag, made safe');
+  {
+    check('the same thing twice is one thing with a count', J(cleanThings([APPLE, KEY, APPLE]).map((t) => [t.label, t.n])) === J([['Apple', 2], ['Brass key', 1]]));
+    check('what is not a thing is left out', cleanThings([null, 'x', {}, { key: 'a' }, { label: 'b' }, 7]).length === 0 && cleanThings('no').length === 0);
+    check(`a bag holds at most ${THINGS_MOST} kinds of thing`, cleanThings(Array.from({ length: THINGS_MOST + 50 }, (_, i) => ({ key: `k:${i}`, label: 'x' }))).length === THINGS_MOST);
+    check('a bag with no name is not one, and other rows are left alone', !cleanBag({ things: [KEY] }) && bagsIn({ ask_a: { title: 'x' }, other: 1, bag_a: null, bag_b: { title: 'B', things: [] } }).length === 1);
+  }
+
+  section('a game hands over its bag, and a phone uses it');
+  {
+    const acct = login(), tv = screenOf(acct, 'tv'), phone = screenOf(acct, 'phone'), used = [];
+    let have = [KEY, APPLE];
+    const bag = createBag(tv, { id: 'game-1', title: 'My Game', use: 'Use it', onUse: (k) => { used.push(k); have = have.filter((t) => t.key !== k); bag.set(have); return 'The door opens.'; } });
+    bag.set(have);
+    await bag.ready();
+    const p = await panel(phone, { saved: { show: 'carried' } });
+    check('another screen, another dashboard: the same bag', p.probe().things.map((t) => t.label).join() === 'Brass key,Apple', J(p.probe().things));
+    check('nothing is asked until something is pressed', used.length === 0);
+    p.press('thing', KEY.key);
+    check('a picked thing says what it is, with the game’s own words on the button', p.text().includes('It is cold.') && !!p.el.querySelector('[data-act="use"]'));
+    p.press('use');
+    await until(() => !p.probe().busy);
+    check('using it reaches the game once, and what happened comes back', used.join() === KEY.key && p.probe().said === 'The door opens.', J([used, p.probe().said]));
+    check('it is used up, so it is gone from the bag', p.probe().things.map((t) => t.label).join() === 'Apple' && !p.probe().open);
+    bag.set([...have, { key: 'game:rope', label: 'Rope' }]);
+    check('a new thing shows as it is picked up', await until(() => p.text().includes('Rope')));
+    bag.putAway();
+    check('the game over, the bag is put away, and the panel says how to get one', await until(() => p.text().includes('not carrying anything')), p.text());
+    p.end(); bag.destroy();
+  }
+  {
+    const acct = login(), one = screenOf(acct, 'one');
+    const a = createBag(one, { id: 'a', title: 'A game' }), b = createBag(one, { id: 'b', title: 'B game' });
+    a.set([KEY]); b.set([APPLE]); await Promise.all([a.ready(), b.ready()]);
+    check('two games keep two bags, side by side', J(bagsIn(acct.rows.get('person/p1/inventory')).map((x) => [x.id, x.things.length])) === J([['a', 1], ['b', 1]]));
+    let writes = 0; const h = acct.person('p1', 'inventory'); const off = h.subscribe(() => writes++);
+    a.set([KEY]); a.set([KEY]);
+    check('the same bag again writes nothing', writes === 0, String(writes));
+    off();
+    const p = await panel(one, { saved: { show: 'carried' } });
+    p.press('thing', KEY.key);
+    check('where a game gives no use for things, there is no button that does nothing', !p.el.querySelector('[data-act="use"]'));
+    const other = await panel(screenOf(acct, 'one', 'p2'), { saved: { show: 'carried' } });
+    check('somebody else’s inventory does not show it', other.probe().things.length === 0);
+    p.end(); other.end(); a.destroy(); b.destroy();
+  }
+  {
+    const acct = login(), one = screenOf(acct, 'one'), used = [];
+    acct.person('p1', 'inventory').set({ bag_g: { title: 'G', use: 'Use it', things: [KEY] }, ask_g: { item: KEY.key, no: 'old' } });
+    const phone = createCarried(screenOf(acct, 'phone'), { waitMs: 60 });
+    await phone.load();
+    const r = await phone.use('g', KEY.key);
+    check('the game is closed: it says so', r.ok === false && r.said === NO_ANSWER, J(r));
+    const bag = createBag(one, { id: 'g', title: 'G', use: 'Use it', onUse: (k) => { used.push(k); return 'ok'; } });
+    bag.set([KEY]); await bag.ready(); await later(20);
+    check('a press from before the game opened is not acted on when it opens', used.length === 0, J(used));
+    const again = await phone.use('g', KEY.key);
+    check('and one after it is', again.ok && used.length === 1, J([again, used]));
+    const gone = await phone.use('g', 'game:nothing');
+    check('a thing that is not in the bag is never handed to the game', used.length === 1 && /not in the bag/.test(gone.said), J(gone));
+    phone.destroy(); bag.destroy();
+  }
+
+  section('the shelves');
+  {
+    check('each shelf has things, every one has a key and a name, and no key is there twice', await (async () => {
+      for (const s of shelves()) {
+        const list = await s.things({ gate: null });
+        if (!list.length || list.some((t) => !/^\w+:.+/.test(t.key) || !t.label) || new Set(list.map((t) => t.key)).size !== list.length) { out.append(`${s.id}: ${J(list.find((t) => !/^\w+:.+/.test(t.key) || !t.label) || 'twice')}\n`); return false; }
+      }
+      return shelves().length >= 7;
+    })());
+    for (const k of ['hold:apple', 'furniture:sofa', 'furniture:brickStar', 'brick:brick.80.40.40']) check(`${k} has a drawing`, (await drawingOf(k)).includes('<s'));
+    check('a drawing that is not there, or a name that is a trick, is no drawing', !(await drawingOf('hold:nope')) && !(await drawingOf('hold:constructor')) && !(await drawingOf('constructor:x')) && !(await drawingOf('')));
+    const gate = { check: (k) => (k === 'hold:baton' ? { locked: true, earn: UNLOCKABLES[k].earn.how } : { locked: false }) };
+    check('a locked thing says how to earn it, in the words of the unlocks list', lockOf('hold:baton', gate).how === UNLOCKABLES['hold:baton'].earn.how && !lockOf('hold:apple', gate).locked, J(lockOf('hold:baton', gate)));
+    check('with no gate nothing is locked', !lockOf('hold:baton', null).locked);
+    const drop = addShelf({ id: 'dice', title: 'Dice', things: () => [{ key: 'dice:d6', label: 'Six sides' }] });
+    check('a new kind of thing is one shelf, and the panel’s setting has it', settingsNow().find((f) => f.key === 'show').options.some((o) => o.value === 'dice'));
+    const p = await panel(screenOf(login(), 'one'), { saved: { show: 'dice' } });
+    check('and the same module is a dice inventory', p.text().includes('Six sides') && p.el.querySelectorAll('[data-act="bag"]').length === 0);
+    p.end(); drop();
+  }
+
+  section('the panel');
+  {
+    const acct = login();
+    acct.dash('one')('settings').set({ gameOn: true });
+    const one = screenOf(acct, 'one'), p = await panel(one, { saved: { show: 'unlocked' } });
+    check('the game on: a thing not earned is there, and says how', p.probe().things.every((t) => t.locked) && p.press('thing', 'hold:baton') && p.text().includes(`To earn it, ${UNLOCKABLES['hold:baton'].earn.how}.`));
+    let picked = null; one.bus.subscribe(PICKED_TOPIC, (m) => { picked = m; });
+    p.press('thing', 'furniture:brickStar');
+    check('a locked thing is not handed to anything', picked === null);
+    acct.person('p1', 'unlockables').set({ counts: {}, earned: { 'hold:baton': { at: null, how: 'played' } } });
+    check('earned on another screen, it is yours here', await until(() => p.probe().things.find((t) => t.key === 'hold:baton')?.mine === true && /Yours/.test(p.text())));
+    p.state.set({ locked: false });
+    check('what is not unlocked can be left out', await until(() => p.el.querySelectorAll('[data-act="thing"]').length === 1), String(p.el.querySelectorAll('[data-act="thing"]').length));
+    p.end();
+  }
+  {
+    const one = screenOf(login(), 'one'), p = await panel(one, { saved: { show: 'hold' } });
+    const cards = () => [...p.el.querySelectorAll('[data-act="thing"]')];
+    check(`a long shelf is ${DEFAULTS.many} at a time`, cards().length === DEFAULTS.many);
+    const first = cards()[0].dataset.arg;
+    let wired = null, said = null;
+    one.bus.subscribe(linkTopic(one.bus, { instance: p.id, port: 'picked' }), (env) => { wired = env.value; });
+    one.bus.subscribe(PICKED_TOPIC, (m) => { said = m; });
+    for (let i = 0; i < 40 && p.probe().lit?.arg !== first; i++) p.pub('next');
+    p.pub('select');
+    check('one switch gets to a thing and picks it', p.probe().open === first);
+    check('its name goes out on the wire, and the bus says which', wired === p.probe().things.find((t) => t.key === first).label && said?.key === first, J([wired, said]));
+    p.pub('back'); check('Back puts it away', !p.probe().open);
+    for (let i = 0; i < 40 && !(p.probe().lit?.act === 'page' && p.probe().lit.arg === '1'); i++) p.pub('next');
+    p.pub('select');
+    check('and gets to the next page', p.probe().page === 1 && cards()[0].dataset.arg !== first);
+    const q = p.el.querySelector('[data-q]');
+    let leaked = 0; const spy = () => { leaked++; }; document.addEventListener('keydown', spy);
+    q.value = 'apple'; q.dispatchEvent(new Event('input', { bubbles: true })); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    document.removeEventListener('keydown', spy);
+    check('typing finds a thing, keeps the box, and is not the screen’s keys', cards().some((c) => c.dataset.arg === 'hold:apple') && p.el.querySelector('[data-q]') === q && leaked === 0);
+    p.end();
+  }
+  {
+    const acct = login(), one = screenOf(acct, 'one'), nasty = '<img src=x onerror="window.__bad=1">';
+    acct.person('p1', 'inventory').set({ bag_x: { title: nasty, use: nasty, things: [{ key: '"><b>k', label: nasty, what: nasty, art: '"><i>' }] } });
+    const p = await panel(one, { saved: { show: 'all' } });
+    p.press('thing');
+    await later(60);
+    check('words in a saved bag are words, never markup', !p.el.querySelector('img,.inv b,.inv i') && !window.__bad && p.text().includes(nasty));
+    p.end();
+  }
+  for (const size of [[960, 540], [375, 640], [320, 480]]) {
+    const acct = login(), one = screenOf(acct, 'one');
+    acct.person('p1', 'inventory').set({ bag_x: { title: 'A game with a long name for its bag', use: 'Use it', things: Array.from({ length: 9 }, (_, i) => ({ key: `t:${i}`, label: i ? `Thing ${i}` : 'Extraordinarily-long-thing-name-with-no-spaces-in-it', art: 'hold:apple' })) } });
+    const p = await panel(one, { size });
+    await until(() => getComputedStyle(p.el.querySelector('.inv')).display === 'flex');
+    p.press('thing', 't:0');
+    const box = p.el.querySelector('.inv'), small = [...p.el.querySelectorAll('button')].filter((b) => b.offsetHeight < 44).map((b) => b.textContent);
+    check(`${size.join(' x ')}: nothing runs off the side, and every button can be pressed`, box.scrollWidth <= box.clientWidth + 1 && !small.length, `${box.scrollWidth} ${box.clientWidth} ${small.join()}`);
+    const o = p.el.querySelector('.inv-open').getBoundingClientRect(), b = p.el.getBoundingClientRect();
+    check(`${size.join(' x ')}: what is picked is in view`, o.top >= b.top - 1 && o.bottom <= b.bottom + 1, J([o.top, o.bottom, b.bottom]));
+    p.end();
+  }
+  {
+    const fields = getManifest(TYPE).settings();
+    const errs = auditFields(fields.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about, and each default is the one used', !errs.length && fields.every((f) => f.default === DEFAULTS[f.key]), J(errs));
+  }
+
+  // The real one, with a small game beside it on the same page.
+  const acct = login(), real = screenOf(acct, 'real');
+  let have = [{ ...KEY }, { ...APPLE, n: 3 }];
+  const game = createBag(real, { id: 'demo', title: 'A small game', use: 'Use it', onUse: (k) => { have = have.map((t) => (t.key === k ? { ...t, n: (t.n || 1) - 1 } : t)).filter((t) => (t.n ?? 1) > 0); game.set(have); return 'You used it.'; } });
+  game.set(have); await game.ready();
+  await panel(real, { host: document.getElementById('live') });
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

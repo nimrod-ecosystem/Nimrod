@@ -135,6 +135,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
   module_maker: ['games', 'tools'], maker_things: ['tools'], maker_numbers: ['tools'], maker_wires: ['tools'],   // row 2.878: Module Maker
   stranded: ['games'],   // row 2.881: Stranded in Time
+  inventory: ['games', 'tools'],   // row 2.896: Inventory
   world_builder: ['games', 'tools'],   // row 2.837: World Builder
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)

@@ -1592,6 +1592,17 @@ export const CATALOG = [
     needs: 'A Module Maker on the same dashboard.',
     why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
   },
+  // row 2.896 (2026-12-29): one bag for everything, on any dashboard.
+  {
+    type: 'inventory',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'One bag for whatever you have: what you carry in a game, things to unlock, bricks, songs, sounds, room pieces, and clothes.',
+    needs: 'Nothing for the site’s own things. A game that hands over what you carry, for that part.',
+    why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
+      + 'Wire it to another panel and it sends the name of what you pick.',
+  },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
     type: 'stranded',

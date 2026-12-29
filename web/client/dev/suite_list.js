@@ -236,6 +236,7 @@ export const SUITES = [
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
   'module_maker',
   'stranded',     // row 2.881: Stranded in Time
+  'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
