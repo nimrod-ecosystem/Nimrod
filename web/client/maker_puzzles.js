@@ -7,7 +7,7 @@
 //   locked  a door with no code: something has to open it by a wire
 //   later   what it says instead, once a wire has told it to: somebody who has been helped says something else
 //   hidden  not there when Play starts, until a wire shows it
-//   kind    the code is pictures, colors, or levers: each part of `code` is then a number into FACES[kind].faces
+//   kind    the code is pictures, colors, levers, or a safe's dial (safe_dial.js, turned and set one number at a time): each part of `code` is then a number into FACES[kind].faces
 //   mixed   another code of the same length every time Play is pressed (what is kept only says how long)
 //   about   the address of the lock this is a clue for. {all} in its words is that code, {1} its first part, and with neither the code is put after them
 //   shut    what it says while it is locked. `say` is then for once it is open
@@ -16,6 +16,7 @@
 // KEPT IN THE PROJECT, by address, not in the place: a place is the World Builder's too, and it would drop what it does not know.
 //   A LOCKED DOOR TO OUTSIDE IS THE WAY OUT: going through it, once open, is the end, and what it says are the last words.
 import { normalizePort } from './links.js';
+import { NUMBERS, dealDial } from './safe_dial.js';
 import { starterHouse, addThing, changeThing, doorsOf, named } from './world_place.js';
 
 export const SAY_MOST = 240;          // letters, as escape_design.js TEXT.say: what fits under the picture without scrolling
@@ -31,12 +32,14 @@ export const FACES = Object.freeze({
   pictures: { label: 'Pictures', one: 'picture', many: 'pictures', faces: ['🍃 leaf', '🐟 fish', '🌙 moon', '🐦 bird', '⭐ star', '🔑 key'] },
   colors: { label: 'Colors', one: 'color', many: 'colors', faces: ['🔴 red', '🔵 blue', '🟢 green', '🟡 yellow', '🟣 purple', '⚪ white'] },
   levers: { label: 'Levers', one: 'lever', many: 'levers', faces: ['⬆ up', '⬇ down'] },
+  // `first`: what it is until somebody chooses. Not 000, which is where the dial stands: pressing Set three times would open it.
+  dial: { label: 'A safe’s dial', one: 'number', many: 'numbers', faces: NUMBERS, first: '472', how: 'Turn the dial to each one, and set it.' },
 });
 const ADDRESS = /^[\w-]{1,40}(\.[rtd]\d{1,9}){1,2}$/;
 export function cleanOne(d) {
   const kind = Object.hasOwn(FACES, d?.kind ?? '') ? d.kind : null, typed = cleanCode(d?.code);
   // Three to begin with: enough to be a puzzle, few enough to press through.
-  const code = kind ? [...typed].filter((c) => c < String(FACES[kind].faces.length)).join('') || '000' : typed;
+  const code = kind ? [...typed].filter((c) => Number(c) < FACES[kind].faces.length).join('') || FACES[kind].first || '000' : typed;
   const say = words(d?.say, SAY_MOST), later = words(d?.later, SAY_MOST), hints = [0, 1, 2].map((i) => words(d?.hints?.[i], HINT_MOST));
   const shut = words(d?.shut, SAY_MOST), name = words(d?.name, NAME_MOST);
   while (hints.length && !hints.at(-1)) hints.pop();
@@ -53,14 +56,16 @@ export function cleanDoes(raw) {
   }
   return out;
 }
-/** Which page first knew everything in here: 1 to 4. A page from before would drop what it does not know (maker_project.js FORMATS). */
+/** Which page first knew everything in here: 1 to 4, or 7 (5 and 6 are for a module opened in it). A page from before would drop what it does not know (maker_project.js FORMATS). */
 export function levelOf(does, story = '') {
   const all = Object.values(does || {});
+  if (all.some((d) => d.kind === 'dial')) return 7;
   return story || all.some((d) => d.kind || d.mixed || d.about || d.hints || d.shut || d.name) ? 4 : all.some((d) => d.later || d.hidden) ? 3 : all.length ? 2 : 1;
 }
 /** The code for one time of playing: what was typed, or a new one as long. Colors are not repeated while there are enough. Pure but for `rand`. */
 export function dealCode(d, rand = Math.random) {
   if (!d?.code || !d.mixed) return d?.code || '';
+  if (d.kind === 'dial') return dealDial(d.code.length, rand).join('');
   const from = d.kind ? FACES[d.kind].faces.map((_, i) => String(i)) : [...wheelOf(d.code)], out = [];
   const left = [...from];
   for (let i = 0; i < d.code.length; i++) out.push(d.kind === 'colors' && left.length ? left.splice(Math.floor(rand() * left.length), 1)[0] : from[Math.floor(rand() * from.length)]);
@@ -81,7 +86,7 @@ export const locks = (d) => !!(d?.code || d?.locked);
 export const wheelOf = (code) => (/^\d+$/.test(code) ? '0123456789' : /^[A-Z]+$/.test(code) ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 export function wants(d) {
   const code = typeof d === 'string' ? d : d.code;
-  if (d.kind) return `It is locked. It wants ${code.length} ${code.length === 1 ? FACES[d.kind].one : FACES[d.kind].many}.`;
+  if (d.kind) return `It is locked. It wants ${code.length} ${code.length === 1 ? FACES[d.kind].one : FACES[d.kind].many}.${FACES[d.kind].how ? ` ${FACES[d.kind].how}` : ''}`;
   const n = code.length, one = n === 1, kind = /^\d+$/.test(code) ? (one ? 'number' : 'numbers') : /^[A-Z]+$/.test(code) ? (one ? 'letter' : 'letters') : 'letters and numbers';
   return kind === 'letters and numbers' ? `It is locked. It wants ${n} ${kind} in all.` : `It is locked. It wants ${n} ${kind}.`;
 }

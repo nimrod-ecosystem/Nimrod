@@ -16,6 +16,14 @@ WITHOUT `names`, PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one
 stay on it, gets the kind OTHER, the same as a title that says nothing: so the office cannot tell them apart either.
 
 States: `working`; `waiting`; `finished` (stopped within FINISHED_S); `resting` (stopped longer ago, still open).
+
+WAITING FOR AN ANSWER (Mike, 2026-12-28: "have like a light or something on their desk"). The app calls a session that asked something and
+stopped "idle", the same as one that is done, so the session says so itself, from its own shell, last thing before it stops:
+    py -3.13 -m team.threads waiting
+The mark goes by itself when the session starts working again (`look`, from the coordinator's own sweep, so with no office open too).
+    py -3.13 -m team.threads answered     takes it away by hand: for a session whose background work kept it "busy" all along
+That is an empty file named after the session, in ~/.nimrod_team/waiting on this computer: not what was asked, nor of whom. While the
+session works it is drawn working, whatever the mark says.
 """
 from __future__ import annotations
 
@@ -78,8 +86,8 @@ def state_of(status, age_s: float) -> str | None:
     return None
 
 
-def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False) -> list[dict]:
-    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`) and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds. PURE."""
+def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False, asked=()) -> list[dict]:
+    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`) and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds; `asked` the ids of those that wait for an answer. PURE."""
     order = ('working', 'waiting', 'finished', 'resting')
     out = []
     for s in sessions:
@@ -89,6 +97,8 @@ def threads_view(sessions, now: float, salt: str, private_words=(), names: bool 
             continue
         if state is None:
             continue
+        if state in ('finished', 'resting') and s.get('sessionId') in asked:
+            state = 'waiting'
         who = hashlib.sha256(f"{salt}/{s.get('sessionId')}".encode()).hexdigest()[:8]
         t = {'id': who, 'state': state, 'work': kind_of(s.get('name'), private_words)}
         if names:
@@ -144,21 +154,60 @@ def private_words(home: Path | None = None) -> list[str]:
     return [v.strip() for k, _, v in (x.strip().partition(':') for x in lines) if k in ('block', 'block-new') and v.strip()]
 
 
+WAITING_DIR = Path.home() / '.nimrod_team' / 'waiting'
+_SESSION = re.compile(r'[A-Za-z0-9-]{8,64}')          # a session's own id, and so a safe file name
+
+
+def asked_now(folder=None) -> set[str]:
+    """The sessions that said they wait for an answer."""
+    try:
+        return {f.name for f in Path(folder or WAITING_DIR).iterdir()}
+    except OSError:
+        return set()
+
+
+def say_waiting(session, on: bool, folder=None) -> bool:
+    """Put this session's mark there, or take it away. False: that is not a session's id."""
+    if not _SESSION.fullmatch(str(session or '')):
+        return False
+    f = Path(folder or WAITING_DIR) / session
+    if on:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.touch()
+    else:
+        f.unlink(missing_ok=True)
+    return True
+
+
 class Threads:
     """Calling it reads the folder and answers threads_view. Read at most once in `keep_s`, however many pages ask."""
 
-    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2):
+    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2, waiting=None):
         self.folder = Path(folder) if folder else Path.home() / '.claude' / 'sessions'
         self.now, self.alive, self.keep_s = now, alive, keep_s
         self.words = private_words() if words is None else list(words)
         self.salt = secrets.token_hex(16)
-        self._at, self._last = None, []
+        self.waiting = waiting
+        self._at, self._last, self._asked = None, [], set()
+
+    def look(self) -> None:
+        """Take away the mark of every session that began to work after it was put there. With no marks, no session file is read."""
+        marks = {}
+        for name in asked_now(self.waiting):
+            try:
+                marks[name] = (Path(self.waiting or WAITING_DIR) / name).stat().st_mtime
+            except OSError:
+                pass                                      # taken away this moment
+        for s in self._read() if marks else ():
+            at, since = marks.get(str(s.get('sessionId'))), s.get('statusUpdatedAt')
+            if at is not None and s.get('status') == 'busy' and isinstance(since, (int, float)) and since / 1000 > at:
+                say_waiting(s['sessionId'], False, self.waiting)
 
     def __call__(self, names: bool = False) -> list[dict]:
         t = self.now()
         if self._at is None or not 0 <= t - self._at < self.keep_s:
-            self._at, self._last = t, self._read()
-        return threads_view(self._last, t, self.salt, self.words, names)
+            self._at, self._last, self._asked = t, self._read(), asked_now(self.waiting)
+        return threads_view(self._last, t, self.salt, self.words, names, self._asked)
 
     def _read(self) -> list[dict]:
         got = []
@@ -176,3 +225,19 @@ class Threads:
             if isinstance(s, dict) and self.alive(s.get('pid')):
                 got.append(s)
         return got
+
+
+def main(argv=None) -> int:
+    what = (sys.argv[1:] if argv is None else argv) or ['']
+    if what[0] not in ('waiting', 'answered'):
+        print('say: waiting, or answered')
+        return 2
+    if not say_waiting(os.environ.get('CLAUDE_CODE_SESSION_ID'), what[0] == 'waiting'):
+        print('This is not inside a Claude session, so there is nobody to mark.')
+        return 1
+    print('The AI office shows a light on your desk from when you stop until you work again.' if what[0] == 'waiting' else 'The light on your desk is off.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

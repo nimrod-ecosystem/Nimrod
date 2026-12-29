@@ -866,7 +866,7 @@ registerModule(
       if (!g && friendId) return 'Getting your game.';
       if (!g && choosing) return 'Who will you play with? They can take their turns whenever they like.';
       if (hub && !g) return 'Your Word Hands stats.';
-      if (!g) return `Make words with all your cards to go out. The hands start at three cards and grow. ${R.Q_RULE} A plain Q is only a Q.${asksLevel() ? ' Pick your level too, and every game starts there.' : ''}`;
+      if (!g) return `Make words with all your cards to go out. The hands start at three cards and grow.${asksLevel() ? ' Pick your level too, and every game starts there.' : ''}`;
       if (g.phase === 'over') return endWords();
       if (waysOpen()) return 'The best way out for each hand you had, and for each face-up card you passed by.';
       if (g.phase === 'counted') return `${countedWords()} ${betterLine(waysNow(), g.results[0].points)}`.trim();

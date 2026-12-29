@@ -208,6 +208,8 @@ export const SUITES = [
   'party_board',
   // row 2.785 (2026-12-25): phones as controllers for it.
   'phone_pads',
+  // row 2.795 (2026-12-28): a screen's own bar on a phone, and the phone as its trackpad.
+  'phone_bar',
   'mini_games',
   // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
   'recipe_book',

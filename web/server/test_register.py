@@ -132,6 +132,19 @@ class Register(unittest.TestCase):
             self.assertIn(file, files, word)
             self.assertEqual(hits[0][0], 'parts', word)
 
+    # The first answer is the one people read. A part that only mentions the word is not it (2026-12-29: charts were drawn again
+    # in a game because `--find chart` began with something else).
+    def test_the_first_answer_is_the_part_of_that_name(self):
+        for word, file in (('chart', 'modules/charts.js'), ('charts', 'modules/charts.js'), ('bar chart', 'modules/charts.js'),
+                           ('graph', 'modules/charts.js'), ('timeline', 'modules/timeline.js'), ('camera', 'camera_owner.js'),
+                           ('shuffle', 'rng.js'), ('score', 'score_source.js'), ('escape html', 'esc.js')):
+            self.assertEqual(register.find(self.reg, word.split())[0][1]['file'], file, word)
+
+    def test_a_module_of_that_name_comes_before_what_only_mentions_it(self):
+        hits = register.find(self.reg, ['timeline'])
+        first = next(i for i, (kind, r) in enumerate(hits) if kind == 'modules' and r['type'] == 'timeline')
+        self.assertLess(first, next(i for i, (kind, _) in enumerate(hits) if kind == 'functions'))
+
     # Mike, 2026-12-27: his parts should be as easy to find as anything else. What is kept outside this repo is searched by a
     # script named on that computer only, never here.
     def test_find_goes_on_to_the_places_named_on_this_computer(self):

@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, SET_MOST } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, SET_MOST } from '../maker_project.js';
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
@@ -29,7 +29,7 @@ import { nearWalls, doorAt, inside, solidsOf, stageOf } from '../maker_view.js';
 import { MAKER_TYPES, numbersOf, fitNumber } from '../modules/module_maker.js';
 import { mountModule, getManifest, registerModule } from '../module.js';
 import * as R from '../brick_adventure.js';
-import { ADVENTURES } from '../brick_adventures.js';
+import { ADVENTURES, lendAdventure } from '../brick_adventures.js';
 import { listsOf } from '../maker_lists.js';
 import { checkGame, sentence } from '../game_file.js';
 import { checkAdventure } from '../adventure_written.js';
@@ -193,6 +193,14 @@ try {
     check('*** it can be finished, and says so ***', p.canFinish()?.ok === true); p.dropWire(p.get().wires.map((w) => `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`)[0]); check('the way out has its own code, so the bedroom shut does not matter', p.canFinish().ok);
     p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
   }
+  {
+    const lock = { kind: 'dial', code: '472', mixed: true }, tries = Array.from({ length: 200 }, () => dealCode(lock));
+    check('*** a safe’s dial: a new code never starts where the dial stands, nor has a number twice in a row ***', tries.every((c) => /^[1-9]\d\d$/.test(c) && c[0] !== c[1] && c[1] !== c[2]) && new Set(tries).size > 50, tries.slice(0, 5).join());
+    check('... all ten numbers can be in it, and one just begun has a code', J(cleanDoes({ 'h1.r1.t2': { kind: 'dial', code: '907' }, 'h1.r1.t3': { kind: 'dial' } })) === J({ 'h1.r1.t2': { kind: 'dial', code: '907' }, 'h1.r1.t3': { kind: 'dial', code: '472' } }) && /3 numbers.*set it/.test(wants({ kind: 'dial', code: '472' })));
+    const { p, state } = made(); p.start('escape'); const chest = Object.keys(p.get().does).find((k) => p.does(k).code === '1010');
+    p.setDoes(chest, { kind: 'dial', code: '472' }); check('*** kept so a page from before leaves it alone, and the same when read again ***', state.get().project.format === FORMAT_7 && sorted(readProject(JSON.parse(J(state.get().project)))) === sorted(p.get()));
+    p.setDoes(chest, { kind: '', code: '1010' }); check('... and taken off, any page can have it again', state.get().project.format === FORMAT_2, state.get().project.format); p.destroy();
+  }
   section('rooms from the Escape room maker');
   {
     const seeded = (s) => () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
@@ -270,14 +278,16 @@ try {
       const L = listsOf(type), all = await L.all({ game_abc: { game: { ...(await L.all({}))[0].list, name: 'Mine' }, updated: 3 }, other: 1 });
       check(`${type}: there are some to start from`, all.length >= 3 && all.every((x) => x.name && L.shape(x.list).list && !L.wrong(L.shape(x.list).list).problems.length), all.map((x) => x.name).join());
       let tried = 0, changed = 0, refused = 0, mute = 0, same = 0, played = 0; const bad = [];
-      for (const { list } of all.slice(0, 3)) {
+      // One brick adventure and not three: its rules make over a thousand things to press. Playing one through takes a moment, so one change in sixty is.
+      const brick = type === 'brick_adventure';
+      for (const { list } of all.slice(0, brick ? 1 : 3)) {
         const from = L.shape(list).list, text = J(from);
         const take = (got, what) => {
           if (typeof got?.options === 'function') { const o = got.options(); if (!o.length) bad.push(`${what}: an empty list`); for (const x of [o[0], o.at(-1)]) { if (!x?.label || x.value === undefined) bad.push(`${what}: ${J(x)}`); else take(got.go(x.value), `${what} > ${x.label}`); } return; }
           tried += 1; const s = L.shape(got);
           if (!s.list) { refused += 1; if (!s.why) mute += 1; return; }
           if (J(s.list) === text) same += 1; else changed += 1;
-          try { L.parts(s.list); if (!L.wrong(s.list).problems.length) played += 1; } catch (err) { bad.push(`${what}: ${err.message}`); }
+          try { L.parts(s.list); if ((!brick || tried % 60 === 0) && !L.wrong(s.list).problems.length) played += 1; } catch (err) { bad.push(`${what}: ${err.message}`); }
         };
         for (const part of L.parts(from)) for (const r of part.rows) {
           for (const b of r.say.filter((x) => typeof x !== 'string')) { take(b.set(b.number ? '7' : 'Something else'), b.label); take(b.set(''), `${b.label} emptied`); }
@@ -301,7 +311,7 @@ try {
     { const B = listsOf('brick_adventure'), all = await B.all(), nasty = '<img src=x onerror="window.__brick=1">'; const every = [];
       for (const { list } of all) {
         // Every line in it changed at once, and something more to say everywhere: the same boards, the same way through.
-        let l = list; for (const p of B.parts(l)) for (const r of p.rows) for (const a of r.acts) if (/^Add something/.test(a?.label || '')) l = B.shape({ ...l, more: { ...l.more, ...a.go().more } }).list;
+        let l = list; for (const p of B.parts(l)) for (const r of p.rows) for (const a of r.acts) if (/^Add a choice/.test(a?.label || '')) l = B.shape({ ...l, more: { ...l.more, ...a.go().more } }).list;
         const n = B.parts(l).flatMap((p) => p.rows.flatMap((r) => r.say)).filter((x) => typeof x !== 'string').length;
         for (const p of B.parts(list)) for (const r of p.rows) for (const b of r.say) if (typeof b !== 'string') { const got = b.set(nasty); l = B.shape({ ...l, words: { ...l.words, ...got.words } }).list; }
         const a = B.given(l).givenAdventure, ours = ADVENTURES.find((x) => x.id === list.base); every.push(R.problemsIn(a).length === 0 && a.title === nasty && ours.title !== nasty && a.art === ours.art && n > 40 && !Object.values(a.boards).some((b) => b.spots.some((s) => s.choices.length > ours.boards[Object.keys(a.boards).find((k) => a.boards[k] === b)].spots.find((x) => x.id === s.id).choices.length + 1)));
@@ -311,6 +321,36 @@ try {
       const s = B.shape({ ...all[0].list, words: { title: 'Mine', 'garden/nobody/label': 'x', title2: 'y' }, more: { 'garden/tally': [{ label: 'Hi', say: 'Hi.' }], 'no/where': [{ label: 'a', say: 'b' }] }, art: { x: '<svg onload=1>' } }).list; check('what is not in the story is let go', J(s) === J({ schema: s.schema, base: 'bell', words: { title: 'Mine' }, more: { 'garden/tally': [{ label: 'Hi', say: 'Hi.' }] } }), J(s));
       check('one whose story is gone says so', !B.shape({ ...s, base: 'gone' }).list && !!B.shape({ ...s, base: 'gone' }).why);
       const back = B.parts(s)[0].rows[0].acts.find((a) => a?.label === 'Put our words back'); check('and our words come back', !('title' in back.go().words));
+      // ---- its rules ----
+      for (const a of ADVENTURES) { const t = R.playThrough(a, { games: 6 }); check(`*** ${a.id}: played through as it is, nobody gets stuck ***`, !t.stuck && t.games === 6, J({ stuck: t.stuck, games: t.games })); }
+      { let c = 0; const t = R.playThrough(ADVENTURES[0], { ms: 10, clock: () => (c += 6) }); check('... for as long as it is given, and it says how many it played', t.games === 2, t.games); }
+      let l = B.shape(all.find((x) => x.list.base === 'bell').list).list; const ours = J(l);
+      const press = (title, label, ...picks) => { const found = B.parts(l).find((p) => p.title.startsWith(title)).rows.flatMap((r) => r.acts).filter((a) => a && a.label.startsWith(label)).at(-1); if (!found) throw new Error(`${title}: no “${label}”`);
+        let got = found.options ? found : found.go(); for (const w of picks) { const o = got.options().find((y) => y.label.includes(w)); if (!o) throw new Error(`${label}: no “${w}” in ${got.options().map((y) => y.label).join('; ')}`); got = got.go(o.value); }
+        const s = B.shape(got); if (!s.list) throw new Error(s.why); l = s.list; };
+      const playing = (f) => { const back2 = lendAdventure({ ...B.given(l).givenAdventure, id: 'rules-test' }); try { const g = R.newGame({ adventure: 'rules-test', mode: 'story' }); R.go(g, 'tally'); return f(g); } finally { back2(); } };
+      const can = (g) => R.choicesNow(g).map((x) => x.id);
+      press('The story', 'Something new to carry'); press('Tally', 'Add a choice'); press('Tally', 'It also', 'They get something', 'a small surprise');
+      check('a story with a rule changed is a newer kind, so an older page leaves it alone', l.schema !== B.shape(all[0].list).list.schema);
+      check('*** a choice somebody added gives a thing they made up ***', playing((g) => { R.choose(g, 'more1'); return g.bag.includes('new1'); }), J(l));
+      press('Tally', 'Only when', 'Something was not picked yet', 'Say hello');
+      check('*** ... and only once, when that is asked for ***', playing((g) => { const was = can(g).includes('more1'); R.choose(g, 'more1'); return was && !can(g).includes('more1'); }), J(l.more));
+      check('... and it is said in words, with no name of ours in it', /Only when nobody has picked “Say hello”/.test(J(B.parts(l))) && !/did_/.test(B.parts(l).flatMap((p) => p.rows.flatMap((r) => r.say.filter((x) => typeof x === 'string'))).join()));
+      check('it can still be finished', !B.wrong(l).problems.length, J(B.wrong(l)));
+      check('something that is used can’t be taken away', !B.shape({ ...l, carry: {} }).list && /still uses/.test(B.shape({ ...l, carry: {} }).why));
+      press('Tally', 'Add a choice'); press('Tally', 'Only when', 'Something was not picked yet', 'Say hello');
+      { const m = l.more['garden/tally'], cut = B.shape({ ...l, more: { 'garden/tally': [m[1]] } }).list; l = cut; press('Tally', 'Add a choice'); press('Tally', 'It also', 'They have to roll'); const at = B.parts(l).find((p) => p.title.startsWith('Tally')).rows.flatMap((r) => r.acts).filter((a) => a?.label === 'Only when').at(-1);
+        const q = at.go('picked'), mine = q.options().find((o) => /more1$/.test(o.value)); l = B.shape(q.go(mine.value)).list;
+        const [one, two] = l.more['garden/tally'], old = one.when.slice(1); check('*** a choice in the place of one taken away is not remembered by its name ***', one.set.length === 1 && one.set[0] !== old && two.when === one.set[0], J(l.more)); }
+      l = JSON.parse(ours);
+      for (let i = 0; i < 3; i++) press('The great bell', 'Take this choice away');
+      check('*** every way to finish taken away: it says somebody can get stuck, and is kept all the same ***', B.wrong(l).problems.some((p) => /stuck/.test(p)) && l.gone.length === 3, J([l.gone, B.wrong(l)]));
+      for (let i = 0; i < 3; i++) press('The great bell', 'Bring one of ours back', '');
+      check('*** and all of ours can be brought back: it is as it was ***', J(l) === ours, J(l));
+      press('The hall door', 'It also', 'The story ends', ''); check('a rule of ours, changed', Object.keys(l.rules).join() === 'garden/halldoor/choices/in' && !B.wrong(l).problems.length && B.wrong(l).advice.length > 0, J([l.rules, B.wrong(l)]));
+      press('The hall door', 'Put our rule back'); check('... and put back', J(l) === ours, J(l));
+      { const bad = B.shape({ ...JSON.parse(ours), rules: { 'garden/halldoor/choices/in': { go: 'nowhere', end: '__proto__', when: '<b> ok', set: ['a b', 7], sleep: true }, 'garden/none/choices/x': { go: 'hall' } } }).list, r = bad.rules['garden/halldoor/choices/in'];
+        check('*** a rule from anywhere is made safe: only names there are ***', Object.keys(bad.rules).length === 1 && r.go === '' && r.end === '' && r.when === 'ok' && !r.set.length && !r.sleep, J(bad.rules)); }
     }
     check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
   }
@@ -368,6 +408,17 @@ try {
       spotOf(doorOf('b')).click(); check('*** played again, it is locked ***', /locked/.test(said()) && /Study/.test(v.el.querySelector('.mk-top').textContent), said());
       spotOf(doorOf(null)).click(); for (const c of '312') stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: `Digit${c}`, key: c, bubbles: true, cancelable: true })); stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true }));
       check('*** a typed code, and out ***', /You got out/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('again'); check('Play again starts it over', v.all('[data-act="again"]').length === 0 && v.all('[data-act="stop"]').length === 1); v.press('stop'); }
+    { const pl = project().place, chest = pl.rooms.a.things.find((x) => x.of === 'chest').id, at = `${pl.id}.${pl.rooms.a.id}.${chest}`, said = () => v.el.querySelector('[data-said]').textContent;
+      t.press(`pick:${at}`); n.el.querySelector('[data-act="choose:kind"]').click(); [...document.querySelectorAll('.chp-dialog [data-chp-pick]')].find((x) => /dial/.test(x.textContent)).click();
+      check('*** a safe’s dial is one of the kinds, on any thing ***', project().does[at].kind === 'dial' && project().does[at].code === '1010', J(project().does[at]));
+      v.press('play'); go(0.1); const open = () => v.all('.mk-spot').find((b) => b.dataset.name === chest).click(), turn = (by, k = 1) => { for (let i = 0; i < k; i++) v.press(`dial:${by}`); };
+      open(); check('*** a dial to turn, and what it is at ***', v.all('[data-act^="dial:"]').length === 3 && v.all('.mk-dial svg').length === 1 && !v.all('[data-act^="wheel:"]').length && /4 numbers/.test(said()), said());
+      const b = v.el.querySelector('[data-act="dial:1"]'); turn(1); check('turned to a right number, it says so, and the buttons are the same ones', /at 1\..*needle jumps/.test(said()) && v.el.querySelector('[data-act="dial:1"]') === b && /Set 1/.test(v.el.querySelector('[data-act="dial:0"]').textContent), said());
+      turn(0); check('set', /1 of 4/.test(said()), said()); v.press('hint'); const first = said(); turn(1); v.press('hint'); check('the hints go on after a turn', said() !== first && /answer/i.test(said()), said());
+      turn(0); check('*** a wrong one starts it again ***', /first number again/.test(said()), said());
+      const arrow = (k) => v.el.querySelector('.mk-stage').dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true, cancelable: true }));
+      arrow('ArrowLeft'); arrow('Enter'); arrow('ArrowLeft'); arrow('Enter'); check('*** the arrows turn it and Enter sets it ***', /2 of 4/.test(said()), said());
+      turn(1); turn(0); turn(-1); turn(0); check('*** the last one opens it ***', !v.all('[data-act^="dial:"]').length && /lever/.test(said()), said()); v.press('stop'); }
     v.press('side:projects'); v.press('new:adventure'); await new Promise((r) => setTimeout(r, 20)); v.press('side:projects');
     { const pl = project().place, said = () => v.el.querySelector('[data-said]').textContent, roomNow = () => v.el.querySelector('.mk-top').textContent;
       const tap = (room, of) => { const b = v.all('.mk-spot').find((x) => x.dataset.name === pl.rooms[room].things.find((t) => t.of === of).id); b?.click(); go(0.1); return !!b; }, through = (room, to) => { v.all('.mk-spot').find((x) => x.dataset.name === doorsOf(pl, room).find((d) => d.to === to).id)?.click(); go(0.1); };
