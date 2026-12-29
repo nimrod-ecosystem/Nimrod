@@ -705,9 +705,10 @@
   {"key":"letters","label":"Letter keys play notes","kind":"toggle","default":true,"on":"On","off":"Off"}
  ],
  "inventory": [
-  {"key":"show","label":"What it holds","kind":"choice","default":"all","options":[{"value":"all","label":"Everything, a bag at a time"},{"value":"carried","label":"What you carry in a game"},{"value":"unlocked","label":"Things to unlock"},{"value":"bricks","label":"Bricks"},{"value":"songs","label":"Songs"},{"value":"sounds","label":"Sounds"},{"value":"furniture","label":"Room pieces"},{"value":"hold","label":"Things to hold"},{"value":"clothes","label":"Clothes"}]},
+  {"key":"show","label":"What it holds","kind":"choice","default":"all","options":[{"value":"all","label":"Everything, a bag at a time"},{"value":"carried","label":"What you carry in a game"},{"value":"dice","label":"Dice"},{"value":"unlocked","label":"Things to unlock"},{"value":"bricks","label":"Bricks"},{"value":"songs","label":"Songs"},{"value":"sounds","label":"Sounds"},{"value":"furniture","label":"Room pieces"},{"value":"hold","label":"Things to hold"},{"value":"clothes","label":"Clothes"}]},
   {"key":"many","label":"How many at a time","kind":"choice","default":12,"options":[{"value":6,"label":"6"},{"value":12,"label":"12"},{"value":24,"label":"24"},{"value":48,"label":"48"}]},
-  {"key":"locked","label":"Things you have not unlocked yet","kind":"toggle","default":true,"on":"Shown, with how to earn them","off":"Left out"}
+  {"key":"locked","label":"Things you have not unlocked yet","kind":"toggle","default":true,"on":"Shown, with how to earn them","off":"Left out"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "karaoke": [
   {"key":"framing","label":"Show the \"Sing along\" heading","kind":"toggle","default":true,"on":"On","off":"Off (just the video)"},
