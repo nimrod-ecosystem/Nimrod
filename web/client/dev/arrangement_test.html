@@ -515,6 +515,38 @@ try {
       `${t.arr.layout().slots.join()} ${t.arr.clockRec()?.id}`);
   }
 
+  section('panels that share one place, as tabs (row 2.878)');
+  {
+    const L = await import('../layout.js'), ids = ['p1', 't1', 'w1', 'k1'];
+    check('a layout with no tabs carries nothing new', !('tabs' in L.normalizeLayout({ preset: 'side', slots: ['p1', 't1'], tabs: [['p1'], 'x', ['zz', 'p1']] }, ids)));
+    check('two of a list in slots: the first keeps the tab', J(L.normalizeLayout({ preset: 'side', slots: ['p1', 't1'], tabs: [['p1', 't1', 'w1']] }, ids).tabs) === J([['p1', 'w1']]));
+    check('one placed freely is not behind anything', !('tabs' in L.normalizeLayout({ preset: 'side', slots: ['p1'], placed: [{ id: 'w1', place: 'overlay', x: 50, y: 50 }], tabs: [['p1', 'w1']] }, ids)));
+    const w = L.withTab({ preset: 'side', slots: ['p1', 't1'] }, 'p1', 't1');
+    check('put behind, it leaves its slot', J(w) === J({ preset: 'side', slots: ['p1', null], tabs: [['p1', 't1']] }), J(w));
+    check('taken out, nothing is left on the layout', !('tabs' in L.withoutTab(w, 't1')));
+    check('one behind a tab does not fill the empty slot', J(L.withPreset(w, 'side', [M.p1, M.t1]).slots) === J(['p1', null]));
+    let saved = { preset: 'side', slots: ['p1', 't1'] };
+    const t = make({ modules: [M.p1, M.t1, M.w1, M.k1], layoutStore: { get: () => saved, save: (next) => { saved = next; } } });
+    t.arr.resolve(saved); t.arr.partition(); await t.arr.mountOverlays(); await t.arr.mountLayout();
+    const cell = t.stageEl.querySelector('[data-slot="0"]'), names = () => [...cell.querySelectorAll('[data-tab]')].map((b) => b.dataset.tab).join();
+    check('no tabs, no strip', !t.stageEl.querySelector('.k-tabs'));
+    check('*** one put behind another: a strip over the one in front, and saved ***', await t.arr.putBehind('w1', 'p1') && names() === 'p1,w1' && J(saved.tabs) === J([['p1', 'w1']]), `${names()} ${J(saved)}`);
+    const mounts = t.log.mounts.length; t.focus('t1');
+    cell.querySelector('[data-tab="w1"]').click(); await t.arr.showUnplaced(M.w1);
+    check('*** a press brings it forward in its own place, not in the panel with the focus ***', t.arr.layout().slots.join() === 'w1,t1' && t.log.mounts.length === mounts + 1 && t.log.destroyed.includes('p1'), J(t.arr.layout()));
+    check('the strip is still there and says which', names() === 'p1,w1' && cell.querySelector('[aria-selected="true"]').dataset.tab === 'w1' && cell.firstElementChild.className === 'k-tabs');
+    check('which one is in front is not saved', saved.slots.join() === 'p1,t1');
+    check('the one behind has its chip on the bar', t.arr.unplacedDefs().some((d) => d.id === 'p1'));
+    check('*** the corner clock put behind leaves its corner, and is not in two places ***', await t.arr.putBehind('k1', 'w1') && t.arr.clockRec() === null && t.clockEl.hidden && names() === 'p1,w1,k1', names());
+    await t.arr.showUnplaced(M.k1); await t.arr.showUnplaced(M.p1);
+    check('...nor does it go back there when another tab is pressed', t.arr.clockRec() === null && t.arr.layout().slots[0] === 'p1');
+    check('taken out, it does', await t.arr.takeFromTabs('k1') && t.arr.clockRec()?.id === 'k1' && names() === 'p1,w1' && J(saved.tabs) === J([['p1', 'w1']]), J(saved));
+    check('one in a slot of its own can go behind too, and leaves it empty', await t.arr.putBehind('t1', 'p1') && t.arr.layout().slots.join() === 'p1,' && !t.stageEl.querySelector('[data-slot="1"]').children.length && saved.slots.join() === 'p1,', J(saved));
+    await Promise.all([t.arr.showUnplaced(M.w1), t.arr.showUnplaced(M.t1)]);
+    check('two quick presses: the last one wins, and one panel is there', t.arr.layout().slots[0] === 't1' && cell.querySelectorAll(':scope > .k-mod').length === 1 && t.arr.slotRecs.length === 1, J(t.arr.layout()));
+    t.arr.destroy();
+  }
+
   section('applyModules: the rebuild a screen swap runs');
   {
     const t = make({ modules: [M.p1, M.c1] });

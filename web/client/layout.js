@@ -112,6 +112,41 @@ export function withSizes(layout, sizes) {
   return next;
 }
 
+// *** PANELS THAT SHARE ONE PLACE, AS TABS (row 2.878, 2026-12-29). *** `layout.tabs`: [[id, id, ...], ...]. A list belongs to whichever slot holds one
+// of its ids, and that one is in front. By id and not by slot number, so a panel moved to another slot, or another layout tried, takes its tabs along.
+/** The lists that can be trusted: known ids, each in one list, with no more than one of a list in a slot and none placed freely. PURE. */
+export function normalizeTabs(raw, valid, slots = [], placed = new Set()) {
+  const used = new Set(), out = [];
+  for (const g of Array.isArray(raw) ? raw : []) {
+    let front = false;
+    const ids = [];
+    for (const id of Array.isArray(g) ? g : []) {
+      if (typeof id !== 'string' || !valid.has(id) || used.has(id) || placed.has(id)) continue;
+      if (slots.includes(id)) { if (front) continue; front = true; }
+      used.add(id); ids.push(id);
+    }
+    if (ids.length > 1) out.push(ids);
+  }
+  return out;
+}
+/** The ids sharing the place `id` is in, itself among them, in order; [] when it has it to itself. PURE. */
+export const tabsOf = (layout, id) => (id && Array.isArray(layout?.tabs) ? layout.tabs.find((g) => Array.isArray(g) && g.includes(id)) || [] : []);
+/** The one of them in a slot, or null. PURE. */
+export const tabInFront = (layout, id) => tabsOf(layout, id).find((x) => (layout.slots || []).includes(x)) || null;
+/** A layout with `id` in no list, and still wherever else it was. PURE. */
+export function withoutTab(layout, id) {
+  const next = { ...(layout || {}) }, tabs = (Array.isArray(next.tabs) ? next.tabs : []).filter(Array.isArray).map((g) => g.filter((x) => x !== id)).filter((g) => g.length > 1);
+  if (tabs.length) next.tabs = tabs; else delete next.tabs;
+  return next;
+}
+/** A layout with `id` behind `front`: out of the slot it was in, and last of the tabs there. PURE. */
+export function withTab(layout, front, id) {
+  if (!front || !id || front === id) return { ...(layout || {}) };
+  const next = withoutTab(layout, id), tabs = (next.tabs || []).map((g) => [...g]), at = tabs.find((g) => g.includes(front));
+  if (at) at.push(id); else tabs.push([front, id]);
+  return { ...next, slots: (Array.isArray(next.slots) ? next.slots : []).map((s) => (s === id ? null : s)), tabs };
+}
+
 // Bring any stored layout into a shape the renderer can trust:
 //   * an unknown preset falls back to the default rather than blanking the screen;
 //   * the slot list is padded/truncated to the preset's slot count;
@@ -146,6 +181,8 @@ export function normalizeLayout(layout, validIds = []) {
   if (scene) out.scene = scene;
   const sizes = normalizeSizes(layout && layout.sizes);
   if (sizes) out.sizes = sizes;
+  const tabs = normalizeTabs(layout && layout.tabs, valid, slots, new Set(placed.map((e) => e.id)));
+  if (tabs.length) out.tabs = tabs;
   return out;
 }
 
@@ -478,7 +515,8 @@ export function resolveLayout(saved, modules = [], { spareOk = null } = {}) {
   const rawSlots = Array.isArray(saved && saved.slots) ? saved.slots : [];
   // Stage R: a module placed freely is placed, so it is never "spare" for an orphaned slot.
   const placed = new Set([...l.slots.filter(Boolean), ...(l.placed || []).map((p) => p.id)]);
-  const spare = modules.filter((m) => !placed.has(m.id) && !isHud(m));
+  // Nor is one behind a tab: it has a place already.
+  const spare = modules.filter((m) => !placed.has(m.id) && !tabInFront(l, m.id) && !isHud(m));
   for (let i = 0; i < l.slots.length && spare.length; i++) {
     if (!l.slots[i] && rawSlots[i]) l.slots[i] = spare.shift().id;
   }
@@ -521,7 +559,7 @@ export function withPreset(saved, presetId, modules = [], { spareOk = null } = {
     if (id && valid.has(id) && !seen.has(id) && !free.has(id)) { seen.add(id); slots.push(id); }
     else slots.push(null);
   }
-  const spare = (modules || []).filter((m) => m && m.id && !seen.has(m.id) && !free.has(m.id) && !isHud(m)
+  const spare = (modules || []).filter((m) => m && m.id && !seen.has(m.id) && !free.has(m.id) && !isHud(m) && !tabInFront({ ...base, slots }, m.id)
     && (typeof spareOk !== 'function' || (() => { try { return spareOk(m) !== false; } catch { return true; } })()));
   for (let i = 0; i < p.slots && spare.length; i += 1) {
     if (i >= slots.length) slots.push(null);

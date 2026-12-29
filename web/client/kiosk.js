@@ -58,7 +58,7 @@ import {
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
-import { PRESETS as LAYOUT_PRESETS, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -6202,7 +6202,22 @@ export async function mountKiosk(root, {
         hint: `${p.slots} panel${p.slots === 1 ? '' : 's'}${cur && cur.id === p.id ? ' · now' : ''}`,
         run: () => { applyLayoutPreset(p.id).catch((err) => console.error('kiosk: layout', err)); } })),
       ...sizeRows(t),
+      ...tabRows(t),
     ];
+  }
+  // (row 2.878) PANELS IN ONE PLACE, AS TABS: which go behind the panel that is picked now. One switch can walk these, and once they are
+  // there the bar's chips bring each forward.
+  function tabRows(t) {
+    const l = arr.layout(), front = arr.focusedRec?.()?.id;
+    if (!arr.canSize?.() || !front || !l.slots.includes(front)) return [];
+    const mods = arr.profile()?.modules || [], name = (id) => { const d = mods.find((m) => m.id === id); return d ? arr.instanceTitle(d) : id; };
+    const mine = tabsOf(l, front), placed = new Set((l.placed || []).map((e) => e.id));
+    const others = mods.filter((m) => m.id !== front && !mine.includes(m.id) && !placed.has(m.id) && getManifest(m.type)?.mount !== 'ambient');
+    const row = (id, label, hint, run) => ({ kind: 'item', id, label, hint, ...t,
+      run: () => { Promise.resolve(run()).catch((err) => console.error('kiosk: tabs', err)).then(() => { try { const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } catch { /* closed */ } }); } });
+    const rows = [...mine.filter((id) => id !== front).map((id) => row(`tab-out:${id}`, `Take ${name(id)} out from behind ${name(front)}`, 'it stays on this dashboard, with its button on the bar', () => arr.takeFromTabs(id))),
+      ...others.map((m) => row(`tab-in:${m.id}`, `Put ${name(m.id)} behind ${name(front)}`, l.slots.includes(m.id) ? 'as a tab; its own place is left empty' : tabInFront(l, m.id) ? `as a tab; now behind ${name(tabInFront(l, m.id))}` : 'as a tab', () => arr.putBehind(m.id, front)))];
+    return rows.length ? [{ kind: 'heading', id: 'tabs-head', label: 'Panels in one place, as tabs', ...t }, ...rows] : [];
   }
   // (row 2.878) THE EDGES BETWEEN THE PANELS, for one switch and for a finger: the same change a mouse makes by dragging one.
   function sizeRows(t) {
