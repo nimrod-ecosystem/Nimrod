@@ -67,6 +67,13 @@ check("the name the owner gave", name_for(r, "mike") == "Mike" and name_for(r, "
 
 section("*** the defaults: empty to start, ask first on ***")
 OWN = "pat"
+
+
+def three(r_, who):
+    q = perms_for(r_, who, OWN)
+    return (q["drop_in"], q["intercom"], q["check_in"])
+
+
 p = perms_for({}, "mike", OWN)
 check("*** somebody not on the list may not see, and may not drop in ***", not p["see"] and not p["drop_in"], str(p))
 p = perms_for(row({"account": "mike"}), "mike", OWN)
@@ -78,19 +85,13 @@ check("'ask first' can be turned off for one person", p["see"] and not p["ask_fi
 p = perms_for(row({"account": "mike", "see": True}), "mike", None)
 check("a person with no owner does not exist: nothing (no id oracle)", not p["see"] and not p["drop_in"])
 p = perms_for({}, OWN, OWN)
-check("*** the owner sees without asking AND drops in by default (2026-10-14: the owner controls their own screens) ***",
-      p["see"] and not p["ask_first"] and p["drop_in"], str(p))
-p = perms_for(row({"account": OWN, "dropIn": False, "seeAsk": True}), OWN, OWN)
-check("...and the owner can switch their own drop-in off, and ask first on, from the same list",
+check("*** the owner sees without asking, and has no Auto answer until it is ticked (Mike, 2026-12-29) ***",
+      p["see"] and not p["ask_first"] and three({}, OWN) == (False,) * 3, str(p))
+p = perms_for(row({"account": OWN, "seeAsk": True}), OWN, OWN)
+check("...and the owner can switch ask first on, from the same list",
       not p["drop_in"] and p["see"] and p["ask_first"], str(p))
 
 section("*** AUTO ANSWER is one permission, given to one named person at a time (Mike, 2026-12-29) ***")
-
-
-def three(r_, who):
-    q = perms_for(r_, who, OWN)
-    return (q["drop_in"], q["intercom"], q["check_in"])
-
 
 p = perms_for(row({"account": "mike", "autoAnswer": True}), "mike", OWN)
 check("*** ticked: calls that answer by themselves, the intercom, and the quiet check-in - and nothing else ***",
@@ -106,20 +107,17 @@ check("*** an older tick still means only what it said, until Auto answer is set
       and three(row({"account": "mike", "dropIn": True}), "mike") == (True, False, False)
       and three(row({"account": "mike", "checkIn": True}), "mike") == (False, False, True))
 check("a value that is not a real true/false is never yes", three(row({"account": "mike", "autoAnswer": "yes"}), "mike") == (False,) * 3)
-_js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "client", "screen_permissions.js"), encoding="utf-8").read()
-check("the older rule is the same on the server and the page",
-      f"export const OLDER_RULE = {str(sa.OLDER_RULE).lower()};" in _js)
 
 section("*** the guardian set: a bundle of the separate permissions, each still changeable ***")
 p = perms_for(row({"account": "mike", "guardian": True}), "mike", OWN)
-check("*** the guardian set gives see WITHOUT asking and drop-in ***", p["guardian"] and p["see"] and not p["ask_first"]
-      and p["drop_in"], str(p))
-p = perms_for(row({"account": "mike", "guardian": True, "dropIn": False}), "mike", OWN)
-check("*** ...and drop-in can still be turned off for a guardian ***", p["see"] and not p["drop_in"], str(p))
+check("*** the guardian set gives see WITHOUT asking, and no Auto answer ***", p["guardian"] and p["see"] and not p["ask_first"]
+      and three(row({"account": "mike", "guardian": True}), "mike") == (False,) * 3, str(p))
+p = perms_for(row({"account": "mike", "guardian": True, "autoAnswer": True}), "mike", OWN)
+check("*** ...and a guardian can be given it, by name ***", p["see"] and p["drop_in"], str(p))
 p = perms_for(row({"account": "mike", "guardian": True, "seeAsk": True}), "mike", OWN)
 check("...ask first can be turned back on for a guardian", p["see"] and p["ask_first"], str(p))
 p = perms_for(row({"account": "mike", "guardian": True, "see": False}), "mike", OWN)
-check("...and seeing can be turned off for a guardian", not p["see"] and p["drop_in"], str(p))
+check("...and seeing can be turned off for a guardian", not p["see"] and p["call"], str(p))
 p = perms_for(row({"account": "mike", "guardian": False, "dropIn": True}), "mike", OWN)
 check("drop-in on its own, without the set (the bundle is not the only way in)", p["drop_in"] and not p["see"], str(p))
 p = perms_for(row({"account": "mike", "guardian": True}), "ann", OWN)
@@ -144,8 +142,9 @@ check("...each changeable: ticked for one person, unticked for a guardian",
       and not may_bring_others(row({"account": "mike", "guardian": True, "bringOthers": False}), "mike", OWN))
 check("*** the intercom is its own permission: calling does not give it ***",
       may_call({}, "mike", OWN, reach=True) and not may_intercom({}, "mike", OWN, reach=True))
-check("*** the owner's household devices may announce by default; the guardian set includes it ***",
-      may_intercom({}, OWN, OWN, reach=False) and may_intercom(row({"account": "mike", "guardian": True}), "mike", OWN, reach=True))
+check("*** the intercom for the owner's own devices, or a guardian: only once Auto answer is ticked ***",
+      not may_intercom({}, OWN, OWN, reach=False) and not may_intercom(row({"account": "mike", "guardian": True}), "mike", OWN, reach=True)
+      and may_intercom(row({"account": OWN, "autoAnswer": True}), OWN, OWN, reach=False))
 check("the intercom's older list still counts as ticked (nobody already approved loses it)",
       may_intercom({"intercomAllowed": [{"account": "mike", "name": "Mike"}]}, "mike", OWN, reach=True))
 check("...an untick on this list wins over the older list",
@@ -599,10 +598,16 @@ with ws_for("pat", "screen") as P:
     with ws_for("pat", "driver") as OWNP:
         drain(OWNP)
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
+                                                       "session": "ic-00000000000000a9"}}))
+        byes = [m for m in of(drain(OWNP), "signal") if m["signal"].get("kind") == "bye"]
+        check("*** the owner's own device: refused until Auto answer is ticked for them ***",
+              byes and byes[-1]["signal"]["reason"] == "not-approved" and not of(drain(P), "signal"), str(byes))
+        set_row({"screenPeople": [{"account": "pat", "name": "You", "autoAnswer": True}]})
+        OWNP.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
                                                        "session": "ic-00000000000000aa"}}))
         drain(OWNP)
         sigs = of(drain(P), "signal")
-        check("*** the owner's own device may announce on the intercom by default, and the screen is told it is the owner ***",
+        check("*** ticked, the owner's own device may announce on the intercom, and the screen is told it is the owner ***",
               sigs and sigs[-1]["signal"]["purpose"] == "intercom" and sigs[-1]["signal"]["byOwner"] is True
               and "byName" in sigs[-1]["signal"], str(sigs))
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "intercom", "session": "ic-00000000000000aa"}}))

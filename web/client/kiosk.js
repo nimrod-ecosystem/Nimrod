@@ -2873,7 +2873,7 @@ export async function mountKiosk(root, {
     personRow: () => personRow,
     // CALLS WAIT TO BE ANSWERED (Mike, 2026-10-12): a Call panel answers by itself only for a caller on the person's
     // "May drop in" list - `by` is the SERVER-STAMPED caller (drive.py stamp_signal), never a name a page sent.
-    // `byOwner` (2026-10-14): the server's word that the caller owns these screens - the owner drops in by default.
+    // `byOwner` (2026-10-14): the server's word that the caller owns these screens - the owner drops in once Auto answer is ticked for them.
     // (row 2.167, 2026-11-02) A call placed FROM A SCREEN never drops in: it rings and waits (the server's `byScreen`).
     // (quiet hours, 2026-11-07) a drop-in at night rings and waits unless the screen's row says "as by day".
     mayDropIn: (from) => mayDropInNow(from) && quietDropInAnswers(quiet?.state?.()),
@@ -7129,14 +7129,13 @@ export async function mountKiosk(root, {
       ...VOICE_RECORDING_FIELDS.filter((f) => f.key === 'voiceRecording' || r.voiceRecording === true),
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
-      // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
+      // (The rows wait for a tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
       ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js
-      // `checkInTicked`): the owner may check in by default, which ticks nobody, so a screen nobody set a check-in up
+      // `checkInTicked`), so a screen nobody set a check-in up
       // for keeps a short menu, and the owner still has them on the Remote page. Who may check in is not here: that
       // is a permission, and permissions are given on the Remote page, where the grants are.
       ...(checkInTicked(r) ? CHECKIN_FIELDS : []),

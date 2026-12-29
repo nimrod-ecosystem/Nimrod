@@ -2,8 +2,8 @@
 
     py -3.13 test_check_in.py
 
-"May check in quietly" is its own permission (screen_access.may_check_in): the owner and the guardian set by default,
-nobody else until ticked; an untick wins. The SERVER checks it on every check-in offer (app.py), read fresh, so unticking
+Who may (screen_access.may_check_in): since 2026-12-29 it goes with Auto answer, ticked for one named person at a time;
+nobody has it by default, the owner and a guardian included. The SERVER checks it on every check-in offer (app.py), read fresh, so unticking
 somebody stops their next look; a refused offer is a `bye` with reason 'not-allowed' and nothing reaches the screen. A
 check-in is arbitrated like the intercom (one screen answers), its offer carries the server's stamp (`by`, `byOwner`,
 `byName`), and nothing about it is stored: the server only relays the setup.
@@ -40,9 +40,12 @@ def row(*people, **extra):
 
 
 section("the rule, pure")
-check("*** the owner may check in on their own screens by default ***", may_check_in({}, OWN, OWN, reach=False))
+check("*** the owner may check in only once it is ticked for them ***", not may_check_in({}, OWN, OWN, reach=False)
+      and may_check_in(row({"account": OWN, "autoAnswer": True}), OWN, OWN, reach=False))
 check("...and can switch it off for themselves", not may_check_in(row({"account": OWN, "checkIn": False}), OWN, OWN, reach=False))
-check("*** the guardian set includes it ***", may_check_in(row({"account": "ann", "guardian": True}), "ann", OWN, reach=True))
+check("*** the guardian set does not include it; ticked by name, a guardian may ***",
+      not may_check_in(row({"account": "ann", "guardian": True}), "ann", OWN, reach=True)
+      and may_check_in(row({"account": "ann", "guardian": True, "autoAnswer": True}), "ann", OWN, reach=True))
 check("...each part of the set still changeable: a guardian unticked has no check-in",
       not may_check_in(row({"account": "ann", "guardian": True, "checkIn": False}), "ann", OWN, reach=True))
 check("*** an ordinary caller does NOT get it by being able to call ***",
@@ -125,7 +128,10 @@ def offer(ws, session):
 
 section("what this login may do (GET /api/drive/may) - the pages' buttons")
 m_own = c.get(f"/api/drive/may/{robin}", headers=H_(OWN)).json()
-check("*** the owner: may check in ***", m_own.get("checkIn") is True and m_own.get("call") is True, str(m_own))
+check("*** the owner, nothing ticked: may call, may not check in ***", m_own.get("checkIn") is False and m_own.get("call") is True, str(m_own))
+set_row({"screenPeople": [{"account": OWN, "name": "You", "autoAnswer": True}]})
+m_own = c.get(f"/api/drive/may/{robin}", headers=H_(OWN)).json()
+check("*** the owner, ticked: may check in ***", m_own.get("checkIn") is True and m_own.get("call") is True, str(m_own))
 m_mike = c.get(f"/api/drive/may/{robin}", headers=H_("mike")).json()
 check("*** a drive grant alone: may call, may NOT check in ***", m_mike.get("checkIn") is False and m_mike.get("call") is True, str(m_mike))
 r_ = c.get(f"/api/drive/may/{robin}", headers=H_("stranger"))
@@ -177,13 +183,13 @@ with ws_for(OWN, "screen") as S:
         check("*** unticked again: read fresh, the very next look is refused ***",
               byes and byes[-1]["reason"] == "not-allowed" and not sigs(drain(S)), str(byes))
 
-    set_row({"screenPeople": [{"account": "ann", "name": "Ann", "guardian": True}]})
+    set_row({"screenPeople": [{"account": "ann", "name": "Ann", "guardian": True, "autoAnswer": True}]})
     with ws_for("ann", "driver", "&idle=1") as AN:
         drain(AN)
         offer(AN, "ck-00000000000000c1")
         drain(AN)
         got = sigs(drain(S))
-        check("*** the guardian set may check in by default ***", got and got[-1].get("by") == "ann", str(got))
+        check("*** a guardian ticked for it may check in ***", got and got[-1].get("by") == "ann", str(got))
         AN.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "checkin", "session": "ck-00000000000000c1"}}))
         drain(AN)
         drain(S)

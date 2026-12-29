@@ -283,9 +283,12 @@ try {
       && INTERCOM_FIELDS.some((f) => f.key === 'intercomVideo'));
     check('an offer needs sound; video may ride along', intercomOfferCheck(VIDEO_SDP).ok && intercomOfferCheck(VIDEO_SDP).video
       && !intercomOfferCheck('v=0\r\nm=video 9 UDP 96\r\n').ok);
-    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', guardian: true }] };
+    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', autoAnswer: true }, { account: 'own@x', autoAnswer: true }] };
     const opts = intercomOptionsFrom(row);
-    check('*** admitFor: the list, the guardian set, the owner by the server\'s word - and nobody by their own ***',
+    check('*** nobody has it by being a guardian or the owner (Mike, 2026-12-29) ***',
+      admitFor(intercomOptionsFrom({}), { by: 'own@x', byOwner: true }) === null
+      && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'g@x', guardian: true }] }), { by: 'g@x' }) === null);
+    check('*** admitFor: the older list and Auto answer, by the server\'s stamp - and nobody by their own word ***',
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'g@x' })?.name === 'Gran'
       && admitFor(opts, { by: 'own@x', byOwner: true, byName: 'Pat' })?.name === 'Pat'
       && admitFor(opts, { by: 'eve@x', byName: 'Pat' }) === null && admitFor(opts, { byOwner: true }) === null);
@@ -311,7 +314,7 @@ try {
   // them by the server's card lookup. Now the same lookup, the same picture; the older names stay as the fallbacks.
   section('*** who it is: the server\'s name and card, as a call - the list\'s names only as fallbacks ***');
   {
-    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', guardian: true }] };
+    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', autoAnswer: true }] };
     const opts = intercomOptionsFrom(row);
     const m = admitFor(opts, { by: 'mike@x', byName: 'Uncle Mike', byPerson: 'p-mike' });
     check('*** the server\'s name wins over the older list\'s, and its card comes with it ***',
@@ -322,7 +325,7 @@ try {
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'mike@x' })?.personId === null
       && admitFor(opts, { by: 'g@x', byName: '  ' })?.name === 'Gran');
     check('nobody known at all: the words for nobody, as before',
-      admitFor(intercomOptionsFrom({}), { by: 'own@x', byOwner: true })?.name === 'Your other device');
+      admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: true }] }), { by: 'own@x', byOwner: true })?.name === 'Your other device');
     check('a card id that is not one draws nothing (no personId)',
       admitFor(opts, { by: 'mike@x', byName: 'Mike', byPerson: 'bad id!' })?.personId === null
       && admitFor(opts, { by: 'mike@x', byPerson: 42 })?.personId === null);
@@ -380,18 +383,18 @@ try {
     r.recv.destroy();
   }
   {
-    const r = rig({ allowed: [] });
+    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'owner@x', autoAnswer: true }] } });
     const p = r.phone('owner@x');
     await p.s.start(); await flush();
-    check('*** 2026-10-14: the OWNER\'s own device may announce by default (any device in the household), by the server\'s word ***',
+    check('*** the OWNER\'s own device may announce once Auto answer is ticked for them ***',
       p.s.reason() !== 'not-approved' && r.recv.sessions().length === 1, JSON.stringify(p.states));
     r.recv.destroy();
   }
   {
-    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'owner@x', intercom: false }] } });
+    const r = rig({ allowed: [], row: {} });
     const p = r.phone('owner@x');
     await p.s.start(); await flush();
-    check('...and the owner can switch their own off: refused', p.s.reason() === 'not-approved');
+    check('...and not before (Mike, 2026-12-29): refused', p.s.reason() === 'not-approved');
     r.recv.destroy();
   }
   {
