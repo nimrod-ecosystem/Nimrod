@@ -41,7 +41,7 @@ export const VERBS = Object.freeze({
   launch: `${TYPE}/peg`, down: `${TYPE}/peg`, pause: `${TYPE}/stop`, play: `${TYPE}/play`,
 });
 export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch' });
-export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5, box: 'auto' });
+export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5, box: 'auto', [PANEL_BUTTONS_FIELD.key]: PANEL_BUTTONS_FIELD.default });
 // The piece of a room it is in -> its box (room_parts.js), so what opens is made of what was pressed.
 const BOX_OF = { musicBox: 'chest', musicBoxTin: 'tin', musicBoxHouse: 'house' };
 /** The color of the wood round the drum, or '' for the theme's. PURE. */

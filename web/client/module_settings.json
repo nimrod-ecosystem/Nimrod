@@ -15,7 +15,8 @@
   {"key":"adventureModel","label":"An adventure uses","kind":"choice","default":"device","options":[{"value":"quick","label":"The quickest model the AI has (the smallest)"},{"value":"device","label":"The model this screen’s AI settings choose"},{"value":"large","label":"The largest model the AI has"}]},
   {"key":"keepAlive","label":"Keep the storyteller ready between turns for","kind":"choice","default":"30m","options":[{"value":"","label":"However long the AI program decides (Ollama: 5 minutes)"},{"value":"5m","label":"5 minutes"},{"value":"15m","label":"15 minutes"},{"value":"30m","label":"30 minutes"},{"value":"60m","label":"60 minutes"}]},
   {"key":"warmUp","label":"Get the storyteller ready when this panel opens","kind":"toggle","default":true,"on":"Yes","off":"No: only when a story starts"},
-  {"key":"keepOnDevice","label":"Keep the story on this device, to carry on later","kind":"toggle","default":true,"on":"Yes","off":"No: forget it when the panel closes"}
+  {"key":"keepOnDevice","label":"Keep the story on this device, to carry on later","kind":"toggle","default":true,"on":"Yes","off":"No: forget it when the panel closes"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "ai_office": [
   {"key":"theme","label":"The place","kind":"choice","default":"office","options":[{"value":"office","label":"The office"},{"value":"village","label":"The castle and village"},{"value":"farm","label":"The farm"}]},
@@ -900,7 +901,8 @@
   {"key":"speed","label":"How fast it turns","kind":"choice","default":1,"options":[{"value":0.7,"label":"Slow"},{"value":1,"label":"Usual"},{"value":1.3,"label":"Quick"}]},
   {"key":"mySteps","label":"How long my drums are","kind":"choice","default":16,"options":[{"value":16,"label":"16 notes"},{"value":32,"label":"32 notes"}]},
   {"key":"volume","label":"How loud","kind":"choice","default":0.5,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Usual"},{"value":0.8,"label":"Loud"}]},
-  {"key":"box","label":"What the box is made of","kind":"choice","default":"auto","options":[{"value":"auto","label":"Like the one in the room, or the theme"},{"value":"chest","label":"Wooden chest"},{"value":"tin","label":"Painted tin"},{"value":"house","label":"Little house"}]}
+  {"key":"box","label":"What the box is made of","kind":"choice","default":"auto","options":[{"value":"auto","label":"Like the one in the room, or the theme"},{"value":"chest","label":"Wooden chest"},{"value":"tin","label":"Painted tin"},{"value":"house","label":"Little house"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "name_that": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
