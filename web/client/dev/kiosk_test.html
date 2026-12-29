@@ -5891,6 +5891,8 @@ const toTab = (m, id) => {
     check('*** a screen with Rhythm tiles: "can flash quickly" over that panel, once - and none over the clock ***',
       await settled(() => notes().length === 1, 6000) && /Rhythm tiles can flash quickly/.test(notes()[0].textContent),
       notes().map((n) => n.textContent).join(' | '));
+    [...notes()[0].querySelectorAll('button')].find((b) => b.textContent === 'Flash limit').click();
+    check('*** its "Flash limit" opens the settings at that row ***', await settled(() => fk.menu.isOpen() && fk.menu.focusId() === 'set:flashLimitPerSecond', 3000), String(fk.menu.focusId()));
     fk.destroy();
     froot.replaceChildren();
     fk = await mountKiosk(froot, { user: USER, profileId: fs.id, profiles: fProfiles, bus: createBus() });

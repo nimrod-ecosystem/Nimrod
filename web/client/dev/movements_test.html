@@ -22,7 +22,7 @@
 import { harness } from './quiz_test_rig.js';
 import { MOTIONS } from '../motion_kit.js';
 import * as L from '../movement_list.js';
-import { mountMovementsPage, ASKED_STILL } from '../movements_page.js';
+import { mountMovementsPage, ASKED_STILL, NOT_HERE } from '../movements_page.js';
 import { pageStageOf } from '../modules_catalog.js';
 
 const { check, section, finish } = harness();
@@ -57,7 +57,7 @@ try {
   const mine = async () => [brought('abc.0', 'Skipping')];
   check('ours is found', (await L.movementById('walk', { mine })).row?.name === MOTIONS.walk.name);
   check('one brought in is found on its own device', (await L.movementById('abc.0', { mine })).row?.name === 'Skipping');
-  check('*** and on another it says so ***', (await L.movementById('abc.1', { mine })).words === 'This one is on another device');
+  check('*** and on another it says so ***', (await L.movementById('abc.1', { mine })).words === 'This one isn’t on this device');
   check('something that is no movement says that instead', (await L.movementById('constructor', { mine })).words === L.GONE && (await L.movementById(null, { mine })).words === L.GONE);
   check('with nothing to read them, there are none, and no error', (await L.myMovements({ load: async () => { throw new Error('no file'); } })).length === 0);
 
@@ -107,6 +107,17 @@ try {
     calls.at(-1)?.still === false && calls.at(-1).wide > 0 && !q('dialog [data-who]') && !q('dialog select'), JSON.stringify(calls));
   page.destroy(); check('and it all goes away', !host.childNodes.length);
 
+  section('opened at one');
+  const opened = async (openAt, theirs = mine) => { page = await mountMovementsPage(host, { mine: theirs, still: false, openAt }); return { name: q('dialog h2')?.textContent, line: q('[data-not-here]').hidden ? '' : q('[data-not-here]').textContent, all: all('[data-movement]').length }; };
+  let got = await opened('walk');
+  check('*** the page opens at the one in its address ***', got.name === MOTIONS.walk.name && !got.line && q('dialog').open);
+  q('[data-close]').click(); check('...and closing it leaves the whole page', await until(() => !q('dialog')) && got.all === ours.length + 1); page.destroy();
+  got = await opened('abc.0'); check('one brought in, on its own device', got.name === 'Skipping' && !got.line); page.destroy();
+  got = await opened('abc.0', async () => []);
+  check('*** and on another: the usual page, and a line that says why ***', !got.name && got.line === NOT_HERE[L.ELSEWHERE] && /only on the device/.test(got.line) && got.all === ours.length, got.line); page.destroy();
+  got = await opened('<b>nothing</b>'); check('*** something that is no movement: the usual page, and a line ***', !got.name && got.line === NOT_HERE[L.GONE] && got.all === ours.length + 1, got.line); page.destroy();
+  got = await opened(''); check('with none asked for, neither', !got.name && !got.line); page.destroy();
+
   section('less motion');
   page = await mountMovementsPage(host, { mine: async () => [], still: true });
   check('*** nothing moves, and it says why ***', await until(() => page.drawn() > 0) && !q('.mv-pic style') && !q('[data-why]').hidden && q('[data-why]').textContent === ASKED_STILL && q('[data-moving]').hidden);
@@ -124,6 +135,8 @@ try {
   child.classList.add('is-scan');
   check('*** the light has a ring; the one chosen has a mark and a fill, and no ring ***', look(child).outlineStyle !== 'none' && look(adult).outlineStyle === 'none'
     && look(adult, '::before').content.includes('\u2713') && look(adult).backgroundColor !== look(child).backgroundColor, `${look(adult).outlineStyle} ${look(adult, '::before').content}`);
+  f.src = '../movements.html?id=waveHello';
+  check('*** the address of one opens it ***', await until(() => f.contentWindow?.__switch && f.contentDocument.querySelector('dialog h2')?.textContent === MOTIONS.waveHello.name, 20000));
   check('it says it is beta', pageStageOf('movements.html') === 'beta');
   f.remove();
   finish();

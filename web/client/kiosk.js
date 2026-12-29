@@ -25,7 +25,7 @@
 import { createBus } from './bus.js';
 import { createState } from './state.js';
 import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key steps, the screen's settings
-import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
+import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
 import { createEvents } from './events.js';
@@ -228,7 +228,7 @@ import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
 import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
-import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
+import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
@@ -2798,6 +2798,8 @@ export async function mountKiosk(root, {
     // when it needs it follows a changed setting. No limit unless somebody (or the starting-defaults
     // layer) chose one (8a89e31).
     get flashLimitPerSecond() { return flashLimitNow(); },
+    // When this screen warns about flashing (flash_warning.js), for the Module Maker, which asks before it plays something that can.
+    get flashWarning() { return String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default); },
     // How moving scenes move here now (a dashboard's place with one of its own, modules/view.js).
     sceneMotion: () => sceneMotion(),
     // THE SCREEN'S "MUSIC IN GAMES" (game_music_setting.js), read when a game asks.
@@ -3172,7 +3174,7 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: sayBoardNotKept } : {}), mod.type), mod.type),
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: (names) => sayBoardNotKept(names, mod.id) } : {}), mod.type), mod.type),
       mod.fixed), mod.type),
       { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
@@ -3216,7 +3218,7 @@ export async function mountKiosk(root, {
       const setting = String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default);
       if (!embedded && shouldWarn({ canFlash: !!man?.canFlash, setting, limit: flashLimitNow(), seen: flashSeen(mod.type) })) {
         markFlashSeen(mod.type);
-        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings); } catch { /* no menu */ } } });
+        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu */ } } });
       }
     } catch (err) { console.error('kiosk: flash warning', err); }
     state.startPolling(); events.startPolling();
@@ -3474,6 +3476,8 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** The versions of a named setup are looked up when a panel's settings are first opened: the open menu is drawn again when they have come. */
+  const setupsLooked = new WeakMap(), menuAgain = () => { try { if (menu?.isOpen?.()) menu.refresh(); } catch { /* not up */ } };
   /** A new panel somebody put here themself: on their setup for new ones, when they chose one (shared_settings.js). Before it is shown, so it is not seen to change. */
   async function addMine(type) {
     const mod = await profiles.addModule(profileId, type);
@@ -7373,7 +7377,8 @@ export async function mountKiosk(root, {
   // (board.js `theirs`), so this is for a page opened before that, or before the dashboard was shared. Boards only: a game's
   // row leaves things out of an ordinary save too, and nobody there has lost any work.
   const BOARD_WORK = ['board', 'moreBoards', 'boardDraft'];
-  function sayBoardNotKept(names) {
+  function sayBoardNotKept(names, id) {
+    try { bus.publish('board/not-kept', { id, names }); } catch (err) { console.error('kiosk: board not kept', err); }      // its editor said "Saved"
     if (names.some((n) => BOARD_WORK.includes(n))) sayNote('That board was not saved. This dashboard is shared with you, and its boards can only be changed on the login it is on.');
   }
   function hostSwitch() {
@@ -8131,6 +8136,7 @@ export async function mountKiosk(root, {
   function foldArrange(both = false) {
     try {
       soundSection?.fold(); musicSection?.fold();
+      for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
@@ -9420,7 +9426,7 @@ export async function mountKiosk(root, {
           if (key === QUICK_SWAP_FIELD_KEY) { setQuickSwap(rec.id, value); return; }
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
-          if (!taken) rec.state.set({ [key]: value });
+          if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
           if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
@@ -9434,6 +9440,8 @@ export async function mountKiosk(root, {
           // "The usual" (standard), not "Just the essentials": it is chosen once, by whoever sets the screen up, and every
           // row at the essentials level is a stop on a switch user's walk through the panel's tab.
           // (Save as, 2026-11-26) The choice is the main setup, each named setup, or just this panel (setupFields).
+          const looking = rec.state.setupVersions?.()?.ready;       // the versions of a named setup, looked up the first time it is opened here
+          if (looking && setupsLooked.get(rec.state) !== looking) { setupsLooked.set(rec.state, looking); looking.then(menuAgain); }
           return setupFields(rec.state, title).map(normalizeField);
         } catch { return []; }
       })();
@@ -9450,6 +9458,10 @@ export async function mountKiosk(root, {
           const rows = [{ kind: 'item', id: 'setup-save-as', level: 'advanced', label: 'Save these settings as a new setup',
             hint: 'a new setup with what this panel shows now; this panel uses it from now on, and you can name it',
             run: () => { rec.state.set({ [SAVE_AS_KEY]: '' }); } }];
+          if (cur && typeof rec.state.saveSetupVersion === 'function') {
+            rows.push({ kind: 'item', id: 'setup-version', level: 'advanced', label: `Keep a version of “${cur.name}”`, hint: 'how it is now, to go back to later',
+              run: () => { rec.state.saveSetupVersion().then(menuAgain); } });
+          }
           // (plan A5) This panel still has its own values for some shared settings: said, with one press to follow them.
           const differs = (() => { try { return rec.state.ownDiffers?.() || []; } catch { return []; } })();
           if (differs.length) {
@@ -9473,7 +9485,7 @@ export async function mountKiosk(root, {
         // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
       ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
       // The setup rows right after the choice they belong to (the choice and its name are the first rows when present).
-      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY].includes(it.key)).length, 0, ...setupRows);
+      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY].includes(it.key)).length, 0, ...setupRows);
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
       // panel while it is used. A row that says, not a control: it costs a switch nothing to pass.
       try {
@@ -11987,7 +11999,7 @@ export async function mountKiosk(root, {
     const rec = panelSubject() || menuPanelRecs()[0];
     if (rec) bus.publish(PLACE_MODULE_TOPIC, { id: rec.id, type: p.module, from: 'voice' });
   }));
-  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); }));
+  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } } }));       // `row`: the one to open at
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
   // `shell/bar-scan` hands THE bar (the placed one when it carries the bar, else this plain one) the switch.

@@ -219,7 +219,9 @@ try {
     check('people can be told where to cut', t.go('put:cut') && t.probe().hand.id === 'cut' && t.go('down') && !!t.probe().game.mark && !t.probe().hand);
     const before = J(t.probe().game);
     check('a season goes by, and can be taken back', t.go('season') && t.probe().game.season === 1 && t.go('undo') && J(t.probe().game) === before);
-    check('every page draws', PAGES.every(([id]) => t.go(`page:${id}`) && t.host.querySelector('.st-page').textContent.length > 40));
+    // The map is a drawing: beside one short name it has under 40 letters, and a small layout (the game's own, until its styles are in) shows it here.
+    const blank = PAGES.flatMap(([id, label]) => { if (!t.go(`page:${id}`)) return [`${label}: not reached`]; const at = t.host.querySelector('.st-page'), n = at.textContent.length; return n > 40 || (id === 'map' && at.querySelector('.st-plan')) ? [] : [`${label}: ${n} letters`]; });
+    check('every page draws', !blank.length, blank.join(', '));
     check('nothing is said aloud unasked', t.said.length === 0);
     const again = mount({ saved: t.state.get() }); check('and it is all there when the page is opened again', J(again.probe().game) === before && !again.el('random'));
   }

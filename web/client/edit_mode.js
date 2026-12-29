@@ -35,7 +35,7 @@
 //     redraws (row 2.184, 2026-11-02) true: the module draws this element again on every change (an AAC board's card), so
 //             after a write or one of its buttons the targets are found again; one that is gone chooses the panel.
 //     (2026-12-27, the AAC board's Save, slots and symbols; all of it for a `redraws` target)
-//             * its help, fields and buttons are read AGAIN each time its options are drawn, so a button can turn the card
+//             * its help, fields, values and buttons are read AGAIN each time its options are drawn, so a button can turn the card
 //               into a question ("Save over it?") and back;
 //             * a button's `run()` may answer { select: <target id>, focus: <field key> }: that thing is chosen next, with
 //               its text box ready when the press was a pointer's (never for a switch, whose keys would go into the box);
@@ -82,7 +82,7 @@ import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayVa
 import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
 import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
-import { OWN_FLAG, SAVE_AS_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
+import { OWN_FLAG, SAVE_AS_KEY, SETUP_VERSION_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
 import { withFace, faceButtons } from './face.js';   // where each piece of a module's face is (row 2.878)
 import { wordsElementAt, recordChange, showWordsInPlace, norm, LINE_MAX } from './wording_edit.js';   // the site's words (note FC 2)
 
@@ -226,8 +226,10 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
   // What is shown beside the thing's own rows and kept somewhere else: the site's words in it (`words`), and where it is on the face.
   const beside = [words, target?.face].filter((x) => x && Array.isArray(x.fields))
     .map((x) => ({ ...x, fields: x.fields.map((f) => normalizeField(f)).filter(Boolean) }));
+  // Told when something that took a moment is done, so what is drawn can be drawn again (going back to a version, and looking for them).
+  const waiting = new Set(), tellLater = () => { for (const fn of [...waiting]) fn(); };
   const own = { read: typeof target?.values === 'function' ? target.values : () => rec?.state?.get?.() || {},
-    write: typeof target?.set === 'function' ? target.set : (patch) => rec?.state?.set?.(patch) };
+    write: typeof target?.set === 'function' ? target.set : (patch) => { const r = rec?.state?.set?.(patch); if (SETUP_VERSION_KEY in patch) r?.then?.(tellLater); return r; } };
   const read = beside.length ? () => Object.assign({}, own.read(), ...beside.map((b) => b.values())) : own.read;
   const write = beside.length ? (patch) => {
     const rest = { ...patch };
@@ -270,7 +272,17 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
       run: () => { try { st.followShared?.(); } catch (err) { console.error('edit mode: use shared', err); } } }] : []),
     ...(typeof st.saveAs === 'function' ? [{ id: 'save-as', label: 'Save as a new setup',
       note: 'what this panel shows now, as a setup of its own that this panel uses from now on; name it under Settings',
-      run: () => { try { st.set({ [SAVE_AS_KEY]: '' }); } catch (err) { console.error('edit mode: save as', err); } } }] : [])] : [];
+      run: () => { try { st.set({ [SAVE_AS_KEY]: '' }); } catch (err) { console.error('edit mode: save as', err); } } }] : []),
+    ...(setup && typeof st.saveSetupVersion === 'function' ? [{ id: 'keep-version', label: `Keep a version of “${setup.name}”`,
+      note: 'how it is now, to go back to later under Settings', run: () => st.saveSetupVersion() }] : [])] : [];
+  // What of this changes at a press here: where it is kept, and the versions. The rest of the actions are the host's, and stay as it put them.
+  const keptIds = new Set(['kept', 'use-shared', 'save-as', 'keep-version']), whole = sharedHere && !target;
+  const again = !whole ? {} : { refresh() {
+    const fresh = selectionFor(rec, target, { pressed, words });
+    this.fields = fresh.fields; this.help = fresh.help; this.kept = fresh.kept;
+    this.actions = [...(this.actions || []).filter((a) => !keptIds.has(a.id)), ...fresh.actions.filter((a) => keptIds.has(a.id))];
+  }, onLater(fn) { waiting.add(fn); return () => waiting.delete(fn); } };
+  if (whole) { try { st.setupVersions?.()?.ready?.then(tellLater); } catch { /* none to look for */ } }
   // The whole panel's options start with the choice of setup (and its name), the rows that say where the rest is kept.
   if (sharedHere && !target) {
     try { fields = [...setupFields(st, title).map((f) => normalizeField(f)).filter(Boolean), ...fields]; } catch { /* the rows without it */ }
@@ -283,6 +295,7 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
     help: [help || '', keptWords].filter(Boolean).join(' '),
     kept,
     fields,
+    ...again,
     // (row 2.145 step 1: which fields are its Transform -- the contract above. Only keys it really has.)
     transformKeys: [...(Array.isArray(target?.transformKeys) ? target.transformKeys : []), ...(target?.face?.transformKeys || [])]
       .map(String).filter((k) => fields.some((f) => f.key === k)),
@@ -607,6 +620,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   host.addEventListener('input', onInput);
   draw();
   const mine = { panelId: sel.panelId, later: () => { if (!torn && ![...host.querySelectorAll('[data-em-text]')].some(textTyped)) draw(); }, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
+  const offLater = sel.onLater?.(() => mine.later());
   VIEWS.add(mine);
   return {
     refresh: draw,
@@ -614,7 +628,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     keepTyped,
     destroy() {
       torn = true;
-      VIEWS.delete(mine);
+      VIEWS.delete(mine); offLater?.();
       host.removeEventListener('input', onInput);
       host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('focusout', onLeave);
       host.innerHTML = '';
@@ -839,7 +853,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         const now = targetsOf(active.rec).find((x) => x.id === id);
         if (!now) return;
         const fresh = dress(selectionFor(active.rec, now, { pressed, words }));
-        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
+        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'values', 'set', 'patch', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
       };
     }
     if (t && !t.whole) {

@@ -191,6 +191,15 @@ check("a helper is not shown the board that names it (if that changes, the quest
 put = sput(MAK, aac, {"cols": 3, "board": {"cells": [{"word": "Milk", "sound": {"file": "milk-helper1.webm", "from": "recorded"}}]}})
 check("*** ...and the answer to that save names what was left out, and nothing that is hidden there ***",
       put.status_code == 200 and put.json().get("not_kept") == ["board"] and "Tea" not in put.text and "tea-shared1" not in put.text, put.text)
+sput(NEW, aac, {**BOARD, "boardId": "custom"})
+sput(MAK, aac, {"cols": 4, "boardId": "own-x", "moreBoards": [{"name": "Evening"}]})
+check("*** a helper's save that drops a board leaves which board shows as it was; the rest of it is kept ***",
+      st(NEW, aac)["data"] == {**BOARD, "cols": 4, "boardId": "custom"}, st(NEW, aac)["data"])
+sput(MAK, aac, {"cols": 4, "boardId": "care"})
+check("...choosing another board on purpose is kept", st(NEW, aac)["data"] == {**BOARD, "cols": 4, "boardId": "care"}, st(NEW, aac)["data"])
+sput(NEW, aac, BOARD)
+sput(MAK, aac, {"cols": 3, "boardId": "own-x", "board": {"name": "Evening"}})
+check("...and where nobody has chosen one, a dropped board chooses none", st(NEW, aac)["data"] == BOARD, st(NEW, aac)["data"])
 check("...a save that is kept whole says nothing of it, a helper's or the person's own",
       "not_kept" not in sput(MAK, aac, {"cols": 3}).json() and "not_kept" not in sput(NEW, aac, BOARD).json())
 check("*** a board a helper saves there is not kept, so no shared board can use a helper's recording (if that changes, the question has to look there too) ***",
