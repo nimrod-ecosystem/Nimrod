@@ -20,6 +20,8 @@ export const newTurns = (players = []) => ({ order: turnOrder(players, { memberT
 export const turnsIn = (g) => (g.order || g.players).length;
 /** The player whose turn it is, or null. PURE. */
 export const whoseTurn = (g) => g?.players?.[g.order ? g.order[g.turn] : g.turn] || null;
+/** Whose is the nth turn, from 0, when they go round and round: for a game that counts what has been asked and keeps no turn of its own. Null with nobody. PURE. */
+export const playerAt = (players, n) => players?.[n % players.length] || null;
 /** Is this the last turn of the round? PURE. */
 export const isLastTurn = (g) => g.turn >= turnsIn(g) - 1;
 /** On to the next turn, and to the next round after the last one. Returns true when a new round began. For "again", do not call it. */

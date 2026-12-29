@@ -46,6 +46,7 @@ import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
 import { resolvePlayers, MAX_PLAYERS } from '../adaptive_play.js';            // who is taking it (2026-12-13)
+import { playerAt } from '../turns.js';                      // whose question it is
 import { effectRule, ensurePageMotion } from '../page_motion.js';      // how things arrive: the site's one pool
 import { mixedOrder } from '../mixed_order.js';               // where each answer goes, the same every time
 import { createLessonRecord, lessonsTaken } from '../lesson_record.js';        // ...and what each of them answered
@@ -681,7 +682,7 @@ function lessonsModule(ctx) {
       const ps = players();
       let n = 0;
       for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
-      return ps[n % ps.length];
+      return playerAt(ps, n);
     }
     const splitNow = () => begun && canSplit(beats[at]?.beat) && picked == null && !maker && !tutorUI && !recordView && !!lesson && form() !== 'read';
     /** The beat as it is showing: whole, or the step it is on. */
