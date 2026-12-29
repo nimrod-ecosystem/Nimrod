@@ -20,6 +20,7 @@ import { numberWords, CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CAR
 import { GO_ON, readYarn, writeYarn } from '../conversation_yarn.js';
 import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
+import { createFileTalk, forgetTalkFile, isFileTalk, keepTalkFile, keptTalkFile, talkFromText } from '../talk_file.js';
 import { REPLY_PLACES, repliesTo } from '../response_tree.js';
 import * as storyAI from '../story_ai.js';
 
@@ -187,6 +188,24 @@ title: Deck
   storyAI.saveStoryLocal('conversationtest', tt);
   check('...kept on this device and found again', isTownTalk(storyAI.loadStoryLocal('conversationtest')));
   storyAI.forgetStoryLocal('conversationtest');
+
+  section('*** a file somebody opens ***');
+  const FILE = 'title: Extra\n---\n<<declare $dry = true>>\n<<declare $gold = 5>>\n<<detour Shop>>\n===\ntitle: Start\n---\nAnn: Is it wet?\nBo: <b>Very.</b>\n-> Look <<if $dry>>\n    Ann: Told you.\n    <<jump Out>>\n===\ntitle: Out\n---\nAnn: Oh dear.\n===\n';
+  const f = talkFromText(FILE, 'rainy_day.yarn');
+  check('*** made for another program: it starts at Start, and pages nothing leads to are left out, and said ***', f.ok && f.conversation.start === 'Start' && !f.conversation.nodes.Extra && f.notes.some((n) => /nothing leads to/.test(n)), J([f.problems, f.notes]));
+  check('...what starts out true is known, even from a page left out', f.ok && f.conversation.flags.includes('dry'));
+  check('...our own files are still read whole', !readYarn(FILE).ok);
+  check('its name is the file\'s', f.conversation?.title === 'rainy day', f.conversation?.title);
+  const ft = createFileTalk(f.conversation), f1 = await ft.start(), f2 = await ft.choose(0);
+  check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: /.test(f1.say) && f1.written, f1.say);
+  check('it is played to its end', /Oh dear/.test(f2.say) && ft.ended() && isFileTalk(ft.toJSON()) && !isTownTalk(ft.toJSON()), J(f2));
+  check('changed words are another story', talkFromText(FILE.replace('wet', 'dry')).conversation?.id !== f.conversation?.id && talkFromText(FILE).conversation?.id === f.conversation?.id);
+  const bad = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);
+  check('*** why it can\'t be played, a few reasons and not hundreds ***', !bad.ok && bad.problems.length <= 6 && bad.conversation === null, J(bad.problems));
+  check('nothing in it, or not a story: refused, and nothing throws', ['', 'hello', '{"a":1}', 'title: Start'].every((s) => !talkFromText(s, 'x').ok));
+  const box = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; }, removeItem(k) { delete this.m[k]; } };
+  check('kept on the device, found again with its name, and forgotten', keepTalkFile('t', f, box) && keptTalkFile('t', box)?.conversation?.title === 'rainy day' && (forgetTalkFile('t', box), keptTalkFile('t', box) === null) && !Object.keys(box.m).length);
+  check('no room for it: said, and nothing half kept', keepTalkFile('t', f, { ...box, setItem() { throw new Error('full'); } }) === false && keepTalkFile('t', f, null) === false);
 
   section('*** somebody said this: things to say back ***');
   check('number words to listen for: only those that pick a choice there is', numberWords(2).includes('two') && !numberWords(2).includes('three') && !numberWords(9).includes('1') && numberWords(0).length === 0);
