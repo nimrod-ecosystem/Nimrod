@@ -111,7 +111,7 @@ try {
     const bad = auditFields(fields, { type: TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
     check('the settings audit finds no error', bad.length === 0, J(bad));
     check('every default is a choice in its setting', ((own) => own.every((f) => f.default === DEFAULTS[f.key] && f.options.some((o) => o.value === f.default)) && own.length === Object.keys(DEFAULTS).length && SETTINGS.length === own.length + 1)(SETTINGS.filter((f) => f.key !== 'buttonsAt')));     // "Its buttons" is every panel's (panel_buttons.js)
-    check('anything else saved is the default', J(configFrom({ drum: 'x', windMs: 5, speed: 'fast' })) === J(DEFAULTS));
+    check('anything else saved is the default', J(configFrom({ drum: 'x', windMs: 5, speed: 'fast' })) === J({ ...DEFAULTS, buttonsAt: 'bar' }));
     for (const f of ['kiosk.js', 'home.html', 'library.html', 'modules.html']) check(`${f} imports it`, (await (await fetch(`../${f}`)).text()).includes("'./modules/music_box.js'"));
     check('actions.js MODULE_VERBS has its line, the same as VERBS', J(MODULE_VERBS[TYPE]) === J(VERBS), J(MODULE_VERBS[TYPE]));
     const cat = CATALOG.find((c) => c.type === TYPE);
