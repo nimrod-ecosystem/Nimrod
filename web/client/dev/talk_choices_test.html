@@ -80,11 +80,20 @@ try {
   check('*** kept, and opened again where it was ***', saved.format === CONVERSATION_SAVE && again.restore(saved).ok && again.lastSay() === 'Fine day.' && J(again.choices()) === J(['Here, have some cocoa', 'Goodbye']));
   check('a changed or broken save starts again, and says so', !again.restore({ ...saved, version: 1 }).ok && !again.restore({ ...saved, node: 'gone' }).ok && !again.restore(null).ok && !again.restore({ ...saved, flags: 3 }).ok && again.now().node === 'hello');
   check('another visit remembers the last', again.start({ before: { ...saved, seen: ['in'] } }).say === 'Back so soon?' && again.start().say === 'Wet out there.');
+  const listsOf2 = (game) => { const { flags, bag } = listsOf(game); return { memory: flags, bag }; };
   const held = new Set(['cocoa']), given = createConversation(r.conversation, { bag: { has: (i) => held.has(i), give: (i) => held.add(i), take: (i) => held.delete(i) } });
   given.start(); given.choose(given.choices().indexOf('Here, have some cocoa'));
   check('*** a bag from somewhere else is used in place of its own ***', held.size === 0 && given.bag().length === 0);
   const game = { flags: ['wet'], bag: ['egg', 'coin'] }, was = game.bag, did = carryOut({ set: ['wet', 'met'], clear: ['dark'], take: ['egg', 'coin'], give: ['egg', 'hen'] }, listsOf(game));
   check('*** a step carried out by itself, on a game\'s own lists: taken before given, nothing twice, and told ***', J(game) === J({ flags: ['wet', 'met'], bag: ['egg', 'hen'] }) && was.length === 2 && J(did) === J({ set: ['wet', 'met'], clear: ['dark'], give: ['egg', 'hen'], take: ['egg', 'coin'] }), J([game, did]));
+  const M = checkConversation({ schema: CONVERSATION_SCHEMA, id: 'mem', title: 'Mem', start: 'a', flags: ['day'], nodes: { a: { say: [['met', 'You again.'], ['', 'Hello.']], choices: [
+    { label: 'Shake hands', to: 'a', say: 'Pleased to meet you.', set: ['met'], when: '!met' }, { label: 'Sleep', to: 'a', say: 'Good night.', clear: ['day'], when: 'day' }, { label: 'Leave', end: true }] } } });
+  const world = { flags: ['day'], bag: [] }, one = createConversation(M.conversation, listsOf2(world)), two = createConversation(M.conversation, listsOf2(world));
+  one.start(); two.start(); one.choose(0);
+  check('*** one memory, two talks: what one is told, the other knows ***', M.ok && J(world.flags) === J(['day', 'met']) && J(two.choices()) === J(['Sleep', 'Leave']) && two.start().say === 'You again.', J([M.problems, world, two.choices()]));
+  const place = one.toJSON(); one.choose(0);
+  check('*** starting again, or opening a save, leaves a shared memory alone, and a save does not hold it ***', place.flags.length === 0 && one.restore(place).ok && one.start().say === 'You again.' && J(world.flags) === J(['met']) && one.flags().length === 0, J([place, world]));
+  check('...and without one, each keeps its own', (() => { const x = createConversation(M.conversation), y = createConversation(M.conversation); x.start(); y.start(); x.choose(0); return J(x.flags()) === J(['day', 'met']) && y.choices().length === 3; })());
   check('...and a step that does nothing changes nothing', J(carryOut({}, listsOf(game))) === J({ set: [], clear: [], give: [], take: [] }) && game.bag.length === 2 && listsOf(game).flags.has('met'));
   const shut = checkConversation({ schema: CONVERSATION_SCHEMA, id: 's', title: 'S', start: 'a', nodes: { a: { say: 'Hm.', choices: [{ label: 'Key', when: 'has:key', end: true }] } } });
   check('*** every choice hidden: it is over, and nobody is left with no buttons ***', shut.ok && createConversation(shut.conversation).start().end === true, J(shut.problems));

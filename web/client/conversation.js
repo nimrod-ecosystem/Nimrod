@@ -196,19 +196,22 @@ export function listsOf(holder) {
  *   { ok, node, who, person, say, choices: [words], end, did }      `did`: { set, clear, give, take }, what just happened, for a game to act on
  *   fill(words)   the last thing done to any words before they are shown (Adventure's place names)
  *   bag           { has(id), give(id), take(id) }: whatever holds this person's things. Without one it keeps its own list
+ *   memory        { has(flag), set(flag), clear(flag) }: flags kept somewhere else, for a game where one set is shared by everybody in it. As with a bag, the
+ *                 one who hands it over looks after it: starting again or opening a save here does not touch it, a save here does not hold it, and the
+ *                 conversation's own `flags` (what is true at the beginning) are theirs to put in. listsOf(game) gives both
  *   answer        async ({ said, who, person, line, about, choices, title }) => { say } or { pick: 0 } or null. For an AI, see the top
  *   onMove(turn)  told of every move
  */
-export function createConversation(conversation, { fill = (s) => s, bag = null, answer = null, onMove = null } = {}) {
-  let at = null, line = '', over = false, count = 0, flags = new Set(conversation.flags || []), mine = new Set(), seen = new Set(), used = new Set();
+export function createConversation(conversation, { fill = (s) => s, bag = null, memory = null, answer = null, onMove = null } = {}) {
+  let at = null, line = '', over = false, count = 0, flags = new Set(memory ? [] : conversation.flags || []), mine = new Set(), seen = new Set(), used = new Set();
   let asking = 0;
   const has = (i) => (bag ? !!bag.has(i) : mine.has(i));
-  const now = { flag: (f) => flags.has(f), has, seen: (id) => seen.has(id) };
+  const now = { flag: (f) => (memory ? !!memory.has(f) : flags.has(f)), has, seen: (id) => seen.has(id) };
   const node = () => (at ? conversation.nodes[at] : null);
   /** The choices that are up: [{ i, c }], `i` its place in the node, so a saved `once` is still the right one. */
   const open = () => (over || !node() ? [] : node().choices.map((c, i) => ({ i, c })).filter(({ i, c }) => holdsWhen(c.when, now) && !(c.once && used.has(`${at}/${i}`))));
   const labels = () => open().map(({ c }) => fill(c.label));
-  const where = { flags: { set: (f) => flags.add(f), clear: (f) => flags.delete(f) },
+  const where = { flags: memory ? { set: (f) => memory.set?.(f), clear: (f) => memory.clear?.(f) } : { set: (f) => flags.add(f), clear: (f) => flags.delete(f) },
     bag: bag ? { give: (i) => bag.give?.(i), take: (i) => bag.take?.(i) } : { give: (i) => mine.add(i), take: (i) => mine.delete(i) } };
   const nothing = () => ({ set: [], clear: [], give: [], take: [] });
   function turn(did = nothing(), more = {}) {
@@ -230,7 +233,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
     start({ before = null } = {}) {
       const b = isObj(before) && before.format === CONVERSATION_SAVE && before.id === conversation.id && before.version === conversation.version ? before : {};
       const kept = (k) => (Array.isArray(b[k]) ? b[k].filter((x) => typeof x === 'string') : []);
-      flags = new Set(b.flags ? kept('flags') : conversation.flags || []); mine = new Set(kept('bag')); seen = new Set(kept('seen')); used = new Set(); over = false; count = 0;
+      flags = new Set(memory ? [] : b.flags ? kept('flags') : conversation.flags || []); mine = new Set(kept('bag')); seen = new Set(kept('seen')); used = new Set(); over = false; count = 0;
       const did = nothing();
       arrive(conversation.start, '', did);
       return moved(turn(did));
@@ -279,7 +282,7 @@ export function createConversation(conversation, { fill = (s) => s, bag = null, 
         api.start();
         return { ok: false, reason: 'This has changed since it was saved, so it starts again.' };
       }
-      at = s.node; flags = new Set(s.flags); mine = new Set(s.bag); seen = new Set(s.seen); used = new Set(s.used); count = Number(s.turns) || 1;
+      at = s.node; flags = new Set(memory ? [] : s.flags); mine = new Set(s.bag); seen = new Set(s.seen); used = new Set(s.used); count = Number(s.turns) || 1;
       line = typeof s.line === 'string' && s.line ? s.line.slice(0, SAY_MOST * 2) : fill(wordsNow(node().say, now));
       over = s.over === true || !!node().end || !open().length;
       asking += 1;
