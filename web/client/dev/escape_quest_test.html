@@ -287,8 +287,10 @@ try {
       check('*** a room saved before this opens where it was, and what was carried is in the bag ***', J(g().items) === J(saved.items) && J(g().solved) === J(saved.solved) && things()[0]?.label === 'A door handle', J(bags()));
       el2.querySelector('[data-start]').click(); const phone2 = createCarried({ bus: createBus(), makeState: login }); await phone2.load(); await phone2.use(bags()[0].id, things()[0].key);
       check('... and it can be held and used', g().held === 'handle');
+      a.three().press('item:handle');      // put back first: with it in hand, the first button press only says that it does nothing there
       g().view = 'plate'; for (const k of g().deal.buttons.answer) a.three().press(`thing:button_${['red', 'blue', 'green', 'yellow'][k]}`); a.three().press('item:handle'); a.three().press('thing:door');
-      check('*** out of the room, the bag is put away ***', a.three().over() && bags().length === 0, J(bags()));
+      check('the door opens with it', a.three().over(), J([g().solved, g().held, g().view, a.three().line()]));
+      check('*** out of the room, the bag is put away ***', bags().length === 0, J(bags()));
       a.x.destroy(); await new Promise((r) => setTimeout(r, 30));
       login('inventory').set({ 'bag_escape_room-b': { title: 'Escape room', use: 'Hold it', things: [{ key: 'k:old', label: 'Old', n: 1 }] } });
       a = open({ room: 'office', items: ['gone'] }); await until(() => a.three() && !bags().length, 3000); check('a kept game that no longer fits its room: a new one, and its old bag is put away', g().items.length === 0 && bags().length === 0, J(bags()));
