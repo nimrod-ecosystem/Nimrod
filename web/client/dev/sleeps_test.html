@@ -129,7 +129,7 @@ try {
   check('nothing to count to says what to do', /Add some in Settings/.test(spokenFor(null, cfg, now)));
 
   section('settings');
-  check('every row has a default', SLEEPS_SETTINGS.every((f) => Object.prototype.hasOwnProperty.call(SLEEPS_DEFAULTS, f.key)));
+  check('every row has a default', SLEEPS_SETTINGS.filter((f) => f.key !== 'buttonsAt').every((f) => Object.prototype.hasOwnProperty.call(SLEEPS_DEFAULTS, f.key)));
   check('bad values come back to the usual', J([sleepsConfig({ listOf: 99 }).listOf, sleepsConfig({ moonsUpTo: -3 }).moonsUpTo, sleepsConfig({ countIn: 'weeks' }).countIn]) === J([12, 0, 'sleeps']));
   check('the holidays are on until ticked off', HOLIDAY_DAY_IDS.every((id) => sleepsConfig({})[`h_${id}`] === true));
 

@@ -22,6 +22,7 @@
 import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday, holidayNamed } from '../holiday_days.js';
 import { esc } from '../quiz_flow.js';
 
@@ -65,6 +66,7 @@ export const SLEEPS_SETTINGS = [
   { key: 'sayOnNext', label: 'Say each day as it comes up', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Say it' },
   ...HOLIDAY_DAY_IDS.map((id) => ({ key: holidayKey(id), label: `Holiday: ${holidayLabel(id)}`, default: true, level: 'advanced',
     onLabel: 'Count to it', offLabel: 'Leave it out' })),
+  PANEL_BUTTONS_FIELD,
 ];
 
 const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -318,18 +320,18 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
     const rest = all.filter((x) => x !== e && x.key !== ASKED_KEY).slice(0, c.listOf);
     mount.innerHTML = `<div class="slp" data-slp>
       ${big}
-      <div class="slp-row">
-        <button type="button" data-slp-next${all.length < 2 ? ' disabled' : ''}>Next day</button>
-        <button type="button" data-slp-say>Say it</button>
-        <button type="button" data-slp-month aria-expanded="${!!month}">${month ? 'Close the calendar' : 'Calendar'}</button>
-        ${e?.key === ASKED_KEY ? '<button type="button" data-slp-keep>Keep this day</button>' : ''}
+      <div class="slp-row" data-bar-has>
+        <button type="button" data-slp-next data-bar data-bar-key="next"${all.length < 2 ? ' disabled' : ''}>Next day</button>
+        <button type="button" data-slp-say data-bar data-bar-key="say">Say it</button>
+        <button type="button" data-slp-month data-bar data-bar-key="month" aria-expanded="${!!month}">${month ? 'Close the calendar' : 'Calendar'}</button>
+        ${e?.key === ASKED_KEY ? '<button type="button" data-slp-keep data-bar data-bar-key="keep">Keep this day</button>' : ''}
       </div>
       ${month ? monthHtml(all, e, t) : ''}
       <form class="slp-ask" data-slp-ask><label for="${uid}">How many ${c.countIn} until…</label>
         <input id="${uid}" data-slp-text type="text" maxlength="80" autocomplete="off" placeholder="Easter, Friday, March 6" value="${esc(typed)}">
-        <button type="submit" class="n-btn" data-slp-find>Count</button></form>
+        <button type="submit" class="n-btn" data-bar-wakes data-slp-find>Count</button></form>
       <p class="slp-note" role="status" data-slp-problem>${esc(problem)}</p>
-      ${rest.length ? `<ul class="slp-list" data-slp-list>${rest.map((x) => `<li><button type="button" data-slp-pick="${esc(x.key)}">
+      ${rest.length ? `<ul class="slp-list" data-slp-list>${rest.map((x) => `<li><button type="button" data-bar-wakes data-slp-pick="${esc(x.key)}">
         <span>${esc(x.name)}</span><span class="slp-n">${esc(countWords(x.sleeps, c.countIn))}</span></button></li>`).join('')}</ul>` : ''}
       ${skipped.length ? `<p class="slp-note" data-slp-skipped>Could not read: ${esc(skipped.join('; '))}. Use a name, a comma, then a date like March 2 or 2027-07-14.</p>` : ''}
       ${at > 0 ? '<p class="slp-note">Showing a later day. The nearest one comes back at midnight.</p>' : ''}
@@ -348,7 +350,7 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
       return `<td><button type="button" data-slp-day="${isoOf(d)}" title="${esc(words)}" aria-label="${esc(words)}"${on.length ? ' data-day-has' : ''}${isoOf(d) === isoOf(today) ? ' aria-current="date"' : ''}`
         + ` aria-pressed="${!!e && isoOf(e.date) === isoOf(d)}"${d < today ? ' disabled' : ''}>${d.getDate()}</button></td>`;
     };
-    return `<div class="slp-cal" data-slp-cal><div class="slp-cal-top"><button type="button" class="n-btn" data-slp-turn="-1"${first ? ' disabled' : ''}>Earlier</button>
+    return `<div class="slp-cal" data-bar-wakes data-slp-cal><div class="slp-cal-top"><button type="button" class="n-btn" data-slp-turn="-1"${first ? ' disabled' : ''}>Earlier</button>
       <h4 aria-live="polite">${esc(title)}</h4><button type="button" class="n-btn" data-slp-turn="1">Later</button></div>
       <table><thead><tr>${short.map((w) => `<th scope="col">${esc(w)}</th>`).join('')}</tr></thead><tbody>
       ${monthWeeks(y, m).map((w) => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -434,10 +436,14 @@ registerModule(
     const { mount, bus, state } = ctx;
     let panel = null, walk = null;
     const offs = [];
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${SLEEPS_TYPE}/${v}`) });
     return {
+      ...bar.impl,
       init() {
         panel = mountSleeps(mount, { state, now: typeof ctx.now === 'function' ? ctx.now : () => new Date(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: SLEEPS_TYPE }); } });
+        bar.attach(mount); bar.set(state?.get?.());
+        offs.push(state?.subscribe?.((s) => bar.set(s || {})));
         walk = createControlWalk(mount);
         offs.push(bindWalk(bus, SLEEPS_TYPE, walk));
         offs.push(bus.subscribe(`${SLEEPS_TYPE}/say`, () => panel?.sayIt()));
@@ -447,6 +453,7 @@ registerModule(
       onResize() {},
       onHide() { state.flush?.(); },
       destroy() {
+        bar.destroy();
         for (const o of offs) { try { o?.(); } catch { /* gone */ } }
         try { walk?.destroy(); } catch { /* gone */ }
         try { panel?.destroy(); } catch { /* gone */ }
