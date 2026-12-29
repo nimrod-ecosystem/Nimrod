@@ -36,16 +36,21 @@ export const FORMAT_3 = 'nimrod.project.v3';
 export const FORMAT_4 = 'nimrod.project.v4';
 // And a fifth: a module opened in it (maker_opened.js).
 export const FORMAT_5 = 'nimrod.project.v5';
-const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5], known = (f) => FORMATS.includes(f);
-const formatOf = (does, story, module) => (module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
+// And a sixth: one that is a list, taken apart (maker_lists.js).
+export const FORMAT_6 = 'nimrod.project.v6';
+const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6], known = (f) => FORMATS.includes(f);
+const formatOf = (does, story, module) => (module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
 const stamped = (p) => ({ ...p, format: formatOf(p.does, p.story, p.module) });
 export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
-/** The module opened in a project, made safe: { type, panel, copy, set }, or null. Pure. */
+/** The module opened in a project, made safe: { type, panel, copy, set, list? }, or null. `list`: the game or story it plays, when that is being changed. What is in it is for
+ *  maker_lists.js to check, each time it is used. Pure. */
 export function cleanModule(m) {
   if (!m || typeof m !== 'object' || !/^\w[\w-]{0,59}$/.test(m.type || '')) return null;
   let set = m.set && typeof m.set === 'object' && !Array.isArray(m.set) ? m.set : {};
   try { const text = JSON.stringify(set); set = text.length <= SET_MOST ? JSON.parse(text) : {}; } catch { set = {}; }
-  return { type: m.type, panel: typeof m.panel === 'string' ? m.panel.slice(0, 80) : '', copy: m.copy === true, set };
+  let list = null;
+  if (m.list && typeof m.list === 'object' && !Array.isArray(m.list)) { try { const text = JSON.stringify(m.list); list = text.length <= SET_MOST ? JSON.parse(text) : null; } catch { list = null; } }
+  return { type: m.type, panel: typeof m.panel === 'string' ? m.panel.slice(0, 80) : '', copy: m.copy === true, set, ...(list ? { list } : {}) };
 }
 const cleanStory = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, STORY_MOST) : '');
 export const KEPT = 'kept_';

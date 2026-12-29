@@ -46,7 +46,7 @@ const CSS = `
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
 .mk-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 .mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
-.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
+.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side.has-parts{flex-basis:min(460px,46%)}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
 .mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mk-stage[data-plain="1"]{overflow:auto;padding:8px}.mk-stage[data-plain="1"] canvas{display:none}
@@ -61,7 +61,7 @@ const CSS = `
 .mk-spot:is(:hover,:focus-visible,.is-scan,[aria-pressed="true"]){border-color:var(--accent)}.mk-spot:is(:hover,:focus-visible,.is-scan)>span{opacity:1}
 .mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
 .mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
-.mk-word{display:grid;gap:2px;margin:.5em 0}.mk-word :is(input,select),.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.mk-word{display:grid;gap:2px;margin:.5em 0}.mk-part{padding:.5em 0;border-top:1px solid var(--border);overflow-wrap:anywhere}.mk-few{max-width:9em}.mk-in{min-height:44px;width:min(100%,18em);font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .5em}.mk-in[type=number]{width:5em}.mk-word textarea{width:100%;min-height:5em;resize:vertical;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.4em .6em}.mk-word :is(input,select),.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
 .mk .mk-word :is(input,select){text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
@@ -123,6 +123,7 @@ function projectFor(ctx) {
     p.opened = createOpened({ project: p, panelRec: (id) => ctx.panelRec?.(id) || null, manifestOf: getManifest });
     p.canOpen = () => { let here = []; try { here = (ctx.screenPanels?.() || []).filter((x) => mayOpen(x.type) && ctx.panelRec?.(x.id)?.state); } catch { here = []; }
       return [...here.map((x) => ({ value: `panel:${x.id}`, label: `${x.name} (on this dashboard)` })), ...offeredManifests().filter((m) => mayOpen(m.type, m)).map((m) => ({ value: `type:${m.type}`, label: m.title || m.type })).sort((a, b) => a.label.localeCompare(b.label))]; };
+    const rows = new Map(); p.rowFor = (k) => { if (!rows.has(k)) rows.set(k, row(k)); return rows.get(k); };
     p.bricks = bricks; p.old = old; Promise.resolve(old?.load?.()).catch(() => {});
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
     p.settling = p.ready.then((sure) => { if (ask) begin(p, ask, sure); else if (!state?.get?.()?.project) firstWires(p); });
@@ -157,6 +158,80 @@ function mountSettings(el, project) {
     },
     act(a) { if (a === 'copyit') o.makeCopy(); else if (a === 'usereal') o.useReal(); else if (a === 'putback') o.putBack(); },
     destroy: gone,
+  };
+}
+/** Its parts and rules, for one that is a list, with its settings a press away. For any other, the settings. */
+function mountParts(el, project) {
+  const o = project.opened;
+  let tab = 'parts', spots = [], all = null, asked = null, inner = null, drawn = '';
+  const has = () => !!o.lists();
+  const row = () => { const k = o.lists().row; return k ? project.rowFor(k)?.get?.() || {} : null; };
+  /** A game or a story to start from. Asked for once, as the stories are files. */
+  function look() {
+    const L = o.lists(); if (asked === L) return;
+    asked = L; all = null;                      // another module opened has others
+    const h = L.row ? project.rowFor(L.row) : null;
+    Promise.resolve(h?.load?.()).catch(() => {}).then(() => L.all(row())).catch(() => []).then((got) => { if (asked !== L) return; all = got; if (el.isConnected) draw(); });
+  }
+  const spot = (x) => spots.push(x) - 1;
+  const press = (x) => btn(`spot:${spot(x)}`, x.label, x.options ? ' aria-haspopup="dialog"' : '');
+  const box = (b) => { const i = spot(b), name = esc(b.label);
+    return b.long ? `<label class="mk-word"><span>${name}</span><textarea data-spot="${i}" maxlength="${b.most}" rows="3">${esc(b.v)}</textarea></label>`
+      : `<label class="mk-word${b.number ? ' mk-few' : ''}"><span>${name}</span><input data-spot="${i}" ${b.number ? 'type="number" step="1"' : `type="text" maxlength="${b.most}"`} value="${esc(b.v)}" autocomplete="off"></label>`; };
+  /** A rule reads as one sentence, with a box where a number or new words stand. Anything else is its boxes, then what is so. */
+  const inSentence = (b) => `<input class="mk-in" data-spot="${spot(b)}" aria-label="${esc(b.label)}" ${b.number ? 'type="number" step="1"' : `type="text" maxlength="${b.most}"`} value="${esc(b.v)}" autocomplete="off">`;
+  const rowHtml = (r) => { const acts = r.acts.filter(Boolean), said = r.say.filter((x) => typeof x === 'string').join(' ');
+    return `<div class="mk-part">${r.rule ? `<p>${r.say.map((x) => (typeof x === 'string' ? esc(x) : inSentence(x))).join('')}</p>` : `${r.say.filter((x) => typeof x !== 'string').map(box).join('')}${said ? `<p>${esc(said)}</p>` : ''}`}${acts.length ? `<div class="mk-row">${acts.map(press).join('')}</div>` : ''}</div>`; };
+  function partsHtml() {
+    const L = o.lists(), t = o.taken();
+    if (!t) {
+      look();
+      return `<h2>Take one apart</h2><p>${esc(L.about)} Pick one, and you get a copy of it to change.</p>${!all ? '<p>Looking…</p>' : !all.length ? '<p>None could be found.</p>' : `<div class="mk-row">${all.map((x) => press({ label: x.name, go: () => ({ take: x.list }) })).join('')}</div>`}`;
+    }
+    if (!t.list) return `<p role="status"><b>This ${L.noun} can’t be read.</b> ${esc(t.why)}</p><div class="mk-row">${btn('leavelist', 'Put it down')}</div>`;
+    return `<div class="mk-which"><p><b>This is your copy.</b> The ${L.noun} you started from stays as it is.</p><div class="mk-row">${L.keep ? btn('keep', L.keepLabel) : ''}${btn('leavelist', `Pick another ${L.noun}`)}</div></div>
+      <div role="status">${t.problems.length ? `<p><b>It can’t be played yet:</b></p><ul>${t.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p>It can be played.</p>'}${t.advice.length ? `<ul>${t.advice.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>
+      ${L.parts(t.list).map((p) => `<h3>${esc(p.title)}</h3>${p.rows.map(rowHtml).join('')}`).join('')}`;
+  }
+  function draw() {
+    const on = has() && !project.playing(), parts = on && tab === 'parts';
+    if (el.children.length !== 2) { el.innerHTML = '<div data-tabs></div><div data-in></div>'; inner = null; drawn = ''; }
+    const [top, body] = el.children;
+    top.innerHTML = on ? `<div class="mk-row" style="margin-bottom:.6em">${btn('tab:parts', 'Parts and rules', `${parts ? ' is-go' : ''} aria-pressed="${parts}"`)}${btn('tab:settings', 'Settings', `${parts ? '' : ' is-go'} aria-pressed="${!parts}"`)}</div>` : '';
+    if (!parts) { if (!inner) { body.innerHTML = '<div></div>'; inner = mountSettings(body.firstChild, project); drawn = ''; } inner.draw(); return; }
+    inner?.destroy(); inner = null;
+    spots = [];
+    const html = partsHtml();
+    if (html === drawn) return;
+    const at = el.ownerDocument.activeElement, key = at && body.contains(at) ? at.dataset.spot ?? at.dataset.act : null, typed = at?.dataset?.spot !== undefined;
+    drawn = html; body.innerHTML = html;
+    if (key != null) [...body.querySelectorAll(typed ? '[data-spot]' : '[data-act]')].find((x) => (typed ? x.dataset.spot : x.dataset.act) === key)?.focus({ preventScroll: true });
+  }
+  /** What a press or a pick gave: a list to keep, one to take, or something else to choose first. */
+  function took(got) {
+    if (!got) return;
+    if (got.take) { o.setList(got.take, 'This is your copy. Change what you like.'); return; }
+    if (typeof got.options !== 'function') { o.setList(got); return; }
+    if (project.choosing) return;
+    const shut = () => { project.choosing = null; };
+    project.choosing = openChoiceDialog({ title: got.title, value: null, options: got.options(), onCancel: shut, onPick: (v) => { shut(); took(got.go(v)); } });
+  }
+  const typed = (e) => { const x = spots[e.target.dataset?.spot]; if (!x?.set) return; if (!o.setList(x.set(e.target.value))) { drawn = ''; draw(); } };
+  el.addEventListener('change', typed);
+  return {
+    draw,
+    act(a, arg) {
+      if (a === 'tab') { tab = arg; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === `tab:${arg}`)?.focus({ preventScroll: true }); }
+      else if (a === 'spot') { const x = spots[arg]; took(x?.options ? x : x?.go()); }
+      else if (a === 'leavelist') { asked = null; o.leaveList(); }
+      else if (a === 'keep') {
+        const L = o.lists(), t = o.taken(), h = project.rowFor(L.row);
+        if (t.problems.length) { project.tell(`It can’t be played yet, so it was not put there. ${t.problems[0]}`); return; }
+        if (!h) { project.tell('That could not be saved here.'); return; }
+        try { h.set(L.keep(t.list, project.get().id, Date.now())); project.tell(L.kept); } catch (err) { console.error('module maker: keep', err); project.tell('That could not be saved.'); }
+      } else inner?.act(a, arg);
+    },
+    destroy() { inner?.destroy(); inner = null; el.removeEventListener('change', typed); },
   };
 }
 function mountSignals(el, project) {
@@ -330,7 +405,7 @@ function mountProjects(el, project) {
   el.addEventListener('change', named);
   return { draw, act, destroy() { calm(); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
-const PANES = { things: either(mountThings, mountSettings), numbers: either(mountNumbers, mountSignals), wires: mountWires, projects: mountProjects };
+const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, projects: mountProjects };
 const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', projects: 'Projects' };
 const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'Wires', projects: 'Projects' };
 
@@ -381,7 +456,7 @@ function make(type, pane) {
     function bars() {
       if (!el || pane) return;
       stand();
-      const open = project.get().module, names = open ? MODULE_NAMES : NAMES;
+      const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
       if (project.playing()) { project.choosing?.close(); project.choosing = null; }
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
@@ -389,8 +464,8 @@ function make(type, pane) {
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
       if (!playing || project.won()) ask = null;
       el.querySelector('.mk-bottom').innerHTML = playing && project.won() ? wonBar() : ask ? askBar() : (playing && !open ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
-        + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
-      const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing;
+        + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
+      const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
       if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
       if (lit && !el.contains(light.current())) light.restart();
@@ -398,7 +473,7 @@ function make(type, pane) {
     let shown = null, inst = null;
     /** What is in the middle: the place, or the module that is open. */
     function stand() {
-      const o = project.opened, key = o.key();
+      const o = project.opened, key = o.key() && o.runKey();
       if (key === shown) return;
       try { inst?.destroy(); } catch (err) { console.error('module maker: closing the module', err); } inst = null; o.live(null); shown = key;
       const stage = el.querySelector('.mk-stage'), box = el.querySelector('.mk-mod');
@@ -406,10 +481,11 @@ function make(type, pane) {
       if (!key) { if (!view) view = openView(); return; }
       view?.destroy(); view = null; ask = null;
       const host = doc.createElement('div'); host.style.cssText = 'position:absolute;inset:0'; box.append(host);
-      const t = project.get().module.type;
+      const t = project.get().module.type, list = o.taken();
+      if (list?.problems.length) { host.innerHTML = `<div style="padding:12px"><p><b>${esc(o.title())} can’t play this yet.</b></p><p>${esc(list.problems[0])}</p></div>`; return; }
       try {
         if (!getManifest(t)) throw new Error(`no module "${t}" on this page`);
-        inst = mountModule(t, extendCtx(ctx, { mount: host, bus: root, instanceId: project.moduleAt(), state: o.stateForLive(), events: o.events() }));
+        inst = mountModule(t, extendCtx(ctx, { mount: host, bus: root, instanceId: project.moduleAt(), state: o.stateForLive(), events: o.events(), ...o.given() }));
         o.live(inst); inst.init();
       } catch (err) { console.error('module maker: opening a module', err); try { inst?.destroy(); } catch { /* gone */ } inst = null; o.live(null); host.innerHTML = '<p style="padding:12px">This one could not be opened here.</p>'; }
     }
