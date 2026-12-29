@@ -395,7 +395,8 @@ try {
     const notes = t.probe().typing, key = (k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); document.body.dispatchEvent(e); return e; };
     check('*** in the game: the words come, the buttons are the keys the fingers rest on ***', notes?.length > 10 && t.probe().labels.join('') === 'ASDFJKL;', J(notes?.slice(0, 5)));
     last().currentTime = notes[0].ms / 1000 - 0.6; t.clock.tick(16);
-    check('each note carries its letter, as large as its button', t.probe().stage.frame.draw.some((d) => d.letter === notes[0].letter && d.r > stageLayout(TYPING, 960, 540)[0].r * 0.8), J(t.probe().stage.frame.draw.slice(0, 2)));
+    const stage = btn(t, '[data-rh-stage]');       // smaller than the panel: the row of buttons is above it
+    check('each note carries its letter, as large as its button', t.probe().stage.frame.draw.some((d) => d.letter === notes[0].letter && d.r > stageLayout(TYPING, stage.clientWidth, stage.clientHeight)[0].r * 0.8), J([stage.clientWidth, stage.clientHeight, t.probe().stage.frame.draw.slice(0, 2)]));
     last().currentTime = notes[0].ms / 1000;
     const slip = notes[0].letter === 'q' ? 'z' : 'q';
     const wrong = key(slip); t.clock.run(1000);
