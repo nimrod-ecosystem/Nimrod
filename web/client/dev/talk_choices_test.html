@@ -16,7 +16,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { numberWords, CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CARE_LINE, checkConversation, conversationLines, createConversation, holdsWhen, readHeard, wordsNow } from '../conversation.js';
+import { numberWords, CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CARE_LINE, carryOut, checkConversation, conversationLines, listsOf, createConversation, holdsWhen, readHeard, wordsNow } from '../conversation.js';
 import { GO_ON, readYarn, writeYarn } from '../conversation_yarn.js';
 import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
@@ -83,6 +83,9 @@ try {
   const held = new Set(['cocoa']), given = createConversation(r.conversation, { bag: { has: (i) => held.has(i), give: (i) => held.add(i), take: (i) => held.delete(i) } });
   given.start(); given.choose(given.choices().indexOf('Here, have some cocoa'));
   check('*** a bag from somewhere else is used in place of its own ***', held.size === 0 && given.bag().length === 0);
+  const game = { flags: ['wet'], bag: ['egg', 'coin'] }, was = game.bag, did = carryOut({ set: ['wet', 'met'], clear: ['dark'], take: ['egg', 'coin'], give: ['egg', 'hen'] }, listsOf(game));
+  check('*** a step carried out by itself, on a game\'s own lists: taken before given, nothing twice, and told ***', J(game) === J({ flags: ['wet', 'met'], bag: ['egg', 'hen'] }) && was.length === 2 && J(did) === J({ set: ['wet', 'met'], clear: ['dark'], give: ['egg', 'hen'], take: ['egg', 'coin'] }), J([game, did]));
+  check('...and a step that does nothing changes nothing', J(carryOut({}, listsOf(game))) === J({ set: [], clear: [], give: [], take: [] }) && game.bag.length === 2 && listsOf(game).flags.has('met'));
   const shut = checkConversation({ schema: CONVERSATION_SCHEMA, id: 's', title: 'S', start: 'a', nodes: { a: { say: 'Hm.', choices: [{ label: 'Key', when: 'has:key', end: true }] } } });
   check('*** every choice hidden: it is over, and nobody is left with no buttons ***', shut.ok && createConversation(shut.conversation).start().end === true, J(shut.problems));
 
