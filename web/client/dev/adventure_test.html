@@ -335,6 +335,9 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
   HG.mount.querySelector('[data-adv-act="given"]').click(); await until(() => HG.p().view === 'story' && !HG.p().thinking);
   check('*** one being made is offered first, and played ***', HG.p().say === 'Hi there.' && J(HG.p().choices) === J(['Bye']) && !!HG.mount.querySelector('.adv-face svg'), J(HG.p().say));
   check('...and is not kept: it changes under it', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestG')));
+  HG.mount.style.cssText = 'position:relative;width:200px;height:260px';
+  { const w = HG.mount.querySelector('.adv-stage').getBoundingClientRect(), sayBox = HG.mount.querySelector('.adv-say').getBoundingClientRect(), c = HG.mount.querySelector('.adv-choices').getBoundingClientRect(), b = HG.mount.querySelector('.adv-choices button').getBoundingClientRect(), all = HG.mount.getBoundingClientRect();
+    check('*** a small panel: the words are not under the choices, and nothing goes past the side ***', w.bottom <= c.top + 1 && sayBox.bottom <= c.top + 1 && b.right <= all.right + 1, J([sayBox.bottom, c.top, b.right, all.right])); }
   HG.inst.destroy(); HG.mount.remove();
 
   const tAI = stubAI([turn('Hello! Mind the sawdust.', ['Hi Jack', 'What are you making?'])]);

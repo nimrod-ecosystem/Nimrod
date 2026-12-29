@@ -16,7 +16,7 @@
 <h1>handles3d — handles on a thing in a 3D picture (row 2.884)</h1>
 <div id="results"></div><div id="summary">running…</div><div id="host"></div>
 <script type="module">
-import { linesAt, alongLine, groundTurn, layHandles, attachHandles3d, HANDLES3D } from '../handles3d.js';
+import { linesAt, alongLine, followLine, groundTurn, layHandles, fitHandles, attachHandles3d, HANDLES3D } from '../handles3d.js';
 import { flatView, CORNER_TILT } from '../orbit3d.js';
 const out = document.getElementById('results'); let done = 0, failed = 0;
 function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
@@ -29,12 +29,25 @@ try {
     for (const deg of [0, 40, 90, 170, -100]) { const a = (deg * Math.PI) / 180, to = see([at[0] + 9 * Math.sin(a), at[1], at[2] + 9 * Math.cos(a)]); if (!near(groundTurn(lines, to[0] - mid[0], to[1] - mid[1]), deg, 1e-6)) bad.push([turn, tilt, deg]); }
   }
   check('*** a drag along a line is as far in the world, and a turn as many degrees, from any angle ***', !bad.length, J(bad.slice(0, 5)));
+  // Where far things are smaller: an eye 1.5 m up, 2 m in front of the thing.
+  const room = ([x, y, z]) => (4 - z < 0.05 ? null : [300 + (x * 400) / (4 - z), 200 - ((y - 1.5) * 400) / (4 - z)]), off3 = [];
+  for (const [axis, far] of [[0, 1.5], [0, -1], [1, 0.8], [2, 1.2], [2, -3]]) { const p0 = [0.7, 0.4, 2], a = room(p0), b = room(p0.map((v, i) => (i === axis ? v + far : v))), got = followLine(room, p0, axis, a, b[0] - a[0], b[1] - a[1], 0.1); if (!near(got, far, 0.01)) off3.push([axis, far, got]); }
+  check('*** in a room, where far is small, the thing stays under the finger ***', !off3.length, J(off3));
+  check('dragged up past where the floor ends: a number, and not a jump', Number.isFinite(followLine(room, [0.7, 0.4, 2], 2, room([0.7, 0.4, 2]), 0, -900, 0.1)));
   const all = { move: 'xyz', turn: true, scale: true }, ids = (l) => l.map((h) => h.id).join();
   const lay = layHandles(linesAt(from(45, CORNER_TILT), [0, 0, 0]), all);
   check('from the corner: six arrows, and three knobs', ids(lay) === 'x+,x-,y+,y-,z+,z-,turn,scale+,scale-', ids(lay));
   const apart = []; for (const turn of [0, 20, 45, 100, 200]) for (const tilt of [0, 35, 60, 90]) { const l = layHandles(linesAt(from(turn, tilt), [0, 0, 0]), { move: 'xz', turn: true, scale: true }); l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (Math.hypot(a.x - b.x, a.y - b.y) < 40) apart.push([turn, tilt, a.id, b.id]); })); }
   check('no handle is on another, with the four ground arrows', !apart.length, J(apart.slice(0, 6)));
   check('from straight above there is no arrow for up; from the front none for toward you, and no turning', !/y/.test(ids(layHandles(linesAt(from(0, 90), [0, 0, 0]), all))) && !/z|turn/.test(ids(layHandles(linesAt(from(0, 0), [0, 0, 0]), all))));
+  {
+    const l = layHandles(linesAt(from(0, 0), [0, 0, 0]), { move: 'xyz', scale: true }), far = (q) => Math.hypot(q.x, q.y), within = (list, m, w, h) => list.every((q) => m[0] + q.x >= 21.9 && m[0] + q.x <= w - 21.9 && m[1] + q.y >= 21.9 && m[1] + q.y <= h - 21.9);
+    check('with room for them all, they are where they were', J(fitHandles(l, [300, 300], 600, 600)) === J(l));
+    const low = fitHandles(l, [300, 170], 600, 230), clear = low.every((a, i) => low.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) >= 40));
+    check('*** near the edge of a small picture all of them can still be reached, and none is on another ***', !within(l, [300, 170], 600, 230) && within(low, [300, 170], 600, 230) && clear, J(low));
+    check('... an arrow is still on its own line', low.filter((q) => q.kind === 'move').every((q, i) => Math.abs(q.x * l.find((o) => o.id === q.id).y - q.y * l.find((o) => o.id === q.id).x) < 1e-6));
+    check('right at the edge, none is pulled onto the middle', fitHandles(l, [300, 225], 600, 230).every((q) => far(q) >= 30));
+  }
   check('only what it can do', ids(layHandles(linesAt(from(45, 35), [0, 0, 0]), { move: 'x' })) === 'x+,x-' && !layHandles(linesAt(from(45, 35), [0, 0, 0]), {}).length);
   check('each says the way it goes', lay.find((h) => h.id === 'x+').label === 'Move it down and right' && lay.find((h) => h.id === 'y+').label === 'Move it higher', J(lay.map((h) => h.label)));
 

@@ -879,6 +879,7 @@
   {"key":"meters","label":"Show how loud each one is","kind":"toggle","default":true,"on":"On","off":"Off"}
  ],
  "module_maker": [
+  {"key":"snap","label":"Turn and size in steps when dragging","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],
@@ -1947,6 +1948,7 @@
   {"key":"review","label":"Missed questions come back","kind":"choice","default":"standard","options":[{"value":"standard","label":"Soon, then after 1, 3, 7, 14 and 30 days"},{"value":"days","label":"After 1, 3, 7, 14 and 30 days"},{"value":"off","label":"Never on purpose"}]}
  ],
  "world_builder": [
+  {"key":"snap","label":"Turn and size in steps when dragging","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],
