@@ -712,6 +712,14 @@ try {
     a = run(); for (let k = 0; k < 15; k += 1) { a.hit(4); a.off(1); } check('about four in five: the speed is right, so it stays', a.said.every((x) => Math.abs(x - 1) < 0.06), J(a.said));
     a = run({ from: 0.8 }); check('the next song starts where the last one was', J(a.said) === J([0.8]));
     a.hit(2); a.gone(40); check('*** nobody pressing is somebody listening: back to its own speed, and not held against them ***', a.f.state().speed === 1 && a.f.state().share === 1, J(a.f.state()));
+    a = run(); a.hit(24); a.f.ease(-1); a.f.ease(-1);
+    check('*** eased off: slower at once, and what was earned is remembered ***', a.f.state().speed === 1.05 && a.f.state().earned === 1.15 && a.f.state().eased, J(a.f.state()));
+    a.hit(40); check('...hitting everything at an easier speed earns nothing more', a.f.state().speed === 1.05 && a.f.state().earned === 1.15, J(a.f.state()));
+    a.off(8); check('...and missing still slows it', a.f.state().speed === 1 && a.f.state().earned === 1.1, J(a.f.state()));
+    a.f.ease(1); a.f.ease(1); check('...back up as far as was earned, and it follows them again', a.f.state().speed === 1.1 && !a.f.state().eased && a.f.ease(1) === false); a.hit(8); check('...so it can go up', a.f.state().speed === 1.15, J(a.f.state()));
+    a = run(); for (let k = 0; k < 9; k += 1) a.f.ease(-1); check('no slower than the slowest', a.f.state().speed === SLOWEST / 100, J(a.said));
+    a = run({ from: 0.6, home: 60, fastest: 80 }); a.hit(150); check('*** somebody\'s own start and top are kept to ***', a.said[0] === 0.6 && a.said.at(-1) === 0.8, J(a.said));
+    a = run({ moves: false }); a.hit(40); a.off(40); check('one that does not follow stays, and can still be eased', !a.said.length && a.f.ease(-1) && a.said.at(-1) === 0.95, J(a.said));
     a = run({ set: null }); a.hit(30); check('a song that cannot change speed is still counted', a.f.state().speed === 1 && a.f.state().share === 1);
     const next = (level, share, speed = 1) => levelAfter({ level, share, speed });
     check('*** the next song: harder for hitting nearly all, easier for missing most ***', next(0, 0.92) === 1 && next(0, 0.8) === 0 && next(2, 0.45) === 1 && next(1, 0.6) === 1);
@@ -858,8 +866,28 @@ try {
       t.inst.destroy();
       for (const [saved, why] of [[{ follow: 'same' }, 'turned off'], [{ songWaits: true }, 'the song waits for each press']]) {
         t = mount({ saved, extra: live() }); t.pub('select'); await until(() => t.probe().song?.playing);
-        check(`${why}: it keeps one speed`, !t.probe().follow && !lives.at(-1).speeds.length); t.inst.destroy();
+        check(`${why}: it keeps one speed`, (t.probe().follow?.speed ?? 1) === 1 && !lives.at(-1).speeds.length); play(t);
+        check(`${why}: ...whatever is hit`, !lives.at(-1).speeds.length); t.inst.destroy();
       }
+    }
+
+    // ---- the tempo, eased, and the settings for it and the instruments ----
+    {
+      t = mount({ saved: { startTempo: 110, topTempo: 120, tuneSound: 'bell' }, extra: live() });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      const L = lives.at(-1), bpm = TRACKS.find((x) => x.id === L.id).bpm, was = chartOf(L.id, 'Easy');
+      check('*** it starts at the tempo somebody set ***', L.speeds.at(-1) === 1.1, J(L.speeds));
+      check('...with Slower and Faster in place of the buttons for choosing', !btn(t, '[data-rh-ease]').hidden && btn(t, '[data-rh-places-open]').hidden && btn(t, '[data-rh-open]').hidden);
+      play(t);
+      check('...and goes no faster than they set', Math.max(...L.speeds) === 1.2, J(L.speeds));
+      btn(t, '[data-rh-slower]').click(); t.pub('slower'); t.clock.tick(16);
+      check('*** Slower, by a button or a switch: a step each ***', Math.abs(L.speeds.at(-1) - 1.1) < 1e-9 && t.say().includes(String(Math.round(bpm * 1.1))), `${J(L.speeds)} ${t.say()}`);
+      for (let i = 0; i < 5; i += 1) btn(t, '[data-rh-faster]').click();
+      t.clock.tick(16);
+      check('*** Faster goes back up to what was earned, and no further ***', L.speeds.at(-1) === 1.2 && /earned so far/.test(t.say()), `${J(L.speeds)} ${t.say()}`);
+      L.ends.forEach((f) => f()); await sleep(0); t.clock.tick(16);
+      check('after the song the usual buttons are back', btn(t, '[data-rh-ease]').hidden && !btn(t, '[data-rh-places-open]').hidden && !btn(t, '[data-rh-open]').hidden && was.length > 0);
+      t.inst.destroy();
     }
 
     // ---- where a song turns ----

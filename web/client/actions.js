@@ -1014,7 +1014,7 @@ export const MODULE_VERBS = {
   // 2026-10-02 (games wait for Start; Space is Pause / Play): play / pause start-or-resume and pause, on every
   // game below. The quiz games answer `<type>/resume`, not `/play` (quiz_view.js: `/play` names a game).
   rhythm:        { next: 'rhythm/next', prev: 'rhythm/prev', select: 'rhythm/select', back: 'rhythm/back',
-                   play: 'rhythm/play', pause: 'rhythm/pause' },
+                   play: 'rhythm/play', pause: 'rhythm/pause', up: 'rhythm/faster', down: 'rhythm/slower' },
   // Row 2.45: the thinking games. next / prev walk the offered answers, select answers, back skips.
   think_games:   { next: 'think_games/next', prev: 'think_games/prev', select: 'think_games/select', back: 'think_games/skip',
                    play: 'think_games/resume', pause: 'think_games/pause' },

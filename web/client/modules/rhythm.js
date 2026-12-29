@@ -160,6 +160,9 @@ const KEY_WORDS = { arrowleft: '←', arrowdown: '↓', arrowup: '↑', arrowrig
 // The list draws this many of somebody's levels at a time: a Pi lays out a few hundred buttons in good time, a few thousand it does not.
 const LIST_PAGE = 60;
 
+// What can play the tune or the chords, by rhythm_tracks.js's own names (VOICES).
+const INSTRUMENTS = [{ value: 'song', label: 'The song\'s own' }, { value: 'bell', label: 'Bells' }, { value: 'square', label: 'An old video game' }, { value: 'saw', label: 'A buzzy synth' },
+  { value: 'pad', label: 'A soft, slow synth' }, { value: 'bass', label: 'A bass' }, { value: 'spoon', label: 'Spoons' }, { value: 'tub', label: 'A washtub' }];
 export const DEFAULTS = Object.freeze({
   tempo: 60,              // one beat a second
   window: 'generous',
@@ -211,6 +214,11 @@ export const DEFAULTS = Object.freeze({
   //   no further than a quarter. The score is not changed for the speed: a slower song that also scored less would be told off twice.
   follow: 'speed',
   signs: 'place',
+  // Percents of the song's own tempo. 125: rhythm_follow.js says why a quarter.
+  startTempo: 100,
+  topTempo: FASTEST,
+  tuneSound: 'song',
+  chordSound: 'song',
   tempoWorth: TEMPO_WORTH_DEFAULT,       // why, in rhythm_score.js
   laneKeys: LANE_KEYS,
   showLate: 0,
@@ -283,6 +291,13 @@ const SETTINGS = [
   { key: 'follow', label: 'As you do well, a song gets', kind: 'choice', default: 'speed', level: 'standard',
     options: [{ value: 'speed', label: 'A little faster, and slower when you miss' }, { value: 'both', label: 'The same, and the next song can be harder or easier' }, { value: 'same', label: 'No different' }],
     note: 'For Nimrod\'s own songs. The speed goes up or down by a quarter at most, and the notes stay in tune. How close to the beat counts stays the same. On a device too slow to play songs live, only the next song changes. Not used when the song waits for you.' },
+  { key: 'startTempo', label: 'A song starts at', kind: 'number', default: 100, min: 50, max: 200, step: 5, level: 'standard',
+    note: 'Percent of its own tempo. 100 is as it was written. For Nimrod\'s own songs, on a device fast enough to play them live.' },
+  { key: 'topTempo', label: 'The fastest a song gets', kind: 'number', default: FASTEST, min: 100, max: 200, step: 5, level: 'standard',
+    note: 'Percent of its own tempo, too. A higher one leaves out notes that would come too close together at that speed.' },
+  { key: 'tuneSound', label: 'What plays the tune', kind: 'choice', default: 'song', level: 'standard',
+    options: INSTRUMENTS, note: 'In Nimrod\'s own songs. One you choose here plays all the way through.' },
+  { key: 'chordSound', label: 'What plays the chords', kind: 'choice', default: 'song', level: 'standard', options: INSTRUMENTS },
   { key: 'tempoWorth', label: 'Points when a song is going faster', kind: 'choice', default: TEMPO_WORTH_DEFAULT, level: 'standard',
     options: [{ value: 'more', label: 'A good deal more: 5% faster is about 10% more' }, { value: 'even', label: 'As much more as it is faster' }, { value: 'none', label: 'The same at any speed' }],
     note: 'A song slower than usual never scores less for it. Changed during a song, it counts from the next one.' },
@@ -418,7 +433,7 @@ registerModule(
     let song = null;              // the song playing; `run` is null meanwhile
     let songLimit = null;         // the flash limit it was started under
     let sinkId = null;            // the panel's speaker
-    let mapEl = null, fileEl = null, diffsEl = null, forgetEl = null, openEl = null, mapSayEl = null;
+    let mapEl = null, fileEl = null, diffsEl = null, forgetEl = null, openEl = null, mapSayEl = null, easeEl = null;
     let stageEl = null, stageSkin = null, stageFrom = 0, stageFrame = null, stageFrameTick = 0, stagePainted = false;
     let targetLitAt = [], lastTargetLitAt = -1e9, pops = [], bursts = [];
     let backSeed = 0, backUsed = false;  // which arrangement of a made place, and whether a song has been played in front of it
@@ -442,7 +457,7 @@ registerModule(
     let band = null, turns = null;                           // who is playing: { song, lead, look }; when the song turns, in ms (rhythm_turns.js)
     let signsSaid = '';     // what the signs in the place say now (rhythm_signs.js)
     let trail = null;       // the tempo of the song playing, written down (rhythm_tempo.js)
-    let follow = null, followFrom = 1, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from; its level, if not the one chosen
+    let follow = null, followFrom = null, nextLevel = null;     // how somebody is doing (rhythm_follow.js); where the next song starts from (null: the setting); its level, if not the one chosen
     let jam = null;                          // playing along (rhythm_jam.js), while one is on
     let liveOk = null, part = null;          // null: not asked yet; false once it could not, for as long as this panel is here
     // Not before a press: a browser keeps a live song silent and its clock still until then, and the mixed one says so (`start` below).
@@ -550,12 +565,12 @@ registerModule(
       if (playsLive()) { try { live = makeLiveSong({ id: map.own, volume: 1, ...(audio?.effects ? { fx: audio.effects() } : {}) }); } catch (err) { console.error('rhythm: live song', err); } }
       if (!live && !map.url) { liveOk = false; playOwn(map.own, TRACK_LEVELS[map.picked]); return; }
       const jamming = cfg.jam === true && !!live;
-      const follows = !!map.own && !jamming && cfg.follow !== 'same' && cfg.songWaits !== true;      // a song that waits is always on time
+      const follows = !!map.own && !jamming && cfg.songWaits !== true;      // a song that waits is always on time
       const made = createSongRun({ url: map.url, notes: jamming ? [] : map.notes, mode: cfg.playMode, window: cfg.window,
         offsetMs: Number(cfg.pressOffset) || 0, gapMs: Number(cfg.minGapMs) || 0, leadMs: Number(cfg.leadMs) || 0, flashLimit: songLimit,
         audio, audioId: `${GAME}:song:${ctx.instanceId || 'rh'}`, onEnded: songEnded, onFailed: songFailed,
         waits: cfg.songWaits === true && !jamming, waitMs: Number(cfg.songWaitMs) || WAIT_DEFAULT, giveUpAfter: Number(cfg.songGiveUp) || GIVE_UP_DEFAULT,
-        ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: FASTEST / 100, tempoWorth: cfg.tempoWorth } : {}),
+        ...(live && follows ? { speed: () => follow?.state().speed ?? 1, fastest: topNow() / 100, tempoWorth: cfg.tempoWorth } : {}),
         wallNow: now, smooth: !live, onHeld: (i, share) => part?.held(i, share),
         onWait: () => { if (song === made) { wantStatus('Waiting for a press'); ensureLoop(); } },
         onWaitOver: (i, why) => { if (song === made && why === 'timeout') { wantStatus(`Playing ${map?.name || ''}`); ensureLoop(); } },
@@ -565,10 +580,11 @@ registerModule(
       jam = jamming ? createJam({ song: live, parts: partsOf(map.own), buttons: targetsFor(cfg.playMode), lookBack: Number(cfg.leadMs) || LEAD_DEFAULT }) : null;
       part = live && !jam && cfg.missedNote !== 'whole' ? createPart({ song: live, asked: made.view().notes, missedNote: cfg.missedNote, dulls: cfg.missesDull !== false }) : null;
       sampler = live && kitOn() && pads ? pads.sampler(cfg.pressSound, { song: live, lead: partsOf(map.own).lead, buttons: targetsFor(cfg.playMode) }) : null;
-      follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom, set: live ? (x) => live.speed(x) : null }) : null;
+      follow = follows ? createFollow({ total: made.view().notes.length, from: followFrom ?? startNow() / 100, home: startNow(), fastest: topNow(), moves: cfg.follow !== 'same', set: live ? (x) => live.speed(x) : null }) : null;
       trail = follow && live ? createTempoTrail(sectionsOf(map.own)) : null;       // a song that cannot change speed has no tempo to keep
       turns = map.own && !jam ? turnsOf(map.own) : null;
-      band = live && !jam ? { song: live, lead: partsOf(map.own).lead, look: 0 } : null;
+      band = live && !jam ? { song: live, lead: partsOf(map.own).lead, look: 0, key: '0,song,song' } : null;
+      playBand(0);                     // somebody's own choice of instruments, from the first note
       if (sinkId != null) song.setSink(sinkId);
       // The first song has the place as it was made, which is also what was up before Start; each one after has it arranged another way.
       if (backUsed && cfg.backdropShift !== 'same') newPlace();
@@ -594,7 +610,7 @@ registerModule(
     }
     function stopSong() {
       const s = song;
-      if (follow) followFrom = follow.state().speed;
+      if (follow) followFrom = cfg.follow === 'same' ? null : follow.state().speed;
       song = null; part = null; jam = null; follow = null; trail = null; sampler = null; band = null; turns = null; lit = null; round = null; fingers.clear();
       try { s?.stop(); } catch (err) { console.error('rhythm: song stop', err); }
       tones?.setActive(false);
@@ -608,8 +624,8 @@ registerModule(
       if (played) { if (pressed && !dead && !hidden) startSong(); else if (!dead) toStartScreen(); return; }
       nextOwn = of?.own ? TRACKS[(TRACKS.findIndex((t) => t.id === of.own) + 1) % TRACKS.length].id : null;
       if (did && cfg.follow === 'both') {
-        const to = levelAfter({ level: of.picked, levels: TRACK_LEVELS.length, share: did.share, speed: did.speed });
-        if (to !== of.picked) followFrom = 1;                  // another level starts at the song's own speed
+        const to = levelAfter({ level: of.picked, levels: TRACK_LEVELS.length, share: did.share, speed: did.speed, fastest: topNow() });
+        if (to !== of.picked) followFrom = null;                  // another level starts at the song's own speed
         nextLevel = TRACK_LEVELS[to];
       }
       lastResult = pressed ? { hits: r.hits, beats: r.total } : null;
@@ -819,14 +835,26 @@ registerModule(
         mode: cfg.playMode, hud: { ...scoreHud(r), done: last ? v.t / (last.end ?? last.ms) : 0 } });
       stagePainted = true;
     }
+    // THE TEMPO, EASED (rhythm_follow.js): two buttons over the song, "-" and "=" on a keyboard, and "down" and "up" for a switch. They take the
+    // place of the two buttons nobody wants in the middle of a song, so the row gets no longer.
+    const canEase = () => !!(song && trail);
+    const startNow = () => Math.max(50, Math.min(200, Number(cfg.startTempo) || 100));
+    const topNow = () => Math.max(startNow(), Math.min(200, Number(cfg.topTempo) || FASTEST));
+    function ease(by) {
+      if (!canEase()) return;
+      const changed = follow.ease(by), s = follow.state(), bpm = bpmAt(TRACKS.find((x) => x.id === map.own)?.bpm || 0, Math.round(s.speed * 100));
+      wantStatus(changed ? `${by < 0 ? 'Slower' : 'Faster'}: ${bpm} beats a minute.` : by > 0 ? `${bpm} is the fastest you have earned so far.` : `${bpm} is as slow as it goes.`);
+      render(); ensureLoop();
+    }
     // What the band plays from here on. A kit has the tune's place while it is on, so then only the chords change.
     function playBand(look) {
-      const to = band && cfg.bandShift !== 'same' ? look : 0;
-      if (!band || to === band.look) return;
-      const { tune, chords } = bandFor(band.lead, to);
-      if (!sampler) band.song.instrument('tune', tune);
-      band.song.instrument('chords', chords);
-      band.look = to;
+      if (!band) return;
+      const to = cfg.bandShift !== 'same' ? look : 0, key = [to, cfg.tuneSound, cfg.chordSound].join();
+      if (key === band.key) return;
+      const { tune, chords } = bandFor(band.lead, to), pick = (chosen, own) => (chosen === 'song' ? own : chosen);
+      if (!sampler) band.song.instrument('tune', pick(cfg.tuneSound, tune));
+      band.song.instrument('chords', pick(cfg.chordSound, chords));
+      band.look = to; band.key = key;
     }
     // One frame of anything on the stage: a song, the computer playing one, or the test's own notes.
     function drawStage({ t, mode, hud = null, windowOf, ...what }) {
@@ -1109,7 +1137,7 @@ registerModule(
         const [id, level] = d.rhOwn.split(':');
         closeSongs(); started = true; demo = false;
         state?.set?.({ startWith: 'song', ownSong: id, ownLevel: level });
-        nextOwn = null; nextLevel = null; followFrom = 1;
+        nextOwn = null; nextLevel = null; followFrom = null;
         playOwn(id, level);
         return;
       }
@@ -1146,6 +1174,7 @@ registerModule(
       const pad = pads && !isTyping(e.target) && !boundByPerson(e) && (kitOn() || cfg.playMode === 'sixteen') ? pads.padOfKey(cfg.pressSound, e.code) : -1;
       if (pad >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) padPress(pad, 1, `key:${key}`); return; }
       const at = keysFor(cfg.playMode, cfg.laneKeys).indexOf(key);
+      if (at < 0 && canEase() && (key === '-' || key === '=' || key === '+') && !isTyping(e.target) && !boundByPerson(e)) { e.preventDefault(); e.stopPropagation(); ease(key === '-' ? -1 : 1); return; }
       if (at < 0 || isTyping(e.target) || boundByPerson(e)) return;
       e.preventDefault(); e.stopPropagation();       // the screen's own shortcut on that letter waits until the song is over
       if (e.repeat) return;
@@ -1168,7 +1197,7 @@ registerModule(
     const diffLabel = (d) => (d.characteristic && d.characteristic !== 'Standard' ? `${d.difficulty} (${d.characteristic})` : d.difficulty);
     function paintMap() {
       if (!mapEl) return;
-      if (openEl) openEl.hidden = cfg.mapButton === false;
+      if (openEl) openEl.hidden = canEase() || cfg.mapButton === false;
       if (forgetEl) forgetEl.hidden = !map || !!map.own;
       if (!diffsEl) return;
       const list = map?.own ? [] : map?.info?.difficulties || [];
@@ -1243,6 +1272,8 @@ registerModule(
     function onMapClick(e) {
       if (dead || !(e.target instanceof Element)) return;
       if (e.target.closest('[data-rh-songs-open]')) { if (songsOpen) backFromSongs(); else openSongs(); return; }
+      if (e.target.closest('[data-rh-slower]')) { ease(-1); return; }
+      if (e.target.closest('[data-rh-faster]')) { ease(1); return; }
       if (e.target.closest('[data-rh-places-open]')) { if (songsOpen) { choosing = 'list'; paintSongs(); songsEl.scrollTop = 0; wantStatus(''); } else openSongs('top'); return; }
       if (e.target.closest('[data-rh-open]')) { try { fileEl?.click(); } catch (err) { console.error('rhythm: open', err); } return; }
       if (e.target.closest('[data-rh-forget]')) {
@@ -1274,7 +1305,7 @@ registerModule(
       if (run) stop();
       if (song) stopSong();
       closeSongs(); showResult(null);
-      check = null; nextOwn = null; nextLevel = null; followFrom = 1; demoStage = null;      // whoever comes next starts from the song's own speed
+      check = null; nextOwn = null; nextLevel = null; followFrom = null; demoStage = null;      // whoever comes next starts from the song's own speed
       started = false;
       demo = demoWanted();
       demoAt = now(); demoRested = false; demoMemory = {};
@@ -1475,6 +1506,11 @@ registerModule(
       if (dead || !rootEl) return;
       buildTiles();
       const root = rootEl.querySelector('[data-rh]');
+      if (easeEl && easeEl.hidden === canEase()) {
+        easeEl.hidden = !canEase();
+        mapEl.querySelector('[data-rh-places-open]').hidden = canEase();
+        openEl.hidden = canEase() || cfg.mapButton === false;
+      }
       if (root) {
         root.dataset.motion = reducedMotion() ? 'reduce' : 'full';
         root.dataset.running = run || song ? '1' : '0';
@@ -1578,7 +1614,7 @@ registerModule(
         mount.innerHTML = `${cssHref ? `<link rel="stylesheet" data-rh-css href="${esc(cssHref)}">` : ''}`
           + '<div class="rh-wrap gs-host" data-rh-root><div class="rh" data-rh>'
           // The map's row is on top: the Start button (game_start.js) sits along the bottom of a panel and would cover it.
-          + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-places-open>Place…</button><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
+          + '<div class="rh-map" data-rh-map><button type="button" data-rh-songs-open>Songs</button><button type="button" data-rh-places-open>Place…</button><span class="rh-levels" data-rh-ease hidden role="group" aria-label="The tempo"><button type="button" data-rh-slower>Slower</button><button type="button" data-rh-faster>Faster</button></span><button type="button" data-rh-open title="A Beat Saber map, as a .zip, from this device. It stays on this device.">Open a map…</button>'
           + '<input type="file" accept=".zip,application/zip" data-rh-file hidden aria-label="A Beat Saber map, as a .zip">'
           + '<span class="rh-levels" data-rh-diffs></span><button type="button" data-rh-forget hidden>Close the map</button>'
           + '<span class="rh-map-say" data-rh-map-say role="status" aria-live="polite" hidden></span></div>'
@@ -1596,6 +1632,7 @@ registerModule(
         diffsEl = mount.querySelector('[data-rh-diffs]');
         forgetEl = mount.querySelector('[data-rh-forget]');
         openEl = mount.querySelector('[data-rh-open]');
+        easeEl = mount.querySelector('[data-rh-ease]');
         mapSayEl = mount.querySelector('[data-rh-map-say]');
         stageEl = mount.querySelector('[data-rh-stage]');
         mapEl.addEventListener('click', onMapClick);
@@ -1634,9 +1671,10 @@ registerModule(
           if (!/^(song|kit:[\w-]{1,40})$/.test(next.pressSound)) next.pressSound = DEFAULTS.pressSound;
           next.bandShift = oneOf(next.bandShift, ['turns', 'same'], DEFAULTS.bandShift);
           next.follow = oneOf(next.follow, FOLLOWS, DEFAULTS.follow);
+          for (const k of ['tuneSound', 'chordSound']) next[k] = oneOf(next[k], INSTRUMENTS.map((x) => x.value), 'song');
           next.signs = oneOf(next.signs, ['place', 'screen', 'off'], DEFAULTS.signs);
           next.tempoWorth = oneOf(next.tempoWorth, Object.keys(TEMPO_WORTHS), DEFAULTS.tempoWorth);
-          if (next.ownLevel !== was.ownLevel || next.follow !== was.follow) { nextLevel = null; followFrom = 1; }
+          if (next.ownLevel !== was.ownLevel || next.follow !== was.follow || next.startTempo !== was.startTempo || next.topTempo !== was.topTempo) { nextLevel = null; followFrom = null; }
           next.playMode = oneOf(next.playMode, PLAY_MODES, DEFAULTS.playMode);
           next.pattern = oneOf(next.pattern, PATTERNS, DEFAULTS.pattern);
           if (!Object.prototype.hasOwnProperty.call(WINDOWS, next.window)) next.window = DEFAULTS.window;
@@ -1647,7 +1685,7 @@ registerModule(
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (tileEls.length && Number(next.tiles) !== tileEls.length) { tileEls = []; }
           // A song restarts on the rows it is worked out from; the beat, on its own.
-          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam', 'follow']
+          const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp', 'missedNote', 'missesDull', 'jam', 'follow', 'startTempo', 'topTempo']
             : ['tempo', 'tiles', 'pattern', 'beatFrom', 'countIn', 'roundBeats', 'restBeats'];
           if ((song || demoStage) && ['noteLeft', 'noteRight', 'backdrop', 'backdropMotion', 'backdropShift', 'pieces'].some((k) => next[k] !== was[k])) {
             if (next.backdropShift !== was.backdropShift) newPlace();
@@ -1692,6 +1730,8 @@ registerModule(
           if (song) { stopSong(); render('back'); ensureLoop(); return; }
           if (run && !run.demo) stop('back');
         });
+        bus.subscribe(`${GAME}/slower`, () => ease(-1));
+        bus.subscribe(`${GAME}/faster`, () => ease(1));
         // PAUSE / PLAY: the bar's button, Space, "pause" / "play" (once actions.js maps the verbs here).
         // Pause stops the beat; play starts it - or, waiting for Start, starts the game.
         bus.subscribe(`${GAME}/pause`, () => {
