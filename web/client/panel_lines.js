@@ -8,6 +8,8 @@
 //
 // FOUR WAYS TO MOVE ONE: a mouse on the edge, a finger on it while a panel is being edited, the arrow keys once it is pressed, and the rows under
 // Layout in the menu, which one switch can walk. Two quick presses put an edge back.
+//   SOMETHING TO PRESS BEHIND THE GAP COMES FIRST: with space between the panels and scenery showing in it, a press there is for the scenery, as it was before
+//   there were edges. The edge is a mouse's again while a panel is edited, and the rows in the menu always work.
 //   A FINGER ONLY WHILE EDITING: a mouse says where it is before it presses, by its pointer. A finger resting on the edge of a screen that is
 //   only being watched should not move the panels.
 import { preset, LEAST_SHARE, gridSizes, tracksOf } from './layout.js';
@@ -85,6 +87,7 @@ function ensureCss(doc) {
 .pl:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:1px}
 .pl[data-held]::after,.pl:focus-visible::after{opacity:1}
 @media (hover:hover) and (pointer:fine){.pl{pointer-events:auto}.pl:hover::after{opacity:1}}
+.kiosk:where(:is([data-panel-gap="thin"],[data-panel-gap="roomy"]):has(.k-ambient:not([hidden]))) .pl{pointer-events:none}
 .kiosk:has([data-editing],[data-scene-editor]) .pl{--pl:${FINGER_PX}px;pointer-events:auto}
 .kiosk:has([data-editing],[data-scene-editor]) .pl::after{opacity:.6}
 [data-promoted-panel] .pl{display:none}

@@ -351,9 +351,10 @@ try {
       const ids = ['p1', 't1', 'k1', 'a1'].slice(0, p.slots);
       let old = { preset: p.id, slots: ids };
       const o = make({ modules: ids.map((id) => M[id]), layoutStore: { get: () => old, save: (next) => { old = next; } } });
-      Object.assign(o.stageEl.style, { position: 'relative', inset: 'auto', width: '1200px', height: '600px' });
       o.arr.resolve(old); o.arr.partition();
       await o.arr.mountLayout();
+      // After the mounting, which writes the stage's whole style over. This page has no kiosk.css, and there the stage gets its size from that file.
+      Object.assign(o.stageEl.style, { position: 'relative', width: '1200px', height: '600px' });
       const at = () => { const s = o.stageEl.getBoundingClientRect(); return [...o.stageEl.querySelectorAll('.k-cell')].map((c) => { const r = c.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height].map(Math.round); }); };
       const withLines = at(), edges = o.stageEl.querySelectorAll('.pl').length;
       o.stageEl.querySelectorAll('.pl').forEach((x) => x.remove());
