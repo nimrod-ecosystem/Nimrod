@@ -41,6 +41,9 @@ export const branchOf = (id) => BRANCHES.find((b) => b.id === id) || null;
  */
 export const SOURCES = Object.freeze(['mine-first', 'mine', 'suggested', 'both']);
 export const SOURCE_DEFAULT = 'mine-first';
+/** The same choice as a settings row's options, in the same words wherever it is asked. */
+export const SOURCE_OPTIONS = Object.freeze([['mine-first', 'Mine first, the suggested ones when I have none'], ['mine', 'Only mine'],
+  ['suggested', 'Only the suggested ones'], ['both', 'Mine and the suggested ones together']].map(([value, label]) => Object.freeze({ value, label })));
 
 /**
  * How often a branch is picked, as a weight. Mike: "The weights would live in the background and advanced settings." So

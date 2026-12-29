@@ -78,7 +78,7 @@ const DEFAULT_CLIP_BASE = new URL('../aac/audio', import.meta.url).href;
 // the person's Nimrod folder - and the one lookup order, own -> shipped -> the browser's voice (board_sounds.js).
 import { createBoardSounds, createWordRecorder, clipChoices, soundFilesOf } from '../board_sounds.js';
 import { normalizeBoard, tierOf, gridOf, BUILTIN_BOARDS, YESNO } from '../aac_vocab.js';
-import { repliesTo } from '../response_tree.js';           // (row 2.899, beta) things to say back
+import { repliesTo, REPLY_PLACES, SOURCE_OPTIONS, SOURCE_DEFAULT } from '../response_tree.js';           // (row 2.899, beta) things to say back
 import { watchSaidTo, REPLIES_SETTLE_MS } from '../shown_elsewhere.js';
 import { PERSON_KNOWN } from '../person_known.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';   // (row 2.290) the "I have something to say" signal
@@ -221,6 +221,7 @@ export const SELECT_KIND = 'select';           // the durable record's event kin
 // second), so the ring is always dark again before the flash limit lets it light once more.
 export const PRESS_RING_MS = 200;
 
+const replyKey = (id) => `replyMine_${id}`;      // a person's own words for one of REPLY_PLACES
 const DEFAULTS = {
   // *** THE DEFAULT IS THE 16-CARD BOARD, NOT YES / NO / OTHER. ***
   //
@@ -276,6 +277,7 @@ const DEFAULTS = {
   // The message bar (row 2.190, 2026-11-02): OFF to start. See its SETTINGS entry.
   messageBar: false,
   replies: false,      // (row 2.899, beta) things to say back. OFF to start. See its SETTINGS entry.
+  replySource: SOURCE_DEFAULT, ...Object.fromEntries(REPLY_PLACES.map(({ id }) => [replyKey(id), ''])),
   // Hides the row (and, until row 2.95, the gear). See the SETTINGS entry for the way back out, which is the only
   // part of a lock worth arguing about.
   locked: false,
@@ -504,6 +506,13 @@ export const SETTINGS = [
     level: 'standard', onLabel: 'Yes — up to four, under the cards', offLabel: 'No',
     note: 'They fit the last message in the conversation open in “Messages for you”, when that is on the same screen. Pressing one says it out loud. '
       + 'It does not send anything. A switch reaches them at the end of each pass. A small panel leaves them out.' },
+  // *** THEIR OWN WORDS FOR EACH KIND (row 2.345: "save custom options for places on the trees"). *** The kinds are response_tree.js REPLY_PLACES, and the
+  // rows are the crystal ball's (ask_ball.js), which had both already. ADVANCED, ARGUED: FOR an ordinary row - a person's own way of answering is the
+  // point. AGAINST, and it wins: nineteen more rows in everybody's menu, for a setting that is off to start. Kept with this panel, like its boards.
+  { key: 'replySource', label: 'Things to say back: whose words', kind: 'choice', default: SOURCE_DEFAULT, level: 'standard',
+    options: SOURCE_OPTIONS.map((o) => ({ ...o })), note: 'Your own words are set for each kind of message, in the advanced settings below.' },
+  ...REPLY_PLACES.map(({ id, label }) => ({ key: replyKey(id), label: `My words: ${label}`, kind: 'text', default: '', level: 'advanced', maxLength: 400,
+    note: 'Separate them with |. The first ones are offered first. Empty: the suggested ones.' })),
   // *** LOCK. AND THE ONLY QUESTION THAT MATTERS ABOUT A LOCK IS HOW YOU GET BACK OUT. ***
   //
   // `CLAUDE.md`: *"a caregiver locked out of their own lock is worse than no lock at all."*
@@ -1267,7 +1276,7 @@ registerModule(
       const row = mount.querySelector('[data-replies]');
       if (!row) return;
       const room = repliesRoom(), show = !!cfg.replies && room.fits, said = saidNow();
-      const next = show && said && !drafting ? repliesTo(said.text, { most: REPLIES }).map((r) => r.text) : [];
+      const next = show && said && !drafting ? repliesTo(said.text, { most: REPLIES, source: cfg.replySource, saved: Object.fromEntries(REPLY_PLACES.map(({ id }) => [id, cfg[replyKey(id)]])) }).map((r) => r.text) : [];
       if (next.join('|') !== replies.join('|')) { replies = next; repliesAt = now(); replyNote = ''; }
       row.hidden = !show;
       row.style.gridTemplateColumns = `repeat(${room.across}, minmax(0, 1fr))`;
