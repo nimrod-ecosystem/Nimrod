@@ -30,7 +30,7 @@ import '../modules/clock.js';
 let passed = 0, failed = 0;
 const out = document.getElementById('results'), stage = document.getElementById('stage'), J = (v) => JSON.stringify(v);
 const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
-function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? '✓' : '✗'} ${name}${ok || !more ? '' : ` (${more})`}`; out.append(d); }
+function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? '✓' : 'FAIL'} ${name}${ok || !more ? '' : ` (${more})`}`; out.append(d); }
 
 const S = (id, label, cls = 'event', type = 'signal') => ({ id, label, class: cls, type, direction: 'out' });
 const T = (id, label, cls = 'event', type = 'signal') => ({ id, label, class: cls, type, direction: 'in' });
@@ -153,9 +153,14 @@ try {
     const inn = insideOf(rec, { ends, wires: list.map((w) => ({ ...w, said: 'SAID' })) });
     check('*** the clock’s settings, and the time they belong to ***', inn.knows && inn.wires.some((w) => w.from.instance === 's:hour12' && w.to.instance === 'p:time'), J(inn.wires));
     check('the wire that reaches a setting comes all the way in', inn.wires.some((w) => w.from.instance === 'o:b' && w.to.instance === 's:seconds' && w.words === 'SAID'), J(inn.wires));
-    check('the settings that belong to no piece are in one group', !!inn.groups.rest && Object.keys(inn.within).length >= 4 && !inn.within['s:seconds'], J(inn.within));
+    check('two or three settings that belong to no piece are left out in the open', !inn.groups.rest && J(inn.within) === '{}' && inn.ends.some((e) => e.id === 's:mode'), J(inn.within));
+    registerModule({ type: 'inside_many', title: 'Many', description: 'For this page only.', settings: ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => ({ key: k, label: `Row ${k}`, default: false, level: 'essential' })) }, ({ mount }) => ({
+      init() { mount.innerHTML = '<h3>Hello there</h3>'; }, destroy() {}, editTargets: () => [{ id: 'head', label: 'The heading', el: mount.querySelector('h3'), keys: ['a'] }] }));
+    const many = mountOne('inside_many', 'm1'), lots = insideOf(many);
+    check('*** more than that are in one group, and a piece’s own are not ***', !!lots.groups.rest && J(Object.keys(lots.within).sort()) === J(['s:b', 's:c', 's:d', 's:e', 's:f']), J(lots.within));
+    ends.push({ id: 'm1', name: 'Many', type: 'inside_many', sends: [], takes: [] });
     const root = document.createElement('div'); stage.append(root);
-    const p = mountWiresPanel(root, { wiring: { ends: () => ends, list: () => list, addWire() {}, dropWire() {}, rec: (id) => (id === 'c1' ? rec : null), notes: { get: () => notes, set: (n) => { notes = JSON.parse(J(n)); } } } });
+    const p = mountWiresPanel(root, { wiring: { ends: () => ends, list: () => list, addWire() {}, dropWire() {}, rec: (id) => ({ c1: rec, m1: many })[id] || null, notes: { get: () => notes, set: (n) => { notes = JSON.parse(J(n)); } } } });
     root.querySelector('[data-wire-act="picture"]').click();
     const el = document.querySelector('[data-node-graph]'), box = (id) => el.querySelector(`[data-box="${id}"]`), key = (id) => { box(id).focus(); box(id).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); };
     const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ng="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
@@ -168,10 +173,13 @@ try {
     const was = box('s:seconds').textContent; rec.state.set({ seconds: !rec.state.get().seconds }); await new Promise((r) => setTimeout(r, 30));
     check('and its box says what it is now', box('s:seconds').textContent !== was, was);
     key('p:time'); check('a piece has its place on the face beside its settings', /Rotation/.test(el.querySelector('.em-opts')?.textContent || ''), el.querySelector('.em-opts')?.textContent);
-    press('tidy'); key('rest'); press('open', 'rest'); check('the other settings are a group to go into', !box('p:time') && el.querySelectorAll('[data-box^="s:"]').length >= 4);
-    p.back(); p.back();
+    press('tidy'); p.back();
     check('Back comes out to the dashboard', !!box('d') && !!box('c1') && !box('p:time'));
     check('what was kept for the clock is apart from the dashboard’s own', !!notes.inside?.c1 && !notes.groups?.rest, J(notes));
+    key('m1'); press('look', 'm1'); check('the group of other settings is one box', !!box('rest') && !!box('p:head') && !box('s:b'));
+    key('rest'); press('open', 'rest'); check('and one to go into', !box('p:head') && el.querySelectorAll('[data-box^="s:"]').length === 5);
+    p.back(); p.back(); check('Back comes out of the group, then of the module', !!box('d') && !box('rest'));
+    many.instance.destroy();
     p.destroy(); check('closed with the list', !document.querySelector('[data-node-graph]'));
     rec.instance.destroy();
     registerModule({ type: 'inside_plain', title: 'Plain', description: 'For this page only.', settings: [] }, ({ mount }) => ({ init() { mount.innerHTML = '<h3 class="ip-head">Hello there</h3>'; }, destroy() {} }));

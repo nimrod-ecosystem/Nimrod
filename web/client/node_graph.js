@@ -346,10 +346,11 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   el.addEventListener('change', (e) => { const g = e.target.dataset?.ngName, n = read(); if (!g || !n.groups[g]) return; n.groups[g].name = nameIn(e.target.value) || 'A group'; notes.set(n); draw(); });
   // Ahead of the screen's own keys, and only for what is a key here: a letter typed in a name is the box's.
   function onKey(e) {
+    const on = e.target?.nodeType ? e.target : null;      // a key sent to the window itself is in no box
     // Words typed and not kept yet: the box puts them back itself (edit_mode.js), and nothing closes.
-    if (e.key === 'Escape' && more.contains(e.target) && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.value !== e.target.defaultValue) return;
+    if (e.key === 'Escape' && on && more.contains(on) && /^(INPUT|TEXTAREA)$/.test(on.tagName) && on.value !== on.defaultValue) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); back(); return; }
-    const id = el.contains(e.target) ? e.target.dataset?.box : null;
+    const id = on && el.contains(on) ? on.dataset?.box : null;
     if (id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); onActivity(); pick(id); }
   }
   win.addEventListener('keydown', onKey, true);
