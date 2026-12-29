@@ -76,6 +76,8 @@ const CSS = `
   text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,0 0 3px #000,0 0 5px #000,0 1px 8px #000,0 0 14px #000}
 .ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar{opacity:1;pointer-events:none}
 .ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar .er-say{color:inherit;font-weight:inherit}
+/* the open notebook is a page and not the room: the words over it are the page's own color, with no edge (they were white on white) */
+.ep[data-book="1"]:not([data-plain="1"]):not([data-boxed="1"]) :is(.ep-foot .ep-bag > i,.ep-foot > .er-bar){color:var(--text);text-shadow:none}
 .ep-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ep[data-end="1"] .ep-bag,.ep[data-end="1"] .ep-tools,.ep[data-end="1"] .ep-spots{visibility:hidden}
 `;
@@ -173,7 +175,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     same(tools, waysHere(room, go).filter((w) => w.way !== 'right').map((w) => btn(`way:${w.way}`, ways[w.way], ` title="${esc(w.label)}"`)).join('')
       + btn('notes', notebook()) + btn('hint', 'Hint')
       + waysHere(room, go).filter((w) => w.way === 'right').map((w) => btn(`way:${w.way}`, ways[w.way], ` title="${esc(w.label)}"`)).join(''));
-    book.hidden = !open;
+    book.hidden = !open; root.dataset.book = open ? '1' : '0';
     for (const el of [spots, bag, tools]) el.inert = open;
     if (open) {
       const n = notesOf(room, go);
