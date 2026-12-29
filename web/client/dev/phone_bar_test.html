@@ -226,7 +226,7 @@ try {
   {
     const log = [], bar = drawBar(log), w = wire(), ph = document.getElementById('ph'), opened = [], pads = []; let on = 'b1', cbs = null, holdT = null;
     const sb = attachScreenBar({ link: w.tv, bus: createBus(), guard: plainGuard(), barEl: () => bar, boards: async () => [{ id: 'b1', name: 'Morning' }, { id: 'b2', name: 'Games <b>' }],
-      board: () => on, openBoard: (id) => { opened.push(id); on = id; }, pad: (m) => pads.push(m.op) });
+      board: () => on, openBoard: (id) => { opened.push(id); on = id; }, pad: (m) => pads.push(m.op), pickedBar: () => ({ id: 'm3', items: [{ key: 'week' }, { key: 'mic', near: true }] }) });
     const reply = (people) => ({ ok: true, status: 200, json: async () => ({ people }) }), asked = [], mem = new Map();
     const fetchImpl = async (u) => { asked.push(u); return u.includes('shared') ? reply([{ person_id: 'p2', name: 'Robin', drive: true }, { person_id: 'p3', name: 'Only calls', drive: false }]) : reply([{ id: 'p1', name: 'Pat' }]); };
     const page = await mountPhoneBar(ph, { fetchImpl, search: '?person=p1', win: null, store: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) },
@@ -239,6 +239,7 @@ try {
     await until(() => b('Next ▸') && $('[data-board]').options.length === 2);
     check('the TV’s own buttons, in groups', !!b('Photos') && !!b('◂ Back') && /Panels/.test(text()) && b('⏸ Pause').disabled && b('Photos').getAttribute('aria-pressed') === 'true');
     check('*** nothing for a call or the camera ***', !/Hang up|Mirror/.test(ph.querySelector('[data-bar]').textContent));
+    { const only = [...ph.querySelectorAll('[data-press]')].filter((x) => x.dataset.press === 'picked:mic'); check('*** one only for the room is gray, and the phone says why ***', only.length === 1 && only[0].disabled && ph.querySelectorAll('[data-near]').length === 1 && ph.querySelector('[data-near]').textContent.includes(only[0].textContent), ph.querySelector('[data-near]')?.textContent); }
     check('a name is shown as words, not as a page', !ph.querySelector('option b') && $('[data-board]').options[1].textContent === 'Games <b>');
     check('somebody who may only call is not offered', ![...$('[data-person]').options].some((o) => o.textContent === 'Only calls') && $('[data-person]').options.length === 2);
     b('Next ▸').click(); check('*** a press on the phone presses the TV ***', log.join() === 'next', log.join());

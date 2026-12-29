@@ -18,11 +18,12 @@
 import { registerModule, mountModule, extendCtx, offeredManifests } from '../module.js';
 import { bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
-import { createWalkLight, walkLightFields, scanningOn, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
+import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
-import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from '../flash_warning.js';
-import { flashesFast, flashRate } from '../maker_timeline.js';
-import { SYSTEM_TOPICS } from '../actions.js';
+import { createMarkedButtons } from '../panel_buttons.js';
+import { mountBarList } from '../maker_bar_view.js';
+import { MADE, MADE_MAX, makeMade, listMade } from '../maker_made.js';
+import { btn, putStyle, createPlaying } from '../maker_play.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { SHARED_KEY } from '../brick_models.js';
@@ -35,8 +36,7 @@ import { ROW, createProject, openProject, readProject, fromFile } from '../maker
 import { createSaved, readSaved, FILE_MOST } from '../save_as.js';
 import { freeName } from '../home_dashboard.js';
 import { createSaveView } from '../save_as_view.js';
-import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, wheelOf, faceOf, wants, locks } from '../maker_puzzles.js';
-import { startDial, dialButtons, pressDial, dialPicture } from '../safe_dial.js';
+import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, faceOf, locks } from '../maker_puzzles.js';
 import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
@@ -51,41 +51,6 @@ import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, rem
 import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
-const STYLE_ID = 'module-maker-style';
-const CSS = `
-.mk{box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:var(--text);background:var(--see-box,var(--surface));font-family:var(--font);line-height:1.4;container-type:size}
-.mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
-.mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.mk-pane{height:100%;overflow:auto;padding:10px 12px}
-.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%}
-.mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
-.mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--scan-ring,var(--focus,var(--link)))}
-.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
-.mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side.has-parts{flex-basis:min(460px,46%)}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
-.mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
-.mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mk-stage[data-plain="1"]{overflow:auto;padding:8px}.mk-stage[data-plain="1"] canvas{display:none}
-/* Settings of an open module, in a narrow side: what changes a setting goes under its name. */
-.mk .em-rows{grid-template-columns:minmax(0,1fr)}@container (max-width:260px){.mk .em-row{grid-template-columns:minmax(0,1fr)}.mk .em-c{grid-column:1;grid-row:auto;flex-wrap:wrap}}
-.mk-stage[hidden]{display:none}.mk-mod{position:relative;flex:1;min-width:0;overflow:auto}.mk-mod[hidden]{display:none}.mk-which{border:2px solid var(--accent);border-radius:8px;padding:8px;margin:0 0 .6em}
-.mk .h3{z-index:900}.mk-spots{position:absolute;inset:0}.mk-stage[data-plain="1"] .mk-spots{position:static;display:flex;flex-wrap:wrap;gap:8px}
-.mk-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
-.mk-spot[hidden]{display:none}.mk-stage[data-plain="1"] .mk-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
-.mk-spot>span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;opacity:0;pointer-events:none;text-shadow:none}
-.mk-stage[data-plain="1"] .mk-spot>span{position:static;translate:none;opacity:1;padding:0}
-.mk-spot:is(:hover,:focus-visible,.is-scan,[aria-pressed="true"]){border-color:var(--accent)}.mk-spot:is(:hover,:focus-visible,.is-scan)>span{opacity:1}
-.mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
-.mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
-.mk-word{display:grid;gap:2px;margin:.5em 0}.mk-part{padding:.5em 0;border-top:1px solid var(--border);overflow-wrap:anywhere}.mk-few{max-width:9em}.mk-in{min-height:44px;width:min(100%,18em);font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .5em}.mk-in[type=number]{width:5em}.mk-word textarea{width:100%;min-height:5em;resize:vertical;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.4em .6em}.mk-word :is(input,select),.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
-.mk .mk-word :is(input,select){text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-dial svg{display:block;height:min(9em,26vh);max-width:100%;margin:auto}.mk-wheels .n-btn[data-act^="dial"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
-/* Too narrow for the name and its three on one line (they need 274): the name goes above. */
-@container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
-/* A short panel is for the picture: one line of smaller buttons where they fit. */
-@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
-.mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
-`;
-const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
-
 /** What Numbers shows for a thing: [{ key, label, value, step, min, max, unit }]. Pure. */
 export function numbersOf(t, size) {
   const [w, h, d] = size, n = (key, label, step, min, max, unit) => ({ key, label, value: Math.round((Number(t[key]) || 0) * 100) / 100, step, min, max, unit });
@@ -287,7 +252,7 @@ function mountThings(el, project) {
     else if (a === 'add' && !arg) adding = true;
     else if (a === 'add') {
       const place = project.get().place, room = project.room(), on = forWall(arg), got = addThing(place, room, arg, on ? { wall: 'north', y: on.up } : {});
-      if (got) { const t = openSpot(got.place, room, thingIn(got.place, room, got.id), box), kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
+      if (got) { const was = thingIn(got.place, room, got.id), t = openSpot(got.place, room, was, box), full = was.wall && t === was, kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }, full ? 'There is no free spot on this wall, so it’s in the middle. Move it where you want it.' : ''); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
     }
     draw();
   }
@@ -380,14 +345,14 @@ function mountNumbers(el, project) {
 
 // ---- Wires ----
 function mountWires(el, project, root) {
-  el.innerHTML = '<div data-held></div><div data-list></div><div data-happened></div>';
-  const [held, list, past] = el.children; let pastWas = '';
+  el.innerHTML = '<div data-held></div><div data-list></div><div data-mine></div><div data-happened></div>';
+  const [held, list, mine, past] = el.children, own = mountBarList(mine, project, { btn }); let pastWas = '';
   const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
-  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on || project.looking() !== null; if (!on) panel.refresh(); paintPast(); },
-    act(a, by) { const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
+  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = mine.hidden = on || project.looking() !== null; if (!on) { panel.refresh(); own.draw(); } paintPast(); },
+    act(a, by) { if (own.act(a, by)) return; const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
     back() { if (project.looking() === null) return panel.back(); project.look(null); return true; },
-    destroy() { panel.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
+    destroy() { panel.destroy(); own.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
   /** What went along the wires the last time it was played: a line, or one step of it with the picture as it was then. Next goes round, so one button is enough. */
   function paintPast() {
     const steps = project.playing() ? null : project.happened(), i = project.looking(), at = el.ownerDocument.activeElement, key = past.contains(at) ? at.dataset.act : '';
@@ -404,7 +369,7 @@ function mountWires(el, project, root) {
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
 function mountProjects(el, project) {
-  let sure = '', timer = null, fileSaid = '';
+  let sure = '', timer = null, fileSaid = '', madeSaid = '';
   project.saved ||= createSaved({ kind: 'project' });
   const saves = createSaveView({ saved: project.saved, doc: el.ownerDocument, btn, redraw: () => draw(), others: () => project.list().map((p) => p.name),
     now: () => { const p = project.get(); return { id: p.id, name: p.name, thing: readProject(p) || p }; },         // its parts in one order, so the same project is seen to be the same
@@ -438,6 +403,7 @@ function mountProjects(el, project) {
       <label class="mk-word"><span>What it says when Play starts</span><input type="text" data-story maxlength="${STORY_MOST}" value="${esc(project.get().story || '')}" autocomplete="off"></label>
       ${finishHtml()}
       ${saves.html()}
+      ${madeHtml()}
       ${guideHtml(others)}
       <h3>Start a new one</h3><div class="mk-row">${Object.entries(STARTS).map(([k, s]) => btn(`new:${k}`, s.label)).join('')}</div>
       <h3>Open a file</h3><p>One you downloaded, or somebody gave you. It opens as another project.</p><div class="mk-row">${btn('file', 'Choose a file')}</div><p role="status" data-filesaid>${esc(fileSaid)}</p>
@@ -452,6 +418,18 @@ function mountProjects(el, project) {
     if (!g || (here && !g.away) || (!here && !others.some((p) => p.id === g.project && p.ok))) return '';
     return `<h3>The guide</h3><p>“${esc(GUIDES[g.id].label)}” is where you left it.</p><div class="mk-row">${btn('guideon', 'Go on with the guide')}</div>`;
   }
+  /** This one as a module, and the ones there are. */
+  function madeHtml() {
+    const all = listMade(project.kept()), open = project.get(), here = all.some((m) => m.id === open.id);
+    return `<h3>As a module</h3>${open.module ? '<p>Only a place you built can be saved as a module so far. This project is a module you opened.</p>' : `<p>${here ? 'This is saved as a module. Your changes since then are not in it until you save it again.' : 'Put this on any dashboard, as a panel of its own. Add “Something you made” there, and choose it.'}</p><div class="mk-row">${btn('made', here ? 'Save it to the module again' : 'Save it as a module')}</div>`}<p role="status" data-madesaid>${esc(madeSaid)}</p>
+      ${all.map((m) => `<div class="mk-row mk-kept"><span>${esc(m.name)}</span>${btn(`unmake:${m.id}`, sure === `m:${m.id}` ? 'Delete it?' : 'Delete', ` aria-label="${sure === `m:${m.id}` ? 'Press again to delete' : 'Delete'} the module ${esc(m.name)}"`)}</div>`).join('')}`;
+  }
+  function saveMade() {
+    const open = project.get(), all = listMade(project.kept()), here = all.some((m) => m.id === open.id), rec = makeMade(open);
+    if (!rec) return;
+    if (!here && all.length >= MADE_MAX) madeSaid = `${MADE_MAX} modules is the most. Delete one first.`;
+    else if (project.keepBeside(MADE + open.id, rec)) madeSaid = here ? `Saved. Every panel with “${open.name}” has it now.` : `“${open.name}” is a module now.`;
+  }
   /** Only where there is something to get out of: a house is not finished by anybody. */
   function finishHtml() {
     const f = project.canFinish();
@@ -459,6 +437,11 @@ function mountProjects(el, project) {
   }
   const calm = () => { clearTimeout(timer); timer = null; sure = ''; };
   function act(a, arg, arg2) {
+    if (a === 'made') { calm(); project.ready.then((ok) => { if (ok) saveMade(); else madeSaid = 'Your other projects could not be checked, so it was not saved. Try again when the connection is back.'; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === 'made')?.focus({ preventScroll: true }); }); return; }
+    if (a === 'unmake') {
+      const was = sure; calm(); if (was === `m:${arg}`) { madeSaid = project.keepBeside(MADE + arg, null) ? 'Deleted. The project it was made from is still here, if you kept it.' : ''; } else { sure = `m:${arg}`; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
+      draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === `unmake:${arg}`)?.focus({ preventScroll: true }); return;
+    }
     if (a === 'sv') { calm(); fileSaid = ''; saves.act(arg, arg2); } else if (a === 'file') { calm(); openFile(); } else if (a === 'module') {
       calm(); if (project.choosing) return;
       const shut = () => { project.choosing = null; };
@@ -488,31 +471,16 @@ const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'W
 function make(type, pane) {
   return (ctx) => {
     const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
-    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, ask = null;        // ask: the lock somebody is working on, { key, id, label, d: the lock, at, hint: how many were asked for }
+    let el = null, held = null, project = null, offs = [], light = null, view = null, side = null, sideName = '', guide = null, cfg = { snap: true, ...WALK_LIGHT_DEFAULTS }, said = '', more = false, only = null, dead = false, openView = null, hand = null;        // hand: playing it (maker_play.js)
     const act = (b) => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
       // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
-      DO[a]?.(rest.join(':'));
+      (DO[a] || hand?.acts[a])?.(rest.join(':'));
     };
     const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
-    let warned = null;        // the note that is asked before something that can flash is played
-    const calm = () => warned?.dismiss();
-    const playButton = () => el?.querySelector('.mk-top [data-act="play"]');
-    /** True: it can flash fast, nobody has said to play it here yet, and it is being asked. Nothing plays until somebody says so, and a project that was put in its place meanwhile, or made faster, is asked about itself. */
-    const askedFirst = () => {
-      calm(); const { place, name } = project.get(), key = `maker:${place.id}`, rate = flashRate(project.get().line, project.pace());
-      if (!shouldWarn({ canFlash: flashesFast(project.get().line, project.pace()), setting: ctx.flashWarning || 'first', limit: flashLimit(ctx), seen: flashAgreed(key, rate) })) return false;
-      const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu here */ } },
-        onClose: (had) => { warned = null; const b = playButton(); if (had) b?.focus({ preventScroll: true }); light?.lightOn(b); },       // back to what asked it
-        onPlay: () => { if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { DO.play(); return; } agreeFlash(key, rate); start(); } });
-      // "Don't play" has the focus, so that a second press on Play's key does not start it.
-      warned = { ...w, of: place.id }; const no = w.el?.querySelector('button'); no?.focus({ preventScroll: true }); light?.lightOn(no);
-      return true;
-    };
-    const start = () => { project.play(); if (!project.get().module) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); };
     const DO = {
-      play() { if (!askedFirst()) start(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
+      play() { hand.play(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
       board() {
         let took = false; root.publish(DASHBOARD_GO_TOPIC, { prebuilt: 'maker', source: type, instanceId: ctx.instanceId || null, claim: () => { took = true; } });
@@ -523,49 +491,23 @@ function make(type, pane) {
       guideaway() { project.setGuide({ ...readGuide(project.guide()), away: true }); project.tell('The guide is put away. To pick it up again, press Go on with the guide in Projects.'); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
       guidedone() { project.setGuide(null); el.querySelector('.mk-top button')?.focus({ preventScroll: true }); },
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
-      go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
-      again() { project.stop(); DO.play(); },
-      hint() { const all = project.hintsOf(ask.key); ask.hint = Math.min(all.length, ask.hint + 1); ask.wrong = false; ask.told = ''; paintAsk(); },
-      wheel(i) { const w = ask.w; ask.at[i] = w[(w.indexOf(ask.at[i]) + 1) % w.length]; ask.wrong = false; paintAsk(); },
-      dial(by) {                                         // a safe's dial (safe_dial.js): turned, or what it is at is set
-        const got = pressDial(ask.dial, ask.answer, Number(by)); ask.dial = got.state; ask.told = got.say;
-        if (got.open) { ask.at = got.state.slice(1).map(String); DO.tryit(); } else paintAsk();
-      },
-      leave() { ask = null; view.rest(false); bars(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); },
-      tryit() {
-        const { key, id } = ask;
-        if (!project.tryCode(key, ask.at.join(''))) { ask.wrong = true; paintAsk(); return; }
-        DO.leave(); view.pressThing(id);                 // open now, so it says what is in it, or the door is gone through
-      },
     };
     /** Its three panels are here already: no need to offer the dashboard. */
     const beside = () => { try { return !ctx.screenPanels || ctx.screenPanels().some((p) => p.type !== MAKER_TYPES.view && Object.values(MAKER_TYPES).includes(p.type)); } catch { return true; } };
-    function openAsk(key, id, label) {
-      const d = project.does(key), code = project.codeOf(key), w = d.kind ? FACES[d.kind].faces.map((_, i) => String(i)).join('') : wheelOf(code);
-      if (ask?.key === key) return;
-      ask = { key, id, label, d, w, hint: 0, at: Array.from(code, () => w[0]), next: 0, wrong: false, ...(d.kind === 'dial' ? { dial: startDial(), answer: [...code].map(Number) } : {}) }; view.rest(true); bars();
-      el.querySelector('[data-act="wheel:0"],[data-act="dial:1"]')?.focus({ preventScroll: true });
-    }
-    const askWords = () => (ask.wrong ? 'That is not it. Try another.' : ask.told ? ask.told : ask.hint ? project.hintsOf(ask.key)[ask.hint - 1] : `${ask.label}: ${ask.d.shut ? `${ask.d.shut} ${wants(ask.d).replace('It is locked. ', '')}` : wants(ask.d)}`), wheelName = (i) => `${i + 1} of ${ask.at.length}: ${faceOf(ask.d, ask.at[i])}. Press for the next one`;
-    /** The same buttons with other letters on them: made again, the light of somebody stepping through would go back to the start at every press. */
-    function paintAsk() {
-      if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
-    const askBar = () => `<p role="status" data-said>${esc(askWords())}</p>${ask.dial ? `<div class="mk-dial">${dialPicture(ask.dial, ask.answer)}</div>` : ''}<div class="mk-row mk-wheels">${ask.dial ? dialButtons(ask.dial).map(([by, text, name]) => btn(`dial:${by}`, text, ` aria-label="${name}"`)).join('') : ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${ask.dial ? '' : btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
-    const wonBar = () => `<p role="status" data-said class="mk-won">${esc(project.won())}</p><div class="mk-row">${btn('again', 'Play again', ' is-go')}</div>`;
     function bars() {
       if (!el || pane) return;
       stand();
       const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
-      if (warned && (project.playing() || warned.of !== project.get().place.id)) calm();       // about another project now
+      hand.fresh();
       if (project.playing()) { project.choosing?.close(); project.choosing = null; }
       if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
-      const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act;
+      const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act, asking = hand.settle();
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
         : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'View', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
-      if (!playing || project.won()) ask = null;
-      el.querySelector('.mk-bottom').innerHTML = playing && project.won() ? wonBar() : ask ? askBar() : (playing && !open ? `<div class="mk-row">${btn('go:up', '↑ Forward')}${btn('go:down', '↓ Back')}${btn('go:left', '← Left')}${btn('go:right', '→ Right')}${btn('jump', 'Jump')}${btn('use', 'Press it')}</div>` : '')
+      el.querySelector('.mk-bottom').innerHTML = asking || (playing && !open ? hand.moves() : '')
         + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
+      hand.bar();
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
       guide?.draw();
@@ -581,7 +523,7 @@ function make(type, pane) {
       const stage = el.querySelector('.mk-stage'), box = el.querySelector('.mk-mod');
       box.innerHTML = ''; box.hidden = !key; stage.hidden = !!key;
       if (!key) { if (!view) view = openView(); return; }
-      view?.destroy(); view = null; ask = null;
+      view?.destroy(); view = null; hand.drop();
       const host = doc.createElement('div'); host.style.cssText = 'position:absolute;inset:0'; box.append(host);
       const t = project.get().module.type, list = o.taken();
       if (list?.problems.length) { host.innerHTML = `<div style="padding:12px"><p><b>${esc(o.title())} can’t play this yet.</b></p><p>${esc(list.problems[0])}</p></div>`; return; }
@@ -591,7 +533,6 @@ function make(type, pane) {
         o.live(inst, host); inst.init();
       } catch (err) { console.error('module maker: opening a module', err); try { inst?.destroy(); } catch { /* gone */ } inst = null; o.live(null); host.innerHTML = '<p style="padding:12px">This one could not be opened here.</p>'; }
     }
-    const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
     function onKey(e) {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       if (typing || e.ctrlKey || e.metaKey || project.get().module) return;
@@ -601,42 +542,23 @@ function make(type, pane) {
         if (way) { mine(); DO.look(way); }
         return;
       }
-      // Somebody stepping through with a switch that types keys: they stay Next and Press, as everywhere.
-      if (scanningOn(ctx)) return;
-      if (ask && !e.altKey && e.type === 'keydown') {
-        const c = e.key?.length === 1 && !ask.d.kind ? e.key.toUpperCase() : '', w = ask.w;
-        if (c && w.includes(c)) { mine(); if (ask.next >= ask.at.length) ask.next = 0; ask.at[ask.next] = c; ask.next += 1; ask.wrong = false; paintAsk(); return; }
-        if (ask.dial) {                                  // the arrows turn it and Enter sets it, unless Enter is for the button somebody is on
-          const by = { ArrowLeft: -1, ArrowRight: 1, Enter: e.target.closest?.('button') ? null : 0 }[e.key];
-          if (by !== undefined && by !== null) { mine(); DO.dial(by); return; }
-          if (e.key !== 'Escape') return;
-        }
-        if (e.key === 'Backspace') { mine(); ask.next = Math.max(0, ask.next - 1); ask.at[ask.next] = w[0]; paintAsk(); return; }
-        if (e.key === 'Enter' && !e.target.closest?.('[data-act^="wheel"],[data-act="leave"],[data-act="hint"]')) { mine(); DO.tryit(); return; }
-        if (e.key === 'Escape') { mine(); DO.leave(); return; }
-      }
-      if (ask) return;
-      // On a button somebody went to with the keyboard, Space presses it, as on any page.
-      if (e.code === 'Space' && e.target.closest?.('button')) return;
-      const way = KEYS[e.code];
-      if (way) { mine(); view.hold(way, e.type === 'keydown'); return; }
-      if (e.type !== 'keydown') { if (e.code === 'Space') mine(); return; }         // letting Space go would press the lit button
-      if (e.code === 'Space') { mine(); if (!e.repeat) view.jump(); } else if (e.code === 'KeyE') { mine(); if (!e.repeat) view.press(); } else if (e.code === 'Escape') { mine(); project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); }
+      hand.key(e, mine);
     }
-    const letGo = () => view?.letGo();
+    const letGo = () => view?.letGo(), marked = createMarkedButtons(ctx);
     return {
+      ...marked.impl,
       init() {
-        if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
+        putStyle(doc);
         held = projectFor(ctx); project = held.project;
         mount.innerHTML = pane ? `<div class="mk"><div class="mk-pane" data-pane="${pane}"></div></div>`
-          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
+          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';
         el = mount.firstElementChild;
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
         const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
-        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => (warned?.el?.isConnected ? warned.el : null) });
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
         // An open list gets the presses: it lies over the page.
         const on = () => project.choosing || light;
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));
@@ -646,22 +568,24 @@ function make(type, pane) {
           if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
           return;
         }
+        hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
+        openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
+        marked.attach(el);
         guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
         offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
-        offs.push(bus.subscribe(`${type}/back`, () => { if (warned?.el?.isConnected) calm(); else if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
+        offs.push(bus.subscribe(`${type}/back`, () => { if (hand.unwarn()) return; if (project.choosing) project.choosing.back?.(); else if (hand.back()) return; else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
         bars();
       },
       onResize() {},
       onHide() { light?.sleep(); if (!pane) project?.stop(); },      // nobody is there to play it, and a hidden picture would go on being drawn
       destroy() {
-        calm();
+        hand?.end(); marked.destroy();
         if (dead) return; dead = true;
         for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
         if (project) { project.choosing?.close(); project.choosing = null; } light?.destroy(); guide?.destroy(); side?.destroy?.(); only?.destroy?.(); try { inst?.destroy(); } catch { /* gone */ } inst = null; project?.opened?.live(null); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';

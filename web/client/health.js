@@ -121,6 +121,7 @@ export const HEALTH_EXPECT = {
   puzzle_lock: { idle: true },   // row 2.838: a shelf of books, still until somebody presses one
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
+  made: { idle: true },   // row 2.878: a room somebody built, still until somebody walks
   module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
   stranded: { idle: true },   // row 2.881: a camp waits for as long as it takes
   inventory: { idle: true },   // row 2.896: a bag waits to be opened

@@ -926,6 +926,8 @@ export const MODULE_VERBS = {
                    pause: 'game_maker/pause', play: 'game_maker/resume' },
   // Module Maker (row 2.878): the shared light goes through its buttons. While playing they are the ways to walk, Jump, Press it, and Stop.
   module_maker:  { next: 'module_maker/next', prev: 'module_maker/prev', select: 'module_maker/select', back: 'module_maker/back' },
+  // Something you made: its own ways to walk, and a lock's wheels.
+  made:          { next: 'made/next', prev: 'made/prev', select: 'made/select', back: 'made/back' },
   maker_things:  { next: 'maker_things/next', prev: 'maker_things/prev', select: 'maker_things/select' },
   maker_numbers: { next: 'maker_numbers/next', prev: 'maker_numbers/prev', select: 'maker_numbers/select' },
   maker_wires:   { next: 'maker_wires/next', prev: 'maker_wires/prev', select: 'maker_wires/select', back: 'maker_wires/back' },
