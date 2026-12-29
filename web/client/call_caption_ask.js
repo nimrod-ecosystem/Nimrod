@@ -78,6 +78,7 @@
 // would be a button that lies).
 
 import { ASK_KEY_RE } from './call_transport.js';
+import { remotePressNow } from './sender.js';
 
 // How long a request stays on the answering screen or page before it goes away by itself. 30 s, argued: the first seconds
 // of a call are greetings and settling the phone, so a box that left after 10 would often be gone before anybody looked at
@@ -315,6 +316,7 @@ export function showAskPrompt(host, {
     else if (v === 'select') {
       if (lit < 0) return true;                                        // nothing lit: a stray press does nothing
       const c = buttons()[lit]?.dataset.askAnswer;
+      if (remotePressNow() && (c === 'yes' || c === 'always')) return true;   // the room's words go out on the room's yes (sender.js)
       if (ASK_CHOICES.includes(c)) finish(c);
       return true;
     } else if (v === 'back') { finish(ASK_BACK_MEANS); return true; }

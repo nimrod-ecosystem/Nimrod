@@ -217,6 +217,8 @@ import { playSound } from './room_notify.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
 import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
+import { mountCallSign } from './call_sign.js';
+import { remotePressNow } from './sender.js';
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
@@ -1452,6 +1454,7 @@ export async function mountKiosk(root, {
   let checkInNote = null;        // "<name> is checking in (sound and picture)", with End - NO SETTING HIDES IT
   let seeAskNote = null;         // "<name> would like to see this screen" - Allow / Not now, gone by itself (see_ask.js)
   let statusIcons = null;        // status icons (2026-10-14, status_icons.js): what sees, hears, sends or controls
+  let callSign = null;           // "On a call with <name>. They can hear and see this room." (call_sign.js) - NO SETTING HIDES IT
   let statusStrip = null;        // ...and its strip, the first row of the notice column
   const lentNow = new Map();     // what this screen lent on a call: `${session}|${what}` -> { until } (drive.js lend-state)
   // A CALL AND THE ROOM (2026-09-30). The call transport reports a call going live and ending (its
@@ -11129,6 +11132,7 @@ export async function mountKiosk(root, {
         offsScreen.push(() => { window.removeEventListener('online', pokeNet); window.removeEventListener('offline', pokeNet); });
       }
       statusStrip = mountStatusStrip(kioskEl, si);
+      callSign = mountCallSign(kioskEl, { bus });
     } catch (err) { console.error('kiosk: status icons', err); }
   }
 
@@ -11751,6 +11755,7 @@ export async function mountKiosk(root, {
     // "end intercom": this screen's own intercom ends, whichever half it is (the caller's here, the room's via its topic).
     const icSay = (t) => { try { output?.say?.(t, { source: 'intercom' }); } catch { /* none */ } };
     offsShell.push(bus.subscribe(INTERCOM_ASK_TOPIC, async (m) => {
+      if (remotePressNow()) return;      // their Yes opens THIS room's microphone, so somebody here asks (sender.js)
       const me = personId || '';
       if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
       let ppl = [];
@@ -12866,6 +12871,7 @@ export async function mountKiosk(root, {
     checkInNotice: () => checkInNote,
     statusIcons: () => statusIcons,   // status icons (2026-10-14)
     statusStrip: () => statusStrip,
+    callSign: () => callSign,
     // The call transport (built when the drive socket attaches; the intercom's busy check reads it).
     callTransport: () => callTransport,
     // 2026-10-02 (call_notice.js), for the suites: the incoming-call notice (null until the drive socket),
@@ -13012,6 +13018,7 @@ export async function mountKiosk(root, {
       try { notifyStop?.destroy(); } catch { /* already gone */ } notifyStop = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
+      try { callSign?.destroy(); } catch { /* already gone */ } callSign = null;
       try { statusIcons?.destroy(); } catch { /* already gone */ } statusIcons = null;
       try { seeAskNote?.destroy(); } catch { /* already gone */ } seeAskNote = null;     // who may see (2026-10-12)
       // Voice recording: detached already (stopSpeech, above); its notice goes and its store closes.

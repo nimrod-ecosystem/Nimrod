@@ -105,7 +105,7 @@ try {
       lendLengthOf({}) === 'call' && LENGTH_CHOICES.join() === 'call,15,30,60,120' && lendLengthOf({ lendLength: 30 }) === 30
       && lendLengthOf({ lendLength: 'always' }) === 'call' && lendLengthOf({ lendLength: '30' }) === 'call');
     check('the words for each length', lengthWords('call') === 'until the call ends' && lengthWords(15) === 'for 15 minutes'
-      && lengthWords(60) === 'for 1 hour' && lengthWords('always') === 'always');
+      && lengthWords(60) === 'for 1 hour');
     check('a switch that is not a real true/false is never yes',
       !permsFor(row({ account: 'mike', see: 'yes', dropIn: 1 }), 'mike', OWN).see && !dropInFor(row({ account: 'mike', dropIn: 'true' }), 'mike'));
     check('malformed entries and duplicates are ignored', normalizePeople([{ account: 'a' }, { account: 'a', name: 'x' }, 'junk', { name: 'n' }]).length === 1);
@@ -396,10 +396,11 @@ try {
     check('*** 2026-10-14: "drive" is lent on its own, with a length ***',
       JSON.stringify(sockets[0].sent.at(-1)) === '{"type":"lend","what":"drive","session":"c3","on":true,"length":"call"}');
     const ls2 = sc.lend({ what: 'see', session: 'c3', on: true, length: 'always' });
-    sockets[0].deliver({ type: 'lend-state', what: 'see', session: 'c3', on: true, length: 'always' });
+    check('*** "always" is never asked for on a call (2026-12-29) ***', !('length' in sockets[0].sent.at(-1)), JSON.stringify(sockets[0].sent.at(-1)));
+    sockets[0].deliver({ type: 'lend-state', what: 'see', session: 'c3', on: true, length: 'call' });
     sockets[0].deliver({ type: 'lend-state', what: 'drive', session: 'c3', on: true, length: 'call' });
     const [rd, rs] = await Promise.all([ld, ls2]);
-    check('...each answer goes to its own question (see and drive on one call)', rd?.what === 'drive' && rs?.what === 'see' && rs?.length === 'always');
+    check('...each answer goes to its own question (see and drive on one call)', rd?.what === 'drive' && rs?.what === 'see' && rs?.length === 'call');
     sc.close();
     const dr = connectDrive({ personId: 'p1', role: 'driver', follow: true, fetchImpl, SocketImpl: FakeSocket });
     const states = [];

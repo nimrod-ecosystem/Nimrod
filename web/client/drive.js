@@ -31,7 +31,7 @@
 import { authHeaders, httpError } from './auth.js';
 import { verbTopic } from './actions.js';
 import { ACTIVATION_TOPIC } from './input.js';
-import { gatePermits, senderMeta, DEFAULT_REMOTE_ROLE } from './sender.js';
+import { asRemotePress, gatePermits, senderMeta, DEFAULT_REMOTE_ROLE } from './sender.js';
 
 // Mirrored from actions.js, and mirrored again on the server. Duplicated on purpose: this
 // is a boundary, and a boundary that widens because another file grew an entry is not one.
@@ -430,8 +430,7 @@ export function connectDrive({
   // A TEMPORARY PERMISSION DURING A CALL (2026-10-12): a SCREEN lends "see this screen" to the caller of the call it
   // answered (`session`), or takes it back. The server knows who placed the call; the page never names anybody.
   // Resolves the server's `lend-state` ({ on, until?, minutes?, length?, reason? }), or null with no answer in `timeoutMs`.
-  // 2026-10-14: `what` is 'see' or 'drive'; `length` is 'call' (until the call ends), 'always' (a guardian only - a real
-  // grant), or a whole number of minutes (a set time that still ends with the call). No `length`: as before.
+  // 2026-10-14: `what` is 'see' or 'drive'; `length` is 'call' (until the call ends) or a whole number of minutes (a set time that still ends with the call). No `length`: as before.
   function lend({ what = 'see', session, on = true, minutes = null, length = null, timeoutMs = 5000 } = {}) {
     if (role !== 'screen' || typeof session !== 'string' || !session) return Promise.resolve(null);
     if (!sock || state !== 'connected') return Promise.resolve(null);
@@ -445,7 +444,7 @@ export function connectDrive({
       }, timeoutMs);
       lendWaits.set(key, [...(lendWaits.get(key) || []), w]);
       const m = { type: 'lend', what, session, on: !!on };
-      if (length === 'call' || length === 'always' || (Number.isInteger(length) && length > 0)) m.length = length;
+      if (length === 'call' || (length === 'always' && !on) || (Number.isInteger(length) && length > 0)) m.length = length;
       else if (Number.isInteger(minutes) && minutes > 0) m.minutes = minutes;
       try { sock.send(JSON.stringify(m)); } catch { clearTimer(w.timer); lendWaits.delete(key); resolve(null); }
     });
@@ -636,7 +635,7 @@ export function attachDriveToBus(bus, opts = {}) {
         opts.onRefused?.({ verb, reason: 'role-gated', gate: now, role: asRole });
         return;
       }
-      bus.publish(verbTopic(verb), undefined, senderMeta(from));
+      asRemotePress(() => bus.publish(verbTopic(verb), undefined, senderMeta(from)));   // sender.js: what it may not open
       opts.onVerb?.(verb, from);
     },
     // (row 2.420) THE ACCOUNT'S OWN CONTROLLERS (the server lets only the owner's devices send these). NOT put through the
