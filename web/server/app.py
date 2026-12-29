@@ -2763,12 +2763,14 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 else:
                     # A CALL IS ONLY A CALL (2026-10-14), AND EACH KIND OF RING HAS ITS OWN PERMISSION, checked HERE on
                     # every offer (read fresh, so switching one off stops the next ring): a call needs "May call", the
-                    # intercom needs "May use the intercom", a phone joining as a microphone needs drive (as it always
+                    # intercom needs that or Auto answer, a phone joining as a microphone needs drive (as it always
                     # did). A refused offer rings nothing; the one who rang is told why on their own socket.
                     if sig.get("kind") == "offer":
                         purpose = sig.get("purpose")
                         if purpose == "intercom":
-                            ok, why = _intercom_allowed(user, person_id), "not-approved"
+                            # Without Auto answer it is a call (Mike, 2026-12-29): it rings, and the room says yes. The
+                            # ROOM decides which from the person's own row (client/intercom.js), so a caller's page can't.
+                            ok, why = _intercom_allowed(user, person_id) or _may_call(user, person_id), "not-approved"
                         elif purpose == "checkin":
                             # the silent check-in (2026-10-14): "May check in quietly", its own permission.
                             ok, why = _check_in_allowed(user, person_id), "not-allowed"

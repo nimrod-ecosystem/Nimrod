@@ -191,7 +191,7 @@ export const CALLS_WAIT_REST = 'A call rings until somebody at the screen presse
   + 'Anyone you tick it for can start a call, the intercom, or a quiet check-in here with nobody answering.';
 export const CALLS_WAIT_LINE = `${CALLS_WAIT_HEAD} ${CALLS_WAIT_REST}`;
 
-const AUTO_OFF_LINE = 'Auto answer is off. Their calls will wait to be answered, and they can’t use the intercom or check in quietly.';
+const AUTO_OFF_LINE = 'Auto answer is off. Their calls and the intercom will ring and wait to be answered, and they can’t check in quietly.';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -308,7 +308,7 @@ export function mountScreenPermissions(root, {
           shorter time. “May see” lets them watch along with what the screen is playing, from their own device. With
           “Ask first”, the screen asks each time, and if nobody there answers, nothing is shared. While anyone sees it,
           the screen says “Sharing your screen with” their name. With “Auto answer”, their calls answer by themselves,
-          they can use the intercom, and they can check in quietly, which is looking in and listening without the room
+          the intercom opens by itself, and they can check in quietly, which is looking in and listening without the room
           hearing anything. The screen shows who it is the whole time, and either side can end it. Tick it for one
           person at a time. The guardian set is the other ticks at once, without Auto answer. Anyone you have added may
           call unless you untick it.</p>

@@ -599,9 +599,13 @@ with ws_for("pat", "screen") as P:
         drain(OWNP)
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
                                                        "session": "ic-00000000000000a9"}}))
-        byes = [m for m in of(drain(OWNP), "signal") if m["signal"].get("kind") == "bye"]
-        check("*** the owner's own device: refused until Auto answer is ticked for them ***",
-              byes and byes[-1]["signal"]["reason"] == "not-approved" and not of(drain(P), "signal"), str(byes))
+        drain(OWNP)
+        sigs = of(drain(P), "signal")
+        check("*** no Auto answer, but may call: the offer reaches the screen, which rings (client/intercom.js decides) ***",
+              sigs and sigs[-1]["signal"]["session"] == "ic-00000000000000a9", str(sigs))
+        OWNP.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "intercom", "session": "ic-00000000000000a9"}}))
+        drain(OWNP)
+        drain(P)
         set_row({"screenPeople": [{"account": "pat", "name": "You", "autoAnswer": True}]})
         OWNP.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "intercom",
                                                        "session": "ic-00000000000000aa"}}))

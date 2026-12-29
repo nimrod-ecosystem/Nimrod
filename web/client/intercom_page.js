@@ -27,7 +27,7 @@ const VIDEO_KEY = 'nimrod:intercom:video';
 
 const STATE_TEXT = {
   opening: 'Asking this phone for its microphone…',
-  asking: 'Asking the room — it hears a chime first',
+  asking: 'Asking the room. It hears a chime first',
   open: 'Intercom open',
   reconnecting: 'Intercom open — reconnecting',
 };
@@ -82,7 +82,7 @@ export async function mountIntercomPage(root, {
   function renderSignIn() {
     root.dataset.live = '0'; root.dataset.view = 'setup';
     body().innerHTML = `<h1>Talk to a room</h1>
-      <p>Sign in on this phone first, with an account the room has added to its intercom.</p>
+      <p>Sign in on this phone first, with an account that may call the screen.</p>
       <p><a class="n-btn is-page pm-btn pm-primary" href="/auth/login">Sign in</a></p>`;
   }
 
@@ -103,8 +103,8 @@ export async function mountIntercomPage(root, {
       <label class="pm-check"><input type="checkbox" data-video${get(VIDEO_KEY, '0') === '1' ? ' checked' : ''}>
         <span>Send my video too. The room shows it only if its intercom settings allow video; otherwise it is sound only.</span></label>
       <button type="button" class="n-btn is-page pm-btn pm-primary pm-big" data-start>Open the intercom</button>
-      <p class="pm-note">The intercom has its own permission, separate from calls. Only people the room allows can open
-        it; whoever looks after the screen decides.</p>
+      <p class="pm-note">If you have Auto answer for this screen, it opens by itself. If not, it rings there, and opens
+        when somebody presses Answer.</p>
       <p class="pm-note" data-call-link>To see each other as well, <a href="./call.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">place a call</a> instead.</p>`
       : '<p>This account has no screens it may use. The screen’s owner can share one from the Remote tab.</p>'}`;
   }
