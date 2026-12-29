@@ -743,6 +743,7 @@ registerModule(
       return { w: Math.max(1, r?.width || 960), h: Math.max(1, r?.height || 540) };
     };
     const labelsFor = (mode) => {
+      if (mode === 'sixteen' && midi?.on()) return Array.from({ length: 16 }, (_, i) => String(i + 1));      // real pads have numbers, not letters
       const k = keysFor(mode, cfg.laneKeys).map((x) => KEY_WORDS[x] || x.toUpperCase());
       return mode === 'one' ? ['Press'] : mode === 'two' ? [`${k[0]} or ${k[1]}`, `${k[2]} or ${k[3]}`] : k;
     };
@@ -866,7 +867,7 @@ registerModule(
         .catch((err) => { padsAsked = null; throw err; });
       return padsAsked;
     }
-    let buttonOfPad = null;
+    let buttonOfPad = null, midiSaid = '';
     /** A real pad, 0 to 15, hit this hard: the button it is, and its own sound. */
     function padPress(i, level, by) {
       const at = i < 0 ? null : buttonOfPad(i, targetsFor(cfg.playMode)), two = cfg.playMode === 'two';
@@ -888,7 +889,8 @@ registerModule(
       if (run) stop();
       if (check) stopCheck('');
       clearRest();
-      demoStage = null; songsOpen = true; shown = LIST_PAGE;
+      demoStage = null; songsOpen = true; shown = LIST_PAGE; midiSaid = '';
+      wantStatus('');                 // the list's own words, not the last song's
       paintSongs(); render(); ensureLoop();
       getPads().then(() => paintSongs()).catch((err) => console.error('rhythm: pads', err));       // the kits' names
       walk = createControlWalk(songsEl, { keep: true });
@@ -962,7 +964,7 @@ registerModule(
         + '<button type="button" data-rh-beat>Just the beat</button></div>'
         + `<div class="rh-songs-row" role="group" aria-label="How to play">${PLAY_MODES.map((m) => `<button type="button" data-rh-way="${m}"${pressed(cfg.playMode === m)}>${ways[m]}</button>`).join('')}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-jam${pressed(cfg.jam === true)}>Just play along, with no score</button></div>`
-        + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}</div>`
+        + `<div class="rh-songs-row"><button type="button" data-rh-kit-next>Your presses play: ${esc(kitName())}. Change</button>${midi?.html(midiBtn) || ''}${midi?.on() ? '' : `<span role="status">${esc(midiSaid)}</span>`}</div>`
         + `<div class="rh-songs-row"><button type="button" data-rh-back-next>Behind it: ${esc(backName())}. Change</button></div>`
         + `<h3>Nimrod's songs</h3><ul>${TRACKS.map((t) => `<li><div class="rh-song"><b>${esc(t.title)}</b><span>${esc(t.feel)}, ${Math.floor(t.seconds / 60)}:${String(t.seconds % 60).padStart(2, '0')}</span></div>`
           + `<div class="rh-levels">${cfg.jam === true ? `<button type="button" data-rh-own="${t.id}:${cfg.ownLevel}" aria-label="${esc(`Play along with ${t.title}`)}">Play</button>` : TRACK_LEVELS.map((v) => `<button type="button" data-rh-own="${t.id}:${v}" aria-label="${esc(`${t.title}, ${v}`)}">${v}${best(t.id, v) ? ` <small>best ${best(t.id, v).toLocaleString()}</small>` : ''}</button>`).join('')}</div></li>`).join('')}</ul>`
@@ -1469,7 +1471,7 @@ registerModule(
         check: check ? { part: check.part, from: check.from, taps: check.taps.length } : null, demoStage: demoStage ? { notes: demoStage.notes.length, next: demoStage.next } : null,
         place: backdrop?.made ? { id: backdrop.made, seed: backSeed, look: backdrop.look() } : null,
         follow: follow ? follow.state() : null, nextLevel,
-        sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
+        labels: song ? labelsFor(cfg.playMode) : null, sampler: sampler ? { has: sampler.has.length } : null, pads: pads ? pads.list() : null, midi: !!midi?.on(),
         jam: jam ? { presses: jam.presses, scale: jam.scale } : null,
         stage: song || demoStage || check ? { frame: stageFrame, ticks: stageFrameTick, skin: stageSkin, lit: targetLitAt.slice(), pops: pops.slice() } : null }),
       __tick: () => { if (!dead) tick(now()); },
@@ -1525,7 +1527,7 @@ registerModule(
         tones = createGameTones({ audio, audioId: `${GAME}:${ctx.instanceId || 'rh'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
 
-        midi = createMidiPlay({ state, tell: wantStatus, draw: () => paintSongs(), onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
+        midi = createMidiPlay({ state, tell: (words) => { midiSaid = words; paintSongs(); }, draw: () => paintSongs(), onNote: onMidi, ...(ctx.midi ? { midi: ctx.midi } : {}) });
         if (state?.get?.()?.midi === true) getPads().then(() => midi?.start()).catch((err) => console.error('rhythm: midi', err));
         const applyCfg = (snap) => {
           const s = snap || {};

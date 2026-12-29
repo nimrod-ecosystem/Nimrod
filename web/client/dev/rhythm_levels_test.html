@@ -809,6 +809,7 @@ try {
       const one = chartOf(TRACKS[0].id, 'Easy')[0], pad = tileOfNote(one, 'sixteen');
       s.at = one.ms; ear.message({ edge: 'press', note: 36 + pad, level: 0.7, channel: 9 }, 'a');
       check('*** in the game: a MIDI pad is its button, and the kit is heard ***', t.probe().sampler?.has === 16 && t.probe().round.hits === 1 && J(s.heard) === J([true]), J([t.probe().sampler, t.probe().round, s.heard]));
+      check('its buttons wear the pads\' numbers', t.probe().labels?.join() === Array.from({ length: 16 }, (_, i) => i + 1).join(), J(t.probe().labels));
       s.at = one.ms + 700; ear.message({ edge: 'press', note: 38, level: 1, channel: 9 }, 'a');
       check('...and is heard between the notes', s.heard.length === 2 && t.probe().round.hits === 1);
       const was = t.probe().round.presses;
@@ -819,6 +820,14 @@ try {
       check('*** the list goes round the kits, somebody\'s own too ***', J([next(), next(), next(), next(), next()]) === J(['kit:junk', 'kit:marimba', 'kit:k1abc', 'song', 'kit:drums']), t.state.get().pressSound);
       check('MIDI is turned off and on there', !!btn(t, '[data-rh-act="midi"]') && t.probe().midi);
       t.inst.destroy(); check('...and let go with the panel', ear === null);
+      t = mount({ extra: live(true, { ...shelf, midi: { ...midi, state: () => 'refused', turnOn: async () => 'refused' } }) });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      btn(t, '[data-rh-songs-open]').click(); await until(() => t.probe().pads);
+      t.clock.tick(1000); t.clock.tick(16);
+      check('the list says to pick a song, not what was playing', t.say() === 'Pick a song.', t.say());
+      btn(t, '[data-rh-act="midi"]').click(); await until(() => /did not allow MIDI/.test(t.host.textContent), 2000);
+      check('*** a browser that will not allow MIDI is said, there in the list ***', /did not allow MIDI/.test(btn(t, '[data-rh-songs]').textContent));
+      t.inst.destroy();
       t = mount({ saved: { pressSound: 'kit:k1abc', playMode: 'four' }, extra: live(true, shelf) }); t.pub('select'); await until(() => t.probe().song?.playing);
       check('a recording that is not on this device leaves its pad out', t.probe().sampler?.has === 15, J(t.probe().sampler)); t.inst.destroy();
     }
