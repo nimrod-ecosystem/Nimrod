@@ -202,7 +202,8 @@ registerModule(
   // module has ever awarded, and renaming it would orphan the history it is the source of.
   { type: 'sprint', title: 'Focus timer',
     description: 'A Pomodoro focus timer. Finish a sprint and earn the points',
-    dependsOn: 'local', settings: SETTINGS },
+    dependsOn: 'local', settings: SETTINGS,
+    score: false },   // it shows the day's points and has no score of its own to send (score_ports.js)
   (ctx) => {
     const { mount, bus, state } = ctx;
     const now         = ctx.now || (() => Date.now());

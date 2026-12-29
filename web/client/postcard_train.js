@@ -8,6 +8,7 @@
 // just where it stops to be told the next way. The train cannot turn back, which is what makes the route worth thinking about.
 //
 // IT CANNOT BE STUCK: a map is used only when every house can still be reached from every place the train can get to.
+import { shuffle } from './rng.js';
 
 export const DIRS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);   // up, right, down, left
 export const opposite = (d) => (d + 2) % 4;
@@ -92,11 +93,6 @@ function otherWay(m, id) { const n = id >> 2, d = id & 3; return neighbor(m, n, 
 export function grassOf(m, id) {
   const [x, y] = xy(m, id >> 2);
   return (id & 3) === 1 ? [x, y > 0 ? y - 1 : 0] : [x > 0 ? x - 1 : 0, y];
-}
-function shuffle(list, rand) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
 }
 function allTracks(W, H) {
   const m = { W, H, tracks: [] };

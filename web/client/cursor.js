@@ -52,7 +52,7 @@
 //   So it is a setting, and the kiosk is where it gets turned on.
 
 import { LAYERS } from './layers.js';
-import { STICK_DEVICE } from './cursor_drive.js';
+import { PHONE_DEVICE, STICK_DEVICE } from './cursor_drive.js';
 
 export const CURSOR_DEFAULTS = {
   // *** THE DEFAULT IS "tracking", AND IT IS THE ANSWER TO THE TWO-CURSORS PROBLEM. ***
@@ -108,7 +108,7 @@ export const CURSOR_DEFAULTS = {
 // Not voice or a switch ("cursor left"): each step costs far more effort than a push of a stick, and somebody may rest for
 // minutes between two. Not a hand tracker: it reports for as long as it can see a hand.
 // The aim is kept: the next push goes on from there, and a press shows the circle again (cursor_drive.js `down`).
-export const IDLE_BY_DEVICE = Object.freeze({ [STICK_DEVICE]: 30000 });
+export const IDLE_BY_DEVICE = Object.freeze({ [STICK_DEVICE]: 30000, [PHONE_DEVICE]: 30000 });
 
 export const STYLES = ['halo', 'ring', 'dot', 'crosshair'];
 export const SHOW_MODES = ['tracking', 'always', 'never'];

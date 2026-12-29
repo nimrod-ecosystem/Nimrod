@@ -59,6 +59,13 @@ export const EDIT_PANEL_TOPIC = 'shell/edit-panel';
 // the person's setting) instead of the panels. Pressed again, or back from the top, and the panels have it
 // again. The way in for somebody who cannot point at the bar.
 export const BAR_SCAN_TOPIC = 'shell/bar-scan';
+// *** HARDWARE BUTTONS FOR WHAT IS ON THE BAR (Mike, 2026-12-28; bar_numbers.js argues it). *** The first eight, by place, and one that
+// changes what the bar shows. EIGHT: the number he gave, and what a row of buttons on a small board usually has. Somebody with fewer
+// binds fewer, and "change what the bar shows" then goes on by that many. Not on the remote-drive allowlist, like the rest of this list.
+export const BAR_BUTTON_TOPIC = 'shell/bar-button';
+export const BAR_TURN_TOPIC = 'shell/bar-turn';
+export const BAR_BUTTON_ACTIONS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8].map((n) => Object.freeze(
+  { id: `${BAR_BUTTON_TOPIC}-${n}`, label: `Press button ${n} on the bar`, topic: BAR_BUTTON_TOPIC, payload: Object.freeze({ n }), group: 'System' })));
 
 // ---------------------------------------------------------------------------------------
 // *** A LIVE CALL'S CONTROLS (2026-10-02). *** Mike: during a call the transport bar shows "volume, mute my
@@ -198,6 +205,8 @@ export const SYSTEM_ACTIONS = [
   // 2026-10-02: the transport bar takes the switch (pressed again, or back from the top, it lets go). Not on
   // the remote-drive allowlist, for the reason the rest of this list is not.
   { id: BAR_SCAN_TOPIC, label: 'Walk the transport bar with the switch (press again to leave)', topic: BAR_SCAN_TOPIC, group: 'System' },
+  ...BAR_BUTTON_ACTIONS,
+  { id: BAR_TURN_TOPIC, label: 'Change what the bar shows (the next few buttons, then the rest of the bar)', topic: BAR_TURN_TOPIC, group: 'System' },
   // *** LOCK THIS SCREEN (2026-10-05; screen_lock.js SCREEN_LOCK_ACTION, the same string, written out here so
   // this file imports nothing). *** Ctrl+Shift+L by default (screen_lock.js LOCK_KEY_BINDINGS), movable to any
   // key or switch from Devices. Locked, everything on the screen keeps working and only the ways out and the
@@ -665,6 +674,9 @@ export const MODULE_VERBS = {
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
   fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
   ask_ball:      { select: 'ask_ball/select' },
+  // (row 2.878) Dice: a press rolls. Hearts: next gives one back, previous takes one, and one switch alone takes them and then fills them.
+  dice:          { select: 'dice/select' },
+  hearts:        { next: 'hearts/next', prev: 'hearts/prev', select: 'hearts/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },
   // (rows 2.117, 2.338) The timeline: Later and Earlier step through the dates; `select` reads the one chosen.
@@ -919,6 +931,7 @@ export const MODULE_VERBS = {
   maker_wires:   { next: 'maker_wires/next', prev: 'maker_wires/prev', select: 'maker_wires/select', back: 'maker_wires/back' },
   // World Builder (row 2.837): the shared light goes round what is in the room, and round a chosen thing's own buttons.
   stranded:      { next: 'stranded/next', prev: 'stranded/prev', select: 'stranded/select' },   // row 2.881
+  inventory:     { next: 'inventory/next', prev: 'inventory/prev', select: 'inventory/select', back: 'inventory/back' },   // row 2.896
   world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
@@ -1011,6 +1024,9 @@ export const MODULE_VERBS = {
   buildit:      { next: 'buildit/next', prev: 'buildit/prev', select: 'buildit/select',
                    left: 'buildit/left', right: 'buildit/right', up: 'buildit/up', down: 'buildit/down',
                    play: 'buildit/resume', pause: 'buildit/pause' },
+  // row 2.898: Build from pieces. Next / prev go over the pieces, then the places; the arrows move the builder's cursor.
+  buildpieces:  { next: 'buildpieces/next', prev: 'buildpieces/prev', select: 'buildpieces/select',
+                   left: 'buildpieces/left', right: 'buildpieces/right', up: 'buildpieces/up', down: 'buildpieces/down' },
   // 2026-10-02 (games wait for Start; Space is Pause / Play): play / pause start-or-resume and pause, on every
   // game below. The quiz games answer `<type>/resume`, not `/play` (quiz_view.js: `/play` names a game).
   rhythm:        { next: 'rhythm/next', prev: 'rhythm/prev', select: 'rhythm/select', back: 'rhythm/back',

@@ -10,7 +10,7 @@
 //     sessions they are here only while they have a job.
 //   each AI session open on this computer (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
 //     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs, and which session is which AI is not known here.
-// WHERE THEY ARE: working, waiting (an amber plate) or asleep at their own desk; just finished, up and about in the break area.
+// WHERE THEY ARE: working, waiting (a lit lamp on the desk, and a lit plate) or asleep at their own desk; just finished, up and about in the break area.
 //
 // MOVING. A worker whose place changed walks there, along the aisles. Now and then somebody working goes for a coffee,
 // and those who have finished go between their sofa, the coffee and a table, two by two, and talk (Mike, 2026-12-27: "background
@@ -62,6 +62,25 @@ const NAME_LINE = 21;
 const ink = '#2a1e12';
 const OUTFITS = ['nimrodCardigan', 'cozyCardigan', 'cozyKnit', 'fallSweater', 'fallFlannel', 'springCardigan', 'summerShirt'];
 const AT_WORK = ['keyboard', 'make', 'think', 'nod'];
+// NOBODY IN STEP (Mike, 2026-12-29: people "doing different things, a bit random"). Each person's movements have a speed and a starting
+// moment of their own, from their id, so they are the same after a redraw, which goes on where it was (`clock`, in seconds). From a fifth
+// slower to a quarter quicker: two people doing the same thing drift apart, and it still looks like that thing. A person's whole body and
+// what they hold share one timing. The movements themselves are motion_kit.js's.
+const SLOWEST = 0.8, QUICKEST = 1.25;
+export const ownPace = (id) => {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+  return { speed: SLOWEST + (h % 1000) / 999 * (QUICKEST - SLOWEST), start: (Math.floor(h / 1000) % 1000) / 1000 };
+};
+/** A figure's drawing with its looping movements at that person's own pace. PURE. */
+export const inOwnTime = (svg, id, clock = 0) => {
+  const { speed, start } = ownPace(id);
+  return svg.replace(/(animation:[\w-]+) (\d+)ms ease-in-out infinite/g, (_, name, ms) => {
+    const d = Math.round(ms / speed);
+    return `${name} ${d}ms ease-in-out ${-Math.round((clock * 1000 + start * d) % d)}ms infinite`;
+  });
+};
 const PAINT = {
   office: { panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
   village: { panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
@@ -93,12 +112,12 @@ export function readThreads(v) {
 /** What a thread's nameplate says: its nickname, its title, "Private", or without any of them its kind of work. PURE. */
 export const threadName = (t) => t.nick || t.name || (t.private ? 'Private' : WORK_LABELS[t.work]);
 /** ...and the line under it. PURE. */
-export const threadDoing = (t) => (t.state === 'waiting' ? 'Waiting for somebody' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
+export const threadDoing = (t) => (t.state === 'waiting' ? 'Waiting for an answer' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
   : WORK_JOKES[t.work][(parseInt(t.id, 16) || 0) % 3]);
 /** The longer sentence, for pointing at a cubicle and for its card. PURE. */
 export function whoWords(t) {
   const on = t.work === 'other' ? '' : ` Its kind of work: ${WORK_LABELS[t.work].toLowerCase()}.`;
-  return `${{ working: 'Working right now.', waiting: 'Waiting for somebody.', finished: 'Finished in the last half hour.', resting: 'Open, with nothing to do.' }[t.state]}${on}`;
+  return `${{ working: 'Working right now.', waiting: 'Waiting for an answer.', finished: 'Finished in the last half hour.', resting: 'Open, with nothing to do.' }[t.state]}${on}`;
 }
 /** `words` on at most two lines of about `n` letters, cut with dots. PURE. */
 export function nameLines(words, n = NAME_LINE) {
@@ -122,7 +141,7 @@ export function roomWords(threads) {
   if (!threads) return '';
   const n = (s) => threads.filter((t) => t.state === s).length, parts = [];
   if (n('working')) parts.push(`${n('working')} working`);
-  if (n('waiting')) parts.push(`${n('waiting')} waiting`);
+  if (n('waiting')) parts.push(`${n('waiting')} waiting for an answer`);
   if (n('finished')) parts.push(`${n('finished')} just finished`);
   if (n('resting')) parts.push(`${n('resting')} resting`);
   return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open on this computer.';
@@ -199,10 +218,14 @@ const TOOL = {
   site: '<circle cy="-20" r="15" fill="#bfe0f0" stroke="#2a1e12" stroke-width="2"/><path d="M-15 -20h30M0 -35q-12 15 0 30q12 -15 0 -30" fill="none" stroke="#2a1e12" stroke-width="1.800"/><path d="M-9 0h18" stroke="#2a1e12" stroke-width="4"/>',
   other: '<rect x="-9" y="-18" width="17" height="18" rx="2" fill="#fbf6ec" stroke="#2a1e12" stroke-width="2"/><path d="M8 -14q9 0 7 6t-7 4" fill="none" stroke="#2a1e12" stroke-width="2.600"/>',
 };
+// THE LIGHT of somebody waiting for an answer (Mike, 2026-12-28: "a light or something on their desk or, have their name tag light
+// up"; a hand kept up "would look weird"). `glow` is the room's slow pulse, still for a screen that asks for less motion.
+const LAMP = '<g class="ao-lamp"><g class="glow"><circle cy="-44" r="46" fill="#ffc21f" opacity=".32"/><circle cy="-44" r="30" fill="#ffc21f" opacity=".5"/></g>'
+  + `<path d="M-15 -28v-14a15 15 0 0 1 30 0v14Z" fill="#ffb000" stroke="${ink}" stroke-width="2.6"/><path d="M-7 -34v-8a7 7 0 0 1 6 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="-21" y="-28" width="42" height="28" rx="4" fill="#4a4a52" stroke="${ink}" stroke-width="2.6"/></g>`;
 const nameplate = (d, t, room) => {
   const lines = nameLines(threadName(t)), says = threadDoing(t), w = Math.min(room, 34 + Math.max(...lines.map((l) => l.length * 11), says.length * 9)), h = 28 + lines.length * 22;
   const fit = (s, px) => (s.length * px > w - 14 ? ` textLength="${r1(w - 18)}" lengthAdjust="spacingAndGlyphs"` : '');
-  return at(d.x, d.y + 8, `<rect x="${r1(-w / 2)}" width="${r1(w)}" height="${h}" rx="7" fill="${t.state === 'waiting' ? '#f6d77a' : '#fbf6ec'}" stroke="${ink}" stroke-width="2.4"/>`
+  return at(d.x, d.y + 8, (t.state === 'waiting' ? `<rect class="glow" x="${r1(-w / 2 - 6)}" y="-6" width="${r1(w + 12)}" height="${h + 12}" rx="12" fill="#ffc21f"/>` : '') + `<rect x="${r1(-w / 2)}" width="${r1(w)}" height="${h}" rx="7" fill="${t.state === 'waiting' ? '#f6d77a' : '#fbf6ec'}" stroke="${ink}" stroke-width="2.4"/>`
     + lines.map((l, i) => `<text y="${21 + i * 22}" text-anchor="middle" ${FONT} font-size="20"${fit(l, 11)} fill="${ink}">${esc(l)}</text>`).join('')
     + `<text y="${h - 9}" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-size="16.5" font-style="italic"${fit(says, 8.6)} fill="${ink}">${esc(says)}</text>`);
 };
@@ -266,7 +289,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
   // ---- figures ----
   const figure = (p, pose, motion, animated) => {
     const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
-    return strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker'));
+    return inOwnTime(strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker')), p.id, clock);
   };
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
   const doing = (p) => (p.state === 'working' ? ['stand', p.sid ? T.stations[p.sid].motion : plainLook(p.id).motion]
@@ -351,7 +374,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
     s += row.map((d) => walls(d, plan.cellW, c, d.n + r) + (d.p ? decor(d, plan.cellW, d.n + r) : '')).join('') + row.map((d) => (d.p && !d.p.back ? d.p.art : '')).join('');
     for (const d of row) {
       const p = d.p;
-      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null); if (p && labels) s += nameplate(d, p, plan.cellW - 10);
+      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null) + (p?.state === 'waiting' ? at(d.x - 62, d.y - 84, LAMP) : ''); if (p && labels) s += nameplate(d, p, plan.cellW - 10);
         // The whole cubicle is the button: pointing at it says more, and a press opens its card (modules/ai_office.js).
         if (p) { const say = esc(`${threadName(p)}. ${whoWords(p)}`); s += `<rect class="ao-cell" data-ao-who="${p.id}" role="button" tabindex="0" aria-label="${say}" x="${r1(d.x - plan.cellW / 2 + 4)}" y="${d.y - 214}" width="${plan.cellW - 8}" height="290" rx="8" fill="#fff" fill-opacity="0" style="cursor:pointer"><title>${say}</title></rect>`; }
         continue; }

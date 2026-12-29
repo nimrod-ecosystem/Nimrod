@@ -391,6 +391,9 @@ export function priceHistory(base, cfg = {}, nowMs = Date.now()) {
   return out;
 }
 
+/** The extra for so many right in a row: `bonus` at every `every`th, else 0. `every` 0 turns it off. PURE. */
+export const streakBonus = (streak, every, bonus) => (every > 0 && streak > 0 && streak % every === 0 ? bonus : 0);
+
 export const POINTS_STREAM = 'points';        // well-known shared stream key
 export const POINTS_TOPIC  = 'points/award';  // bus topic — live nudge, NOT the record
 export const POINTS_KIND   = 'points';        // event kind within the stream

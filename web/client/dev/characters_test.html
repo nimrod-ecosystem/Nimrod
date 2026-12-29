@@ -33,9 +33,11 @@ piece list (<code>room_parts.js</code>: each world's pieces drawn in a real room
 
 <script type="module">
 import {
-  figureSvg, figureBody, OUTFITS, OUTFIT_THEMES, DEFAULT_CHARACTERS, COURT_PICK, courtOutfit, POSES, SKIN_TONES,
+  figureSvg, figureBody, POSE_DATA, OUTFITS, OUTFIT_THEMES, DEFAULT_CHARACTERS, COURT_PICK, courtOutfit, POSES, SKIN_TONES,
   HAIR_COLOURS, HAIR_STYLES, SUIT_PATH,
 } from '../character_kit.js';
+import { MOTIONS, checkMotion, motionTiming } from '../motion_kit.js';
+import { catSvg } from '../cat_kit.js';
 import { SLOT_KEYS, ITEMS, itemsFor, itemOf, isNamed, piecesOf, outfitIdFor, wholeOutfit } from '../wardrobe.js';
 import { KIT, KIT_WORLDS, kitByWorld } from '../theme_kits.js';
 import { TOWN_DRESS, PLACES, HOMES, PARK_SCENES, PLACE_FOR, placeSvg, placeInfo, placeRecipe, parkScene } from '../town.js';
@@ -111,7 +113,10 @@ try {
       // office's baton); Nuit the Enchantress; the debate pose. Its two imports renamed (./motionKit.js to ./motion_kit.js,
       // ../props/propsKit.js to ./props_kit.js), and nothing else. cast.js, motion_kit.js and motion_library.js came with it,
       // their imports renamed the same way.)
-      'character_kit.js': 'f282c78d90ec9bdc7c43aecf1609b4cf15594f2925ccf719e9c76787c09484c1',
+      // (2026-12-29, DELIBERATELY, AND THE FIRST TIME IT IS NOT DESIGN'S FILE AS IT CAME: figureSvg plays several motions at once
+      // and takes a speed, a start and a clock (layerMotions, motion_kit.js), and there are two poses, thumbsUp and checkWatch,
+      // with a thumb and a watch. A NEW character_kit.js FROM DESIGN WILL UNDO IT: the motion section below then says so.)
+      'character_kit.js': '49a2e894beb3a149ab781d49091c3805de2b29d74153b42092afe95e2250b055',
       // (2026-10-31, DELIBERATELY: Design's builders handoff (System18, 2026-10-24) - 31 pieces for the fifteen newer
       // worlds, which System19's town.js furnishes its homes with. Marked "ships as it is"; missed until now.)
       'theme_kits.js': '4d5cd05a89914183de2adee802aae1e9f5b84efe7787ece6af5c2ef82a706022',
@@ -131,7 +136,7 @@ try {
       const text = (await (await fetch(`../${f}`, { cache: 'no-store' })).text()).replace(/\r\n/g, '\n');
       const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
         .map((b) => b.toString(16).padStart(2, '0')).join('');
-      check(`*** web/client/${f} is byte for byte Design's file (line endings aside) ***`, hash === pin, hash);
+      check(`*** web/client/${f} is the file the notes above describe (line endings aside) ***`, hash === pin, hash);
       const imports = [...text.matchAll(/^\s*import\b[^;]*from\s*'([^']+)'/gm)].map((m) => m[1]).join();
       check(`${f} imports ${IMPORTS[f] || 'nothing'}`, imports === IMPORTS[f], imports);
     }
@@ -164,6 +169,50 @@ try {
     const unnumbered = (s) => s.replace(/\b(rg|ck|kid|fg)\d+/g, '$1#');
     check('an unknown outfit draws the Royal robe, not nothing',
       unnumbered(figureBody({}, { outfit: 'nope' })) === unnumbered(figureBody({}, { outfit: 'royal' })));
+  }
+
+  section('*** motion_kit: one pool of movements, two at once, and nobody in step (2026-12-29) ***');
+  {
+    const look = DEFAULT_CHARACTERS.queen.look, draw = (o) => figureSvg(look, { outfit: 'nimrodCardigan', ...o }, 'Q');
+    const styles = (svg) => svg.match(/<style>[^]*?<\/style>/g) || [];
+    const anims = (svg) => Object.fromEntries([...svg.matchAll(/\.m-(\w+)\{transform-origin:0 0;animation:[\w-]+ ([^}]+)\}/g)].map((m) => [m[1], m[2]]));
+    const poses = (svg) => Object.fromEntries([...parse(svg).querySelectorAll('[class^="j-"]')].map((e) => [e.getAttribute('class').slice(2), e.getAttribute('transform')]));
+    const ids = Object.keys(MOTIONS), wrong = ids.filter((i) => checkMotion(MOTIONS[i]).length || MOTIONS[i].id !== i);
+    check(`every one of the ${ids.length} movements is in the one format`, ids.length > 90 && !wrong.length, wrong.map((i) => `${i}: ${checkMotion(MOTIONS[i])}`).join('; '));
+    check('...and a part nobody has is refused', checkMotion({ ...MOTIONS.nod, parts: ['wing'] }).length === 1);
+    const wants = ['walk', 'run', 'jump', 'drink', 'checkWatch', 'waveHello', 'thumbsUp', 'smile', 'yawn'];
+    const odd = wants.filter((m) => { const s = draw({ motion: m }), e = draw({ motion: m, animated: false }); return !parses(s) || !parses(e) || /undefined|NaN/.test(s + e) || styles(e).length; });
+    check('the ones asked for by name all draw, moving and still', !odd.length, odd.join());
+
+    const at = (o) => anims(draw({ motion: 'walk', ...o }));
+    check('with no speed or start, a movement is timed as it was written', Object.values(at({})).every((a) => a === '900ms ease-in-out infinite'), JSON.stringify(at({})));
+    check('*** a speed and a starting moment reach every joint alike ***', Object.values(at({ speed: 2, start: 0.5 })).length === Object.values(at({})).length && Object.values(at({ speed: 2, start: 0.5 })).every((a) => a === '450ms ease-in-out -225ms infinite'), JSON.stringify(at({ speed: 2, start: 0.5 })));
+    check('a redraw goes on where it was: two seconds later is two seconds further in', motionTiming(MOTIONS.walk, { clock: 2 }) === '900ms ease-in-out -200ms infinite' && motionTiming(MOTIONS.walk, { clock: 1.8 }) === '900ms ease-in-out infinite');
+    check('one that plays once begins at its beginning', motionTiming(MOTIONS.bow, { start: 0.5, clock: 9 }) === '1800ms ease-in-out 1 both');
+    check('a speed that makes no sense is the ordinary one', [0, -1, NaN, null, 'x'].every((speed) => motionTiming(MOTIONS.walk, { speed }) === '900ms ease-in-out infinite'));
+    const cup = draw({ motion: 'drink', speed: 2, start: 0.25 });
+    check('*** what a hand holds keeps time with the arm ***', anims(cup).propR === '1000ms ease-in-out -250ms infinite' && anims(cup).propR === anims(cup).elbowR, JSON.stringify(anims(cup)));
+
+    const both = draw({ motion: 'walk', layers: ['thumbsUp'] }), b = anims(both), up = poses(draw({ motion: 'thumbsUp' })), p = poses(both);
+    check('*** a thumbs up on a walk: the legs and the other arm walk, the right arm does the thumbs up ***',
+      ['root', 'hipL', 'hipR', 'kneeL', 'kneeR', 'shoulderL'].every((j) => b[j]?.startsWith('900ms')) && b.elbowR?.startsWith('1800ms') && !b.shoulderR, JSON.stringify(b));
+    check('...with the arm where a thumbs up has it, the smile, and both names', p.shoulderR === up.shoulderR && p.elbowR === up.elbowR && /M86 104q14 16 28 0Z/.test(both) && labelOf(both) === 'Q, Walk in place, Thumbs up', labelOf(both));
+    // The arm is 40 long to the elbow and 42 to the hand, from a shoulder at 124; the thumb is 24 more. A child is cut at 120.
+    const reach = [-6, 0, 9].map((more) => { const s = POSE_DATA.thumbsUp.joints.shoulderR.rot, e = s + POSE_DATA.thumbsUp.joints.elbowR.rot + more, c = (d) => Math.cos(d * Math.PI / 180); return 124 + 40 * c(s) + 42 * c(e) - 24; });
+    check('*** a child\'s thumb stays on the hand: all of it is below the neck, where a child\'s drawing is cut ***', reach.every((y) => y > 120), reach.map(Math.round).join());
+    const names = [...both.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+    check('...and no joint is written twice', names.length > 0 && new Set(names).size === names.length);
+    check('a layer over a pose covers only its own parts', (() => { const c = poses(draw({ pose: 'happy', layers: ['thumbsUp'] })), h = poses(draw({ pose: 'happy' })); return c.shoulderL === h.shoulderL && c.elbowR === up.elbowR; })());
+    check('part of a movement: a yawn without its arms, on a walk', (() => { const y = anims(draw({ motion: 'walk', layers: [{ motion: 'yawn', parts: ['head', 'face'], speed: 2 }] })); return y.neck === '1000ms ease-in-out 1 both' && y.shoulderL.startsWith('900ms'); })());
+    check('a smile changes the face and nothing else', (() => { const s = draw({ motion: 'walk', layers: ['smile'] }); return JSON.stringify(anims(s)) === JSON.stringify(at({})) && /M86 104q14 16 28 0Z/.test(s); })());
+    check('a king who smiles still holds his scepter', (() => { const k = (o) => figureSvg(DEFAULT_CHARACTERS.king.look, { outfit: 'royal', role: 'king', suit: 'clubs', suitColor: '#234', ...o }, 'K'); const hand = /<g transform="rotate\(6 145 124\)">/; return hand.test(k({})) && hand.test(k({ layers: ['smile'] })); })());
+    check('a movement nobody knows is left out', draw({ layers: ['noSuchThing', null, 'constructor'] }).includes('aria-label="Q">'));
+    check('the cat: a tail swish on a walk, at the same speed; a wave he has no arm for is no harm', (() => { const c = catSvg({ motion: 'walk', layers: ['tailSwish', 'thumbsUp'], speed: 2 }), a = anims(c); return parses(c) && a.root === '450ms ease-in-out infinite' && a.tail === '900ms ease-in-out infinite' && !/undefined|NaN/.test(c); })());
+
+    const moving = [both, cup, draw({ motion: 'checkWatch', start: 0.3 }), catSvg({ motion: 'walk', layers: ['tailSwish'] })];
+    check('*** every moving part is only for a screen that has not asked for less motion ***', moving.every((s) => styles(s).length && styles(s).every((x) => x.startsWith('<style>@media (prefers-reduced-motion: no-preference){'))));
+    const still = draw({ motion: 'walk', layers: ['thumbsUp'], animated: false });
+    check('*** and the still picture of two at once reads on its own: the legs apart, the thumb up ***', !styles(still).length && poses(still).elbowR === up.elbowR && /class="m-hipL" transform=/.test(draw({ motion: 'run', layers: ['thumbsUp'], animated: false })));
   }
 
   section('*** theme_kits: every world\'s pieces draw, each with a label ***');
@@ -319,7 +368,9 @@ try {
 
   // To look at.
   const sheet = document.getElementById('sheet');
-  sheet.innerHTML = OUTFIT_THEMES.map((t) => ['king', 'queen', 'jack', 'joker'].map((role) => figureSvg(DEFAULT_CHARACTERS[role].look,
+  sheet.innerHTML = [['walk', ['thumbsUp']], ['thumbsUp'], ['checkWatch'], ['walk', ['checkWatch', 'smile']], ['run'], ['drink'], ['jump']]
+    .flatMap(([motion, layers]) => ['king', 'queen'].map((k) => figureSvg(DEFAULT_CHARACTERS[k].look, { outfit: COURT_PICK.nimrod[k], motion, layers }, `${DEFAULT_CHARACTERS[k].name}`))).join('')
+    + OUTFIT_THEMES.map((t) => ['king', 'queen', 'jack', 'joker'].map((role) => figureSvg(DEFAULT_CHARACTERS[role].look,
     { outfit: COURT_PICK[t][role], role, suit: role === 'joker' ? null : 'hearts', suitColor: '#b03a2e' }, `${DEFAULT_CHARACTERS[role].name}, ${t}`)).join('')).join('')
     + Object.keys(TOWN_DRESS).map((t) => `<span class="wide">${placeSvg(PLACE_FOR.K, t)}</span>`).join('');
 } catch (err) {

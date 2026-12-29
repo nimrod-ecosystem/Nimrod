@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Use your phone as the bar and the trackpad of a screen across the room: change dashboards, press its buttons, and move its cursor.">
+<meta name="robots" content="noindex">
+<title>Phone remote — Nimrod</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<link rel="stylesheet" href="./layers.css">
+<link rel="stylesheet" href="./modules.css">
+<link rel="stylesheet" href="./phone_bar.css">
+<style>
+  /* The beta banner takes its height first, and the remote has the rest: the row at the bottom stays on the phone's screen. */
+  html { height:100%; }
+  body { margin:0; height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
+    font:17px/1.35 var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+  #app { flex:1 1 0; min-height:0; box-sizing:border-box; padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 8px); }
+</style>
+<!-- (row 2.164, 2026-10-31) the look this page last settled on, painted before it is drawn (theme_boot.js) -->
+<script src="theme_boot.js" data-theme-page="stored"></script>
+</head>
+<body>
+<div id="app"></div>
+<script src="load_watch.js"></script>
+<script type="module">
+  import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
+  import { mountPhoneBar } from './phone_bar.js';
+  applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
+  mountPhoneBar(document.getElementById('app'))
+    .then((page) => { window.__phoneBar = page; })
+    .catch((err) => { console.error('phone bar: failed to start', err); });
+</script>
+<!-- live and beta (2026-10-14): a small banner along the top while this page is beta (modules_catalog.js PAGE_STAGES). -->
+<script type="module">import { mountBetaBanner } from './beta.js'; mountBetaBanner({ page: 'phone_bar.html' });</script>
+</body>
+</html>

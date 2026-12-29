@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The front page, and the one an AI assistant reads to connect itself. The rest of the site is an application, not content - see robots.txt. -->
+<!-- The front page, and the ones an AI assistant reads: to connect itself, every module in words, and how to write a game. The rest of the site is an application, not content - see robots.txt. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://nimrodecosystem.com/</loc>
@@ -9,6 +9,12 @@
   </url>
   <url>
     <loc>https://nimrodecosystem.com/connect_ai.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://nimrodecosystem.com/modules.txt</loc>
+  </url>
+  <url>
+    <loc>https://nimrodecosystem.com/game_maker_ai.txt</loc>
   </url>
 </urlset>

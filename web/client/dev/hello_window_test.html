@@ -182,6 +182,21 @@ try {
   check('zoomed twice', mapped().level === 2 && !a.btn('farther').disabled);
   a.btn('east').click();
   check('the next town: the map goes there, as close as it was', Math.abs(mapped().look.lon - here().lon) < 0.01 && mapped().level === 2);
+  // A mouse on it (row 2.884): the shared view's ways, on a map.
+  const world = a.q('.hw-map canvas'), wr = world.getBoundingClientRect(), town = a.p().at;
+  const ev = (type, x, y, more = {}) => { const at = world.getBoundingClientRect(), e = new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: at.left + x, clientY: at.top + y, ...more }); world.dispatchEvent(e); return e; };
+  const [cx, cy] = [wr.width / 2, wr.height / 2], l0 = mapped().look, under = (x) => mapped().look.lon + (x - cx) / mapped().look.per;
+  ev('pointerdown', cx, cy); ev('pointermove', cx - 40, cy); ev('pointerup', cx - 40, cy);
+  check('*** dragged, the map goes with it, and no town is chosen ***', Math.abs(nearLon(mapped().look.lon, l0.lon) - l0.lon - 40 / l0.per) < 0.01 && a.p().at === town, J([l0, mapped().look]));
+  // A browser gives a wheel's place in whole dots, and cuts off the rest. So it is put on a whole one: half a dot off here is not the zoom being off.
+  const whole = Math.round(world.getBoundingClientRect().left + cx + 30) - world.getBoundingClientRect().left, u0 = under(whole), notch = ev('wheel', whole, cy, { deltaY: -100 });
+  check('*** the wheel zooms a little at a time, and what is under it stays ***', mapped().level > 2 && mapped().level < 3 && Math.abs(nearLon(under(whole), u0) - u0) < 0.01 && notch.defaultPrevented, J([mapped(), u0, under(whole), whole, cx]));
+  for (let i = 0; i < 12; i++) ev('wheel', cx, cy, { deltaY: 600 });
+  check('...out to the whole world, where the wheel is the page’s again, and Zoom out has nothing to do', mapped().level === 0 && !ev('wheel', cx, cy, { deltaY: 100 }).defaultPrevented && a.btn('farther').disabled, J(mapped()));
+  check('...and in again', ev('wheel', cx, cy, { deltaY: -100 }).defaultPrevented && !a.btn('farther').disabled);
+  const other = PLACES.find((p) => { const s = spot(p, mapped().look, wr.width, wr.height); return p.id !== town && s.x > 5 && s.x < wr.width - 5 && s.y > 5 && s.y < wr.height - 5 && PLACES.every((q) => { const t = spot(q, mapped().look, wr.width, wr.height); return q === p || Math.hypot(s.x - t.x, s.y - t.y) > 4; }); });
+  const os = spot(other, mapped().look, wr.width, wr.height); ev('pointerdown', os.x, os.y); ev('pointerup', os.x, os.y);
+  check('*** pressed, a town is gone to ***', a.p().at === other.id, `${a.p().at} ${other.id}`);
   const picture = () => a.q('.hw-map canvas').toDataURL();
   const looks = new Set(Object.keys(MAP_STYLES).map((s) => { a.state.set({ mapStyle: s }); return picture(); }));
   check('*** each style draws it differently ***', looks.size === Object.keys(MAP_STYLES).length, String(looks.size));

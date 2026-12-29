@@ -27,6 +27,7 @@ import { mergeParts, dowelTris, isClosed } from '../brick_merge.js';
 import { modelById, BASE_IDS } from '../brick_models.js';
 import { boardBuild } from '../brick_board.js';
 import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
+import { plainOf, sizesOf, buildAt, halfOf } from '../brick_print.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { applyTheme } from '../theme.js';
@@ -90,6 +91,26 @@ try {
     check('nothing built: no steps', buildSteps(newBuild()).length === 0);
   }
 
+  section('*** a model at the size you want ***');
+  {
+    const b = setBuild('storehouse'), longs = (m) => J(sizesOf(m).filter((r) => r.made).map((r) => r.long));
+    check('the storehouse: 280, 560 or 1120 mm', longs(b) === '[280,560,1120]', longs(b));
+    for (const t of [1, 2]) {
+      const m = buildAt(b, t, { bed: 180 }), plan = dowelPlan(m), size = mergeParts(m.parts).size;
+      check(`*** ${t} times: ${m.parts.length} pieces, ${size[0]} mm wide, one object, all of it fits the plate, and the base is not put on twice ***`, size[0] === 280 * t && size[2] === 240 * t + 10 && piecesHeld(m, plan) === 1 && !plan.bare && !inventory(m, { bed: 180, plan }).tooBig, J(size));
+      check('...and it stands as it was made', J(settle(m.parts)) === J(m.parts));
+    }
+    check('bigger again from there, and the name says the size once', longs(buildAt(b, 2)) === '[280,560,1120]' && buildAt(buildAt(b, 2), 2).name === 'Storehouse, 1120 mm', buildAt(buildAt(b, 2), 2).name);
+    const solid = (m) => J(plainOf(m).parts.flatMap((p) => { const c = []; for (let x = p.x; x < p.x + p.w; x += 40) for (let y = p.y; y < p.y + p.h; y += 40) for (let z = p.z; z < p.z + p.l; z += 40) c.push([x, y, z, p.colour].join()); return c; }).sort());
+    check('*** made bigger and then half that again: the same shape and colors it started with ***', solid(buildAt(buildAt(b, 2), 0.5)) === solid(b) && buildAt(buildAt(b, 2), 0.5).name === 'Storehouse, 280 mm');
+    check('one that will not halve says so: 140 mm is not made', halfOf(plainOf(b)) === null && buildAt(b, 0.5) === null && sizesOf(b)[0].made === false);
+    check('every size that is offered can be made, up from the biggest too', [b, buildAt(b, 2), buildAt(b, 4)].every((m) => sizesOf(m).filter((r) => r.made).every((r) => buildAt(m, r.times))));
+    const long = (rot) => normalizeBuild({ ...newBuild(), parts: [{ id: 'a', part: 'brick', w: 160, l: 40, h: 40, x: 80, y: 0, z: 80, rot, colour: 'theme1' }] });
+    check('a turned brick keeps the way it lies', J(plainOf(long(1)).ground) === '{"w":1,"d":4}' && J(plainOf(long(0)).ground) === '{"w":4,"d":1}');
+    check('a shelf and an empty model have no sizes, and nothing is made', [setBuild('shelf'), newBuild()].every((m) => sizesOf(m) === null && buildAt(m, 2) === null));
+    check('more pieces than a model holds: nothing is made, rather than part of it', buildAt(b, 16, { bed: 180 }) === null);
+  }
+
   section('in the Brick builder');
   {
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
@@ -109,6 +130,13 @@ try {
     try { q('[data-piece="CONN_10_collar_v1"]').click(); q('[data-piece^="modl_160x160x10"]').click(); } finally { HTMLAnchorElement.prototype.click = click; }
     check('*** Get its file: one piece as an STL, by the name the CAD side gives it, and how many to print ***', J(got) === J(['CONN_10_collar_v1.stl', 'modl_160x160x10_sockets_v1.stl']) && /Print 6 of it/.test(say()), J([got, say()]));
     check('a switch reaches the set, the steps and the files', ['set:shelf', 'stepPrev', 'pieceFile'].every((a) => q(`[data-act="${a}"]`)));
+    check('a shelf has no sizes to pick, and says why', q('[data-act="size:2"]').hidden && /only on the ground/.test(q('[data-size-note]').textContent));
+    q('[data-act="set:storehouse"]').click();
+    q('[data-want]').value = '600'; q('[data-want]').dispatchEvent(new Event('input', { bubbles: true }));
+    check('*** say about how big, and the closest size is marked ***', q('[data-act="size:2"]').textContent === '560 mm (closest)' && q('[data-act="size:1"]').textContent === '280 mm', q('[data-group="sizes"]').textContent);
+    q('[data-act="size:2"]').click();
+    check('*** press it: a model of its own at that size, with its pieces and dowels, and the first one kept ***', /^Storehouse, 560 mm: \d+ pieces and \d+ dowels/.test(say()) && q('[data-name]').value === 'Storehouse, 560 mm' && Object.values(data).some((v) => v?.name === 'Storehouse'), say());
+    check('from there the smaller one is offered, and nothing too big to make', q('[data-act="size:0.5"]').textContent === '280 mm' && !q('[data-act="size:0.5"]').hidden && q('[data-act="size:4"]').hidden && !/smaller brick/.test(q('[data-size-note]').textContent), q('[data-group="sizes"]').textContent);
     inst.impl.__view().scan(1); const lit = () => host.querySelectorAll('[data-lit="1"]').length;
     check('...with one light', lit() === 1);
     inst.destroy(); host.remove();

@@ -10,11 +10,16 @@
 // is big buttons and a keyboard, which suits one switch or a small panel, and the bench is a rack of cables. They share the sounds
 // (`savedSounds`), the keys (../piano_keys.js) and the speaker (../synth_speaker.js).
 //
+// *** "KEEP IT GOING" (2026-12-28, Mike: "something you want to kind of be used like a background drone"). ***  It holds the sound down by itself, on
+// a speaker of its own, so another sound can be picked and played over it. One at a time. FOR more than one: layers are how drones are made.
+// AGAINST, for now: each has to be found and stopped again, and one Stop is easier for whoever is in the room. Stop, Mute, and leaving the
+// screen all end it, and so does GOING_MAX_MIN.
+//
 // "Hear them all" goes through every sound once and ends where it began; Stop stays on the one being heard. It makes no sound until somebody presses something. Off the screen, it is silent.
 
 import { registerModule } from '../module.js';
 import { normalizePatch, readySound } from '../synth.js';
-import { KINDS, INSTRUMENTS, FEELS, FEEL_MAX, phraseOf, phraseSeconds, feelsOf, cleanFeel, withFeel, knobsMoved, sayFeel, readyName } from '../instruments.js';
+import { KINDS, INSTRUMENTS, FEELS, FEEL_MAX, phraseOf, phraseSeconds, feelsOf, cleanFeel, withFeel, knobsMoved, sayFeel, readyName, isHeld, droneKeys } from '../instruments.js';
 import { nextName } from './synth.js';
 import { SHARED_KEY, SOUND_PREFIX, savedSounds } from '../sound_names.js';
 import { createMidiPlay } from '../midi_in.js';
@@ -27,6 +32,7 @@ export const TYPE = 'instruments';
 export const TITLE = 'Instruments';
 export const SETTINGS = [LETTERS_FIELD];
 export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch' });
+export const GOING_MAX_MIN = 60;      // a drone nobody stops ends by itself: an hour is a whole visit or a long game, and it does not play on all night. A guess
 export const GAP_MS = 700;             // between two sounds in "Hear them all": enough for the last note to die away and be told from the next
 
 const STYLE_ID = 'instruments-style';
@@ -54,6 +60,7 @@ registerModule(
     let shared = null; let root = null; let walk = null; let piano = null; let speaker = null; let midi = null; let dead = false;
     let pick = `ready:${INSTRUMENTS[0]}`; let feel = cleanFeel(); let base = readySound(INSTRUMENTS[0]); let now = base;
     let said = ''; let drawn = ''; let allTimer = 0; let allAt = -1; let allFrom = '';
+    let under = null; let going = null; let goingTimer = 0;      // the speaker of what is kept going: { key, name, patch }
     const offs = [];
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
     const mine = () => savedSounds(row());
@@ -67,7 +74,7 @@ registerModule(
       if (dead || !root) return;
       const list = mine();
       const one = (key, name) => btn(`pick:${key}`, esc(name), ` aria-pressed="${key === pick}"`);
-      const html = `<p class="in-name">${esc(now.name)}</p><div class="in-row" data-walk-section aria-label="Hear it">${btn('hear', 'Hear it')}${btn('all', allTimer ? 'Stop' : 'Hear them all')}</div>`
+      const html = `<p class="in-name">${esc(now.name)}</p><div class="in-row" data-walk-section aria-label="Hear it">${btn('hear', 'Hear it')}${btn('all', allTimer ? 'Stop' : 'Hear them all')}${going ? btn('letgo', `Stop ${esc(going.name)}`) : ''}${isHeld(now) && going?.key !== pick ? btn('keepon', going ? 'Keep this one going instead' : 'Keep it going') : ''}</div>`
         + '<div class="in-kinds">' + KINDS.map((k) => `<div class="in-row" data-walk-section aria-label="${k.label}"><h4>${k.label}</h4>${k.keys.map((id) => one(`ready:${id}`, readyName(id))).join('')}</div>`).join('')
         + (list.length ? `<div class="in-row" data-walk-section aria-label="Yours"><h4>Yours</h4>${list.map((s) => one(`mine:${s.id}`, s.name)).join('')}</div>` : '') + '</div>'
         + `<div class="in-row" data-walk-section aria-label="How it sounds"><h4>How it sounds</h4>${feelsOf(base).map((k) => `<div class="in-feel">${btn(`less:${k}`, FEELS[k].less)}${btn(`more:${k}`, FEELS[k].more)}<span>${sayFeel(k, feel[k])}</span></div>`).join('')}`
@@ -87,6 +94,15 @@ registerModule(
       speaker.rewire();                 // not on top of the last few notes
       for (const [midi, at, long] of phrase) if (!speaker.play(midi, long, { wait: at })) return 0;
       return phraseSeconds(phrase);
+    }
+    function letGo() { clearTimeout(goingTimer); under?.hush(); going = null; }
+    function keepOn() {
+      speaker.rewire(); under.hush(); going = { key: pick, name: now.name, patch: normalizePatch(now) };
+      const held = droneKeys(pick.startsWith('ready:') ? pick.slice(6) : '').map((k) => under.play(k, GOING_MAX_MIN * 60));
+      if (!held.every(Boolean)) { letGo(); draw(); return false; }
+      clearTimeout(goingTimer); goingTimer = setTimeout(() => { letGo(); draw(); }, GOING_MAX_MIN * 60000);
+      draw(); tell(`${going.name} keeps going. Pick another sound to play over it.`);
+      return true;
     }
     function choose(key) {
       const s = find(key);
@@ -112,9 +128,9 @@ registerModule(
       if (Math.abs(to) > FEEL_MAX) { tell(`${FEELS[k].label}: that is as far as it goes.`); return false; }
       const was = now;
       feel = { ...feel, [k]: to }; now = withFeel(base, feel);
-      for (const [name, v] of knobsMoved(was, now)) speaker.set(name, v);
+      for (const [name, v] of knobsMoved(was, now)) { speaker.set(name, v); if (going?.key === pick) under.set(name, v); }
       keep(); draw(); tell(`${sayFeel(k, to)}.`);
-      if (!speaker.sounding()) hear();  // a knob nobody hears is a knob nobody understands
+      if (!speaker.sounding() && going?.key !== pick) hear();  // a knob nobody hears is a knob nobody understands
       return true;
     }
     function keepMine() {
@@ -132,6 +148,8 @@ registerModule(
       const played = piano.press(act);
       if (played !== undefined) return played;
       if (act === 'all') { allFrom = pick; nextOfAll(); return true; }
+      if (act === 'keepon') return keepOn();
+      if (act === 'letgo') { const { name } = going || {}; letGo(); draw(); tell(name ? `${name} has stopped.` : ''); return !!name; }
       if (act === 'midi') { midi.press(); return true; }
       if (act === 'hear') return hear() > 0;
       if (verb === 'pick') { if (!choose(arg)) return false; tell(`${now.name}. Play the keys.`); hear(); return true; }
@@ -139,7 +157,7 @@ registerModule(
       if (act === 'asmade') { choose(pick); tell('As it was made.'); hear(); return true; }
       return act === 'keep' && keepMine();
     }
-    function hush() { if (allTimer) stopAll(); piano?.allUp(); midi?.allUp(); speaker?.hush(); }
+    function hush() { if (allTimer) stopAll(); piano?.allUp(); midi?.allUp(); speaker?.hush(); if (going) { letGo(); draw(); } }
 
     return {
       async init() {
@@ -155,6 +173,7 @@ registerModule(
         mount.innerHTML = `<div class="in" tabindex="0" role="group" aria-label="${TITLE}">${pianoHtml()}<p class="in-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
         speaker = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'in'}`, patch: () => now, tell, busy: () => !!allTimer });
+        under = createSynthSpeaker({ ctx, id: `${TYPE}:${ctx.instanceId || 'in'}:under`, patch: () => going?.patch || now, tell });
         midi = createMidiPlay({ state, tell, draw, ...(ctx.midi ? { midi: ctx.midi } : {}), onNote: (note, level) => { if (allTimer) stopAll(); return speaker.play(note, null, { level }); } });
         piano = bindPiano(root, { onNote: (midi, seconds) => { if (allTimer) stopAll(); return speaker.play(midi, seconds); }, letters: () => state?.get?.()?.letters !== false, tell });
         walk = createControlWalk(root, { selector: 'button', sections: '[data-walk-section]', keep: true });
@@ -184,12 +203,12 @@ registerModule(
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }
         try { shared?.destroy?.(); } catch { /* fine */ }
-        piano?.destroy(); midi?.destroy(); walk?.destroy(); speaker?.destroy(); speaker = null; root = null;
+        piano?.destroy(); midi?.destroy(); walk?.destroy(); speaker?.destroy(); under?.destroy(); speaker = null; under = null; root = null;
         mount.innerHTML = '';
       },
       __press: press,
       __walk: () => walk,
-      __probe: () => ({ pick, feel, now, said, all: !!allTimer, sounding: speaker?.sounding() || 0, tones: speaker?.state() || null }),
+      __probe: () => ({ pick, feel, now, said, all: !!allTimer, going: going?.key || null, under: under?.sounding() || 0, sounding: speaker?.sounding() || 0, tones: speaker?.state() || null }),
     };
   },
 );

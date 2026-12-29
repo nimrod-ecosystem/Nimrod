@@ -163,6 +163,7 @@ export function mountRemote(root, {
       <div class="r-who" data-shared></div>
       <div class="r-status" data-status></div>
       <div class="r-pad" data-pad></div>
+      <p class="h-hint"><a data-phone-bar href="./phone_bar.html">Use this phone as their screen’s bar and trackpad</a> (beta)</p>
       <label class="r-fwd">
         <input type="checkbox" data-forward>
         <span>Send what <b>I</b> press — my keyboard and switches control their screen</span>
@@ -206,7 +207,7 @@ export function mountRemote(root, {
       <p class="h-hint">Anyone you add here can control this site on your device, from their own device, without you
         being there. They may also call these screens, unless you untick “May call” for them below. To let someone
         call without controlling anything, add them under “Who may call” below instead. A call waits for somebody at
-        the screen to answer, unless you let them drop in. Whoever is at the screen sees when someone is controlling
+        the screen to answer, unless you tick “Auto answer” for them. Whoever is at the screen sees when someone is controlling
         it.</p>
       <form class="h-new" data-grant-form>
         <input type="email" data-subject placeholder="their sign-in email" aria-label="who" required>
@@ -359,7 +360,9 @@ export function mountRemote(root, {
     for (const b of root.querySelectorAll('[data-verb]')) b.disabled = !live;
   }
 
+  function renderPhoneBar() { el('[data-phone-bar]').href = `./phone_bar.html${target.id ? `?person=${encodeURIComponent(target.id)}` : ''}`; }
   function renderPad() {
+    renderPhoneBar();
     el('[data-pad]').innerHTML = PANEL_ORDER
       .filter((v) => DRIVE_VERBS.includes(v))
       .map((v) => `<button class="r-key" data-verb="${esc(v)}">${esc(LABELS[v] || v)}</button>`)
@@ -465,6 +468,7 @@ export function mountRemote(root, {
     // Forwarding does not survive a change of subject either (nor the hold after a button press, row 2.83).
     if (forwarding) { forwarding = false; stopForwarding(); renderForward(); }
     clearPadHold();
+    renderPhoneBar();
     renderShared();
     renderGrants();
     renderApprovals().catch((err) => console.error('remote: intercom approvals', err));

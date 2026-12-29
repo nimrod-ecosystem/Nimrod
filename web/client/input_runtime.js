@@ -152,6 +152,7 @@ export function mountInputRuntime({
   onFocus = null,
   onUnhandled = null,
   onActivation = null,
+  onBindings = null,        // the bindings were read or changed
   attachDevices = true,
   makeGamepads = createGamepads,
   // Forwarded straight to `attachPointer` — see ITS OWN comment on `ignore` for what this is
@@ -212,6 +213,7 @@ export function mountInputRuntime({
     input.setBindings([...record.bindings, ...add, ...padBindings()]);
     input.setDevices(record.devices);
     input.setGate(record.gate);
+    try { onBindings?.(); } catch (err) { console.error('input runtime: bindings', err); }
   }
   apply(record);
 

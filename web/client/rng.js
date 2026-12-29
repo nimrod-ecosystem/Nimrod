@@ -61,20 +61,23 @@ export function mulberry32(seed) {
 }
 
 // --- Fisher–Yates shuffle ---------------------------------------------------
-// Returns a NEW shuffled array (never mutates the input). `rand` is injectable so
-// a shuffle can be made deterministic. Not a "shuffle bag" for playback — that
-// gives refill-runs; the weighted pick() below is the picker. This is for one-off
-// ordering (e.g. seeding a deterministic sequence).
+// THE ONE SHUFFLE (row 2.878): 18 files had written it again. Returns a NEW list and never changes the one it was given.
+// `rand` can be given, so an order can be made again. A draw outside [0, 1) or no number at all still lands in the list:
+// two of the copies guarded against that and the others didn't. Not a "shuffle bag" for playback: that gives runs at each
+// refill, and the weighted pick() below is the picker. NOT here on purpose: mixed_order.js and motif.js, whose orders come
+// from a name or a day with a random step of their own, and would change for everybody if they moved.
 export function shuffle(arr, rand = Math.random) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    const tmp = a[i];
-    a[i] = a[j];
-    a[j] = tmp;
+    const j = Math.min(i, Math.max(0, Math.floor((Number(rand()) || 0) * (i + 1))));
+    [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 }
+
+// --- Dice --------------------------------------------------------------------
+/** One die: 1 to `sides`. The same guard as the shuffle, so a bad draw is still a face of the die. */
+export const rollDie = (sides = 6, rand = Math.random) => 1 + Math.min(sides - 1, Math.max(0, Math.floor((Number(rand()) || 0) * sides)));
 
 // --- Weighting --------------------------------------------------------------
 // Raw weight of one id given its {n,last} stats. `lastChannel` is the channel of

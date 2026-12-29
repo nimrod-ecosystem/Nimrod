@@ -33,6 +33,7 @@ import { backupSources, listingWithin, createSourceRecheck, BACKUP_NONE, LISTING
 // the check is made before one is made: `sourceById`). The favourite says 'elsewhere' and the panel offers "Try on this
 // computer" (`tryHere`), the one fetch made on purpose. A backup on another computer is skipped like one that is down.
 import { quietReach, quietResolve, tryFromHere } from './media_sources.js';
+import { shuffle } from './rng.js';
 
 // *** BACKUP SOURCE (2026-10-08; media_sources.js argues the rows and defaults). *** A file or folder favourite whose
 // source can't be reached - not connected on this screen, a listing that fails, or not one of its files will play -
@@ -272,11 +273,7 @@ export function createLocalMusic({
     Promise.resolve(again).catch((err) => console.error('music: back to the main source', err));
   }
   function inOrder(tracks) {
-    const t = tracks.slice();
-    if (order !== 'inorder') {
-      for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
-    }
-    return t;
+    return order === 'inorder' ? tracks.slice() : shuffle(tracks, rand);
   }
   // The favourite's source could not be played from (`why`: 'not-connected' | 'unreachable' | 'unplayable'). Resolves
   // what playFile/playFolder return - `{ ok, tracks, backup }`, or `{ ok:false, reason:'superseded' }` - or null when
@@ -361,13 +358,7 @@ export function createLocalMusic({
       const tracks = (listing.items || []).filter((it) => it && it.url && isAudioPath(it.path || it.name || it.url))
         .map((it) => ({ url: it.url, path: it.path }));
       if (!tracks.length) return { ok: false, reason: 'no-audio' };
-      if (order !== 'inorder') {
-        for (let i = tracks.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
-        }
-      }
-      return begin(tracks, { kind: 'folder', sourceId, album }, g);
+      return begin(inOrder(tracks), { kind: 'folder', sourceId, album }, g);
     },
 
     /**

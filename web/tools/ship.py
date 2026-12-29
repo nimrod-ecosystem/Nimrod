@@ -19,7 +19,7 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
      test_*.py). The full sweep (all suites, about an hour) is the nightly job, not this: argued, a push should take
      minutes, and the sweep's own sweep-only timing reds are read by a person, not by a gate.
      Then, SAID AND NEVER A REASON TO STOP (Mike, 2026-12-24: is something being built twice?): a module's own version of a
-     shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new).
+     shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new), and what is locked inside one module (locked_pieces.py --new).
   5. PUSH: `git push origin <the checked commit>:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
      pop-up on the screen. With no stored sign-in it fails and says so; Mike signs in once (see `--help`).
 
@@ -319,10 +319,10 @@ def built_twice(files: list[str]) -> list[str]:
     if not any(f.startswith(('web/client/', 'web/server/', 'web/tools/')) and f.endswith(('.js', '.html', '.py')) for f in files):
         return []
     out = []
-    for args in (['web/server/test_one_version.py'], ['web/tools/find_copies.py', '--new']):
+    for args in (['web/server/test_one_version.py'], ['web/tools/find_copies.py', '--new'], ['web/tools/locked_pieces.py', '--new']):
         r = subprocess.run([sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', errors='replace')
         if r.returncode != 0:
-            said = [l.strip() for l in (r.stdout + '\n' + r.stderr).splitlines() if re.match(r'\s*(?:[\w/.-]+\.(?:js|html|mjs)(?::\d+)?: |\d+ tokens )', l)]
+            said = [l.strip() for l in (r.stdout + '\n' + r.stderr).splitlines() if re.match(r'\s*(?:[\w/.-]+\.(?:js|html|mjs|css)(?::\d+)?: |\d+ tokens )', l)]
             out += said or [f'{args[0]} did not finish: ' + ((r.stderr or r.stdout).strip().splitlines() or ['no words'])[-1]]
         out += [l.strip() for l in r.stdout.splitlines() if 'ANOTHER IS DUE' in l]
     return out
