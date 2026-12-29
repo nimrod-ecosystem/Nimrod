@@ -277,6 +277,8 @@ export function createProfilesClient({ user, baseURL = '' }) {
     speechCheckerURL: () => `${baseURL}/api/me/speech-checker`,
     // (row 2.781) The account's own theme (account_look.py): one row for the whole login, the same shape.
     accountLookURL: () => `${baseURL}/api/me/look`,
+    // (row 2.878) What was saved as a module in the Module Maker (made_modules.py): one row for the whole login, the same shape.
+    madeModulesURL: () => `${baseURL}/api/me/made`,
     // The account's screens (GET /api/screens): names and short ids, `this` on the one asking; never a secret.
     // `can_change`: false from a screen in a room (it may read, not change).
     screens: () => fetch(`${baseURL}/api/screens`, { headers: authHeaders(user) }).then(json),

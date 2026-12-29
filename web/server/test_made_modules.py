@@ -1,0 +1,121 @@
+"""test_made_modules.py - what was saved as a module, on the login (made_modules.py, row 2.878): the rules, then who may read and change it.
+
+    py -3.13 test_made_modules.py      (or the server's own venv python)
+"""
+import os
+import re
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import made_modules as M  # noqa: E402
+
+passed = failed = 0
+
+
+def check(name, ok, detail=""):
+    global passed, failed
+    passed, failed = passed + bool(ok), failed + (not ok)
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or detail == "" else f"   {detail}"))
+
+
+def raises(data):
+    try:
+        M.clean_made(data)
+        return False
+    except ValueError:
+        return True
+
+
+rec = lambda n="A", at=1: {"format": M.FORMAT, "at": at, "project": {"name": n}}  # noqa: E731
+print("\n== the rules ==")
+check("one is kept as it was", M.clean_made({"made_a1": rec()}) == {"made_a1": rec()})
+check("a deleted one is left out", M.clean_made({"made_a1": None, "made_b": rec()}) == {"made_b": rec()})
+check("a field nobody knows is dropped", M.clean_made({"made_a": {**rec(), "x": 1}}) == {"made_a": rec()})
+check("anything else is refused", all(raises(d) for d in ([], {"other": rec()}, {"made_a": 5}, {"made_a": {**rec(), "format": "x"}}, {"made_a": {**rec(), "project": 1}}, {"made_a b": rec()})))
+check(f"{M.MOST} is the most", not raises({f"made_{i}": rec() for i in range(M.MOST)}) and raises({f"made_{i}": rec() for i in range(M.MOST + 1)}))
+page = open(os.path.join(HERE, "..", "client", "maker_made.js"), encoding="utf-8").read()
+check("the page has the same format and the same most", f"MADE_FORMAT = '{M.FORMAT}'" in page and re.search(r"MADE_MAX = (\d+)", page).group(1) == str(M.MOST))
+
+os.environ["NIMROD_DB"] = os.path.join(tempfile.mkdtemp(prefix="nimrod_made_"), "t.db")
+os.environ.pop("DATABASE_URL", None)
+os.environ.pop("NIMROD_ENV", None)
+os.environ["SESSION_SECRET"] = "test-made-modules-secret"
+from fastapi.testclient import TestClient  # noqa: E402
+import app as appmod  # noqa: E402
+import quota  # noqa: E402
+import storage_line  # noqa: E402
+
+c, store, URL = TestClient(appmod.app), appmod.store, "/api/me/made"
+H = lambda u: {"X-Dev-User": u}  # noqa: E731
+req = lambda m, h, p, b=None: c.request(m, p, json=b, headers=h if isinstance(h, dict) else H(h))  # noqa: E731
+get = lambda h: req("GET", h, URL).json()  # noqa: E731
+put = lambda h, data, v=None: req("PUT", h, URL, {"data": data, "base_version": get(h)["version"] if v is None else v})  # noqa: E731
+people = lambda u: req("GET", u, "/api/people").json()["people"]  # noqa: E731
+MAK, GRAN, STR = "acct-maker", "acct-gran", "acct-str"
+
+print("\n== your own ==")
+check("a new login has none", get(MAK)["data"] == {})
+check("a save is kept, and reads back", put(MAK, {"made_a": rec("Secret house")}).status_code == 200 and get(MAK)["data"] == {"made_a": rec("Secret house")})
+r = put(MAK, {"made_b": rec()}, 0)
+check("a save from an old read is a 409 with the truth", r.status_code == 409 and r.json()["data"] == {"made_a": rec("Secret house")}, r.text)
+check("what is not one is a 400", put(MAK, {"bindings": []}).status_code == 400)
+check("*** too big is refused ***", put(MAK, {"made_a": rec("x y " * (storage_line.STATE_MAX_BYTES // 4))}).status_code == 413)
+used = lambda: req("GET", MAK, "/api/me/storage").json()["used"]  # noqa: E731
+was = used()
+put(MAK, {"made_a": rec("Secret house"), "made_big": rec("word " * 2000)})
+appmod._usage.forget(MAK)
+check("*** it counts toward what the login may keep ***", used() - was > 9000, used() - was)
+real = quota.limit_bytes
+quota.limit_bytes = lambda: 1000
+try:
+    check("*** and with no room left it is refused ***", put(MAK, {"made_a": rec("Secret house"), "made_big": rec("word " * 4000)}).status_code == quota.STATUS)
+finally:
+    quota.limit_bytes = real
+put(MAK, {"made_a": rec("Secret house")})
+
+print("\n== a screen in a room ==")
+store._conn.execute("INSERT INTO device_keys(key, user_id, label, created_at) VALUES('nk_test_made_screen', ?, 'Hall', '2026-01-01')", (MAK,))
+store._conn.commit()
+SCREEN = {"X-Device-Key": "nk_test_made_screen"}
+r = put(SCREEN, {})
+check("*** it reads them, to play one ***", get(SCREEN)["data"] == {"made_a": rec("Secret house")})
+check("*** and can not change or delete them ***", r.status_code == 403 and get(MAK)["data"] == {"made_a": rec("Secret house")}, r.text)
+
+print("\n== everybody else ==")
+check("*** another login reads none of it ***", get(STR)["data"] == {})
+check("...and its own is its own", put(STR, {"made_a": rec("Theirs")}).status_code == 200 and get(MAK)["data"]["made_a"]["project"]["name"] == "Secret house")
+# Somebody Pat set up takes over their own login, and says yes to everything Pat can be given: Pat is then their helper.
+req("PATCH", MAK, f"/api/people/{people(MAK)[0]['id']}", {"name": "Pat"})
+gran = req("POST", MAK, "/api/people", {"name": "Gran"}).json()["id"]
+tok = req("POST", MAK, f"/api/people/{gran}/invites", {"shares": [{"person_id": people(MAK)[0]["id"], "messages": True}]}).json()["token"]
+check("a person that was managed takes over their own login", req("POST", GRAN, "/api/invites/accept", {"token": tok, "set_up": True}).status_code == 200)
+card = next(p["id"] for p in people(GRAN) if p["name"] == "Pat")
+r = req("PUT", GRAN, f"/api/people/{card}/set-up", {"on": True, "dashboards": True})
+check("and shares their dashboards with their helper", r.status_code == 200, r.text)
+check("*** their own login reads none of the helper's ***", get(GRAN)["data"] == {})
+check("...and can not write it", put(GRAN, {"made_g": rec("Hers")}).status_code == 200 and "made_g" not in get(MAK)["data"])
+check("*** the helper reads none of theirs ***", "made_g" not in get(MAK)["data"] and put(MAK, {"made_a": rec("Secret house"), "made_m": rec()}).status_code == 200 and get(GRAN)["data"] == {"made_g": rec("Hers")})
+g = people(GRAN)[0]["id"]
+d = req("POST", GRAN, "/api/profiles", {"name": "Hers", "person_id": g}).json()["id"]
+panel = req("POST", GRAN, f"/api/profiles/{d}/modules", {"type": "made"}).json()["id"]
+state = lambda u, k: req("GET", u, f"/api/profiles/{d}/state/{k}")  # noqa: E731
+for k, data in (("module_maker", {"project": {"name": "Hidden words"}, "made_g": rec("Hidden words")}), (panel, {"what": "g", "project": {"name": "Hidden words"}})):
+    req("PUT", GRAN, f"/api/profiles/{d}/state/{k}", {"data": data, "base_version": 0})
+check("she reads her own dashboard's", "Hidden words" in state(GRAN, "module_maker").text)
+both = [state(MAK, k) for k in ("module_maker", panel, M.MADE_ROW)]
+check("the helper has the dashboard", req("GET", MAK, f"/api/profiles/{d}").status_code == 200)
+check("*** and nothing that was built in it, saved the old way or not ***", not any("Hidden words" in x.text for x in both), [x.text[:120] for x in both])
+check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL)})
+
+os.environ["NIMROD_ENV"] = "prod"
+try:
+    check("signed out is refused (401)", TestClient(appmod.app).get(URL).status_code == 401)
+finally:
+    os.environ.pop("NIMROD_ENV", None)
+what = c.get("/api/what-we-store").text
+check("the public list of what is kept says it", "what you build in the Module Maker" in what)
+
+print(f"\n{passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)

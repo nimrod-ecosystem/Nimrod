@@ -22,7 +22,7 @@ import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_l
 import { flashLimit } from '../flash_limit.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { mountBarList } from '../maker_bar_view.js';
-import { MADE, MADE_MAX, makeMade, listMade } from '../maker_made.js';
+import { MADE_MAX, makeMade, listMade, createMadeRows } from '../maker_made.js';
 import { btn, putStyle, createPlaying } from '../maker_play.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
@@ -111,6 +111,7 @@ function projectFor(ctx) {
     p.canOpen = () => { let here = []; try { here = (ctx.screenPanels?.() || []).filter((x) => mayOpen(x.type) && ctx.panelRec?.(x.id)?.state); } catch { here = []; }
       return [...here.map((x) => ({ value: `panel:${x.id}`, label: `${x.name} (on this dashboard)` })), ...offeredManifests().filter((m) => mayOpen(m.type, m)).map((m) => ({ value: `type:${m.type}`, label: m.title || m.type })).sort((a, b) => a.label.localeCompare(b.label))]; };
     const rows = new Map(); p.rowFor = (k) => { if (!rows.has(k)) rows.set(k, row(k)); return rows.get(k); };
+    p.made = createMadeRows({ here: state, keepHere: p.keepBeside, openLogin: (o) => ctx.makeMadeRow?.(o) }); const end = p.destroy; p.destroy = () => { p.made.destroy(); end(); };
     p.bricks = bricks; p.old = old; Promise.resolve(old?.load?.()).catch(() => {});
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
     p.settling = p.ready.then((sure) => { if (ask) begin(p, ask, sure); else if (!state?.get?.()?.project) firstWires(p); });
@@ -369,7 +370,9 @@ function mountWires(el, project, root) {
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
 function mountProjects(el, project) {
-  let sure = '', timer = null, fileSaid = '', madeSaid = '';
+  let sure = '', timer = null, fileSaid = '', madeSaid = '', gone = false;
+  const NOT_MADE = { unknown: 'Your other modules could not be checked, so nothing was changed. Try again when the connection is back.', full: 'There is no room for it on your login. Delete a module you do not need first.', no: 'That could not be saved. Try again in a moment.',
+    screen: 'A screen in a room can play these, and can’t change them. Do this on your own phone or computer, signed in. Your project is still here.' };
   project.saved ||= createSaved({ kind: 'project' });
   const saves = createSaveView({ saved: project.saved, doc: el.ownerDocument, btn, redraw: () => draw(), others: () => project.list().map((p) => p.name),
     now: () => { const p = project.get(); return { id: p.id, name: p.name, thing: readProject(p) || p }; },         // its parts in one order, so the same project is seen to be the same
@@ -420,15 +423,15 @@ function mountProjects(el, project) {
   }
   /** This one as a module, and the ones there are. */
   function madeHtml() {
-    const all = listMade(project.kept()), open = project.get(), here = all.some((m) => m.id === open.id);
+    const all = listMade(project.made.get()), open = project.get(), here = all.some((m) => m.id === open.id);
     return `<h3>As a module</h3>${open.module ? '<p>Only a place you built can be saved as a module so far. This project is a module you opened.</p>' : `<p>${here ? 'This is saved as a module. Your changes since then are not in it until you save it again.' : 'Put this on any dashboard, as a panel of its own. Add “Something you made” there, and choose it.'}</p><div class="mk-row">${btn('made', here ? 'Save it to the module again' : 'Save it as a module')}</div>`}<p role="status" data-madesaid>${esc(madeSaid)}</p>
       ${all.map((m) => `<div class="mk-row mk-kept"><span>${esc(m.name)}</span>${btn(`unmake:${m.id}`, sure === `m:${m.id}` ? 'Delete it?' : 'Delete', ` aria-label="${sure === `m:${m.id}` ? 'Press again to delete' : 'Delete'} the module ${esc(m.name)}"`)}</div>`).join('')}`;
   }
-  function saveMade() {
-    const open = project.get(), all = listMade(project.kept()), here = all.some((m) => m.id === open.id), rec = makeMade(open);
+  async function saveMade() {
+    const open = project.get(), all = listMade(project.made.get()), here = all.some((m) => m.id === open.id), rec = makeMade(open);
     if (!rec) return;
     if (!here && all.length >= MADE_MAX) madeSaid = `${MADE_MAX} modules is the most. Delete one first.`;
-    else if (project.keepBeside(MADE + open.id, rec)) madeSaid = here ? `Saved. Every panel with “${open.name}” has it now.` : `“${open.name}” is a module now.`;
+    else { const said = await project.made.keep(open.id, rec); madeSaid = said !== 'ok' ? NOT_MADE[said] : here ? `Saved. Every panel with “${open.name}” has it now.` : `“${open.name}” is a module now.`; }
   }
   /** Only where there is something to get out of: a house is not finished by anybody. */
   function finishHtml() {
@@ -437,9 +440,9 @@ function mountProjects(el, project) {
   }
   const calm = () => { clearTimeout(timer); timer = null; sure = ''; };
   function act(a, arg, arg2) {
-    if (a === 'made') { calm(); project.ready.then((ok) => { if (ok) saveMade(); else madeSaid = 'Your other projects could not be checked, so it was not saved. Try again when the connection is back.'; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === 'made')?.focus({ preventScroll: true }); }); return; }
+    if (a === 'made') { calm(); project.ready.then(async (ok) => { if (ok) await saveMade(); else madeSaid = NOT_MADE.unknown; if (gone) return; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === 'made')?.focus({ preventScroll: true }); }); return; }
     if (a === 'unmake') {
-      const was = sure; calm(); if (was === `m:${arg}`) { madeSaid = project.keepBeside(MADE + arg, null) ? 'Deleted. The project it was made from is still here, if you kept it.' : ''; } else { sure = `m:${arg}`; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
+      const was = sure; calm(); if (was === `m:${arg}`) { project.made.drop(arg).then((said) => { madeSaid = said === 'ok' ? 'Deleted. The project it was made from is still here, if you kept it.' : NOT_MADE[said]; if (gone) return; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === 'made')?.focus({ preventScroll: true }); }); return; } else { sure = `m:${arg}`; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
       draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === `unmake:${arg}`)?.focus({ preventScroll: true }); return;
     }
     if (a === 'sv') { calm(); fileSaid = ''; saves.act(arg, arg2); } else if (a === 'file') { calm(); openFile(); } else if (a === 'module') {
@@ -455,13 +458,14 @@ function mountProjects(el, project) {
     }
   }
   const offOld = project.old?.subscribe?.(() => { if (!project.playing() && !el.contains(el.ownerDocument.activeElement)) draw(); });
+  const offMade = project.made.subscribe(() => { if (!project.playing() && !el.contains(el.ownerDocument.activeElement)) draw(); });
   const named = (ev) => {
     if (ev.target.matches?.('[data-story]')) { project.setStory(ev.target.value); return; }
     if (ev.target.matches?.('[data-pname]') && !project.rename(ev.target.value)) draw(); };
   const typed = (ev) => { if (ev.target.matches?.('[data-svname]')) saves.typed(ev.target.value); };
   const enter = (ev) => { if (ev.key === 'Enter' && ev.target.matches?.('[data-svname]')) { ev.preventDefault(); saves.act('asgo'); } };
   el.addEventListener('change', named); el.addEventListener('input', typed); el.addEventListener('keydown', enter);
-  return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { offOld?.(); } catch { /* gone */ } el.removeEventListener('change', named); } };
+  return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { gone = true; offOld?.(); offMade(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
 const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project) => mountLine(el, project, { btn, stopFirst: STOP_FIRST }), projects: mountProjects };
 const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Time', projects: 'Projects' };
