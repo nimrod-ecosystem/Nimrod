@@ -194,6 +194,20 @@ try {
     check(`[${path}] ...and off it when the bar is back`, await key(() => !seen(dyk())));
     k.done();
   }
+  for (const [W, H] of [[1920, 1080], [390, 844]]) for (const dash of [false, true]) {
+    const path = `${W} ${dash ? 'dashboard path' : 'today’s path'}`;
+    section(`*** Music on a real kiosk's bar, ${path} ***`);       // music_section.js; no mood is started here, so nothing sounds
+    const p = await quadScreen(`music-${W}-${dash}`, ['clock', 'weather', 'didyouknow', 'calculator']);
+    const k = await mountAt(p.id, W, H, { dashboardDefault: dash });
+    await until(() => k.cells().length > 1, 15000);
+    const openers = () => [...k.box.querySelectorAll('[data-act="music"]')], mix = () => [...k.box.querySelectorAll('.mus-mix')].find((m) => !m.hidden);
+    check(`[${path}] the button is there, folded`, await until(() => openers().length > 0 && !mix(), 8000), String(openers().length));
+    openers().at(-1).click();
+    check(`[${path}] *** open: the moods, and a box to type one ***`, await until(() => mix()?.querySelectorAll('[data-music-key^="mood:"]').length > 0 && !!mix().querySelector('input'), 3000));
+    mix().closest('.k-controls,.tb-bar').querySelector('[data-act="sound"]').click();
+    check(`[${path}] Sound opened: Music folds, so the bar is not two sections tall`, await until(() => !mix() && !!k.box.querySelector('.snd-mix:not([hidden])'), 3000));
+    k.done();
+  }
   for (const [W, H] of [[1920, 1080], [390, 844]]) {
     section(`*** Tonight's sky, Spell it out, and Lessons on a real kiosk, ${W} ***`);
     const p = await quadScreen(`moved-${W}`, ['clock', 'night_sky', 'spell_it_out', 'lessons']);
