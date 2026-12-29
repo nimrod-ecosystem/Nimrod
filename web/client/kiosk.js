@@ -4905,6 +4905,7 @@ export async function mountKiosk(root, {
         read: () => ({ links: (doc.get?.() || {}).kiosk?.links || [], automations: automation.list() }),
         setLinks: (links) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), links } }); arr.screenLinks?.sync(); },
         status: () => arr.screenLinks?.status() || [],
+        rec: (id) => arr.recFor?.(id) || null,         // for a look inside one (module_inside.js)
         // The picture of them (node_graph.js): which are in a group together, and where a box was put.
         notes: { get: () => (doc.get?.() || {}).kiosk?.wireNotes || {}, set: (wireNotes) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), wireNotes } }); } },
       },

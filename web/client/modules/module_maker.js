@@ -360,7 +360,7 @@ function mountNumbers(el, project) {
 function mountWires(el, project, root) {
   el.innerHTML = '<div data-held></div><div data-list></div>';
   const held = el.firstChild, list = el.lastChild;
-  const panel = mountWiresPanel(list, { wiring: { bus: root, notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
+  const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
   return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
 }
@@ -486,7 +486,7 @@ function make(type, pane) {
       try {
         if (!getManifest(t)) throw new Error(`no module "${t}" on this page`);
         inst = mountModule(t, extendCtx(ctx, { mount: host, bus: root, instanceId: project.moduleAt(), state: o.stateForLive(), events: o.events(), ...o.given() }));
-        o.live(inst); inst.init();
+        o.live(inst, host); inst.init();
       } catch (err) { console.error('module maker: opening a module', err); try { inst?.destroy(); } catch { /* gone */ } inst = null; o.live(null); host.innerHTML = '<p style="padding:12px">This one could not be opened here.</p>'; }
     }
     const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };

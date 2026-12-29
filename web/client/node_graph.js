@@ -13,6 +13,7 @@
 // A BOX SHOWS THE ENDS THAT HAVE A WIRE, and no others: a panel can take forty settings, and forty rows on every box is a wall. Press a box, and
 // what it sends and takes is under the picture, in words.
 import { canWire, wireSentence, OTHER_SOURCES } from './wires.js';
+import { renderOptions } from './edit_mode.js';
 import { esc } from './esc.js';
 
 export const GROUP_NAME_MOST = 40;       // as a thing's own name (maker_puzzles.js NAME_MOST)
@@ -70,7 +71,7 @@ export function graphOf({ ends = [], wires = [], notes: raw = {}, inside = null 
       return key;
     };
     const fromKey = port(from, 'out', w.from, byId.get(w.from?.instance)?.sends), toKey = port(to, 'in', w.to, byId.get(w.to.instance)?.takes);
-    edges.push({ id: w.id, from: a.id, fromKey, to: b.id, toKey, words: wireSentence(w, ends), off: w.off || '' });
+    edges.push({ id: w.id, from: a.id, fromKey, to: b.id, toKey, words: w.words || wireSentence(w, ends), off: w.off || '' });
   }
   for (const n of nodes.values()) n.ports.sort((p, q) => (p.side === q.side ? 0 : p.side === 'in' ? -1 : 1));
   return { nodes: [...nodes.values()], edges };
@@ -153,17 +154,19 @@ function ensureCss(doc) {
  *   notes { get, set }   groups and places, kept where the wires are.
  *   connect(from, to)    make a wire: { ok, why }, or { ask: true } when it has more to ask, and this closes for it.
  *   remove(id)
+ *   look(id)             what is inside a box, as another layer of the same (module_inside.js), or null. In a layer with no `connect`, nothing is joined or
+ *                        taken out; `options(end)` is what a box has to change (edit_mode.js selectionFor), `watch(fn)` says when it did, and `hint()` is said first.
  */
-export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, remove, onClose = () => {}, onActivity = () => {}, newId = () => `g${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` }) {
+export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, remove, look = () => null, onClose = () => {}, onActivity = () => {}, newId = () => `g${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` }) {
   const doc = near.ownerDocument, host = near.closest('.kiosk') || doc.body, had = doc.activeElement, win = doc.defaultView || globalThis;
   ensureCss(doc);
   const el = doc.createElement('div');
   el.className = 'ng'; el.dataset.nodeGraph = '';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
-  el.innerHTML = '<div class="ng-top"></div><div class="ng-view"><div class="ng-world"><svg class="ng-lines" aria-hidden="true"></svg><div class="ng-boxes"></div></div></div><div class="ng-say"></div>';
+  el.innerHTML = '<div class="ng-top"></div><div class="ng-view"><div class="ng-world"><svg class="ng-lines" aria-hidden="true"></svg><div class="ng-boxes"></div></div></div><div class="ng-say"><div></div><div></div></div>';
   host.append(el);
-  const [top, view, say] = el.children, world = view.firstChild, [lines, boxes] = world.children;
-  let inside = null, picked = [], many = false, wire = null, from = null, said = '', closed = false, seen = { nodes: [], edges: [] }, places = {}, look = { x: 40, y: 40, k: 1 }, drag = null, moved = false;
+  const [top, view, say] = el.children, world = view.firstChild, [lines, boxes] = world.children, [words, more] = say.children;
+  let inside = null, layers = [], opts = null, optsFor = '', unwatch = null, picked = [], many = false, wire = null, from = null, said = '', closed = false, seen = { nodes: [], edges: [] }, places = {}, sight = { x: 40, y: 40, k: 1 }, drag = null, moved = false;
   const read = () => cleanNotes(notes.get());
   const btn = (act, id, words, more = '') => `<button type="button" class="n-btn is-soft" data-ng="${act}" data-id="${esc(id)}"${more}>${esc(words)}</button>`;
   const endOf = (id) => ends().find((e) => e.id === id);
@@ -171,18 +174,18 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   const fitting = (e) => (from && e ? e.takes.filter((t) => canWire(portOf(from), t.field ? null : t, t.field || null).ok) : []);
   const membersOf = (g) => { const n = read(); return ends().filter((e) => upFrom(n, n.in[e.id]).includes(g)); };
 
-  const see = () => { world.style.transform = `translate(${look.x}px,${look.y}px) scale(${look.k})`; };
+  const see = () => { world.style.transform = `translate(${sight.x}px,${sight.y}px) scale(${sight.k})`; };
   function fit() {
     if (!seen.nodes.length) return;
     const xs = seen.nodes.map((n) => places[n.id][0]), ys = seen.nodes.map((n) => places[n.id][1]), bottoms = seen.nodes.map((n) => places[n.id][1] + heightOf(n));
     const w = Math.max(...xs) + W - Math.min(...xs), h = Math.max(...bottoms) - Math.min(...ys), vw = view.clientWidth || 800, vh = view.clientHeight || 500;
     const k = Math.max(ZOOMS[0], Math.min(1, (vw - 60) / w, (vh - 60) / h));        // never bigger than life: three boxes should not fill a wall
-    look = { k, x: (vw - w * k) / 2 - Math.min(...xs) * k, y: (vh - h * k) / 2 - Math.min(...ys) * k };
+    sight = { k, x: (vw - w * k) / 2 - Math.min(...xs) * k, y: (vh - h * k) / 2 - Math.min(...ys) * k };
     see();
   }
   function zoom(by, cx = view.clientWidth / 2, cy = view.clientHeight / 2) {
-    const k = Math.max(ZOOMS[0], Math.min(ZOOMS[1], look.k * by));
-    look = { k, x: cx - ((cx - look.x) * k) / look.k, y: cy - ((cy - look.y) * k) / look.k };
+    const k = Math.max(ZOOMS[0], Math.min(ZOOMS[1], sight.k * by));
+    sight = { k, x: cx - ((cx - sight.x) * k) / sight.k, y: cy - ((cy - sight.y) * k) / sight.k };
     see();
   }
   const spot = (id, key) => { const n = seen.nodes.find((x) => x.id === id), [x, y] = places[id], i = n.ports.findIndex((p) => p.key === key); return [x + (n.ports[i].side === 'out' ? W : 0), y + HEAD + (i + 0.5) * ROW]; };
@@ -193,7 +196,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
       return `<g data-wire="${esc(e.id)}"${e.off ? ' data-off' : ''}${wire === e.id || picked.includes(e.from) || picked.includes(e.to) ? ' data-on' : ''}><path class="ng-line" d="${d}"/><path class="ng-hit" d="${d}"/></g>`;
     }).join('');
   }
-  const sentences = (list) => (list.length ? `<ul>${list.map((e) => `<li><span>${esc(e.words)}${e.off ? ` <em>(${esc(e.off)})</em>` : ''}</span>${btn('remove', e.id, 'Remove', ` aria-label="${esc(`Remove: ${e.words}`)}"`)}</li>`).join('')}</ul>` : '');
+  const sentences = (list) => (list.length ? `<ul>${list.map((e) => `<li><span>${esc(e.words)}${e.off ? ` <em>(${esc(e.off)})</em>` : ''}</span>${connect ? btn('remove', e.id, 'Remove', ` aria-label="${esc(`Remove: ${e.words}`)}"`) : ''}</li>`).join('')}</ul>` : '');
   function sayHtml() {
     const status = `<p role="status">${esc(said)}</p>`;
     if (from) {
@@ -206,10 +209,36 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (picked.length === 1) {
       const n = seen.nodes.find((x) => x.id === picked[0]), e = endOf(picked[0]), mine = seen.edges.filter((x) => x.from === picked[0] || x.to === picked[0]);
       if (n?.kind === 'group') return `<p><b>${esc(n.name)}</b>, a group of ${n.count}.</p>${sentences(mine)}<div class="ng-row">${btn('open', n.id, 'Go inside')}<label>Its name <input class="ng-in" data-ng-name="${esc(n.id)}" maxlength="${GROUP_NAME_MOST}" value="${esc(n.name)}" autocomplete="off"></label>${btn('ungroup', n.id, 'Take the group apart')}</div>${status}`;
-      if (e) return `<p><b>${esc(e.name)}</b></p>${sentences(mine)}${e.sends.length ? `<p>Start a wire when:</p><div class="ng-row">${e.sends.map((p) => btn('from', p.id, p.label)).join('')}</div>` : '<p>It sends nothing. A wire can end here.</p>'}${read().in[e.id] ? `<div class="ng-row">${btn('out', e.id, 'Take it out of its group')}</div>` : ''}${status}`;
+      if (e) return `<p><b>${esc(e.name)}</b></p>${sentences(mine)}${look(e.id) ? `<div class="ng-row">${btn('look', e.id, 'Look inside')}</div>` : ''}${!connect ? '' : e.sends.length ? `<p>Start a wire when:</p><div class="ng-row">${e.sends.map((p) => btn('from', p.id, p.label)).join('')}</div>` : '<p>It sends nothing. A wire can end here.</p>'}${read().in[e.id] ? `<div class="ng-row">${btn('out', e.id, 'Take it out of its group')}</div>` : ''}${status}`;
       return sentences(mine) + status;
     }
-    return `<p>${esc(seen.nodes.length ? 'Press a box to see what it does and to start a wire. Press a line to read it.' : 'There is nothing here to wire yet.')}</p>${status}`;
+    return `<p>${esc(hint ? hint() : seen.nodes.length ? 'Press a box to see what it does and to start a wire. Press a line to read it.' : 'There is nothing here to wire yet.')}</p>${status}`;
+  }
+  let hint = null, options = null;
+  /** What the picked box has to change, under what it says. Left alone while the same box is picked, so a box being typed in is not swept away. */
+  function drawOptions() {
+    const e = options && !many && picked.length === 1 ? endOf(picked[0]) : null, key = e ? `${layers.length}/${e.id}` : '', at = doc.activeElement;
+    if (key && key === optsFor) { if (!(say.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName))) opts?.refresh(); return; }
+    opts?.destroy(); opts = null; optsFor = key; more.innerHTML = '';
+    const sel = e && options(e);
+    if (sel) opts = renderOptions(more.appendChild(doc.createElement('div')), sel, { typed: true, level: 'advanced' });
+  }
+  /** Into a box: what is in it is the picture now, and this one is kept to come back to. */
+  function goIn(id) {
+    const next = look(id);
+    if (!next) return;
+    layers.push({ title, ends, wires, notes, connect, remove, look, hint, options, inside, id, unwatch });
+    ({ title, ends, wires, notes, connect = null, remove = null, look = () => null, hint = null, options = null } = next);
+    unwatch = next.watch?.(() => queueMicrotask(draw)) || null;
+    inside = null; picked = []; wire = null; from = null; many = false; said = '';
+    draw(); fit();
+  }
+  function goOut() {
+    const was = layers.pop();
+    unwatch?.();
+    ({ title, ends, wires, notes, connect, remove, look, hint, options, inside, unwatch } = was);
+    picked = [was.id]; wire = null; many = false; said = '';
+    draw(); fit();
   }
   function draw() {
     if (closed) return;
@@ -221,7 +250,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (from && !portOf(from)) from = null;
     const at = doc.activeElement, key = at && el.contains(at) ? [at.dataset.ng, at.dataset.id, at.dataset.box] : null;
     const path = upFrom(n, inside).reverse();
-    top.innerHTML = `${btn('back', '', inside ? '◀ Out of this group' : '◀ Back to the list')}<strong>${esc([title, ...path.map((g) => n.groups[g].name)].join(', then '))}</strong>
+    top.innerHTML = `${btn('back', '', inside ? '◀ Out of this group' : layers.length ? `◀ Out of ${title}` : '◀ Back to the list')}<strong>${esc([...layers.map((l) => l.title), title, ...path.map((g) => n.groups[g].name)].join(', then '))}</strong>
       ${btn('many', '', 'Make a group', ` aria-pressed="${many}"`)}${btn('tidy', '', 'Tidy up')}${btn('in', '', 'Closer')}${btn('away', '', 'Further')}${btn('fit', '', 'See it all')}`;
     boxes.innerHTML = seen.nodes.map((b) => {
       const no = from && !(b.kind === 'group' ? membersOf(b.id).some((e) => fitting(e).length) : fitting(endOf(b.id)).length);
@@ -229,7 +258,8 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
         <div class="ng-head"><span>${esc(b.name)}</span></div>${b.ports.map((p) => `<div class="ng-port" data-side="${p.side}" title="${esc(p.label)}"><span>${esc(p.label)}</span></div>`).join('')}</div>`;
     }).join('');
     drawLines();
-    say.innerHTML = sayHtml();
+    words.innerHTML = sayHtml();
+    drawOptions();
     if (key) [...el.querySelectorAll('[data-ng],[data-box]')].find((x) => x.dataset.ng === key[0] && x.dataset.id === key[1] && x.dataset.box === key[2])?.focus({ preventScroll: true });
   }
   function pick(id) {
@@ -243,13 +273,14 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (closed) return;
     closed = true;
     win.removeEventListener('keydown', onKey, true);
+    opts?.destroy(); unwatch?.(); for (const l of layers) l.unwatch?.();
     el.remove();
     try { had?.focus?.({ preventScroll: true }); } catch { /* it went */ }
     onClose(why);
   }
   function back() {
     if (closed) return false;
-    if (from) from = null; else if (many) { many = false; picked = []; } else if (inside) { const n = read(); picked = [inside]; inside = n.groups[inside]?.in || null; draw(); fit(); return true; } else { close('back'); return true; }
+    if (from) from = null; else if (many) { many = false; picked = []; } else if (inside) { const n = read(); picked = [inside]; inside = n.groups[inside]?.in || null; draw(); fit(); return true; } else if (layers.length) { goOut(); return true; } else { close('back'); return true; }
     draw();
     return true;
   }
@@ -266,6 +297,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     else if (what === 'ungroup') { notes.set(ungrouped(n, id)); picked = []; said = 'The group is gone. What was in it is still here.'; }
     else if (what === 'out') { const up = n.groups[n.in[id]]?.in; if (up) n.in[id] = up; else delete n.in[id]; notes.set(n); picked = []; said = 'It is out of the group.'; }
     else if (what === 'open') { inside = id; picked = []; draw(); fit(); return; }
+    else if (what === 'look') { goIn(id); return; }
     else if (what === 'from') { from = { instance: picked[0], port: id }; picked = []; }
     else if (what === 'nofrom') from = null;
     else if (what === 'into') {
@@ -283,7 +315,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (e.button) return;
     const id = boxAt(e.target);
     moved = false;
-    drag = { id, x: e.clientX, y: e.clientY, at: id ? places[id].slice() : [look.x, look.y] };
+    drag = { id, x: e.clientX, y: e.clientY, at: id ? places[id].slice() : [sight.x, sight.y] };
     try { view.setPointerCapture(e.pointerId); } catch { /* a press made by a test */ }
   });
   view.addEventListener('pointermove', (e) => {
@@ -291,8 +323,8 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!moved && Math.hypot(dx, dy) < 4) return;        // a finger is never quite still
     moved = true;
-    if (!drag.id) { look.x = drag.at[0] + dx; look.y = drag.at[1] + dy; see(); return; }
-    places[drag.id] = [drag.at[0] + dx / look.k, drag.at[1] + dy / look.k];
+    if (!drag.id) { sight.x = drag.at[0] + dx; sight.y = drag.at[1] + dy; see(); return; }
+    places[drag.id] = [drag.at[0] + dx / sight.k, drag.at[1] + dy / sight.k];
     const box = [...boxes.children].find((b) => b.dataset.box === drag.id);
     box.style.left = `${places[drag.id][0]}px`; box.style.top = `${places[drag.id][1]}px`;
     drawLines();
@@ -309,12 +341,14 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   };
   view.addEventListener('pointerup', drop);
   view.addEventListener('pointercancel', drop);
-  view.addEventListener('dblclick', (e) => { const n = seen.nodes.find((x) => x.id === boxAt(e.target)); if (n?.kind === 'group') act('open', n.id); });
+  view.addEventListener('dblclick', (e) => { const n = seen.nodes.find((x) => x.id === boxAt(doc.elementFromPoint?.(e.clientX, e.clientY))); if (n?.kind === 'group') act('open', n.id); else if (n) goIn(n.id); });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest?.('[data-ng]'); if (b) act(b.dataset.ng, b.dataset.id); });
   el.addEventListener('change', (e) => { const g = e.target.dataset?.ngName, n = read(); if (!g || !n.groups[g]) return; n.groups[g].name = nameIn(e.target.value) || 'A group'; notes.set(n); draw(); });
   // Ahead of the screen's own keys, and only for what is a key here: a letter typed in a name is the box's.
   function onKey(e) {
+    // Words typed and not kept yet: the box puts them back itself (edit_mode.js), and nothing closes.
+    if (e.key === 'Escape' && more.contains(e.target) && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.value !== e.target.defaultValue) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); back(); return; }
     const id = el.contains(e.target) ? e.target.dataset?.box : null;
     if (id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); onActivity(); pick(id); }
@@ -322,5 +356,5 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   win.addEventListener('keydown', onKey, true);
   draw(); fit();
   top.querySelector('button')?.focus({ preventScroll: true });
-  return { draw, back, close, isOpen: () => !closed, state: () => ({ inside, picked: picked.slice(), from, wire, seen, places }) };
+  return { draw, back, close, isOpen: () => !closed, state: () => ({ depth: layers.length, inside, picked: picked.slice(), from, wire, seen, places }) };
 }

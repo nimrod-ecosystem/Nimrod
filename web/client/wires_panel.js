@@ -18,6 +18,7 @@ import { displayValue } from './settings_fields.js';
 import { linkTopic, wrapValue } from './links.js';
 import { esc } from './esc.js';
 import { openGraph } from './node_graph.js';
+import { insideLayer } from './module_inside.js';
 
 const CLOCK = '*clock', WAVE = '*wave';     // the two sources that are not a panel, so nobody needs a Clock on the screen to follow the day
 const EXTRA = [{ id: CLOCK, name: 'The time of day', sends: [{ id: 'day', label: 'All day long', class: 'continuous', type: 'number', range: [0, 24] }], takes: [] },
@@ -116,7 +117,12 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
   /** All of it as boxes and lines (node_graph.js), over the screen. A wire that has more to ask is asked here, and the picture comes back after. */
   function picture() {
     if (graph) return;
-    graph = openGraph(root, { ends, wires: listed, notes: wiring.notes, onActivity, newId,
+    // One place keeps the lot: this picture's groups and places, and under `inside` each module's own.
+    const kept = () => wiring.notes.get() || {}, notes = { get: kept, set: (n) => wiring.notes.set({ ...(kept().inside ? { inside: kept().inside } : {}), ...n }) };
+    const look = (id) => (!wiring.rec?.(id) ? null : insideLayer({ title: ends().find((e) => e.id === id)?.name || 'A panel', rec: () => wiring.rec(id),
+      outside: () => { const all = ends(); return { ends: all, wires: listed().map((w) => ({ ...w, said: wireSentence(w, all) })) }; },
+      notes: { get: () => kept().inside?.[id] || {}, set: (n) => wiring.notes.set({ ...kept(), inside: { ...kept().inside, [id]: n } }) } }));
+    graph = openGraph(root, { ends, wires: listed, notes, look, onActivity, newId,
       connect(a, b) {
         from = a; to = b;
         const port = ends().find((e) => e.id === a.instance).sends.find((p) => p.id === a.port);
