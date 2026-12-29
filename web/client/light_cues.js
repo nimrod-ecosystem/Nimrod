@@ -21,11 +21,29 @@
 // tabs driving one light cannot add up to a flicker. It is also about what a Bluetooth light can keep up with.
 //   ONLY THE NEWEST CUE IS SENT. A light that is behind jumps to what is wanted now, never through what it missed.
 //   THE GAP COUNTS FROM THE ANSWER, not from the asking, so a slow network cannot bunch two changes together.
+//
+// *** A BEDTIME SONG ENDS WITH THE LIGHTS OFF (2026-12-29). *** Mike: "make your kid a little bedtime sequence where it plays their
+// bedtime song, and all the lights in the room like turn off one by one, and the night light turns on". Only for a light set to
+// "The music". Any other music lets go and the light is back as it was, which after a bedtime song could be a bright room. So when
+// the song has ended (bus topic `bedtime/state`, { playing, night, done }) the light goes off, and that is how it stays: it is not
+// ours any more, so no later page, restart or let-go turns it on again.
+//   OFF, NOT LOW. FOR low: nobody is left in a dark room. AGAINST, and it decides it: every light set to the music would stay on
+//   all night. The night light is the one to leave on: it is set to something else, or wired to the panel's own night light.
+//
+// *** A LIGHT SOMEBODY TURNS ON THEMSELVES DURING OR AFTER THE SONG STAYS ON. *** After: nothing is sent once the song has ended.
+// During: a light that follows music is sent with `mind`, so the bridge looks first and answers 'person' (nimrod-ha-bridge.py,
+// by_hand); that light is then left alone until music starts again. A bridge from before that day does not look.
 
 import { minFlashPeriodMs } from './flash_limit.js';
 
 /** Any module: `bus.publish(LIGHT_CUE_TOPIC, { source: 'game', color: '#ff8800', brightness: 80 })`. See cleanCue. */
 export const LIGHT_CUE_TOPIC = 'lights/cue';
+/** A bedtime song says how it is going: { playing, night, done }. done with night: the song is over and the night light is on. */
+export const BEDTIME_TOPIC = 'bedtime/state';
+/** The music stops, and the panel says "not playing", a moment before it says "done": how long the last color is held for that word. */
+export const BED_WAIT_MS = 3000;
+/** How long "off" is still tried when the light cannot be reached. Later than this somebody may be up and using it. */
+export const BED_END_MS = 10 * 60 * 1000;
 /** What a module may speak as. Not `notice`: a notification comes only from the screen, which knows Do not disturb and quiet hours. */
 export const CUE_SOURCES = Object.freeze(['game', 'scene', 'music']);
 
@@ -87,7 +105,7 @@ export function lightFields(lights = [], nameOf = (l) => l.name || l.entity_id) 
   return [
     ...lights.flatMap((l) => [
       { key: FOLLOW_PREFIX + l.entity_id, label: `${nameOf(l)} follows`, kind: 'choice', level: 'standard', default: '',
-        options: FOLLOWS.map((f) => ({ ...f })), note: 'Beta. When it stops following, the light goes back to how it was. The music means what a Nimrod panel plays itself, such as the Background band: the color of the last note, brighter when it is louder.' },
+        options: FOLLOWS.map((f) => ({ ...f })), note: 'Beta. When it stops following, the light goes back to how it was. The music means what a Nimrod panel plays itself, such as the Background band: the color of the last note, brighter when it is louder. After a bedtime song the light goes off and stays off.' },
       { key: NOTICE_PREFIX + l.entity_id, label: `${nameOf(l)} shows notifications`, kind: 'toggle', level: 'standard', default: false,
         onLabel: 'Yes: a color for a few seconds', offLabel: 'No',
         note: 'Only for a notification this screen shows now, so not one held by Do not disturb, and not in quiet hours unless it is urgent.' },
@@ -109,18 +127,22 @@ export function lightGapMs(chosen, flashLimit) {
 
 /**
  * The hub.
- *   send(id, look)   look: { color, brightness } | { off: true } | null (let go: back as it was). Answers { ok }, or
- *                    { ok, shown: false, waitMs } for "not now". May throw.
+ *   send(id, look, { mind })   look: { color, brightness } | { off: true } | { off: true, keep: true } (off, and stays off) | null
+ *                    (let go: back as it was). mind: not if a person has changed the light. Answers { ok }, or
+ *                    { ok, shown: false, waitMs } for "not now", or { ok, shown: false, why: 'person' }. May throw.
  *   row()            the screen's settings; flashLimit() its flash limit (Infinity: none)
  *   sources          { scene: () => cue | null, daylight: () => cue | null, ... }: read again at every look
  *   now, setTimeout, clearTimeout: seams for the suite.
- * Returns { lights(ids), cue(source, cue), notice({ urgent }), refresh(), showing(id), destroy() }.
+ * Returns { lights(ids), cue(source, cue), bedtime(state), notice({ urgent }), refresh(), showing(id), destroy() }.
  */
 export function createLightCues({ send, row = () => ({}), flashLimit = () => Infinity, sources = {}, now = () => Date.now(),
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   const cues = new Map();        // source -> a clean cue
-  const lit = new Map();         // light id -> { sent, busy, after }  (sent: the look it agreed to, as text; '' = let go)
+  const lit = new Map();         // light id -> { sent, busy, after, mind, hands, end }  (sent: the look it agreed to, as text; '' = let go)
+  //   mind: what it was last sent was for music.   hands: a person has it, until music starts again.   end: a bedtime song is over: off, tried until then
   let timer = null, gone = false;
+  let music = false, bedOver = false;    // music is speaking; a bedtime song has ended, and the music is not asked until it starts again
+  let bedTill = 0;                       // a bedtime song is playing (Infinity), or stopped, and may say until then that it was the end
   const read = (f, d) => { try { return f() ?? d; } catch { return d; } };
   const settings = () => { const r = read(row, {}); return r && typeof r === 'object' ? r : {}; };
 
@@ -130,10 +152,20 @@ export function createLightCues({ send, row = () => ({}), flashLimit = () => Inf
     if (c) cues.delete(source);
     return typeof sources[source] === 'function' ? cleanCue(read(sources[source], null), t) : null;
   }
+  const OVER = Object.freeze({ off: true, keep: true });
   /** What light `id` should look like now: a notification first, then what it follows, in order. null: leave it alone. */
-  function wanted(id, r) {
+  function wanted(id, r, L) {
     let c = r[NOTICE_PREFIX + id] === true ? cueOf('notice') : null;
-    for (const s of c ? [] : followOf(r, id)) { c = cueOf(s); if (c) break; }
+    L.forMusic = false;
+    if (!c && L.end) {
+      if (L.end > now() && followOf(r, id).includes('music')) { L.forMusic = true; return OVER; }
+      if (L.end <= now()) L.sent = '';          // too late to turn it off, and never a reason to turn it on
+      L.end = 0;
+    }
+    for (const s of c ? [] : followOf(r, id)) {
+      if (s === 'music' && (L.hands || bedOver)) continue;
+      c = cueOf(s); if (c) { L.forMusic = s === 'music'; break; }
+    }
     if (!c) return null;
     const most = pct(r[LIGHT_BRIGHT_KEY], 60) || 60;
     return c.off ? { off: true } : { color: colorAt(c, now()).toLowerCase(), brightness: Math.max(1, Math.round((most * c.brightness) / 100)) };
@@ -142,11 +174,14 @@ export function createLightCues({ send, row = () => ({}), flashLimit = () => Inf
 
   async function push(id, L, look, gap) {
     L.busy = true;
+    const mind = look ? L.forMusic : !!L.mind;      // letting go minds a hand if it was music that lit it
+    if (look) L.mind = mind;
     let r = null;
-    try { r = await send(id, look); } catch { r = null; }
+    try { r = await (mind ? send(id, look, { mind }) : send(id, look)); } catch { r = null; }
     L.busy = false;
-    const ok = !!(r && r.ok), held = ok && r.shown === false;
-    if (ok && !held) L.sent = textOf(look);
+    const ok = !!(r && r.ok), person = ok && r.why === 'person', held = ok && r.shown === false && !person;
+    if (person || (ok && !held && look?.keep)) { L.sent = ''; L.end = 0; L.hands = person && !!look && music; }
+    else if (ok && !held) L.sent = textOf(look);
     // A refusal says how long to wait; a failure waits LIGHT_RETRY_MS. Never sooner than the gap.
     L.after = now() + Math.max(gap, held ? Number(r.waitMs) || 0 : ok ? 0 : LIGHT_RETRY_MS);
     if (!gone) look_();
@@ -157,7 +192,7 @@ export function createLightCues({ send, row = () => ({}), flashLimit = () => Inf
     const r = settings(), gap = lightGapMs(r[LIGHT_GAP_KEY], read(flashLimit, Infinity));
     let again = false, soon = gap;
     for (const [id, L] of lit) {
-      const look = wanted(id, r);
+      const look = wanted(id, r, L);
       if (textOf(look) !== L.sent && !L.busy && now() >= L.after) push(id, L, look, gap);
       if (textOf(look) !== L.sent && L.after > now()) soon = Math.min(soon, L.after - now());
       if (look || L.sent || textOf(look) !== L.sent || followOf(r, id).length || r[NOTICE_PREFIX + id] === true) again = true;
@@ -171,13 +206,36 @@ export function createLightCues({ send, row = () => ({}), flashLimit = () => Inf
     lights(list = []) {
       const ids = new Set(list.map((l) => l.id));
       for (const id of [...lit.keys()]) if (!ids.has(id)) lit.delete(id);
-      for (const l of list) if (!lit.has(l.id)) lit.set(l.id, { sent: l.on ? 'before' : '', busy: false, after: 0 });
+      for (const l of list) if (!lit.has(l.id)) lit.set(l.id, { sent: l.on ? 'before' : '', busy: false, after: 0, mind: false, forMusic: false, hands: false, end: 0 });
       look_();
     },
     cue(source, cue) {
       if (typeof source !== 'string' || !source) return;
       const c = cleanCue(cue, now());
+      if (source === 'music') {
+        if (c && !music) { bedOver = false; for (const L of lit.values()) L.hands = false; }
+        music = !!c;
+        // A bedtime song still going with no sound (muted), or just stopped: hold the last color until it says more.
+        if (!c && bedTill > now() && cues.has('music')) { cues.get('music').until = bedTill; look_(); return; }
+      }
       if (c) cues.set(source, c); else cues.delete(source);
+      look_();
+    },
+    /** How a bedtime song is going ({ playing, night, done }). Its end turns off the lights that music is lighting, and only those. */
+    bedtime(s) {
+      const over = s?.done === true && s?.night === true;
+      if (over) {
+        if (bedTill <= now()) return;           // told again, or a song this screen never heard
+        bedTill = 0; bedOver = true; cues.delete('music');
+        const r = settings();
+        for (const [id, L] of lit) if (followOf(r, id).includes('music') && !L.hands && (L.sent || L.busy)) L.end = now() + BED_END_MS;
+      } else if (s?.playing === true) {
+        if (bedTill !== Infinity) { bedOver = false; for (const L of lit.values()) { L.hands = false; L.end = 0; } }
+        bedTill = Infinity;
+      } else if (bedTill === Infinity) {
+        bedTill = now() + BED_WAIT_MS;          // the end, if it says so next; else stopped part of the way, like any other music
+        if (!music && cues.has('music')) cues.get('music').until = bedTill;
+      }
       look_();
     },
     notice({ urgent = false } = {}) { this.cue('notice', { color: urgent ? URGENT_COLOR : NOTICE_COLOR, forMs: NOTICE_MS }); },
@@ -188,7 +246,9 @@ export function createLightCues({ send, row = () => ({}), flashLimit = () => Inf
     destroy() {
       gone = true;
       if (timer != null) { clearT(timer); timer = null; }
-      for (const [id, L] of lit) if (L.sent || L.busy) { try { Promise.resolve(send(id, null)).catch(() => {}); } catch { /* best effort */ } }
+      for (const [id, L] of lit) if (L.sent || L.busy) {
+        try { Promise.resolve(L.mind ? send(id, L.end ? OVER : null, { mind: true }) : send(id, L.end ? OVER : null)).catch(() => {}); } catch { /* best effort */ }
+      }
       lit.clear();
     },
   };

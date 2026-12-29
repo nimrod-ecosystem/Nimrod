@@ -154,11 +154,12 @@ jobs:
 
       # The speech program's own tests too (2026-12-27): fake engines, so no Whisper, no torch and no microphone, and what they
       # need (fastapi, httpx, websockets) is in the server's list already. Its few checks of real models skip where there are none.
-      - name: Run every web/server/test_*.py, and the speech program's
+      # And the Home Assistant bridge's (2026-12-29), against a pretend Home Assistant: plain Python, nothing to install.
+      - name: Run every web/server/test_*.py, the speech program's, and the Home Assistant bridge's
         working-directory: web/server
         run: |
           bad=''
-          for f in test_*.py ../speech_service/test_*.py; do
+          for f in test_*.py ../speech_service/test_*.py ../kiosk_installer/deploy/test_ha_bridge.py; do
             t=$(basename "$f" .py)
             # Ten minutes for one file: the slowest is well under that on a home computer, and a stuck one should not hold the rest.
             r=0; timeout 600 python "$f" > "$t.log" 2>&1 || r=$?
