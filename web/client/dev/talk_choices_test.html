@@ -212,6 +212,9 @@ title: Deck
   const ft = createFileTalk(f.conversation), f1 = await ft.start(), f2 = await ft.choose(0);
   check('*** two people: who is speaking is in the words ***', f1.say.startsWith('Ann: Is it wet?') && /Bo: Very\./.test(f1.say) && f1.written, f1.say);
   { const looks = talkFromText('title: Start\n---\nAnn: <color=#ff0000>Red</color> and <i>slow</i>, <sigh> it is 3 < 4.\n===\n'); check('*** how words look in another program is left out, and said; a word of somebody\'s own is not ***', looks.ok && looks.conversation.nodes.Start.say === 'Red and slow, sigh it is 3 4.' && looks.notes.some((n) => /Text effects/.test(n)), J([looks.conversation?.nodes.Start.say, looks.notes])); }
+  { const own = talkFromText('title: Start\n---\nAnn: <shake=2>Look</shake> <sigh> <wave><b>up</b></wave>!\n===\n'); check('*** a mark with a name of a game\'s own goes too, when it is closed again ***', own.conversation?.nodes.Start.say === 'Look sigh up!' && own.notes.some((n) => /Text effects/.test(n)), J(own.conversation?.nodes.Start.say)); }
+  { const ends = createFileTalk(talkFromText('title: Start\n---\nAnn: Coming?\n-> Why?\n    Ben: It is late.\n-> Yes\n    Ann: Good.\n-> Ask Ben\n    Ben: Ask her.\n    <<jump Start>>\n===\n').conversation); await ends.start(); const back = await ends.choose(2), asks = await ends.choose(0), over = await ends.choose(0);
+    check('*** somebody else has the last word, or answers and it goes back: it is theirs, not the first one\'s ***', back.say === 'Ben: Ask her.' && asks.say === 'Ann: Coming?' && over.say === 'Ben: It is late.' && ends.ended(), J([back.say, asks.say, over.say])); }
   check('it is played to its end', /Oh dear/.test(f2.say) && ft.ended() && isFileTalk(ft.toJSON()) && !isTownTalk(ft.toJSON()), J(f2));
   check('changed words are another story', talkFromText(FILE.replace('wet', 'dry')).conversation?.id !== f.conversation?.id && talkFromText(FILE).conversation?.id === f.conversation?.id);
   const cantPlay = talkFromText(`title: Start\n---\n${'<<if $a > 3>>\nx\n<<endif>>\n'.repeat(9)}===`);
@@ -247,7 +250,7 @@ title: Deck
   const act = (page, label, ...ways) => { const a = TALKS.parts(mk).find((p) => p.title.startsWith(page)).rows.flatMap((r) => r.acts).filter((x) => x && x.label === label).at(-1); if (!a) throw new Error(`${page}: no "${label}"`); let got = a.options ? a : a.go();
     for (const w of ways) { const o = got.options().find((x) => x.label.includes(w)); if (!o) throw new Error(`${label}: no "${w}" in ${got.options().map((x) => x.label).join('; ')}`); got = got.go(o.value); } const g = TALKS.shape(got); if (!g.list) throw new Error(g.why); mk = g.list; };
   act('Page 1', 'New choice', 'A new page'); act('Page 3', 'Not an ending');
-  check('*** half made: kept, and says which page ***', TALKS.wrong(mk).problems.some((p) => /^Page 3: 0 choices/.test(p)) && TALKS.given(mk).givenTalk === null, J(TALKS.wrong(mk).problems));
+  check('*** half made: kept, and says which page ***', TALKS.wrong(mk).problems.some((p) => p === 'Page 3 has no choices, and is not an ending.') && TALKS.given(mk).givenTalk === null, J(TALKS.wrong(mk).problems));
   act('Page 3', 'New choice', 'Page 1'); act('Page 1', 'Say something else when…', 'was picked', 'Choice 2'); act('Page 1', 'Only when…', 'have not been', 'Page 3');
   const mt = createConversation(TALKS.given(mk).givenTalk); mt.start(); mt.choose(1); const m2 = mt.choose(0);
   check('*** made here, it remembers: other words the second time, and a choice that is gone ***', m2.say === 'What is said then?' && m2.choices.length === 1, J([m2, mk]));

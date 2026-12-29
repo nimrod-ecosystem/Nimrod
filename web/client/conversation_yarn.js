@@ -50,7 +50,13 @@ const whenTo = (when) => when.split(' ').filter(Boolean).map((w) => {
 
 // The look other programs put on words, as Unity writes it: <b>, </i>, <color=#ff0000>. Not a word in < > that is somebody's own, and not a <<command>>.
 const LOOKS = /(?<![<\\])<\/?(?:align|allcaps|alpha|b|big|br|color|cspace|em|font|i|indent|link|lowercase|mark|material|nobr|p|quad|rotate|s|size|small|smallcaps|span|sprite|strong|style|sub|sup|u|uppercase|voffset|width)(?:[\s=][^<>]*)?\/?>(?!>)/gi;
-const plainWords = (s) => s.replace(LOOKS, (m) => (/^<br/i.test(m) ? ' ' : ''));
+// Any other name is one too when it is closed again, as in <wave>hello</wave>: a game gives its own names to its own.
+const PAIRS = /(?<![<\\])<([a-z][\w-]*)(?:[\s=][^<>]*)?>(.*?)<\/\1\s*>(?!>)/gi;
+function plainWords(s) {
+  let t = s.replace(LOOKS, (m) => (/^<br/i.test(m) ? ' ' : ''));
+  for (let was = ''; was !== t;) { was = t; t = t.replace(PAIRS, '$2'); }        // one inside another
+  return t;
+}
 
 /** A line without its // note and #tags, and its trailing <<commands>>. */
 function cutLine(raw) {
@@ -229,8 +235,9 @@ export function readYarn(text, { id = 'conversation', title = '', onlyReached = 
     const deeper = o.body.some((r) => r.kind === 'option'), { who, say, did, next } = deeper ? {} : sayOf(o.body, 0);
     const jump = deeper || !o.body[next] ? null : o.body[next].words;
     const go = jump == null ? then : /^jump\s+(\S+)$/.exec(jump)?.[1] || null;
-    // Words said on the way to another page are that page's opening line only when nobody new is speaking them: a page shows one face.
-    if (!deeper && (go === at || !go || !say.length || who === (nodes[at].who || null))) {
+    // What is said back stays with the choice only when it is the page's own person saying it: a page shows one face, and one name. Anybody else gets a page,
+    // at an ending and on the way back to the same page too.
+    if (!deeper && (!say.length || who === (nodes[at].who || null))) {
       Object.assign(c, did, say.length ? { say } : {}, go ? { to: go } : { end: true });
       return c;
     }
