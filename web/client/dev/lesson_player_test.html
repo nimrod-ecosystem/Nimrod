@@ -881,6 +881,18 @@ try {
       && line('person:ann') === `Ann: 1 of ${annHad} right` && line('name:bo') === `Bo: ${boHad} of ${boHad} right`, J([line('person:ann'), line('name:bo'), asks.map((x) => x.question)]));
     check('... and what Ann had kept before is still there, as it was', J(annRow().players['person:ann'][key].q[askedHash(words)]) === J(kept) && annRow().players['person:ann'][key].f.includes(5));
     w5.done();
+    // Said again is not answered again: the totals are statistics somebody may look at years from now.
+    rowsMade.clear();
+    const w6 = mountLesson(fakeRow({ form: 'slides', questions: 'only', players: [{ kind: 'person', id: 'ann', name: 'Ann' }] }), ctxRows);
+    await new Promise((r) => setTimeout(r, 0));
+    const toAsk = () => { let n = 0; while (!w6.q('[data-lp-answer]') && n++ < 9) w6.q('[data-lp-act="next"]').click(); }, total = () => Object.values(annRow().players?.['person:ann']?.[key]?.q || {}).reduce((n, x) => n + x.r + x.x + x.s, 0);
+    toAsk(); w6.q(`[data-lp-answer="${asks[0].answer}"]`).click();
+    const once = J(annRow()), saidThen = w6.said.length;
+    w6.q('[data-lp-act="repeat"]').click(); w6.bus.publish('lessons/pause', {}); w6.bus.publish('lessons/play', {});
+    check('*** Repeat, and a pause and play, with the answer showing: said again, and kept once ***', total() === 1 && J(annRow()) === once && w6.said.length > saidThen, J([total(), w6.said.length - saidThen]));
+    w6.q('[data-lp-act="next"]').click(); w6.q('[data-lp-act="back"]').click(); toAsk(); w6.q(`[data-lp-answer="${asks[0].answer}"]`).click();
+    check('... and answered again for real, it is kept again', total() === 2, J(annRow()));
+    w6.done();
     rowsMade.clear();
     // Taken through to the end, the lesson is noted for each person; with keeping off, nothing is written.
     rowsMade.clear();
