@@ -863,6 +863,10 @@
   {"key":"stallSwitchTo","label":"Show instead","kind":"choice","default":"backup","options":[{"value":"backup","label":"Pictures from this screen’s backup folder"},{"value":"clock","label":"The clock"},{"value":"wallpaper","label":"Moving colors"}]},
   {"key":"stallBackMs","label":"While something else shows, check again every","kind":"choice","default":60000,"options":[{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"}]}
  ],
+ "made": [
+  {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
+  {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
+ ],
  "maker_numbers": [
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
