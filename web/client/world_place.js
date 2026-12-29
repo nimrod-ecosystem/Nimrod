@@ -282,7 +282,8 @@ function freeOnWall(place, room, t, sizeOfThing) {
 }
 /**
  * A place on the floor for a new thing: the nearest to the room's middle where it stands in nothing else and in front of no door. The middle
- * when there is none, or when it lies flat. One for a wall: along it, see freeOnWall. `sizeOfThing(t)` gives a thing's box. Pure.
+ * when there is none, or when it lies flat. One for a wall: along it, see freeOnWall; `t` itself, the same object, when its wall has no free spot, so a page
+ * can say so. `sizeOfThing(t)` gives a thing's box. Pure.
  */
 export function openSpot(place, room, t, sizeOfThing, step = 0.25) {
   const FLAT = 0.05, box = sizeOfThing(t);                 // metres: a rug, which things stand on

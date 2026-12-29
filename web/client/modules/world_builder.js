@@ -836,8 +836,8 @@ registerModule(
       add(of) {
         const wall = forWall(of, brickRow()), on = facing(), r = addThing(place, room, of, wall ? { wall: on, y: wall.up } : { turn: (WALL[on].turn + 360) % 360 });
         if (!r) { note = `A room holds ${THINGS_MAX} things, and this one is full.`; bar(); return; }
-        const t = openSpot(r.place, room, thingIn(r.place, room, r.id), (x) => maker.get(x).size);
-        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? 'It is on the wall. Move it where you like.' : 'It is in the room. Move it where you like.');
+        const asked = thingIn(r.place, room, r.id), t = openSpot(r.place, room, asked, (x) => maker.get(x).size);
+        change(changeThing(r.place, room, r.id, keepIn(r.place, room, t, maker.get(t).size)), wall ? (t === asked ? "There is no free spot on this wall, so it's in the middle. Move it where you want it." : 'It is on the wall. Move it where you like.') : 'It is in the room. Move it where you like.');
         sel = r.id; panel = ''; bar(); redo();
       },
       move(way) {
