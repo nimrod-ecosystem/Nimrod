@@ -1,7 +1,7 @@
 // ButtonPad.h - WHAT THE EIGHT BUTTONS DO WHILE A GAME OR A MENU IS OPEN (2026-12-29). Mike asked for the buttons to be used
 // for more than acting; the layout is the light tiles thread's pick, with the coordinator, and Mike may still change it.
 //   IN A GAME, except Beat Rain, whose eight lanes they stay:
-//     1 back (up one level) . 2 nothing yet . 3 up . 4 down . 5 left . 6 right . 7 and 8 act
+//     1 back (up one level) . 2 music on or off . 3 up . 4 down . 5 left . 6 right . 7 and 8 act
 //     (3 to 8 are the game's own and are read in NimrodTileGames.cpp, so the page and the Dial agree)
 //   IN A MENU:  1 back . 5 and 6 move through the list, or change the item . 8 choose. The others do nothing on a short press.
 //   ON THE FIRST SCREEN they are the person's screens', as ever, and none of this is used.
@@ -26,7 +26,7 @@
 
 namespace tilegames {
 
-const uint8_t KEY_BACK = 1, KEY_TWO = 2, KEY_UP = 4, KEY_DOWN = 8, KEY_LEFT = 16, KEY_RIGHT = 32, KEY_ACT = 192, KEY_CHOOSE = 128;
+const uint8_t KEY_BACK = 1, KEY_MUSIC = 2, KEY_UP = 4, KEY_DOWN = 8, KEY_LEFT = 16, KEY_RIGHT = 32, KEY_ACT = 192, KEY_CHOOSE = 128;
 const uint8_t MENU_KEYS = KEY_BACK | KEY_LEFT | KEY_RIGHT | KEY_CHOOSE;   // the ones that are lit in a menu
 const uint32_t REPEAT_WAIT_MS = 500, REPEAT_MS = 200;
 

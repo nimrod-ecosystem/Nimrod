@@ -11,7 +11,7 @@
 // THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
 //   the knob       moves across. Its press acts. Held in menus::UP_MS, it goes to the games list, and
 //                  held in again there, to the main menu (the face says when to let go, and where to).
-//   Byte Button    (2026-12-29) 1 back, 3 up, 4 down, 5 left, 6 right, 7 and 8 act (ButtonPad.h); in Beat Rain, eight lanes. In
+//   Byte Button    (2026-12-29) 1 back, 2 music, 3 up, 4 down, 5 left, 6 right, 7 and 8 act (ButtonPad.h); in Beat Rain, eight lanes. In
 //                  the list 1 is back, 5 and 6 move, 8 chooses. Only those that do something are lit.
 //                  ONE HELD ON ITS OWN FOR 3 SECONDS is not the game's: its usual word goes to the screen, as from the
 //                  sketch's byteButton(), and the game ends, so every button works as usual again. Somebody may use them
@@ -22,7 +22,12 @@
 //   the keyboard   A and D across, W and S up and down, Space or Enter acts, 1 to 8 the lanes, Esc leaves. It says a key
 //                  once and not when it is let go, so a key counts as held for KEY_MS.
 //
+// MUSIC (2026-12-29): the tunes of the site's own songs, one note at a time on the buzzer, behind every game but Beat Rain, which
+// is a tune already. A game's own sound stops the note and goes first. Off until somebody turns it on in the list's Sound,
+// since nobody has heard it on a Dial yet, or by button 2 in a game; then remembered.
+//
 // THE NUMBERS (Rule 1, argued):
+//   MUSIC_LEVEL 128    of 255, and the speaker squares it: a quarter as strong as the game's own sounds, so it stays behind them.
 //   CALL_MS 3000       a button held that long is sent: argued in firmware/nimrod_tilegames/src/HeldButton.h, beside its test.
 //   FOOT_MS 4000       the face's last line takes turns, how to leave and how to send: long enough to read, not a flicker.
 //   GAME_IDLE_MS 120000 untouched for two minutes, the sign comes back. LIST_IDLE_MS 30000 as the main menu's.
@@ -32,6 +37,7 @@
 //   KEY_MS 150         long enough to be seen by a few pictures, shorter than two presses in a row.
 #pragma once
 #include <HeldButton.h>
+#include <Music.h>
 #include <NimrodTileGames.h>
 #include "button_pad.h"
 #include "sender.h"
@@ -42,10 +48,15 @@ namespace gamesview {
 const uint32_t GAME_IDLE_MS = 120000, LIST_IDLE_MS = 30000, FACE_MS = 500, KEY_MS = 150, FOOT_MS = 4000;
 const uint32_t QUIET_MS = 50;
 const uint8_t SOUND_LEVELS[] = {0, 70, 180};                    // the Puzzle board's own
-const char *const SOUND_NAMES[] = {"Off", "Quiet", "Loud"};
+const char *const SOUND_NAMES[] = {"Off", "Quiet", "Loud", "Music only", "Quiet + music", "Loud + music"};
+const uint8_t MUSIC_LEVEL = 128, GAME_CHANNEL = 0, MUSIC_CHANNEL = 1;   // the speaker's own channels
 
 Preferences prefs;
 uint8_t sound = 1;
+bool musicOn = false;
+tilegames::Music music;
+int nextSong = 0;                // each game starts the next song, not the same one again
+void setMusic(bool on) { musicOn = on; prefs.putBool("music", on); }
 
 // The sign's lights, lent: its task finishes the picture it is on, says so, and draws nothing until they are given back.
 // False when it did not stand aside in a second (five times its longest pause): two tasks must not send to the lights at once.
@@ -71,10 +82,12 @@ void draw() {
   nsign::showFb();
 }
 
-// Lit where a button does something: the game's own say so (laneLight), and 1, back, is this file's.
+// Lit where a button does something: the game's own say so (laneLight), and 1, back, and 2, music (brighter while it is on),
+// are this file's.
 void buttonLights(int g) {
   for (int n = 0; n < 8; n++) {
-    const tilegames::Rgb c = n || g == tilegames::BEAT_RAIN ? tilegames::laneLight(n) : tilegames::Rgb{0, 40, 25};
+    const tilegames::Rgb c = n > 1 || g == tilegames::BEAT_RAIN ? tilegames::laneLight(n)
+                           : n ? (musicOn ? tilegames::Rgb{60, 0, 60} : tilegames::Rgb{15, 0, 15}) : tilegames::Rgb{0, 40, 25};
     buttonpad::light(n, c.r, c.g, c.b);
   }
 }
@@ -116,7 +129,10 @@ bool run(int g, int32_t stepsPerClick, int &best) {
   uint8_t tapped = 0;
   String said;
   buttonpad::WayOut way;
-  if (sound) M5Dial.Speaker.setVolume(SOUND_LEVELS[sound]);
+  M5Dial.Speaker.setVolume(SOUND_LEVELS[sound ? sound : 1]);   // music alone plays at Quiet
+  M5Dial.Speaker.setChannelVolume(MUSIC_CHANNEL, MUSIC_LEVEL);
+  const bool tunes = g != tilegames::BEAT_RAIN;
+  if (tunes) music.start(nextSong++, last);
   for (;;) {
     M5Dial.update();
     units::poll();
@@ -124,6 +140,7 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     const auto what = buttonpad::look(way, g == tilegames::BEAT_RAIN);   // before anything that can wait or leave
     if (what == way.CALL) return true;
     if (what == way.UP) return false;
+    if (tunes && way.did.let & tilegames::KEY_MUSIC) { setMusic(!musicOn); if (!musicOn) M5Dial.Speaker.stop(MUSIC_CHANNEL); }
     int keyKnob = 0;
     if (const char c = units::now.key) {
       touched = now;
@@ -142,6 +159,10 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     if (M5Dial.BtnA.isPressed() || units::now.bbDown || units::now.joyDown || units::now.jx != 0 || units::now.jy != 0) touched = now;
     if (what == way.TELL) signview::letGoNow(menus::Level::Game);
     if (what != way.STAY) { delay(5); continue; }
+    if (tunes && musicOn) {   // each time round, not once a picture: the notes keep better time
+      const tilegames::Sound n = music.look(now);
+      if (n.hz) M5Dial.Speaker.tone(n.hz, n.ms, MUSIC_CHANNEL);
+    }
     if (now - touched > GAME_IDLE_MS) return false;
     if (now - last < signview::FRAME_MS) { delay(2); continue; }
 
@@ -160,7 +181,10 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     draw();
     buttonLights(g);
     const tilegames::Sound s = tilegames::takeSound();
-    if (s.hz && sound) M5Dial.Speaker.tone(s.hz, s.ms);
+    if (s.hz && sound) {
+      if (tunes && musicOn) { music.hush(now, s.ms); M5Dial.Speaker.stop(MUSIC_CHANNEL); }
+      M5Dial.Speaker.tone(s.hz, s.ms, GAME_CHANNEL);
+    }
 
     if (tilegames::over()) {
       if (!kept) { kept = true; keepBest(g, best); }
@@ -181,6 +205,7 @@ bool run(int g, int32_t stepsPerClick, int &best) {
 bool play(int32_t &knobAt, int32_t stepsPerClick) {
   prefs.begin("tilegames", false);
   sound = prefs.getUChar("sound", 1) % 3;
+  musicOn = prefs.getBool("music", false);
   const int SOUND = tilegames::GAME_COUNT, BACK = SOUND + 1, ITEMS = BACK + 1;
   int item = prefs.getUChar("last", 0) % tilegames::GAME_COUNT;
   int32_t start = M5Dial.Encoder.read();
@@ -207,7 +232,10 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
     if (M5Dial.BtnA.wasClicked() || units::now.key == 0x0A || units::joyPressed() || pad.let & tilegames::KEY_CHOOSE) {
       touched = millis();
       if (item == BACK) { how = menus::Leave::Held; break; }
-      if (item == SOUND) { sound = (uint8_t)((sound + 1) % 3); prefs.putUChar("sound", sound); }
+      if (item == SOUND) {   // off, quiet, loud, and the same three with music
+        sound = (uint8_t)((sound + 1) % 3); prefs.putUChar("sound", sound);
+        if (!sound) setMusic(!musicOn);
+      }
       else {
         if (prefs.getUChar("last", 0) != item) prefs.putUChar("last", (uint8_t)item);
         if (!borrow()) {
@@ -228,7 +256,7 @@ bool play(int32_t &knobAt, int32_t stepsPerClick) {
         start = M5Dial.Encoder.read(); touched = millis(); last = "";
       }
     }
-    const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound] : String(tilegames::gameName(item));
+    const String name = item == BACK ? String("Back") : item == SOUND ? String("Sound: ") + SOUND_NAMES[sound + (musicOn ? 3 : 0)] : String(tilegames::gameName(item));
     if (name != last) { last = name; nimrod::face("Games", String("> ") + name, units::now.bb ? "Turn, then press" : "Turn: next", units::now.bb ? "In a game, hold: send" : "Press: choose"); }
     delay(10);
   }

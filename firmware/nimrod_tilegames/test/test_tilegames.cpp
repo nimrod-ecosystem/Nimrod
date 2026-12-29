@@ -2,6 +2,7 @@
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
 #include "../src/NimrodTileGames.h"
 #include "../src/HeldButton.h"
+#include "../src/Music.h"
 #include "../src/ButtonPad.h"
 #include "../../nimrod_units/src/MenuHold.h"
 #include "../src/WayOut.h"
@@ -233,11 +234,38 @@ static void gameKeys() {
     uint32_t sums[2] = {0, 0};
     for (int go = 0; go < 2; go++) {
       start(g, 3);
-      for (int k = 0; k < 400; k++) { Input in; if (go && k % 40 < 20) in.lanes = k % 80 < 40 ? KEY_BACK : KEY_TWO; step(DT, in);
+      for (int k = 0; k < 400; k++) { Input in; if (go && k % 40 < 20) in.lanes = k % 80 < 40 ? KEY_BACK : KEY_MUSIC; step(DT, in);
         if (k >= 100) for (int a = 0; a < width(); a++) for (int t = 0; t < height(); t++) sums[go] = sums[go] * 31 + at(a, t).r + at(a, t).g * 3 + at(a, t).b * 7; }
     }
     check(sums[0] == sums[1], "buttons 1 and 2 do nothing in", gameName(g));
   }
+}
+// Every song from end to end, and a game's sound over it (Music.h, Tunes.h).
+static void music() {
+  Music m; uint32_t now = 0xFFFFFFFFu - 30000;   // the clock starts over in the first song
+  m.start(0, now);
+  for (int s = 0; s < SONG_COUNT; s++) {
+    int notes = 0; uint32_t until = now; const uint32_t from = now;
+    check(m.song == s, "the songs follow each other", SONGS[s].title);
+    while (m.song == s && now - from < 200000) {
+      const Sound n = m.look(now);
+      if (n.hz) {
+        notes++;
+        check(n.hz >= 500 && n.hz <= 2500 && n.ms >= 100 && n.ms < 3000, "a note a buzzer can play", SONGS[s].title);
+        check((int32_t)(now - until) >= 0, "one note at a time", SONGS[s].title);
+        until = now + n.ms;
+      }
+      now += 5;
+    }
+    check(notes == SONGS[s].notes, "every note of it, once", SONGS[s].title);
+    check(now - from > 60000 && now - from < 110000, "as long as it is on the site", SONGS[s].title);
+  }
+  check(m.song == 0, "and round again");
+  auto heard = [&](uint32_t ms) { int n = 0; for (uint32_t t = 0; t < ms; t += 5, now += 5) n += m.look(now).hz != 0; return n; };
+  m.start(1, now); m.hush(now, 3000);
+  check(heard(3000) == 0 && heard(3000) > 3, "a game's sound is not talked over, and the tune comes back");
+  m.start(1, now); heard(100); now += 60000;
+  check(heard(100) <= 1, "after a long wait it does not hurry");
 }
 // The hold that goes up one level (MenuHold.h).
 static void menuHold() {
@@ -313,6 +341,7 @@ int main() {
   callFromAnywhere();
   gameKeys();
   menuHold();
+  music();
   buttonRest();
   stickRest();
   steadyFire();
