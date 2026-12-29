@@ -1,0 +1,105 @@
+title: Hello
+conversation: talk-joker
+version: 1
+name: Talking with Robin the Joker
+people: Robin = Robin the Joker (joker)
+about: Robin is practicing jokes and riddles, and wants an audience.
+---
+<<if visited("Goodbye")>>
+    Robin: You again! Good. I have been saving the bad ones.
+<<else>>
+    Robin: Aha, an audience! Sit anywhere that isn’t a drum. Would you like a riddle or a joke?
+<<endif>>
+-> A riddle
+    <<jump Riddle>>
+-> A joke
+    <<jump Joke>>
+-> Neither, thank you
+    Robin: A tough crowd! I like it. Then you had better cheer me up.
+    <<jump Cheer>>
+-> I can’t stay
+    <<jump Goodbye>>
+===
+
+title: Riddle
+about: The answer to the riddle is a towel. The visitor can guess as often as they like.
+---
+Robin: Here it is. What gets wetter the more it dries?
+-> A towel
+    <<jump Right>>
+-> A river
+    Robin: Very wet, but it has never dried anything in its life. Try again.
+    <<jump Riddle>>
+-> A fish
+    Robin: A fish would be offended. Try again.
+    <<jump Riddle>>
+-> I give up
+    Robin: A towel! Go on, groan. That is how I know it worked.
+    <<jump More>>
+===
+
+title: Right
+about: The visitor got the riddle right.
+---
+Robin: Yes! A towel! Did somebody tell you? It was the towel, wasn’t it.
+-> I worked it out
+    Robin: Then I need harder riddles.
+    <<jump More>>
+-> The towel told me
+    Robin: You can’t trust them. They soak up everything you say.
+    <<jump More>>
+===
+
+title: Joke
+about: The joke is about a bicycle that was two tired.
+---
+Robin: Why did the bicycle fall over?
+-> Why?
+    Robin: It was two tired!
+    <<jump More>>
+-> It was two tired
+    Robin: You have heard it! Everybody has heard it. I am going to have to write a new one.
+    <<jump More>>
+===
+
+title: Cheer
+about: Robin wants the visitor to choose how to cheer Robin up.
+---
+Robin: How will you do it?
+-> Pull a funny face
+    Robin: Oh, that is a good one. Hold it. No, don’t hold it, it might stick.
+    <<jump More>>
+-> Say something nice
+    Robin: That is not fair. I had no joke ready for that. Thank you.
+    <<jump More>>
+-> Sing
+    Robin: Lovely! The cat has left, but she had plans anyway.
+    <<jump More>>
+===
+
+title: More
+about: Robin asks what next.
+---
+Robin: What next?
+-> A riddle <<if not visited("Riddle")>>
+    <<jump Riddle>>
+-> A joke <<if not visited("Joke")>>
+    <<jump Joke>>
+-> Do you ever stop joking?
+    Robin: On Tuesday evenings. I sit on the caravan step and look at the stars, and I don’t say a word. You can come, if you like.
+    <<jump More>>
+-> I should go
+    <<jump Goodbye>>
+===
+
+title: Goodbye
+about: The visitor is leaving.
+---
+Robin: Leaving? But I was about to be funny!
+-> One more, then
+    Robin: Ha! I knew it.
+    <<jump More>>
+-> Goodbye!
+    Robin: Goodbye! Watch out for the drum.
+    <<stop>>
+===
