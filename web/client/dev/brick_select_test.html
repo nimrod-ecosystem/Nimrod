@@ -166,9 +166,11 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     const s0 = spot('p3'); pointer('pointerdown', [r.left + 4, r.top + 4]); pointer('pointermove', [r.left + 64, r.top + 34]);
     check('*** the ground dragged slides the view, and draws no box ***', !q('.bb-box') && Math.abs(spot('p3')[0] - s0[0] - 60) < 2 && Math.abs(spot('p3')[1] - s0[1] - 30) < 2, J([s0, spot('p3')]));
     pointer('pointerup', [r.left + 64, r.top + 34]); check('...and selects and moves nothing', !chosen() && at(e, 'p3') === '320,0,320'); press('look:fit');
+    const r2 = q('[data-board] [data-floor]').getBoundingClientRect(); const s2 = spot('p3'); const near = (m, n) => Math.abs(m - n) < 2;
+    check('...and All of it puts the picture back', near(s2[0], s0[0]) && near(s2[1], s0[1]) && near(r2.left, r.left) && near(r2.top, r.top) && near(r2.right, r.right), J([s0, s2, r, r2].map((v) => (v.map ? v : [v.left, v.top, v.right, v.bottom]).map(Math.round))));
     const finger = { pointerType: 'touch', pointerId: 9 }; press('selBox');
     pointer('pointerdown', [r.left + 4, r.top + 4], finger); pointer('pointermove', [r.right, by - 30], finger); const drawn = !!q('.bb-box'); pointer('pointerup', [r.right, by - 30], finger);
-    check('*** by touch: the button, then one finger draws the box ***', drawn && chosen() === 'p1,p2' && q('[data-act="selBox"]').getAttribute('aria-pressed') === 'false', J([drawn, chosen()]));
+    check('*** by touch: the button, then one finger draws the box ***', drawn && chosen() === 'p1,p2' && q('[data-act="selBox"]').getAttribute('aria-pressed') === 'false', J([drawn, chosen(), [r.left, r.top, r.right, by, ...spot('p1'), ...spot('p2'), ...spot('p3')].map(Math.round), say()]));
     press('selNone'); press('selBox'); tap('p1'); check('a tap on a piece is a corner, and waits for the other', !chosen() && /opposite corner/.test(say()), say());
     tap('p3'); check('...and two corners select all between them', chosen() === 'p1,p2,p3', chosen());
     press('selNone'); press('selBox'); press('selNone'); tap('p2'); check('Let go stops making a box', chosen() === 'p2', chosen()); press('selNone');

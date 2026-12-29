@@ -246,6 +246,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     el('selMore').setAttribute('aria-pressed', String(more));
     const kinds = new Set(mine.map((p) => togetherWith(all, p)[0].id)).size;
     for (const a of [...Object.keys(WAYS), 'selTurn', 'selCopy', 'selRemove', 'selNone']) el(a).disabled = !mine.length;
+    if (boxing) el('selNone').disabled = false;      // it stops the box too
     el('selHand').disabled = mine.length !== 1;
     el('selAll').disabled = !all.length || mine.length === all.length;
     el('selGroup').disabled = kinds < 2;
