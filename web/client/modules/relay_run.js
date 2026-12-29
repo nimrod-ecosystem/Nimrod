@@ -225,8 +225,8 @@ registerModule(
         Promise.resolve(ledger.award({ amount: per, source: GAME, type: 'Play', tags: [GAME], note: `${TITLE}: a leg run` }))
           .catch((err) => console.error('relay_run: points', err));
       }
-      // After the first read, so a leg finished quickly is added to the person's count and does not replace it.
-      gateReady?.then(() => gate?.played(GAME, { legs: 1 })).then((got) => {
+      // Now, not after the first read: it is for whoever the screen is for now, and the gate waits for their count itself.
+      gate?.played(GAME, { legs: 1 }).then((got) => {
         if (dead || !got?.length) return;
         earned = got;
         // Time to read it, from when it shows: as long as the baton takes to change hands.

@@ -322,7 +322,35 @@ const flagsRow = (game, learning) => ({ [PROFILE_SETTINGS_KEY]: { [GAME_ON_KEY]:
       check('*** a leg finished before their row was read is added to theirs, not put over it ***', row('two') === 3 && row('one') === 4, J([row('one'), row('two')]));
       known.settle('one', 'found'); await gate.load();
       check('back to the first person: all of theirs', gate.unlocked().size >= 2);
+      // THE SCREEN CHANGES HANDS BETWEEN THE EARNING AND THE WRITING.
+      known.settle('three', 'found');
+      let heard = 0; const off = gate.subscribe(() => { heard += 1; });
+      const quick = [gate.played('relay_run', { legs: 1 }), gate.played('relay_run', { legs: 1 })];      // three's row is still being read
+      known.settle('two', 'found');
+      const got = await Promise.all(quick); await gate.load(); off();
+      check('*** legs run just before the screen changes hands are the one who ran them, both of them, and not the next person\'s ***',
+        row('three') === 2 && row('two') === 3, J({ three: row('three'), two: row('two') }));
+      known.settle('four', 'found');
+      (people.four ||= fakeProfile()).rows[EARNED_KEY] = { counts: { relay_run: { legs: 3 } }, earned: {} };
+      const last = gate.played('relay_run', { legs: 1 });
+      known.settle('two', 'found');
+      const told4 = await last; await gate.load();
+      check('*** what that earned them is in their row, and is not announced to the next person ***',
+        !!people.four.rows[EARNED_KEY].earned?.['furniture:relayTrack'] && told4.length === 0 && !gate.unlocked().has('furniture:relayTrack'), J([people.four.rows[EARNED_KEY], told4, [...gate.unlocked()]]));
+      known.settle('five', 'found');
+      const free = 'wear:hat.brickRoad', pressed = gate.unlockFree(free);
+      known.settle('two', 'found');
+      const said = await pressed; await gate.load();
+      check('*** a free unlock pressed just before it is theirs too ***', said.ok && !!people.five?.rows[EARNED_KEY]?.earned?.[free] && !people.two.rows[EARNED_KEY].earned?.[free], J([said, people.five?.rows, people.two.rows]));
       gate.destroy(); known.destroy();
+
+      const later = createPersonKnown({ timeoutMs: 0 });
+      const who2 = { get personId() { return later.get().personId; }, personKnown: later };
+      const g2 = createUnlockGate({ ...pf, makePersonState, who: who2 });
+      const early = g2.played('relay_run', { legs: 1 });
+      later.settle('six', 'found'); await early;
+      check('a leg run before the screen first knows whose it is goes to whoever that turns out to be', row('six') === 1 && !pf.rows[EARNED_KEY], J([row('six'), pf.rows[EARNED_KEY]]));
+      g2.destroy(); later.destroy();
     }
 
     section('*** the tour: each step pays once, only when the game or learning is on ***');

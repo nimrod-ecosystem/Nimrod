@@ -112,7 +112,7 @@
 // =====================================================================================================
 
 import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
-import { forWhoever } from './person_known.js';
+import { forWhoever, personOf, whenPersonKnown } from './person_known.js';
 import { createPointsLedger, pointsEvents, pointsValue, currencyOf, fmtPoints, planSpend,
          DEFAULT_CURRENCIES, REWARD_TYPE, EXCHANGE_TYPE } from './points.js';
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
@@ -412,7 +412,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
   const mode = () => modeOfFlags(flags());
   const prefs = () => gameSettingsFrom(values());
   const earnedDoc = () => { try { return earnedRow?.get() || {}; } catch { return {}; } };
-  const unlocked = () => new Set([...unlockedFrom(logEvents()), ...earnedKeys(earnedDoc())]);
+  const unlocked = (doc = earnedDoc()) => new Set([...unlockedFrom(logEvents()), ...earnedKeys(doc)]);
   const balances = () => { try { return ledger.balances(); } catch { return {}; } };
   const events = () => { try { return ledger.events(); } catch { return []; } };
   const snapshot = () => ({ flags: flags(), mode: mode(), chosen: modeChosen(values()), prefs: prefs(), unlocked: unlocked(), balances: balances(),
@@ -422,21 +422,52 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     try { const off = h?.subscribe?.(notify); if (typeof off === 'function') offs.push(off); } catch { /* no subscribe */ }
   }
   const publish = (topic, payload) => { try { bus?.publish?.(topic, payload); } catch (err) { console.error('unlocks: publish', err); } };
-  const check = (item) => lockState(item, { flags: flags(), unlocked: unlocked(), prefs: prefs(), balances: balances() });
+  const check = (item, doc) => lockState(item, { flags: flags(), unlocked: unlocked(doc), prefs: prefs(), balances: balances() });
 
   const kept = who ? forWhoever(who, {
     open: openEarned,
     arrived: (row) => { earnedRow = row; if (polling) row?.startPolling?.(); notify(); return row?.subscribe?.(notify); },
     left: () => { earnedRow = null; notify(); },
   }) : null;
-  /** Whoever it is, their row has been read: a write before that would be put over what is in it. */
-  const theirs = async () => { await kept?.ready(); };
-
-  async function writeEarned(row) {
-    const to = earnedRow;
-    if (!to) return;                 // the panel closed before it was read
-    to.set({ counts: row.counts, earned: row.earned });
-    await to.flush?.();
+  let writing = Promise.resolve();      // every write of a row so far, so a row opened again reads what was just put in it
+  function put(row, doc) {
+    row.set({ counts: doc.counts, earned: doc.earned });
+    const sent = Promise.resolve(row.flush?.());
+    writing = Promise.allSettled([writing, sent]);
+    return sent;
+  }
+  /**
+   * `change(doc)` gives the new row, or null to leave it. The row is the one of whoever the screen was for WHEN THIS WAS CALLED, which is
+   * when the thing was earned: it may take a moment to be read, and the screen can be somebody else's by then. Before a screen first
+   * knows whose it is, it is whoever that turns out to be. It is changed only once it has been read, so nothing in it is written over.
+   * Resolves true if they are still the one the screen is for, so a caller does not tell the next person what somebody else earned.
+   */
+  async function onTheirRow(change) {
+    if (kept) {
+      if (who.personKnown?.get?.().settled === false) await whenPersonKnown(who);
+      const pid = personOf(who);
+      await kept.ready();
+      if (torn) return false;            // the panel closed before it was read
+      if (personOf(who) !== pid) {
+        const before = writing;
+        const mine = (async () => {
+          await before;
+          const row = openEarned(pid);
+          try {
+            await row.load?.();
+            const doc = change(row.get() || {});
+            if (doc) { row.set({ counts: doc.counts, earned: doc.earned }); await row.flush?.(); }
+          } finally { try { row.destroy?.(); } catch { /* gone */ } }
+        })();
+        writing = mine.catch(() => null);
+        await mine;
+        return false;
+      }
+    }
+    if (!earnedRow) return false;
+    const doc = change(earnedDoc());
+    if (doc) await put(earnedRow, doc);
+    return true;
   }
 
   async function writeSettings(patch) {
@@ -482,14 +513,17 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     /** A free single unlock. { ok, reason }: 'already' when it was never locked, 'free-off' when the
      *  setting is off. */
     async unlockFree(item) {
-      await theirs();
-      const c = check(item);
+      let c = null;
+      const still = await onTheirRow((doc) => {
+        c = check(item, doc);
+        return c.locked && c.canFree && unlockableOf(c.item) ? withFree(doc, c.item, new Date().toISOString()) : null;
+      });
+      if (!c) return { ok: false, reason: 'closed' };
       if (!c.locked) return { ok: true, reason: 'already' };
       if (!c.canFree) return { ok: false, reason: 'free-off' };
       const data = { item: c.item, how: 'free' };
-      if (unlockableOf(c.item)) await writeEarned(withFree(earnedDoc(), c.item, new Date().toISOString()));
-      else await log.append(UNLOCK_KIND, data);
-      publish(UNLOCK_TOPIC, data);
+      if (!unlockableOf(c.item)) await log.append(UNLOCK_KIND, data);
+      if (still) publish(UNLOCK_TOPIC, data);
       notify();
       return { ok: true, reason: null };
     },
@@ -514,11 +548,12 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
         paid: Array.isArray(paid) ? paid.filter(Boolean).map((r) => ({ currency: r.currency, amount: -r.amount })) : [] };
     },
     /** What a game just did (decision 9): `played('relay_run', { legs: 1 })`. Returns the items this earned, as
-     *  [{ key, label, what }] (usually none). Counted whatever the switches say. */
+     *  [{ key, label, what }] (usually none, and none if the screen is somebody else's by the time it is written). Counted
+     *  whatever the switches say. Call it when it happens: it is theirs from then, and it does its own waiting. */
     async played(game, counts = {}) {
-      await theirs();
-      const { row, earned } = withPlayed(earnedDoc(), game, counts, new Date().toISOString());
-      await writeEarned(row);
+      let earned = [];
+      const still = await onTheirRow((doc) => { const r = withPlayed(doc, game, counts, new Date().toISOString()); earned = r.earned; return r.row; });
+      if (!still) return [];
       for (const key of earned) publish(UNLOCK_TOPIC, { item: key, how: 'played' });
       notify();
       return earned.map((key) => ({ key, label: UNLOCKABLES[key].label, what: UNLOCKABLES[key].what }));
