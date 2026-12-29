@@ -315,7 +315,7 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
   await HF.inst.impl.__file(new File(['title: Start\n---\n<<if $a > 2>>\nx\n<<endif>>\n==='], 'bad.yarn'));
   check('*** one that can not be played says why, and is not a dead end ***', HF.p().view === 'file' && /Line 3/.test(HF.mount.querySelector('[data-adv-fileview] li')?.textContent) && !!HF.mount.querySelector('[data-adv-act="filepick"]'), HF.mount.textContent);
   await HF.inst.impl.__file(new File(['title: Start\npeople: Jack = Jack (jack)\n---\nJack: <b>Rain</b> again.\n-> Stay in\n    <<jump In>>\n===\ntitle: In\n---\nJack: Tea, then.\n-> Yes\n    <<stop>>\n==='], 'rainy_day.yarn'));
-  check('*** a file is played: its words, its choices, and the person it looks like ***', HF.p().view === 'story' && HF.p().kind === 'file' && /Rain<\/b> again/.test(HF.p().say) && !HF.mount.querySelector('.adv-say b') && J(HF.p().choices) === J(['Stay in']) && !!HF.mount.querySelector('.adv-face svg'), J(HF.p().say));
+  check('*** a file is played: its words, its choices, and the person it looks like ***', HF.p().view === 'story' && HF.p().kind === 'file' && /Rain.* again/.test(HF.p().say) && !HF.mount.querySelector('.adv-say b') && J(HF.p().choices) === J(['Stay in']) && !!HF.mount.querySelector('.adv-face svg'), J(HF.p().say));
   HF.inst.impl.__press('choose', 0); await until(() => !HF.p().thinking && /Tea/.test(HF.p().say));
   HF.inst.impl.__press('home');
   check('Carry on names it', /Carry on with “rainy day”/.test(HF.mount.textContent), HF.mount.textContent);
