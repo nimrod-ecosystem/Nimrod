@@ -61,10 +61,10 @@ export const QUIET_FIELDS = Object.freeze([
   { key: 'quietRing', label: 'During quiet hours, calls ring for', kind: 'choice', default: 'dropin', level: 'standard', appliesWhen: on,
     options: [
       { value: 'all', label: 'everyone, as by day' },
-      { value: 'dropin', label: 'only people who may drop in' },
+      { value: 'dropin', label: 'only people with Auto answer' },
       { value: 'none', label: 'nobody (the call still shows, silently)' },
     ] },
-  { key: 'quietDropIn', label: 'During quiet hours, a drop-in call', kind: 'choice', default: 'ring', level: 'standard', appliesWhen: on,
+  { key: 'quietDropIn', label: 'During quiet hours, a call from someone with Auto answer', kind: 'choice', default: 'ring', level: 'standard', appliesWhen: on,
     options: [
       { value: 'ring', label: 'rings and waits for somebody to answer' },
       { value: 'day', label: 'answers by itself, as by day' },
