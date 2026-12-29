@@ -28,6 +28,7 @@ import { keepStats } from '../kept_stats.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { esc } from '../esc.js';
 import * as S from '../stranded.js';
+import { RESEARCH, treeOf, entryOf, isEarly, notYet, startStudy, whoCanStudy } from '../stranded_research.js';
 import { catImageURL } from '../cat_guide.js';
 import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
 import { campSvg, planSvg, handSvg, handAt, spotWords, boxText, campView, wholeBox, spanFor, FLOOR, CLOSE } from '../stranded_map.js';
@@ -57,7 +58,7 @@ export const SETTINGS = [
 ];
 // THE LAYOUT (Mike, 2026-12-28): "the big module with the two side modules": the camp, and beside it what to decide, over what to look at, which flips "between data and
 // timelines, and maybe even like a map view". Where there is no room for two panels there is one, and it shows whichever was asked for last.
-export const PAGES = Object.freeze([['people', 'People'], ['build', 'Build'], ['place', 'This place'], ['charts', 'Charts'], ['timeline', 'Timeline'], ['map', 'Map']]);
+export const PAGES = Object.freeze([['people', 'People'], ['build', 'Build'], ['study', 'Research'], ['place', 'This place'], ['charts', 'Charts'], ['timeline', 'Timeline'], ['map', 'Map']]);
 export const LOWER = Object.freeze(['charts', 'timeline', 'map']);
 /** Room for both panels, in pixels. GUESSED from what each needs to be read: a panel about 300 wide and 260 tall, twice, beside a camp twice as wide. */
 export const ROOM = Object.freeze({ w: 900, h: 560 });
@@ -73,7 +74,7 @@ const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export function chartsHtml(g) {
   const sum = (k) => g.log.reduce((n, r) => n + r[k], 0), when = (i) => `${S.SEASONS[i % 4]}, year ${Math.floor(i / 4) + 1}`;
   const line = (k) => lineSvg({ buckets: g.log.map((r, i) => ({ label: `${S.SEASONS[i % 4]} ${Math.floor(i / 4) + 1}`, value: r[k] })) });
-  const work = S.JOBS.map((j) => ({ label: j.label, value: g.jobs[j.id] })).concat(S.idle(g) ? [{ label: 'Nothing yet', value: S.idle(g) }] : []);
+  const work = S.jobsIn(g).map((j) => ({ label: j.label, value: g.jobs[j.id] || 0 })).concat(S.idle(g) ? [{ label: 'Nothing yet', value: S.idle(g) }] : []);
   const head = `<h3>Who is doing what</h3>${barSvg(work, { numbered: false })}<p class="st-sr">${work.map((r) => `${esc(r.label)}: ${r.value}`).join('. ')}.</p>`;
   if (!g.log.length) return `${head}<p>The other charts start after the first season.</p>`;
   return `${head}<h3>Food in store</h3>${line('food')}<h3>Machine parts</h3>${line('parts')}`
@@ -289,6 +290,8 @@ registerModule(
         case 'teach': teach = !teach; had = []; keep(); if (teach) { page = 'people'; front = 'people'; } break;
         case 'page': if (!PAGES.some(([id]) => id === arg)) return; front = arg; if (LOWER.includes(arg)) low = arg; else { page = arg; drop(); note = ''; } break;
         case 'job': g = S.setJob(g, arg, Number(by)); keep(); break;
+        case 'learn': { const next = startStudy(g, arg); if (next === g) return; g = next; keep(); break; }
+        case 'send': { const from = whoCanStudy(g); if (from === undefined) return; g = S.setJob(from ? S.setJob(g, from, -1) : g, 'study', 1); keep(); break; }
         case 'put': front = 'build'; take(arg); note = ''; break;
         case 'move': if (hand) { let d = [Number(arg), Number(by)]; for (let i = 0; i < (see.k || 0); i++) d = [d[1], -d[0]]; move(...d); } break;      // the way the arrow points, from whichever side it is seen
         case 'spot': if (hand && spots?.length) { const i = spots.findIndex((s) => s.x === hand.x && s.z === hand.z && s.turn === hand.turn); hand = { ...spots[(i + 1) % spots.length] }; follow(); } break;
@@ -307,7 +310,7 @@ registerModule(
       }
       render();
       // A page starts under the season's news, so on a small screen what was asked for would be out of sight: go to it.
-      if (what === 'page' && !(both && LOWER.includes(arg))) { const side = root.querySelector('.st-side'), at = side?.querySelector('.st-page'); if (at) side.scrollTop += at.getBoundingClientRect().top - side.getBoundingClientRect().top - 8; }
+      if ((what === 'page' || what === 'learn' || what === 'send') && !(both && LOWER.includes(arg))) { const side = root.querySelector('.st-side'), at = side?.querySelector('.st-page'); if (at) side.scrollTop += at.getBoundingClientRect().top - side.getBoundingClientRect().top - 8; }
     }
 
     // ---- drawing ---------------------------------------------------------------------------------------------------------
@@ -327,8 +330,8 @@ registerModule(
     function peopleHtml() {
       const free = S.idle(g);
       return `<p>${free ? `<b>${many(free, 'person has', 'people have')} nothing to do.</b>` : 'Everybody has something to do.'}</p>`
-        + S.JOBS.map((j) => { const n = g.jobs[j.id], full = j.id === 'farm' && n >= S.farmRoom(g);
-          return `<div class="st-job"><div><b>${esc(j.label)}</b><small>${esc(j.id === 'farm' && S.seasonName(g) === 'Winter' ? 'Nothing grows in winter.' : j.id === 'build' && !g.making ? 'Nothing is being built. Pick something on the Build page.' : full ? 'There is no room to farm more.' : j.does)}</small></div>`
+        + S.jobsIn(g).map((j) => { const n = g.jobs[j.id] || 0, full = j.id === 'farm' && n >= S.farmRoom(g);
+          return `<div class="st-job"><div><b>${esc(j.label)}</b><small>${esc(j.id === 'farm' && S.seasonName(g) === 'Winter' ? 'Nothing grows in winter.' : j.id === 'build' && !g.making ? 'Nothing is being built. Pick something on the Build page.' : j.id === 'study' && !g.study ? 'Nothing is being worked out. Pick something on the Research page.' : full ? 'There is no room to farm more.' : j.does)}</small></div>`
             + btn(`job:${j.id}:-1`, '−', ` aria-label="One fewer: ${esc(j.label)}"${n ? '' : ' disabled'}`) + `<output>${n}</output>`
             + btn(`job:${j.id}:1`, '+', ` aria-label="One more: ${esc(j.label)}"${free && !full ? '' : ' disabled'}`) + '</div>'; }).join('');
     }
@@ -346,6 +349,27 @@ registerModule(
       if (g.making) return `<p><b>${esc(S.nameIn(era, g.making.id))}</b> needs ${many(g.making.left, 'more season of work', 'more seasons of work')}. One person does one in a season, and ${g.jobs.build === 1 ? 'one person is' : `${g.jobs.build} people are`} on it.</p>${trees}${made}`;
       return `<p>Pick one. There will be others to pick from next season.</p><div class="st-eras">${g.offers.map((id) => { const b = S.buildingById(id);
         return btn(`put:${id}`, `<b>${esc(S.nameIn(era, id))}</b> ${esc(b.does)} <small>${b.wood} wood, ${b.work} seasons of work${g.wood < b.wood ? '. Not enough wood yet' : ''}</small>`, g.wood < b.wood ? ' disabled' : ''); }).join('')}</div>${trees}${made}`;
+    }
+    /** A fact from the site's checked research, with where it was checked; '' until the research is here, or when history is turned off. */
+    function factHtml(e) {
+      const it = cfg.news && index?.items?.find((q) => q.id === e.fact), from = it?.sources?.[0]; if (!it || it.status !== 'verified') return '';
+      return `<p>${esc(it.text)}${it.note ? ` ${esc(it.note)}` : ''}${from?.url ? ` <small><a href="${esc(from.url)}" target="_blank" rel="noopener">${esc(from.publisher || from.title)}</a></small>` : ''}</p>`;
+    }
+    const sendHtml = () => { const from = whoCanStudy(g); return from === undefined ? '<p>Add somebody to Study on the People page.</p>' : `<div class="st-row st-carry">${btn('send', from ? `Move one person from ${S.JOBS.find((j) => j.id === from).label} to Study` : 'Put somebody on it')}</div>`; };
+    function studyHtml() {
+      const era = S.eraById(g.era), all = treeOf(g.era), nameOf = (id) => (entryOf(g.era, id)?.label || S.nameIn(era, id)).toLowerCase();
+      if (!all) return `<p>There is nothing to work out here yet. A place gets its inventions once its real history has been gathered and checked. ${Object.keys(RESEARCH).map((id) => esc(`${S.eraById(id).place} (${S.eraById(id).when})`)).join(' and ')} have theirs.</p>`;
+      const real = (e) => (isEarly(e, era.year) ? `You would be early: it really happened ${esc(e.when)}.` : `Known from ${esc(e.when)}.`);
+      const cost = (e) => [e.wood && `${e.wood} wood`, e.goods && `${e.goods} goods`, many(e.work, 'season of work', 'seasons of work')].filter(Boolean).join(', ');
+      const WHY = { needs: (n) => `Work out or build this first: ${nameOf(n.id)}`, wood: () => 'Not enough wood yet', goods: () => 'Not enough goods yet' };
+      const now = g.study && entryOf(g.era, g.study.id), on = g.jobs.study || 0;
+      const head = now ? `<p><b>${esc(now.label)}</b> needs ${many(Math.max(1, g.study.left), 'more season of work', 'more seasons of work')}. ${on ? `${on === 1 ? 'One person is' : `${on} people are`} on it.` : 'Nobody is on it.'}</p>${on ? '' : sendHtml()}${factHtml(now)}`
+        : '<p>Things people here really used or worked out. Pick one, and put somebody on Study.</p>';
+      const left = all.filter((e) => !g.known.includes(e.id) && e !== now), known = all.filter((e) => g.known.includes(e.id));
+      return head + (now ? `<h3>After that</h3><ul>${left.map((e) => `<li>${esc(e.label)}: ${esc(e.does)}</li>`).join('')}</ul>`
+        : `<div class="st-eras">${left.map((e) => { const no = notYet(g, e.id); return btn(`learn:${e.id}`, `<b>${esc(e.label)}</b> ${esc(e.does)} <small>${cost(e)}. ${real(e)}${no && WHY[no.what] ? ` ${esc(WHY[no.what](no))}.` : ''}</small>`, no ? ' disabled' : ''); }).join('')}</div>`)
+        + (known.length ? `<h3>Worked out</h3>${known.map((e) => `<p><b>${esc(e.label)}.</b> ${esc(e.does)} <small>${real(e).replace('You would be early', 'You were early')}</small></p>${factHtml(e)}`).join('')}` : '')
+        + '<p><small>The history is real. The order, the cost, and what each one does for a camp are made up for the game.</small></p>';
     }
     function teachHtml() {
       const l = lesson(); if (!l) return '';
@@ -365,10 +389,11 @@ registerModule(
     function endHtml() {
       const end = S.ENDINGS[g.over];
       return `<h2>${esc(end.title)}</h2>${g.told.map((t) => `<p>${esc(t)}</p>`).join('')}<p>${esc(end.words)}</p>`
+        + (g.known?.length ? `<h3>What you worked out, and what really happened</h3>${g.known.map((id) => entryOf(g.era, id)).map((e) => `<p><b>${esc(e.label)}</b> <small>(${esc(e.when)})</small></p>${factHtml(e)}`).join('')}` : '')
         + (g.over === 'away' ? `<div class="st-eras">${S.CARRY.map((c) => btn(`carry:${c.id}`, `<b>${esc(c.label)}</b> ${esc(c.does)}`)).join('')}</div>` : `<div class="st-row st-carry">${btn('again', 'Start again', 'is-go')}</div>`)
         + `<div class="st-row st-carry">${was ? btn('undo', 'Take the last season back') : ''}</div>${chartsHtml(g)}`;
     }
-    const pageHtml = (id) => ({ people: peopleHtml, build: buildHtml, place: placeHtml, charts: () => chartsHtml(g), map: mapHtml,
+    const pageHtml = (id) => ({ people: peopleHtml, build: buildHtml, study: studyHtml, place: placeHtml, charts: () => chartsHtml(g), map: mapHtml,
       timeline: () => (cfg.news ? `<p>What was going on in the world around ${esc(S.eraById(g.era).when)}:</p><div class="st-tl"></div>` : '<p>Real history is turned off in this game’s settings.</p>') })[id]();
     function mapHtml() {
       const up = [...g.built, ...(g.making ? [g.making] : [])];
@@ -420,7 +445,7 @@ registerModule(
       if (g && !g.over) drawLine();
       if (same) ['.st-side', '.st-low'].forEach((s, i) => { const el = root.querySelector(s); if (el) el.scrollTop = tops[i]; });
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
-      const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
+      const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || (String(k).startsWith('learn:') && root.querySelector('[data-act="send"]')) || root.querySelector('[data-act]:not([disabled])');
       // What the lesson is about is outlined, on the page it is on.
       const l = g && !hand && lesson(); if (l?.point) for (const b of root.querySelectorAll(`[data-act^="${l.point}"],[data-act="page:${l.page}"]:not([aria-pressed="true"])`)) b.classList.add('st-point');
       drawClock();

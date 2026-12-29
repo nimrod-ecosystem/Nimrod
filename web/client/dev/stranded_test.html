@@ -31,6 +31,8 @@ import * as S from '../stranded.js';
 import { campParts, campSvg, planSvg, handSvg, handAt, spotWords, spanFor, wholeBox, campView, FLOOR } from '../stranded_map.js';
 import { LOOK_TOPIC } from '../orbit3d.js';
 import { LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
+import { RESEARCH, treeOf, helpOf, notYet, startStudy, isEarly } from '../stranded_research.js';
+import { loadResearch } from '../research_load.js';
 import { CORNER } from '../brick_builder.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml, around } from '../modules/stranded.js';
@@ -52,7 +54,7 @@ function fakeState(initial = {}) {
   return { get: () => v, set(p) { v = JSON.parse(J({ ...v, ...p })); for (const fn of [...subs]) fn(v); },
     subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
 }
-const jobs = (g, want) => { let n = { ...g, jobs: { farm: 0, gather: 0, build: 0, craft: 0, machine: 0 } }; for (const [j, k] of Object.entries(want)) for (let i = 0; i < k; i++) n = S.setJob(n, j, 1); return n; };
+const jobs = (g, want) => { let n = { ...g, jobs: { farm: 0, gather: 0, build: 0, craft: 0, machine: 0, study: 0 } }; for (const [j, k] of Object.entries(want)) for (let i = 0; i < k; i++) n = S.setJob(n, j, 1); return n; };
 const at = (patch) => ({ ...S.newGame({ seed: 5, level: 'regular' }), next: 'quiet', ...patch });
 
 // Three ways to play. `sensible` feeds people, keeps some wood, builds what helps, and gives the rest to the machine.
@@ -320,6 +322,29 @@ try {
     t.press('season'); check('the game goes on whether or not anybody listens', t.probe().game.season === 1 && t.probe().lesson === 'food');
     t.press('teach'); check('and they can be stopped', !t.probe().teach && !t.host.querySelector('.st-teach')); t.press('page:place'); t.press('teach'); check('and heard again', t.probe().lesson === 'goal');
     check('somebody who has played before is not taught unasked', !mount({ saved: { game: at(), stats: { landings: 2 } } }).probe().teach);
+  }
+
+  section('working things out');
+  {
+    const han = (patch) => ({ ...S.newGame({ seed: 5, era: 'han', level: 'regular' }), next: 'quiet', wood: 20, goods: 9, food: 40, ...patch }), rows = Object.entries(RESEARCH), all = rows.flatMap(([era, l]) => l.map((e) => ({ era, ...e })));
+    const ix = await loadResearch(), bad = all.filter((e) => ix.items.find((q) => q.id === e.fact)?.status !== 'verified');
+    check('everything in a tree is a fact somebody checked', all.length > 10 && !bad.length, J(bad.map((e) => e.id)));
+    check('and its date is the fact\'s own', all.every((e) => { const w = ix.items.find((q) => q.id === e.fact).when, y = (v) => Number(/^-?\d+/.exec(String(v))[0]); return e.year >= y(w.from) && e.year <= y(w.to ?? w.from); }), J(all.filter((e) => { const w = ix.items.find((q) => q.id === e.fact)?.when; return !(e.year >= parseInt(w?.from, 10) && e.year <= parseInt(w?.to ?? w?.from, 10)); }).map((e) => e.id)));
+    check('every place in it is a real one, and everything can be got to', rows.every(([era, l]) => { let g = han({ era, wood: 99, goods: 99, built: S.BUILDINGS.map((b) => ({ id: b.id, x: 20, z: 5, turn: 0 })) }); for (let k = 0; k < 9; k++) for (const e of l) if (!notYet(g, e.id)) g = { ...g, known: [...g.known, e.id] }; return S.eraById(era).id === era && l.every((e) => g.known.includes(e.id)); }));
+    const g = startStudy(han(), 'plow'), on = jobs(g, { study: 1 }), after = S.season(on), done = S.season({ ...after, next: 'quiet' });
+    check('picking one uses what it is made from', g.study.id === 'plow' && g.wood === 19 && startStudy(g, 'drill') === g && startStudy(han({ wood: 0 }), 'plow').study === null);
+    check('it takes somebody studying', S.season(g).study.left === 2 && after.study.left === 1 && done.known.join() === 'plow' && !done.study && done.told.some((x) => /^Worked out: iron plow/.test(x)), J(done.told));
+    check('some come only after others', notYet(han(), 'trench').id === 'plow' && !notYet(han({ known: ['plow'] }), 'trench') && notYet(han(), 'loom').id === 'workshop');
+    const f = jobs(han(), { farm: 3, craft: 1, machine: 1 }), x = S.expected(f), y = S.expected({ ...f, known: ['plow', 'loom', 'bellows'] }); check('and each one helps the way it says', y.crop === x.crop + 3 && y.goods === x.goods + 2 && y.parts === x.parts + 1 && helpOf(f, 'grow') === 0);
+    check('a place whose history is not checked has none, and no Study job', !treeOf('egypt') && !S.jobsIn(at({ era: 'egypt' })).some((j) => j.id === 'study') && S.setJob(jobs(at({ era: 'egypt' }), {}), 'study', 1).jobs.study === 0);
+    const old = S.newGame({ seed: 3, era: 'han' }); delete old.known; delete old.study; delete old.jobs.study; const back = S.readSaved(old); check('a game saved before there was research plays on', back && back.known.length === 0 && back.study === null && back.jobs.study === 0 && S.season(back).season === 1);
+    check('and one that knows something that is gone just forgets it', S.readSaved({ ...S.newGame({ era: 'han' }), known: ['plow', 'nothing'], study: { id: 'nothing', left: 1 } }).known.join() === 'plow');
+    const m = mount({ saved: { teach: false, game: han() }, real: true }); await styled(m); for (let i = 0; i < 1000 && !m.probe().news; i++) await new Promise((ok) => setTimeout(ok, 20));
+    const words = () => m.host.querySelector('.st-page').textContent; m.press('page:study'); check('the page says when each one really happened, and when you would be early', /around 100 BC to AD 100/.test(words()) && /You would be early: it really happened around AD 31/.test(words()) && isEarly(treeOf('han').find((e) => e.id === 'bellows'), -100));
+    check('and that the rest is made up', /made up for the game/.test(words())); m.press('learn:plow'); check('picking one shows what really happened, and where that was checked', m.probe().game.study?.id === 'plow' && /slow to catch on/.test(words()) && !!m.host.querySelector('.st-page a[href^="https://"]') && /Nobody is on it/.test(words()), J([m.probe().news, words().slice(0, 300)]));
+    check('and somebody can be sent from right there', m.el('send').textContent === 'Move one person from Farm to Study'); m.press('send'); check('which moves one person', m.probe().game.jobs.study === 1 && m.probe().game.jobs.farm === 2 && !m.el('send')); m.press('page:people'); m.press('job:study:-1'); m.press('job:farm:1'); m.press('page:study');
+    m.press('page:people'); m.press('job:gather:-1'); m.press('job:study:1'); check('somebody can be put on it', m.probe().game.jobs.study === 1); m.press('season'); m.press('season'); m.press('page:study'); check('and then it is worked out', m.probe().game.known.join() === 'plow' && /Worked out/.test(words()), J(m.probe().game.known));
+    const e = mount({ saved: { teach: false, game: at({ era: 'egypt' }) } }); e.press('page:study'); check('a place with none says so, and says which have them', /nothing to work out here yet/.test(e.host.querySelector('.st-page').textContent) && /1943/.test(e.host.querySelector('.st-page').textContent));
   }
 
   section('time, and how long a game is');

@@ -59,9 +59,9 @@ export function campParts(g) {
     p.put(0, y, 0, 1, 1, 1, `theme${(i % 5) + 1}`); p.put(0, y + 1, 0, 1, 1, 1, LIGHT);
     taken.push({ x: x - 1, z: z - 1, w: 3, d: 3 });
   };
-  const shop = g.built.find((b) => b.id === 'workshop'), farm = g.built.find((b) => b.id === 'farm'), at = { farm: (i) => (farm && i % 2 ? groundOf(farm) : FIELD), machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (falling[i] == null ? null : treeAt(falling[i])),
-    craft: () => (shop ? groundOf(shop) : { x: 26, z: 25, w: 4, d: 1 }) };
-  for (const job of ['farm', 'machine', 'build', 'gather', 'craft']) for (let i = 0; i < g.jobs[job]; i++) { const by = at[job](i); if (by) stand(job, i, by); }
+  const shop = g.built.find((b) => b.id === 'workshop'), farm = g.built.find((b) => b.id === 'farm'), hall = g.built.find((b) => b.id === 'hall'), at = { farm: (i) => (farm && i % 2 ? groundOf(farm) : FIELD), machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (falling[i] == null ? null : treeAt(falling[i])),
+    craft: () => (shop ? groundOf(shop) : { x: 26, z: 25, w: 4, d: 1 }), study: () => (hall ? groundOf(hall) : { x: 34, z: 26, w: 2, d: 1 }) };
+  for (const job of ['farm', 'machine', 'build', 'gather', 'craft', 'study']) for (let i = 0; i < g.jobs[job]; i++) { const by = at[job](i); if (by) stand(job, i, by); }
   return out;
 }
 /** The camp in words, for somebody who hears the page. Pure. */

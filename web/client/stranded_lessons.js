@@ -9,6 +9,7 @@
 //
 // EACH LESSON comes when it is some use (`when`), and goes by itself when the thing is done (`done`) or with "Got it". Nothing waits on one: the game plays on without
 // it, and "Stop the lessons" ends them. The numbers in them are the game's own, so they cannot drift from the rules.
+import { treeOf } from './stranded_research.js';
 import { NUMBERS, seasonsLeft, seasonName, shareOf } from './stranded.js';
 
 /** Who says them. One place, so that somebody else can take the class. */
@@ -23,6 +24,7 @@ export const LESSONS = Object.freeze([
   { id: 'build', page: 'build', point: 'put:', when: (g) => !g.making, words: () => 'Buildings make all of that easier. Open Build and pick one, then put it anywhere it fits. If trees are in the way, people gathering can cut them.', done: (g) => !!g.making || !!g.built.length },
   { id: 'builder', page: 'people', point: 'job:build:1', when: (g) => !!g.making && !g.jobs.build, words: () => 'It needs somebody to put it up. Open People, take one person off another job, and add them to Build.', done: (g) => !!g.making && g.jobs.build > 0 },
   { id: 'season', point: 'season', words: () => 'Everybody does their job for one season at a time: spring, summer, fall, or winter. Press Next season to jump ahead to the next one. What happened is listed after.', done: (g, was) => g.season > was.season },
+  { id: 'study', page: 'study', point: 'learn:', when: (g) => g.season > 1 && !!treeOf(g.era), words: () => 'People here were good at inventing things. Open Research, pick one, and put somebody on Study. Everything on that page really happened, and it tells you when.', done: (g) => !!g.study || !!g.known?.length },
   { id: 'trouble', when: (g) => g.season > 0, words: () => 'The box that starts "This season" tells you what\'s coming before it comes. Read it before you press Next season. If a season goes badly, Take that back gives you one more try at it.' },
   { id: 'neighbors', when: (g) => ['Summer', 'Fall'].includes(seasonName(g)), words: (g) => `You're guests on this land. In fall the neighbors come for ${shareOf(g)}, in goods or food. If you can't pay, they trust you less, and ${g.trust === 1 ? 'one more time' : `${n(g.trust, 'time')}`} would end the game.` },
   { id: 'winter', when: (g) => seasonName(g) === 'Fall', words: () => `Winter is next. Nothing grows, and people burn wood to stay warm: one wood for every ${NUMBERS.warm} people. Keep some back.` },
