@@ -1008,16 +1008,20 @@ try {
     const bus = createBus();
     const kept = [], removed = [];
     const store = { keep: async (blob, o) => { const r = { file: `snd-${kept.length + 1}.webm`, from: o.from, folder: 'saved' }; kept.push({ ...o, file: r.file }); return r; },
-      url: async () => ({ url: 'about:blank', release: () => {} }), remove: (f) => removed.push(f) };
+      url: async () => ({ url: 'about:blank', release: () => {} }), remove: (f) => removed.push(f), own: { list: async () => ({ unmarked: 0, mine: kept.map((k, i) => ({ file: k.file, word: k.word, from: k.from, added_at: i + 1 })) }) } };
     let stopped = 0;
     const recorder = () => ({ start: async ({ onStop }) => { setTimeout(() => onStop(new Blob(['x'], { type: 'audio/webm' })), 5); return true; },
       stop: () => { stopped++; }, cancel: () => {}, state: () => 'done' });
     const st = fakeState({ boardId: 'custom', board: { id: 'own-s', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea' }] } });
     const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: 'b-s',
-      output: { say: () => {} }, boardSounds: store, wordRecorder: recorder });
+      output: { say: () => {} }, boardSounds: store, wordRecorder: recorder, profiles: { soundsUsed: async () => [] },
+      boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
     inst.init();
     await sleep(20);
     host.dataset.editing = '1';
+    const unused = async () => { const whole = () => inst.impl.editTargets().at(-1); whole().actions.find((a) => a.id === 'left').run();
+      for (let i = 0; i < 100 && /^Looking/.test(whole().help); i++) await sleep(20);
+      const ids = whole().actions.map((a) => a.id).join(); whole().actions.find((a) => a.id === 'cancel').run(); return ids; };
     const tea = () => inst.impl.editTargets().find((t) => t.label === 'Tea');
     check('a card offers "Record this word…" and "Use a sound file…"', !!tea().actions.find((a) => a.id === 'sound-record')
       && !!tea().actions.find((a) => a.id === 'sound-file') && !tea().actions.find((a) => a.id === 'sound-play'));
@@ -1038,6 +1042,8 @@ try {
     await sleep(60);
     check('*** removed before it was used: gone from the draft, and still on the device while Undo can bring it back ***',
       !inst.impl.__draft().draft.cells[0].sound && !removed.length, removed.join());
+    let ids = await unused();
+    check('*** one Undo can bring back is not listed as a recording nothing uses ***', ids === 'cancel', ids);
     inst.impl.editTargets().at(-1).actions.find((a) => a.id === 'undo').run();
     await sleep(60);
     check('*** Undo brings back the card and its recording ***', inst.impl.__draft().draft.cells[0].sound?.file === 'snd-1.webm' && !removed.length, removed.join());
@@ -1047,12 +1053,14 @@ try {
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-s', reason: 'idle' });
     check('*** ...is closed the moment the editor leaves: never left over the screen ***', !dlg() && inst.impl.__draft() === null);
-    for (let i = 0; i < 100 && !removed.length; i++) await sleep(20);
-    check('*** ...and the recording nothing uses is deleted from the device then ***', removed.join() === 'snd-1.webm', removed.join());
+    await sleep(120);
+    check('*** ...and the recording stays on the device: nothing is deleted by itself ***', !removed.length, removed.join());
     host.dataset.editing = '1';
     tea().actions.find((a) => a.id === 'sound-record').run();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('Escape closes it too', !dlg());
+    ids = await unused();
+    check('*** ...and once the editor has closed, it is ***', ids === 'left-snd-1.webm,cancel', ids);
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-s' });
     inst.destroy();
@@ -1124,19 +1132,46 @@ try {
     const e = await open(row('Hi', 'vfails', loose), 'b-ver3', { ...store, save: async () => { throw new Error('full'); } }); await drop(e);
     check('*** when a version could not be kept, the board is saved and the recording stays ***', !e.st.get().board.cells[0].sound && !removed.includes(loose.file)); e.end();
     const free = { file: 'free-1.webm', from: 'recorded' }, f = await open(row('Hi', 'vnone', free), 'b-ver4', { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] }); await drop(f);
-    check('a recording nothing uses, no version either, is still tidied away', removed.join() === free.file, removed.join()); f.end();
+    check('*** a recording nothing uses, no version either, stays: nothing is deleted by itself ***', !removed.length, removed.join()); f.end();
 
-    // A copied dashboard: two boards, one recording (2026-12-29).
-    const none = { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] };
-    const both = { file: 'both-1.webm', from: 'recorded' }, asked = [];
-    const copyOf = async (id, soundsUsed) => { const o = await open(row('Hi', 'vcopy', both), id, none, { profileId: 'dash-1', profiles: { soundsUsed } }); await drop(o); const at = o.st.get().board.cells[0].sound; o.end(); return at; };
-    let still = await copyOf('b-copy', async (files, own) => { asked.push([files, own]); return [both.file]; });
-    check('*** a recording the copy of this board still uses is NOT deleted ***', !still && !removed.includes(both.file), removed.join());
-    check('...the site is asked about it, with this panel\'s own rows left out', JSON.stringify(asked) === JSON.stringify([[[both.file], { pid: 'dash-1', keys: ['b-copy', 'b-copy--board'] }]]), JSON.stringify(asked));
-    await copyOf('b-copy2', async () => { throw new Error('offline'); });
-    check('*** when the site cannot be asked, the recording stays ***', !removed.includes(both.file));
-    await copyOf('b-copy3', async () => []);
-    check('...and it goes when no dashboard has it', removed.includes(both.file), removed.join());
+    // Recordings nothing uses: shown when asked for, and deleted only when somebody chooses to (2026-12-29).
+    const none = { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [{ n: 1, at: 1, thing: { cells: [{ id: 'a', word: 'Old', sound: { file: 'inold-1.webm', from: 'recorded' } }] } }] };
+    const rec = (word, n, more = {}) => ({ file: `${word.toLowerCase()}-${n}.webm`, word, name: '', from: 'recorded', added_at: Date.UTC(2026, 11, n), ...more });
+    let here = [], asked = [], unmarked = 4;
+    const played = []; let answer = async (files) => files.filter((x) => x === 'copied-4.webm');
+    const shelf = { ...sounds, own: { list: async () => ({ mine: here, unmarked }), url: async (x) => { played.push(x); return null; }, remove: async (x) => { removed.push(x); here = here.filter((y) => y.file !== x); return { ok: true }; } } };
+    const site = { boardSounds: shelf, profileId: 'dash-1', profiles: { soundsUsed: async (files, own) => { asked.push([files, own]); return answer(files); } } };
+    here = [rec('Onboard', 1), rec('Inold', 1), rec('Copied', 4), rec('Tea', 5), rec('', 6, { file: 'word-6.webm', name: 'song.mp3', from: 'file' }), rec('Undone', 7)];
+    const on = row('Hi', 'vleft', { file: 'onboard-1.webm', from: 'recorded' });
+    on.board.cells.push({ id: 'b', word: 'Un', sound: { file: 'undone-7.webm', from: 'recorded' } });
+    const l = await open(on, 'b-left', none, site), leftList = async (o = l) => { o.press('left'); await until(() => !/^Looking/.test(o.whole().help)); };
+    l.inst.impl.editTargets()[1].actions.find((x) => x.id === 'sound-remove').run(); l.press('save'); l.press('over'); await sleep(200);
+    check('*** a card saved without its recording: the recording is still here ***', !l.st.get().board.cells[1].sound && !removed.length, removed.join());
+    l.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run();
+    await leftList();
+    check('*** the list has what nothing uses: not a board\'s, an old version\'s, or a copied dashboard\'s ***',
+      l.acts().join() === 'left-undone-7.webm,left-word-6.webm,left-tea-5.webm,left-all,cancel', l.acts().join());
+    check('...by its word or its name, and those with no mark are only counted', /^“Tea”, recorded /.test(l.whole().actions[2].label) && /^“song.mp3”, added /.test(l.whole().actions[1].label) && /4 other recordings aren’t marked with whose they are, so they are kept/.test(l.whole().help), l.whole().help + l.whole().actions.map((x) => x.label).join(' / '));
+    check('...the site is asked once, with this panel\'s own rows left out', asked.length === 1 && JSON.stringify(asked[0][1]) === JSON.stringify({ pid: 'dash-1', keys: ['b-left', 'b-left--board'] }), JSON.stringify(asked));
+    check('*** looking deletes nothing ***', !removed.length);
+    l.press('left-tea-5.webm');
+    check('*** one of them: hear it first, delete it, or Cancel ***', l.acts().join() === 'left-play,left-yes,cancel' && /cannot be brought back/.test(l.whole().help) && l.whole().actions.at(-1).at === 'left-tea-5.webm', l.whole().help);
+    l.press('left-play'); await sleep(20); check('...it plays only by way of what is theirs', played.join() === 'tea-5.webm', played.join());
+    l.press('cancel'); await sleep(60); check('...Cancel deletes nothing', !removed.length && !l.whole().asking);
+    await leftList(); l.press('left-tea-5.webm'); l.press('left-yes'); await until(() => /deleted/.test(l.whole().help));
+    check('*** chosen: that one is deleted, and only that one ***', removed.join() === 'tea-5.webm' && /One recording is deleted/.test(l.whole().help), `${removed.join()} / ${l.whole().help}`);
+    await leftList(); l.press('left-all'); answer = async () => ['word-6.webm']; l.press('left-yes'); await until(() => /deleted/.test(l.whole().help) && !/Deleting/.test(l.whole().help));
+    check('*** one that a board started using in the meantime stays, and it says so ***', removed.join() === 'tea-5.webm,undone-7.webm' && /One recording is deleted\. One recording could not be deleted, or is in use now/.test(l.whole().help), `${removed.join()} / ${l.whole().help}`);
+    answer = async () => { throw new Error('offline'); }; await leftList();
+    check('*** when it cannot be checked, none are shown ***', l.acts().join() === 'left-look,cancel' && /could not be checked/.test(l.whole().help), l.acts().join());
+    answer = async () => []; here = [rec('Onboard', 1)]; unmarked = 1; l.press('left-look'); await until(() => /nothing uses/.test(l.whole().help));
+    check('everything in use: it says so', l.acts().join() === 'cancel' && /no recordings of yours here/.test(l.whole().help) && /One other recording isn’t marked/.test(l.whole().help), l.whole().help); l.end();
+    const alone = await open(row('Hi', 'valone'), 'b-left2', none, { boardSounds: shelf }); here = [rec('Tea', 5)]; await leftList(alone);
+    check('*** with nobody signed in, it cannot be told whose they are, and none are shown ***', alone.acts().join() === 'left-look,cancel', alone.acts().join()); alone.end();
+    here = Array.from({ length: 6 }, (_, n) => rec('W', n + 1)); const lots = await open(row('Hi', 'vlots'), 'b-left3', none, site); await leftList(lots);
+    check('four at a time, newest first', lots.acts().join() === 'left-w-6.webm,left-w-5.webm,left-w-4.webm,left-w-3.webm,left-more,left-all,cancel', lots.acts().join());
+    lots.press('left-more'); check('...and the older ones are a press away', lots.acts().join() === 'left-w-2.webm,left-w-1.webm,left-more,left-all,cancel', lots.acts().join()); lots.end();
+    removed.length = 0;
 
     for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
     const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;
@@ -1144,7 +1179,7 @@ try {
     check('*** the list is four at a time, so one switch is never far from Cancel ***', rows() === 4 && g.acts().slice(-3).join() === 'versions-more,versions-drop,cancel', g.acts().join());
     g.press('versions-more'); check('...the older ones are a press away', rows() === 1 && /newest/.test(g.whole().actions.find((x) => x.id === 'versions-more').label)); g.end();
 
-    // Deleting old versions, and the recordings only they used.
+    // Deleting old versions. Their recordings stay (2026-12-29).
     const tea = { file: 'old-tea.webm', from: 'recorded' }, milk = { file: 'old-milk.webm', from: 'recorded' }, jam = { file: 'jam.webm', from: 'recorded' };
     const at = (cells) => D.boardThing({ name: 'Mine', cells: cells.map(([word, sound], i) => ({ id: 'ab'[i], word, ...(sound ? { sound } : {}) })) });
     for (const v of [[['Tea', tea], ['Jam', jam]], [['Milk', milk], ['Jam', jam]], [['Hi', jam]]]) await real.save('b-ver6-vdrop', 'Mine', at(v));
@@ -1159,13 +1194,12 @@ try {
     check('...Cancel deletes nothing', (await left()) === '3,2,1' && !h.whole().asking);
     await seen(); h.press('versions-drop'); h.press(dropOf(1)); h.press('drop-yes');
     check('the answer is taken once: the question is gone at once', !h.whole().asking && /Deleting/.test(h.whole().help), h.whole().help);
-    await until(() => removed.includes(tea.file));
-    check('*** the version is gone, and the recording only it used ***', (await left()) === '3,2' && removed.includes(tea.file) && /Version 1 is deleted/.test(h.whole().help), h.whole().help);
-    check('*** a recording another version or the board uses stays ***', !removed.includes(milk.file) && !removed.includes(jam.file), removed.join());
+    await until(() => /Version 1 is deleted/.test(h.whole().help)); await sleep(100);
+    check('*** the version is gone, and every recording stays ***', (await left()) === '3,2' && !removed.length, `${h.whole().help} / ${removed.join()}`);
     await seen(); const back = h.whole().actions.find((x) => /Go back to Version 2,/.test(x.label)).id; h.press(back); h.first({ word: 'Changed' });
     await seen(); h.press('versions-drop'); h.press(dropOf(2)); h.press('drop-yes');
     let now2 = ''; await until(() => { left().then((x) => { now2 = x; }); return !/2/.test(now2) && now2 !== ''; }); await sleep(150);
-    check('*** a recording in the editor, or one Undo can bring back, stays when its version goes ***', now2 === '3' && !removed.includes(milk.file), `${now2} / ${removed.join()}`);
+    check('...the same for one that is in the editor', now2 === '3' && !removed.length, `${now2} / ${removed.join()}`);
     check('the board people use has not changed', h.st.get().board.cells[0].word === 'Hi' && h.st.get().board.cells[0].sound.file === jam.file); h.end();
     const stuck = await open(row('Hi', 'vdrop', jam), 'b-ver6', { ...store, list: async () => ({ versions: [], folder: 'none' }), things: async () => [{ n: 9, name: 'Mine', at: 9, thing: at([['Tea', tea]]) }], remove: async () => false });
     await until(() => { if (!stuck.whole().asking) stuck.press('versions'); else if (stuck.acts().includes('versions-look')) stuck.press('versions-look'); return stuck.acts().includes('versions-drop'); });
@@ -1182,8 +1216,8 @@ try {
     check('*** a deleted board that can be put back keeps its versions and their recordings ***', (await has('vone')) === 1 && !removed.includes(gin.file));
     z.press('delete');
     check('*** deleting another says the first can no longer be put back ***', /“Mine”, which you deleted before, can no longer be put back once you do this, and its old versions are deleted too/.test(z.whole().help), z.whole().help);
-    z.press('delete-yes'); await until(() => removed.includes(gin.file));
-    check('*** then the first one\'s versions go, and the recording only they used; the second\'s stay ***', (await has('vone')) === 0 && (await has('vtwo')) === 1 && removed.includes(gin.file) && !removed.includes(jam.file), removed.join());
+    z.press('delete-yes'); let n1 = 1; await until(() => { has('vone').then((n) => { n1 = n; }); return n1 === 0; }); await sleep(100);
+    check('*** then the first one\'s versions go, the second\'s stay, and so does every recording ***', (await has('vone')) === 0 && (await has('vtwo')) === 1 && !removed.length, removed.join());
     z.end();
     indexedDB.deleteDatabase(dbName);
   }

@@ -70,7 +70,7 @@ import { isSoundFile, MAX_FILE_BYTES, MAX_RECORD_MS } from './board_sounds.js';
 // case for one: a record that somebody said yes. If Mike wants it, it is one line in `recorderMarkup`.
 //
 // THE FILES. A sound kept here and then replaced, removed or cancelled before the board is saved is deleted from this
-// device (nothing else can be using it). A sound the SAVED board stops using is the board's to tidy (modules/board.js).
+// device (nothing else can be using it). A sound the SAVED board stops using stays, for somebody to choose (modules/board.js, "Recordings nothing uses").
 // The copy in the Nimrod folder is never deleted from here (board_sounds.js `remove` says why).
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
