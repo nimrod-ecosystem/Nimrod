@@ -136,7 +136,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (handles.busy()) { if (chosen()) late = true; else handles.cancel(); return; }
     const made = stageOf(place(), room(), maker, { now: now(), playing: project.playing() });
     size = made.size; light = made.light;
-    if (!scene) { try { scene = makeScene(canvas, { root: made.root, light, room: size, onReady: () => aim(), onLost: () => aim(), onFail: (e) => { console.error('module maker: the picture', e); scene = null; el.dataset.plain = '1'; lay(); } }); } catch (e) { console.error('module maker: the picture', e); scene = null; } }
+    if (!scene) { try { scene = makeScene(canvas, { root: made.root, light, room: size, onReady: () => aim(), onLost: () => aim(), onFail: (e) => { console.error('module maker: the picture', e); scene = null; delete el.dataset.wait; el.dataset.plain = '1'; lay(); } }); } catch (e) { console.error('module maker: the picture', e); scene = null; } }
     else { scene.replace(made.root, size); scene.light(light); }
     el.dataset.plain = scene ? '0' : '1';
     if (project.playing() && walker) walker.world({ size, solids: solidsOf(place(), room(), now(), boxOf) });
@@ -156,7 +156,8 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
       for (const w of WALLS) put(`wall.${w}`, !gone.includes(w));
       for (const t of place().rooms[room()].things) if (t.wall) put(t.id, !gone.includes(t.wall));
       for (const d of doorsOf(place(), room())) put(d.id, !gone.includes(d.wall));
-      scene.render({ rough: rough === true });
+      // Not `onReady`: a browser that waits for the picture instead does not say that. A drawing that says false is not there yet.
+      if (scene.render({ rough: rough === true }) === false) el.dataset.wait = '1'; else delete el.dataset.wait;
     }
     lay();
   }

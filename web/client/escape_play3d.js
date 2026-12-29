@@ -17,6 +17,7 @@
 //     is also in words in the notebook, so the room can still be finished.
 import { createLook3d, GLIDE_MS } from './look_around3d.js';
 import { esc } from './quiz_flow.js';
+import { waitCss } from './scene_wait.js';
 import { startQuest, resumeQuest, thingsHere, waysHere, inWords, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
 
 const SPOT_MIN = 48;               // a finger's width: a small thing far away can still be hit
@@ -25,8 +26,7 @@ const STYLE_ID = 'escape-play3d-style';
 const CSS = `
 .ep{text-shadow:none;position:relative;width:100%;height:100%;min-height:0;overflow:hidden}
 .ep-stage{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--surface-alt,var(--surface,Canvas))}
-.ep[data-wait="1"] .ep-stage::before{content:"Opening the room. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;z-index:1;color:var(--text,CanvasText);font-size:1.2em}
-.ep[data-wait="1"] canvas{visibility:hidden}
+${waitCss('.ep', '.ep-stage', { more: 'z-index:1;color:var(--text,CanvasText);font-size:1.2em' })}
 .ep-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ep-where{position:absolute;left:.5rem;top:.5rem;z-index:3;margin:0;padding:.25em .7em;border-radius:999px;background:var(--surface,Canvas);color:var(--text);
   font-size:clamp(13px,1.9vmin,20px);opacity:.9;pointer-events:none}

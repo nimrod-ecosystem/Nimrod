@@ -21,14 +21,14 @@
 import { normalizeLink, normalizePort, linkTopic } from './links.js';
 import { createLinkRunner } from './link_runner.js';
 import { createTrace } from './maker_trace.js';
-import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, BEAT_MS } from './maker_timeline.js';
+import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, eases, momentsIn, changesLight, LINE, BEAT_MS } from './maker_timeline.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
 import { labelOf } from './world_things.js';
 import { keepNotes, readdressNotes } from './graph_notes.js';
 import { linkId, pressIn, DO } from './wires.js';
-import { NAMES, cleanNames, endOfNames, placeWires } from './maker_names.js';
+import { NAMES, cleanNames, endOfNames, placeWires, callName } from './maker_names.js';
 import { BAR, cleanBar, endOfBar } from './maker_bar.js';
 import { cleanDoes, cleanOne, puzzlePorts, locks, canFinish, levelOf, dealCode, withCode, codeWords, cleanCode, STORY_MOST, STARTS } from './maker_puzzles.js';
 
@@ -49,7 +49,8 @@ export const FORMAT_6 = 'nimrod.project.v6';
 export const FORMAT_7 = 'nimrod.project.v7';
 // And an eighth, the last number needed: it says by name what a page has to know to open it, so two things made at the same time do not both want number nine.
 export const FORMAT_8 = 'nimrod.project.v8';
-const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph']), needsOf = (p) => NEEDS.filter((n) => p[n]);       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js
+const ON_LINE = { moments: (line) => !!line?.moments?.length, ease: eases };       // what was added to the line later: maker_timeline.js
+const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph', ...Object.keys(ON_LINE)]), needsOf = (p) => NEEDS.filter((n) => (ON_LINE[n] ? ON_LINE[n](p.line) : p[n]));       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js
 const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, FORMAT_8];
 /** Whether this page knows everything in a project that says this. */
 const known = (p) => FORMATS.includes(p?.format) && (p.format !== FORMAT_8 || (Array.isArray(p.needs) && p.needs.length > 0 && p.needs.every((n) => NEEDS.includes(n))));
@@ -97,7 +98,8 @@ export function readdressed(p, id) {
   const { groups, graph, ...rest } = p;
   return { ...rest, id, place: { ...p.place, id }, ...readdressNotes({ groups, graph }, to), wires: p.wires.map((w) => ({ ...w, from: { ...w.from, instance: to(w.from.instance) }, to: { ...w.to, instance: to(w.to.instance) } })),
     ...(p.does ? { does: Object.fromEntries(Object.entries(p.does).map(([k, d]) => [to(k), d.about ? { ...d, about: to(d.about) } : d])) } : {}),
-    ...(p.line ? { line: { ...p.line, tracks: p.line.tracks.map((t) => ({ ...t, to: { ...t.to, instance: to(t.to.instance) } })) } } : {}) };
+    ...(p.line ? { line: { ...p.line, tracks: p.line.tracks.map((t) => ({ ...t, to: { ...t.to, instance: to(t.to.instance) } })),
+      ...(p.line.moments ? { moments: p.line.moments.map((m) => (m.to ? { ...m, to: { ...m.to, instance: to(m.to.instance) } } : m)) } : {}) } } : {}) };
 }
 /**
  * A project out of a file, which may have come from anybody: { project, left: what was left out, in words } or { project: null, why }. It is another one, with
@@ -154,7 +156,8 @@ export function brokenWires(wires, kindOf, has = () => true) {
 export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), lessMotion = () => false, flashLimit = () => Infinity, apart = '' }) {
   // `apart`: one that plays beside others (maker_made.js) has a time of day of its own, or each would hear every one's.
   const placed = (id) => (apart ? `${apart}.${id}` : id), dayAt = placed(DAY);
-  let along = 0, beatAt = 0, slowed = null;        // the line of time while it plays: seconds along it, when that was last looked at, and how much slower it goes
+  let along = 0, upTo = -1, beatAt = 0, slowed = null;        // the line of time while it plays: seconds along it, up to where what happens has happened, when that was last looked at, and how much slower it goes
+  const listeners = new Set();        // who shows and says what the line says
   let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {}, trace = null, step = null, began = 0, seen = null, beat = null;       // seen: the moment on the line being looked at.       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
@@ -213,10 +216,18 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     for (const t of project.line?.tracks || []) if (all.find((e) => e.id === t.to.instance)?.takes.some((p) => p.id === t.to.port && p.class === 'continuous')) out[t.to.instance] = { ...out[t.to.instance], [t.to.port]: at(t.keys, s) };
     return out;
   }
-  /** How the line plays on this screen: { held: with nothing sliding, limit: flashes a second, slow: how many times slower than it was made }. Asked at every beat, so a setting changed meanwhile counts at once. */
+  /** Whether something that happens on the line can reach a light or a color, through the wires too. What is outside this project may be anything, so that counts. */
+  function lit(to, seen = new Set()) {
+    const key = to.instance === NAMES ? `${NAMES}/${to.port}` : to.instance;
+    if (to.instance !== NAMES && !to.instance.startsWith(`${project.place.id}.`)) return true;
+    if (changesLight(to.port)) return true;
+    if (seen.has(key)) return false;
+    seen.add(key); return project.wires.some((w) => w.from.instance === to.instance && (to.instance !== NAMES || w.from.port === to.port) && lit(w.to, seen));
+  }
+  /** How the line plays on this screen: { held: with nothing sliding, limit: flashes a second, lit, slow: how many times slower than it was made }. Asked at every beat, so a setting changed meanwhile counts at once. */
   function pace() {
-    const line = project.line || null, held = lessMotion() === true, limit = flashLimit();
-    if (!slowed || slowed.line !== line || slowed.held !== held || slowed.limit !== limit) slowed = { line, held, limit, slow: slowFor(line, limit, { held }) };
+    const line = project.line || null, { wires } = project, held = lessMotion() === true, limit = flashLimit();
+    if (!slowed || slowed.line !== line || slowed.wires !== wires || slowed.held !== held || slowed.limit !== limit) slowed = { line, wires, held, limit, lit, slow: slowFor(line, limit, { held, lit }) };
     return slowed;
   }
   /** Look at a moment, with nothing playing: the picture has it. Null: no longer. */
@@ -226,10 +237,23 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     if (step !== null) lookOff();
     seen = moment(s, project.line?.long); now = onLine(seen, {}); tell('all');
   }
+  /** Something on the line happens. It is written down with what goes along the wires, so somebody can look back at it. */
+  function happen(m) {
+    const to = m.to || { instance: LINE, port: 'say' };
+    trace.carry({ link: { from: { instance: LINE, port: String(m.at) }, to }, took: m, gave: m }, () => {
+      if (m.say) { let first = true; for (const f of [...listeners]) { try { f(m.say, first); } catch (err) { console.error('module maker: saying', err); } first = false; } return; }
+      if (to.instance === NAMES) { if (project.names?.[to.port]) callName(rootBus, to.port, { from: LINE, instance: placed(NAMES) }); return; }
+      const e = ends().find((x) => x.id === to.instance);
+      if (e?.takes.some((p) => p.id === to.port && p.class === 'event')) took(e, to.port, { value: 1 }); else if (e?.sends.some((p) => p.id === to.port)) send(e.id, to.port);
+    });
+  }
   /** While it plays, once a beat. */
   function runLine() {
     beat = null; if (dead || !playing || !project.line || project.module) return;
     const t = +clock(), { held, slow } = pace(); along += Math.max(0, t - beatAt) / 1000 / slow; beatAt = t;
+    // First what happens, then the numbers: the line has those for as long as it runs, whatever a wire set just now.
+    const due = momentsIn(project.line, upTo, along); upTo = along;
+    for (const m of due) { happen(m); if (dead || !playing) return; }
     now = onLine(placeOn(project.line, along), now, held ? heldAt : valueAt); tell('now');
     if (project.line.again || along < project.line.long) beat = setTimer(runLine, BEAT_MS);
   }
@@ -320,7 +344,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
-    lookOff(); began = beatAt = +clock(); along = 0; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
+    lookOff(); began = beatAt = +clock(); along = 0; upTo = -1; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
@@ -444,7 +468,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide, keepBeside, kept: read,
     change, notes, setNotes, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
-    play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
+    play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, onWords(f) { listeners.add(f); return () => listeners.delete(f); }, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */

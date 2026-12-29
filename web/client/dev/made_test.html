@@ -106,6 +106,17 @@ try {
     check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
     check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
   }
+  section('what it says, aloud');
+  {
+    const talks = readProject({ ...built, line: { long: 5, tracks: [], moments: [{ at: 0, say: 'Good morning' }] } }), row = kept({ [`${MADE}${built.id}`]: makeMade(talks) }), said = [], gone = [], output = { say: (t) => { said.push(t); return `s${said.length}`; }, cancel: (id) => gone.push(id) };
+    let v = await open('made', row, { state: kept({ what: built.id }), more: { output } });
+    check('*** said at its moment: shown, and read aloud ***', v.el.querySelector('[data-said]').textContent === 'Good morning' && said.join() === 'Good morning', J([v.el.querySelector('[data-said]').textContent, said]));
+    [...v.el.querySelectorAll('.mk-spot')].find((b) => /Button/i.test(b.textContent)).click(); check('*** a thing that is pressed speaks too, and the one before is stopped ***', said.length === 2 && gone.join() === 's1', J([said, gone])); v.end(); check('closed, it is quiet', gone.join() === 's1,s2', gone.join());
+    const off = { on: () => false, subscribe: () => () => {} }; said.length = 0;
+    v = await open('made', row, { state: kept({ what: built.id }), more: { output, gameVoice: off } }); check('*** somebody whose games are not read aloud only sees it ***', !said.length && v.el.querySelector('[data-said]').textContent === 'Good morning', J(said)); v.end();
+    v = await open('made', row, { state: kept({ what: built.id, speak: true }), more: { output, gameVoice: off } }); check('... unless this one is turned on', said.join() === 'Good morning', J(said)); v.end();
+    v = await open('made', row, { state: kept({ what: built.id, speak: false }), more: { output } }); check('... and off is off', said.length === 1); v.end();
+  }
   section('saved again from another handle');
   {
     // As on a dashboard: each panel has a handle of its own on the row, and one hears another's write only while it polls (state.js).
@@ -184,6 +195,13 @@ try {
     v.press('undrop'); check('*** brought back just as it was, with its versions ***', J(row.get()[k]) === J(old) && !said() && (await saved.list(old.id)).versions.length === 2);
     v.press(`drop:${old.id}`); v.press(`drop:${old.id}`); await till(() => v.acts().includes('dropv')); v.press('dropv'); await wait(); check('the versions ask twice too', (await saved.list(old.id)).versions.length === 2);
     v.press('dropv'); check('*** then they are gone, and the project can still come back ***', await till(() => /versions are deleted too/.test(said())) && !(await saved.list(old.id)).versions.length && v.acts().includes('undrop') && !v.acts().includes('dropv'), said()); check('nothing left behind', v.end());
+  }
+  section('until the picture can be drawn');
+  {
+    let ready = null, can = false; const slow = { ...io, makeScene: (c, o) => ({ ...makeScene(c, {}), render: () => can, ready: () => can, ...(ready = () => { can = true; o.onReady(); }, {}) }) };
+    const m = await open('made', kept({ [`${MADE}${built.id}`]: makeMade(built) }), { state: kept({ what: built.id }), more: { makerIO: slow } }), pic = () => m.el.querySelector('.mk-stage'), says = () => getComputedStyle(pic(), '::before').content;
+    check('*** it says that it is coming, and is not a black box ***', /Opening the picture/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'hidden', says());
+    ready(); check('*** ready: the picture, and no words ***', !/Opening/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'visible'); m.end();
   }
   section('its names, with one switch');
   {

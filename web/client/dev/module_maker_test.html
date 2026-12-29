@@ -45,7 +45,7 @@ import { linkTopic } from '../links.js';
 import { canOf, askOf, isSmall, SMALL } from '../world_handles.js';
 import { layHandles, fitHandles } from '../handles3d.js';
 import { createTrace, stepWords } from '../maker_trace.js';
-import { cleanLine, putKey, dropKey, trackOf, valueAt, heldAt, placeOn, makeLong, changesOf, slowFor, BEAT_MS } from '../maker_timeline.js';
+import { cleanLine, putKey, dropKey, trackOf, valueAt, heldAt, placeOn, makeLong, changesOf, slowFor, BEAT_MS, easeKey, eased, easedAt, addMoment, changeMoment, dropMoment, momentsIn, momentWords, cleanSaying, MOMENTS_MOST } from '../maker_timeline.js';
 import { paceWords } from '../maker_timeline_view.js';
 import { worstInAnySecond } from '../flash_limit.js';
 import { forgetFlashSeenForTest } from '../flash_warning.js';
@@ -203,7 +203,59 @@ try {
     check('*** held numbers jump, and are under it too ***', [3, 2, 1].every((n) => flashes(steps, n, { held: true }) <= n) && slowFor(steps, 1, { held: true }) > 1, J([3, 2, 1].map((n) => [n, slowFor(steps, n, { held: true }), flashes(steps, n, { held: true })])));
     check('no limit set on the screen: as it was made. What only moves is not a flash', slowFor(round1, Infinity) === 1 && slowFor(line({ x: blink(), turn: blink() }), 1) === 1);
     check('... and whoever makes it is told, in words', /seizure/.test(paceWords(round1, { held: false, limit: Infinity, slow: 1 }).join()) && !paceWords(fade, { held: false, limit: Infinity, slow: 1 }).length && /plays the line slower: it takes 2/.test(paceWords(round1, { held: false, limit: 3, slow: 2 }).join()), J(paceWords(round1, { held: false, limit: 3, slow: 2 })));
+    // One that eases, and what happens at a moment.
+    const ease = (l) => ({ ...l, tracks: l.tracks.map((t) => ({ ...t, keys: t.keys.map(([s, v]) => [s, v, 'ease']) })) });
+    check('*** a brightness that eases flashes as often as one that goes straight ***', J(changesOf(ease(two), { passes: 3 }).length) !== '0' && slowFor(ease(line({ brightness: blink() })), 1) === slowFor(line({ brightness: blink() }), 1));
+    // Looked at every thousandth of a second: each time a color passes a sixth of the way round, or turns back.
+    const crossed = (l, passes = 1) => { const keys = l.tracks[0].keys, out = []; let was = valueAt(keys, 0), way = 0; for (let i = 1; i < l.long * passes * 1000; i++) { const v = valueAt(keys, (i / 1000) % l.long), d = Math.sign(v - was); if (d && (d !== way || Math.floor(v / 60) !== Math.floor(was / 60))) out.push(i / 1000); if (d) way = d; was = v; } return out; };
+    const run = { long: 1, again: false, tracks: [{ to: { instance: 'x.a', port: 'wallhue' }, keys: [[0, 10], [1, 350, 'ease']] }] }, real = crossed(run), said1 = changesOf(run);
+    check('*** a color that eases is counted where it really changes ***', real.length === said1.length && real.every((x, i) => near(x, said1[i], 0.003)), J([real, said1]));
+    const cut = { ...run, tracks: [{ ...run.tracks[0], keys: [[0, 10], [2, 710, 'ease']] }] }, real2 = crossed(cut), said2 = changesOf(cut); check('... and one that goes on past the end', real2.length === said2.length && real2.every((x, i) => near(x, said2[i], 0.003)), J([real2, said2]));
+    check('... so it is slowed more than a straight one', slowFor(ease(round1), 3) >= slowFor(round1, 3) && flashes(ease(round1), 3) <= 3, J([slowFor(ease(round1), 3), slowFor(round1, 3)]));
+    const at4 = (more = {}) => ({ long: 1, again: true, tracks: [], moments: [0, 0.25, 0.5, 0.75].map((s) => ({ at: s, to: { instance: 'x.a', port: 'toggle' } })), ...more });
+    check('*** a lamp turned on and off by what happens is counted: slowed at one flash a second ***', changesOf(at4()).length === 4 && slowFor(at4(), 1) > 1.9 && flashes(at4(), 1) <= 1, J([slowFor(at4(), 1), flashes(at4(), 1)]));
+    check('... with numbers between, both count', changesOf({ ...at4(), tracks: line({ brightness: [[0, 0], [0.4, 1], [0.6, 0]] }).tracks }).length > 4);
+    const mixed = { long: 1, again: true, tracks: line({ brightness: [[0, 0], [0.25, 1], [0.5, 0], [0.75, 1]] }).tracks, moments: [0.25, 0.75].map((s) => ({ at: s, to: { instance: 'x.b', port: 'toggle' } })) };
+    check('*** ... and together they can be too fast where neither is alone ***', slowFor(mixed, 3) > 1 && slowFor({ ...mixed, moments: undefined }, 3) === 1 && slowFor({ ...mixed, tracks: [] }, 3) === 1 && /seizure/.test(paceWords(mixed, { held: false, limit: Infinity, slow: 1 }).join()), J([slowFor(mixed, 3), slowFor({ ...mixed, tracks: [] }, 3)]));
+    check('what can reach no light, words, and what is past the end are not', slowFor(at4(), 1, { lit: () => false }) === 1 && !changesOf(at4({ moments: [{ at: 0.5, say: 'x' }, { at: 3, to: { instance: 'x.a', port: 'on' } }] })).length);
     check('held: what it was last told', [0, 1.9, 2, 9].map((s) => heldAt([[0, 5], [2, 7]], s)).join() === '5,5,7,7' && heldAt([[1, 4]], 0) === 4);
+  }
+  {
+    // What happens at a moment, and easing, on their own.
+    const A = { instance: 'x.a.t1', port: 'on' }, N = { instance: 'x.a.t1', port: 'brightness' }; let g = addMoment(null, { at: 3.1, to: A }), l = g.line;
+    check('*** something at three seconds: a line with nothing else on it ***', J(l) === J({ long: 10, again: false, tracks: [], moments: [{ at: 3, to: A }] }) && g.i === 0, J(l));
+    g = addMoment(l, { at: 1, say: '  Hello\n there ' }); l = g.line; check('in order, whichever was put in first', g.i === 0 && J(l.moments.map((m) => m.at)) === '[1,3]' && l.moments[0].say === 'Hello  there', J(l.moments));
+    g = changeMoment(l, 0, { at: 5 }); check('*** moved past the other, it is still the one being worked on ***', g.i === 1 && g.line.moments[1].say === 'Hello  there' && g.line.moments[1].at === 5, J(g)); check('not before the start, or past the end', changeMoment(l, 0, { at: -4 }).line.moments[0].at === 0 && changeMoment(l, 0, { at: 99 }).line.moments[1].at === 10);
+    check('other words, and never none', changeMoment(l, 0, { say: 'Bye' }).line.moments[0].say === 'Bye' && changeMoment(l, 0, { say: '  ' }) === null && changeMoment(l, 9, { at: 1 }) === null);
+    check('*** the last one taken away takes the line, and not when a number is on it ***', dropMoment(dropMoment(l, 0), 0) === null && !('moments' in dropMoment(dropMoment(putKey(l, N, 0, 1), 0), 0)) && J(dropKey(putKey(l, N, 0, 1), N)) === J(l), J(dropKey(putKey(l, N, 0, 1), N)));
+    check('it can be full', addMoment({ ...l, moments: Array.from({ length: MOMENTS_MOST }, () => ({ at: 1, say: 'x' })) }, { at: 1, say: 'y' }) === null && addMoment(l, { at: 1 }) === null);
+    check('*** nonsense is made safe ***', J(cleanLine({ long: 4, moments: [null, 5, { at: 'x', say: 'a' }, { at: 1, to: { instance: '<b>', port: 'on' } }, { at: 2, to: { ...A, more: 1 }, x: 1 }, { at: 1, say: 7 }] , tracks: [] })) === J({ long: 4, again: false, tracks: [], moments: [{ at: 2, to: A }] }) && cleanLine({ tracks: [], moments: [{}] }) === null && cleanSaying('a'.repeat(999)).length === 240);
+    const w = (line, a, b) => momentsIn(line, a, b).map((m) => m.at).join(), o = { long: 4, again: false, tracks: [], moments: [0, 1, 4, 6].map((s) => ({ at: s, say: 'x' })) }, r = { ...o, again: true };
+    check('*** each happens once, however far apart the looks are ***', w(o, -1, 0) === '0' && w(o, 0, 0.05) === '' && w(o, 0, 1) === '1' && w(o, 1, 99) === '4' && w(o, -1, 99) === '0,1,4', [w(o, -1, 0), w(o, 0, 1), w(o, 1, 99)].join('|'));
+    check('*** going round: again each time, and one at the end is not also at the start ***', w(r, -1, 0) === '0' && w(r, 3, 4) === '4,0' && w(r, 4, 5.5) === '1' && w(r, 3.9, 8) === '1,4,0', w(r, 3.9, 8)); check('*** after an hour asleep, only the last time round ***', momentsIn(r, 2, 3600).length === 3, w(r, 2, 3600));
+    let steps = 0; for (let t = -1, n = 0; n <= 400; t = n * 0.05, n++) steps += momentsIn(r, t, n * 0.05).length; check('beat by beat, five times round is fifteen and one more', steps === 16, steps);
+    const k = [[0, 0], [2, 1, 'ease']]; check('*** eased: slow, fast, slow, and halfway is halfway ***', valueAt(k, 1) === 0.5 && valueAt(k, 0.2) < 0.05 && valueAt(k, 1.8) > 0.95 && valueAt(k, 2) === 1 && [0, 0.2, 0.5, 0.9, 1].every((p) => near(eased(easedAt(p)), p, 1e-6)));
+    let e = putKey(putKey(null, N, 0, 0), N, 2, 1); e = easeKey(e, N, 2, true); check('a change of the number keeps it eased, and it can be straight again', J(putKey(e, N, 2, 0.5).tracks[0].keys) === '[[0,0],[2,0.5,"ease"]]' && J(easeKey(e, N, 2, false).tracks[0].keys) === '[[0,0],[2,1]]' && J(cleanLine(e)) === J(e) && J(cleanLine({ ...e, tracks: [{ to: N, keys: [[0, 1, 'wobble']] }] }).tracks[0].keys) === '[[0,1]]');
+  }
+  {
+    // Played.
+    let ms = 0, beats = [], limit = Infinity; const bus = createBus(), p = createProject({ state: kept(), rootBus: bus, clock: () => new Date(2026, 5, 1, 12, 0, 0, ms), setTimer: (f, n) => { if (n < 1000) beats.push(f); return beats.length; }, clearTimer: () => {}, flashLimit: () => limit });
+    const l = lamp(p), key = at(p, 'a', l), on = { instance: key, port: 'on' }, off = { instance: key, port: 'off' }, go = (s) => { ms = s * 1000; const f = beats.pop(); beats = []; f?.(); }, is = () => p.nowIn('a')[l]?.on, heard = [], more = []; p.onWords((t, first) => heard.push([t, first])); const quiet = p.onWords((t, first) => more.push([t, first]));
+    p.change({ line: { long: 4, again: false, tracks: [], moments: [{ at: 0, to: off }, { at: 1, say: 'Here it comes' }, { at: 2, to: on }, { at: 3, to: { instance: at(p, 'a', 'gone'), port: 'on' } }, { at: 4, to: { instance: 'names', port: 'dark' } }] }, names: { dark: { label: 'Dark' } } });
+    check('*** it says what a page has to know ***', J(p.get().needs) === '["line","names","moments"]' && J(readProject(JSON.parse(J(p.get()))).line) === J(p.get().line), J(p.get().needs));
+    check('*** ... and easing the same, and with neither it is as it was ***', J(readProject({ ...p.get(), line: { long: 2, tracks: [{ to: { instance: key, port: 'brightness' }, keys: [[0, 0], [1, 1, 'ease']] }] } }).needs) === '["line","names","ease"]' && J(readProject({ ...p.get(), line: { long: 2, tracks: [{ to: { instance: key, port: 'brightness' }, keys: [[0, 0], [1, 1]] }] } }).needs) === '["line","names"]');
+    p.addWire({ from: { instance: 'names', port: 'dark' }, to: off });
+    p.seeAt(2); check('*** looking at a moment does nothing ***', is() === undefined && !heard.length); p.seeAt(null);
+    p.play(); check('*** at the start ***', is() === false, is()); go(1.02); check('*** said once, to each who listens, and one of them reads it aloud ***', J(heard) === '[["Here it comes",true]]' && J(more) === '[["Here it comes",false]]', J([heard, more])); quiet();
+    go(1.9); check('not yet', is() === false); go(2); check('*** on ***', is() === true); go(3.5); check('what is gone does nothing', p.playing() && is() === true); go(30); check('*** the end: a name is called, and what it does happens, though the look was late ***', is() === false && !beats.length, J([is(), beats.length]));
+    const say = p.happened().map((s, i, all) => stepWords(s, i, all.length, p.allEnds()).what); check('*** looked back at: each is there, in words ***', say.some((x) => /^On the line, at 1 s\. Say “Here it comes”\.$/.test(x)) && say.some((x) => /^On the line, at 2 s\. Turn on: .*Lamp/i.test(x)) && say.some((x) => /Call “Dark”/.test(x)) && say.some((x) => /Something that is gone/.test(x)), J(say));
+    p.stop(); ms = 0; beats = []; p.play(); go(1.1); check('*** played again, it all happens again ***', heard.length === 2); p.stop();
+    // Through wires.
+    const { place } = p.get(), door = Object.values(place.rooms).flatMap((r1) => r1.things).length && p.ends().find((e) => e.kind === 'door'), many = (to) => ({ long: 1, again: true, tracks: [], moments: [0, 0.25, 0.5, 0.75].map((s) => ({ at: s, to })) });
+    limit = 1; p.change({ line: many({ instance: 'names', port: 'dark' }) }); check('*** a name that turns off a lamp counts for the flash limit ***', p.pace().slow > 1.9, p.pace().slow); p.change({ wires: [] }); check('*** the wire taken away: it does not ***', p.pace().slow === 1, p.pace().slow);
+    if (door) { p.change({ line: many({ instance: door.id, port: 'open' }) }); const plain = p.pace().slow; p.addWire({ from: { instance: door.id, port: 'opened' }, to: { instance: key, port: 'toggle' } }); check('*** a door is no light, until opening it turns one on ***', plain === 1 && p.pace().slow > 1.9, J([plain, p.pace().slow])); }
+    limit = Infinity; p.change({ wires: [], line: { long: 2, again: false, tracks: [], moments: [{ at: 1, to: on }, { at: 1, to: { instance: 'names', port: 'dark' } }] } });
+    const r = readdressed(p.get(), 'h9'); check('*** a copy has its own, and out of a file too ***', r.line.moments[0].to.instance.startsWith('h9.') && r.line.moments[1].to.instance === 'names' && J(fromFile(p.get(), { id: 'h9' }).project.line) === J(r.line), J(r.line)); p.destroy();
   }
   {
     // Played, with less motion asked for and one flash a second allowed.
@@ -587,7 +639,16 @@ try {
       check('no handles at a moment', !hands()); v.press('unsee'); check('Done looking: they are as they were', hands() === open0);
       /* the arrow in Play makes it a little taller, and they are in line by their middles */ { v.el.style.width = '720px'; v.el.style.height = '330px'; await new Promise((r) => setTimeout(r, 60)); const tops = new Set(v.all('.mk-top [data-act]').map((b) => Math.round(b.getBoundingClientRect().top))); check('*** on a low panel 720 px wide the buttons are one row ***', Math.max(...tops) - Math.min(...tops) < 10, J([...tops])); v.el.style.width = '800px'; v.el.style.height = '600px'; await new Promise((r) => setTimeout(r, 60)); }
       v.press('at:1'); v.press('side:time'); await new Promise((r) => setTimeout(r, 0)); check('*** put away, the picture is as it is ***', hands() === shut0 && shut0);
-      v.press('side:time'); v.press('untrack'); check('off the line, and there is no line', !line() && !('needs' in project()), project().format); v.press('side:time');
+      v.press('side:time');
+      {
+        const list = () => v.all('[data-pane="time"] [data-act^="moment:"]').map((b) => b.textContent), moments = () => line().moments || [];
+        v.press('at:1'); const when = Number(time('[data-line="at"]').value); v.press('happen:off'); check('*** Things that happen: the lamp off, at the moment shown ***', J(moments()) === J([{ at: when, to: { instance: key, port: 'off' } }]) && /Turn off: .*Lamp/i.test(list().join()), J([moments(), list()]));
+        v.press('when:1'); v.press('when:-0.25'); check('*** moved later, and a little earlier, with buttons ***', moments()[0].at === when + 0.75, J(moments())); check('the picture goes with it', Number(time('[data-line="at"]').value) === when + 0.75);
+        v.press('saying'); check('*** Say something says something at once ***', moments().some((m) => m.say === 'Hello!') && !!time('[data-line="say"]'), J(moments())); type1('say', 'Good night'); check('*** and other words can be typed ***', moments().some((m) => m.say === 'Good night') && /Say “Good night”/.test(list().join()), J(moments())); type1('say', ''); check('no words are not kept', moments().some((m) => m.say === 'Good night') && time('[data-line="say"]').value === 'Good night');
+        v.press('moment:0'); check('*** another picked from the list ***', !time('[data-line="say"]') || moments()[0].say); v.press('drop'); v.press('moment:0'); v.press('drop'); check('*** taken away, one and then the other, and the number is still there ***', !line().moments && line().tracks.length === 1 && !project().needs.includes('moments'), J(line()));
+        const k = line().tracks[0].keys.at(-1)[0]; v.press(`goto:${k}`); v.press('ease'); check('*** eased, and it says so ***', line().tracks[0].keys.at(-1)[2] === 'ease' && time('[data-act="ease"]').getAttribute('aria-pressed') === 'true', J(line())); v.press('ease'); check('and straight again', line().tracks[0].keys.at(-1).length === 2);
+      }
+      v.press('untrack'); check('off the line, and there is no line', !line() && !('needs' in project()), project().format); v.press('side:time');
     }
     t.press(`pick:${id}`); n.press('take'); check('taken away', !sofa()); v.press('undo');
     t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));

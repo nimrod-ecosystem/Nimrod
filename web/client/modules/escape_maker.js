@@ -27,6 +27,7 @@ import { esc } from '../quiz_flow.js';
 import { bindWalk, createControlWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createScene3d } from '../scene3d.js';
+import { waitWords } from '../scene_wait.js';
 import { createPlay3d } from '../escape_play3d.js';
 import { startQuest } from '../escape_quest.js';
 import { packOf, out } from '../rooms3d/made.js';
@@ -480,7 +481,7 @@ registerModule(
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
         try { shared = ctx.makeState?.(SHARED_KEY) || null; } catch { shared = null; }
         mount.innerHTML = `<div class="em" aria-label="${TITLE}"><div class="em-page"><div class="em-left"><div class="em-row"><div class="em-row em-bar"></div><p class="em-say em-news" role="status"></p></div>`
-          + '<div class="em-stage"><canvas aria-hidden="true"></canvas><p class="em-wait">Opening the room. The first time takes a few seconds.</p><div class="em-spots"></div></div><div class="em-row em-look"></div></div>'
+          + '<div class="em-stage"><canvas aria-hidden="true"></canvas><p class="em-wait">' + waitWords() + '</p><div class="em-spots"></div></div><div class="em-row em-look"></div></div>'
           + `<div class="em-side"><div class="em-row em-tabs"></div><div class="em-form"></div></div></div><div class="em-play" hidden><div class="em-row">${btn('leave', '◀ Back to building')}</div><div class="em-game"></div><p class="em-say em-line" role="status"></p></div></div>`;
         root = mount.firstElementChild;
         root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);
