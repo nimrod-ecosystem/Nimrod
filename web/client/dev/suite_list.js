@@ -46,6 +46,7 @@ export const SUITES = [
   'output_panel',
   'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
   'sound_section',   // the sound of each panel, on the bar (sound_section.js)
+  'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
   'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',

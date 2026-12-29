@@ -37,6 +37,7 @@ import { createAutomation } from './automation.js';
 import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
 import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } from './audio_bus.js';
 import { createSoundSection } from './sound_section.js';
+import { createMusicSection } from './music_section.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
@@ -1579,6 +1580,7 @@ export async function mountKiosk(root, {
   // Their routes join input_speech's own when speech attaches; their actions are registered and their
   // bindings added at runtime (never written into the person's bindings record).
   let musicFavs = null;
+  const playlistsNow = () => { try { return musicFavs?.list?.() || []; } catch { return []; } };      // the bar's Music (music_section.js)
   let myThemes = null;   // the person's own themes (watchOwnThemes)
   let musicRoutes = {};
   let offMusicActions = null;
@@ -1937,6 +1939,7 @@ export async function mountKiosk(root, {
   // their actions and runtime bindings, and re-attaches speech (only if the spoken names changed - the
   // signature above). No person, no favourites: `watchFavourites` returns null and nothing is added.
   function applyMusic(list, extra = null) {
+    try { musicSection?.paint(); if (useDashboard) bus.publish(SHELL_STATE, { playlists: true }); } catch { /* the bar is not built yet: it reads them when it is */ }
     let made = {};
     // play on: "play on this screen" and "play on <Spotify speaker>" ride with the favourites (music_favourites.js).
     try { made = musicSpeechRoutes(list || [], { speakers: extra?.speakers || [] }).routes || {}; } catch (err) { console.error('kiosk: music routes', err); made = {}; }
@@ -5221,9 +5224,12 @@ export async function mountKiosk(root, {
   hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
-  let soundSection = null;
+  let soundSection = null, musicSection = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
-    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } } });
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) musicSection?.fold(); } });
+  // "Music ▸": the person's playlists, or a mood (music_section.js).
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) soundSection?.fold(); },
+    hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
@@ -8100,7 +8106,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold();
+      soundSection?.fold(); musicSection?.fold();
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
@@ -11968,7 +11974,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
   offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => soundSection?.destroy());
+  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -12509,6 +12515,7 @@ export async function mountKiosk(root, {
           shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          playlists: () => playlistsNow(),     // the bar's Music (then SHELL_STATE `playlists`: they changed)
           pickedBar: () => pickedBarState(),   // the picked panel's own few buttons (then SHELL_STATE `pickedBar`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)

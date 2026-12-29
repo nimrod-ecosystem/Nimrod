@@ -5885,7 +5885,7 @@ def modules_in_words():
 
 @app.get("/modules/{type_}.txt")
 def module_in_words(type_: str):
-    page = ai_pages.module_page(type_, _alpha.moved())
+    page = ai_pages.module_page(type_, _alpha.moved(), ai_access.reach(type_))
     if page is None:
         raise HTTPException(status_code=404, detail="There is no module by that name. Every module: /modules.txt")
     return Response(page, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
