@@ -45,6 +45,14 @@ try {
   const bad = ours.filter((r) => { const s = r.draw(box, { still: true }), quiet = !box.querySelector('style'); s.destroy(); const m = r.draw(box, { still: false }), drawn = !!box.querySelector('svg'); m.destroy(); return !quiet || !drawn || box.childNodes.length; });
   check('*** each one draws, holds still when asked to, and takes itself away ***', !bad.length, bad.map((r) => r.id).join());
 
+  const far = ['enterLeft', 'enterRight', 'exitLeft', 'exitRight', 'walkAcross'].map((id) => [MOTIONS[id], L.shortTrip(MOTIONS[id])]);
+  const most = (m) => Math.max(...m.tracks.root.x.map((k) => Math.abs(k[1])));
+  check('*** one that travels stays near its picture, and the shared movement is not changed ***', far.every(([was, now]) => most(was) > 400 && most(now) === 200 && now.duration === was.duration));
+  check('...one that stays put is as it is', L.shortTrip(MOTIONS.jump) === MOTIONS.jump);
+  ours.find((r) => r.id === 'jump').draw(box, {});
+  check('there is room above the highest jump', Number(box.querySelector('svg').getAttribute('viewBox').split(' ')[1]) < Math.min(...ours.flatMap((r) => (r.motion.tracks.root?.y || []).filter(() => !r.motion.tracks.root.scale).map((k) => k[1]))));
+  box.replaceChildren();
+
   section('a kept id');
   const mine = async () => [brought('abc.0', 'Skipping')];
   check('ours is found', (await L.movementById('walk', { mine })).row?.name === MOTIONS.walk.name);
@@ -89,6 +97,7 @@ try {
   check('twice as fast', q('.mv-stage style').textContent.includes(`${MOTIONS.walk.duration / 2}ms`));
   q('[data-who="child"]').click(); check('on a child', q('[data-who="child"]').getAttribute('aria-pressed') === 'true' && !!q('.mv-stage svg'));
   q('[data-hold]').click(); check('held still, and it says how to go on', !q('.mv-stage style') && q('[data-hold]').textContent === 'Move');
+  check('opened with the keyboard, the keyboard is on its name', document.activeElement.id === 'mv-name' || !document.hasFocus());
   q('[data-close]').click();
   check('Close puts it away, and the list moves again', await until(() => !q('dialog') && !!tile('walk').querySelector('style')) && document.activeElement === tile('walk'));
   tile('tailSwish').click(); check('the cat shows what is the cat\'s', q('[data-who="cat"]').getAttribute('aria-pressed') === 'true' && q('[data-top]').hidden); q('[data-close]').click();
@@ -107,6 +116,14 @@ try {
   section('the real page');
   const f = document.createElement('iframe'); f.src = '../movements.html'; host.append(f);
   check('it opens, with its switch', await until(() => f.contentWindow?.__switch && f.contentDocument.querySelectorAll('[data-movement]').length >= ours.length, 20000));
+  const d = f.contentDocument, look = (el, part) => f.contentWindow.getComputedStyle(el, part);
+  const walk = d.querySelector('[data-movement="walk"]');
+  walk.classList.add('is-scan'); walk.click();                 // as a switch does: the light is on it
+  const adult = d.querySelector('[data-who="adult"]'), child = d.querySelector('[data-who="child"]');
+  check('*** opened by a switch, nothing has a ring yet ***', !d.querySelector('dialog').contains(d.activeElement) && look(adult).outlineStyle === 'none');
+  child.classList.add('is-scan');
+  check('*** the light has a ring; the one chosen has a mark and a fill, and no ring ***', look(child).outlineStyle !== 'none' && look(adult).outlineStyle === 'none'
+    && look(adult, '::before').content.includes('\u2713') && look(adult).backgroundColor !== look(child).backgroundColor, `${look(adult).outlineStyle} ${look(adult, '::before').content}`);
   check('it says it is beta', pageStageOf('movements.html') === 'beta');
   f.remove();
   finish();

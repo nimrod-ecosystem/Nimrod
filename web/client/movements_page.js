@@ -66,7 +66,7 @@ export async function mountMovementsPage(app, { mine = myMovements, ours = ourMo
         const b = doc.createElement('button');
         b.type = 'button'; b.className = 'n-btn mv-tile'; b.dataset.movement = row.id; b.dataset.walkKey = row.id;
         b.innerHTML = `<span class="mv-pic" aria-hidden="true"></span><span>${esc(row.name)}</span>`;
-        b.addEventListener('click', () => show(row, b));
+        b.addEventListener('click', (e) => show(row, b, e.detail > 0 || b.matches('.is-scan')));
         tiles.set(b, { row, host: b.firstElementChild, picture: null, seen: false });
         part.lastElementChild.append(b);
         watch.observe(b);
@@ -76,14 +76,16 @@ export async function mountMovementsPage(app, { mine = myMovements, ours = ourMo
   }
 
   // ---- one of them, large ----
-  function show(row, from) {
+  /** `unheld`: opened by a switch, or by a mouse or a finger. The browser's keyboard is then on nothing, both in the window and after it: it has the same ring
+   *  as the switch's light, and left on a button it made two of them. Opened with the keyboard, it is on the name, and goes back to the tile. */
+  function show(row, from, unheld = false) {
     open?.close();
     const theirs = !row.motion, tops = theirs ? [] : ON_TOP.map((id) => ours.find((r) => r.id === id)).filter((r) => r && r.id !== row.id && canGoOnTop(r.motion));
     const who = theirs ? [] : WHO.filter((w) => w.id !== 'cat' || catCan(row.motion));
     const at = { who: !theirs && row.tags.includes('cat') && catCan(row.motion) ? 'cat' : 'adult', speed: '1', top: '', moving: !asked() };
     const el = doc.createElement('dialog');
     el.className = 'mv-large'; el.dataset.walkOnly = ''; el.setAttribute('aria-labelledby', 'mv-name');
-    el.innerHTML = `<h2 id="mv-name">${esc(row.name)}</h2><div class="mv-stage"></div>
+    el.innerHTML = `<h2 id="mv-name" tabindex="-1" autofocus>${esc(row.name)}</h2><div class="mv-stage"></div>
       ${asked() ? `<p>${ASKED_STILL}</p>` : ''}
       ${who.length ? `<div class="row" role="group" aria-label="Who">${who.map((w) => `<button type="button" class="n-btn" data-who="${w.id}">${w.label}</button>`).join('')}</div>` : ''}
       ${theirs ? '' : `<div class="row">${selectHTML({ attr: 'data-speed', label: 'How fast', options: SPEEDS, value: '1' })}${
@@ -110,13 +112,14 @@ export async function mountMovementsPage(app, { mine = myMovements, ours = ourMo
     });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-speed]')) at.speed = e.target.value; if (e.target.matches('[data-top]')) at.top = e.target.value; paint(); });
     let done = false;
-    const over = () => { if (done) return; done = true; picture?.destroy(); el.remove(); if (open === me) open = null; redrawAll(); from?.focus?.({ preventScroll: true }); };
+    const over = () => { if (done) return; done = true; picture?.destroy(); el.remove(); if (open === me) open = null; redrawAll(); if (!unheld) from?.focus?.({ preventScroll: true }); };
     const me = { close: () => { if (el.open) el.close(); over(); } };
     el.addEventListener('close', over);
     open = me;
     redrawAll();                                           // those behind it hold still
     app.append(el);
     el.showModal();
+    if (unheld) doc.activeElement?.blur?.();
     paint();                                               // after it is on the page: a brought-in one is drawn as big as its place
   }
 
