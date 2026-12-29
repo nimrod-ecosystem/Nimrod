@@ -546,6 +546,8 @@ try {
     await flush();
     const keys = () => (t.inst.impl.barButtons() || []).map((b) => b.key).join();
     check('*** it lends previous, hours or days, and next ***', t.inst.impl.barWith === 'picked' && keys() === 'prev,view,next', keys());
+    const says = (k) => t.inst.impl.barButtons().find((b) => b.key === k)?.label;
+    check('*** on the bar, Next and Previous say of what; on the panel they are short ***', says('prev') === '◂ Previous days' && says('next') === 'Next days ▸' && t.text('.wx-nav [data-key="next"]') === 'Next ▸', `${says('prev')}|${says('next')}|${t.text('.wx-nav [data-key="next"]')}`);
     t.inst.impl.barCarries(true);
     check('*** while a bar can carry them, the panel shows none ***', !t.q('.wx-nav')?.getClientRects().length);
     t.inst.impl.barPress('view');

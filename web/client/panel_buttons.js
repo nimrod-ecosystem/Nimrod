@@ -17,6 +17,8 @@
 //
 // `does: 'prev' | 'next'`: the bar's own Back and Next say the same thing to this panel, so the bar hides those two while these are on
 // it. Two pairs would be two more stops for a switch, and a guess for everybody else.
+// SAY OF WHAT: "Next in the sky", "Next letter", "Next days". The bar keeps its own two when they work another panel, or do something else
+// to this one, and two buttons that both say "Next" are a guess (seen on Tonight's sky, 2026-12-29). On the panel, "Next" alone is clear.
 //
 // WHO CAN STILL REACH THEM, since they are out of sight until the bar is up:
 //   A FINGER OR A MOUSE: touching the panel picks it and brings the bar up with them on it, one more press than before. A panel whose
