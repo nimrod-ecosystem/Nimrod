@@ -642,6 +642,7 @@ try {
     await new Promise((ok) => setTimeout(ok, 40));
     const keys = () => t.probe().items.map((i) => i.key || i);
     check('*** it is asked on the opening page, after the ways to play ***', keys().filter((k) => String(k).startsWith('lvl:')).length === 4 && keys()[0] === 'solo' && /Pick your level/.test(t.line()), J(t.probe().items));
+    check('the opening page says nothing about the Qs; the line in a hand that holds one does', !/\bQ\b/.test(t.line()), t.line());
     t.go('lvl:hard'); await new Promise((ok) => setTimeout(ok, 20));
     check('*** picked, it is kept on the person, where every game reads it, and is not asked again ***', doc.get().start === 'hard' && !!doc.get().startMark && !keys().some((k) => String(k).startsWith('lvl:')) && /Adult/.test(t.line()), J(doc.get()));
     t.go('computer');

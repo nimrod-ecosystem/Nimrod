@@ -22,6 +22,10 @@ import { STRANDED_BUILDINGS, buildingParts, buildingModel, lookOf } from '../str
 import { ERAS, SEASONS, BUILDINGS } from '../stranded.js';
 import { GRID, worldBoxes, buildSvg, viewBounds } from '../brick_builder.js';
 import { holdUp } from '../brick_models.js';
+import { BUILDING_IDS, TIME_IDS, pastBuilding } from '../brick_buildings.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/brickbuilder.js';
 import { dowelPlan, piecesHeld, inventory } from '../brick_joints.js';
 import { printable, sizesFor, canPrint } from '../brick_print.js';
 
@@ -77,6 +81,33 @@ try {
     check('the sizes double: 140 (no pieces for it), 280, 560, 1120', JSON.stringify(sizesFor(from).map((r) => [r.long, r.made])) === '[[140,false],[280,true],[560,true],[1120,true]]');
     check('about 200 mm is the 280 one, and about 2000 the biggest', near(200) === 280 && near(2000) === 1120);
     check('a part it cannot do is said, not guessed', !canPrint([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) && printable([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) === null && printable(from, { times: 0.5 }) === null);
+  }
+
+  // ---- every one of them opens in the Brick Builder (brick_buildings.js) ----
+  {
+    const at = (parts) => { const x = Math.min(...parts.map((p) => p.x)), z = Math.min(...parts.map((p) => p.z)); return JSON.stringify(parts.map((p) => [p.part, p.w, p.l, p.h, p.x - x, p.y, p.z - z, p.colour])); };
+    const no = [], names = new Set();
+    for (const id of BUILDING_IDS) for (const time of TIME_IDS) {
+      const m = pastBuilding(id, time);
+      if (at(m.build.parts) !== at(buildingParts(id, lookOf(ERAS.find((e) => e.id === time))))) no.push(m.id);
+      names.add(m.build.name);
+    }
+    check('every one of them, in every time, opens as a model, each brick where it was drawn and none fallen', BUILDING_IDS.length === ids.length && TIME_IDS.length === ERAS.length && !no.length, no.join(', '));
+    check('each has a name of its own, and one that is not there is null', names.size === ids.length * ERAS.length && pastBuilding('sawmill', 'none') === null && pastBuilding('toString', 'han') === null, `${names.size}`);
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host);
+    let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });
+    await inst.init();
+    const q = (x) => host.querySelector(x), press = (a) => q(`[data-act="${a}"]`).click(), shown = () => q('[data-past-name]').textContent;
+    check('the builder shows the first one, with its picture', shown().startsWith('Warehouse, 7000 BC') && !!q('[data-past] svg'), shown());
+    press('pastNext'); const one = shown(); press('timeNext'); press('timeNext'); const two = shown();
+    check('one press for the next building, one for the next time', one.startsWith('Sawmill, 7000 BC') && two.startsWith(`Sawmill, ${ERAS[2].when}`), `${one} / ${two}`);
+    press('timePrev'); press('timePrev'); press('timePrev'); const last = shown(); press('timeNext'); press('timeNext'); press('timeNext');
+    check('the times go round', last.startsWith(`Sawmill, ${ERAS.at(-1).when}`) && shown() === two, last);
+    press('pastUse');
+    const mine = Object.entries(data).filter(([k]) => k.startsWith('build_')).map(([, v]) => v);
+    check('*** start from it, and it is the person\'s own model, saved ***', mine.length === 1 && mine[0].name === `Sawmill, ${ERAS[2].when}` && at(mine[0].parts) === at(pastBuilding('sawmill', ERAS[2].id).build.parts) && !mine[0].id.startsWith('past-'), JSON.stringify(mine.map((m) => m.name)));
+    inst.destroy?.(); host.remove();
   }
 
   const show = document.getElementById('show'), floor = { w: 9 * GRID, d: 7 * GRID }, box = viewBounds(floor, [], 7 * GRID);

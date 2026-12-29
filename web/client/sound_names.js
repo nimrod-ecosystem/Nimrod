@@ -16,11 +16,11 @@ import { instrumentOf } from './synth_play.js';
 import { voiceOf } from './live_song.js';
 import { VOICES } from './rhythm_tracks.js';
 import { factsOf } from './instruments.js';
+import { MUSIC_SCHEMA } from './music_schema.js';
 import { READY_KITS, readyKit, normalizeKit, kitInstrument, KIT_PREFIX, FIRST_MIDI, PADS } from './drum_kits.js';
 
 export const SHARED_KEY = 'synth';        // the row the sounds and the kits are kept in, one key each
 export const SOUND_PREFIX = 'sound_';
-const MUSIC_SCHEMA = 'nimrod.music.v1';   // the background music's own file has this name too; import it from there once both are on main
 export const DEFAULT_SOUND = 'ready:keys';
 export const DEFAULT_KIT = 'kit:drums';
 
