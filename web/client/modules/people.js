@@ -1079,7 +1079,7 @@ registerModule(
       el.dataset.ppChat = '';
       w.append(el);
       const said = ctx.bus ? tellSaidTo(ctx.bus, ctx.instanceId || 'people') : null;      // (row 2.899) a board here offers replies to it
-      talk = { el, said, view: mountChat(el, { onLast: (l) => said?.set(l), personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
+      talk = { el, said, view: mountChat(el, { ctx: { get personId() { return selfId(); }, personKnown: ctx.personKnown, makePersonState: makePS }, onLast: (l) => said?.set(l), personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
         told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
       // THE TEAM ROOM (row 2.731, team_room.js): hidden unless this is the site's owner, signed in.
       const room = root.ownerDocument.createElement('div');
