@@ -16,11 +16,11 @@
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
 // TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
+import { goodTurns, passTurn, whoseTurn } from './turns.js';
 import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
 import { readLevels } from './brick_levels.js';
 import { ADVENTURES, adventureById } from './brick_adventures.js';
-import { goodTurns, passTurn, whoseTurn } from './turns.js';
 
 export const TITLE = 'Brick Adventure';
 export const DIE = 6;
