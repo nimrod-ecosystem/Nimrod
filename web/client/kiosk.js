@@ -84,7 +84,7 @@ import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS }
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -194,7 +194,7 @@ import {
 import { VOICE_MODEL_FIELDS } from './voice_model.js';
 import { VOICE_ID_FIELDS, voiceIdOptionsFrom, createEnrolment, mountEnrolment } from './voice_id.js';
 import {
-  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, normalizeAllowed, INTERCOM_ACTIONS, INTERCOM_FIELDS,
+  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, INTERCOM_ACTIONS, INTERCOM_FIELDS,
   createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
@@ -6962,11 +6962,9 @@ export async function mountKiosk(root, {
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
       // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - on the list, or "May use the intercom" / the guardian set on the people list - so a screen nobody set up
+      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
-      ...(normalizeAllowed(r.intercomAllowed).length
-        || (Array.isArray(r.screenPeople) && r.screenPeople.some((e) => e && (e.intercom === true || e.guardian === true)))
-        ? INTERCOM_FIELDS : []),
+      ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js

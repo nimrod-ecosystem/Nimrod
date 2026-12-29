@@ -289,6 +289,10 @@ try {
     check('a card id that is not one: no card', admitFor({}, { by: 'owner@x', byOwner: true, byPerson: '../x' })?.personId === null);
     check('*** a name never admits anybody ***', admitFor({}, { by: 'mike@x', byName: 'Mum', byPerson: 'p-ann' }) === null);
     check('ticked "May check in quietly": yes', !!admitFor({ screenPeople: [{ account: 'mike@x', name: 'Mike', checkIn: true }] }, { by: 'mike@x' }));
+    check('*** Auto answer ticked: yes; set to no: no, over an older tick and the owner (Mike, 2026-12-29) ***',
+      !!admitFor({ screenPeople: [{ account: 'mike@x', name: 'Mike', autoAnswer: true }] }, { by: 'mike@x' })
+      && admitFor({ screenPeople: [{ account: 'mike@x', checkIn: true, autoAnswer: false }] }, { by: 'mike@x' }) === null
+      && admitFor({ screenPeople: [{ account: 'owner@x', autoAnswer: false }] }, { by: 'owner@x', byOwner: true }) === null);
     check('a guardian unticked: no', admitFor({ screenPeople: [{ account: 'ann@x', guardian: true, checkIn: false }] }, { by: 'ann@x' }) === null);
     check('the owner unticked themselves: no', admitFor({ screenPeople: [{ account: 'owner@x', checkIn: false }] }, { by: 'owner@x', byOwner: true }) === null);
   }
@@ -519,7 +523,7 @@ try {
     };
     let page = await mountCheckInPage(root, { fetchImpl: fakeFetch({ checkIn: false, call: true }), storage: null, nav: {}, win: null });
     check('*** somebody who may not: the button is off, and the page says how to be allowed ***',
-      !!root.querySelector('[data-start][disabled]') && /May check in quietly/.test(root.textContent), root.textContent.slice(0, 300));
+      !!root.querySelector('[data-start][disabled]') && /Auto answer/.test(root.textContent), root.textContent.slice(0, 300));
     page.destroy();
     const room = fakeRoom();
     const screen = room.join('screen', 'owner@x');

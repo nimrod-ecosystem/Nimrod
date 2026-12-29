@@ -206,7 +206,7 @@ export function mountRemote(root, {
       <p class="h-hint">Anyone you add here can control this site on your device, from their own device, without you
         being there. They may also call these screens, unless you untick “May call” for them below. To let someone
         call without controlling anything, add them under “Who may call” below instead. A call waits for somebody at
-        the screen to answer, unless you let them drop in. Whoever is at the screen sees when someone is controlling
+        the screen to answer, unless you tick “Auto answer” for them. Whoever is at the screen sees when someone is controlling
         it.</p>
       <form class="h-new" data-grant-form>
         <input type="email" data-subject placeholder="their sign-in email" aria-label="who" required>
