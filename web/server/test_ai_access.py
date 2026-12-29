@@ -63,7 +63,7 @@ def rpc(k, method, params=None):
     return c.post(R + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}, headers={"Authorization": f"Bearer {k}"}).json()["result"]
 
 
-def tool(k, name, **args):
+def tool(k, name, /, **args):
     r = rpc(k, "tools/call", {"name": name, "arguments": {"me": NAME[k], **args}})
     return r["content"][0]["text"], r["isError"]
 
@@ -231,7 +231,7 @@ for n in range(A.WAITING_MAX):
     tool(again, "make_dashboard", name=f"Room {n}")
 said, err = tool(again, "make_dashboard", name="One more")
 check("a stuck loop stops at the bound", err and len(page()["changes"]["asks"]) == A.WAITING_MAX, said)
-one = page()["changes"]["asks"][0]["id"]
+one = next(a["id"] for a in page()["changes"]["asks"] if a["kind"] == "dashboard")
 c.delete(f"/api/profiles/{P}", headers=ANN)
 check("a dashboard that is gone is said to be gone", tool(again, "read_settings", dashboard=P)[1])
 keep = appmod._ai_access.room
