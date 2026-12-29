@@ -82,7 +82,7 @@ class BuiltTwiceTest(unittest.TestCase):
     def run_with(self, results):
         class R:
             def __init__(self, code, out): self.returncode, self.stdout, self.stderr = code, out, ''
-        old, S.subprocess.run = S.subprocess.run, lambda *a, **k: R(*results.pop(0))
+        old, S.subprocess.run = S.subprocess.run, lambda *a, **k: R(*(results.pop(0) if results else (0, '')))
         try:
             return S.built_twice(['web/client/modules/a.js'])
         finally:
@@ -97,6 +97,10 @@ class BuiltTwiceTest(unittest.TestCase):
         got = self.run_with([(1, 'Traceback\nboom'), (0, 'the full read: 40 days ago. ANOTHER IS DUE')])
         self.assertIn('did not finish', got[0])
         self.assertIn('ANOTHER IS DUE', got[1])
+
+    def test_something_locked_inside_one_module_is_said(self):
+        got = self.run_with([(0, ''), (0, ''), (1, 'locked inside a module: 1 new, 5 already known\n  modules/a.js:7: rollDie can be used by this module only\n')])
+        self.assertEqual(got, ['modules/a.js:7: rollDie can be used by this module only'])
 
     def test_nothing_new_and_nothing_asked_of_a_change_with_no_code(self):
         self.assertEqual(self.run_with([(0, ''), (0, '')]), [])
