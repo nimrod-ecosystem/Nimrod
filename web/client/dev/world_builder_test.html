@@ -615,6 +615,31 @@ try {
     bus.publish('view3d/look', { way: 'in' }); check('said aloud too', p().frame.w < all0.w || p().frame.d < all0.d); m.destroy();
   }
 
+  section('the house keeps its room when the panel is low');
+  {
+    // What the picture gets, and whether every button can still be got to.
+    const fits = (box) => {
+      const wb = box.querySelector('.wb'), pic = box.querySelector('.wb-model'), acts = box.querySelector('.wb-acts'), last = [...acts.querySelectorAll('button')].at(-1); acts.scrollTop = acts.scrollHeight;
+      const a = acts.getBoundingClientRect(), b = last.getBoundingClientRect(), w = wb.getBoundingClientRect(), got = { panel: [wb.clientWidth, wb.clientHeight], picture: pic.clientHeight, buttons: acts.clientHeight };
+      return { ...got, ok: got.picture >= wb.clientHeight * 0.4 - 1 && acts.clientHeight >= 48 && b.bottom <= a.bottom + 1 && a.bottom <= w.bottom + 1 };
+    };
+    for (const [w, h] of [[340, 260], [340, 400], [700, 260], [900, 300], [900, 620]]) {
+      host.style.width = `${w}px`; host.style.height = `${h}px`; rows = { world_builder: kept(), brick_builder: kept() }; start(); press('looks');
+      const f = fits(host); check(`${w} by ${h}, every button out: the house has 40% of it, and the buttons scroll`, f.ok, J(f));
+      if (h === 260) { const acts = q('.wb-acts'), top = acts.scrollTop; press('cut'); check('... and a press far down leaves them where they were', top > 0 && Math.abs(q('.wb-acts').scrollTop - top) < 60, J([top, q('.wb-acts').scrollTop])); }
+      m.destroy();
+    }
+    host.style.width = host.style.height = '';
+    // The Modules page itself, at the widths where it was measured on 2026-12-29: 0, 0, 64, and 127 pixels of house.
+    for (const w of [390, 1040, 1264, 1600]) {
+      const page = Object.assign(document.createElement('iframe'), { style: `position:fixed;left:-9999px;top:0;width:${w}px;height:800px` }); document.body.append(page);
+      await new Promise((yes) => { page.onload = yes; page.src = `../modules.html?user=try-${Math.floor(Math.random() * 1e6)}&m=world_builder`; });
+      let box = null; for (let i = 0; i < 300 && !box; i++) { box = page.contentDocument.querySelector('#stage .wb-model svg') && page.contentDocument.getElementById('stage'); if (!box) await new Promise((yes) => setTimeout(yes, 50)); }
+      await new Promise((yes) => setTimeout(yes, 200));
+      const f = box && fits(box); check(`*** the Modules page, ${w} wide: the house can be seen ***`, !!f?.ok, J(f)); page.remove();
+    }
+  }
+
   section('a free spot on a wall');
   {
     const home = starterHouse('h1'), maker = createMaker(), box = (t) => maker.get(t).size, hang = (p, of, wall, y = forWall(of).up) => { const r = addThing(p, 'a', of, { wall, y }), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
