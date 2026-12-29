@@ -27,6 +27,7 @@ import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_l
 import { flashLimit } from '../flash_limit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
+import { attachHandles3d } from '../handles3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
 import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
@@ -76,7 +77,8 @@ const CSS = `
 .wb-spot:is(:hover,:focus-visible,.is-scan) > span{opacity:1}
 .wb-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
 .wb-spot[aria-pressed="true"]{border-width:3px;border-style:dashed;cursor:grab}.wb-spot[aria-pressed="true"] > span{opacity:0}
-.wb[data-gliding="1"] .wb-spots{visibility:hidden}
+.wb[data-gliding="1"] :is(.wb-spots,.h3){visibility:hidden}
+.wb .h3{z-index:900}
 .wb[data-plain="1"] .wb-stage{overflow:auto;padding:3em 8px 8px}
 .wb[data-plain="1"] .wb-spots{display:flex;flex-wrap:wrap;gap:8px}
 .wb[data-plain="1"] .wb-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border)}
@@ -129,6 +131,7 @@ registerModule(
     let sel = null, panel = '';      // the thing chosen, or a door's id; what the bar shows: '' | walls | floor | add | list | one of OF_ONE
     let eye = null, scene = null, size = [1, 1, 1], lamp = null, going = null, drag = null, dragged = false;
     const views = {};
+    let handles = null;              // the arrows and knobs on the chosen thing
     let light = null, offLight = () => {}, shared = null, bricks = null;
     const offs = [];
     const q = (s) => el.querySelector(s);
@@ -142,7 +145,7 @@ registerModule(
     };
     // The sky outside, for a window that looks out on it. A room that a finger is changing, or that is being left, is made again after that.
     let reading = null, sky = null, ticking = null, late = false;
-    const again3d = () => { if (dead || page !== 'in') return; roads.place = null; if (drag || going != null) late = true; else { late = false; redo(); } };
+    const again3d = () => { if (dead || page !== 'in') return; roads.place = null; if (drag || going != null || handles?.busy()) late = true; else { late = false; redo(); } };
     const maker = createMaker({ row: brickRow, five, sky: () => sky, later: again3d });
     function lookOut() {
       const { time, weather, ground = null } = skyFrom(reading, { now: now() }), next = { time, weather, ground };
@@ -371,7 +374,36 @@ registerModule(
       const s = seenNow();
       size = s.size; lamp = s.light; Object.assign(views, viewsOf(size));
       eye.build({ root: s.root, room: s.size, view: at, light: lightFor(lamp, at), pose: ceiling() });
+      handles?.destroy();
+      handles = attachHandles3d({ host: q('.wb-stage'), project: (p) => { const s = scene?.spotOf(p); return s ? [s[0], s[1]] : null; }, unit: RISE, step: { move: STEP, turn: TURN_STEP },
+        onPreview(c) {
+          const t = thingIn(place, room, sel), n = t && scene.node(sel); if (!n) return null;
+          const next = pulled(t, c); Object.assign(n, poseOf(size, next)); eye.draw(); return { at: middleOf(next) };
+        },
+        onCommit(c) { const t = thingIn(place, room, sel), was = place; if (t) alter(asks(t, c)); if (late || (c.by === 'drag' && place === was)) { late = false; redo(); } },
+        onCancel() { late = false; redo(); } });
+      // The bar has a button for each of these already. A switch that went through both would have twice as far to go.
+      handles.el.setAttribute('data-walk-skip', '');
       eye.show({ view: at, pose: ceiling() });
+    }
+    /** What a handle asks for, as a change to the thing. Moving goes anywhere; a turn and a size go by the steps the buttons have, which are the ones kept. */
+    function asks(t, c) {
+      if (c.kind === 'turn') return { turn: (((Math.round((t.turn + c.turn) / TURN_STEP) * TURN_STEP) % 360) + 360) % 360 };
+      if (c.kind === 'scale') {
+        if (c.by === 'press') return { size: SIZES[Math.min(SIZES.length - 1, Math.max(0, SIZES.indexOf(t.size) + (c.scale > 1 ? 1 : -1)))] };
+        const far = (s) => Math.abs(Math.log(s / (t.size * c.scale))); return { size: SIZES.reduce((a, b) => (far(b) < far(a) ? b : a)) };
+      }
+      const [x, up, z] = c.move, y = t.y + (c.by === 'press' ? Math.sign(up) * RISE : up), wall = t.wall && WALL[t.wall];
+      return wall ? { along: t.along - wall.dz * x + wall.dx * z, y } : { x: t.x + x, y, z: t.z + z };
+    }
+    const pulled = (t, c) => { const next = { ...t, ...asks(t, c) }; return keepIn(place, room, next, maker.get(next).size); };
+    /** The middle of a thing in the room. What hangs is kept by its middle, and what stands by its foot. */
+    const middleOf = (t) => { const { at } = poseOf(size, t); return t.wall ? at : [at[0], at[1] + (maker.get(t).size[1] * t.size) / 2, at[2]]; };
+    /** Where they belong now: on the chosen thing, when it is in sight and nothing else is being done with it. */
+    function layHandles() {
+      const t = sel && !panel && !play && !drag?.on && going == null && eye.on() && eye.rectOf(sel) ? thingIn(place, room, sel) : null, wall = t?.wall && WALL[t.wall];
+      const mid = t && scene.spotOf(middleOf(t)), stage = q('.wb-stage'), seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= stage.clientWidth && mid[1] <= stage.clientHeight;
+      handles?.show(seen ? { id: t.id, name: labels().get(t.id), at: middleOf(t), can: wall ? { move: wall.dx ? 'yz' : 'xy', scale: true } : { move: 'xyz', turn: true, scale: true } } : null);
     }
     /** The room as it is now, put into the picture that is there: no new canvas, so nothing flashes. */
     function redo() {
@@ -468,6 +500,7 @@ registerModule(
     /** The buttons over the picture, each on its thing. */
     function lay() {
       if (dead || page !== 'in' || !eye) return;
+      if (!handles?.busy()) layHandles();
       const box = q('.wb-spots'), stage = q('.wb-stage'), on = eye.on(), W = stage.clientWidth, H = stage.clientHeight, names = labels();
       const all = [...doorsOf(place, room).map((d) => ({ q: `door:${d.id}`, node: d.id, words: doorWord(d), door: 1 })), ...(play && !play.only ? [] : place.rooms[room].things).map((t) => ({ q: `thing:${t.id}`, node: t.id, words: names.get(t.id), door: 0 }))];
       const list = all.map((t) => ({ t, r: on ? eye.rectOf(t.node) : { x: 0, y: 0, w: 1, h: 1 } })).filter((x) => x.r);
@@ -559,7 +592,7 @@ registerModule(
     function draw() {
       if (dead || !el) return;
       watchSky(page === 'in');
-      if (page !== 'in') playOff();
+      if (page !== 'in') { playOff(); handles?.destroy(); handles = null; }
       if (page === 'model' || page === 'rules') {
         const had = doc.activeElement?.closest?.('[data-act]'), act = had && el.contains(had) ? had.dataset.act : null, lit = light.current()?.dataset.act;
         eye?.destroy(); eye = scene = null;
@@ -916,7 +949,7 @@ registerModule(
       destroy() {
         if (play) clearT(play.timer); play = null;
         dead = true; stopGoing(); walkOff(); watchSky(false);
-        offLight(); light?.destroy(); eye?.destroy(); eye = scene = null;
+        offLight(); light?.destroy(); handles?.destroy(); eye?.destroy(); eye = scene = null;
         for (const off of offs) { try { off(); } catch { /* gone */ } }
         try { shared?.flush?.(); } catch { /* gone */ }
         mount.innerHTML = '';

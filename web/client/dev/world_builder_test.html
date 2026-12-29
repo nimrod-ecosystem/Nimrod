@@ -572,6 +572,25 @@ try {
     m.destroy();
   }
 
+  section('handles on the chosen thing');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); const h = (k) => q(`.h3 [data-h3="${k}"]`), it = (id) => thingIn(p().place, 'a', id);
+    const mid = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, poke = (b, type, [x, y]) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 21, button: 0, clientX: x, clientY: y }));
+    check('nothing chosen, none', q('.h3')?.hidden === true); press('thing:t2');
+    check('*** a chosen thing has them: across, up, a turn, and bigger ***', !q('.h3').hidden && ['x+', 'x-', 'y+', 'turn', 'scale+', 'scale-'].every(h), all('.h3 button').map((b) => b.dataset.h3).join());
+    check('a switch does not go through them as well: the bar has each', !!q('.h3').closest('[data-walk-skip]') && !!has('move:left') && !!has('bigger') && !!has('spin'));
+    const was = it('t2'), a = h('x+'), from = mid(a), to = [from[0] + 60, from[1]], w = q('.wb-stage').getBoundingClientRect(), s0 = p().scene.spotOf([was.x, 0.4, was.z]), s1 = p().scene.spotOf([was.x + 0.1, 0.4, was.z]), n = p().undo;
+    poke(a, 'pointerdown', from); poke(a, 'pointermove', to); check('while it is held it is seen to move, and nothing is kept', p().scene.node('t2').at[0] > was.x + 0.05 && it('t2').x === was.x && p().undo === n, J(p().scene.node('t2').at));
+    poke(a, 'pointerup', to); const now = it('t2'); check('*** let go: it is there, along that line only, one step to undo ***', Math.abs(now.x - was.x - 6 / (s1[0] - s0[0])) < 0.05 && now.z === was.z && now.y === was.y && p().undo === n + 1 && thingIn(saved(), 'a', 't2').x === now.x, J([was, now, w.width]));
+    await new Promise((r) => setTimeout(r, 5)); h('x-').click(); check('pressed: one step, as the buttons go', Math.abs(it('t2').x - now.x + STEP) < 0.002, J(it('t2'))); h('y+').click(); check('... and up by a small one', Math.abs(it('t2').y - 0.1) < 1e-6, J(it('t2')));
+    h('turn').click(); h('scale-').click(); check('turned and smaller, by the steps that are kept', it('t2').turn === 45 && it('t2').size === 0.75 && sorted(readPlace(copy(saved())).rooms.a.things[1]) === sorted(it('t2')), J(it('t2')));
+    const c = h('scale+'), c0 = mid(c), st = p().scene.spotOf([it('t2').x, it('t2').y + 0.3, it('t2').z]), out = [w.x + st[0] + (c0[0] - w.x - st[0]) * 2, w.y + st[1] + (c0[1] - w.y - st[1]) * 2]; poke(c, 'pointerdown', c0); poke(c, 'pointermove', out); poke(c, 'pointercancel', out);
+    check('called off: as it was', it('t2').size === 0.75 && p().scene.node('t2').scale === 0.75, J(p().scene.node('t2').scale));
+    press('panel:mat'); check('choosing a material, they are out of the way', q('.h3').hidden); press('close'); check('... and back', !q('.h3').hidden);
+    press('done'); press('thing:t10'); check('*** a picture on the wall: along it, up, and bigger, and no turn ***', !!h('x+') && !!h('y+') && !h('turn') && !h('z+'), all('.h3 button').map((b) => b.dataset.h3).join()); const pic = it('t10'); h('x+').click(); check('... to the right is to the right', Math.abs(it('t10').along - pic.along - STEP) < 0.002, J(it('t10')));
+    press('done'); check('let go of, they are gone', q('.h3').hidden); press('model'); check('and out of the room there are none', !q('.h3')); m.destroy();
+  }
+
   section('things that move');
   {
     // A person of three joints whose hips go up 1 m over a second, and a recorded one of the same three that goes along.

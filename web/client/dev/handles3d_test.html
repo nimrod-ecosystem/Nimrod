@@ -16,7 +16,7 @@
 <h1>handles3d — handles on a thing in a 3D picture (row 2.884)</h1>
 <div id="results"></div><div id="summary">running…</div><div id="host"></div>
 <script type="module">
-import { linesAt, alongLine, groundTurn, layHandles, attachHandles3d, HANDLES3D } from '../handles3d.js';
+import { linesAt, alongLine, followLine, groundTurn, layHandles, attachHandles3d, HANDLES3D } from '../handles3d.js';
 import { flatView, CORNER_TILT } from '../orbit3d.js';
 const out = document.getElementById('results'); let done = 0, failed = 0;
 function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
@@ -29,6 +29,11 @@ try {
     for (const deg of [0, 40, 90, 170, -100]) { const a = (deg * Math.PI) / 180, to = see([at[0] + 9 * Math.sin(a), at[1], at[2] + 9 * Math.cos(a)]); if (!near(groundTurn(lines, to[0] - mid[0], to[1] - mid[1]), deg, 1e-6)) bad.push([turn, tilt, deg]); }
   }
   check('*** a drag along a line is as far in the world, and a turn as many degrees, from any angle ***', !bad.length, J(bad.slice(0, 5)));
+  // Where far things are smaller: an eye 1.5 m up, 2 m in front of the thing.
+  const room = ([x, y, z]) => (4 - z < 0.05 ? null : [300 + (x * 400) / (4 - z), 200 - ((y - 1.5) * 400) / (4 - z)]), off3 = [];
+  for (const [axis, far] of [[0, 1.5], [0, -1], [1, 0.8], [2, 1.2], [2, -3]]) { const p0 = [0.7, 0.4, 2], a = room(p0), b = room(p0.map((v, i) => (i === axis ? v + far : v))), got = followLine(room, p0, axis, a, b[0] - a[0], b[1] - a[1], 0.1); if (!near(got, far, 0.01)) off3.push([axis, far, got]); }
+  check('*** in a room, where far is small, the thing stays under the finger ***', !off3.length, J(off3));
+  check('dragged up past where the floor ends: a number, and not a jump', Number.isFinite(followLine(room, [0.7, 0.4, 2], 2, room([0.7, 0.4, 2]), 0, -900, 0.1)));
   const all = { move: 'xyz', turn: true, scale: true }, ids = (l) => l.map((h) => h.id).join();
   const lay = layHandles(linesAt(from(45, CORNER_TILT), [0, 0, 0]), all);
   check('from the corner: six arrows, and three knobs', ids(lay) === 'x+,x-,y+,y-,z+,z-,turn,scale+,scale-', ids(lay));
