@@ -16,7 +16,7 @@ import { createWordLevel } from '../word_filter.js';
 import { keepStats } from '../kept_stats.js';
 import { esc } from '../esc.js';
 import * as S from '../stranded.js';
-import { campSvg, spotWords } from '../stranded_map.js';
+import { campSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
 
 export const TYPE = 'stranded';
 export const TITLE = 'Stranded in Time';
@@ -69,7 +69,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let cfg = { ...DEFAULTS }, g = null, was = null, stats = {}, been = [];
-    let page = 'people', asking = null, carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
+    let page = 'people', hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
     let index = null, facts = null, root = null, walk = null, spoken = null, dead = false;
     const offs = [];
 
@@ -82,7 +82,30 @@ registerModule(
       g = S.readSaved(r.game); was = g ? S.readSaved(r.before) : null;
       carry = S.CARRY.some((c) => c.id === r.carry) ? r.carry : null; jumps = Number.isInteger(r.jumps) && r.jumps > 0 ? r.jumps : 0;
       stats = keepStats(stats, r.stats); been = Array.isArray(r.been) ? r.been.filter((id) => S.ERAS.some((e) => e.id === id)) : [];
-      if (asking && (!g || g.making || !g.offers.includes(asking))) asking = null;
+      if (hand && (!g || g.over || (hand.id !== 'cut' && (g.making || !g.offers.includes(hand.id))))) drop();
+    }
+    // ---- putting something down ----
+    // `hand` is what is being placed, { id, x, z, turn }; the id 'cut' is a place to cut trees. `seat` is the middle of the close-up.
+    const HOME = Object.freeze({ x: 28, z: 24 });
+    const drop = () => { hand = null; spots = null; seat = null; };
+    const middle = () => { const a = S.groundOf(hand); return { x: a.x + a.w / 2, z: a.z + a.d / 2 }; };
+    const view = () => (far ? null : seat || HOME);
+    /** Keep what is in the hand in the close-up. */
+    function follow() { const m = middle(), v = seat || HOME; if (Math.max(Math.abs(m.x - v.x), Math.abs(m.z - v.z)) > CLOSE * 0.6) seat = m; }
+    function take(id) {
+      if (id === 'cut') { const [i] = S.nextTrees(g, 1); hand = { id, turn: 0, x: HOME.x, z: 12, ...(i == null ? {} : { x: S.treeAt(i).x, z: S.treeAt(i).z }) }; spots = null; }
+      else { spots = S.someSpots(g, id); hand = spots[0] ? { ...spots[0] } : { id, x: 26, z: 26, turn: 0 }; }
+      follow();
+    }
+    function move(dx, dz) {
+      const a = S.groundOf(hand), n = big ? 4 : 1, fit = (v, most) => Math.max(0, Math.min(most, v));
+      hand = { ...hand, x: fit(hand.x + dx * n, S.LAND.w - a.w), z: fit(hand.z + dz * n, S.LAND.d - a.d) }; follow();
+    }
+    function put() {
+      const next = hand.id === 'cut' ? S.markTrees(g, hand) : S.startBuilding(g, hand);
+      if (next === g) return;                    // it does not fit, and the words beside it say why
+      g = next; if (hand.id === 'cut' && !g.jobs.gather) note = 'Nobody is gathering yet. People gathering do the cutting.';
+      drop(); keep();
     }
     function say(text) {
       if (!cfg.sayAloud || !ctx.output?.say) return;
@@ -103,7 +126,7 @@ registerModule(
       land(some[Math.floor(rand() * some.length)].id);
     }
     function nextSeason() {
-      was = g; g = S.season(g); asking = null; note = '';
+      was = g; g = S.season(g); drop(); note = '';
       if (g.over === 'away') { jumps += 1; stats = keepStats(stats, { jumps: (stats.jumps || 0) + 1, inARow: jumps }); }
       keep(); render();
       say([...g.told, g.over ? S.ENDINGS[g.over].title : `Now it is ${S.seasonName(g).toLowerCase()}. ${S.warningOf(g)}`].join(' '));
@@ -125,12 +148,18 @@ registerModule(
       }
       switch (what) {
         case 'season': if (!g.over) nextSeason(); return;
-        case 'undo': if (was) { if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
-        case 'page': page = arg; asking = null; break;
+        case 'undo': if (was) { drop(); if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
+        case 'page': page = arg; drop(); note = ''; break;
         case 'job': g = S.setJob(g, arg, Number(by)); keep(); break;
-        case 'put': asking = arg; break;
-        case 'cancel': asking = null; break;
-        case 'plot': g = S.startBuilding(g, asking, Number(arg)); asking = null; keep(); break;
+        case 'put': take(arg); note = ''; break;
+        case 'move': if (hand) move(Number(arg), Number(by)); break;
+        case 'spot': if (hand && spots?.length) { const i = spots.findIndex((s) => s.x === hand.x && s.z === hand.z && s.turn === hand.turn); hand = { ...spots[(i + 1) % spots.length] }; follow(); } break;
+        case 'turn': if (hand) { hand = { ...hand, turn: hand.turn ? 0 : 1 }; spots = S.someSpots(g, hand.id, { turn: hand.turn }); move(0, 0); } break;
+        case 'steps': big = !big; break;
+        case 'far': far = !far; break;
+        case 'clear': if (hand) { g = S.markTrees(g, hand); note = g.jobs.gather ? 'People gathering will cut there next.' : 'Nobody is gathering yet. People gathering do the cutting.'; drop(); keep(); } break;
+        case 'cancel': drop(); break;
+        case 'down': if (hand) put(); break;
         case 'carry': carry = arg; g = null; was = null; keep(); break;
         case 'again': g = null; was = null; carry = null; jumps = 0; keep(); break;
         case 'over': if (!wasSure) sure = true; else { g = null; was = null; carry = null; jumps = 0; keep(); } break;
@@ -161,15 +190,18 @@ registerModule(
     }
     function buildHtml() {
       const era = S.eraById(g.era);
-      if (asking) {
-        const b = S.buildingById(asking);
-        return `<h3>Where does it go?</h3><p>${esc(S.nameIn(era, asking))} goes up faster beside the ${esc(b.likes)}. The numbers are on the map.</p><div class="st-eras">`
-          + S.freePlots(g).map((p, i) => { const good = spotWords(asking, p); return btn(`plot:${p}`, `<b>${i + 1}</b>${good ? ` ${esc(good)}` : ''}`); }).join('') + btn('cancel', 'Never mind') + '</div>';
+      if (hand) {
+        const cut = hand.id === 'cut', no = !cut && S.inTheWay(g, hand), ways = [['-1:0', '↖', 'Up and left'], ['0:-1', '↗', 'Up and right'], ['0:1', '↙', 'Down and left'], ['1:0', '↘', 'Down and right']];
+        return `<h3>${cut ? 'Where should they cut?' : `Where does it go? ${esc(S.nameIn(era, hand.id))}`}</h3><p class="st-spot" role="status">${esc(spotWords(g, hand))}</p>`
+          + `<div class="st-row">${btn('down', cut ? 'Cut here' : 'Put it here', `is-go${no ? ' disabled' : ''}`)}${no === 'trees' ? btn('clear', 'Cut those trees first') : ''}${spots?.length > 1 ? btn('spot', 'Another spot') : ''}</div>`
+          + `<div class="st-row">${ways.map(([by, sign, label]) => btn(`move:${by}`, sign, ` aria-label="${label}"`)).join('')}${btn('steps', 'Big steps', ` aria-pressed="${big}"`)}${cut ? '' : btn('turn', 'Turn it')}</div>`
+          + `<p><small>With a mouse, point at the map and click. With a finger, tap where it goes, then tap it again.</small></p><div class="st-row">${btn('cancel', 'Never mind')}</div>`;
       }
+      const trees = `<div class="st-row">${btn('put:cut', 'Choose where to cut trees')}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}`;
       const made = g.built.length ? `<h3>Built</h3><ul>${g.built.map((b) => `<li>${esc(S.nameIn(era, b.id))}: ${esc(S.buildingById(b.id).does)}</li>`).join('')}</ul>` : '';
-      if (g.making) return `<p><b>${esc(S.nameIn(era, g.making.id))}</b> needs ${many(g.making.left, 'more season of work', 'more seasons of work')}. One person does one in a season, and ${g.jobs.build === 1 ? 'one person is' : `${g.jobs.build} people are`} on it.</p>${made}`;
+      if (g.making) return `<p><b>${esc(S.nameIn(era, g.making.id))}</b> needs ${many(g.making.left, 'more season of work', 'more seasons of work')}. One person does one in a season, and ${g.jobs.build === 1 ? 'one person is' : `${g.jobs.build} people are`} on it.</p>${trees}${made}`;
       return `<p>Pick one. There will be others to pick from next season.</p><div class="st-eras">${g.offers.map((id) => { const b = S.buildingById(id);
-        return btn(`put:${id}`, `<b>${esc(S.nameIn(era, id))}</b> ${esc(b.does)} <small>${b.wood} wood, ${b.work} seasons of work${g.wood < b.wood ? '. Not enough wood yet' : ''}</small>`, g.wood < b.wood || !S.freePlots(g).length ? ' disabled' : ''); }).join('')}</div>${made}`;
+        return btn(`put:${id}`, `<b>${esc(S.nameIn(era, id))}</b> ${esc(b.does)} <small>${b.wood} wood, ${b.work} seasons of work${g.wood < b.wood ? '. Not enough wood yet' : ''}</small>`, g.wood < b.wood ? ' disabled' : ''); }).join('')}</div>${trees}${made}`;
     }
     function placeHtml() {
       const e = S.eraById(g.era);
@@ -190,7 +222,7 @@ registerModule(
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
       const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}</div>`;
-      const pic = `<div class="st-pic">${campSvg(g, { asking })}</div>`;
+      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div>${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
       if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div></div>`;
       const news = (g.log.length ? g.told : [`You are in ${S.eraById(g.era).place}. ${S.eraById(g.era).about}`]).map((t) => `<li>${esc(t)}</li>`).join('');
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
@@ -204,8 +236,8 @@ registerModule(
       if (dead || !root) return;
       const at = (el) => (!el || !root.contains(el) ? null : el.dataset?.act || (el.tagName === 'INPUT' ? 'input' : null));
       const lit = at(walk?.current()), focused = at(document.activeElement), top = root.querySelector('.st-side')?.scrollTop || 0;
-      const view = `${g ? g.over || page : 'start'}|${asking || ''}`, same = root.dataset.view === view;
-      root.dataset.view = view;
+      const seen = `${g ? g.over || page : 'start'}|${hand?.id || ''}`, same = root.dataset.view === seen;
+      root.dataset.view = seen; shown = '';
       root.innerHTML = g ? gameHtml() : startHtml();
       const side = root.querySelector('.st-side'); if (side && same) side.scrollTop = top;
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
@@ -217,20 +249,41 @@ registerModule(
     const onClick = (e) => {
       const t = e.target instanceof Element ? e.target : null, b = t?.closest('[data-act]');
       if (b && root.contains(b)) { if (!b.disabled) act(b.dataset.act); return; }
-      // A free plot pressed on the map itself, while a place is being chosen.
-      const pid = asking && (t?.closest('.st-no')?.dataset.plot || /^plot(\d+)\./.exec(t?.closest('[data-pid]')?.dataset.pid || '')?.[1]);
-      if (pid && S.freePlots(g).includes(Number(pid))) act(`plot:${pid}`);
+      // On the map itself: a mouse shows it where it points, so one click puts it down. A finger or a pen has nothing to show first, so the first tap moves it and
+      // a tap on it puts it down.
+      const to = hand && overMap(e); if (!to) return;
+      const a = S.groundOf(hand), c = S.groundOf(to), on = Math.abs(a.x - c.x) <= a.w / 2 && Math.abs(a.z - c.z) <= a.d / 2;
+      if (press === 'mouse') hand = to;
+      if ((press === 'mouse' || on) && (hand.id === 'cut' || !S.inTheWay(g, hand))) put(); else if (press !== 'mouse') hand = to;
+      render();
     };
+    /** What is in the hand, moved to where the pointer is, or null off the map. */
+    function overMap(e) {
+      const svg = root.querySelector('.st-land svg'), m = svg?.getScreenCTM?.(); if (!m || !e.target.closest?.('.st-pic')) return null;
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return handAt(hand, p.x, p.y);
+    }
+    let shown = '';
+    /** Draw only what is in the hand and the words about it: the camp behind it stays as it is. */
+    function showHand(h) {
+      const key = JSON.stringify(h); if (key === shown) return; shown = key;
+      const el = root.querySelector('.st-hand'), words2 = root.querySelector('.st-spot');
+      if (el) el.innerHTML = handSvg(g, h, { at: view() });
+      if (words2) words2.textContent = spotWords(g, h);
+    }
+    const onDown = (e) => { press = e.pointerType || 'mouse'; };
+    const onMove = (e) => { if (!hand || (e.pointerType && e.pointerType !== 'mouse')) return; const to = overMap(e); showHand(to || hand); };
+    const onLeave = () => { if (hand) showHand(hand); };
     const onInput = (e) => { if (e.target.tagName === 'INPUT') typed = e.target.value; };
     const onKey = (e) => { if (e.target?.tagName !== 'INPUT') return; e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); act('year'); } };
     const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats]);
 
     return {
-      __probe: () => ({ page, asking, game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
         mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');
         root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey);
+        root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave);
         walk = createControlWalk(root);
         offs.push(bindWalk(bus, TYPE, walk));
         read(state?.get?.()); render();
@@ -245,6 +298,7 @@ registerModule(
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy(); words.destroy(); } catch { /* gone */ }
         root?.removeEventListener('click', onClick); root?.removeEventListener('input', onInput); root?.removeEventListener('keydown', onKey);
+        root?.removeEventListener('pointerdown', onDown); root?.removeEventListener('pointermove', onMove); root?.removeEventListener('pointerleave', onLeave);
         try { if (spoken && ctx.output?.cancel) ctx.output.cancel(spoken); } catch { /* gone */ }
         mount.innerHTML = '';
       },
