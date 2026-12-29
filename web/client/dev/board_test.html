@@ -1051,6 +1051,82 @@ try {
     inst.destroy();
   }
 
+  section('*** versions of a board: a recorded voice in one is never lost (row 2.878, beta) ***');
+  {
+    const { createSaved } = await import('../save_as.js');
+    const D = await import('../board_draft.js');
+    const until = async (fn) => { for (let i = 0; i < 150 && !fn(); i++) await sleep(20); return !!fn(); };
+    const dbName = `test-board-versions-${Date.now()}`, noFolder = { get: async () => null, set: async () => {}, del: async () => {} };
+    let clock = 5000, cannot = false;
+    const real = createSaved({ kind: 'board', dbName, store: noFolder, folder: false, ask: false, now: () => (clock += 1000) });
+    const store = { ...real, things: (id) => (cannot && id === undefined ? Promise.reject(new Error('no')) : real.things(id)) };
+    const removed = [], sounds = { url: async () => null, keep: async () => null, remove: (f) => removed.push(f) };
+    const open = async (row, id, boardVersions = store) => {
+      const host = document.createElement('div'); host.style.cssText = 'width:480px;height:320px'; host.dataset.editing = '1'; document.body.append(host);
+      const st = fakeState(row), bus = createBus();
+      const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: id, output: { say: () => {} }, boardSounds: sounds, boardVersions });
+      inst.init(); await sleep(20); inst.impl.editTargets();
+      const whole = () => inst.impl.editTargets().at(-1), press = (a) => whole().actions.find((x) => x.id === a).run();
+      return { st, inst, whole, press, first: (p) => inst.impl.editTargets()[0].set(p), acts: () => whole().actions.map((a) => a.id), end() { inst.destroy(); host.remove(); } };
+    };
+    const voice = { file: 'tea-abc.webm', from: 'recorded' };
+    const a = await open({ boardId: 'custom', board: { id: 'own-v', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea', sound: voice }, { id: 'b', word: 'No' }] } }, 'b-ver');
+    a.press('versions');
+    check('a board saved before there were versions has none yet, and says what the next Save does', a.whole().asking && /No versions yet/.test(a.whole().help) && a.whole().actions.at(-1).at === 'versions', a.whole().help);
+    a.press('cancel');
+    a.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run();
+    a.press('save');
+    check('*** Save still asks before it saves over a board ***', a.whole().asking && /save over your board/.test(a.whole().help));
+    a.press('over');
+    const kept = a.st.get().board.kept, vid = `b-ver-${kept}`;
+    check('the board has an id for its versions', /^v\w+$/.test(kept || ''), kept);
+    let list = []; await until(() => { real.things(vid).then((l) => { list = l; }); return list.length === 2; });
+    check('*** the first Save keeps the board as it was, and as it is now ***', list.map((v) => v.n).join() === '2,1' && list[1].thing.cells[0].sound?.file === voice.file && !list[0].thing.cells[0].sound, JSON.stringify(list.map((v) => v.n)));
+    await sleep(150);
+    check('*** the recording an older version uses is NOT deleted ***', removed.length === 0, removed.join());
+    a.press('versions'); await until(() => { if (a.acts().includes('versions-look')) a.press('versions-look'); return a.acts().some((x) => /^version-\d/.test(x)); });
+    const older = a.acts().find((x) => /^version-\d/.test(x));
+    check('the list has the earlier one, and not the board as it already is; the light rests on Cancel', a.acts().join() === `${older},cancel` && /Version 1,/.test(a.whole().actions[0].label) && a.whole().actions.at(-1).at === 'versions', a.acts().join());
+    a.press(older);
+    check('*** going back puts it in the editor, recording and all; the board people use waits for Save ***', a.inst.impl.__draft().draft.cells[0].sound?.file === voice.file && !a.st.get().board.cells[0].sound && /Press Save/.test(a.whole().help), a.whole().help);
+    a.press('undo'); check('...and Undo has back what was there', !a.inst.impl.__draft().draft.cells[0].sound);
+    a.first({ word: 'Coffee' }); a.press('versions'); a.press(older);
+    check('*** with changes not saved, it asks first, and Cancel is where the press was ***', a.whole().asking && /not saved/.test(a.whole().help) && a.acts().join() === 'back-yes,cancel' && a.whole().actions[1].at === older && a.inst.impl.__draft().draft.cells[0].word === 'Coffee', a.whole().help);
+    a.press('cancel'); check('...Cancel keeps them', a.inst.impl.__draft().draft.cells[0].word === 'Coffee');
+    a.press('versions'); a.press(older); a.press('back-yes'); a.press('undo');
+    check('...and after going back, Undo brings them back', a.inst.impl.__draft().draft.cells[0].word === 'Coffee');
+    a.press('delete'); a.press('delete-yes'); a.press('put-back');
+    check('*** deleted and put back, it is still the board its versions belong to ***', a.st.get().board.kept === kept);
+    a.press('save-as'); a.press('as-0');
+    check('a copy has versions of its own', a.st.get().moreBoards[0].kept && a.st.get().moreBoards[0].kept !== kept);
+    a.press('delete'); a.press('delete-yes'); a.end();
+    const again = D.putBoard({}, null, { name: 'Next', cells: [{ id: 'z', word: 'Z' }] });
+    check('*** the next board to use the same place does not get the last one\'s versions ***', again.key === 'custom' && again.patch.board.kept !== kept);
+
+    const row = (word, k, sound = null) => ({ boardId: 'custom', board: { id: 'o', name: 'Mine', kept: k, cells: [{ id: 'a', word, ...(sound ? { sound } : {}) }] } });
+    const b = await open(row('Elsewhere', kept), 'b-ver'); let help = '';
+    b.press('versions'); await until(() => { help = b.whole().help; return !/Still looking/.test(help); });
+    check('*** a board saved on another device: the list says it is not in it ***', /another device/.test(help) && b.acts().filter((x) => /^version-\d/.test(x)).length === 2, help); b.end();
+    const c = await open(row('Elsewhere', 'vnothere'), 'b-ver');
+    c.press('versions'); await until(() => { help = c.whole().help; return !/Still looking/.test(help); });
+    check('...and with none here at all, it says where they are', /No versions of this board are here/.test(help), help); c.end();
+
+    const loose = { file: 'loose-1.webm', from: 'recorded' }, drop = async (o) => { o.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run(); o.press('save'); o.press('over'); await sleep(200); };
+    cannot = true; const d = await open(row('Hi', 'vcannot', loose), 'b-ver2'); await drop(d); d.end(); cannot = false;
+    check('*** when the versions cannot be read, the recording stays ***', !removed.includes(loose.file));
+    const e = await open(row('Hi', 'vfails', loose), 'b-ver3', { ...store, save: async () => { throw new Error('full'); } }); await drop(e);
+    check('*** when a version could not be kept, the board is saved and the recording stays ***', !e.st.get().board.cells[0].sound && !removed.includes(loose.file)); e.end();
+    const free = { file: 'free-1.webm', from: 'recorded' }, f = await open(row('Hi', 'vnone', free), 'b-ver4', { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] }); await drop(f);
+    check('a recording nothing uses, no version either, is still tidied away', removed.join() === free.file, removed.join()); f.end();
+
+    for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
+    const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;
+    g.press('versions'); await until(() => { if (g.acts().includes('versions-look')) g.press('versions-look'); return rows() > 0; });
+    check('*** the list is four at a time, so one switch is never far from Cancel ***', rows() === 4 && g.acts().slice(-2).join() === 'versions-more,cancel', g.acts().join());
+    g.press('versions-more'); check('...the older ones are a press away', rows() === 1 && /newest/.test(g.whole().actions.find((x) => x.id === 'versions-more').label)); g.end();
+    indexedDB.deleteDatabase(dbName);
+  }
+
   // =====================================================================================
   // Row 2.184 (2026-11-02, Mike, with a screenshot: "The make an AAC board setup is not useable"): on a see-through board
   // the board maker took the board's cleared colours and was drawn see-through over the cards.

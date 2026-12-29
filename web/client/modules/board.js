@@ -88,7 +88,9 @@ import { personSources } from '../person_known.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
 import { mountBoardEditor, blankBoard } from '../board_editor.js';
 import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
-import { draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
+import { createSaved } from '../save_as.js';
+import { when } from '../save_as_view.js';
+import { boardThing, draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
   removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM,
   emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames, overWords, dropBoard, undropBoard } from '../board_draft.js';
 import { SYMBOL_NAMES, symbolLabel, suggestSymbols } from '../aac_symbols.js';
@@ -2121,9 +2123,60 @@ registerModule(
 
     const editingMe = () => { try { return !!mount.closest?.('[data-editing]'); } catch { return false; } };
 
+    // *** VERSIONS (row 2.878, 2026-12-29, beta): the shared Save (save_as.js). *** Every Save also keeps a numbered version, and the board as it was when no
+    // version has it yet (one saved before today, or on another device). The question before saving over a board stays, as Mike asked for it.
+    //   A version's sounds are kept for as long as it is: see `tidySounds`. Versions are not deleted from here, so neither are their sounds; a few KB each.
+    //   The id has the panel in it: a copied dashboard has its own list, and somebody else's copy does not show the first person's.
+    //   One thing at a time (`keeping`): a version is kept before anybody looks at which sounds nothing uses.
+    const VERSIONS_SHOWN = 4;        // at a time: one switch goes past every one of them to reach Cancel. A guess
+    let versionStore = null, keeping = Promise.resolve(), versions = null, versionsFor = null;
+    const versionsNow = () => (versionStore ||= ctx.boardVersions || createSaved({ kind: 'board', ask: false }));
+    const versionId = (kept) => `${String(ctx.instanceId || 'board').replace(/[^\w-]/g, '').slice(-34)}-${kept}`;
+    const sameThing = (a, b) => JSON.stringify(boardThing(a)) === JSON.stringify(boardThing(b));
+    function keepVersions(kept, boards) {
+      keeping = keeping.then(async () => {
+        try { for (const b of boards) await versionsNow().save(versionId(kept), b.name, boardThing(b)); return true; }
+        catch (err) { console.error('board: a version', err); return false; }
+      });
+    }
+    /** What the Versions list shows of the board at `key`, read ahead of the press: { list, now } with `now` whether the newest one is the board as it is saved. */
+    function lookForVersions(key) {
+      const mine = versionsFor = {}, saved = key && !isBuiltIn(key) ? ownAt(key) : null;
+      versions = null;
+      if (!saved?.kept) { versions = { list: [], now: false, kept: false }; return; }
+      keeping.then(async () => {
+        let list = [];
+        try { await versionsNow().list(versionId(saved.kept)); list = await versionsNow().things(versionId(saved.kept)); } catch (err) { console.error('board: versions', err); }
+        if (destroyed || versionsFor !== mine) return;
+        const now = !!list[0] && sameThing(list[0].thing, saved);
+        versions = { list: now ? list.slice(1) : list, now, kept: true };
+      });
+    }
+    /** Take away the sounds in `files` that nothing uses: no board, draft, or deleted board, and no version. Going back to a version has to bring the voice in it back
+     *  too, so when the versions cannot be read, or one was not kept, the sounds stay. */
+    function tidySounds(files) {
+      if (!files.length) return;
+      keeping = keeping.then(async (kept) => {
+        if (kept === false) return;
+        let things;
+        try { things = await versionsNow().things(); } catch (err) { console.error('board: tidying sounds', err); return; }
+        const row = state?.get?.() || {};
+        const used = new Set([...things.map((v) => v.thing), ...ownBoards(row).map((x) => x.board), row.deletedBoard?.board, row.boardDraft, drafting?.draft].flatMap((b) => [...soundFilesOf(b)]));
+        for (const f of files) if (!used.has(f)) soundsNow()?.remove?.(f);
+      }).catch((err) => { console.error('board: tidying sounds', err); });
+    }
+    /** Into the DRAFT, as one step for Undo: the board people use changes when Save is pressed, like any other change. */
+    function goBackTo(v) {
+      if (!drafting || cfg.locked) return;
+      const { id, kept } = drafting.draft;
+      drafting.back = null;
+      const done = changeDraft(() => ({ board: normalizeBoard({ ...v.thing, id, ...(kept ? { kept } : {}) }), note: `Version ${v.n} is here to look at. Press Save to use it, or Undo to have back what was here.` }));
+      if (!done) { drafting.ask = null; drafting.note = `Version ${v.n} is the same as what is here now.`; applyConfig(); }
+    }
+
     const isBuiltIn = (key) => Object.prototype.hasOwnProperty.call(BUILTIN_BOARDS, key || '');
-    const newDraft = (key, from, note = '') => ({ of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
-      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null });
+    const newDraft = (key, from, note = '') => { lookForVersions(key); return { of: key == null ? null : (from?.id || null), key, fromBuiltIn: isBuiltIn(key),
+      draft: draftOf(from), undo: createUndo(), note, ask: null, asName: '', slot: null, page: 0, back: null }; };
     /** Is this kept draft of the board now showing? One kept before boards had keys (`__key`) goes by the board's id. */
     const draftIsHere = (kept) => !!kept && !!kept.__of && (kept.__key ? kept.__key === keyNow() : kept.__of === board.id);
 
@@ -2178,7 +2231,10 @@ registerModule(
     /** Write a board onto the row (over the one at `key`, or as a new one), and tidy the sounds nothing uses any more. */
     function writeBoard(key, made) {
       const was = state?.get?.() || {};
-      const put = putBoard(was, key, made);
+      const old = key ? ownAt(key) : null, { kept: _, ...clean } = made;      // a copy starts its own versions
+      const put = putBoard(was, key, clean);
+      const now = ownBoards({ ...was, ...put.patch }).find((x) => x.key === put.key)?.board;
+      if (now) keepVersions(now.kept, [...(old ? [old] : []), now]);
       writeRow({ ...put.patch, boardId: put.key, boardDraft: null });
       return put.key;
     }
@@ -2191,7 +2247,7 @@ registerModule(
         const all = (row) => [...ownBoards(row).map((x) => x.board), row.deletedBoard?.board];
         const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
         const had = [...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
-        for (const f of new Set(had)) if (!used.has(f)) soundsNow()?.remove?.(f);
+        tidySounds([...new Set(had)].filter((f) => !used.has(f)));
       } catch (err) { console.error('board: tidying sounds', err); }
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
       cfg = { ...cfg, ...patch };
@@ -2445,7 +2501,7 @@ registerModule(
       const slotNow = empty.includes(drafting.slot) ? drafting.slot : empty[0];
       const grid = el('[data-grid]');
       const whole = { id: 'board', label: d.name || 'This board', el: grid, whole: true, redraws: true, keepsTyping: true };
-      const cancel = { id: 'cancel', at: drafting.ask === 'delete' ? 'delete' : 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
+      const cancel = { id: 'cancel', at: { delete: 'delete', versions: 'versions', back: `version-${drafting.back?.at}` }[drafting.ask] || 'save', label: 'Cancel', run: () => { drafting.ask = null; drafting.note = ''; applyConfig(); } };
       // Cancel takes the pressed button's place, so a second press by accident changes nothing.
       if (drafting.ask === 'over') {
         const was = ownAt(drafting.key)?.name || 'Your board';
@@ -2464,6 +2520,32 @@ registerModule(
           help: `Delete your board “${gone?.board.name || d.name}”? This panel will show “${boardFor(gone?.next).name}” instead. You can put it back until you delete another one.`
             + (stepFor(d, drafting.key) === 'nothing' ? '' : ' Changes you have not saved are not kept.'),
           actions: [{ id: 'delete-yes', at: 'put-back', label: 'Delete it', run: () => { deleteBoard(); } }, cancel] });
+        return out;
+      }
+      if (drafting.ask === 'versions') {
+        const list = versions?.list || [], start = drafting.page * VERSIONS_SHOWN, more = start + VERSIONS_SHOWN < list.length;
+        const help = !versions ? 'Still looking for versions. Press Look again in a moment.'
+          : !versions.kept ? 'No versions yet. The next Save keeps one of the board as it was, and one of the board as it is then.'
+            : !list.length && versions.now ? 'The only version so far is the board as it was last saved.'
+              : !list.length ? 'No versions of this board are here. A version stays on the device that saved it, unless both devices use the same Nimrod folder.'
+                : `Go back to an earlier “${d.name}”? It opens here first, and nothing changes for anybody until you press Save.${versions.now ? '' : ' The board as it was last saved is not in this list. It was probably saved on another device.'}`;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {}, help,
+          actions: [
+            ...list.slice(start, start + VERSIONS_SHOWN).map((v) => ({ id: `version-${v.at}`, label: `Go back to Version ${v.n}, ${when(v.at)}${sameName(v.name, d.name) ? '' : `, “${v.name}”`}`, run: () => {
+              if (stepFor(drafting.draft, drafting.key) === 'nothing') { goBackTo(v); return; }
+              drafting.ask = 'back'; drafting.back = v; applyConfig();
+            } })),
+            ...(list.length > VERSIONS_SHOWN ? [{ id: 'versions-more', label: more ? 'Show older ones' : 'Show the newest ones', run: () => { drafting.page = more ? drafting.page + 1 : 0; applyConfig(); } }] : []),
+            ...(versions ? [] : [{ id: 'versions-look', label: 'Look again', run: () => { applyConfig(); } }]),
+            cancel,
+          ] });
+        return out;
+      }
+      if (drafting.ask === 'back') {
+        const v = drafting.back;
+        out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
+          help: `You have changes you have not saved. Version ${v.n} would take their place here. Undo brings them back until you close the editor.`,
+          actions: [{ id: 'back-yes', label: `Go back to Version ${v.n}`, run: () => { goBackTo(v); } }, cancel] });
         return out;
       }
       if (drafting.ask === 'name') {
@@ -2516,6 +2598,7 @@ registerModule(
           } },
           { id: 'save', label: 'Save', run: () => { pressSave(); } },
           { id: 'save-as', label: 'Save as…', note: 'Makes another board, and leaves this one as it was.', run: () => { pressSaveAs(); } },
+          ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'versions', label: 'Versions…', note: 'Earlier saves of this board (beta).', run: () => { drafting.ask = 'versions'; drafting.note = ''; drafting.page = 0; applyConfig(); } }] : []),
           { id: 'throw', label: 'Throw away these changes', note: 'Goes back to the board as it was last saved.', run: () => { throwDraft(); } },
           ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'delete', label: 'Delete this board…', run: () => { drafting.ask = 'delete'; applyConfig(); } }] : []),
           ...(state?.get?.()?.deletedBoard?.board ? [{ id: 'put-back', label: `Put back “${state.get().deletedBoard.board.name || 'the deleted board'}”`,

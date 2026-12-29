@@ -11,7 +11,7 @@ const WHERE = Object.freeze({ ready: 'Versions are kept on this device and in yo
   locked: 'Versions are kept on this device. Your Nimrod folder can’t be opened right now. Save asks for it again.', none: 'Versions are kept on this device only. Press Download to have one as a file.' });
 const FOLDER_SAYS = Object.freeze({ saved: ' It is in your Nimrod folder too.', 'no-folder': '', 'not-allowed': ' It is on this device. Your Nimrod folder was not allowed, so it is not in there yet.',
   failed: ' It is on this device. It could not be put in your Nimrod folder. The next Save tries again.' });
-const when = (at) => { const d = new Date(at); return `${d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`; };
+export const when = (at) => { const d = new Date(at); return `${d.toLocaleDateString([], { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`; };
 
 /**
  * `saved`: createSaved(). `now()`: { id, name, thing } as it is. `others()`: the names that are taken. `goBack(thing, version)` and `saveAs(name)` give words to say.
