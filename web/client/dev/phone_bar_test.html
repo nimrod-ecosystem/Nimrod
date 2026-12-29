@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a screen's bar on a phone — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;--text:#0A3323;--bg:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #tv{position:absolute;left:-9999px;top:0;width:900px}
+  #ph{position:absolute;left:-9999px;top:400px;width:375px;height:700px}
+  #stage{position:fixed;inset:0;pointer-events:none} #stage > *{pointer-events:auto}
+</style>
+</head>
+<body>
+<h1>A screen's own bar on a phone, and the phone as its trackpad (row 2.795)</h1>
+<p>The screen's half and the phone's half over a pretend link. What may cross the real one is test_bar_relay.py's.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="tv"></div><div id="ph"></div><div id="stage"></div>
+<script type="module">
+import { harness, sleep } from './quiz_test_rig.js';
+import { createBus } from '../bus.js';
+import { createAim } from '../aim.js';
+import { verbTopic } from '../actions.js';
+import { senderOf } from '../sender.js';
+import { ACTIVATION_TOPIC } from '../input.js';
+import { attachDriveToBus, connectDrive } from '../drive.js';
+import { SHELL_GAME_BAR_PRESS } from '../shell_verbs.js';
+import { attachScreenBar, readBar } from '../screen_bar.js';
+import { createRemoteGuard, PRESS_MS, BOARD_MS } from '../remote_guard.js';
+import { attachCursorDrive, PHONE_DEVICE, PAD_HOLD_MS } from '../cursor_drive.js';
+import { mountPhoneBar, attachPad, speedFor, TAP_MS } from '../phone_bar.js';
+
+const { check, section, finish } = harness();
+async function until(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(10); } return !!fn(); }
+const S1 = 'ab12cd34';
+
+/** A bar as the plain one is drawn, with one of everything that matters. */
+function drawBar(log) {
+  const tv = document.getElementById('tv');
+  tv.innerHTML = `<div class="k-controls"><div class="k-mods" data-mods><button class="k-dot on" data-id="m1">Photos</button><button class="k-dot" data-id="m2">Trivia</button></div>
+    <div class="k-actions"><span data-call-controls><button data-call="hang">Hang up</button></span>
+    <span data-picked-bar><span data-picked-name>Weather</span><button data-picked="week">This week</button><button data-picked="mic">Say a place</button></span>
+    <button data-act="who">Who?</button><button data-act="gohome">⌂ Home</button><button data-act="home">▦ Dashboards</button>
+    <button data-act="back">◂ Back</button><button data-act="playpause" disabled>⏸ Pause</button><button data-act="next">Next ▸</button>
+    <button data-act="pageprev" hidden>◂ Previous page</button>
+    <button data-act="mirror">Mirror</button><button data-act="save">Save</button><button data-act="bigger" style="display:none">⤢ Bigger</button>
+    <button data-act="hush" aria-label="Mute" aria-pressed="true">Muted</button><button data-act="settings" aria-label="Settings">⚙</button>
+    <button data-act="fs">⛶</button><button data-act="brandnew">Something new</button></div>
+    <div data-sound-mix><button data-sound-key="m1:up" aria-label="Photos: louder">+</button></div></div>`;
+  tv.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => log.push(b.dataset.act || b.dataset.call || b.dataset.id || b.dataset.soundKey)));
+  return tv.querySelector('.k-controls');
+}
+/** The two ends of the link, joined as the server joins them. */
+function wire() {
+  const subs = { ask: [], input: [], bar: [] }, sent = [], cop = (m) => JSON.parse(JSON.stringify(m));
+  const on = (k) => (cb) => { subs[k].push(cb); return () => { subs[k] = subs[k].filter((x) => x !== cb); }; };
+  const tv = { sendBar: (m) => { sent.push(cop(m)); subs.bar.forEach((f) => f({ ...cop(m), type: 'bar', screen: S1, name: 'TV' })); return true; }, onBarAsk: on('ask'), onBarInput: on('input') };
+  const input = (m) => { subs.input.forEach((f) => f(m)); return true; };
+  const phone = { sets: [], watchBar: (v) => { queueMicrotask(() => subs.ask.forEach((f) => f({ on: v }))); return true; }, onBar: on('bar'), setDriving(v) { this.sets.push(v); },
+    pressBar: (s, id) => s === S1 && input({ type: 'bar-press', id }), pad: (s, op, x, y) => s === S1 && input({ type: 'pad', op, x, y }), close() { this.closed = true; } };
+  return { tv, phone, sent, ask: (v) => subs.ask.forEach((f) => f({ on: v })), gone: () => subs.bar.forEach((f) => f({ type: 'bar-gone', screen: S1 })) };
+}
+const plainGuard = () => { const runs = []; return { runs, run(fn, o = {}) { runs.push(o); fn(); return true; } }; };
+
+try {
+  section('which of the bar’s buttons a phone has');
+  {
+    const log = [], bar = drawBar(log);
+    const got = readBar(bar, { picked: { id: 'm3', items: [{ key: 'week' }, { key: 'mic', near: true }] } }).map((b) => b.item);
+    const ids = got.map((g) => g.id), by = (id) => got.find((g) => g.id === id);
+    check('the panels, what acts on them, the picked panel’s own, and sound', ['id:m1', 'id:m2', 'act:back', 'act:next', 'act:hush', 'act:settings', 'picked:week', 'mix:m1:up'].every((x) => ids.includes(x)), ids.join());
+    check('*** no call button, no camera, and nothing that leaves this screen ***', !ids.some((x) => /call|mirror|who|gohome|act:home|save|act:fs/.test(x)), ids.join());
+    check('*** a button nobody has thought about yet is left out ***', !ids.includes('act:brandnew'));
+    check('one that is put away is left out; one only folded is there', !ids.includes('act:pageprev') && ids.includes('act:bigger'));
+    check('gray and lit cross over', by('act:playpause').off && by('id:m1').on && !by('id:m2').on && by('act:hush').on);
+    check('a sign alone is said in words', by('act:settings').label === 'Settings' && by('mix:m1:up').label === 'Photos: louder', JSON.stringify([by('act:settings'), by('mix:m1:up')]));
+    check('one for the room only is marked', by('picked:mic').near && !by('picked:week').near);
+    check('every id fits the wire', ids.every((x) => /^[\w:.\-]{1,120}$/.test(x)), ids.join());
+  }
+
+  section('the screen’s half: silent until asked, and it presses only what it shows');
+  {
+    const log = [], bar = drawBar(log), w = wire(), bus = createBus(), guard = plainGuard(), opened = [], pads = [], game = [], verbs = [];
+    bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => game.push(p));
+    bus.subscribe(verbTopic('select'), (p, meta) => verbs.push(senderOf(meta).kind));
+    let at = 'b1';
+    const sb = attachScreenBar({ link: w.tv, bus, guard, barEl: () => bar, pickedBar: () => ({ id: 'm3', items: [{ key: 'week' }, { key: 'mic', near: true }] }),
+      boards: async () => [{ id: 'b1', name: 'Morning' }, { id: 'b2', name: 'Games' }], board: () => at, openBoard: (id) => { opened.push(id); at = id; }, pad: (m) => pads.push(m.op) });
+    await sleep(500);
+    check('*** nothing is sent while nobody asks ***', w.sent.length === 0 && !sb.watched);
+    w.ask(true);
+    await until(() => w.sent.at(-1)?.boards.length === 2);
+    check('asked: the bar, the dashboards, and which one is up', w.sent.at(-1).title === 'Morning' && w.sent.at(-1).boards[0].on && w.sent.at(-1).items.length > 5);
+    const n = w.sent.length; await sleep(900);
+    check('the same bar is not sent over and over', w.sent.length === n, `${n} -> ${w.sent.length}`);
+    bar.querySelector('[data-act="playpause"]').disabled = false;
+    await until(() => w.sent.length > n);
+    check('a button that changed is sent', w.sent.at(-1).items.find((i) => i.id === 'act:playpause').off === false);
+    w.phone.pressBar(S1, 'act:next'); w.phone.pressBar(S1, 'id:m2');
+    check('a press is that button’s own', log.join() === 'next,m2', log.join());
+    for (const id of ['call:hang', 'act:mirror', 'act:gohome', 'act:save', 'act:nothing', 'picked:mic', 'verb:nonsense', 'board:b9', 'game:x']) w.phone.pressBar(S1, id);
+    check('*** a made-up id, a call’s, the camera’s, and one for the room only do nothing ***', log.length === 2 && !game.length && !opened.length, `${log} ${JSON.stringify(game)}`);
+    w.phone.pressBar(S1, 'picked:week');
+    check('*** a panel’s own button says the press came from far away ***', game.length === 1 && game[0].id === 'm3' && game[0].key === 'week' && game[0].far === true, JSON.stringify(game));
+    w.phone.pressBar(S1, 'verb:select');
+    check('Select reaches the screen as somebody else’s press', verbs.join() === 'remote');
+    w.phone.pressBar(S1, 'board:b2');
+    check('a dashboard opens, as a press that may start a camera later', opened.join() === 'b2' && guard.runs.at(-1).board === true);
+    const runs = guard.runs.length;
+    w.phone.pad(S1, 'move', 1, 1); w.phone.pad(S1, 'scroll', 1, 1);
+    check('moving is not a press', guard.runs.length === runs && pads.join() === 'move,scroll');
+    w.phone.pad(S1, 'click'); w.phone.pad(S1, 'down');
+    check('*** a click from the trackpad is held to the same rule as a press ***', guard.runs.length === runs + 2);
+    w.ask(false); const m = w.sent.length; bar.querySelector('[data-act="next"]').disabled = true; await sleep(500);
+    check('nobody watching any more: silent again', !sb.watched && w.sent.length === m);
+    sb.destroy(); w.phone.pressBar(S1, 'act:back');
+    check('taken down: presses do nothing', !log.includes('back'));
+  }
+
+  section('what a press from a phone may not start');
+  {
+    let t = 1000; const calls = [], mem = new Map(), track = { kind: 'audio', readyState: 'live' };
+    const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+    class Rec { start() { calls.push('speech'); } }
+    const make = (extra = {}) => { const media = { getUserMedia: async (c) => { calls.push(c); return { getTracks: () => [track] }; } }; const win = new EventTarget(); win.webkitSpeechRecognition = Rec;
+      return { media, win, g: createRemoteGuard({ win, media, store, now: () => t, press: (fn) => fn(), ...extra }) }; };
+    const no = async (p) => { try { await p; return false; } catch (e) { return e.name === 'NotAllowedError'; } };
+    const throws = (fn) => { try { fn(); return false; } catch { return true; } };
+    const a = make();
+    let late = null; a.g.run(() => { late = () => a.media.getUserMedia({ video: true }); });
+    t += 500;
+    check('*** a camera opened by a timer after the press is refused ***', await no(late()) && !calls.length);
+    check('*** and speech recognition ***', throws(() => new Rec().start()) && !calls.length);
+    t += PRESS_MS;
+    await a.media.getUserMedia({ audio: true });
+    check('a while later the screen may open its own', calls.length === 1);
+    a.g.run(() => {});
+    await a.media.getUserMedia({ audio: true }); new Rec().start();
+    check('*** a microphone the room already had on still works ***', calls.length === 3);
+    check('but not a camera beside it', await no(a.media.getUserMedia({ audio: true, video: true })));
+    a.g.run(() => {}, { board: true }); a.g.destroy(); t += 5000;
+    const b = make();
+    check('*** it lasts through the page loading a dashboard ***', b.g.blocked() && await no(b.media.getUserMedia({ video: true })));
+    await b.media.getUserMedia({ audio: true });
+    check('and so does what the room had on', calls.length === 4);
+    b.win.dispatchEvent(new Event('pointerdown'));
+    check('a touch a page made up does not lift it', b.g.blocked());
+    t += BOARD_MS; check('it ends', !b.g.blocked()); b.g.destroy();
+    let ran = false; const c = make({ press: undefined }), d = make({ press: null });
+    check('*** with no way to mark the press, nothing is pressed ***', d.g.run(() => { ran = true; }) === false && !ran);
+    c.g.destroy(); d.g.destroy();
+  }
+
+  section('the link: the person’s own gate, and a reconnect');
+  {
+    const socks = []; class Sock { constructor(u) { this.sent = []; socks.push(this); } send(s) { this.sent.push(JSON.parse(s)); } close() { this.onclose?.(); } say(o) { this.onmessage({ data: JSON.stringify(o) }); } }
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ ticket: 'T' }) });
+    const bus = createBus(), refused = [], got = []; let gate = 'both';
+    bus.subscribe(ACTIVATION_TOPIC, (a) => refused.push(a.actionId));
+    const link = attachDriveToBus(bus, { personId: 'p1', fetchImpl, SocketImpl: Sock, gate: () => gate, win: null, setTimer: () => 0 });
+    link.onBarInput((m) => got.push(m.id || m.op)); const asks = []; link.onBarAsk((a) => asks.push(a.on));
+    await sleep(0); socks[0].onopen(); socks[0].say({ type: 'bar-ask', on: true });
+    socks[0].say({ type: 'bar-press', id: 'act:next' });
+    gate = 'participant';
+    socks[0].say({ type: 'bar-press', id: 'act:next' }); socks[0].say({ type: 'pad', op: 'click' }); socks[0].say({ type: 'pad', op: 'move', x: 1, y: 1 });
+    check('*** the person’s gate holds a phone off too, and says so once a press ***', got.join() === 'act:next' && refused.join() === 'act:next,trackpad click', `${got} | ${refused}`);
+    socks[0].onclose(); check('a dropped link stops the bar', asks.join() === 'true,false', asks.join());
+    link.close(); socks.length = 0;
+    const timers = [], d = connectDrive({ personId: 'p1', fetchImpl, SocketImpl: Sock, setTimer: (fn) => timers.push(fn) });
+    d.watchBar(true); await sleep(0); socks[0].onopen(); socks[0].onclose(); timers.at(-1)(); await sleep(0); socks[1].onopen();
+    check('*** a phone asks again after a dropped link ***', [0, 1].every((i) => socks[i].sent.some((m) => m.type === 'bar-watch' && m.on)));
+    d.close();
+  }
+
+  section('the cursor, moved by a finger');
+  {
+    const bus = createBus(), aim = createAim({ bus }), stage = document.getElementById('stage'), W = innerWidth, H = innerHeight, log = [], timers = [];
+    stage.innerHTML = '<div id="box" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:auto"><div style="height:5000px"></div></div>';
+    const box = document.getElementById('box');
+    for (const t of ['pointerdown', 'pointerup', 'click', 'contextmenu', 'pointermove']) box.addEventListener(t, (e) => log.push(`${t}${e.button || ''}`));
+    const c = attachCursorDrive({ bus, aim, later: (fn, ms) => timers.push([fn, ms]), cancel: () => {} });
+    c.pad({ op: 'move', x: 40, y: 0 });
+    const a = aim.latest();
+    check('a finger moves the round cursor by its own distance', a.device === PHONE_DEVICE && Math.abs((a.x - 0.5) * W - 40 * Math.min(W, H) / 400) < 0.01 && a.y === 0.5, JSON.stringify(a));
+    c.pad({ op: 'scroll', x: 0, y: 50 }); check('two fingers scroll what is under it', box.scrollTop > 0, String(box.scrollTop));
+    c.pad({ op: 'click' }); check('a tap clicks', log.join() === 'pointerdown,pointerup,click', log.join());
+    log.length = 0; c.pad({ op: 'right' }); check('*** a right click asks for a menu and presses nothing ***', log.join() === 'pointerdown2,pointerup2,contextmenu2', log.join());
+    log.length = 0; c.pad({ op: 'down' }); c.pad({ op: 'move', x: 5, y: 5 }); c.pad({ op: 'up' });
+    check('the left button held is a drag', log[0] === 'pointerdown' && log.includes('pointermove') && log.includes('pointerup'), log.join());
+    log.length = 0; c.pad({ op: 'down' }); const [fn, ms] = timers.at(-1); fn();
+    check('*** a phone that drops off lets go, without a click ***', ms === PAD_HOLD_MS && !c.holding && !log.includes('click'), log.join());
+    c.destroy(); stage.innerHTML = '';
+  }
+
+  section('the trackpad on the phone');
+  {
+    const el = document.createElement('div'); document.getElementById('stage').append(el);
+    let t = 0; const out = []; let due = null;
+    const off = attachPad(el, (...a) => out.push(a), { now: () => t, later: (fn) => { due = fn; return 1; }, cancel: () => { due = null; } });
+    const ev = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    ev('pointerdown', 1, 50, 50); t += 60; ev('pointermove', 1, 53, 51); t += 40; ev('pointerup', 1, 53, 51);
+    check('*** a tap is a click, and a thumb’s wobble does not move the cursor ***', out.length === 1 && out[0][0] === 'click', JSON.stringify(out));
+    out.length = 0; ev('pointerdown', 1, 50, 50); ev('pointerdown', 2, 90, 50); t += 80; ev('pointerup', 1, 50, 50); ev('pointerup', 2, 90, 50);
+    check('two fingers tapped is a right click', out.length === 1 && out[0][0] === 'right', JSON.stringify(out));
+    out.length = 0; ev('pointerdown', 1, 50, 50); for (let i = 1; i <= 10; i++) { t += 40; ev('pointermove', 1, 50 + i * 4, 50); } due?.();
+    check('many small moves go as one', out.length === 1 && out[0][0] === 'move' && out[0][1] > 25, JSON.stringify(out));
+    t += 10; ev('pointerup', 1, 90, 50); check('a drag is not a click', !out.some((o) => o[0] === 'click'));
+    out.length = 0; ev('pointerdown', 1, 50, 200); ev('pointerdown', 2, 90, 200);
+    for (let i = 1; i <= 8; i++) { t += 40; ev('pointermove', 1, 50, 200 - i * 5); ev('pointermove', 2, 90, 200 - i * 5); } due?.();
+    const y = out.filter((o) => o[0] === 'scroll').reduce((s, o) => s + o[2], 0);
+    check('*** two fingers up: the page goes down, by about as far as they went ***', !out.some((o) => o[0] === 'move') && y > 25 && y <= 40, JSON.stringify(out));
+    out.length = 0; ev('pointerup', 1, 50, 160); t += TAP_MS; ev('pointermove', 2, 40, 120); due?.(); ev('pointerup', 2, 40, 120);
+    check('the last finger left from a scroll does not fling the cursor', !out.some((o) => o[0] === 'move' || o[0] === 'click'), JSON.stringify(out));
+    check('slow is exact, fast goes further, and there is a most', speedFor(0) === 1 && speedFor(1) > 1.5 && speedFor(50) === 3);
+    off(); el.remove();
+  }
+
+  section('the phone’s page, with a screen on the other end');
+  {
+    const log = [], bar = drawBar(log), w = wire(), ph = document.getElementById('ph'), opened = [], pads = []; let on = 'b1', cbs = null, holdT = null;
+    const sb = attachScreenBar({ link: w.tv, bus: createBus(), guard: plainGuard(), barEl: () => bar, boards: async () => [{ id: 'b1', name: 'Morning' }, { id: 'b2', name: 'Games <b>' }],
+      board: () => on, openBoard: (id) => { opened.push(id); on = id; }, pad: (m) => pads.push(m.op) });
+    const reply = (people) => ({ ok: true, status: 200, json: async () => ({ people }) }), asked = [], mem = new Map();
+    const fetchImpl = async (u) => { asked.push(u); return u.includes('shared') ? reply([{ person_id: 'p2', name: 'Robin', drive: true }, { person_id: 'p3', name: 'Only calls', drive: false }]) : reply([{ id: 'p1', name: 'Pat' }]); };
+    const page = await mountPhoneBar(ph, { fetchImpl, search: '?person=p1', win: null, store: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) },
+      connect: (o) => { cbs = o; return w.phone; }, later: (fn, ms) => { if (ms > 1000) holdT = fn; return setTimeout(fn, Math.min(ms, 30)); } });
+    const $ = (s) => ph.querySelector(s), text = () => ph.textContent, b = (words) => [...ph.querySelectorAll('[data-press]')].find((x) => x.textContent === words);
+    check('it opens without saying anybody is helping', cbs.idle === true && cbs.personId === 'p1' && cbs.role === 'driver');
+    cbs.onState('connected'); cbs.onPresence({ screens: 0 });
+    check('no screen open: it says so', /No screen of theirs is open/.test(text()));
+    cbs.onPresence({ screens: 1 });
+    await until(() => b('Next ▸') && $('[data-board]').options.length === 2);
+    check('the TV’s own buttons, in groups', !!b('Photos') && !!b('◂ Back') && /Panels/.test(text()) && b('⏸ Pause').disabled && b('Photos').getAttribute('aria-pressed') === 'true');
+    check('*** nothing for a call or the camera ***', !/Hang up|Mirror/.test(ph.querySelector('[data-bar]').textContent));
+    check('a name is shown as words, not as a page', !ph.querySelector('option b') && $('[data-board]').options[1].textContent === 'Games <b>');
+    check('somebody who may only call is not offered', ![...$('[data-person]').options].some((o) => o.textContent === 'Only calls') && $('[data-person]').options.length === 2);
+    b('Next ▸').click(); check('*** a press on the phone presses the TV ***', log.join() === 'next', log.join());
+    $('[data-board]').value = 'b2'; $('[data-board]').dispatchEvent(new Event('change', { bubbles: true }));
+    check('*** and a dashboard chosen there opens on it ***', opened.join() === 'b2');
+    await until(() => w.sent.at(-1).boards[1].on); check('the phone shows which one is up', $('[data-board]').value === 'b2');
+    const left = $('[data-left]'), at = (t) => left.dispatchEvent(new PointerEvent(t, { pointerId: 5, button: 0, bubbles: true, cancelable: true }));
+    pads.length = 0; at('pointerdown'); at('pointerup'); $('[data-right]').click();
+    check('the two buttons under the pad', pads.join() === 'down,up,right', pads.join());
+    holdT(); check('after a while the screen stops saying somebody is helping', w.phone.sets.at(-1) === false);
+    ph.querySelector('[data-view="pad"]').click(); check('only the trackpad, and it is remembered', $('[data-bar]').hidden && !$('[data-pad]').hidden && /pad/.test(mem.get('nimrod.phoneBar')));
+    ph.querySelector('[data-view="both"]').click();
+    const small = [...ph.querySelectorAll('button,select')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < 47.5);
+    check('*** every button is big enough for a thumb ***', !small.length, small.map((x) => x.textContent).join('|'));
+    check('nothing is wider than the phone', ph.scrollWidth <= 376, String(ph.scrollWidth));
+    w.gone(); check('a screen that closed takes its buttons with it', !b('Next ▸'));
+    page.destroy(); check('closing the page closes the link', w.phone.closed === true); sb.destroy();
+    await mountPhoneBar(ph, { fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), search: '', win: null, store: null });
+    check('signed out: a way to sign in', !!ph.querySelector('a[href^="/auth/login?next="]'), text());
+    ph.innerHTML = '';
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>
