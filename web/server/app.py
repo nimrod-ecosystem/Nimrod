@@ -67,6 +67,7 @@ import come_asks   # "come here when you have a minute", to somebody with their 
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
 import cards       # ...and a card in it (row 2.809)
+import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
@@ -4056,6 +4057,16 @@ class HandoffIn(BaseModel):
 class HandoffKeyIn(BaseModel):
     name: str = ""
     on: str | None = None       # one more name on this key, instead of a new key
+    level: str = "list"         # what it may do (ai_access.LEVELS). Nothing said: the list only
+
+
+class AiLevelIn(BaseModel):
+    level: str | None = None
+    ask_again: str | None = None         # one "don't ask again" to take back
+
+
+class AiAnswerIn(BaseModel):
+    always: bool = False                 # "don't ask again for this"
 
 
 class HandoffBellIn(BaseModel):
@@ -4153,9 +4164,12 @@ def _handoff_try(fn):
 
 
 @app.get(handoffs.PATH)
-def handoff_list(user: str = Depends(current_user)):
-    return {"items": _handoff_items(user), "keys": [handoffs.key_view(k) for k in store.handoff_keys(user)],
-            "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
+def handoff_list(user: str = Depends(current_user), quiet: bool = Depends(_handoff_quiet)):
+    """What an AI may do, asked for, and changed is for somebody signed in: a screen in a room does not list it."""
+    keys = [handoffs.key_view(k) for k in store.handoff_keys(user)]
+    more = {} if quiet else {"changes": _ai_access.view(user), "kinds": ai_access.ORDINARY}
+    return {"items": _handoff_items(user), "keys": keys if quiet else [k if k["on"] else {**k, "may": _ai_access.key(user, k["id"])} for k in keys],
+            **more, "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
 
 
 @app.post(handoffs.PATH)
@@ -4192,6 +4206,7 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         _check(body.on, ID_RE, "id")
     try:
         name = handoffs.clean_name(body.name)
+        ai_access.entry(body.level)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     state, key = store.handoff_key(user, name, handoffs.KEYS_MAX, body.on or None)
@@ -4199,8 +4214,43 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         raise HTTPException(status_code=404 if state == "gone" else 409, detail={
             "taken": f"{name} is already on a key. Take it off first.", "gone": "No such key.",
             "full": "That is as many names as one account can have. Take one off first."}[state])
+    if key and body.level != "list":
+        _ai_access.set_level(user, next(k["id"] for k in store.handoff_keys(user) if k["name"] == name), body.level)
     _push.publish(user, handoffs.PATH)
     return {"name": name, "key": key}
+
+
+def _ai_access_do(user: str, fn):
+    try:
+        out = fn()
+    except KeyError:
+        raise HTTPException(status_code=404, detail="That request is not waiting any more.")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _push.publish(user, handoffs.PATH)
+    return out
+
+
+@app.put(handoffs.PATH + "/keys/{key_id}/may")
+def handoff_key_may(key_id: str, body: AiLevelIn, user: str = Depends(_handoff_owner)):
+    """What a key may do: its level, or one "don't ask again" taken back. At once."""
+    _check(key_id, ID_RE, "id")
+    if not any(k["id"] == key_id and not k["on_key"] for k in store.handoff_keys(user)):
+        raise HTTPException(status_code=404, detail="No such key.")
+    if body.level is not None:
+        _ai_access_do(user, lambda: _ai_access.set_level(user, key_id, body.level))
+    if body.ask_again:
+        _ai_access_do(user, lambda: _ai_access.ask_again(user, key_id, body.ask_again))
+    return {"may": _ai_access.key(user, key_id)}
+
+
+@app.post(handoffs.PATH + "/changes/{ask_id}/{what}")
+def handoff_change_answer(ask_id: str, what: str, body: AiAnswerIn, user: str = Depends(_handoff_owner)):
+    """Yes or No to something an AI asked to change. Somebody signed in only."""
+    if what not in ("yes", "no"):
+        raise HTTPException(status_code=404, detail="no such answer")
+    a = _ai_access_do(user, lambda: _ai_access.answer(user, ask_id, what == "yes", body.always))
+    return {"state": a["state"], "said": a["said"]}
 
 
 @app.delete(handoffs.PATH + "/keys/{key_id}")
@@ -4209,6 +4259,7 @@ def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
     _check(key_id, ID_RE, "id")
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
+    _ai_access.forget(user, key_id)
     _push.publish(user, handoffs.PATH)
     return {"ok": True}
 
@@ -4249,6 +4300,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
     if not found:
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
     account, names = found
+    key_id = next(k["id"] for k in store.handoff_keys(account) if k["id"] in names.values() and not k["on_key"])
 
     def call(tool: str, args: dict) -> str:
         me = handoffs.who_calls(names, args.get("me"))
@@ -4256,6 +4308,16 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         args = {x: v for x, v in args.items() if x != "me"}
         if tool == "list_todo":
             return handoffs.listing(_handoff_items(account), me)
+        if tool not in handoffs.TOOLS:
+            if not _handoff_limit.hit(f"{account}|{me}"):
+                raise ValueError("That is a lot in a minute. Wait a moment.")
+            try:
+                return _ai_access.call(account, key_id, me, tool, args)
+            except HTTPException as e:                  # no room left: say so in words
+                raise ValueError(str(e.detail))
+            finally:
+                if tool in ai_access.CHANGE_TOOLS:
+                    _push.publish(account, handoffs.PATH)
         try:
             t, (who, why) = _handoff_add(account, me, args, later) if tool == "add_todo" else \
                 _handoff_change(account, me, args.get("id"), {x: v for x, v in args.items() if x != "id"}, later)
@@ -4264,7 +4326,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, call)
+    got = handoffs.mcp(msg, call, ai_access.tools_for(_ai_access.key(account, key_id)["level"]))
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 
@@ -5460,6 +5522,23 @@ def append_review(body: EventPost, request: Request, user: str = Depends(current
 # 2026-08-10 decision was "server push = SSE, not WebSocket," and state.js/events.js's
 # polling loops have said "interim... until this lands" since the day they were written.
 _push = PushHub()
+
+
+def _ai_changed(account: str, pid: str, path: str) -> None:
+    sc = _dashboards.screen(account, pid) if pid else None
+    if sc:
+        _screen_changed(sc, path)
+    else:
+        _push.publish(account, path)
+
+
+def _ai_removed(account: str, type_: str) -> None:
+    _alpha.note_removed(account, type_)
+    _usage.forget(account)
+
+
+_ai_access = ai_access.AiAccess(store, ACCOUNT_SCOPE, person_scope, moved=lambda: _alpha.moved(), room=_room_for,
+                                changed=_ai_changed, removed=_ai_removed)
 _stream_tickets = StreamTickets()
 
 
