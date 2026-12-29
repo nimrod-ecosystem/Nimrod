@@ -21,6 +21,9 @@
 import { createBus } from '../bus.js';
 import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel } from '../maker_made.js';
+import { mountBar } from '../maker_bar.js';
+import { leaves } from '../maker_play.js';
+import { fromFile } from '../maker_project.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
 import '../modules/made.js';
 import { mountModule } from '../module.js';
@@ -98,6 +101,36 @@ try {
     v.press(`unmake:${built.id}`); check('one press does not delete it', !!readMade(row.get(), built.id)); v.press(`unmake:${built.id}`); await wait();
     check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
     check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
+  }
+  section('its own buttons and names');
+  {
+    const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row), p = () => row.get().project, lamp = at(built, lampId), W = (f, t) => ({ from: f, to: t });
+    const type = (key, words, kind = 'change') => { const i = v.el.querySelector(`[data-own="${key}"]`); i.value = words; i.dispatchEvent(new Event(kind, { bubbles: true })); };
+    v.press('side:wires'); check('Wires has the buttons and names under it', v.acts().includes('badd') && v.acts().includes('nadd'));
+    v.press('badd'); check('*** with nothing typed, one press still makes a button ***', p().bar.length === 1 && p().bar[0].label === 'Button 1' && J(p().needs) === '["bar"]', J(p().bar)); v.press('undo'); check('Undo takes it back, and the project needs nothing new', !p().bar && !p().needs && !v.acts().some((a) => /^bdrop/.test(a)));
+    type('new', 'Rewind', 'input'); v.press('nadd'); check('*** a name ***', p().names.rewind.label === 'Rewind' && /Nothing calls it yet/.test(v.el.querySelector('[data-mine]').textContent), J(p().names));
+    type('new', 'rewind', 'input'); v.press('badd'); check('*** a button with the same words calls it, with a wire anybody can see ***', p().wires.some((w) => w.from.instance === 'bar' && w.to.instance === 'names' && w.to.port === 'rewind') && /It calls Rewind/.test(v.el.querySelector('[data-ownsaid]').textContent), J(p().wires));
+    check('... and is not offered to it twice', !v.acts().includes('nbar:rewind')); type('bar:rewind', 'Go back'); check('*** other words: the wire is still there ***', p().bar[0].label === 'Go back' && p().wires.length === 3); type('bar:rewind', '  '); check('no words: it keeps the ones it had', p().bar[0].label === 'Go back' && v.el.querySelector('[data-own="bar:rewind"]').value === 'Go back');
+    v.press('badd'); const two = p().bar[1].key; v.el.querySelector(`[data-act="bup:${two}"]`).focus(); v.press(`bup:${two}`); check('*** moved earlier, and the keyboard is still at that button ***', p().bar[0].key === two && document.activeElement?.dataset?.act === `bdown:${two}`, document.activeElement?.dataset?.act); v.press(`bdrop:${two}`); check('taken away', p().bar.length === 1);
+    row.set({ project: { ...p(), wires: [...p().wires, { ...W({ instance: 'names', port: 'rewind' }, { instance: lamp, port: 'toggle' }), was: ['names', 'floorlamp'] }] } });
+    check('it says what the name goes to', /It goes to .*[Ll]amp/.test(v.el.querySelector('[data-mine]').textContent), v.el.querySelector('[data-mine]').textContent);
+    check('*** read back the same, and from a file too ***', J(readProject(p())) === J(p()) && fromFile(p()).project.bar.length === 1 && fromFile(p()).project.wires.length === p().wires.length);
+    check('a page that does not know names does not open it', readProject({ ...p(), needs: [...p().needs, 'later'] }) === null);
+    v.press('play'); const own = () => [...v.el.querySelectorAll('.mk-own button')]; check('*** played in the maker, the button is there ***', own().map((b) => b.textContent).join() === 'Go back'); v.press('stop'); check('and gone with Stop', !own().length);
+    v.press('side:projects'); v.press('made'); await wait(); const mine = () => kept({ what: built.id });
+    const bus = createBus(), a = await open('made', row, { state: mine(), bus }), b = await open('made', row, { state: mine(), bus }), btn1 = (x) => x.el.querySelector('.mk-own button');
+    check('*** in a panel of its own, it is on the bar’s list ***', J((a.inst.barButtons || a.m.barButtons)()) === J([{ key: 'rewind', label: 'Go back', on: false, off: false }]), J((a.inst.barButtons || a.m.barButtons)()));
+    btn1(a).click(); await wait(); const lit = (x) => x.el.querySelector('.mk-own') && x.playing(); check('pressed, and both go on', lit(a) && lit(b));
+    a.m.onHide(); check('out of sight it is off the bar', !btn1(a)); a.m.onShow(); check('and back', !!btn1(a)); check('nothing left behind', a.end() && b.end() && v.end());
+  }
+  {
+    // Two of one, by their projects: a button works its own lamp and not the other's.
+    const named = readProject({ ...built, format: 'nimrod.project.v8', needs: ['names', 'bar'], names: { rewind: { label: 'Rewind' } }, bar: [{ key: 'rewind', label: 'Rewind' }], wires: [{ from: { instance: 'bar', port: 'rewind' }, to: { instance: 'names', port: 'rewind' } }, { from: { instance: 'names', port: 'rewind' }, to: { instance: at(built, lampId), port: 'toggle' } }] });
+    const bus = createBus(), m = readMade({ [`${MADE}x`]: makeMade(named) }, 'x'), one = () => { const q = forPanel(m); return createProject({ state: { get: () => ({ project: q }) }, rootBus: bus, apart: q.id }); }, a = one(), b = one(), on = (q) => q.nowIn('a')[lampId]?.on;
+    a.play(); b.play(); const was = [on(a), on(b)], box = document.createElement('div'); stage.append(box); const drawn = mountBar(box, { rootBus: bus, bar: a.get().bar, instance: a.placed('bar') });
+    drawn.el.querySelector('button').click(); check('*** a button goes through the name to its own lamp, and not to the other panel’s ***', on(a) !== was[0] && on(a) !== undefined && on(b) === was[1], J([was, on(a), on(b)])); drawn.destroy(); box.remove(); a.destroy(); b.destroy();
+    const id = 'h1', w = (f, t) => ({ from: { instance: f, port: 'x' }, to: { instance: t, port: 'x' } });
+    check('*** what goes on to another panel, even through a door, is only for somebody at the screen ***', leaves([], id, { instance: 'clock1', port: 'x' }) && leaves([w('h1.d1', 'recorder')], id, { instance: 'h1.d1', port: 'x' }) && !leaves([w('h1.d1', 'h1.r1.t1'), w('h1.r1.t1', 'h1.d1')], id, { instance: 'h1.d1', port: 'x' }));
   }
   section('one that can flash fast');
   {

@@ -279,7 +279,9 @@ try {
     check('*** hints: mine first, then where to look, then the answer ***', h[0] === 'Look up' && /Picture/.test(h[1]) && h.at(-1) === `The answer: ${[...a].join(', ')}.`, J(h)); p.stop();
     check('what somebody called it is its name', p.ends().find((e) => e.id === chest).name === 'Sea chest in Study');
     check('*** it can be finished, and says so ***', p.canFinish()?.ok === true); p.dropWire(p.get().wires.map((w) => `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`)[0]); check('the way out has its own code, so the bedroom shut does not matter', p.canFinish().ok);
-    p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
+    p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); const W = (a, x, b, y) => ({ from: { instance: a, port: x }, to: { instance: b, port: y } }), shut = p.get(), way = W('names', 'go', out, 'unlock');
+    check('*** a name nobody calls does not open it, and one a button calls does ***', canFinish({ ...shut, wires: [way] }).ok === false && canFinish({ ...shut, wires: [way, W('bar', 'go', 'names', 'go')] }).ok === true && canFinish({ ...shut, wires: [way, W(chest, 'unlocked', 'names', 'go')] }).ok === true);
+    p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
   }
   {
     const lock = { kind: 'dial', code: '472', mixed: true }, tries = Array.from({ length: 200 }, () => dealCode(lock));

@@ -12,6 +12,7 @@
 import { registerModule, getManifest } from '../module.js';
 import { bindWalk } from '../control_walk.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
+import { createMarkedButtons } from '../panel_buttons.js';
 import { flashLimit } from '../flash_limit.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
@@ -39,7 +40,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
   const still = reducedMotionOf(ctx);
   function close() {
-    offPlay?.(); offPlay = null; hand?.calm(); hand = null; view?.destroy(); view = null; project?.destroy(); project = null; said = '';
+    offPlay?.(); offPlay = null; hand?.end(); hand = null; view?.destroy(); view = null; project?.destroy(); project = null; said = '';
   }
   /** The one that was chosen, ready to play. It is given a row that only answers: nothing that happens while it plays can be written over what was saved. */
   function open() {
@@ -65,6 +66,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     } else if (!playing && view) { view.destroy(); view = null; }
     top.innerHTML = playing ? '' : made ? `<h2>${esc(made.name)}</h2><div class="mk-row">${btn('play', '▶ Play', ' is-go')}</div>` : choose(); top.hidden = playing; top.style.maxHeight = playing ? '' : '100cqh';
     el.querySelector('.mk-bottom').innerHTML = playing ? asking || `${hand.moves()}<p role="status" data-said>${esc(said || project.get().story || '')}</p>` : '';
+    hand?.bar();
     if (key) (el.querySelector(`[data-act="${CSS.escape(key)}"]`) || el.querySelector('[data-act]'))?.focus({ preventScroll: true });
     if (lit && !el.contains(light.current())) light.restart();
   }
@@ -83,10 +85,12 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   }
   const DO = { play() { hand?.play(); }, pick(id) { try { state?.set?.({ what: id }); } catch (err) { console.error('made: which one', err); } what = id; look(); } };
 
+  const marked = createMarkedButtons(ctx);        // its own buttons go on the bar when this fills the screen
   return {
+    ...marked.impl,
     init() {
       putStyle(doc);
-      mount.innerHTML = '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture" hidden></div></div><div class="mk-bottom"></div></div></div>';
+      mount.innerHTML = '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';
       el = mount.firstElementChild;
       el.addEventListener('click', (e) => {
         const b = e.target.closest?.('[data-act]');
@@ -97,6 +101,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
       const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
+      marked.attach(el);
       light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
@@ -111,7 +116,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     destroy() {
       if (dead) return; dead = true;
       for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
-      close(); light?.destroy(); mount.innerHTML = '';
+      close(); marked.destroy(); light?.destroy(); mount.innerHTML = '';
     },
   };
 });

@@ -20,6 +20,8 @@ import { bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
+import { createMarkedButtons } from '../panel_buttons.js';
+import { mountBarList } from '../maker_bar_view.js';
 import { MADE, MADE_MAX, makeMade, listMade } from '../maker_made.js';
 import { btn, putStyle, createPlaying } from '../maker_play.js';
 import { reducedMotionOf } from '../game_kit.js';
@@ -343,14 +345,14 @@ function mountNumbers(el, project) {
 
 // ---- Wires ----
 function mountWires(el, project, root) {
-  el.innerHTML = '<div data-held></div><div data-list></div><div data-happened></div>';
-  const [held, list, past] = el.children; let pastWas = '';
+  el.innerHTML = '<div data-held></div><div data-list></div><div data-mine></div><div data-happened></div>';
+  const [held, list, mine, past] = el.children, own = mountBarList(mine, project, { btn }); let pastWas = '';
   const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
-  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on || project.looking() !== null; if (!on) panel.refresh(); paintPast(); },
-    act(a, by) { const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
+  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = mine.hidden = on || project.looking() !== null; if (!on) { panel.refresh(); own.draw(); } paintPast(); },
+    act(a, by) { if (own.act(a, by)) return; const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
     back() { if (project.looking() === null) return panel.back(); project.look(null); return true; },
-    destroy() { panel.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
+    destroy() { panel.destroy(); own.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
   /** What went along the wires the last time it was played: a line, or one step of it with the picture as it was then. Next goes round, so one button is enough. */
   function paintPast() {
     const steps = project.playing() ? null : project.happened(), i = project.looking(), at = el.ownerDocument.activeElement, key = past.contains(at) ? at.dataset.act : '';
@@ -505,6 +507,7 @@ function make(type, pane) {
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
       el.querySelector('.mk-bottom').innerHTML = asking || (playing && !open ? hand.moves() : '')
         + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
+      hand.bar();
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
       if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root); side.draw(); }
       guide?.draw();
@@ -541,13 +544,14 @@ function make(type, pane) {
       }
       hand.key(e, mine);
     }
-    const letGo = () => view?.letGo();
+    const letGo = () => view?.letGo(), marked = createMarkedButtons(ctx);
     return {
+      ...marked.impl,
       init() {
         putStyle(doc);
         held = projectFor(ctx); project = held.project;
         mount.innerHTML = pane ? `<div class="mk"><div class="mk-pane" data-pane="${pane}"></div></div>`
-          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-bottom"></div></div></div>';
+          : '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture"></div><div class="mk-mod" role="group" aria-label="The module" hidden></div><div class="mk-side" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';
         el = mount.firstElementChild;
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
@@ -571,6 +575,7 @@ function make(type, pane) {
         openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
+        marked.attach(el);
         guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
         offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
@@ -580,7 +585,7 @@ function make(type, pane) {
       onResize() {},
       onHide() { light?.sleep(); if (!pane) project?.stop(); },      // nobody is there to play it, and a hidden picture would go on being drawn
       destroy() {
-        hand?.calm();
+        hand?.end(); marked.destroy();
         if (dead) return; dead = true;
         for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
         if (project) { project.choosing?.close(); project.choosing = null; } light?.destroy(); guide?.destroy(); side?.destroy?.(); only?.destroy?.(); try { inst?.destroy(); } catch { /* gone */ } inst = null; project?.opened?.live(null); view?.destroy(); view = null; held?.close(); mount.innerHTML = '';

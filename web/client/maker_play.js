@@ -2,6 +2,8 @@
 //
 // Moved out of modules/module_maker.js, word for word, when what somebody built became a module of its own (modules/made.js): it is played the same in both.
 // The picture itself is maker_view.js, and what is so while it plays is maker_project.js.
+import { NAMES, reaches } from './maker_names.js';
+import { BAR, mountBar, nearButtons } from './maker_bar.js';
 import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from './flash_warning.js';
 import { flashLimit } from './flash_limit.js';
 import { flashesFast, flashRate } from './maker_timeline.js';
@@ -17,10 +19,10 @@ const CSS = `
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
-.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%}
+.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%}
 .mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
 .mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--scan-ring,var(--focus,var(--link)))}
-.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
+.mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-own{padding:6px 8px;max-height:30cqh;overflow:auto;border-top:1px solid var(--border)}.mk-own:empty{display:none}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}
 .mk-mid{position:relative;min-height:0;display:flex}.mk-side{flex:0 0 min(320px,46%);overflow:auto;border-left:1px solid var(--border);padding:8px}.mk-side.has-parts{flex-basis:min(460px,46%)}.mk-side[hidden]{display:none}.mk-side{container-type:inline-size}
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
 .mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -41,11 +43,24 @@ const CSS = `
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
 /* A short panel is for the picture: one line of smaller buttons where they fit. */
-@container (max-height:360px){.mk-top .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
+@container (max-height:360px){.mk-top .n-btn,.mk-own .n-btn,.mk-bottom .n-btn{padding:.2em .45em;font-size:.875rem}.mk-top,.mk-bottom{padding:3px 6px}.mk-main .mk-row{gap:3px}}
 .mk .se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.mk .se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk .se-wires li>span{flex:1 1 12em}
 `;
 export const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 export function putStyle(doc) { if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS })); }
+
+/**
+ * Whether a press on this end can reach a panel outside what was made, through its names and its things too. The bar's button for it is then only for somebody at the
+ * screen (panel_buttons.js data-bar-near). FOR asking whether that panel opens a microphone: a phone could press the others. AGAINST, and it won: no panel says so in
+ * a way that could be trusted here. Pure.
+ */
+export function leaves(wires, id, end, seen = new Set()) {
+  if (end.instance === NAMES || end.instance === BAR) return false;                  // nearButtons goes through the names itself
+  if (!end.instance.startsWith(`${id}.`) || end.instance === `${id}.m`) return true;       // .m: a module opened in the project
+  if (seen.has(end.instance)) return false;
+  seen.add(end.instance);
+  return wires.some((w) => w.from.instance === end.instance && (w.to.instance === NAMES ? reaches(wires, w.to) : [w.to]).some((e) => leaves(wires, id, e, seen)));
+}
 
 /**
  * One panel's hands on a project that is played in `el`. `view()` its picture, `light()` its walk light, `bars()` draws the panel's rows again, `onEscape` what Escape does while playing (with none,
@@ -125,8 +140,17 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     if (e.type !== 'keydown') { if (e.code === 'Space') mine(); return; }         // letting Space go would press the lit button
     if (e.code === 'Space') { mine(); if (!e.repeat) view().jump(); } else if (e.code === 'KeyE') { mine(); if (!e.repeat) view().press(); } else if (e.code === 'Escape' && onEscape) { mine(); onEscape(); }
   }
+  let own = null;        // its own buttons on the bar (maker_bar.js), while it plays
   return {
-    play, acts, moves, ask: openAsk, key, calm,
+    play, acts, moves,
+    /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
+    bar() {
+      const { bar, wires, place } = project.get();
+      if (!project.playing() || !bar) { own?.destroy(); own = null; return; }
+      own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearButtons(bar, wires, (e) => leaves(wires, place.id, e)) });
+    },
+    end() { calm(); own?.destroy(); own = null; },
+    ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
     drop() { ask = null; },
     /** The question that is up, for the walk light's `within`: only its own buttons are walked. */
