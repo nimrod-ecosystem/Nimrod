@@ -163,7 +163,7 @@ brick 7 0 0 1 4 3 2
 brick 5 0 3 3 2 1 3
 brick 5 2 3 3 2 1 3
 brick 0 4 0 6 1 4 4
-brick 6 4 0 2 1 4 4`, { is: ['table', 'furniture'], of: 'oak' }],
+brick 6 4 0 2 1 4 4`, { is: ['table', 'furniture'], of: 'oak', by: { 3: ['storage', 'oak'] } }],
   ['cupboard', 'furniture', `name: Cupboard
 brick 0 0 0 6 1 3 2
 brick 0 1 0 1 4 3 2
@@ -185,7 +185,7 @@ brick 2 1 4 2 1 1 4`, { is: ['container', 'storage'], of: 'oak' }],
 brick 0 0 0 3 1 3 5
 brick 1 1 1 1 6 1 5
 brick 0 7 0 3 2 3 4
-brick 1 9 1 1 1 1 5`, { is: ['light', 'furniture'], of: 'steel' }],
+brick 1 9 1 1 1 1 5`, { is: ['light', 'furniture'], of: 'steel', by: { p3: ['light', 'cloth'] } }],
   ['plant', 'living', `name: Potted plant
 brick 1 0 1 3 2 3 3
 brick 1 2 1 3 1 3 5
@@ -195,7 +195,7 @@ brick 0 6 2 2 2 1 1
 brick 3 6 2 2 2 1 1
 brick 2 6 0 1 2 2 5
 brick 2 6 3 1 2 2 5
-brick 2 6 2 1 3 1 1`, { is: ['plant'], of: 'leaves' }],
+brick 2 6 2 1 3 1 1`, { is: ['plant'], of: 'leaves', by: { p1: ['container', 'brick'], p2: ['ground', 'earth'] } }],
   // Batch 2, 2026-12-29. The fridge and the safe are open boxes with a plate for a door, held by a bracket inside: a wall of thick bricks
   // took about twice the filament in the storehouse that was tried both ways (row 2.883).
   ['fridge', 'furniture', `name: Fridge
@@ -232,7 +232,7 @@ brick 0 6 0 6 1 3 2
 brick 1 7 0 4 2 1 3
 brick 2 1 1 2 1 1 2
 brick 2 2 1 1 2 1 4
-brick 3 2 1 1 1 1 4`, { is: ['fire', 'furniture'], of: 'brick' }],
+brick 3 2 1 1 1 1 4`, { is: ['fire', 'furniture'], of: 'brick', by: { 2: ['fire', 'oak'], p6: ['furniture', 'oak'], p9: ['fire', 'light'], p10: ['fire', 'light'] } }],
   ['tallclock', 'furniture', `name: Grandfather clock
 brick 0 0 0 3 2 2 5
 brick 0 2 0 3 6 1 2
@@ -277,7 +277,7 @@ plate 5 on 2 1 2 5 10
 plate 7 on 2 1 2 5 10
 brick 3 5 2 2 1 1 3
 plate 0 on 0 4 2 5
-plate 4 on 0 4 2 5`, { is: ['furniture'], of: 'oak' }],
+plate 4 on 0 4 2 5`, { is: ['furniture'], of: 'oak', by: { p13: ['book', 'paper'] } }],
   ['lectern', 'furniture', `name: Lectern
 brick 0 0 0 3 1 3 5
 brick 1 1 1 1 4 1 2
@@ -303,7 +303,7 @@ brick 0 4 0 6 1 1 3
 wall 0 0 0 6 5 back 2
 part baseplate 40 40 0 160 40 5 1 0 5
 part baseplate 120 80 0 80 40 5 1 0 5
-part baseplate 40 120 0 40 40 5 1 0 4`, { is: ['picture'], of: 'paper' }],
+part baseplate 40 120 0 40 40 5 1 0 4`, { is: ['picture'], of: 'paper', by: { 3: ['picture', 'oak'] } }],
   ['musicstand', 'furniture', `name: Music stand
 brick 1 0 1 3 1 1 5
 brick 2 0 0 1 1 1 5
@@ -311,7 +311,7 @@ brick 2 0 2 1 1 1 5
 brick 2 1 1 1 6 1 2
 brick 0 4 2 5 1 1 5
 wall 0 5 1 5 4 front 2
-part baseplate 40 200 85 120 120 5 1 0 4`, { is: ['furniture'], of: 'steel' }],
+part baseplate 40 200 85 120 120 5 1 0 4`, { is: ['furniture'], of: 'steel', by: { 4: ['book', 'paper'] } }],
   ['birdcage', 'living', `name: Bird in a cage
 brick 0 0 0 5 1 5 5
 brick 0 1 0 1 4 1 4
@@ -326,7 +326,7 @@ brick 1 2 3 3 1 1 3
 brick 1 3 3 1 1 1 3
 brick 0 5 0 5 1 5 5
 brick 1 6 1 3 1 3 5
-brick 2 7 2 1 1 1 4`, { is: ['container', 'animal'], of: 'brass' }],
+brick 2 7 2 1 1 1 4`, { is: ['container', 'animal'], of: 'brass', by: { 2: ['container', 'oak'], 3: ['animal', 'feathers'] } }],
   ['wallclock', 'furniture', `name: Wall clock
 brick 1 0 0 3 1 1 5
 brick 0 1 0 1 3 1 5
@@ -350,7 +350,7 @@ brick 2 2 0 2 1 1 4
 brick 2 2 3 2 3 2 5
 brick 2 3 5 2 1 1 3
 brick 0 1 1 1 1 3 2
-brick 5 1 1 1 1 3 2`, { is: ['animal'], of: 'fur' }],
+brick 5 1 1 1 1 3 2`, { is: ['animal'], of: 'feathers', by: { 3: ['animal', 'bone'] } }],
   ['fish', 'living', `name: Fish
 brick 2 0 0 2 1 3 2
 brick 1 1 1 4 3 1 3
@@ -359,7 +359,7 @@ brick 5 2 1 1 1 1 3
 brick 6 1 1 1 3 1 4
 brick 2 4 1 2 1 1 4
 brick 1 3 2 1 1 1 5
-brick 3 2 2 1 1 1 4`, { is: ['animal'], of: 'plastic' }],
+brick 3 2 2 1 1 1 4`, { is: ['animal'], of: 'scales', by: { p1: ['decoration', 'plastic'] } }],
   ['flower', 'living', `name: Flower
 brick 0 0 0 3 1 3 5
 brick 1 1 1 1 4 1 1
@@ -369,7 +369,7 @@ brick 1 5 1 1 2 1 4
 brick 0 5 1 1 1 1 3
 brick 2 5 1 1 1 1 3
 brick 1 5 0 1 1 1 3
-brick 1 5 2 1 1 1 3`, { is: ['flower'], of: 'leaves' }],
+brick 1 5 2 1 1 1 3`, { is: ['flower'], of: 'leaves', by: { 5: ['ground', 'earth'] } }],
   ['castle', 'building', `name: Castle
 brick 0 0 0 2 5 2 2
 brick 6 0 0 2 5 2 2
@@ -391,7 +391,7 @@ brick 0 5 6 2 1 2 3
 brick 6 5 6 2 1 2 3
 brick 3 0 1 2 6 3 2
 brick 3 6 1 2 1 3 3
-brick 3 7 2 1 2 1 4`, { is: ['building'], of: 'stone' }],
+brick 3 7 2 1 2 1 4`, { is: ['building'], of: 'stone', by: { 1: ['wall', 'stone'], 2: ['wall', 'stone'], 3: ['roof', 'stone'], 4: ['banner', 'cloth'] } }],
   ['lantern', 'furniture', `name: Lantern
 brick 0 0 0 4 1 4 5
 brick 0 1 0 1 3 1 2
@@ -400,7 +400,7 @@ brick 0 1 3 1 3 1 2
 brick 3 1 3 1 3 1 2
 brick 1 1 1 2 2 2 4
 brick 0 4 0 4 1 4 5
-brick 1 5 1 2 1 2 5`, { is: ['light'], of: 'iron' }],
+brick 1 5 1 2 1 2 5`, { is: ['light'], of: 'iron', by: { p6: ['light', 'light'] } }],
   ['cauldron', 'furniture', `name: Cauldron
 brick 1 0 0 1 1 1 5
 brick 5 0 0 1 1 1 5
@@ -415,7 +415,7 @@ brick 5 2 1 1 2 3 5
 brick 2 2 1 3 1 3 1
 brick 3 3 2 1 1 1 1
 brick 0 3 2 1 1 1 2
-brick 6 3 2 1 1 1 2`, { is: ['container', 'fire'], of: 'iron' }],
+brick 6 3 2 1 1 1 2`, { is: ['container', 'fire'], of: 'iron', by: { 1: ['water', 'water'], 3: ['fire', 'light'] } }],
   ['telescope', 'furniture', `name: Telescope
 brick 1 0 2 5 1 1 2
 brick 3 0 0 1 1 2 2
@@ -424,5 +424,70 @@ brick 3 1 2 1 4 1 2
 brick 1 4 2 2 1 1 5
 brick 2 5 2 3 1 1 4
 brick 4 6 2 3 1 1 4
-brick 7 6 2 1 1 1 5`, { is: ['tool'], of: 'brass' }],
+brick 7 6 2 1 1 1 5`, { is: ['tool'], of: 'brass', by: { 2: ['tool', 'oak'], p8: ['tool', 'glass'] } }],
+  // Batch 5, 2026-12-29: things for outdoors, for a village, a farm, or a road.
+  ['windmill', 'building', `name: Windmill
+brick 2 0 0 4 4 4 1
+brick 2 4 0 4 4 4 1
+brick 2 8 0 4 1 4 3
+brick 3 9 0 2 1 4 3
+brick 3 6 4 2 2 1 5
+brick 3 8 4 1 4 1 4
+brick 5 7 4 3 1 1 4
+brick 4 2 4 1 4 1 4
+brick 0 6 4 3 1 1 4
+brick 3 0 4 1 2 1 2`, { is: ['building'], of: 'stone', by: { 1: ['wall', 'stone'], 2: ['door', 'oak'], 3: ['roof', 'oak'], 4: ['sail', 'cloth'], 5: ['machine', 'oak'] } }],
+  ['well', 'building', `name: Well
+brick 0 0 0 5 2 1 1
+brick 0 0 4 5 2 1 1
+brick 0 0 1 1 2 3 1
+brick 4 0 1 1 2 3 1
+brick 1 0 1 3 1 3 2
+brick 0 2 2 1 3 1 4
+brick 4 2 2 1 3 1 4
+brick 1 4 2 3 1 1 5
+brick 2 3 2 1 1 1 4
+brick 0 5 1 5 1 3 3
+brick 0 6 2 5 1 1 3`, { is: ['building'], of: 'stone', by: { 1: ['wall', 'stone'], 2: ['water', 'water'], 3: ['roof', 'oak'], 4: ['pillar', 'oak'], 5: ['machine', 'oak'], p9: ['container', 'oak'] } }],
+  ['cart', 'travel', `name: Cart
+brick 0 1 1 6 1 3 4
+brick 0 0 0 2 2 1 5
+brick 4 0 0 2 2 1 5
+brick 0 0 4 2 2 1 5
+brick 4 0 4 2 2 1 5
+brick 0 2 1 6 1 1 4
+brick 0 2 3 6 1 1 4
+brick 0 2 2 1 1 1 4
+brick 5 2 2 1 1 1 4
+brick 1 2 2 4 2 1 3
+brick 6 1 2 2 1 1 2`, { is: ['vehicle', 'container'], of: 'oak', by: { 3: ['food', 'fruit'], 5: ['wheel', 'oak'], p1: ['floor', 'oak'] } }],
+  ['stall', 'building', `name: Market stall
+brick 0 0 2 6 2 2 2
+brick 0 0 0 1 5 1 5
+brick 5 0 0 1 5 1 5
+brick 0 2 3 1 3 1 5
+brick 5 2 3 1 3 1 5
+brick 0 5 0 1 1 5 3
+brick 1 5 0 1 1 5 4
+brick 2 5 0 1 1 5 3
+brick 3 5 0 1 1 5 4
+brick 4 5 0 1 1 5 3
+brick 5 5 0 1 1 5 4
+brick 1 2 3 1 1 1 3
+brick 3 2 3 1 1 1 1
+brick 4 2 2 1 1 1 4`, { is: ['building'], of: 'oak', by: { 2: ['table', 'oak'], 3: ['roof', 'cloth'], 4: ['roof', 'cloth'], 5: ['pillar', 'oak'], p12: ['food', 'fruit'], p13: ['food', 'fruit'], p14: ['food', 'fruit'] } }],
+  ['fence', 'building', `name: Fence
+brick 0 0 0 1 5 1 2
+brick 3 0 0 1 5 1 2
+brick 6 0 0 1 5 1 2
+brick 1 1 0 2 1 1 4
+brick 4 1 0 2 1 1 4
+brick 1 3 0 2 1 1 4
+brick 4 3 0 2 1 1 4`, { is: ['fence'], of: 'oak' }],
+  ['signpost', 'building', `name: Signpost
+brick 2 0 0 3 1 3 5
+brick 3 1 1 1 6 1 2
+brick 3 7 1 1 1 1 5
+brick 3 5 2 4 1 1 4
+brick 0 3 2 4 1 1 3`, { is: ['sign'], of: 'oak', by: { 2: ['pillar', 'oak'], 5: ['pillar', 'oak'] } }],
 ]);
