@@ -92,8 +92,8 @@ try {
       if (at(m.build.parts) !== at(buildingParts(id, lookOf(ERAS.find((e) => e.id === time))))) no.push(m.id);
       names.add(m.build.name);
     }
-    check('all seventy open as models, each brick where it was drawn and none fallen', BUILDING_IDS.length * TIME_IDS.length === 70 && !no.length, no.join(', '));
-    check('each has a name of its own, and one that is not there is null', names.size === 70 && pastBuilding('sawmill', 'none') === null && pastBuilding('toString', 'han') === null, `${names.size}`);
+    check('every one of them, in every time, opens as a model, each brick where it was drawn and none fallen', BUILDING_IDS.length === ids.length && TIME_IDS.length === ERAS.length && !no.length, no.join(', '));
+    check('each has a name of its own, and one that is not there is null', names.size === ids.length * ERAS.length && pastBuilding('sawmill', 'none') === null && pastBuilding('toString', 'han') === null, `${names.size}`);
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host);
     let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
     const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });

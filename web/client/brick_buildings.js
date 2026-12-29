@@ -1,13 +1,13 @@
-// brick_buildings.js — THE BUILDINGS OF OTHER TIMES AS MODELS: TEN BUILDINGS, EACH IN SEVEN TIMES AND PLACES. No DOM.
+// brick_buildings.js — THE BUILDINGS OF OTHER TIMES AS MODELS: EACH BUILDING OF THE COLONY GAME, IN EACH OF ITS TIMES AND PLACES. No DOM.
 //
 // Mike, 2026-12-29: "you could take a sawmill building, you know, and modify it to make it however you want a sawmill building."
 //
-// CHECKED FIRST (register.py --find building, model, brick): stranded_buildings.js draws all seventy and stranded.js has the times with their
+// CHECKED FIRST (register.py --find building, model, brick): stranded_buildings.js draws them all and stranded.js has the times with their
 // colors, but only the colony game showed them; brick_models.js is the shared list, and has one house. Nothing is drawn or written again here.
 //
-// CHOSEN BY TWO THINGS, NOT FROM A LIST OF SEVENTY, ARGUED. *For rows in brick_model_plans.js:* every game would have them at once.
+// CHOSEN BY TWO THINGS, NOT FROM A LIST OF SEVENTY OR MORE, ARGUED. *For rows in brick_model_plans.js:* every game would have them at once.
 // *Against, and it won:* "Our models" is stepped through one at a time, so the last would be some ninety presses away, and the names would say
-// "Sawmill" seven times over. A building and a time are at most nine and six presses, and stepping through the times shows how one building changed.
+// "Sawmill" once for every time. A building and a time are a few presses each, and stepping through the times shows how one building changed.
 // A model started from one is the person's own, so World Builder and Build it have it from then on.
 //
 // HELD UP: parts that rest on nothing below them (an awning, a mill's wheel) are held by what they touch, or the builder would let them fall.
