@@ -259,12 +259,35 @@ export function reach(t, box) {
   return [w * c + d * s, w * s + d * c];
 }
 /**
+ * A place along its wall for a new thing, at the height it has: the nearest to the middle where it is over no door and nothing else that hangs, and not behind what
+ * stands against the wall. When there is none, a bookcase in front of it is let be; and when there is still none, where it was. Pure.
+ */
+function freeOnWall(place, room, t, sizeOfThing) {
+  const DOOR_TOP = 2.1, AGAINST = 0.3, STEP = 0.05;        // metres: a door with its frame (props3d.js door()); how near a wall is against it; fine enough to fit between two things
+  const [w, , d] = sizeOf(place, room), { dx, dz } = WALL[t.wall], box = sizeOfThing(t), wide = box[0] * t.size, low = t.y - (box[1] * t.size) / 2, top = low + box[1] * t.size;
+  const shut = doorsOf(place, room).filter((o) => o.wall === t.wall && low < DOOR_TOP).map((o) => [o.along, o.wide / 2]), front = [];
+  for (const o of place.rooms[room].things) {
+    if (o.id === t.id || (o.wall && o.wall !== t.wall)) continue;
+    const b = sizeOfThing(o).map((v) => v * o.size);
+    if (o.wall) { if (Math.abs(o.y - t.y) < (b[1] + box[1] * t.size) / 2) shut.push([o.along, b[0] / 2]); continue; }
+    const [mx, mz] = reach(o, sizeOfThing(o)), off = dx ? w / 2 - o.x * dx - mx : d / 2 - o.z * dz - mz;
+    if (off < AGAINST && o.y + b[1] > low && o.y < top) front.push([o.x * -dz + o.z * dx, dx ? mz : mx]);
+  }
+  const most = Math.max(0, ((dx ? d : w) - wide) / 2), free = (list) => {
+    for (let far = 0; far <= most + 1e-9; far += STEP) for (const v of [far, -far]) if (list.every(([at, half]) => Math.abs(v - at) >= half + wide / 2)) return v;
+    return null;
+  };
+  const along = free([...shut, ...front]) ?? free(shut);
+  return along === null ? t : { ...t, along: tidy(along) };
+}
+/**
  * A place on the floor for a new thing: the nearest to the room's middle where it stands in nothing else and in front of no door. The middle
- * when there is none, or when it lies flat. `sizeOfThing(t)` gives a thing's box. Pure.
+ * when there is none, or when it lies flat. One for a wall: along it, see freeOnWall. `sizeOfThing(t)` gives a thing's box. Pure.
  */
 export function openSpot(place, room, t, sizeOfThing, step = 0.25) {
   const FLAT = 0.05, box = sizeOfThing(t);                 // metres: a rug, which things stand on
-  if (t.wall || box[1] * t.size < FLAT) return t;
+  if (t.wall) return freeOnWall(place, room, t, sizeOfThing);
+  if (box[1] * t.size < FLAT) return t;
   const [w, , d] = sizeOf(place, room), [mx, mz] = reach(t, box), taken = [];
   for (const o of place.rooms[room].things) {
     if (o.wall || o.id === t.id) continue;

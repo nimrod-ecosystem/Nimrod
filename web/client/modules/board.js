@@ -2259,8 +2259,13 @@ registerModule(
       try { state?.set?.({ ...(state.get?.() || {}), boardDraft: { ...drafting.draft, __of: drafting.of, __key: drafting.key } }); }
       catch (err) { console.error('board: could not keep the draft', err); }
     }
+    // *** ON A DASHBOARD SHARED WITH THIS LOGIN, NO BOARD IS EDITED (2026-12-29). *** The site does not show or keep a board there
+    // (seats.py panel_view), so a Save went nowhere and nothing said so. Said before anybody starts instead. Looking at the
+    // board, using it, and its other settings are as they were. Whether somebody helping should be able to is Mike's to say.
+    const theirs = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
+    const THEIRS = 'This dashboard is shared with you. You can use its boards here, but they can only be changed on the login it is on.';
     function startDraft() {
-      if (drafting || cfg.locked || !editingMe()) return;
+      if (drafting || cfg.locked || theirs() || !editingMe()) return;
       closeSpell({ quiet: true });
       const row = state?.get?.() || {};
       const isNew = wantNew;
@@ -2434,7 +2439,7 @@ registerModule(
       .map((n) => ({ id: n, label: `Use the ${symbolLabel(n)} symbol`, art: symbolArt(n) }));
 
     function openInEditor(isNew) {
-      if (cfg.locked) return;
+      if (cfg.locked || theirs()) return;
       wantNew = !!isNew;
       try { bus?.publish?.('shell/edit-panel', { id: ctx.instanceId, on: true, from: 'board' }); }
       catch (err) { console.error('board: open the editor', err); }
@@ -2640,7 +2645,7 @@ registerModule(
         const sure = (at, which) => () => { drafting.ask = 'left-sure'; drafting.left = { at, which }; applyConfig(); };
         const help = !leftovers ? 'Looking at the recordings on this device…'
           : leftovers.failed ? 'It could not be checked which recordings are in use, so none are shown. Make sure you are signed in and online, then press Look again.'
-            : (all.length ? 'These are recordings of yours that no board uses, and no old version on this device does. Press one to hear it or delete it.'
+            : (all.length ? 'These are recordings of yours that none of the boards you can open use, and no old version on this device does. Press one to hear it or delete it.'
               : 'There are no recordings of yours here that nothing uses.') + notMarked(leftovers.unmarked);
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {}, help,
           actions: [
@@ -2742,6 +2747,7 @@ registerModule(
      * afternoon). It is kept as `boardDraft` and offered back the next time this opens.
      */
     function openEditor(which) {
+      if (theirs()) return;
       const host = mount.querySelector('[data-editor]');
       if (!host) return;
       closeEditor();
@@ -3115,7 +3121,10 @@ registerModule(
       // (row 2.184) The board's parts for the one editor: asked for when this panel is being edited, which is when the
       // draft starts (edit mode marks the box first). Asked for anywhere else (the editor's list of every panel), there
       // is no draft and no parts: nothing changes on a board nobody opened.
-      editTargets: () => { startDraft(); return draftTargets(); },
+      editTargets: () => {
+        if (theirs()) return grid() ? [{ id: 'board', label: board.name || board.label || 'This board', el: grid(), whole: true, help: THEIRS }] : [];
+        startDraft(); return draftTargets();
+      },
       // For the suites: the draft as it stands, or null.
       __draft: () => (drafting ? { of: drafting.of, fromBuiltIn: drafting.fromBuiltIn, note: drafting.note,
         draft: JSON.parse(JSON.stringify(drafting.draft)), undo: drafting.undo.size() } : null),
@@ -3125,8 +3134,8 @@ registerModule(
       // greyed, saying why: the lock is what keeps editing off this board, and the lock row above is the way back.
       menuItems: () => {
         const row = state?.get?.() || {};
-        const locked = !!cfg.locked;
-        const why = 'unlock the board first (Lock the board, above)';
+        const locked = !!cfg.locked || theirs();
+        const why = theirs() ? THEIRS : 'unlock the board first (Lock the board, above)';
         const draftNew = !!(row.boardDraft && !row.boardDraft.__of);
         const draftThis = draftIsHere(row.boardDraft);
         return [

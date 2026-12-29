@@ -326,7 +326,7 @@ function dashboardFactory(ctx) {
       // `extendCtx`, not a spread: the host's getters (`personId`, `callTransport`, `aim`...) stay
       // getters for the child, so a child mounted before a value arrives still sees it. 2026-09-30.
       const instance = mountModule(def.type, extendCtx(ctx, {
-        ...childMakes, mount: host, bus: rootBus, state, events,
+        ...childMakes, mount: host, bus: rootBus, state, events, sharedHere: () => !!arrangement?.theirs,
         profileId: viewId, instanceId: def.id, ...(def.thing ? { thing: def.thing } : {}),      // (room_things.js)
         // Row 2.38: a dashboard among the children is one level deeper, and finds the unscoped makers.
         // (A host's own unscoped makers win -- the kiosk's `childCtx` hands them -- because a host's

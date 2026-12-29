@@ -74,7 +74,10 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // `onRefused(status)`: the server answered a write, and the answer is no (a bad name, too big, not
                                // allowed). Asking again will not change it, so the person can be told. Not a server that is busy, down,
                                // or away, nor a sign-in that ran out: those are tried again and have their own words.
-                               onRefused = null }) {
+                               onRefused = null,
+                               // On a dashboard shared with this login the site keeps some things and not others (seats.py).
+                               // `onNotKept(names)`: a write went in, without these top-level keys of it.
+                               onNotKept = null }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
   // the common ancestor a `merge` needs. Kept for every handle; read only when `merge` is given.
@@ -233,6 +236,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         serverData = sent;
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
+        if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
+          try { onNotKept(body.not_kept); } catch (err) { console.error('state: onNotKept', err); }
+        }
         return;
       }
 
