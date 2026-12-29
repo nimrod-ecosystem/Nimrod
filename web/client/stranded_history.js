@@ -1,13 +1,13 @@
 // stranded_history.js — THE HISTORICAL WORLD of Stranded in Time: its places, jobs, buildings, troubles, and what can be worked out (row 2.881). Only a list: stranded_world.js says
 // what each part means and checks it, and stranded.js plays it. Moved here as it was from stranded.js and stranded_research.js, and it plays the same (600 games, every season compared).
 //
-// PLACES: every line about one is from the Wikipedia article named by `page`, read 2026-12-28. `colors`: walls, roof, ground, for the bricks. `woods`: how much of the land
+// PLACES: every line about one is from the Wikipedia article named by `page`, read 2026-12-28 (Florence: 2026-12-29, and its wheat and wool cloth are from the sources in its fact pack and a page on food there). `colors`: walls, roof, ground, for the bricks. `woods`: how much of the land
 // starts under trees, a guess for the game and not a fact about the place. `names`: what a building is called there, where the plain name would be wrong for the time.
 //
 // RESEARCH. Mike, 2026-12-28: "maybe have like a research tree that has things that actually were invented around there, and could be sort of made from the technology you have ...
 // You couldn't just be in the Stone Age and say, oh, hey, I'm going to make iron things". The facts are the site's own checked research (research/facts__place-*.json), by id: their words
 // are never copied here, so a fact that is corrected there is corrected here. `year` and `when` are the fact's own date. A PLACE HAS A TREE ONLY WHEN ITS HISTORY HAS BEEN CHECKED, which
-// is two of seven so far. The others say so: an invented history would be worse than none. `needs`, the costs, and what each one does are THE GAME'S AND NOT HISTORY, and the page says so.
+// is three of eight so far. The others say so: an invented history would be worse than none. `needs`, the costs, and what each one does are THE GAME'S AND NOT HISTORY, and the page says so.
 export const HISTORY_WORLD = {
   schema: 'nimrod.stranded.v1', id: 'history', name: 'Real places in history', real: true,
   about: 'Your time machine drops you in a real place, in a real year.',
@@ -22,6 +22,7 @@ export const HISTORY_WORLD = {
     iceland: { order: 40, year: 930, when: 'AD 930', place: 'Iceland', crop: 'hay and barley', goods: 'wool cloth', about: 'Houses have birch frames with thick walls and roofs of turf. This year the island’s assembly, the Althing, begins.', colors: ['#7d6a4f', '#6f8f4a', '#9db06a'], names: { house: 'Turf house' }, page: 'Settlement_of_Iceland', woods: 0.7, look: 'iceland' },
     cahokia: { order: 50, year: 1100, when: 'AD 1100', place: 'Cahokia, near the Mississippi River', crop: 'corn', goods: 'stone hoes', about: 'It is a city of 15,000 to 20,000 people and about 120 great earth mounds, with houses of poles and thatch.', colors: ['#b98d5a', '#d7b567', '#a9b56c'], names: { house: 'Thatched house' }, page: 'Cahokia', woods: 0.8, look: 'cahokia' },
     timbuktu: { order: 60, year: 1330, when: 'AD 1330', place: 'Timbuktu, in the Mali Empire', crop: 'rice', goods: 'salt', about: 'The town does well from trade in salt, gold, and ivory, and rice grows where the river floods.', colors: ['#d3a56c', '#b5824a', '#e6cf98'], names: { market: 'Caravan market' }, page: 'Timbuktu', woods: 0.55, look: 'timbuktu' },
+    florence: { order: 65, year: 1420, when: 'AD 1420', place: 'Florence, in Italy', crop: 'wheat', goods: 'wool cloth', about: 'The cathedral has been going up for more than 100 years, and work on its great dome starts this year.', colors: ['#e3c48d', '#b5532f', '#b3b56a'], names: { workshop: 'Wool workshop', hall: 'Guild hall' }, page: 'Florence_Cathedral', woods: 0.6, look: 'florence' },
     victory: { order: 70, year: 1943, when: '1943', place: 'a town in the United States', crop: 'vegetables', goods: 'canned food', about: 'It is wartime, and there are 18 million victory gardens in the country, in backyards, on rooftops, and in parks.', colors: ['#e8e2d2', '#8c4a3c', '#8fae6b'], names: { water: 'Garden hose and pump', store: 'Warehouse', sawmill: 'Sawmill' }, page: 'Victory_garden', woods: 0.7, look: 'victory' },
   },
   jobs: {
@@ -64,6 +65,15 @@ export const HISTORY_WORLD = {
       loom: { order: 50, wood: 1, goods: 0, needs: ['workshop'], label: 'Pattern loom', does: '2 more of the goods each season somebody makes goods.', gives: { goods: 2 }, work: 2, year: -150, when: 'around 150 to 100 BC', fact: 'facts__place-han-china__016' },
       molds: { order: 60, wood: 1, goods: 0, needs: [], label: 'Matching molds', does: 'Every building takes 1 less season of work, and 1 more of the goods each season somebody makes goods.', gives: { build: 1, goods: 1 }, work: 2, year: -202, when: 'Han times', fact: 'facts__place-han-china__018' },
       bellows: { order: 70, wood: 2, goods: 0, needs: ['molds'], label: 'Water-powered bellows', does: '1 more part each season somebody works on the machine.', gives: { parts: 1 }, work: 2, year: 31, when: 'around AD 31', fact: 'facts__place-han-china__020' },
+    },
+    florence: {
+      glasses: { order: 10, wood: 0, goods: 0, needs: [], label: 'Eyeglasses', does: 'Studying goes faster: 1 more season of work done each season.', gives: { study: 1 }, work: 1, year: 1401, when: 'the 1400s', fact: 'facts__place-renaissance-italy__016' },
+      mulberry: { order: 20, wood: 1, goods: 0, needs: [], label: 'Mulberry trees for silkworms', does: '1 more of the goods each season somebody makes goods.', gives: { goods: 1 }, work: 1, year: 1440, when: 'around 1440 to 1460', fact: 'facts__place-renaissance-italy__020' },
+      silk: { order: 30, wood: 1, goods: 0, needs: ['mulberry'], label: 'Water-powered silk machine', does: '2 more of the goods each season somebody makes goods.', gives: { goods: 2 }, work: 3, year: 1450, when: 'from about 1450 on', fact: 'facts__place-renaissance-italy__019' },
+      depth: { order: 40, wood: 1, goods: 0, needs: [], label: 'Drawing with perspective', does: 'Every building takes 1 less season of work.', gives: { build: 1 }, work: 2, year: 1415, when: '1415 to 1420', fact: 'facts__place-renaissance-italy__003' },
+      hoist: { order: 50, wood: 2, goods: 0, needs: ['workshop'], label: 'Ox hoist', does: '1 more part each season somebody works on the machine.', gives: { parts: 1 }, work: 2, year: 1420, when: 'around 1420', fact: 'facts__place-renaissance-italy__001' },
+      chestnuts: { order: 60, wood: 0, goods: 0, needs: [], label: 'Flour from chestnuts', does: 'Each farmer grows 1 more in spring, summer, and fall.', gives: { grow: 1 }, work: 2, year: 1000, when: 'the Middle Ages on', fact: 'facts__place-renaissance-italy__024' },
+      press: { order: 70, wood: 1, goods: 1, needs: [], label: 'Printing press', does: 'Studying goes faster: 1 more season of work done each season.', gives: { study: 1 }, work: 2, year: 1465, when: '1465', fact: 'facts__place-renaissance-italy__012' },
     },
     victory: {
       gardens: { order: 10, wood: 1, goods: 0, needs: [], label: 'Victory gardens', does: 'Each farmer grows 1 more in spring, summer, and fall.', gives: { grow: 1 }, work: 2, year: 1943, when: '1943', fact: 'facts__place-america-1943__001' },

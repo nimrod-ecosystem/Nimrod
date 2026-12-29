@@ -434,6 +434,7 @@ import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';       // registers 'stackline' (brick games, 2026-10-10: Stack to the line)
 import './modules/brickmosaic.js';     // registers 'brickmosaic' (brick games, 2026-10-10: Brick mosaic)
 import './modules/fill_plate.js';      // registers 'fill_plate' (rows 2.699 and 2.713: a plate to cover, and its word games)
@@ -8444,6 +8445,12 @@ export async function mountKiosk(root, {
       }
     } catch { /* no router yet */ }
   }
+  // LET GO AFTER THE PRESS THAT ENDED IT (2026-12-29). The panels' router hears every verb after this does, so giving the
+  // scan back at once let the same press through: turning a call away with a switch also pressed whatever panel was
+  // underneath (or, with Back, could go back a dashboard), and so did hanging up. A microtask runs once the whole press has been handled, and before the next one can arrive.
+  function letGoCallScan() {
+    queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.()) holdCallScan(false); });
+  }
   // While the call view shows: one stop, Hang up. Nothing is lit at first (a stray select does nothing);
   // `back` hangs up, as it does on a Call panel (actions.js `call: { back: 'call/back' }`, which hangs up there too).
   // call loadouts (2026-10-09): WITH A TALK BOARD in the call view, next / prev / select are the BOARD's (its own
@@ -8580,7 +8587,7 @@ export async function mountKiosk(root, {
         transport: t, host: kioskEl, bus,
         mode: () => callNoticeModeOf(settings.get() || {}),
         output: () => output,
-        holdScan: (on) => { if (on) holdCallScan(true); else if (!callView) holdCallScan(false); },
+        holdScan: (on) => { if (on) holdCallScan(true); else letGoCallScan(); },
         openCall: (from, opts) => openCallView(from, opts),
         // Mike, 2026-10-12: a caller on the person's "May drop in" list is answered by itself after the person's own
         // countdown (`dropInSeconds`, 10 s by default); everybody else waits for Answer. null = wait.
@@ -8902,7 +8909,7 @@ export async function mountKiosk(root, {
     else { try { cv.state?.destroy?.(); } catch { /* gone */ } }
     try { cv.events?.destroy?.(); } catch { /* gone */ }
     try { cv.box.remove(); } catch { /* gone */ }
-    if (!torn && !callNotice?.showing?.()) holdCallScan(false);
+    letGoCallScan();
     void why;
     return true;
   }

@@ -185,6 +185,8 @@ try {
     check('every foe in every story can be got past without a fight', ADVENTURES.every((a) => R.foesIn(a).every((s) => s.choices.length > 0)) && R.foesIn(A).length === 3);
     check('a shield up: the next swing is easier, and the swing back does nothing', R.choose(g, 'shield') === 'yes' && R.choicesNow(g).find((c) => c.id === 'swing').need === 1 && R.choose(g, 'swing', roll(5)) === 'hit' && R.playerNow(g).hearts === 3, g.line);
     check('it has one heart left, and a 6 is more than enough', R.foeHearts(g, R.spotNow(g)) === 1 && R.choose(g, 'swing', roll(6)) === 'sleep' && g.flags.includes('watch1'));
+    const part = R.gameFrom({ ...JSON.parse(J(R.newGame({ mode: 'fight' }))), foes: { watch1: 1 } }); R.go(part, 'watch1');      // as a game kept before the shared hearts has it
+    check('*** a fight kept part way through goes on with the hearts it had ***', R.foeHearts(part, R.spotNow(part)) === 1 && R.choose(part, 'swing', roll(5)) === 'sleep' && part.foes.watch1 === 0);
     const h = R.newGame({ mode: 'fight', luck: 'hard' }); R.go(h, 'watch1');
     const seq = (l) => { let i = 0; return () => (l[Math.min(i++, l.length - 1)] - 0.5) / 6; };
     R.choose(h, 'swing', seq([4, 6])); const left = R.foeHearts(h, R.spotNow(h));
@@ -277,6 +279,7 @@ try {
     check('nothing is timed and nothing lights by itself with a mouse', r.pending() === 0 && !r.el.querySelector('.ba').hasAttribute('data-steps'));
     r.press('.ba-map [data-arg="watch1"]');
     check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'swing,shield,talk,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
+    check('the hearts are the shared ones, said as a number: yours, and the watchman\'s over its head', r.q('.ba-turn .nh')?.getAttribute('aria-label') === '3 of 3 hearts' && r.q('.ba-fig .nh')?.getAttribute('aria-label') === '2 of 2 hearts');
     r.press('[data-arg="swing"]');
     check('a 6 finishes it, and the door is now a place to go', r.side().includes('halldoor') && !r.side().includes('watch1'), J(r.side()));
     check('it is kept after every move', r.row().games.bell.flags.includes('watch1'));

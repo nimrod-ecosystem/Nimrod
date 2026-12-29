@@ -1024,6 +1024,9 @@ export const MODULE_VERBS = {
   buildit:      { next: 'buildit/next', prev: 'buildit/prev', select: 'buildit/select',
                    left: 'buildit/left', right: 'buildit/right', up: 'buildit/up', down: 'buildit/down',
                    play: 'buildit/resume', pause: 'buildit/pause' },
+  // row 2.898: Build from pieces. Next / prev go over the pieces, then the places; the arrows move the builder's cursor.
+  buildpieces:  { next: 'buildpieces/next', prev: 'buildpieces/prev', select: 'buildpieces/select',
+                   left: 'buildpieces/left', right: 'buildpieces/right', up: 'buildpieces/up', down: 'buildpieces/down' },
   // 2026-10-02 (games wait for Start; Space is Pause / Play): play / pause start-or-resume and pause, on every
   // game below. The quiz games answer `<type>/resume`, not `/play` (quiz_view.js: `/play` names a game).
   rhythm:        { next: 'rhythm/next', prev: 'rhythm/prev', select: 'rhythm/select', back: 'rhythm/back',
