@@ -11,6 +11,7 @@
 import { NAMES, addName, renameName, dropName, nameUse, findName, NAME_LONG } from './maker_names.js';
 import { BAR, addButton, dropButton, moveButton, relabelButton, barAdvice } from './maker_bar.js';
 import { WIRES_MAX } from './maker_project.js';
+import { nearOf } from './maker_play.js';
 import { escapeHtml as esc } from './card_face.js';
 
 /** The section, in `el`. `btn(act, label, more)` makes the Module Maker's buttons. Gives { draw(), act(what, key) -> true when it was one of these }. */
@@ -23,10 +24,10 @@ export function mountBarList(el, project, { btn }) {
     const words = [...new Set(ends.map((e) => (e.instance === NAMES ? names[e.port]?.label : all.find((x) => x.id === e.instance)?.name) || 'something that is gone'))];
     return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`; };
   function html() {
-    const p = project.get(), bar = p.bar || [], names = Object.entries(p.names || {}), advice = barAdvice(bar);
+    const p = project.get(), bar = p.bar || [], names = Object.entries(p.names || {}), advice = barAdvice(bar), near = nearOf(p);
     return `<h2>Buttons and names</h2><p>A button is on the bar while this plays. A name is one thing to do that many wires can call. Wires say what they do.</p>
       ${bar.length ? '<h3>Buttons on the bar</h3>' : ''}${bar.map((b, i) => { const does = p.wires.filter((w) => w.from.instance === BAR && w.from.port === b.key).map((w) => w.to);
-        return `<div class="mk-part">${box(`bar:${b.key}`, `Button ${i + 1}`, b.label)}<p>${does.length ? `It goes to ${esc(things(does))}.` : 'It does nothing yet. Add a wire from the transport bar.'}</p>
+        return `<div class="mk-part">${box(`bar:${b.key}`, `Button ${i + 1}`, b.label)}<p>${does.length ? `It goes to ${esc(things(does))}.` : 'It does nothing yet. Add a wire from the transport bar.'}${near.has(b.key) ? ' It reaches another panel, so it works on the screen itself and not from a phone.' : ''}</p>
         <div class="mk-row">${i ? btn(`bup:${b.key}`, 'Earlier', ` aria-label="Earlier: ${esc(b.label)}"`) : ''}${i < bar.length - 1 ? btn(`bdown:${b.key}`, 'Later', ` aria-label="Later: ${esc(b.label)}"`) : ''}${btn(`bdrop:${b.key}`, 'Remove', ` aria-label="Remove the button ${esc(b.label)}"`)}</div></div>`; }).join('')}${advice ? `<p role="status">${esc(advice)}</p>` : ''}
       ${names.length ? '<h3>Names</h3>' : ''}${names.map(([id, n]) => { const { calledBy, does } = nameUse(p.wires, id), on = calledBy.some((e) => e.instance === BAR);
         return `<div class="mk-part">${box(`name:${id}`, 'Name', n.label)}<p>${calledBy.length ? `Called by ${esc(things(calledBy))}.` : 'Nothing calls it yet.'} ${does.length ? `It goes to ${esc(things(does))}.` : 'It does nothing yet. Add a wire from Names.'}</p>

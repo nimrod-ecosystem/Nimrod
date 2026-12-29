@@ -51,7 +51,7 @@ export function putStyle(doc) { if (!doc.getElementById(STYLE_ID)) doc.head.appe
 
 /**
  * Whether a press on this end can reach a panel outside what was made, through its names and its things too. The bar's button for it is then only for somebody at the
- * screen (panel_buttons.js data-bar-near). FOR asking whether that panel opens a microphone: a phone could press the others. AGAINST, and it won: no panel says so in
+ * screen (panel_buttons.js data-bar-near), and a phone that shows the bar has it gray and says so (phone_bar.js). FOR asking whether that panel opens a microphone: a phone could press the others. AGAINST, and it won: no panel says so in
  * a way that could be trusted here. Pure.
  */
 export function leaves(wires, id, end, seen = new Set()) {
@@ -61,6 +61,9 @@ export function leaves(wires, id, end, seen = new Set()) {
   seen.add(end.instance);
   return wires.some((w) => w.from.instance === end.instance && (w.to.instance === NAMES ? reaches(wires, w.to) : [w.to]).some((e) => leaves(wires, id, e, seen)));
 }
+
+/** The keys of a project's buttons that are only for somebody at the screen. Pure. */
+export const nearOf = ({ bar, wires, place }) => nearButtons(bar, wires, (e) => leaves(wires, place.id, e));
 
 /**
  * One panel's hands on a project that is played in `el`. `view()` its picture, `light()` its walk light, `bars()` draws the panel's rows again, `onEscape` what Escape does while playing (with none,
@@ -145,9 +148,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     play, acts, moves,
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
     bar() {
-      const { bar, wires, place } = project.get();
+      const { bar } = project.get();
       if (!project.playing() || !bar) { own?.destroy(); own = null; return; }
-      own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearButtons(bar, wires, (e) => leaves(wires, place.id, e)) });
+      own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
     },
     end() { calm(); own?.destroy(); own = null; },
     ask: openAsk, key, calm,

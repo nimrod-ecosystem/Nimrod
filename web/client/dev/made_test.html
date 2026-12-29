@@ -22,7 +22,7 @@ import { createBus } from '../bus.js';
 import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
-import { leaves } from '../maker_play.js';
+import { leaves, nearOf } from '../maker_play.js';
 import { fromFile } from '../maker_project.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
 import '../modules/made.js';
@@ -129,6 +129,7 @@ try {
     const bus = createBus(), m = readMade({ [`${MADE}x`]: makeMade(named) }, 'x'), one = () => { const q = forPanel(m); return createProject({ state: { get: () => ({ project: q }) }, rootBus: bus, apart: q.id }); }, a = one(), b = one(), on = (q) => q.nowIn('a')[lampId]?.on;
     a.play(); b.play(); const was = [on(a), on(b)], box = document.createElement('div'); stage.append(box); const drawn = mountBar(box, { rootBus: bus, bar: a.get().bar, instance: a.placed('bar') });
     drawn.el.querySelector('button').click(); check('*** a button goes through the name to its own lamp, and not to the other panel’s ***', on(a) !== was[0] && on(a) !== undefined && on(b) === was[1], J([was, on(a), on(b)])); drawn.destroy(); box.remove(); a.destroy(); b.destroy();
+    check('its own lamp is for a phone too', nearOf(named).size === 0); check('*** a button to a clock beside it is not ***', [...nearOf({ ...named, wires: [named.wires[0], { from: { instance: 'names', port: 'rewind' }, to: { instance: 'clock1', port: 'do:next' } }] })].join() === 'rewind');
     const id = 'h1', w = (f, t) => ({ from: { instance: f, port: 'x' }, to: { instance: t, port: 'x' } });
     check('*** what goes on to another panel, even through a door, is only for somebody at the screen ***', leaves([], id, { instance: 'clock1', port: 'x' }) && leaves([w('h1.d1', 'recorder')], id, { instance: 'h1.d1', port: 'x' }) && !leaves([w('h1.d1', 'h1.r1.t1'), w('h1.r1.t1', 'h1.d1')], id, { instance: 'h1.d1', port: 'x' }));
   }
