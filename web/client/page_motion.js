@@ -31,6 +31,9 @@ export const PAGE_EFFECTS = {
     from: 'opacity:var(--pm-see);transform:scale(var(--pm-size))' },
   stretch: { name: 'Stretch out', words: ['bar', 'line', 'draw', 'stretch'], ms: 900, ease: 'ease-out', vars: {},
     from: 'transform:scaleX(0)' },                                                  // from its own transform-origin
+  // `scale`, not `transform`: a button may be placed by a transform of its own, and this is added to it.
+  press: { name: 'Give under a press', words: ['button', 'press', 'click', 'push'], ms: 160, ease: 'ease-out', vars: { size: 0.94 },
+    from: 'scale:var(--pm-size)' },
   light: { name: 'Light up once', words: ['point', 'highlight', 'light', 'glow'], ms: 900, ease: 'ease-in-out', vars: {},
     frames: '0%,100%{background:transparent}50%{background:var(--accent,currentColor);text-shadow:none;color:var(--surface,#fff)}' },
 };
@@ -55,6 +58,8 @@ export const PAGE_PRESETS = {
     parts: [{ on: 'self', effect: 'slide', far: '32px', ms: 350 }] },
   back: { name: 'Back to the one before', words: ['back', 'previous', 'turn', 'page'],
     parts: [{ on: 'self', effect: 'slide', far: '-32px', ms: 350 }] },
+  press: { name: 'A button is pressed', words: ['button', 'press', 'click'],            // press_feel.js, for every button on a screen
+    parts: [{ on: 'self', effect: 'press' }] },
 };
 // Lines past this many come in together, so a long list is all there in about a second.
 const IN_TURN = 6;

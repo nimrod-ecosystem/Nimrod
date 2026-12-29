@@ -518,6 +518,8 @@ export const SUITES = [
   'game_kit',
   // 2026-12-29: how words, cards, and panels arrive: the one pool of fades, rises, and slides (page_motion.js).
   'page_motion',
+  // 2026-12-29: a button moves, and can click, when it is pressed, once to a press (press_feel.js).
+  'press_feel',
   // 2026-12-26: "It starts by itself" that comes with the server's settings, in every module with a Start button.
   'late_start',
   // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every
