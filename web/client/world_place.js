@@ -43,7 +43,13 @@ export const FORMAT = 'nimrod.place.v1';
 /** A place with rules or routes in it. It has a name of its own because a page still open from before would read it as v1, leave them out, and save it without them;
  *  so it says "a newer Nimrod wrote this" there instead. One with neither is still v1, and opens anywhere. */
 export const FORMAT_RULES = 'nimrod.place.v2';
-export const stamped = (p) => ({ ...p, format: p.rules?.length || p.routes?.length ? FORMAT_RULES : FORMAT });
+/** A place where something is turned or sized in between the steps (row 2.884, a smooth drag). The same reason: a page from before would read a turn of 30 as 45 and a
+ *  size of 1.4 as 1, and save that. It may have rules and routes too. What is marked v1 or v2 is still read by the steps, as it always was. */
+export const FORMAT_FREE = 'nimrod.place.v3';
+const KNOWN = [FORMAT, FORMAT_RULES, FORMAT_FREE];
+const between = (t) => !SIZES.includes(t.size) || (!t.wall && t.turn % TURN_STEP !== 0);
+/** With the mark it needs, for what is in it now. */
+export const stamped = (p) => ({ ...p, format: Object.values(p.rooms || {}).some((r) => r.things.some(between)) ? FORMAT_FREE : p.rules?.length || p.routes?.length ? FORMAT_RULES : FORMAT });
 /** Guesses, as RULES_MAX: a house full of guards, and a walk with more turns than anybody would place by hand. */
 export const ROUTES_MAX = 24, POINTS_MAX = 40;
 /** How fast somebody on a route goes, metres a second: a stroll. Half of what a player does (walker.js), so they can be caught up with. */
@@ -54,6 +60,13 @@ export const RULES_MAX = 24;
 export const THINGS_MAX = 40;
 export const SIZES = Object.freeze([0.5, 0.75, 1, 1.25, 1.5, 2]);      // small enough steps to see, few enough to press through
 export const TURN_STEP = 45;
+/** The next of those sizes up (`way` 1) or down (-1), from any size at all; the same size when there is none. */
+export const nextSize = (size, way) => (way > 0 ? SIZES.find((s) => s > size) : SIZES.findLast((s) => s < size)) ?? size;
+/** The next step round, from any turn: from 30 it is 45. */
+export const nextTurn = (turn) => ((Math.floor(turn / TURN_STEP) + 1) * TURN_STEP) % 360;
+/** A turn and a size as a place keeps them when they are not by the steps: a whole degree, and two decimals between the smallest and the biggest. */
+export const freeTurn = (v) => ((Math.round(v) % 360) + 360) % 360;
+export const freeSize = (v) => Math.round(Math.min(SIZES.at(-1), Math.max(SIZES[0], v)) * 100) / 100;
 export const WALLS = Object.freeze(['north', 'east', 'south', 'west']);
 /** Each wall: which way it lies from the room, and the turn that makes a thing on it face the room (as props3d.js roomShell has them). */
 export const WALL = Object.freeze({
@@ -168,34 +181,35 @@ export function cleanRoute(r) {
   const who = isId('r', r.who?.room) && isId('t', r.who?.thing) ? { room: r.who.room, thing: r.who.thing } : null;
   return { id: r.id, name: word(r.name, 'Route'), go: ['back', 'around', 'once'].includes(r.go) ? r.go : 'back', speed: tidy(num(r.speed, 0.1, 10, STROLL)), who, points, ...(r.off === true ? { off: true } : {}) };
 }
-function cleanThing(t, i, taken) {
+/** `free`: from a place marked FORMAT_FREE, where a turn and a size in between are meant. */
+function cleanThing(t, i, taken, free = false) {
   if (!t || typeof t !== 'object' || typeof t.of !== 'string' || !/^[\w:-]{1,60}$/.test(t.of)) return null;
   let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : free && Number.isFinite(t.size) ? freeSize(t.size) : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
   if (t.of.startsWith('mine:') && typeof t.move === 'string' && /^[\w-]{1,40}\.\d{1,4}$/.test(t.move)) both.move = t.move;        // which movement of whose: models_kept.js
   const said = readTags(t.tags); if (Object.keys(said).length) both.tags = said;
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };
-  return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
+  return { ...both, x: tidy(num(t.x, -50, 50, 0)), z: tidy(num(t.z, -50, 50, 0)), turn: free ? freeTurn(num(t.turn, -3600, 3600, 0)) : ((Math.round(num(t.turn, -3600, 3600, 0) / TURN_STEP) * TURN_STEP) % 360 + 360) % 360 };
 }
 /** Is it kept in a form this file does not know? Then a newer Nimrod wrote it, and it is not for this one to write over. */
-export const isNewer = (p) => typeof p?.format === 'string' && p.format !== FORMAT && p.format !== FORMAT_RULES;
+export const isNewer = (p) => typeof p?.format === 'string' && !KNOWN.includes(p.format);
 /** A place as kept, made safe; null when it cannot be stood in. Things past the most are left out. Pure. */
 export function readPlace(p) {
-  if (!p || typeof p !== 'object' || (p.format !== FORMAT && p.format !== FORMAT_RULES) || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
+  if (!p || typeof p !== 'object' || !KNOWN.includes(p.format) || typeof p.map !== 'string' || p.map.length > 5000 || !p.rooms || typeof p.rooms !== 'object') return null;
   const map = mapRows(p.map), rooms = {};
   if (map.w > 64 || map.d > 64) return null;              // 64 cells is the widest floor the Brick builder has
   for (const id of [...new Set(p.map)].filter(isRoom).sort()) {
     const c = cellsOf(map, id), r = own(p.rooms, id) && p.rooms[id] && typeof p.rooms[id] === 'object' ? p.rooms[id] : {}, taken = new Set();
     if (!c?.full) return null;
     rooms[id] = { ...(isId('r', r.id) ? { id: r.id } : {}), name: word(r.name, `Room ${id.toUpperCase()}`), walls: material(r.walls, 'plaster'), floor: material(r.floor, 'floorboards'), ...hueAs('wallhue', r.wallhue), ...hueAs('floorhue', r.floorhue),
-      things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken)).filter(Boolean) };
+      things: (Array.isArray(r.things) ? r.things : []).slice(0, THINGS_MAX).map((t, i) => cleanThing(t, i, taken, p.format === FORMAT_FREE)).filter(Boolean) };
   }
   if (!Object.keys(rooms).length) return null;
   const rules = (Array.isArray(p.rules) ? p.rules : []).map(cleanRule).filter(Boolean).slice(0, RULES_MAX);
   const routes = (Array.isArray(p.routes) ? p.routes : []).map(cleanRoute).filter(Boolean).slice(0, ROUTES_MAX);
-  return named({ format: rules.length || routes.length ? FORMAT_RULES : FORMAT, ...(rules.length ? { rules } : {}), ...(routes.length ? { routes } : {}), id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : HOME, kind: 'house', name: word(p.name, 'My house', 60),
+  return named({ format: stamped({ rooms, rules, routes }).format, ...(rules.length ? { rules } : {}), ...(routes.length ? { routes } : {}), id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : HOME, kind: 'house', name: word(p.name, 'My house', 60),
     cell: num(p.cell, 0.1, 5, 0.5), high: num(p.high, 1.5, 10, 2.5), inside: typeof p.inside === 'string' ? p.inside.slice(0, 40) : null, map: map.rows.join('\n'), rooms, doors: p.doors && typeof p.doors === 'object' ? p.doors : {}, last: Number.isInteger(p.last) ? num(p.last, 0, 1e8, 0) : 0 });
 }
 
@@ -223,8 +237,8 @@ export function changeDoor(place, id, change) {
   const key = Object.keys(place.doors).find((k) => place.doors[k].id === id);
   return key ? { ...place, doors: { ...place.doors, [key]: { id, ...cleanDoor({ ...place.doors[key], ...change }) } } } : place;
 }
-export const removeThing = (place, room, id) => withRoom(place, room, { things: place.rooms[room].things.filter((t) => t.id !== id) });
-export const changeThing = (place, room, id, change) => withRoom(place, room, { things: place.rooms[room].things.map((t) => (t.id === id ? { ...t, ...change } : t)) });
+export const removeThing = (place, room, id) => stamped(withRoom(place, room, { things: place.rooms[room].things.filter((t) => t.id !== id) }));
+export const changeThing = (place, room, id, change) => stamped(withRoom(place, room, { things: place.rooms[room].things.map((t) => (t.id === id ? { ...t, ...change } : t)) }));
 /**
  * Where a thing may stand, near where it was asked to: inside the walls. `box` is how big it is before turning, [wide, high, deep].
  * Things may stand in each other. FOR stopping them: it looks tidier. AGAINST: a rug goes under a table and a lantern on it.

@@ -31,7 +31,7 @@ import { material, hued } from '../materials.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from '../world_ports.js';
 import { classifyPatch } from '../links.js';
 import { drawOutside, scatter, skyOf, WINDOW_VIEWS } from '../window_view.js';
-import { WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { nextSize, nextTurn, freeTurn, freeSize, isNewer, FORMAT_FREE, WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { THINGS, shelf, labelOf, canWear, canHue, hasLight, HUES, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
@@ -570,6 +570,19 @@ try {
     press('done'); press('panel:add'); press('panel:mine'); press(`offdevice:${mine.id}`); check('taking it off the device asks once more', !!myModels.about(mine.id) && /Press again/.test(has(`offdevice:${mine.id}`).textContent));
     press(`offdevice:${mine.id}`); await new Promise((r) => setTimeout(r, 300)); check('... and then it is gone', !myModels.about(mine.id) && !(await (async () => { const k = createModelsKept(); await k.load(); return k.about(mine.id); })()));
     m.destroy();
+  }
+
+  section('turned and sized in between the steps');
+  {
+    const home = readPlace(copy(starterHouse('h1'))), odd = (format, more) => { const h = copy(home); h.format = format; Object.assign(h.rooms.a.things[1], more); return h; }, two = (p) => [p.rooms.a.things[1].turn, p.rooms.a.things[1].size];
+    check('*** a place from before is read as it always was: by the steps ***', ['nimrod.place.v1', 'nimrod.place.v2'].every((f) => J(two(readPlace(odd(f, { turn: 30, size: 1.4 })))) === '[45,1]' && J(two(readPlace(odd(f, { turn: 20, size: 'x' })))) === '[0,1]') && home.format === 'nimrod.place.v1');
+    const free = changeThing(home, 'a', 't2', { turn: 30, size: 1.4 }); check('*** changed to one in between, it is marked so that an older page leaves it alone ***', free.format === FORMAT_FREE && FORMAT_FREE === 'nimrod.place.v3' && home.format === 'nimrod.place.v1', free.format);
+    check('... and comes back as it was', sorted(readPlace(copy(free))) === sorted(free) && !isNewer(free) && isNewer({ format: 'nimrod.place.v4' }), J(two(readPlace(copy(free)))));
+    check('back on a step, or taken away, the mark is what it was', changeThing(free, 'a', 't2', { turn: 45, size: 1.5 }).format === 'nimrod.place.v1' && removeThing(free, 'a', 't2').format === 'nimrod.place.v1');
+    const point = (k, x) => ({ room: home.rooms[k].id, x, z: 1 }), both = readPlace({ ...copy(free), routes: [{ id: 'w900', points: [point('a', -1), point('a', 1)] }] }); check('with a route too it keeps both', both.format === FORMAT_FREE && both.routes.length === 1 && changeThing(both, 'a', 't2', { turn: 0, size: 1 }).format === 'nimrod.place.v2');
+    check('a whole degree, two decimals, and within the sizes there are', J(two(readPlace(odd(FORMAT_FREE, { turn: -29.6, size: 1.4159 })))) === '[330,1.42]' && J(two(readPlace(odd(FORMAT_FREE, { turn: 'x', size: 99 })))) === '[0,2]' && two(readPlace(odd(FORMAT_FREE, { size: null })))[1] === 1 && freeTurn(359.7) === 0 && freeSize(0.1) === 0.5);
+    check('*** the next size up or down, from anywhere ***', nextSize(1.4, 1) === 1.5 && nextSize(1.4, -1) === 1.25 && nextSize(1, 1) === 1.25 && nextSize(2, 1) === 2 && nextSize(0.5, -1) === 0.5 && nextTurn(30) === 45 && nextTurn(45) === 90 && nextTurn(315) === 0 && nextTurn(359) === 0);
+    rows = { world_builder: kept({ home: { place: free, updated: 5 } }), brick_builder: kept() }; start(); press('enter:a'); press('thing:t2'); press('bigger'); press('spin'); check('Bigger and Turn it go to the next step', J(two(saved())) === '[45,1.5]' && saved().format === 'nimrod.place.v1', J(two(saved()))); m.destroy();
   }
 
   section('handles on the chosen thing');

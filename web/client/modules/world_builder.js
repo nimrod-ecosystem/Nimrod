@@ -30,7 +30,7 @@ import { createScene3d } from '../scene3d.js';
 import { attachHandles3d } from '../handles3d.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
 import { modelSvg, SHARED_KEY, BUILD_PREFIX } from '../brick_models.js';
-import { WALL, WALLS, SIZES, TURN_STEP, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
+import { WALL, WALLS, SIZES, TURN_STEP, nextSize, nextTurn, THINGS_MAX, HOME, starterHouse, houseId, lastOf, isNewer, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, nameRoom, ROOM_NAMES } from '../world_plan.js';
 import { material, hued } from '../materials.js';
 import { skyFrom, SKY_TICK_MS } from '../sky.js';
@@ -388,9 +388,9 @@ registerModule(
     }
     /** What a handle asks for, as a change to the thing. Moving goes anywhere; a turn and a size go by the steps the buttons have, which are the ones kept. */
     function asks(t, c) {
+      if (c.by === 'press' && c.kind !== 'move') return c.kind === 'turn' ? { turn: nextTurn(t.turn) } : { size: nextSize(t.size, c.scale > 1 ? 1 : -1) };
       if (c.kind === 'turn') return { turn: (((Math.round((t.turn + c.turn) / TURN_STEP) * TURN_STEP) % 360) + 360) % 360 };
       if (c.kind === 'scale') {
-        if (c.by === 'press') return { size: SIZES[Math.min(SIZES.length - 1, Math.max(0, SIZES.indexOf(t.size) + (c.scale > 1 ? 1 : -1)))] };
         const far = (s) => Math.abs(Math.log(s / (t.size * c.scale))); return { size: SIZES.reduce((a, b) => (far(b) < far(a) ? b : a)) };
       }
       const [x, up, z] = c.move, y = t.y + (c.by === 'press' ? Math.sign(up) * RISE : up), wall = t.wall && WALL[t.wall];
@@ -558,12 +558,12 @@ registerModule(
       if (panel === 'list') { const names = labels(); return say + row(btn('close', '◀ Back', ' is-go'), ...r.things.map((x) => btn(`thing:${x.id}`, names.get(x.id))), ...doorsOf(place, room).map((d) => btn(`dress:${d.id}`, `Change the look of: ${doorWord(d)}`))); }
       if (gate) return `<p role="status">${esc(doorWord(gate))}. ${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('panel:shape', 'Shape'), btn('panel:mat', 'Material'), btn('panel:frame', 'Frame'), btn('undo', 'Undo', gone0()), ...look);
       if (t) {
-        const i = SIZES.indexOf(t.size), gone = (yes) => (yes ? ' disabled' : '');
+        const gone = (yes) => (yes ? ' disabled' : '');
         const ruled = place.rules && dressed(place, { row: brickRow(), room }).rooms[room].things.find((x) => x.id === sel) !== t ? 'A find and replace changes how this looks. ' : '';
         return `<p role="status">${esc(labels().get(sel))}. ${ruled}${esc(note)}</p>` + row(btn('done', 'Done', ' is-go'), btn('move:left', '← Left'), btn('move:right', 'Right →'),
           ...(t.wall ? [btn('move:up', 'Up'), btn('move:down', 'Down'), btn('nextwall', 'To the next wall')]
             : [btn('move:away', '↑ Farther'), btn('move:near', '↓ Closer'), btn('spin', 'Turn it'), btn('move:up', 'Raise it'), btn('move:down', 'Lower it', gone(!t.y))]),
-          btn('bigger', 'Bigger', gone(i >= SIZES.length - 1)), btn('smaller', 'Smaller', gone(i <= 0)),
+          btn('bigger', 'Bigger', gone(nextSize(t.size, 1) === t.size)), btn('smaller', 'Smaller', gone(nextSize(t.size, -1) === t.size)),
           ...(hasLight(t.of) ? [btn('panel:light', 'Light')] : []), ...(canWear(t) ? [btn('panel:mat', 'Material')] : []), ...(canHue(t) ? [btn('panel:hue', 'Color')] : []), ...(t.of === 'window' ? [btn('panel:shape', 'Shape'), btn('panel:view', 'What is outside'), btn('panel:cloth', 'Curtains')] : []), ...(isBrick(t.of) ? [btn('panel:brickas', 'Bricks or smooth')] : []), ...(on && movesOf(t).length ? [btn('panel:moves', 'Movement')] : []),
           btn('take', 'Take it away'), btn('undo', 'Undo', gone(!undo.length)), ...look);
       }
@@ -812,15 +812,15 @@ registerModule(
         const w = waysIn(facing()), [x, z] = way === 'left' || way === 'right' ? w.right : w.away, k = way === 'right' || way === 'away' ? STEP : -STEP;
         alter({ x: t.x + x * k, z: t.z + z * k });
       },
-      spin() { const t = thingIn(place, room, sel); if (t && !t.wall) alter({ turn: (t.turn + TURN_STEP) % 360 }); },
+      spin() { const t = thingIn(place, room, sel); if (t && !t.wall) alter({ turn: nextTurn(t.turn) }); },
       nextwall() {
         const t = thingIn(place, room, sel); if (!t?.wall) return;
         const wall = WALLS[(WALLS.indexOf(t.wall) + 1) % 4];
         if (at !== 'above') at = wall;
         alter({ wall, along: 0 });
       },
-      bigger() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(t.size) + 1)] }); },
-      smaller() { const t = thingIn(place, room, sel); if (t) alter({ size: SIZES[Math.max(0, SIZES.indexOf(t.size) - 1)] }); },
+      bigger() { const t = thingIn(place, room, sel); if (t) alter({ size: nextSize(t.size, 1) }); },
+      smaller() { const t = thingIn(place, room, sel); if (t) alter({ size: nextSize(t.size, -1) }); },
       moveas(m) { const t = thingIn(place, room, sel); if (t && isMine(t.of) && (t.move || '') !== (m || '')) alter({ move: m || undefined }); },
       play() { if (play && !play.only) { playOff(); bar(); redo(); return; } if (!eye?.on()) return; playOff(); sel = null; panel = ''; note = ''; play = { from: now(), only: null, timer: null }; bar(); redo(); },
       brickas(l) { const t = thingIn(place, room, sel); if (t && t.look !== (l || '')) alter({ look: l || '' }); },
