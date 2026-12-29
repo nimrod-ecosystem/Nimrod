@@ -34,6 +34,9 @@ const out = document.getElementById('results'), J = (v) => JSON.stringify(v);
 const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
 function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || more === '' ? '' : `   ${more}`}`; out.append(d); }
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+/** Looks again until it is so, for up to 5 seconds: a fixed wait failed once on a slow computer. Longer only when it is not going to be so. */
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { try { if (fn()) return true; } catch { /* not yet */ } if (Date.now() > end) return false; await wait(20); } };
+const soon = async (name, fn, detail = () => '') => { const ok = await until(fn); let d = ''; try { d = detail(); } catch { /* it said why above */ } check(name, ok, d); };
 
 /** A folder that behaves like the browser's, over a plain object. `perm` is shared by everything in it. */
 function dir(name, tree = {}, perm = { state: 'granted' }) {
@@ -135,18 +138,18 @@ try {
     const btn = (act, label, more = '') => `<button data-act="${act}"${more}>${label}</button>`, draw = () => { el.innerHTML = view.html(); }, said = () => el.querySelector('[data-svsaid]').textContent;
     view = createSaveView({ saved: createSaved({ kind: 'project', dbName: dbName(), store: memStore() }), now: () => it, others: () => ['Castle 2'], btn, redraw: draw, download: (d, n, t) => files.push([n, t]),
       goBack: (thing, v) => { back.push([thing, v.n]); return 'Back.'; }, saveAs: (n) => { it = { id: 'h2', name: n, thing: it.thing }; return `Now “${n}”.`; } });
-    const press = async (a) => { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a); if (!b) throw new Error(`no button ${a}`); const [, what, arg] = a.split(':'); await view.act(what, arg); await wait(); };
+    const press = async (a) => { let b = null; await until(() => (b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a))); if (!b) throw new Error(`no button ${a}`); const [, what, arg] = a.split(':'); await view.act(what, arg); };
     const acts = (k) => [...el.querySelectorAll(`[data-act^="sv:${k}:"]`)].map((b) => b.dataset.act);
-    draw(); await wait(); check('nothing saved yet, and where they would go', /None saved yet/.test(el.textContent) && /this device only/.test(el.textContent));
-    await press('sv:save'); check('*** one press saves ***', said() === 'Saved as Version 1.' && acts('back').length === 1, said());
-    await press('sv:save'); check('again: nothing is different', /Nothing is different since Version 1/.test(said()), said());
-    it.thing = { a: 2 }; await press('sv:save'); const oldest = acts('back').at(-1); await press(oldest); check('*** the older one goes back ***', J(back) === J([[{ a: 1 }, 1]]) && said() === 'Back.', J(back));
-    await press(acts('file')[0]); check('downloaded', files.length === 1 && readSaved(files[0][1]).thing.a === 2 && /Downloaded/.test(said()));
-    const d = acts('drop')[0]; await press(d); check('*** Delete asks first ***', acts('drop').length === 2 && /Delete it\?/.test(el.textContent)); await press(d); check('... and then it is gone', acts('drop').length === 1 && /deleted/.test(said()), said());
-    await press('sv:as'); check('*** Save as comes with a free name, so nobody has to type ***', el.querySelector('[data-svname]').value === 'Castle 3');
-    view.typed('castle 2'); await press('sv:asgo'); check('a name that is taken is refused', /already have/.test(said()) && it.id === 'h1', said());
-    view.typed('Fort'); await press('sv:asgo'); check('*** another one, with no versions of its own yet ***', it.name === 'Fort' && said() === 'Now “Fort”.' && /None saved yet/.test(el.textContent) && !el.querySelector('[data-svname]'), said());
-    for (let i = 0; i < SHOWN + 2; i++) { it.thing = { b: i }; await view.act('save'); } await wait(); check('a long list starts short', acts('back').length === SHOWN); await press('sv:all'); check('... and can be all shown', acts('back').length === SHOWN + 2);
+    draw(); await soon('nothing saved yet, and where they would go', () => /None saved yet/.test(el.textContent) && /this device only/.test(el.textContent));
+    await press('sv:save'); await soon('*** one press saves ***', () => said() === 'Saved as Version 1.' && acts('back').length === 1, () => said());
+    await press('sv:save'); await soon('again: nothing is different', () => /Nothing is different since Version 1/.test(said()), () => said());
+    it.thing = { a: 2 }; await press('sv:save'); await until(() => acts('back').length === 2); const oldest = acts('back').at(-1); await press(oldest); await soon('*** the older one goes back ***', () => J(back) === J([[{ a: 1 }, 1]]) && said() === 'Back.', () => J(back));
+    await press(acts('file')[0]); await soon('downloaded', () => files.length === 1 && readSaved(files[0][1]).thing.a === 2 && /Downloaded/.test(said()));
+    const d = acts('drop')[0]; await press(d); await soon('*** Delete asks first ***', () => acts('drop').length === 2 && /Delete it\?/.test(el.textContent)); await press(d); await soon('... and then it is gone', () => acts('drop').length === 1 && /deleted/.test(said()), () => said());
+    await press('sv:as'); await soon('*** Save as comes with a free name, so nobody has to type ***', () => el.querySelector('[data-svname]').value === 'Castle 3');
+    view.typed('castle 2'); await press('sv:asgo'); await soon('a name that is taken is refused', () => /already have/.test(said()) && it.id === 'h1', () => said());
+    view.typed('Fort'); await press('sv:asgo'); await soon('*** another one, with no versions of its own yet ***', () => it.name === 'Fort' && said() === 'Now “Fort”.' && /None saved yet/.test(el.textContent) && !el.querySelector('[data-svname]'), () => said());
+    for (let i = 0; i < SHOWN + 2; i++) { it.thing = { b: i }; await view.act('save'); } await until(() => acts('all').length || el.querySelector('[data-act="sv:all"]')); await soon('a long list starts short', () => acts('back').length === SHOWN); await press('sv:all'); await soon('... and can be all shown', () => acts('back').length === SHOWN + 2);
     it = { ...it, name: '<img src=x onerror=alert(1)>' }; draw(); check('a name is only words', !el.querySelector('img')); view.destroy();
   }
 
@@ -155,13 +158,13 @@ try {
     const bus = createBus(), row = kept(), el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; document.getElementById('stage').append(el);
     const m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: 'm1', state: kept(), makeState: (k) => (k === 'module_maker' ? row : kept()), screenPanels: () => [], reducedMotion: true, chooseMode: () => 'point',
       makerIO: { makeScene: () => ({ camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => null, rectOf: () => null, destroy() {} }), raf: () => 1, dropRaf() {}, pads: () => [] } });
-    m.init(); await wait();
-    const button = (a) => [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a), press = async (a) => { if (!button(a)) throw new Error(`no button ${a}`); button(a).focus(); button(a).click(); await wait(150); }, project = () => row.get().project, said = () => el.querySelector('[data-svsaid]').textContent;
-    await press('side:projects'); check('*** Projects has Save, Save as, and opening a file ***', ['sv:save', 'sv:as', 'file'].every(button));
-    const id = project().id; await press('sv:save'); check('saved', /Version 1/.test(said()), said()); check('the button pressed still has the keyboard', document.activeElement === button('sv:save') || !document.hasFocus());
+    m.init();
+    const button = (a) => [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a), press = async (a) => { await until(() => button(a)); if (!button(a)) throw new Error(`no button ${a}`); button(a).focus(); button(a).click(); }, project = () => row.get().project, said = () => el.querySelector('[data-svsaid]').textContent;
+    await press('side:projects'); await soon('*** Projects has Save, Save as, and opening a file ***', () => ['sv:save', 'sv:as', 'file'].every(button));
+    const id = project().id; await press('sv:save'); await soon('saved', () => /Version 1/.test(said()), () => said()); check('the button pressed still has the keyboard', document.activeElement === button('sv:save') || !document.hasFocus());
     const box = el.querySelector('[data-pname]'); box.value = 'Changed'; box.dispatchEvent(new Event('change', { bubbles: true })); check('its name is changed', project().name === 'Changed');
-    await press([...el.querySelectorAll('[data-act^="sv:back:"]')][0].dataset.act); check('*** and goes back with the version ***', project().name === 'My first project' && /Undo/.test(said()), said()); await press('undo'); check('*** Undo gives back the change ***', project().name === 'Changed');
-    await press('sv:as'); await press('sv:asgo'); check('*** Save as: another one is open, and the first is with the others ***', project().name === 'Changed 2' && project().id !== id && !!button(`open:${id}`) && /kept as it was/.test(said()), said());
+    await press([...el.querySelectorAll('[data-act^="sv:back:"]')][0].dataset.act); await soon('*** and goes back with the version ***', () => project().name === 'My first project' && /Undo/.test(said()), () => said()); await press('undo'); await soon('*** Undo gives back the change ***', () => project().name === 'Changed');
+    await press('sv:as'); await press('sv:asgo'); await soon('*** Save as: another one is open, and the first is with the others ***', () => project().name === 'Changed 2' && project().id !== id && !!button(`open:${id}`) && /kept as it was/.test(said()), () => said());
     m.destroy(); check('nothing left behind', !el.innerHTML);
   }
 } catch (err) { check('unexpected error', false, String((err && err.stack) || err)); }
