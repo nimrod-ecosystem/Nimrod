@@ -607,10 +607,11 @@ try {
     press('cut'); check('its walls changed, it is still seen from there', Math.abs(p().looks.turn - 25) < 0.01 && q('.wb-model') !== pic);
     press('plan'); const all0 = copy(p().frame), spots = all('.wb-spot').length; check('the plan: all of it', p().looks.at === null && !has('look:fit') && !!has('looks'));
     press('look:in'); press('look:in'); await new Promise((yes) => setTimeout(yes, 80)); const f1 = copy(p().frame), cell = q('.wb-stage').clientWidth / f1.w; check('*** closer, and it fills the picture ***', f1.w < all0.w && Math.abs(q('.wb-sheet').clientWidth - q('.wb-stage').clientWidth) < 2, J([all0, f1]));
-    const b = spot('room:a'), r = q('.wb-stage').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; poke(b, 'pointerdown', x, y); poke(b, 'pointermove', x - 60, y); poke(b, 'pointerup', x - 60, y); b.click();
+    const b = has('room:a'), r = q('.wb-stage').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; poke(b, 'pointerdown', x, y); poke(b, 'pointermove', x - 60, y); poke(b, 'pointerup', x - 60, y); b.click();
     check('*** a room dragged slides the plan, and is not chosen ***', Math.abs(p().frame.x - f1.x - 60 / cell) < 0.05 && !p().mark, J([f1, p().frame, cell, p().mark])); await new Promise((yes) => setTimeout(yes, 5)); b.click(); check('... and pressed, it is', p().mark?.room === 'a'); press('unmark');
-    for (let i = 0; i < 12; i++) press('look:in'); check('very close: what is out of the picture has no button', all('.wb-spot').length < spots && p().looks.span >= 4, J([spots, all('.wb-spot').length, p().looks.span]));
-    press('looks'); press('look:fit'); check('*** and all of it again ***', J(p().frame) === J(all0) && all('.wb-spot').length === spots && !has('look:turnLeft'), J([p().frame, all0])); check('looking changes nothing in the house', !saved());
+    press('looks'); for (let i = 0; i < 12; i++) press('look:in'); for (let i = 0; i < 30; i++) press('look:slideLeft');
+    check('very close, at its right edge: what is out of the picture has no button', all('.wb-spot').length < spots && p().looks.span >= 4, J([spots, all('.wb-spot').length, p().looks.span]));
+    press('look:fit'); check('*** and all of it again ***', J(p().frame) === J(all0) && all('.wb-spot').length === spots && !has('look:turnLeft'), J([p().frame, all0])); check('looking changes nothing in the house', !saved());
     bus.publish('view3d/look', { way: 'in' }); check('said aloud too', p().frame.w < all0.w || p().frame.d < all0.d); m.destroy();
   }
 
@@ -624,7 +625,7 @@ try {
     const behind = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ ...home.rooms.a.things[4], x: 0 }] } } }, [, e] = hang(behind, 'picture', 'north'); check('not behind a bookcase', Math.abs(e.along) >= (box(home.rooms.a.things[4])[0] + box(e)[0]) / 2 - 1e-3, J(e));
     const wide = { ...bare, rooms: { ...bare.rooms, a: { ...bare.rooms.a, things: [{ id: 't1', of: 'picture', wall: 'north', along: 0, y: 1.6, size: 9, mat: '', look: '' }] } } }; check('no room anywhere: where it was asked to', hang(wide, 'picture', 'north')[1].along === 0);
     rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); const said = [];
-    for (let i = 0; i < 20 && !/no free spot/.test(said.at(-1) || ''); i++) { press('panel:add'); press('add:picture'); said.push(q('.wb-bar').textContent); }
+    for (let i = 0; i < 20 && !/no free spot/.test(said.at(-1) || ''); i++) { if (i) press('done'); press('panel:add'); press('add:picture'); said.push(q('.wb-bar').textContent); }
     check('*** a full wall is said, once it is full and not before ***', said.length > 1 && /It is on the wall/.test(said[0]) && /no free spot on this wall/.test(said.at(-1)) && thingIn(p().place, 'a', p().sel).along === 0, J(said.map((s) => s.slice(0, 90)))); m.destroy();
   }
 
