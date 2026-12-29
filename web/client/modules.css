@@ -538,6 +538,17 @@
 .ab-msgb:disabled{opacity:.45;cursor:default}
 .ab-msgb.ab-lit{outline:max(3px,calc(var(--u,1px) * 2.5)) solid var(--ab-lit);outline-offset:2px}
 .ab-msgb:focus-visible{outline:3px solid var(--ab-lit);outline-offset:2px}
+/* THINGS TO SAY BACK (row 2.899; board.js argues the sizes and sets the columns). One with nothing in it keeps its place, unseen. */
+.ab-replies{display:grid;gap:6px;flex:0 0 auto;min-width:0;position:relative}
+.ab-replies[hidden]{display:none}
+.ab-reply{min-width:0;overflow:hidden;border:2px dashed var(--ab-line);border-radius:12px;padding:2px 8px;background:var(--ab-card,transparent);
+  color:var(--ab-ink);cursor:pointer;font:700 16px/1.2 var(--font,system-ui,sans-serif);overflow-wrap:anywhere}
+.ab-reply:disabled{visibility:hidden}
+.ab-reply.ab-lit{border-style:solid;border-color:var(--ab-lit);box-shadow:inset 0 0 0 3px var(--ab-lit)}
+.ab-reply:focus-visible{outline:3px solid var(--ab-lit);outline-offset:-3px}
+.ab-reply-note{position:absolute;inset:auto 0 100%;margin:0;padding:4px 8px;text-align:center;pointer-events:none;background:var(--ab-card,#1b2429);color:var(--ab-ink);
+  border:1px solid var(--ab-line);border-radius:8px;font:600 15px/1.25 var(--font,system-ui,sans-serif)}
+.ab-reply-note:empty{display:none}
 /* *** THE BOARD'S OWN SETTINGS PANEL (its gear) IS GONE (row 2.95, Mike 2026-10-16: "No module should
  * have a settings menu separate from that."). *** Choosing a board, the row, the lock, Edit this board and
  * Make a new board are rows in the one settings menu; the cards keep the whole surface. */

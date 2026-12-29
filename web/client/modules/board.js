@@ -78,6 +78,9 @@ const DEFAULT_CLIP_BASE = new URL('../aac/audio', import.meta.url).href;
 // the person's Nimrod folder - and the one lookup order, own -> shipped -> the browser's voice (board_sounds.js).
 import { createBoardSounds, createWordRecorder, clipChoices, soundFilesOf } from '../board_sounds.js';
 import { normalizeBoard, tierOf, gridOf, BUILTIN_BOARDS, YESNO } from '../aac_vocab.js';
+import { repliesTo } from '../response_tree.js';           // (row 2.899, beta) things to say back
+import { watchSaidTo, REPLIES_SETTLE_MS } from '../shown_elsewhere.js';
+import { PERSON_KNOWN } from '../person_known.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';   // (row 2.290) the "I have something to say" signal
 import { TONES, TONE_LABELS, toneOf } from '../tone.js';     // (2026-11-28) how the words are said
 import { createMediaSourcesClient } from '../media_sources.js';
@@ -179,6 +182,11 @@ const FIT_SPARE = 0.96;
 // the board failing at its actual job to keep a convenience visible, which is the wrong trade
 // every time. The setting is still in the menu at any size.
 const SWITCHER_MIN_H = 220;
+// THINGS TO SAY BACK (row 2.899), a row of four under the cards. 52px a row: two lines of 16px words and their edges, and past
+// the 44px a finger needs. 130px a reply: "How are you?" on one line and the longest of ours on two; four across where they fit, else two
+// and two. AGAINST a fixed height: a long name in "this or that" can be cut short; a row that grew would move the cards.
+// At most a quarter of the board: the cards are what a person relies on, so on a small panel they keep the room.
+const REPLIES = 4, REPLY_H = 52, REPLY_W = 130, REPLY_GAP = 6, REPLIES_SHARE = 1 / 4;
 
 // *** HOW LOPSIDED A CARD MAY GET BEFORE THE GRID IS TURNED. ***
 //
@@ -265,6 +273,7 @@ const DEFAULTS = {
   showBoards: false,
   // The message bar (row 2.190, 2026-11-02): OFF to start. See its SETTINGS entry.
   messageBar: false,
+  replies: false,      // (row 2.899, beta) things to say back. OFF to start. See its SETTINGS entry.
   // Hides the row (and, until row 2.95, the gear). See the SETTINGS entry for the way back out, which is the only
   // part of a lock worth arguing about.
   locked: false,
@@ -482,6 +491,17 @@ export const SETTINGS = [
     level: 'standard', onLabel: 'Yes — a line above the cards, kept when the board changes', offLabel: 'No',
     note: 'Each word is still said when it is pressed. "Say it" says the whole line; ⌫ takes off the last word; Clear '
       + 'empties it; Spell it spells the last word a letter at a time, then comes back here. A switch reaches them at the end of each pass, while the line has words.' },
+  // *** THINGS TO SAY BACK (row 2.899, beta). *** Mike, 2026-12-29: "if this person says that, here's some things you might say back to
+  // them", one system for the whole site. What was said is the open conversation in "Messages for you" on this same screen
+  // (shown_elsewhere.js watchSaidTo); the replies are response_tree.js repliesTo's, which Messages offers too. No AI, and nothing leaves the
+  // screen. A press SAYS it and does not send it: Messages sends, and a board that wrote to somebody would be a surprise.
+  // Checked first (2026-12-29): the boards had nothing like it. The Quick reactions board is fixed cards.
+  // OFF TO START, ARGUED: FOR on - an answer that fits is one press. AGAINST, and it wins: up to four more stops for one switch, and a little
+  // less room for the cards. The room is kept while the setting is on, so replies that come and go do not move a card.
+  { key: 'replies', label: 'Offer things to say back (beta)', kind: 'toggle', default: false,
+    level: 'standard', onLabel: 'Yes — up to four, under the cards', offLabel: 'No',
+    note: 'They fit the last message in the conversation open in “Messages for you”, when that is on the same screen. Pressing one says it out loud. '
+      + 'It does not send anything. A switch reaches them at the end of each pass. A small panel leaves them out.' },
   // *** LOCK. AND THE ONLY QUESTION THAT MATTERS ABOUT A LOCK IS HOW YOU GET BACK OUT. ***
   //
   // `CLAUDE.md`: *"a caregiver locked out of their own lock is worse than no lock at all."*
@@ -766,6 +786,8 @@ registerModule(
     // which of its buttons the scan is on (one of MSG_STOPS), or null while the scan is on a card.
     let message = [];
     let litMsg = null;
+    // (row 2.899) Things to say back: what was said, the replies up now, and when they last changed. A reply's stop is 'rep:<n>', in `litMsg`.
+    let saidWatch = null, saidLast = null, replies = [], repliesAt = 0, replyNote = '';
     // *** WHEN THE CURRENTLY-LIT CELL BECAME LIT, VIA THE SCANNER'S OWN STEP. ***
     //
     // The one timestamp this file was missing — "the AAC board reporting 0ms means the
@@ -975,6 +997,7 @@ registerModule(
       // that has to give way. Called from here rather than only from `applyConfig` because a
       // resize does not change the config and would otherwise never re-ask.
       drawBoards();
+      drawReplies();
     }
 
     // Row 2.161 (FIT_FLOOR_PX above): each card's words at the size that fits the card's width.
@@ -1176,6 +1199,7 @@ registerModule(
       for (const b of mount.querySelectorAll('[data-msg-act]')) {
         b.classList.toggle('ab-lit', !!scan && litMsg === `msg:${b.dataset.msgAct}`);
       }
+      for (const b of mount.querySelectorAll('[data-reply]')) b.classList.toggle('ab-lit', !!scan && litMsg === `rep:${b.dataset.reply}`);
     }
 
     // ------------------------------------------------------------------------------------
@@ -1227,6 +1251,64 @@ registerModule(
     }
 
     // ------------------------------------------------------------------------------------
+    // THINGS TO SAY BACK (row 2.899; the setting argues it)
+    // ------------------------------------------------------------------------------------
+    /** Whether the row has its place on this board, and how many across. */
+    function repliesRoom() {
+      const a = mount.querySelector('.aboard'), h = a?.clientHeight || 0, w = a?.clientWidth || 0;
+      const across = !w || w >= REPLIES * REPLY_W + (REPLIES + 1) * REPLY_GAP ? REPLIES : 2, rows = REPLIES / across;
+      return { across, fits: !h || rows * (REPLY_H + REPLY_GAP) <= h * REPLIES_SHARE };
+    }
+    /** What may be answered now: only a message to the person this screen is for. */
+    const saidNow = () => (saidLast && ctx.personId && saidLast.for === ctx.personId ? saidLast : null);
+    function drawReplies() {
+      const row = mount.querySelector('[data-replies]');
+      if (!row) return;
+      const room = repliesRoom(), show = !!cfg.replies && room.fits, said = saidNow();
+      const next = show && said && !drafting ? repliesTo(said.text, { most: REPLIES }).map((r) => r.text) : [];
+      if (next.join('|') !== replies.join('|')) { replies = next; repliesAt = now(); replyNote = ''; }
+      row.hidden = !show;
+      row.style.gridTemplateColumns = `repeat(${room.across}, minmax(0, 1fr))`;
+      row.style.gridAutoRows = `${REPLY_H}px`;
+      [...row.querySelectorAll('[data-reply]')].forEach((b, i) => {
+        if (b.textContent !== (replies[i] || '')) b.textContent = replies[i] || '';
+        b.disabled = !replies[i];
+      });
+      row.querySelector('[data-reply-note]').textContent = replyNote;
+      // The light on a reply that is gone goes to the first card. Otherwise new ones join as the pass comes round (startScan): somebody
+      // partway to a card is not sent back to the start because a message came in.
+      if (litMsg?.startsWith('rep:') && !replies[Number(litMsg.slice(4))]) refreshScanItems();
+    }
+    /** Listen to what is said to the person while the setting is on, and to nobody while it is off. */
+    function followSaid() {
+      if (cfg.replies && !saidWatch && bus?.subscribe) {
+        saidWatch = watchSaidTo(bus, (l) => { saidLast = l; if (!destroyed) { drawReplies(); paint(); } });
+      } else if (!cfg.replies && saidWatch) { saidWatch.destroy(); saidWatch = null; saidLast = null; }
+    }
+    /** Say one, however it was pressed. Out loud, in this room: not into a call, not to whoever wrote, and not into the board's record of
+     *  chosen words, because it can hold words from somebody's message. */
+    function sayReply(i) {
+      if (destroyed || drafting) return false;
+      drawReplies();                      // the screen's person may have changed since it was drawn
+      const text = replies[i];
+      if (!text) return false;
+      if (now() - repliesAt < REPLIES_SETTLE_MS) { replyNote = 'These changed. Press again to say one.'; drawReplies(); return false; }
+      replyNote = '';
+      if (wantsOn) {                      // as for a card: they are answering now
+        wantsOn = false;
+        try { bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: false, reason: 'composing' }); } catch (err) { console.error('board: the signal', err); }
+      }
+      try {
+        const tone = toneOf(cfg.tone);
+        if (ctx.output?.say) ctx.output.say(text, { source: 'board', ...(tone !== 'plain' ? { data: { tone } } : {}) });
+        else speak(text);
+      } catch (err) { console.error('board: say a reply', err); }
+      if (cfg.messageBar) { message = [...message, text]; drawMessage(); refreshScanItems(); }      // it joins the line, as a card's word does
+      drawReplies();
+      return true;
+    }
+
+    // ------------------------------------------------------------------------------------
     // SPELL IT OUT, OVER THE BOARD (2026-12-25)
     // ------------------------------------------------------------------------------------
     // Mike: "a nested function within an AAC board ... take this word and put it into the spell it out, and then bounce me over to the spell it out
@@ -1250,7 +1332,7 @@ registerModule(
       const el = mount.querySelector('[data-spell-over]'), own = createBus();
       if (!el) return;
       el.hidden = false;
-      for (const s of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
+      for (const s of ['[data-msg]', '[data-boards]', '[data-grid]', '[data-replies]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
       spell = { el, bus: own, inst: null, timer: null };
       try {
         spell.inst = mountModule(SPELL, extendCtx(ctx, { mount: el, bus: own, state: memoryState(), events: null, ...('personId' in ctx ? {} : { personId: null }),
@@ -1285,7 +1367,7 @@ registerModule(
       if (s.timer != null) clearTimer(s.timer);
       try { s.inst?.destroy(); } catch (err) { console.error('board: spell it out', err); }
       s.el.innerHTML = ''; s.el.hidden = true;
-      for (const q of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(q); if (n) n.inert = false; }
+      for (const q of ['[data-msg]', '[data-boards]', '[data-grid]', '[data-replies]']) { const n = mount.querySelector(q); if (n) n.inert = false; }
       if (!quiet) { startScan(); paint(); }
     }
 
@@ -1603,7 +1685,8 @@ registerModule(
       // Only real cards are scanned. Stepping onto a hole would offer somebody an option that
       // is not there, and on a 15-second step that is fifteen seconds of nothing.
       const idxs = board.cells.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
-      return cfg.messageBar && message.length ? [...idxs, ...MSG_STOPS] : idxs;
+      // (row 2.899) Things to say back come last of all, so every stop that was there keeps its place.
+      return [...idxs, ...(cfg.messageBar && message.length ? MSG_STOPS : []), ...replies.map((_, i) => `rep:${i}`)];
     }
     // A change to the stops is handed to the scanner BEFORE its `select()`, so the pause after a choice still holds.
     function refreshScanItems() {
@@ -1642,6 +1725,8 @@ registerModule(
         items: scanItems(),
         settings: () => ({ stepMs: cfg.stepMs, pauseMs: cfg.pauseMs, restart: 'first' }),
         onStep: (i) => {
+          // (row 2.899) Replies that came or went join or leave here, as the pass comes round.
+          if (scan && (i === scan.items()[0] || String(i).startsWith('rep:')) && scanItems().join() !== scan.items().join()) { scan.setItems(scanItems()); return; }
           if (typeof i === 'string') litMsg = i;
           else { litMsg = null; lit = i; }
           litAt = now(); paint();
@@ -2533,6 +2618,7 @@ registerModule(
       pointed = false;
       applyAppearance();
       draw();
+      followSaid(); drawReplies();      // (row 2.899)
       drawMessage();          // (row 2.190) the line stays; only whether it shows follows the setting
       startScan();
     }
@@ -2556,6 +2642,7 @@ registerModule(
         packs: packs ? packs.packs.map((p) => p.id) : null, packMissed: [...packMissed],
         spelling: spell?.inst?.impl?.__probe?.()?.spelling || null, spellLit: spell?.inst?.impl?.__probe?.()?.lit?.dataset?.act || null,
         message: [...message], litMsg, scanItems: scan ? scan.items() : null,   // (row 2.190) the message bar
+        replies: [...replies], repliesShown: !mount.querySelector('[data-replies]')?.hidden,
         // The shared layers AS DRAWN, so a test asserts the elements rather than the string
         // that made them.
         surface: !!mount.querySelector('[data-surface]'),
@@ -2640,6 +2727,10 @@ registerModule(
             </div>
             <div class="ab-boards" data-boards role="group" aria-label="which board" hidden></div>
             <div class="ab-grid" data-grid role="group" aria-label="AAC board"></div>
+            <div class="ab-replies" data-replies role="group" aria-label="things to say back" hidden>
+              ${Array.from({ length: REPLIES }, (_, i) => `<button type="button" class="ab-reply" data-reply="${i}" disabled></button>`).join('')}
+              <p class="ab-reply-note" data-reply-note role="status"></p>
+            </div>
             <div class="ab-flight" data-flight aria-hidden="true"></div>
             <div class="ab-editor" data-editor hidden role="dialog" aria-label="edit board"></div>
             <div class="ab-spell" data-spell-over hidden></div>
@@ -2698,6 +2789,17 @@ registerModule(
           if (!b || !mount.contains(b) || b.disabled) return;
           if (messageAct(b.dataset.msgAct) && scan) scan.select();
         });
+        // (row 2.899) Things to say back. A tap is this reply and nothing else (draw() says why), and nothing at all where touching is turned off.
+        listen(mount, 'pointerdown', (e) => { if (e.target.closest('[data-replies]')) e.stopPropagation(); });
+        listen(mount, 'click', (e) => {
+          const b = e.target.closest('[data-reply]');
+          if (!b || !mount.contains(b) || b.disabled) return;
+          e.stopPropagation();
+          if (cfg.tapSelects === false && e.detail > 0) return;
+          if (sayReply(Number(b.dataset.reply)) && scan) scan.select();
+        });
+        // A different person on this screen: what was said to the last one is not theirs to answer.
+        bus?.subscribe?.(PERSON_KNOWN, () => { if (!destroyed && cfg.replies) { drawReplies(); paint(); } });
         listen(mount, 'click', (e) => {
           const chip = e.target.closest('[data-board]');
           if (!chip || !mount.contains(chip)) return;
@@ -2760,6 +2862,7 @@ registerModule(
           if (!pointed && followScan()) return;
           // (row 2.190) The scan on one of the message bar's buttons presses it.
           if (scan && litMsg && !pointed) {
+            if (litMsg.startsWith('rep:')) { if (sayReply(Number(litMsg.slice(4))) && scan) scan.select(); return; }
             const act = litMsg.slice(4);
             if (messageAct(act) && scan) scan.select();
             return;
@@ -2846,7 +2949,7 @@ registerModule(
       destroy() {
         destroyed = true;
         lookAgain();      // takes its timer away
-        try { offWants(); } catch { /* gone */ }
+        try { offWants(); saidWatch?.destroy(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
         closeSpell({ quiet: true });
