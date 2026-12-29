@@ -71,6 +71,8 @@ export const isBrick = (of) => of.startsWith(BRICK);
 const modelOf = (of, row) => modelById(of.slice(BRICK.length), row);
 /** A shelf's own word on a thing for a wall: { up }, or null for one that stands on the floor. */
 export const forWall = (of) => (known(of)?.wall ? { up: known(of).up } : null);
+/** Is it only its frame that takes another material, and not what it is made of? A window. */
+export const wearsFrame = (of) => known(of)?.wears === 'frame';
 export const canWear = (t) => isBrick(t.of) || !!known(t.of)?.wears;
 /** Can it be turned to a hue? The rug, the plant, the cat, the globe, the telescope, the paper, and the candle are made in colors of their own. */
 export const canHue = canWear;
@@ -81,7 +83,7 @@ export const labelOf = (of, row = null) => (isBrick(of) ? modelOf(of, row)?.name
  *  Painted a plain color it is still made of what it was, and a window is still glass in another frame. */
 export function tagsOf(t, row = null) {
   const m = isBrick(t.of) ? modelOf(t.of, row)?.build : known(t.of);
-  const worn = t.mat && m?.wears !== 'frame' && material(t.mat)?.family !== 'plain' ? t.mat : null;
+  const worn = t.mat && !wearsFrame(t.of) && material(t.mat)?.family !== 'plain' ? t.mat : null;
   return nearest(t.tags, { of: worn }, m, { of: m?.came });
 }
 /** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
@@ -183,7 +185,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
   }
   return {
-    wear,
+    wear, row,
     get(t) {
       const found = isBrick(t.of) ? modelOf(t.of, row()) : null, model = found?.build?.parts.length ? found : null;
       const key = [t.of, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
