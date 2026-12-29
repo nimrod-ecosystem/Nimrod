@@ -12,7 +12,7 @@
 // A WIRE'S END is one of four:
 //   <port>        a port the module declares (`changed`, `hour`)
 //   do:<verb>     one of the presses the panel already answers (Next, Press, Play), so every panel can be told something with no change to it
-//   set:<key>     one of its number settings
+//   set:<key>     one of its settings: a number, a yes/no, a choice, or a color (automation.js says which may be)
 //   score:<what>  a game's score, or that somebody scored (score_ports.js), so every game with a score has something to send
 // The colon cannot be in a port's own id (links.js ID_RE), so none of these can be mistaken for another.
 //
@@ -30,7 +30,7 @@ export const SET = 'set:';
 export const WIRE_VERBS = Object.freeze([['next', 'Next'], ['prev', 'Previous'], ['select', 'Press'], ['play', 'Play'], ['pause', 'Pause']]);
 export const NO_WIRES_IN = Object.freeze(['call', 'come_here', 'helper', 'people', 'profile', 'personal', 'notifications', 'greeting_card', 'devices', 'nimrod',
   'settings', 'themes', 'library', 'director']);
-const mayPress = (type) => !NO_WIRES_IN.includes(type) && !String(type).startsWith('page_');
+export const mayPress = (type) => !NO_WIRES_IN.includes(type) && !String(type).startsWith('page_');
 
 /** The presses a panel of this type answers, as IN ports. */
 export function verbPortsFor(type, maps = MODULE_VERBS) {
@@ -58,8 +58,8 @@ export function pressIn(rootBus, instance, type, verb) {
 export const ROUND_THE_DAY = Object.freeze([[0, 0], [24, 1]]);
 const isHue = (key) => /hue$/i.test(key);
 
-/** The automation a wire into a setting is. `how` is 'value', 'step' or 'pulse'; left out, it is what fits the port. */
-export function ruleFor(from, port, to, { how = null, id, field = null, map = null, source = null } = {}) {
+/** The automation a wire into a setting is. `how` is 'value', 'step', 'pulse', or 'go'; left out, it is what fits the port. `pick`: which choice it goes to. */
+export function ruleFor(from, port, to, { how = null, pick, id, field = null, map = null, source = null } = {}) {
   const key = to.port.slice(SET.length);
   const steady = port.class === 'continuous';
   const does = how || (steady || port.type === 'number' ? 'value' : field && isHue(key) ? 'step' : 'pulse');
@@ -67,9 +67,9 @@ export function ruleFor(from, port, to, { how = null, id, field = null, map = nu
   const src = does === 'value' ? { kind: 'link', instance: from.instance, port: from.port, range }
     // An eighth of the way each time: eight steps is about as many colors as people have names for.
     : does === 'step' ? { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: 'step', step: 0.125 }
-      : { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: 'pulse' };
+      : { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: does === 'go' ? 'go' : 'pulse' };
   // Half a second to get there: quick enough to belong to what happened, slow enough to be a fade and not a flash.
-  return { id, target: { instance: to.instance, key }, source: { ...src, ...(source || {}) }, map: { ...(does === 'value' ? {} : { smoothMs: 500 }), ...(map || {}) } };
+  return { id, target: { instance: to.instance, key }, source: { ...src, ...(source || {}) }, map: { ...(does === 'value' ? {} : { smoothMs: 500 }), ...(pick === undefined ? {} : { to: pick }), ...(map || {}) } };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ export function listWires({ links = [], automations = [] } = {}) {
 export function canWire(fromPort, toPort, toField = null) {
   if (!fromPort) return { ok: false, why: 'That panel does not send this.' };
   if (toField) {
-    return ['number', 'signal'].includes(fromPort.type) ? { ok: true } : { ok: false, why: 'A setting needs a number, or something that happens.' };
+    return ['number', 'signal'].includes(fromPort.type) || fromPort.class === 'event' ? { ok: true } : { ok: false, why: 'A setting needs a number, or something that happens.' };
   }
   if (!toPort) return { ok: false, why: 'That panel does not take this.' };
   const c = classifyPatch(fromPort, toPort);
@@ -105,7 +105,7 @@ const WHY = {
   'needs-converter': 'One is a different kind of thing from the other, like words and a picture.',
 };
 
-/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives its number settings. */
+/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives the settings a wire may change. */
 export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, fieldsOf = () => [] }) {
   return (panels || []).filter((p) => p && p.id && p.type).map((p) => {
     let manifest = null;

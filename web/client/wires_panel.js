@@ -13,18 +13,19 @@
 //   wiring  { panels() -> [{ id, type, name, manifest, instance }], read() -> { links, automations }, setLinks(list), automation, bus, status() }
 
 import { endsOf, listWires, canWire, ruleFor, wireWords, linkId, SET, ROUND_THE_DAY } from './wires.js';
-import { bindableSettings } from './automation.js';
+import { bindableSettings, stopsOf } from './automation.js';
+import { displayValue } from './settings_fields.js';
 import { linkTopic, wrapValue } from './links.js';
 import { esc } from './esc.js';
 
 const CLOCK = '*clock', WAVE = '*wave';     // the two sources that are not a panel, so nobody needs a Clock on the screen to follow the day
 const EXTRA = [{ id: CLOCK, name: 'The time of day', sends: [{ id: 'day', label: 'All day long', class: 'continuous', type: 'number', range: [0, 24] }], takes: [] },
   { id: WAVE, name: 'A slow wave', sends: [{ id: 'wave', label: 'Up and down', class: 'continuous', type: 'number', range: [0, 1] }], takes: [] }];
-const HOWS = [['step', 'Move on a step each time'], ['pulse', 'Go there, then come back'], ['value', 'Follow the number']];
+const HOWS = [['go', 'Go there, and stay'], ['step', 'Move on a step each time'], ['pulse', 'Go there, then come back'], ['value', 'Follow the number']];
 const WHY_NOT = { refused: 'It is not running.', 'already-bound': 'Something else changes that setting already. Remove that wire first.' };
 
 export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = () => `wire-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` } = {}) {
-  let step = null, from = null, to = null, said = '';
+  let step = null, from = null, to = null, manner = null, said = '';
   const own = typeof wiring.ends === 'function', others = own ? [] : EXTRA;
   const ends = () => (own ? wiring.ends() : endsOf(wiring.panels(), {
     manifestOf: (type) => wiring.panels().find((p) => p.type === type)?.manifest || null,
@@ -66,13 +67,18 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
     } else if (step === 'how') {
       title = 'How should it change?';
       body = HOWS.filter(([h]) => (h === 'value' ? port.type === 'number' : true)).map(([h, w]) => btn('how', h, w)).join('');
+    } else if (step === 'which') {
+      const f = fieldAt();
+      title = `${f.label}: go to which?`;
+      body = stopsOf(f).map((v, i) => btn('which', String(i), displayValue(f, v))).join('');
     }
     root.innerHTML = `<div class="em-opts" data-se-sec="wires" role="group" aria-label="${esc(title)}"><strong class="em-title">${esc(title)}</strong>
       ${step ? `<div class="em-act se-wire-pick">${body}</div><div class="em-act">${btn('back', '', 'Back')}</div>` : body}
       <p class="em-help" role="status" data-wire-said>${esc(said)}</p></div>`;
   }
 
-  function finish(how = null) {
+  const fieldAt = () => { const f = ends().find((e) => e.id === to.instance)?.takes.find((t) => t.id === to.port)?.field; return f?.field || f; };
+  function finish(how = null, pick) {
     const port = [...ends(), ...others].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
     let res;
     if (own) res = wiring.addWire({ from, to });
@@ -80,7 +86,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       const taker = ends().find((e) => e.id === to.instance), field = taker.takes.find((t) => t.id === to.port)?.field, id = newId();
       const rule = from.instance === CLOCK ? { id, target: { instance: to.instance, key: field.key }, source: { kind: 'clock', points: ROUND_THE_DAY.map((p) => [...p]) }, map: {} }
         : from.instance === WAVE ? { id, target: { instance: to.instance, key: field.key }, source: { kind: 'lfo' }, map: {} }
-          : ruleFor(from, port, to, { how, id, field });
+          : ruleFor(from, port, to, { how, id, field, pick });
       res = wiring.automation.add(rule);
     } else {
       const links = wiring.read().links || [], made = { from, to };
@@ -92,10 +98,10 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       }
     }
     said = res.ok ? 'Added.' : res.reason === 'duplicate' ? 'That wire is here already.' : (res.why || WHY_NOT[res.reason] || 'That did not work.');
-    step = null; from = null; to = null;
+    step = null; from = null; to = null; manner = null;
   }
 
-  const BACK = { who: null, says: 'who', then: 'says', does: 'then', how: 'does' };
+  const BACK = { who: null, says: 'who', then: 'says', does: 'then', how: 'does', which: 'how' };
   function goBack() { if (!step) return false; step = BACK[step]; said = ''; draw(); return true; }
 
   function act(what, id) {
@@ -110,7 +116,9 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       to.port = id;
       const port = [...ends(), ...others].find((e) => e.id === from.instance).sends.find((p) => p.id === from.port);
       if (id.startsWith(SET) && port.class === 'event') step = 'how'; else finish();
-    } else if (what === 'how') finish(id);
+    } else if (what === 'how') {
+      if (['go', 'pulse'].includes(id) && stopsOf(fieldAt())) { manner = id; step = 'which'; } else finish(id);
+    } else if (what === 'which') finish(manner, stopsOf(fieldAt())[Number(id)]);
     else {
       const w = listed().find((x) => x.id === id);
       if (w && what === 'remove') {

@@ -35,6 +35,7 @@ import '../modules/button.js';
 import '../modules/counter.js';
 import '../modules/clock.js';
 import '../modules/readout.js';
+import '../modules/dice.js';
 import '../modules/quilt.js';
 import '../modules/sprint.js';
 import '../modules/the_pass.js';
@@ -298,6 +299,22 @@ try {
     press('remove', 'link:b1/pressed>r1/show'); press('remove', listWires({ automations: eng.list() })[0].id);
     check('Remove takes out either kind', links.length === 0 && eng.list().length === 0);
     check('every button can be reached by the switch walk', [...root.querySelectorAll('button')].every((b) => b.dataset.emFocus && b.closest('[data-se-sec]')));
+    w.destroy(); eng.destroy();
+  }
+  {
+    const bus = createBus(), eng = createAutomation({ bus }), panels = [{ id: 'b1', type: 'button', name: 'Button' }, { id: 'd1', type: 'dice', name: 'Dice' }].map((p) => ({ ...p, manifest: getManifest(p.type), instance: null }));
+    const st = {}; panels.forEach((p) => { st[p.id] = eng.wrapState(p.id, memState({}), { manifest: p.manifest }); });
+    const root = document.createElement('div'); stage.append(root);
+    const w = mountWiresPanel(root, { wiring: { bus, automation: eng, panels: () => panels, read: () => ({ links: [], automations: eng.list() }), setLinks() {}, status: () => [] } });
+    const press = (act, id = '') => { const b = [...root.querySelectorAll(`[data-wire-act="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${root.textContent}`); b.click(); };
+    press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'd1'); press('does', 'set:look'); press('how', 'go');
+    check('a choice asks which, in its own words', /Which set: go to which/.test(root.textContent) && /Dark, with light spots/.test(root.textContent), root.textContent);
+    check('and Back asks how again', w.back() && !!root.querySelector('[data-wire-act="how"]')); press('how', 'go'); press('which', '1');
+    check('that is a rule', eng.list().length === 1 && eng.list()[0].map.to === 'ink' && eng.list()[0].source.how === 'go', JSON.stringify(eng.list()));
+    press('try', listWires({ automations: eng.list() })[0].id);
+    check('*** press the button, and the dice are the dark set ***', st.d1.get().look === 'ink', JSON.stringify(st.d1.get()));
+    press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'd1'); press('does', 'set:sayIt'); press('how', 'step');
+    check('a yes/no can just go over each time, with no more to ask', eng.list().length === 2 && !root.querySelector('[data-wire-act="which"]'));
     w.destroy(); eng.destroy();
   }
   check('words do not go into a number setting, and it says why', canWire(P('w', 'out', 'text', 'continuous'), null, FIELDS[0]).why.length > 10);
