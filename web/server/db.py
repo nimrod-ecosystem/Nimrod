@@ -1606,7 +1606,8 @@ class _Store:
                             "address and your token address - never a password or a secret. "
                             "And what you build in the Module Maker: your projects, with any words and lock "
                             "codes you put in them, on the dashboard you made them on, and the ones you saved as a "
-                            "module, for every dashboard on your login.", False,
+                            "module, for every dashboard on your login. A screen you paired with your login can read all of the "
+                            "saved ones, lock codes too, not only the one it shows. It can't change them.", False,
                             "when you change a setting"),
         # Row 2.58 (2026-10-07): which photo, video or song played when is no longer kept here (see NEVER_STORED).
         "events":          ("An append-only log of what a module did: a game result, a card chosen on "

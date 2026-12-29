@@ -116,6 +116,7 @@ finally:
     os.environ.pop("NIMROD_ENV", None)
 what = c.get("/api/what-we-store").text
 check("the public list of what is kept says it", "what you build in the Module Maker" in what)
+check("... and that a paired screen can read all of the saved ones, and not change them", "A screen you paired with your login can read all of the saved ones" in what and "can't change them" in what)
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
