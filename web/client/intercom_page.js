@@ -6,8 +6,7 @@
 // it - one press ends it at both ends. The room shows its own notice the whole time (intercom.js).
 //
 // WHO CAN USE IT (2026-10-14): somebody signed in who may reach that person's screens (the owner, or a grant of
-// any kind) AND who "May use the intercom" - its own permission, separate from calls: the owner's own devices and
-// the guardian set by default, anybody else when ticked. The SERVER refuses anybody else's offer before it reaches
+// any kind) AND who "May use the intercom" - given with Auto answer, to nobody by default. The SERVER refuses anybody else's offer before it reaches
 // the room, and the room checks the server's stamp too. A phone that may not is told so in plain words.
 //
 // It plays the room's sound on this phone - that is the point of an intercom. It opens this phone's camera only when

@@ -4223,6 +4223,8 @@ const toTab = (m, id) => {
         check('*** check-in: the room\'s half is built once the drive socket exists, with its notice; "Check-in: end it" is an action ***',
           !!wk.checkIn() && !!wk.checkInNotice() && wk.runtime.actions.has('checkin/end'));
         const ciNote = () => wbox.querySelector('.kiosk .ci-live');
+        await setRow({ screenPeople: [{ account: wUser, name: 'Bea', checkIn: true }] });      // nobody may by default (2026-12-29)
+        await settled(() => !!item('set:checkInMedia'), 9000);
         const looker = createCheckInSender({ link: driver });
         await looker.start();
         check('*** check-in: the screen says who is checking in (a notice, nothing else) ***',

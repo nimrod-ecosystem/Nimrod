@@ -477,7 +477,7 @@ export async function mountCallPage(root, {
   }
 
   // "CHECK IN QUIETLY" (2026-10-14, checkin.js), next to the call buttons - shown ONLY for somebody who may ("May check
-  // in quietly": the owner and the guardian set by default). The site is asked once per person on this page; anything
+  // in quietly": Auto answer). The site is asked once per person on this page; anything
   // but a plain yes (no answer, an older site, a refusal) leaves it hidden. A convenience: the server checks the look.
   const mayCheckIn = new Map();      // person id -> true | false
   async function showCheckIn(personId) {

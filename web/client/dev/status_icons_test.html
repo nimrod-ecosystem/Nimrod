@@ -315,8 +315,9 @@ try {
     check('nobody on the list: no', checkInTicked({}) === false && checkInTicked({ screenPeople: [] }) === false);
     check('somebody listed with nothing ticked: no', checkInTicked({ screenPeople: [{ account: 'a@x', name: 'A' }] }) === false);
     check('"May check in quietly" ticked: yes', checkInTicked({ screenPeople: [{ account: 'a@x', checkIn: true }] }) === true);
-    check('the guardian set: yes', checkInTicked({ screenPeople: [{ account: 'a@x', guardian: true }] }) === true);
-    check('the guardian set with the check-in taken off: no', checkInTicked({ screenPeople: [{ account: 'a@x', guardian: true, checkIn: false }] }) === false);
+    check('the guardian set alone: no; with Auto answer: yes', checkInTicked({ screenPeople: [{ account: 'a@x', guardian: true }] }) === false
+      && checkInTicked({ screenPeople: [{ account: 'a@x', guardian: true, autoAnswer: true }] }) === true);
+    check('Auto answer set to no, over an older tick: no', checkInTicked({ screenPeople: [{ account: 'a@x', checkIn: true, autoAnswer: false }] }) === false);
     check('a broken tick ("yes") is not a tick', checkInTicked({ screenPeople: [{ account: 'a@x', checkIn: 'yes' }] }) === false);
   }
 } catch (e) {

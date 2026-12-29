@@ -57,8 +57,8 @@
 // calls; auto answer on by default; sound only by default, video as an option; so any device in someone's household
 // can announce something." What that changed, argued:
 //   * ITS OWN PERMISSION, CHECKED BY THE SERVER. "May use the intercom" (screen_permissions.js permsFor, the same rule
-//     as server/screen_access.may_intercom): the owner's own devices and the guardian set by default, anybody else when
-//     ticked (this file's older list `intercomAllowed` still counts). The server now refuses an intercom offer from
+//     as server/screen_access.may_intercom): given with Auto answer, to one named person at a time, to
+//     nobody by default (Mike, 2026-12-29; this file's older list `intercomAllowed` still counts). The server now refuses an intercom offer from
 //     anybody else before it reaches a screen (app.py); the screen still checks too, by the server's stamp (rule 1).
 //     Being able to call gives no intercom, and the intercom gives no call.
 //   * AUTO ANSWER ON BY DEFAULT (`intercomAutoAnswer`) - what it always did: an intercom ANNOUNCES. Off makes it ring

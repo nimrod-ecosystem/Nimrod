@@ -11,7 +11,7 @@
 //   * THE YES comes back as an ordinary reply (`reKind: 'intercom'`). The ASKER's screen, seeing it, opens the intercom
 //     TO that person (intercom.js `createIntercomSender`, the phone page's half) over its own link to them
 //     (drive.js `connectDrive`, `callAs` the asker). The answering screen's own receiver takes it exactly as it takes a
-//     phone's: the server checks "May use the intercom" (the owner's own people by default), the room is told first,
+//     phone's: the server checks "May use the intercom" (Auto answer, ticked for the account that asks), the room is told first,
 //     "Intercom open" shows the whole time, End there ends it.
 //   * Why the asker opens it, not the one who said yes: the yes is the consent to THEIR room's microphone opening, and the
 //     receiver is the half that already tells the room first and cannot be hidden. The asker chose to talk; its own

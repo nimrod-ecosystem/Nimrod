@@ -9,8 +9,7 @@
 //   * BRINGING OTHER PEOPLE INTO A CALL IS A PERMISSION (2026-10-13): "May bring others into a call".
 //   * AUTO ANSWER IS ONE PERMISSION (Mike, 2026-12-29): `autoAnswer` covers a call that answers by itself, the intercom, and
 //     the quiet check-in (whose three settings are offered here too, checkin.js). Given to one named person at a time, off
-//     until ticked; being a guardian doesn't give it. The older separate ticks count until it is set, and the older rule
-//     (OLDER_RULE) until the owner has had time to tick it.
+//     until ticked; being a guardian doesn't give it. The older separate ticks count until it is set.
 //   * "WHO MAY SEE THIS SCREEN" is its own tick, EMPTY TO START, with "ASK FIRST" ON by default.
 //   * THE GUARDIAN SET is a bundle of the separate permissions - see without asking, call, bring others in, and drive
 //     (Auto answer left it on 2026-12-29) - each still changeable per person. Drive is a real drive grant, made when the set is given.
@@ -59,9 +58,6 @@ const SWITCHES = ['guardian', 'see', 'seeAsk', 'autoAnswer', 'dropIn', 'call', '
 
 // What Auto answer covers, by the older separate tick for each (what one of those still gives, in words).
 const OLDER_TICKS = Object.freeze({ dropIn: 'calls that answer by themselves', intercom: 'the intercom', checkIn: 'quiet check-ins' });
-// The older rule: the owner and the guardian set have all three without a tick. server/screen_access.py argues it and has
-// the same line; the two change together.
-export const OLDER_RULE = true;
 
 const clean = (s) => String(s == null ? '' : s).replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, MAX_NAME);
 const shortName = (account) => String(account || '').split('@')[0] || String(account || '');
@@ -93,40 +89,37 @@ export function permsFor(row, account, owner = null, { reach = false } = {}) {
   const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account);
   const isOwner = !!owner && account === owner;
   if (!ent) {
-    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: OLDER_RULE, call: true, bringOthers: true,
-                          intercom: OLDER_RULE || onIntercomList(row, account), checkIn: OLDER_RULE, listed: false };
+    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: false, call: true, bringOthers: true,
+                          intercom: onIntercomList(row, account), checkIn: false, listed: false };
     return { ...none, call: !!reach, intercom: onIntercomList(row, account) };
   }
   const g = ent.guardian === true;
-  // Auto answer, else the older tick for that one thing, else the older rule (screen_access.py `_auto`).
-  const older = OLDER_RULE && (g || isOwner);
-  const auto = (key, d) => ('autoAnswer' in ent ? ent.autoAnswer : key in ent ? ent[key] : d);
+  // Auto answer, else the older tick for that one thing, else no - for the owner and a guardian too (screen_access.py `_auto`).
+  const auto = (key, d = false) => ('autoAnswer' in ent ? ent.autoAnswer : key in ent ? ent[key] : d);
   return {
     guardian: g,
     see: 'see' in ent ? ent.see : (g || isOwner),
     askFirst: 'seeAsk' in ent ? ent.seeAsk : !(g || isOwner),
-    dropIn: auto('dropIn', older),
+    dropIn: auto('dropIn'),
     call: 'call' in ent ? ent.call : (g || isOwner || !!reach),
     bringOthers: 'bringOthers' in ent ? ent.bringOthers : (g || isOwner),
-    intercom: auto('intercom', older || onIntercomList(row, account)),
-    checkIn: auto('checkIn', older),
+    intercom: auto('intercom', onIntercomList(row, account)),
+    checkIn: auto('checkIn'),
     listed: true,
   };
 }
 
-/** Auto answer for one person, for the Remote page. Pure. `on`: ticked. `older`: what they still have without the tick, in
- *  words, or ''; `byRule`: they have it from the older rule, with nothing ticked for them. */
+/** Auto answer for one person, for the Remote page. Pure. `on`: ticked. `older`: what they still have from the
+ *  older separate ticks, in words, or ''. */
 export function autoAnswerOf(row, account, owner = null) {
   const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account) || {};
-  if ('autoAnswer' in ent) return { on: ent.autoAnswer, older: '', byRule: false };
+  if ('autoAnswer' in ent) return { on: ent.autoAnswer, older: '' };
   const p = permsFor(row, account, owner);
   const has = Object.keys(OLDER_TICKS).filter((k) => p[k]);
-  const named = has.some((k) => ent[k] === true || (k === 'intercom' && onIntercomList(row, account)));
-  return { on: false, older: has.map((k) => OLDER_TICKS[k]).join(', '), byRule: has.length > 0 && !named };
+  return { on: false, older: has.map((k) => OLDER_TICKS[k]).join(', ') };
 }
 
-/** HAS ANYBODY BEEN TICKED FOR THE INTERCOM? The screen's menu shows its rows only then (kiosk.js). The owner, who has it
- *  from the older rule with nothing ticked, is not counted. Pure. */
+/** HAS ANYBODY BEEN TICKED FOR THE INTERCOM? The screen's menu shows its rows only then (kiosk.js). Pure. */
 export function intercomTicked(row) {
   const people = normalizePeople(row && row[LIST_FIELD]);
   const list = Array.isArray(row && row[INTERCOM_LIST_FIELD]) ? row[INTERCOM_LIST_FIELD] : [];
@@ -334,9 +327,7 @@ export function mountScreenPermissions(root, {
               ${tick('see', 'May see this screen', p.see, dis)}
               <label><input type="checkbox" data-switch="seeAsk"${p.see && p.askFirst ? ' checked' : ''}${!p.see ? ' disabled' : dis}> Ask first</label>
             </div>
-            ${auto.older ? `<p class="h-hint" data-older-auto>${auto.byRule
-              ? `Without a tick, an older rule still allows: ${esc(auto.older)}. That rule is going away. To keep them, tick Auto answer.`
-              : `Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.`}
+            ${auto.older ? `<p class="h-hint" data-older-auto>Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.
               <button type="button" class="h-btn p-small" data-older-off>Turn off now</button></p>` : ''}
             ${ent && !c.owner ? `<label class="sp-name">The screen shows them as
               <input type="text" data-name maxlength="60" value="${esc(ent.name)}"></label>` : ''}
@@ -443,7 +434,7 @@ export function mountScreenPermissions(root, {
     write({ [LIST_FIELD]: next }, words[key] || 'Saved.');
   }, { signal: ac.signal });
 
-  // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks and the rule.
+  // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks.
   root.addEventListener('click', (e) => {
     if (!e.target.closest?.('[data-older-off]')) return;
     const account = e.target.closest('[data-account]')?.dataset.account;

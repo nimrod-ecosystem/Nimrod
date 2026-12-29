@@ -67,20 +67,20 @@ try {
     p = permsFor(row({ account: 'mike', see: true }), 'mike', OWN);
     check('*** ticked "may see": ask first is ON by default ***', p.see && p.askFirst, JSON.stringify(p));
     p = permsFor(row({ account: 'mike', guardian: true }), 'mike', OWN);
-    check('*** the guardian set: see without asking, and drop in ***', p.guardian && p.see && !p.askFirst && p.dropIn, JSON.stringify(p));
-    p = permsFor(row({ account: 'mike', guardian: true, dropIn: false }), 'mike', OWN);
-    check('*** ...each still changeable: drop-in off for a guardian ***', p.see && !p.dropIn, JSON.stringify(p));
+    check('*** the guardian set: see without asking; it does not give Auto answer (Mike, 2026-12-29) ***', p.guardian && p.see && !p.askFirst && !p.dropIn && !p.checkIn && !p.intercom, JSON.stringify(p));
+    p = permsFor(row({ account: 'mike', guardian: true, autoAnswer: true }), 'mike', OWN);
+    check('*** ...ticked for a guardian by name: yes ***', p.see && p.dropIn, JSON.stringify(p));
     p = permsFor(row({ account: 'mike', guardian: true, seeAsk: true }), 'mike', OWN);
     check('...ask first back on for a guardian', p.see && p.askFirst);
     p = permsFor(row({ account: 'mike', guardian: true, see: false }), 'mike', OWN);
-    check('...seeing off for a guardian', !p.see && p.dropIn);
+    check('...seeing off for a guardian', !p.see && p.call);
     p = permsFor({}, OWN, OWN);
     check('*** the owner sees without asking AND drops in by default (2026-10-14: the owner controls their own screens) ***',
-      p.see && !p.askFirst && p.dropIn && p.call && p.bringOthers && p.intercom, JSON.stringify(p));
+      p.see && !p.askFirst && p.call && p.bringOthers && !p.dropIn && !p.intercom && !p.checkIn, JSON.stringify(p));
     p = permsFor(row({ account: OWN, dropIn: false }), OWN, OWN);
     check('...and can switch their own drop-in off on the list', !p.dropIn && p.see);
     check('*** the owner drops in by the SERVER\'s word only (byOwner), never by a name ***',
-      dropInFor({}, OWN, OWN) === true && dropInFor({}, OWN) === false);
+      dropInFor(row({ account: OWN, autoAnswer: true }), OWN, OWN) === true && dropInFor({}, OWN, OWN) === false);
   }
 
   section('*** a call is only a call; bringing others in; the intercom (2026-10-13/14) - the server\'s table ***');
@@ -93,8 +93,8 @@ try {
     p = permsFor(row({ account: 'mike', call: false }), 'mike', OWN, { reach: true });
     check('*** "May call" unticked: no call, grant or not ***', !p.call);
     p = permsFor(row({ account: 'mike', guardian: true }), 'mike', OWN);
-    check('*** the guardian set: call, drop in, bring others in, intercom, see without asking ***',
-      p.call && p.dropIn && p.bringOthers && p.intercom && p.see && !p.askFirst, JSON.stringify(p));
+    check('*** the guardian set: call, bring others in, see without asking - and not the intercom ***',
+      p.call && !p.dropIn && p.bringOthers && !p.intercom && p.see && !p.askFirst, JSON.stringify(p));
     p = permsFor(row({ account: 'mike', bringOthers: true }), 'mike', OWN, { reach: true });
     check('bringing others in, ticked on its own', p.bringOthers && !p.dropIn);
     p = permsFor({ intercomAllowed: [{ account: 'mike' }] }, 'mike', OWN, { reach: true });
@@ -133,7 +133,7 @@ try {
       && withSwitch([{ account: 'mike', guardian: true, autoAnswer: true }], 'mike', 'guardian', false)[0].autoAnswer === true
       && withSwitch([{ account: 'mike', autoAnswer: false }], 'mike', 'guardian', true)[0].autoAnswer === false);
     const older = autoAnswerOf(row({ account: 'mike', intercom: true }), 'mike', OWN);
-    check('the page is told what an older tick still gives', !older.on && older.older === 'the intercom' && !older.byRule, JSON.stringify(older));
+    check('the page is told what an older tick still gives', !older.on && older.older === 'the intercom', JSON.stringify(older));
     check('...and nothing to say once it is set', autoAnswerOf(row({ account: OWN, autoAnswer: false }), OWN, OWN).older === '');
     check('the screen\'s menu shows the intercom and check-in rows for a tick, not for a no',
       intercomTicked(row({ account: 'mike', autoAnswer: true })) && checkInTicked(row({ account: 'mike', autoAnswer: true }))
@@ -141,17 +141,11 @@ try {
       && intercomTicked({ intercomAllowed: [{ account: 'mike' }] }) && !intercomTicked({}) && !checkInTicked({}));
   }
 
-  section('*** the older rule: the owner and the guardian set, until Auto answer is ticked where it is needed ***');
-  {
-    const o = autoAnswerOf({}, OWN, OWN);
-    check('the page says the owner still has it from the rule, with the tick off', !o.on && o.byRule && /quiet check-ins/.test(o.older), JSON.stringify(o));
-  }
-
   section('*** "May check in quietly" (the silent check-in, 2026-10-14) - the server\'s table (test_check_in.py) ***');
   {
-    check('*** the owner may, by default ***', permsFor({}, OWN, OWN).checkIn === true);
+    check('*** nobody by default, the owner included ***', permsFor({}, OWN, OWN).checkIn === false);
     check('...and can untick themselves', permsFor(row({ account: OWN, checkIn: false }), OWN, OWN).checkIn === false);
-    check('*** the guardian set includes it ***', permsFor(row({ account: 'mike', guardian: true }), 'mike', OWN).checkIn === true);
+    check('*** the guardian set does not include it ***', permsFor(row({ account: 'mike', guardian: true }), 'mike', OWN).checkIn === false);
     check('...still changeable on its own', permsFor(row({ account: 'mike', guardian: true, checkIn: false }), 'mike', OWN).checkIn === false);
     check('*** an ordinary caller does not get it by being able to call ***',
       permsFor({}, 'mike', OWN, { reach: true }).call && !permsFor({}, 'mike', OWN, { reach: true }).checkIn);
@@ -281,11 +275,14 @@ try {
     await sleep(10);
     check('*** unticking "May call" writes call: false for her - a call is only a call ***',
       normalizePeople(data[LIST_FIELD]).find((x) => x.account === 'bea@x')?.call === false && /can no longer call/.test(host.textContent));
-    check('*** your own line: call and bring others in ticked by default; Auto answer is not, and says what the older rule still allows ***',
-      !box(OWN, 'autoAnswer').checked && /older rule/.test(li(OWN).querySelector('[data-older-auto]')?.textContent || '') && box(OWN, 'call').checked && box(OWN, 'bringOthers').checked);
+    check('*** your own line: call and bring others in ticked by default; Auto answer is not ***',
+      !box(OWN, 'autoAnswer').checked && !li(OWN).querySelector('[data-older-auto]') && box(OWN, 'call').checked && box(OWN, 'bringOthers').checked);
+    data = { ...data, [LIST_FIELD]: [...normalizePeople(data[LIST_FIELD]), { account: OWN, name: 'You', dropIn: true }] };
+    ed.render();
+    check('an older tick is said on its line', /Allowed earlier: calls that answer by themselves/.test(li(OWN).querySelector('[data-older-auto]')?.textContent || ''));
     li(OWN).querySelector('[data-older-off]').click();
     await sleep(10);
-    check('*** "Turn off now" on your own line: Auto answer set to no, nobody drops in by the older rule ***',
+    check('*** "Turn off now" on your own line: Auto answer set to no, the older tick is gone ***',
       normalizePeople(data[LIST_FIELD]).find((e) => e.account === OWN)?.autoAnswer === false && !permsFor(data, OWN, OWN).dropIn
       && !li(OWN).querySelector('[data-older-auto]'), JSON.stringify(data[LIST_FIELD]));
     check('Bea has the guardian set, so "May bring others into a call" is ticked for her', box('bea@x', 'bringOthers').checked);
