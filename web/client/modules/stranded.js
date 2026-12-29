@@ -30,7 +30,9 @@ import { esc } from '../esc.js';
 import * as S from '../stranded.js';
 import { catImageURL } from '../cat_guide.js';
 import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
-import { campSvg, planSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
+import { campSvg, planSvg, handSvg, handAt, spotWords, boxText, wholeBox, spanFor, FLOOR, CLOSE } from '../stranded_map.js';
+import { createOrbit, flatView, MOVES, VIEWS, LOOK_TOPIC } from '../orbit3d.js';
+import { CORNER, GRID } from '../brick_builder.js';
 
 export const TYPE = 'stranded';
 export const TITLE = 'Stranded in Time';
@@ -40,7 +42,7 @@ export const TITLE = 'Stranded in Time';
 export const PACES = Object.freeze({ still: { label: 'Only when I say', seconds: 0 }, slow: { label: 'Slow', seconds: 120 }, steady: { label: 'Steady', seconds: 45 }, fast: { label: 'Fast', seconds: 20 } });
 /** Seasons that may go by with nobody pressing anything before time waits. Two, so that a camp can be watched for a while, and one left alone is not lost. */
 export const ALONE = 2;
-export const DEFAULTS = Object.freeze({ length: 'regular', pace: 'steady', level: 'gentle', news: true, sayAloud: false });
+export const DEFAULTS = Object.freeze({ length: 'regular', pace: 'steady', level: 'gentle', news: true, sayAloud: false, turnMap: false });
 export const SETTINGS = [
   { key: 'pace', label: 'How fast time moves', kind: 'choice', default: 'steady', level: 'essential', options: Object.entries(PACES).map(([value, p]) => ({ value, label: p.seconds ? `${p.label}, ${p.seconds} seconds a season` : p.label })),
     note: 'Time waits while you are placing something, while a lesson is up, and when nobody has pressed anything for two seasons.' },
@@ -49,6 +51,8 @@ export const SETTINGS = [
   { key: 'level', label: 'How hard', kind: 'choice', default: 'gentle', level: 'essential', options: Object.entries(S.LEVELS).map(([value, l]) => ({ value, label: l.label })),
     note: 'Gentle needs fewer machine parts, and trouble does half the harm. It counts from the next landing.' },
   { key: 'news', label: 'Real history from about that year', default: true, level: 'standard', onLabel: 'Show', offLabel: 'Hide' },
+  { key: 'turnMap', label: 'Turn the camp to see another side', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Still being tried out. Turning draws the whole camp again, which may be slow on a phone or a small computer.' },
   { key: 'sayAloud', label: 'Say what happened each season', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
 ];
 // THE LAYOUT (Mike, 2026-12-28): "the big module with the two side modules": the camp, and beside it what to decide, over what to look at, which flips "between data and
@@ -57,6 +61,10 @@ export const PAGES = Object.freeze([['people', 'People'], ['build', 'Build'], ['
 export const LOWER = Object.freeze(['charts', 'timeline', 'map']);
 /** Room for both panels, in pixels. GUESSED from what each needs to be read: a panel about 300 wide and 260 tall, twice, beside a camp twice as wide. */
 export const ROOM = Object.freeze({ w: 900, h: 560 });
+/** The closest it comes: 8 cells across the shorter side, about one building and the ground beside it. */
+const NEAREST = 8 * GRID;
+/** The lowest it is looked at from, in degrees up. Under about 20 the trees in front hide the camp. */
+const LOWEST = 20;
 
 const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${label}</button>`;
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -92,7 +100,7 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let cfg = { ...DEFAULTS }, g = null, was = null, stats = {}, been = [];
-    let page = 'people', low = 'charts', front = 'people', both = false, line = null, sizes = null, hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
+    let page = 'people', low = 'charts', front = 'people', both = false, line = null, sizes = null, hand = null, seat = null, spots = null, big = false, looking = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
     let index = null, facts = null, root = null, walk = null, spoken = null, dead = false, carried = false, barWas = '';
     let teach = true, had = [];                  // the lessons: on until they are done or stopped, and the ids had
     let gone = 0, alone = 0, paused = false, woke = false, ticker = null;     // the clock: seconds into this season, seasons since anybody pressed anything, and Pause
@@ -126,7 +134,7 @@ registerModule(
     }
     /** `s` seconds went by. A panel nobody can see does not count them. */
     function tick(s = 1) {
-      if (dead || !g || g.over || !secs() || waiting() || document.hidden || !root.getClientRects().length) return;
+      if (dead || !g || g.over || held.size || !secs() || waiting() || document.hidden || !root.getClientRects().length) return;
       gone += s;
       if (gone < secs()) { drawClock(); return; }
       alone += 1; const before = lesson()?.id; nextSeason();
@@ -153,11 +161,56 @@ registerModule(
     // ---- putting something down ----
     // `hand` is what is being placed, { id, x, z, turn }; the id 'cut' is a place to cut trees. `seat` is the middle of the close-up.
     const HOME = Object.freeze({ x: 28, z: 24 });
-    const drop = () => { hand = null; spots = null; seat = null; };
+    const drop = () => { hand = null; spots = null; if (seat) { seat = null; aim(); } };
     const middle = () => { const a = S.groundOf(hand); return { x: a.x + a.w / 2, z: a.z + a.d / 2 }; };
-    const view = () => (far ? null : seat || HOME);
     /** Keep what is in the hand in the close-up. */
-    function follow() { const m = middle(), v = seat || HOME; if (Math.max(Math.abs(m.x - v.x), Math.abs(m.z - v.z)) > CLOSE * 0.6) seat = m; }
+    function follow() {
+      const b = orbit.frame(see, ...sizeNow()); if (!b) return;
+      const m = middle(), [x, y] = see.project(m.x * GRID, 0, m.z * GRID); if (Math.abs(x - b.x - b.w / 2) < b.w * 0.3 && Math.abs(y - b.y - b.h / 2) < b.h * 0.3) return;
+      if (own) orbit.show([m.x * GRID, 0, m.z * GRID]); else { seat = m; aim(); }
+    }
+
+    // ---- looking around the map: orbit3d.js, the same hands, keys, buttons, and words as every other picture (row 2.884) ----
+    // The picture is one element for as long as the panel is: a render puts it back in its place, and it is drawn again only when the camp or the side it is seen from has
+    // changed. Sliding and zooming only say which part shows. `own`: somebody has moved it, so it stays where they put it.
+    const picEl = document.createElement('div'); picEl.className = 'st-pic'; picEl.innerHTML = '<div class="st-land"></div><div class="st-hand"></div>';
+    const [landEl, handEl] = picEl.children, held = new Set();
+    let see = CORNER, own = false, close = true, aiming = false, drawn = '', frame = 0;
+    const sizeNow = () => [picEl.clientWidth, picEl.clientHeight];
+    const orbit = createOrbit({
+      bounds() { const a = hand ? S.groundOf(hand) : { x: HOME.x - CLOSE, z: HOME.z - CLOSE, w: 2 * CLOSE, d: 2 * CLOSE }; return { lo: [a.x * GRID, 0, a.z * GRID], hi: [(a.x + a.w) * GRID, GRID, (a.z + a.d) * GRID] }; },
+      framing() { const b = wholeBox(see), [w, h] = sizeNow(); return { at: see.on(1, 0, b.x + b.w / 2, b.y + b.h / 2) || [FLOOR.w / 2, 0, FLOOR.d / 2], span: spanFor(w || 1, h || 1, false, see) }; },
+      limits() { const [w, h] = sizeNow(); return { lo: [0, 0, 0], hi: [FLOOR.w, GRID, FLOOR.d], near: NEAREST, far: spanFor(w || 1, h || 1, false, see) }; },
+      onChange(rough) {
+        if (!aiming) own = true;
+        const s = orbit.state(), was2 = see; if (s.turn !== spin.turn || s.tilt !== spin.tilt) { spin = s; see = s.turn === VIEWS.corner.turn && s.tilt === VIEWS.corner.tilt ? CORNER : flatView(s.turn, s.tilt, CORNER.scale); }
+        if (see === was2) { show(); return; }
+        // While it is being turned, no more than one drawing to a frame, however fast the mouse is.
+        if (!rough) { cancelAnimationFrame(frame); frame = 0; drawPic(); } else if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawPic(); });
+      },
+    });
+    let spin = orbit.state();
+    // Turning is a setting while it is being tried out, and it stops short of the ground.
+    const turnBy = orbit.turnBy; orbit.turnBy = (across, higher, rough) => { if (!cfg.turnMap) return; const { tilt } = orbit.state(); turnBy(across, Math.max(LOWEST, Math.min(90, tilt + higher)) - tilt, rough); };
+    const ways = () => [...Object.keys(MOVES).filter((w) => cfg.turnMap || !/^(turn|tilt)/.test(w)), ...(cfg.turnMap ? ['corner', 'top'] : [])];
+    /** Close up on the camp, or on what is being placed; or all of it. Only while nobody has moved it themselves. */
+    function aim() {
+      const [w, h] = sizeNow(); if (own || !w || !h) return;
+      const c = seat || HOME; aiming = true; if (close) orbit.show([c.x * GRID, GRID, c.z * GRID], spanFor(w, h, true, see)); else orbit.fit(); aiming = false;
+    }
+    /** Which part of it shows, and the button that goes between close up and all of it. */
+    function show() {
+      const [w, h] = sizeNow(), v = boxText((w && h && orbit.frame(see, w, h)) || wholeBox(see));
+      for (const svg of picEl.querySelectorAll(':scope > div > svg')) svg.setAttribute('viewBox', v);
+      const b = root?.querySelector('[data-act="far"]'), text = farWord(); if (b && b.textContent !== text) { b.textContent = text; tellBar(); }
+    }
+    const farWord = () => (orbit.state().at ? 'Whole map' : 'Close up');
+    function drawPic() {
+      if (dead || !g) return;
+      const now = JSON.stringify([g, spin.turn, spin.tilt]); picEl.classList.toggle('is-placing', !!hand); picEl.style.setProperty('--bb-floor', S.eraById(g.era).colors[2]);
+      if (now !== drawn) { drawn = now; landEl.innerHTML = campSvg(g, { see }); }
+      handEl.innerHTML = handSvg(g, hand, { see }); show();
+    }
     function take(id) {
       if (id === 'cut') { const [i] = S.nextTrees(g, 1); hand = { id, turn: 0, x: HOME.x, z: 12, ...(i == null ? {} : { x: S.treeAt(i).x, z: S.treeAt(i).z }) }; spots = null; }
       else { spots = S.someSpots(g, id); hand = spots[0] ? { ...spots[0] } : { id, x: 26, z: 26, turn: 0 }; }
@@ -180,6 +233,7 @@ registerModule(
 
     function land(eraId) {
       g = S.newGame({ era: eraId, seed: Math.floor(rand() * 0xffffffff), level: cfg.level, length: cfg.length, carry, jumps });
+      own = false; close = true; seat = null; looking = false;
       gone = 0; alone = 0; paused = false; was = null; carry = null; page = 'people'; front = 'people'; note = ''; typed = '';
       if (!been.includes(eraId)) been = [...been, eraId];
       stats = keepStats(stats, { landings: (stats.landings || 0) + 1 });
@@ -240,7 +294,9 @@ registerModule(
         case 'spot': if (hand && spots?.length) { const i = spots.findIndex((s) => s.x === hand.x && s.z === hand.z && s.turn === hand.turn); hand = { ...spots[(i + 1) % spots.length] }; follow(); } break;
         case 'turn': if (hand) { hand = { ...hand, turn: hand.turn ? 0 : 1 }; spots = S.someSpots(g, hand.id, { turn: hand.turn }); move(0, 0); } break;
         case 'steps': big = !big; break;
-        case 'far': far = !far; break;
+        case 'far': close = !orbit.state().at; own = false; seat = null; aim(); break;
+        case 'look': if (!ways().includes(arg)) return; orbit.go(arg); break;
+        case 'looking': looking = !looking; break;
         case 'clear': if (hand) { g = S.markTrees(g, hand); note = g.jobs.gather ? 'People gathering will cut there next.' : 'Nobody is gathering yet. People gathering do the cutting.'; drop(); keep(); } break;
         case 'cancel': drop(); break;
         case 'down': if (hand) put(); break;
@@ -336,16 +392,18 @@ registerModule(
     function gameHtml() {
       const x = S.expected(g), fall = S.seasonName(g) === 'Fall', stock = [['People', g.people], ['Food', g.food], ['Wood', g.wood], ['Goods', g.goods], ['Machine', `${g.parts} of ${g.need}`]];
       const top = `<div class="st-top"><b>${S.seasonName(g)}, year ${S.yearNo(g)}</b> <span>${esc(S.eraById(g.era).when)}</span>${stock.map(([k, v]) => `<span class="st-stock">${k} <b>${v}</b></span>`).join('')}${secs() && !g.over ? '<span class="st-clock"><i><b></b></i><span></span></span>' : ''}</div>`;
-      const pic = `<div class="st-pic${hand ? ' is-placing' : ''}" style="--bb-floor:${S.eraById(g.era).colors[2]}"><div class="st-land">${campSvg(g, { at: view() })}</div><div class="st-hand">${handSvg(g, hand, { at: view() })}</div></div>`, whole = `<div class="st-far st-carry">${btn('far', far ? 'Closer' : 'Whole map')}</div>`;
-      if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${endHtml()}</div>${whole}</div>`;
+      // Moving the map with buttons is a set of its own, so the bar and one switch have only that to go through until Done.
+      const pic = '<div class="st-pic"></div>', whole = looking ? '' : `<div class="st-far st-carry">${btn('far', farWord())}${btn('looking', 'Move the map')}</div>`, lend = looking ? '' : ' st-carry';
+      const moves = looking ? `<div class="st-row st-moves st-carry" role="group" aria-label="Move the map">${btn('looking', 'Done moving the map', 'is-go')}${btn('far', farWord())}${ways().filter((w) => w !== 'fit').map((w) => btn(`look:${w}`, MOVES[w] || VIEWS[w].label, w.startsWith('slide') ? ` aria-label="Slide the map ${w.slice(5).toLowerCase()}"` : '')).join('')}</div>` : '';
+      if (g.over) return `${top}<div class="st-mid">${pic}<div class="st-side">${moves}${endHtml()}</div>${whole}</div>`;
       // While something is being placed, that is all there is beside the map: it stays in view on a phone, and one switch has less to go through.
-      if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side"><div class="st-page">${buildHtml()}</div></div>${both ? `<div class="st-low">${pageHtml(low)}</div>` : ''}${whole}</div>`;
+      if (hand) return `${top}<div class="st-mid">${pic}<div class="st-side">${moves}<div class="st-page">${buildHtml()}</div></div>${both ? `<div class="st-low">${pageHtml(low)}</div>` : ''}${whole}</div>`;
       const news = (g.log.length ? g.told : [`You are in ${S.eraById(g.era).place}. ${S.eraById(g.era).about}`]).map((t) => `<li>${esc(t)}</li>`).join('');
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
-      return `${top}<div class="st-mid">${pic}<div class="st-side">${teachHtml()}<ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
-        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${secs() ? btn('pause', paused || alone >= ALONE ? 'Go on' : 'Pause') : ''}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
-        + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${both ? id === page || id === low : id === front}"`)).join('')}</div>`
+      return `${top}<div class="st-mid">${pic}<div class="st-side">${moves}${teachHtml()}<ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
+        + `<div class="st-row"><span class="st-row${lend}">${btn('season', 'Next season', 'is-go')}${secs() ? btn('pause', paused || alone >= ALONE ? 'Go on' : 'Pause') : ''}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
+        + `<div class="st-row st-pages${lend}">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${both ? id === page || id === low : id === front}"`)).join('')}</div>`
         + `<div class="st-page">${pageHtml(both ? page : front)}</div></div>${both ? `<div class="st-low" role="group" aria-label="${PAGES.find(([id]) => id === low)[1]}">${pageHtml(low)}</div>` : ''}${whole}</div>`;
     }
     function render() {
@@ -358,6 +416,7 @@ registerModule(
       root.dataset.view = seen; shown = '';
       root.toggleAttribute('data-both', both && !!g && !g.over);
       root.innerHTML = g ? gameHtml() : startHtml();
+      root.querySelector('.st-pic')?.replaceWith(picEl); if (g) { aim(); drawPic(); }
       if (g && !g.over) drawLine();
       if (same) ['.st-side', '.st-low'].forEach((s, i) => { const el = root.querySelector(s); if (el) el.scrollTop = tops[i]; });
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
@@ -372,6 +431,7 @@ registerModule(
     }
 
     const onClick = (e) => {
+      if (slid) { slid = false; return; }
       const t = e.target instanceof Element ? e.target : null, b = t?.closest('[data-act]');
       if (b && root.contains(b)) { if (!b.disabled) act(b.dataset.act); return; }
       // On the map itself: a mouse shows it where it points, so one click puts it down. A finger or a pen has nothing to show first, so the first tap moves it and
@@ -385,32 +445,55 @@ registerModule(
     /** What is in the hand, moved to where the pointer is, or null off the map. */
     function overMap(e) {
       const svg = root.querySelector('.st-land svg'), m = svg?.getScreenCTM?.(); if (!m || !e.target.closest?.('.st-pic')) return null;
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return handAt(hand, p.x, p.y);
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return handAt(hand, p.x, p.y, see);
     }
     let shown = '';
     /** Draw only what is in the hand and the words about it: the camp behind it stays as it is. */
     function showHand(h) {
       const key = JSON.stringify(h); if (key === shown) return; shown = key;
-      const el = root.querySelector('.st-hand'), words2 = root.querySelector('.st-spot');
-      if (el) el.innerHTML = handSvg(g, h, { at: view() });
+      const words2 = root.querySelector('.st-spot');
+      handEl.innerHTML = handSvg(g, h, { see }); show();
       if (words2) words2.textContent = spotWords(g, h);
     }
-    const onDown = (e) => { press = e.pointerType || 'mouse'; };
-    const onMove = (e) => { if (!hand || (e.pointerType && e.pointerType !== 'mouse')) return; const to = overMap(e); showHand(to || hand); };
+    // DRAG A THING AND THE THING MOVES; DRAG THE GROUND AND THE VIEW DOES (row 2.884). A mouse carries what is in the hand along anyway, so its drags are the view's.
+    // A finger on what is being placed takes it along, and lifting the finger leaves it there: Put it here, or a tap on it, builds it.
+    let grip = null, slid = false;
+    /** How far the finger is from the middle of what is in the hand, in cells, or null when it is not on it. */
+    function onHand(e) { const to = hand && (e.pointerType || 'mouse') !== 'mouse' && overMap(e); if (!to) return null; const a = S.groundOf(hand); return Math.abs(hand.x - to.x) <= a.w / 2 && Math.abs(hand.z - to.z) <= a.d / 2 ? { id: e.pointerId, dx: hand.x - to.x, dz: hand.z - to.z, moved: false } : null; }
+    const onDown = (e) => { press = e.pointerType || 'mouse'; slid = false; grip = onHand(e); };
+    const onMove = (e) => {
+      if (!hand) return; const to = overMap(e);
+      if (!e.pointerType || e.pointerType === 'mouse') { showHand(to || hand); return; }
+      if (!grip || e.pointerId !== grip.id || !to) return;
+      const a = S.groundOf(hand), fit = (v, most) => Math.max(0, Math.min(most, v)), next = { ...hand, x: fit(to.x + grip.dx, S.LAND.w - a.w), z: fit(to.z + grip.dz, S.LAND.d - a.d) };
+      if (next.x !== hand.x || next.z !== hand.z) { grip.moved = true; hand = next; showHand(hand); }
+    };
+    const letGo = () => { if (grip?.moved) { slid = true; setTimeout(() => { slid = false; }, 0); grip = null; render(); } grip = null; };
+    const onHold = (e) => { if (picEl.contains(e.target)) held.add(e.pointerId); };
+    const offHold = (e) => { held.delete(e.pointerId); letGo(); };
     const onLeave = () => { if (hand) showHand(hand); };
     const onInput = (e) => { if (e.target.tagName === 'INPUT') typed = e.target.value; };
-    const onKey = (e) => { if (e.target?.tagName !== 'INPUT') return; e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); act('year'); } };
+    const onKey = (e) => {
+      if (e.target?.tagName !== 'INPUT') {
+        const way = g && !e.target.closest?.('.st-tl') && orbit.keyWay(e); if (way && ways().includes(way)) { e.preventDefault(); act(`look:${way}`); }
+        return;
+      }
+      e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); act('year'); }
+    };
     const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats, teach, had]);
 
     return {
       __tick: (s) => tick(s),
-      __probe: () => ({ low, front, both, gone, alone, paused, waiting: waiting(), page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __probe: () => ({ low, front, both, gone, alone, paused, waiting: waiting(), page, hand, far: !orbit.state().at, view: orbit.state().at, game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, looking, turn: orbit.state().turn, tilt: orbit.state().tilt, span: orbit.state().span, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
         mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../charts.css', import.meta.url).href)}"><link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');
         const fit = () => { const now = root.clientWidth >= ROOM.w && root.clientHeight >= ROOM.h; if (now === both) return; both = now; render(); };
         both = root.clientWidth >= ROOM.w && root.clientHeight >= ROOM.h;
-        sizes = new ResizeObserver(fit); sizes.observe(root);
+        sizes = new ResizeObserver(() => { fit(); if (picEl.isConnected) { aim(); show(); } }); sizes.observe(root); sizes.observe(picEl);
+        offs.push(orbit.bind(picEl, { empty: (e) => !onHand(e), onTake() { grip = null; } }));
+        window.addEventListener('pointerdown', onHold, true); window.addEventListener('pointerup', offHold, true); window.addEventListener('pointercancel', offHold, true);
+        offs.push(bus.subscribe(LOOK_TOPIC, (p) => { if (g && picEl.getClientRects().length) act(`look:${p?.way}`); }));      // said aloud, while this is on the screen
         root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey);
         root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave);
         walk = createControlWalk(root);
@@ -429,7 +512,8 @@ registerModule(
       barCarries(on) { if (carried !== !!on) { carried = !!on; tellBar(); } },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
-        dead = true; clearInterval(ticker); sizes?.disconnect(); line?.panel?.destroy();
+        dead = true; clearInterval(ticker); cancelAnimationFrame(frame);
+        window.removeEventListener('pointerdown', onHold, true); window.removeEventListener('pointerup', offHold, true); window.removeEventListener('pointercancel', offHold, true); sizes?.disconnect(); line?.panel?.destroy();
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy(); words.destroy(); } catch { /* gone */ }
         root?.removeEventListener('click', onClick); root?.removeEventListener('input', onInput); root?.removeEventListener('keydown', onKey);

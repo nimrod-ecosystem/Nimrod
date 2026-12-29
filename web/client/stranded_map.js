@@ -69,33 +69,34 @@ export function campWords(g) {
   return `The camp in ${seasonName(g).toLowerCase()}, with a field, the machine, and ${standing(g).length} trees around it${built.length ? `. Built: ${built.join(', ')}` : ''}${g.making ? `. Being built: ${nameIn(era, g.making.id).toLowerCase()}` : ''}`;
 }
 
-/** The part of the picture shown: all the land, or close up round a place (cells). The panel shows what is past the edges of it too, where it has the room. Pure. */
-export const CLOSE = 13;                 // cells each way: the clearing and the trees round it. A guess at what reads well on a phone.
-export function windowOn(at = null) {
-  if (!at) return viewBounds(FLOOR, [], 8 * GRID, CORNER);
-  const mid = (v, most) => Math.max(CLOSE, Math.min(most - CLOSE, v)), x = mid(at.x, LAND.w), z = mid(at.z, LAND.d);
-  const [px, py] = CORNER.project(x * GRID, GRID, z * GRID), [rx] = CORNER.project((x + CLOSE) * GRID, GRID, (z - CLOSE) * GRID), [, ty] = CORNER.project((x + CLOSE) * GRID, GRID, (z + CLOSE) * GRID);
-  const w = Math.abs(rx - px), h = Math.abs(ty - py);
-  return { x: px - w, y: py - h, w: w * 2, h: h * 2 };
+// WHERE IT IS SEEN FROM is orbit3d.js's, the same as the Brick Builder's and the maps' (row 2.884): `see` is one of its flatViews, and `box` the part of the picture shown.
+export const CLOSE = 13;                 // cells each way from the middle, close up: the clearing and the trees round it. A guess at what reads well on a phone.
+/** All the land, as a part of the picture. Pure. */
+export const wholeBox = (see = CORNER) => viewBounds(FLOOR, [], 8 * GRID, see);
+/** How much of the world the shorter side of a panel `w` by `h` shows when all the land fits in it, or, `close`, the ground close up. Pure. */
+export function spanFor(w, h, close = false, see = CORNER) {
+  const b = close ? viewBounds({ w: 2 * CLOSE * GRID, d: 2 * CLOSE * GRID }, [], 0, see) : wholeBox(see);
+  return (Math.max(b.w / w, b.h / h) * Math.min(w, h)) / see.scale;
 }
 /** The picture. Pure. */
-export const campSvg = (g, { at = null } = {}) => buildSvg(campParts(g), { floor: FLOOR, sockets: false, rough: true, title: campWords(g), box: windowOn(at) });
+export const campSvg = (g, { see = CORNER, box = null } = {}) => buildSvg(campParts(g), { floor: FLOOR, sockets: false, rough: true, title: campWords(g), see, box: box || wholeBox(see) });
+export const boxText = (b) => [b.x, b.y, b.w, b.h].map((n) => n.toFixed(1)).join(' ');
 
-const isoOf = (a, y = 0) => [[a.x, a.z], [a.x + a.w, a.z], [a.x + a.w, a.z + a.d], [a.x, a.z + a.d]].map(([x, z]) => CORNER.project(x * GRID, y, z * GRID).map((v) => v.toFixed(1)).join(','));
+const isoOf = (a, y = 0, see = CORNER) => [[a.x, a.z], [a.x + a.w, a.z], [a.x + a.w, a.z + a.d], [a.x, a.z + a.d]].map(([x, z]) => see.project(x * GRID, y, z * GRID).map((v) => v.toFixed(1)).join(','));
 /** What is in the hand, over the picture: the building where it would go and the ground it needs, crossed out where it does not fit. `cut` draws only the ground.
  *  A picture of its own, so moving it does not draw the camp again. Pure. */
-export function handSvg(g, hand, { at = null, trees = standing(g) } = {}) {
-  const box = windowOn(at), v = [box.x, box.y, box.w, box.h].map((n) => n.toFixed(1)).join(' ');
-  const mark = g.mark ? `<polygon class="st-mark" points="${isoOf({ x: g.mark.x - 1, z: g.mark.z - 1, w: 2, d: 2 }, 5 * GRID).join(' ')}"/>` : '';
+export function handSvg(g, hand, { see = CORNER, box = null, trees = standing(g) } = {}) {
+  const v = boxText(box || wholeBox(see));
+  const mark = g.mark ? `<polygon class="st-mark" points="${isoOf({ x: g.mark.x - 1, z: g.mark.z - 1, w: 2, d: 2 }, 5 * GRID, see).join(' ')}"/>` : '';
   if (!hand) return `<svg viewBox="${v}" aria-hidden="true">${mark}</svg>`;
-  const pts = isoOf(groundOf(hand)), cut = hand.id === 'cut', bad = !cut && inTheWay(g, hand, trees), out = [];
+  const pts = isoOf(groundOf(hand), 0, see), cut = hand.id === 'cut', bad = !cut && inTheWay(g, hand, trees), out = [];
   if (!cut) STRANDED_BUILDINGS[hand.id].draw(pile('hand', hand, out), lookOf(eraById(g.era), seasonName(g)));
-  const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(buildSvg(out, { sockets: false, rough: true, box }))[1] : '';
+  const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(buildSvg(out, { sockets: false, rough: true, see, box: box || wholeBox(see) }))[1] : '';
   return `<svg viewBox="${v}" aria-hidden="true">${mark}<polygon class="st-ground${bad ? ' is-bad' : ''}" points="${pts.join(' ')}"/><g opacity="${bad ? 0.35 : 0.8}">${body}</g>${bad ? `<path class="st-cross" d="M${pts[0]}L${pts[2]}M${pts[1]}L${pts[3]}"/>` : ''}</svg>`;
 }
 /** Where something is when the middle of it is over a point of the picture. Pure. */
-export function handAt(hand, sx, sy) {
-  const p = floorPoint(sx, sy), a = groundOf(hand), fit = (v, most) => Math.max(0, Math.min(most, Math.round(v)));
+export function handAt(hand, sx, sy, see = CORNER) {
+  const p = floorPoint(sx, sy, 0, see), a = groundOf(hand), fit = (v, most) => Math.max(0, Math.min(most, Math.round(v)));
   return { ...hand, x: fit(p.x / GRID - a.w / 2, LAND.w - a.w), z: fit(p.z / GRID - a.d / 2, LAND.d - a.d) };
 }
 const WAY = Object.freeze({ edge: 'That is off the land.', river: 'That is in the river.', road: 'That is on the road, and the neighbors use it.', field: 'The field is there.', machine: 'The machine is there.',

@@ -28,7 +28,8 @@ import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import * as S from '../stranded.js';
-import { campParts, campSvg, planSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
+import { campParts, campSvg, planSvg, handSvg, handAt, spotWords, spanFor, wholeBox, FLOOR } from '../stranded_map.js';
+import { flatView, LOOK_TOPIC } from '../orbit3d.js';
 import { LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
 import { CORNER } from '../brick_builder.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
@@ -191,6 +192,8 @@ try {
     check('what is in the hand is drawn, and crossed out where it does not fit', !/st-cross/.test(handSvg(at(), hand)) && /st-cross/.test(handSvg(at(), { ...hand, x: S.FIELD.x })) && /data-pid="hand/.test(handSvg(at(), hand)));
     check('and it says so in words', /It fits/.test(spotWords(at(), hand)) && /field is there/.test(spotWords(at(), { ...hand, x: S.FIELD.x })));
     const [px, py] = CORNER.project(30 * 40, 0, 20 * 40), moved = handAt(hand, px, py); check('a point of the picture is the ground under it', moved.x === 28 && moved.z === 18, J(moved));
+    const side = flatView(120, 50, CORNER.scale), [qx, qy] = side.project(30 * 40, 0, 20 * 40), turned = handAt(hand, qx, qy, side); check('and it is the same ground seen from another side', turned.x === 28 && turned.z === 18, J(turned));
+    check('all of the land fits a panel of any shape, and close up shows less', [[900, 300], [300, 900], [500, 500]].every(([w, h]) => { const b = wholeBox(), k = (spanFor(w, h) * CORNER.scale) / Math.min(w, h); return w * k >= b.w - 1 && h * k >= b.h - 1 && spanFor(w, h, true) < spanFor(w, h); }));
     check('and it stays on the land', (() => { const a = handAt(hand, -99999, 0), b = handAt(hand, 99999, 0); return [a, b].every((q) => q.x >= 0 && q.z >= 0 && q.x <= S.LAND.w - 4 && q.z <= S.LAND.d - 4); })());
   }
 
@@ -256,6 +259,43 @@ try {
     check(`${size.join(' by ')}: nothing runs off the side, and the camp is in view`, !wide.length && t.host.querySelector('.st-pic svg').getBoundingClientRect().height > 60, J([wide, t.host.querySelector('.st-pic svg').getBoundingClientRect().height]));
     const small = [...t.host.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
     check(`${size.join(' by ')}: every button is big enough to press`, !small.length, small.map((b) => b.dataset.act).join());
+  }
+
+  section('looking around the map, with the controls every picture has (orbit3d.js)');
+  {
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false } }); await styled(t);
+    const land = () => t.host.querySelector('.st-land svg'), pic = t.host.querySelector('.st-pic'), box = () => land().viewBox.baseVal, was = land(), start = { x: box().x, w: box().width };
+    const r = pic.getBoundingClientRect(), mid = [r.left + r.width / 2, r.top + r.height / 2];
+    const send = (type, x, y, more = {}) => land().querySelector('[data-floor]').dispatchEvent(new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'mouse', ...more }));
+    const drag = (dx, dy, more) => { send('pointerdown', ...mid, more); send('pointermove', mid[0] + dx / 2, mid[1] + dy / 2, more); send('pointermove', mid[0] + dx, mid[1] + dy, more); };
+    drag(-80, 0); check('a drag slides the map', box().x > start.x && Math.abs(box().width - start.w) < 1, J([start, box().x]));
+    const s0 = t.probe().gone; t.inst.impl.__tick(5); check('and time waits while it is held', t.probe().gone === s0); send('pointerup', mid[0] - 80, mid[1]); t.inst.impl.__tick(5); check('and goes on after', t.probe().gone === s0 + 5);
+    send('wheel', ...mid, { deltaY: -400 }); check('the wheel comes closer', box().width < start.w * 0.8, J([start.w, box().width]));
+    const near = box().width, x = box().x; t.press('job:gather:1'); check('it stays where it was put when something is pressed', Math.abs(box().width - near) < 1 && Math.abs(box().x - x) < 1);
+    check('and the picture is still the same element', t.host.querySelector('.st-pic') === pic);
+    const before = land(); t.press('page:charts'); check('a page is changed without drawing the camp again', land() === before && !!was);
+    for (let i = 0; i < 40; i++) send('wheel', ...mid, { deltaY: 600 }); const all = box().width; t.press('far'); check('no farther than all of the land', all <= box().width * 1.02 && t.probe().far, J([all, box().width])); 
+    t.press('far'); check('and Close up goes back to the camp', !t.probe().far && Math.abs(box().width - start.w) < 1, J([start.w, box().width]));
+    t.press('looking'); const keys = () => t.inst.impl.barButtons().map((b) => b.key);
+    check('there is a button for each way, and for a while they are all the bar has', ['looking', 'far', 'look:in', 'look:out', 'look:slideLeft', 'look:slideUp'].every((k) => keys().includes(k)) && !keys().includes('season') && !!t.el('season') && !keys().some((k) => /turn|tilt/.test(k)), keys().join());
+    const w1 = box().width; t.press('look:in'); check('Closer', box().width < w1); check('one switch gets to them', t.go('look:slideRight'));
+    t.press('looking'); check('and Done puts the others back', keys().includes('season') && !keys().includes('look:in'));
+    const w2 = box().width; t.bus.publish(LOOK_TOPIC, { way: 'out' }); check('it can be said aloud', box().width > w2);
+    const turn = t.probe().turn; drag(90, 0, { button: 2 }); send('pointerup', mid[0] + 90, mid[1], { button: 2 }); check('it does not turn while that is off', t.probe().turn === turn);
+    t.press('page:build'); const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= 20 && S.someSpots(t.probe().game, o).length); t.press(`put:${id}`); const h = J(t.probe().hand), bx = box().x;
+    drag(-70, 0); send('pointerup', mid[0] - 70, mid[1]); send('click', mid[0] - 70, mid[1]); check('a drag while placing slides, and builds nothing', box().x > bx && !t.probe().game.making && J(t.probe().hand) === h, J([bx, box().x, h, t.probe().hand]));
+  }
+  {
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false, turnMap: true } }); await styled(t); const land = () => t.host.querySelector('.st-land svg'), first = land(), n = first.querySelectorAll('g').length;
+    t.press('looking'); t.press('look:turnLeft'); check('with turning on, it turns, and the camp is drawn from there', t.probe().turn === 30 && land() !== first && land().querySelectorAll('g').length === n, J([t.probe().turn, n]));
+    for (let i = 0; i < 9; i++) t.press('look:tiltDown'); check('and it stops short of the ground', t.probe().tilt === 20, t.probe().tilt);
+    t.press('look:corner'); check('and Corner puts it back', t.probe().turn === 45);
+  }
+  {
+    const t = mount({ saved: { game: { ...at({ wood: 20 }), offers: ['workshop', 'house', 'water'] }, teach: false } }); await styled(t); t.press('page:build'); t.press('put:workshop'); const a = t.probe().hand;
+    const send = (type, x, z) => { const svg = t.host.querySelector('.st-land svg'), [px, py] = CORNER.project(x * 40, 0, z * 40), p = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()); svg.querySelector('[data-floor]').dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, pointerId: 9, pointerType: 'touch' })); };
+    const c = S.groundOf(a), cx = c.x + c.w / 2, cz = c.z + c.d / 2, v = t.probe().view[0]; send('pointerdown', cx, cz); send('pointermove', cx + 2, cz); send('pointermove', cx + 4, cz); send('pointerup', cx + 4, cz);
+    check('a finger on what is being placed takes it along, and builds nothing yet', t.probe().hand?.x === a.x + 4 && t.probe().hand.z === a.z && !t.probe().game.making && t.probe().view[0] === v, J([a, t.probe().hand]));
   }
 
   section('the lessons');

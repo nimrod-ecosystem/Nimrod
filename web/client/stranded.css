@@ -5,8 +5,8 @@
 .st .n-btn{min-height:44px;touch-action:manipulation}.st-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.5em 0}
 .st-top{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-bottom:1px solid var(--border)}
 .st-mid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);min-height:0}
-.st-pic{min-height:0;position:relative;overflow:hidden}.st-pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}.st-hand{pointer-events:none}
-.st-mid{position:relative}.st-far{position:absolute;left:8px;bottom:8px}.st .n-btn{min-width:44px}.st-pic.is-placing{cursor:crosshair}
+.st-pic{min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab}.st-pic:active{cursor:grabbing}.st-pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}.st-hand{pointer-events:none}
+.st-mid{position:relative}.st-far{position:absolute;left:8px;bottom:8px;display:flex;gap:8px}.st .n-btn{min-width:44px}.st-pic.is-placing{cursor:crosshair}
 /* With this many bricks the lines are thinner than the Brick Builder draws them, and the 40 mm grid shows only while something is being placed. */
 .st-pic path[stroke-opacity="0.8"]{stroke-width:1}.st-land path[stroke-opacity="0.45"]{display:none}.is-placing .st-land path[stroke-opacity="0.45"]{display:inline;stroke-opacity:.25}
 .st-ground{fill:var(--surface);fill-opacity:.6;stroke:var(--text-strong,var(--text));stroke-width:3;vector-effect:non-scaling-stroke}.st-ground.is-bad{stroke-dasharray:6 5}
