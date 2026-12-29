@@ -760,6 +760,10 @@ try {
     };
     let mixed = 0;
     const live = (can = true, o = {}) => ({ ...quick, renderTrack: async () => { mixed += 1; return new Float32Array(3200); }, makeLiveSong: liveSong(can), liveEnough: async () => ({ ok: true }), ...o });
+    // Every note of a song, pressed on its moment.
+    const play = (tt) => { const song = lives.at(-1);
+      for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
+      return song; };
     let t = mount({ extra: live() });
     t.pub('select'); await until(() => t.probe().song?.playing);
     let s = lives.at(-1);
@@ -835,9 +839,6 @@ try {
 
     {
       // Somebody who hits every note of a song, in the game.
-      const play = (tt) => { const song = lives.at(-1);
-        for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
-        return song; };
       t = mount({ extra: live() }); had = lives.length;
       t.pub('select'); await until(() => t.probe().song?.playing);
       s = play(t);
@@ -884,10 +885,10 @@ try {
       check('...with Slower and Faster in place of the buttons for choosing', !btn(t, '[data-rh-ease]').hidden && btn(t, '[data-rh-places-open]').hidden && btn(t, '[data-rh-open]').hidden);
       play(t);
       check('...and goes no faster than they set', Math.max(...L.speeds) === 1.2, J(L.speeds));
-      btn(t, '[data-rh-slower]').click(); t.pub('slower'); t.clock.tick(16);
+      btn(t, '[data-rh-slower]').click(); t.pub('slower'); t.clock.run(1000);
       check('*** Slower, by a button or a switch: a step each ***', Math.abs(L.speeds.at(-1) - 1.1) < 1e-9 && t.say().includes(String(Math.round(bpm * 1.1))), `${J(L.speeds)} ${t.say()}`);
       for (let i = 0; i < 5; i += 1) btn(t, '[data-rh-faster]').click();
-      t.clock.tick(16);
+      t.clock.run(1000);
       check('*** Faster goes back up to what was earned, and no further ***', L.speeds.at(-1) === 1.2 && /earned so far/.test(t.say()), `${J(L.speeds)} ${t.say()}`);
       L.ends.forEach((f) => f()); await sleep(0); t.clock.tick(16);
       check('after the song the usual buttons are back', btn(t, '[data-rh-ease]').hidden && !btn(t, '[data-rh-places-open]').hidden && !btn(t, '[data-rh-open]').hidden && was.length > 0);
