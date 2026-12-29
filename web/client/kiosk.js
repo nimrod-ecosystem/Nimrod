@@ -219,6 +219,7 @@ import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './no
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { mountCallSign } from './call_sign.js';
 import { remotePressNow } from './sender.js';
+import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from game to game
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
@@ -1147,6 +1148,8 @@ export async function mountKiosk(root, {
   // above all three - a module cannot know what else is making noise. Built before the output
   // bus because the speech channel registers with it.
   const audio = createAudioBus();
+  // Music in a mood (moods.js, row 2.876): the page's, so it goes on from one game to the next. Loads nothing until a mood is asked for.
+  const moodMusic = moodDoor(bus, { audio });
   // *** WHEN THIS SCREEN IS TALKING (screen_speech.js, 2026-10-04). *** The speech channel marks it; the voice
   // recorder keeps nothing heard while it talks, and the recogniser does not take its own words as a person's.
   const screenSpeech = createScreenSpeech();
@@ -12892,6 +12895,7 @@ export async function mountKiosk(root, {
     dodgeClock: () => dodgeClock(),
     routerFocus: () => { try { return runtime?.router?.focused?.()?.id || null; } catch { return null; } },
     destroy() {
+      moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90

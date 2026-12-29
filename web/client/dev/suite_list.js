@@ -297,6 +297,8 @@ export const SUITES = [
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
   // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
+  // Row 2.876 (2026-12-29): music from a mood somebody types, that goes on from game to game.
+  'moods',
   'midi_out',
   // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
   'mixing_board',
