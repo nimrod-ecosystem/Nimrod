@@ -252,7 +252,8 @@ export const POSE_DATA = {
      Facing the other speaker is the scene's job: mirror the figure (speakerStrip.js does it for the right-hand side). */
   debate: { joints: { shoulderL: { rot: 38 }, elbowL: { rot: -75 }, shoulderR: { rot: -42 }, elbowR: { rot: -55 } }, face: 'talk' },
   /* The site's, 2026-12-29: the two gestures the library's rework list was waiting on a drawing for. */
-  thumbsUp: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: -20 }, elbowR: { rot: -135 } }, face: 'happy', marks: ['thumb'] },
+  /* the hand stays below the neck: a child is drawn in two pieces, cut there (childBody), and a hand on the cut comes apart */
+  thumbsUp: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: 0 }, elbowR: { rot: -110 } }, face: 'happy', marks: ['thumb'] },
   checkWatch: { joints: { shoulderL: { rot: 18 }, elbowL: { rot: -133 }, shoulderR: { rot: -6 } }, face: 'neutral', marks: ['watch'] },
 };
 /* which part of the body each mark goes with, so a layer brings its own and covers what it takes */

@@ -33,7 +33,7 @@ piece list (<code>room_parts.js</code>: each world's pieces drawn in a real room
 
 <script type="module">
 import {
-  figureSvg, figureBody, OUTFITS, OUTFIT_THEMES, DEFAULT_CHARACTERS, COURT_PICK, courtOutfit, POSES, SKIN_TONES,
+  figureSvg, figureBody, POSE_DATA, OUTFITS, OUTFIT_THEMES, DEFAULT_CHARACTERS, COURT_PICK, courtOutfit, POSES, SKIN_TONES,
   HAIR_COLOURS, HAIR_STYLES, SUIT_PATH,
 } from '../character_kit.js';
 import { MOTIONS, checkMotion, motionTiming } from '../motion_kit.js';
@@ -116,7 +116,7 @@ try {
       // (2026-12-29, DELIBERATELY, AND THE FIRST TIME IT IS NOT DESIGN'S FILE AS IT CAME: figureSvg plays several motions at once
       // and takes a speed, a start and a clock (layerMotions, motion_kit.js), and there are two poses, thumbsUp and checkWatch,
       // with a thumb and a watch. A NEW character_kit.js FROM DESIGN WILL UNDO IT: the motion section below then says so.)
-      'character_kit.js': '8ed2c169afc5e1f777a609126d2c3c49af64fd6cc1bba77ea92c265597574234',
+      'character_kit.js': '49a2e894beb3a149ab781d49091c3805de2b29d74153b42092afe95e2250b055',
       // (2026-10-31, DELIBERATELY: Design's builders handoff (System18, 2026-10-24) - 31 pieces for the fifteen newer
       // worlds, which System19's town.js furnishes its homes with. Marked "ships as it is"; missed until now.)
       'theme_kits.js': '4d5cd05a89914183de2adee802aae1e9f5b84efe7787ece6af5c2ef82a706022',
@@ -197,6 +197,9 @@ try {
     check('*** a thumbs up on a walk: the legs and the other arm walk, the right arm does the thumbs up ***',
       ['root', 'hipL', 'hipR', 'kneeL', 'kneeR', 'shoulderL'].every((j) => b[j]?.startsWith('900ms')) && b.elbowR?.startsWith('1800ms') && !b.shoulderR, JSON.stringify(b));
     check('...with the arm where a thumbs up has it, the smile, and both names', p.shoulderR === up.shoulderR && p.elbowR === up.elbowR && /M86 104q14 16 28 0Z/.test(both) && labelOf(both) === 'Q, Walk in place, Thumbs up', labelOf(both));
+    // The arm is 40 long to the elbow and 42 to the hand, from a shoulder at 124; the thumb is 24 more. A child is cut at 120.
+    const reach = [-6, 0, 9].map((more) => { const s = POSE_DATA.thumbsUp.joints.shoulderR.rot, e = s + POSE_DATA.thumbsUp.joints.elbowR.rot + more, c = (d) => Math.cos(d * Math.PI / 180); return 124 + 40 * c(s) + 42 * c(e) - 24; });
+    check('*** a child\'s thumb stays on the hand: all of it is below the neck, where a child\'s drawing is cut ***', reach.every((y) => y > 120), reach.map(Math.round).join());
     const names = [...both.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
     check('...and no joint is written twice', names.length > 0 && new Set(names).size === names.length);
     check('a layer over a pose covers only its own parts', (() => { const c = poses(draw({ pose: 'happy', layers: ['thumbsUp'] })), h = poses(draw({ pose: 'happy' })); return c.shoulderL === h.shoulderL && c.elbowR === up.elbowR; })());
