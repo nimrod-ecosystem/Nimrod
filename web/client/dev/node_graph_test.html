@@ -99,7 +99,7 @@ try {
     const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ng="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
     const point = (type, x, y, on) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 5, button: 0 }));
     const tap = (id) => { const r = box(id).getBoundingClientRect(), x = r.left + 20, y = r.top + 10; point('pointerdown', x, y, box(id)); point('pointerup', x, y, box(id)); };
-    check('it is over the whole screen, with every box', el.getBoundingClientRect().width === innerWidth && el.querySelectorAll('[data-box]').length === 4);
+    check('it is over the whole screen, with every box', el.getBoundingClientRect().width === document.documentElement.clientWidth && el.querySelectorAll('[data-box]').length === 4);
     check('every box can be seen', [...el.querySelectorAll('[data-box]')].every((b) => { const r = b.getBoundingClientRect(), v = el.querySelector('.ng-view').getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }));
     tap('d');
     check('*** press a box: every wire it has, in words ***', el.querySelectorAll('.ng-say li').length === 2 && /When “Rolled” happens in Dice, “Next” happens in Photos\./.test(el.textContent), el.querySelector('.ng-say').textContent);
@@ -167,7 +167,7 @@ try {
     check('a setting can be changed right there', !!el.querySelector('.em-opts'), el.querySelector('.ng-say').textContent);
     const was = box('s:seconds').textContent; rec.state.set({ seconds: !rec.state.get().seconds }); await new Promise((r) => setTimeout(r, 30));
     check('and its box says what it is now', box('s:seconds').textContent !== was, was);
-    key('p:time'); check('a piece has its place on the face beside its settings', /Turn/i.test(el.querySelector('.em-opts')?.textContent || ''), el.querySelector('.em-opts')?.textContent);
+    key('p:time'); check('a piece has its place on the face beside its settings', /Rotation/.test(el.querySelector('.em-opts')?.textContent || ''), el.querySelector('.em-opts')?.textContent);
     press('tidy'); key('rest'); press('open', 'rest'); check('the other settings are a group to go into', !box('p:time') && el.querySelectorAll('[data-box^="s:"]').length >= 4);
     p.back(); p.back();
     check('Back comes out to the dashboard', !!box('d') && !!box('c1') && !box('p:time'));
