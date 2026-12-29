@@ -35,6 +35,7 @@ import { WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace,
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { THINGS, shelf, labelOf, canWear, canHue, hasLight, HUES, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
+import { myModels, mineOf, createModelsKept } from '../models_kept.js';
 import { TYPE, SURE_MS, STEP } from '../modules/world_builder.js';
 
 const out = document.getElementById('results');
@@ -551,6 +552,24 @@ try {
     check('the house opens again with its routes', sorted(readPlace(copy(saved()))) === sorted(saved()));
     press('noway'); check('taken away', saved().routes.length === 2); press(`way:${id}`); press('pt:0'); for (let i = 0; i < 3; i++) bus.publish(`${TYPE}/back`); check('Back goes out one step at a time: the point, the route, the routes', p().page === 'plan' && !p().way && !!has('room:a'), J(p().way));
     m.destroy(); check('and it leaves nothing running', !timers.length);
+  }
+
+  section('a model somebody brings in');
+  {
+    const obj = new File(['v 0 -1 0\nv 1 -1 0\nv 1 1 0\nv 0 1 0.5\nusemtl oak\nf 1 2 3 4\n'], 'Test bench 7.obj');
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); press('enter:a'); press('panel:add'); check('there is a button for it', !!has('bring'));
+    await p().brought([obj]); const t = saved()?.rooms.a.things.at(-1), mine = myModels.list().find((x) => x.name === 'Test bench 7');
+    check('*** it is in the room, and what is saved has only its number ***', !!mine && t.of === mineOf(mine.id) && !J(rows.world_builder.get()).includes('Test bench'), J(t));
+    check('... at its own size, with its foot on the floor', near(createMaker().get(t).size, [1, 2, 0.5]) && Math.abs(boundsOf(createMaker().get(t).node('x')).lo[1]) < 1e-6, J(createMaker().get(t).size));
+    check('it is on the shelf, by its name', shelf()[0].items.some((i) => i.of === t.of && i.label === 'Test bench 7') && labelOf(t.of) === 'Test bench 7');
+    check('on another device: a plain box, and no name', labelOf('mine:m-x-y') === 'A model kept on another device' && createMaker().get({ ...t, of: 'mine:m-x-y' }).size[0] < 0.31);
+    const again = createModelsKept(); await again.load(); const seen = await new Promise((ok) => { if (again.look(mine.id, () => ok(again.look(mine.id)))) ok(null); });
+    check('*** read again from this device, as after closing the page ***', again.about(mine.id).tags.of === 'oak' && seen?.parts[0].shape.p.length === 18, J(again.about(mine.id)));
+    const big = await createModelsKept({ dbName: 'nimrod-models-test' }).add([new File(['v 0 0 0\nv 50 0 0\nv 0 50 0\nf 1 2 3\n'], 'tower.obj')], { most: [2, 5, 2] }); check('one too big for the room is made to fit, and it says so', Math.abs(big.added[0].scale - 2 / 50) < 1e-9 && /smaller/.test(big.notes.join()), J(big)); indexedDB.deleteDatabase('nimrod-models-test');
+    await p().brought([new File(['x'], 'house.blend')]); check('one that can\'t be read: a sentence, and the room as it was', /\.glb/.test(q('.wb-bar').textContent) && saved().rooms.a.things.at(-1).id === t.id, q('.wb-bar').textContent.slice(0, 200));
+    press('panel:add'); press('panel:mine'); press(`offdevice:${mine.id}`); check('taking it off the device asks once more', !!myModels.about(mine.id) && /Press again/.test(has(`offdevice:${mine.id}`).textContent));
+    press(`offdevice:${mine.id}`); await new Promise((r) => setTimeout(r, 300)); check('... and then it is gone', !myModels.about(mine.id) && !(await (async () => { const k = createModelsKept(); await k.load(); return k.about(mine.id); })()));
+    m.destroy();
   }
 
   section('find and replace');

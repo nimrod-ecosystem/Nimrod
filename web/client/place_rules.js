@@ -29,7 +29,7 @@ const PARTS = Object.freeze([['walls', 'wall', 'wallhue'], ['floor', 'floor', 'f
 // A thing in a place is never changed, only replaced by a new one (world_place.js), so what was worked out for it stays right, for the same shelf of models.
 // Without this a brick model would be read again for every picture while a game is played.
 const worked = new WeakMap();
-function tags(t, row) { let got = worked.get(t); if (!got || got.row !== row) worked.set(t, got = { row, tags: tagsOf(t, row) }); return got.tags; }
+function tags(t, row) { let got = worked.get(t); if (!got || got.row !== row || t.of.startsWith('mine:')) worked.set(t, got = { row, tags: tagsOf(t, row) }); return got.tags; }
 
 const isOn = (rule, now) => (now && Object.hasOwn(now, rule.id) && typeof now[rule.id]?.on === 'boolean' ? now[rule.id].on : !rule.off);
 /** Can this rule change this thing? A cat stays a cat in any material, and what is for a wall is not stood on the floor. */

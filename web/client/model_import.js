@@ -348,7 +348,7 @@ export async function readModels(files) {
       } else if (/\.stl$/i.test(f.name)) m = modelFromStl(await f.arrayBuffer(), name);
       else if (CANNOT.test(f.name)) said.push(`${f.name}: a browser can't read this kind. Export a .glb from the program it was made in.`);
       if (m) {
-        fit(m, said); m.tags = guessTags(m); m.tris = m.meshes.reduce((t, q) => t + q.p.length / 9, 0);
+        fit(m, said); m.file = f.name; m.tags = guessTags(m); m.tris = m.meshes.reduce((t, q) => t + q.p.length / 9, 0);
         if (m.tris > TRIS_MANY) said.push(`${name}: it has ${Math.round(m.tris).toLocaleString('en-US')} triangles, so it may be slow on a phone or a small computer.`);
         models.push(m);
       }
