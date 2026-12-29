@@ -34,6 +34,24 @@ export function linesAt(project, at, unit = 1) {
 }
 /** How far along a line a drag went, in the world. Pure. */
 export const alongLine = (line, dx, dy) => (dx * line[0] + dy * line[1]) / (line[0] ** 2 + line[1] ** 2);
+/**
+ * The same where far things are drawn smaller, as in a room: a pixel at the far wall is more than one here, so it looks where it would come to, and puts that right.
+ * `mid` where `at` is drawn, `axis` 0, 1, or 2. In a flat picture the first guess is the answer. Pure.
+ */
+export function followLine(project, at, axis, mid, dx, dy, unit = 1) {
+  const spot = (far) => at.map((v, i) => (i === axis ? v + far : v)), long2 = (l) => l[0] ** 2 + l[1] ** 2;
+  let line = linesAt(project, at, unit)[AXES[axis]]; if (!line || !long2(line)) return 0;
+  const first = long2(line); let far = alongLine(line, dx, dy);
+  for (let k = 0; !project(spot(far)) && k < 20; k++) far /= 2;             // toward you the first guess is too far, and may be behind the eye
+  for (let i = 0; i < 10; i++) {                  // in a room it is right to a millimeter after about six
+    const p = project(spot(far)); line = linesAt(project, spot(far), unit)[AXES[axis]];
+    if (!p || !line || long2(line) < first * 0.0025) break;        // so far off that a pixel is twenty times what it was: no farther
+    let more = alongLine(line, mid[0] + dx - p[0], mid[1] + dy - p[1]); if (Math.abs(more) < unit * 1e-3) break;
+    for (let k = 0; !project(spot(far + more)) && k < 20; k++) more /= 2;
+    far += more;
+  }
+  return project(spot(far)) ? far : 0;
+}
 /** Which way over the ground a point is from the middle, in degrees: 0 the front, 90 the right side, as orbit3d.js has it. Null with the ground edge on. Pure. */
 export function groundTurn({ x, z }, dx, dy) {
   if (!x || !z) return null;
@@ -127,7 +145,7 @@ export function attachHandles3d({ host, project, can = { move: 'xz', turn: true,
   /** What a drag to there asks for, all of it since the start. */
   function asked([x, y]) {
     const { h, from, mid, lines } = drag;
-    if (h.kind === 'move') { const far = alongLine(lines[h.axis], x - from[0], y - from[1]); return { kind: 'move', move: AXES.map((k) => (k === h.axis ? far : 0)) }; }
+    if (h.kind === 'move') { const far = followLine(project, drag.at, AXES.indexOf(h.axis), mid, x - from[0], y - from[1], unit); return { kind: 'move', move: AXES.map((k) => (k === h.axis ? far : 0)) }; }
     if (h.kind === 'turn') {
       // Summed from move to move, so past half way round it goes on, and does not jump back.
       const now = groundTurn(lines, x - mid[0], y - mid[1]); drag.turned += half(now - drag.last); drag.last = now;

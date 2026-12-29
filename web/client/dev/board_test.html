@@ -1037,6 +1037,13 @@ try {
     tea().actions.find((a) => a.id === 'sound-remove').run();
     check('*** removed before it was used: gone from the draft, and deleted from the device (nothing else used it) ***',
       !inst.impl.__draft().draft.cells[0].sound && removed.includes('snd-1.webm'));
+    // A copied dashboard's board names the same recording, so Save does not delete one this board has stopped using.
+    st.set({ board: { ...st.get().board, cells: [{ id: 'a', word: 'Tea', sound: { file: 'shared-1.webm', from: 'recorded' } }] }, boardDraft: null });
+    delete host.dataset.editing; bus.publish('edit/ended', { id: 'b-s' }); host.dataset.editing = '1';
+    tea().actions.find((a) => a.id === 'sound-remove').run();
+    const press = (id) => inst.impl.editTargets().at(-1).actions.find((a) => a.id === id).run();
+    press('save'); press('over');
+    check('*** a saved recording taken off a card stays on the device: a copied board may use it ***', !st.get().board.cells[0].sound && !removed.includes('shared-1.webm'), removed.join());
     tea().actions.find((a) => a.id === 'sound-record').run();
     check('a recorder opened again...', !!dlg());
     delete host.dataset.editing;
@@ -1117,7 +1124,7 @@ try {
     const e = await open(row('Hi', 'vfails', loose), 'b-ver3', { ...store, save: async () => { throw new Error('full'); } }); await drop(e);
     check('*** when a version could not be kept, the board is saved and the recording stays ***', !e.st.get().board.cells[0].sound && !removed.includes(loose.file)); e.end();
     const free = { file: 'free-1.webm', from: 'recorded' }, f = await open(row('Hi', 'vnone', free), 'b-ver4', { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] }); await drop(f);
-    check('a recording nothing uses, no version either, is still tidied away', removed.join() === free.file, removed.join()); f.end();
+    check('*** no recording is deleted for now, even one nothing here uses: a copied dashboard may ***', !f.st.get().board.cells[0].sound && removed.length === 0, removed.join()); f.end();
 
     for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
     const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;

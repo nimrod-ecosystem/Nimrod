@@ -2243,12 +2243,8 @@ registerModule(
     function writeRow(patch) {
       const was = state?.get?.() || {};
       const next = { ...was, ...patch };
-      try {
-        const all = (row) => [...ownBoards(row).map((x) => x.board), row.deletedBoard?.board];
-        const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
-        const had = [...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
-        tidySounds([...new Set(had)].filter((f) => !used.has(f)));
-      } catch (err) { console.error('board: tidying sounds', err); }
+      // (2026-12-29) NO SOUND IS DELETED HERE FOR NOW. A copied dashboard's board names the same recordings as this one, so taking away the ones this panel had
+      // stopped using took them from the other board too, for good. Leftovers are a few KB each. `tidySounds` (board-care) brings the tidying back, asking first.
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
       cfg = { ...cfg, ...patch };
     }
