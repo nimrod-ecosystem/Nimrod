@@ -1296,7 +1296,7 @@ try {
     const { PERSON_KNOWN } = await import('../person_known.js');
     const host = document.getElementById('host');
     const clock = fakeClock(), bus = createBus(), said = [], toCall = [], ev = fakeEvents();
-    const st = fakeState({ boardId: 'yesno', scan: false, stepMs: 15000 });
+    const st = fakeState({ boardId: 'yesno', scan: false, stepMs: 15000 }), mine = fakeState({});
     let person = 'pat';
     const was = host.getAttribute('style');
     host.style.width = host.style.height = '640px';
@@ -1304,6 +1304,7 @@ try {
     const from = (text, id = 1) => talk.set({ for: 'pat', with: 'sam', id, text });
     from('Are you coming over?');                 // said before the board arrived, so it has to ask
     const inst = mountModule('board', { mount: host, bus, events: ev, state: st, output: { say: (t) => said.push(t) }, get personId() { return person; },
+      makePersonState: (who, key) => (who === 'pat' && key === 'reply-words' ? mine : fakeState({})),
       callTransport: { sendWords: (t) => toCall.push(t) }, setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
     inst.init();
     await sleep(20);
@@ -1313,21 +1314,22 @@ try {
     st.set({ replies: true });
     await sleep(20);
     check('turned on, it asks what was said before it arrived', p().replies.length === 4, JSON.stringify(p().replies));
-    // Their own words for each kind of message (row 2.345).
+    // Their own words for each kind of message (row 2.345), kept on the person (reply_words.js).
     const shown = () => p().replies.join('|'), ours = shown();
-    st.set({ replyMine_agree: 'Yep | Sure thing', replyMine_hello: 'Hiya' });
+    mine.set({ agree: 'Yep | Sure thing', hello: 'Hiya' });
     check('*** their own word for yes is offered first, and the rest are the suggested ones ***', p().replies[0] === 'Yep' && p().replies.length === 4 && p().replies[1] === ours.split('|')[1], shown());
-    st.set({ replySource: 'suggested' });
-    check('"Only the suggested ones": theirs are left out, and kept', shown() === ours && st.get().replyMine_agree === 'Yep | Sure thing', shown());
-    st.set({ replySource: 'mine' });
+    mine.set({ source: 'suggested' });
+    check('"Only the suggested ones": theirs are left out, and kept', shown() === ours && mine.get().agree === 'Yep | Sure thing', shown());
+    mine.set({ source: 'mine' });
     check('*** "Only mine": nothing they did not write is offered ***', shown() === 'Yep' && btn(1).disabled, shown());
     from('Good morning!');
     check('...each kind of message has its own', shown() === 'Hiya', shown());
     from('Thank you so much');
     check('...and a kind with none of theirs offers nothing', !p().replies.length && btn(0).disabled, shown());
-    st.set({ replySource: 'mine-first', replyMine_agree: '', replyMine_hello: '' });
+    mine.set({ source: 'mine-first', agree: '', hello: '' });
     from('Are you coming over?');
     check('emptied again: the suggested ones', shown() === ours, shown());
+    check('the menu has one button to them, while replies are offered', inst.impl.menuItems().some((x) => x.page === 'reply-words'));
     talk.set(null);
     const roomy = p().repliesShown;
     check('with nothing said: the row has its place and nothing in it', roomy && btn(0).disabled && getComputedStyle(btn(0)).visibility === 'hidden', JSON.stringify([host.clientWidth, host.clientHeight]));
