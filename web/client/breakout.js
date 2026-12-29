@@ -17,6 +17,7 @@
 // HOW A BALL COMES OFF A THING is bounce.js (row 2.878, 2026-12-29), for any game. A WALL SOMEBODY DREW (brick_walls.js) is laid by
 // `drawnWall`, and `nextUp` is asked which one is next; with no `nextUp`, everything here is as it was.
 import { bounceOff, clamp, keepIn, keepLively, landsAt, offPaddle, stepsFor, touches } from './bounce.js';
+import { glide, follow } from './glide.js';
 
 export const FIELD_W = 100;
 export const FIELD_H = 62.5;
@@ -379,17 +380,13 @@ export function step(g, dt, opts = {}) {
   // ---- the paddle ----
   const p = g.paddle;
   const [lo, hi] = paddleBounds(g);
-  if (control === 'sweep' && p.moving) {
-    p.x += p.dir * (Number(opts.sweep) || SWEEP_SPEEDS.slow) * d / 1000;
-    if (p.x <= lo) { p.x = lo; p.dir = 1; }
-    if (p.x >= hi) { p.x = hi; p.dir = -1; }
-  } else if (control === 'follow' && g.phase === 'play') {
+  if (control === 'sweep') glide(p, (Number(opts.sweep) || SWEEP_SPEEDS.slow) * d / 1000, lo, hi);
+  else if (control === 'follow' && g.phase === 'play') {
     // Glides under the ball (faster than the ball can move sideways, so it always gets there),
     // placed so the ball meets it off-centre by the aim: that is what steers the rebound.
     const land = landingX(g);
     const want = (land == null ? g.ball.x : land) - g.aim * p.w * 0.3;
-    const maxMove = speed * 1.5 * d / 1000;
-    p.x = clamp(p.x + clamp(want - p.x, -maxMove, maxMove), lo, hi);
+    follow(p, want, speed * 1.5 * d / 1000, lo, hi);
   }
   p.x = clamp(p.x, lo, hi);
 

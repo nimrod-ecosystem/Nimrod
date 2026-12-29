@@ -97,6 +97,8 @@ import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { ensureBrickFaceStyle, cellsAlong } from '../brick_face.js';
 import { createStages } from '../stages.js';
+import { pressGlide } from '../glide.js';
+import { createPorts } from '../ports.js';
 import { GIVES, OUR_WALLS, WALLS_ROW, checkWalls, ownWalls, stagesOf } from '../brick_walls.js';
 import {
   FIELD_W, FIELD_H, BALL_R, PADDLE_H, PADDLE_Y, BALL_SPEEDS, PADDLE_WIDTHS, SWEEP_SPEEDS, STEP_SIZES,
@@ -263,11 +265,27 @@ const SETTINGS = [
 
 // Sounds: a pitch per event, low enough to sit under a voice. Argued constants, not settings - the
 // setting is whether there are sounds at all.
+// *** WHAT A WIRE CAN START FROM HERE, AND WHAT ONE CAN MOVE (row 2.878, 2026-12-29). *** Mike: "every variable exposed", and "everything about the game is what
+// happens when something bumps something". The game still does its own sounds and scoring: with Sounds off in the settings, a wire can play others. Pressing its
+// buttons and changing its settings are wires already (wires.js `do:` and `set:`), and so is its score (score_ports.js), so they are not said again.
+//   FOR somebody playing only. The computer's own game, while it waits for Start, sends nothing: lamps would flash all day with nobody there.
+//   WHERE THINGS ARE goes from 0 (left, or the bottom) to 1, and is sent when it has moved a hundredth: as fine as a color or a sound can show.
+const signal = (id, label) => ({ id, label, direction: 'out', class: 'event', type: 'signal' }), number = (id, label, range = [0, 1], direction = 'out') => ({ id, label, direction, class: 'continuous', type: 'number', range });
+export const BB_PORTS = Object.freeze([
+  signal('brick', 'A brick is knocked out'), signal('crack', 'A brick is hit and stays'), signal('gives', 'A brick does something'), signal('paddle', 'The paddle catches the ball'), signal('wall', 'The ball hits a side'),
+  signal('launch', 'The ball sets off'), signal('miss', 'The ball is missed'), signal('cleared', 'A wall is down'), signal('again', 'No balls are left'),
+  number('ballacross', 'Where the ball is, left to right'), number('ballup', 'How high the ball is'), number('paddleat', 'Where the paddle is'),
+  number('bricks', 'Bricks left', [0, 40]),          // four rows of eight and a few more: a usual wall. A wire can have its own numbers
+  number('paddleto', 'Put the paddle here, left to right', [0, 1], 'in'),
+]);
+const SIGNALS = new Set(BB_PORTS.filter((p) => p.type === 'signal').map((p) => p.id));
+
 const TONES = { paddle: [330, 70, 'triangle'], wall: [262, 40, 'sine'], brick: [523, 60, 'square'], crack: [392, 50, 'square'],
   miss: [165, 220, 'sine'], gives: [784, 120, 'triangle'], cleared: [659, 260, 'triangle'] };
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const pct = (v, of) => `${((v / of) * 100).toFixed(3)}%`;
 const pick = (v, table, dflt) => (Object.prototype.hasOwnProperty.call(table, v) ? table[v] : table[dflt]);
 
@@ -300,7 +318,7 @@ registerModule(
   { type: GAME, title: 'Brick breaker', core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     description: 'Knock down a wall of bricks with a ball and a paddle. One switch can play. The paddle glides '
       + 'by itself and a press stops it. The ball is slow by default, and a missed ball just comes back.',
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, ports: BB_PORTS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const audio = ctx.audio || null;
@@ -332,6 +350,20 @@ registerModule(
     /** The next wall for breakout.js. The demo stays on the one it is on. */
     const nextUp = (movedOn) => { const l = stagesNow(); return ((movedOn && started ? l.next() : null) || l.now())?.what || null; };
     const wallsFor = () => (drawn() ? { shapes: false, made: false, tough: false, nextUp } : wallOpts(cfg));
+    let ports = null; const sent = {};
+    /** What just happened, to whatever is wired to it. Last, once the game is drawn: a wire can press this game's own buttons. */
+    function tellWires(events) { if (started) for (const ev of events) if (SIGNALS.has(ev)) ports?.emit(ev); }
+    let telling = false;
+    /** Where things are now, each time the game is drawn. A wire from here can move the paddle, which draws again: that is told the next time. */
+    function tellPlaces() {
+      if (!ports || !started || dead || telling) return;
+      telling = true;
+      const at = { ballacross: g.ball.x / FIELD_W, ballup: 1 - g.ball.y / FIELD_H, paddleat: g.paddle.x / FIELD_W, bricks: aliveCount(g) };
+      for (const [k, v] of Object.entries(at)) { const to = k === 'bricks' ? v : Math.round(clamp01(v) * 100) / 100; if (sent[k] !== to) { sent[k] = to; ports?.emit(k, to); } }
+      telling = false;
+    }
+    /** The ball goes, by a press. (By itself, breakout.js says so.) */
+    function go(o) { if (launch(g, { speed: o.speed, rand, control: o.control })) { if (o.control === 'sweep') g.paddle.moving = true; return true; } return false; }
     let idle = true;              // nobody has pressed since the game came to rest
     let missesSinceInput = 0;
     let armed = false;            // a press has happened on this mount: sound may start
@@ -464,6 +496,7 @@ registerModule(
       if (events.includes('cleared') || events.includes('again')) save();
       if (before !== g.phase || events.length) syncAudio();
       render();
+      tellWires(events);
       return events;
     }
 
@@ -519,27 +552,19 @@ registerModule(
       if (startGame()) return;
       markInput();
       const o = opts();
+      let went = false;
       if (g.phase === 'paused') togglePause(g);
-      else if (g.phase === 'ready') {
-        launch(g, { speed: o.speed, rand, control: o.control });
-        if (o.control === 'sweep') g.paddle.moving = true;
-      } else if (g.phase === 'cleared' || g.phase === 'again') nextWall(g);
+      else if (g.phase === 'ready') went = go(o);
+      else if (g.phase === 'cleared' || g.phase === 'again') nextWall(g);
       else if (g.phase === 'play') {
         if (o.control === 'sweep') {
-          const p = g.paddle;
-          if (p.moving) p.moving = false;
-          else {
-            if (cfg.restart !== 'onward') {
-              const target = landingX(g) ?? g.ball.x;
-              if (Math.abs(target - p.x) > 0.5) p.dir = target > p.x ? 1 : -1;
-            }
-            p.moving = true;
-          }
+          pressGlide(g.paddle, cfg.restart !== 'onward' ? landingX(g) ?? g.ball.x : null);
         } else if (o.control === 'follow') {
           g.aim = g.aim === 0 ? 1 : (g.aim === 1 ? -1 : 0);
         }
       }
       syncAudio(); render(); loop.ensure();
+      tellWires(went ? ['launch'] : []);
     }
     function nudge(dir) {
       if (dead) return;
@@ -604,10 +629,9 @@ registerModule(
       if (startGame()) return;
       markInput();
       if (g.phase !== 'ready') return;
-      const o = opts();
-      launch(g, { speed: o.speed, rand, control: o.control });
-      if (o.control === 'sweep') g.paddle.moving = true;
+      const went = go(opts());
       syncAudio(); render(); loop.ensure();
+      tellWires(went ? ['launch'] : []);
     }
     // A tracker (or anything) putting the paddle at `x` (0..1 across the field). The pointer rule.
     function aimAt(p) {
@@ -618,6 +642,13 @@ registerModule(
       plays.active();
       g.paddle.moving = false;
       setPaddleX(g, Math.max(0, Math.min(1, x)) * FIELD_W);
+      render();
+    }
+    /** A wire putting the paddle somewhere. It is nobody pressing: a clock wired to it must not make the game look played all day, or start it. */
+    function wiredTo(x) {
+      if (dead || !g || !started || cfg.control === 'follow' || g.phase === 'paused') return;
+      g.paddle.moving = false;
+      setPaddleX(g, clamp01(x) * FIELD_W);
       render();
     }
     function onAim(a) {
@@ -755,6 +786,7 @@ registerModule(
       try {
         score?.set(earned(), { detail: `Walls down: ${g.walls}${g.nextUp ? '' : ` · Best: ${Math.max(Number(stats.best) || 0, g.broken)}`}` });
       } catch (err) { console.error('brickbreaker: score', err); }
+      tellPlaces();
     }
 
     function fresh() {
@@ -799,6 +831,10 @@ registerModule(
         musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg });
         music = musicHost.music;
 
+        if (ctx.rootBus) {
+          ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: BB_PORTS } });
+          ports.on('paddleto', wiredTo);
+        }
         const applyCfg = (snap) => {
           const s = snap || {};
           const was = cfg;
@@ -890,6 +926,7 @@ registerModule(
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         try { offShared?.(); } catch { /* gone */ } offShared = null; shared = null;
         dead = true;
+        try { ports?.dispose(); } catch { /* gone */ } ports = null;
         clearRest();
         loop.stop();
         mount.removeEventListener('pointermove', onPointerMove);
