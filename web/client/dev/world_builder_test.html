@@ -597,6 +597,23 @@ try {
     rows = { world_builder: kept({ home: { place: free, updated: 5 } }), brick_builder: kept() }; start(); press('enter:a'); press('thing:t2'); press('bigger'); press('spin'); check('Bigger and Turn it go to the next step', J(two(saved())) === '[45,1.5]' && saved().format === 'nimrod.place.v1', J(two(saved()))); m.destroy();
   }
 
+  section('getting around the model and the plan');
+  {
+    rows = { world_builder: kept(), brick_builder: kept() }; start(); const width = () => q('.wb-model svg').viewBox.baseVal.width, poke = (b, type, x, y, more = {}) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 31, button: 0, clientX: x, clientY: y, ...more }));
+    const w0 = width(); press('look:in'); check('*** the house in bricks: closer ***', width() < w0 * 0.95 && /Closer/.test(q('[role=status]').textContent), J([w0, width()])); check('the rest of the buttons are folded away', !has('look:top') && has('looks').getAttribute('aria-expanded') === 'false');
+    press('looks'); press('look:top'); check('from the top', p().looks.tilt === 90 && !!has('look:fit') && all('[data-act="look:in"]').length === 1); press('look:corner'); check('... and back as it was', p().side === 0 && Math.abs(width() - w0) < 1, J([w0, width()]));
+    const pic = q('.wb-model'), r0 = pic.getBoundingClientRect(), [cx, cy] = [r0.x + r0.width / 2, r0.y + r0.height / 2]; poke(pic, 'pointerdown', cx, cy, { button: 2 }); poke(pic, 'pointermove', cx + 50, cy); poke(pic, 'pointerup', cx + 50, cy, { button: 2 }); check('*** the right button turns it ***', Math.abs(p().looks.turn - 25) < 0.01, J(p().looks));
+    const at0 = p().looks.at; poke(pic, 'pointerdown', cx, cy); poke(pic, 'pointermove', cx + 50, cy); poke(pic, 'pointerup', cx + 50, cy); check('... and dragged, it slides', !near(p().looks.at, at0, 1) && Math.abs(p().looks.turn - 25) < 0.01);
+    press('cut'); check('its walls changed, it is still seen from there', Math.abs(p().looks.turn - 25) < 0.01 && q('.wb-model') !== pic);
+    press('plan'); const all0 = copy(p().frame), spots = all('.wb-spot').length; check('the plan: all of it', p().looks.at === null && !has('look:fit') && !!has('looks'));
+    press('look:in'); press('look:in'); await new Promise((yes) => setTimeout(yes, 80)); const f1 = copy(p().frame), cell = q('.wb-stage').clientWidth / f1.w; check('*** closer, and it fills the picture ***', f1.w < all0.w && Math.abs(q('.wb-sheet').clientWidth - q('.wb-stage').clientWidth) < 2, J([all0, f1]));
+    const b = spot('room:a'), r = q('.wb-stage').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; poke(b, 'pointerdown', x, y); poke(b, 'pointermove', x - 60, y); poke(b, 'pointerup', x - 60, y); b.click();
+    check('*** a room dragged slides the plan, and is not chosen ***', Math.abs(p().frame.x - f1.x - 60 / cell) < 0.05 && !p().mark, J([f1, p().frame, cell, p().mark])); await new Promise((yes) => setTimeout(yes, 5)); b.click(); check('... and pressed, it is', p().mark?.room === 'a'); press('unmark');
+    for (let i = 0; i < 12; i++) press('look:in'); check('very close: what is out of the picture has no button', all('.wb-spot').length < spots && p().looks.span >= 4, J([spots, all('.wb-spot').length, p().looks.span]));
+    press('looks'); press('look:fit'); check('*** and all of it again ***', J(p().frame) === J(all0) && all('.wb-spot').length === spots && !has('look:turnLeft'), J([p().frame, all0])); check('looking changes nothing in the house', !saved());
+    bus.publish('view3d/look', { way: 'in' }); check('said aloud too', p().frame.w < all0.w || p().frame.d < all0.d); m.destroy();
+  }
+
   section('a free spot on a wall');
   {
     const home = starterHouse('h1'), maker = createMaker(), box = (t) => maker.get(t).size, hang = (p, of, wall, y = forWall(of).up) => { const r = addThing(p, 'a', of, { wall, y }), t = openSpot(r.place, 'a', thingIn(r.place, 'a', r.id), box); return [changeThing(r.place, 'a', r.id, t), t]; };
