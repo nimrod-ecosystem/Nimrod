@@ -22,6 +22,8 @@ import { keepStats } from '../kept_stats.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { esc } from '../esc.js';
 import * as S from '../stranded.js';
+import { catImageURL } from '../cat_guide.js';
+import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
 import { campSvg, handSvg, handAt, spotWords, CLOSE } from '../stranded_map.js';
 
 export const TYPE = 'stranded';
@@ -77,10 +79,11 @@ registerModule(
     let cfg = { ...DEFAULTS }, g = null, was = null, stats = {}, been = [];
     let page = 'people', hand = null, seat = null, spots = null, far = false, big = false, press = '', carry = null, jumps = 0, picking = false, sure = false, note = '', typed = '';
     let index = null, facts = null, root = null, walk = null, spoken = null, dead = false, carried = false, barWas = '';
+    let teach = true, had = [];                  // the lessons: on until they are done or stopped, and the ids had
     const offs = [];
 
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('stranded: save', err); } };
-    const keep = () => save({ game: g, before: was, carry, jumps, stats, been });
+    const keep = () => save({ game: g, before: was, carry, jumps, stats, been, teach, had });
     function read(row) {
       const r = row || {};
       cfg = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, r[k] === undefined ? DEFAULTS[k] : r[k]]));
@@ -88,6 +91,8 @@ registerModule(
       g = S.readSaved(r.game); was = g ? S.readSaved(r.before) : null;
       carry = S.CARRY.some((c) => c.id === r.carry) ? r.carry : null; jumps = Number.isInteger(r.jumps) && r.jumps > 0 ? r.jumps : 0;
       stats = keepStats(stats, r.stats); been = Array.isArray(r.been) ? r.been.filter((id) => S.ERAS.some((e) => e.id === id)) : [];
+      teach = typeof r.teach === 'boolean' ? r.teach : !r.stats?.landings;       // somebody who has played already is not taught unless they ask
+      had = Array.isArray(r.had) ? r.had.filter((id) => LESSONS.some((l) => l.id === id)) : [];
       if (hand && (!g || g.over || (hand.id !== 'cut' && (g.making || !g.offers.includes(hand.id))))) drop();
     }
     // ---- the bar's side ----
@@ -155,6 +160,15 @@ registerModule(
       say([...g.told, g.over ? S.ENDINGS[g.over].title : `Now it is ${S.seasonName(g).toLowerCase()}. ${S.warningOf(g)}`].join(' '));
     }
     function act(key) {
+      const from = g, before = lesson()?.id;
+      act1(key);
+      if (dead || !g || !teach) return;
+      const now = from ? lessonsAfter(g, from, had) : had;
+      if (now.length !== had.length) { had = now; keep(); render(); }
+      const l = lesson(); if (l && l.id !== before) say(l.words(g));
+    }
+    const lesson = () => (teach ? lessonNow(g, had) : null);
+    function act1(key) {
       if (dead) return;
       const [what, arg, by] = key.split(':'), wasSure = sure;
       sure = false;
@@ -162,6 +176,7 @@ registerModule(
         if (what === 'random') { randomEra(); return; }
         if (what === 'era') { land(arg); return; }
         if (what === 'pick') picking = !picking;
+        if (what === 'teach') { teach = !teach; had = []; keep(); }
         if (what === 'year') {
           const y = S.readYear(typed);
           if (y == null) note = 'Type a year, like 1200 BC or 1943.';
@@ -172,6 +187,8 @@ registerModule(
       switch (what) {
         case 'season': if (!g.over) nextSeason(); return;
         case 'undo': if (was) { drop(); if (g.over === 'away') jumps = Math.max(0, jumps - 1); g = was; was = null; keep(); } break;
+        case 'had': { const l = lesson(); if (l) { had = [...had, l.id]; if (l.id === 'end') teach = false; keep(); } break; }
+        case 'teach': teach = !teach; had = []; keep(); if (teach) page = 'people'; break;
         case 'page': page = arg; drop(); note = ''; break;
         case 'job': g = S.setJob(g, arg, Number(by)); keep(); break;
         case 'put': take(arg); note = ''; break;
@@ -197,7 +214,7 @@ registerModule(
       return `<div class="st-start"><h2>${TITLE}</h2>`
         + (took ? `<p>You are between years, with ${esc(took.label.toLowerCase())}. ${jumps > 1 ? `That is ${jumps} jumps in a row.` : ''} Where to?</p>`
           : '<p>Your time machine has broken down, and it is about to drop you in some year of history. Look after your people through the seasons, get on with the neighbors, and make the parts to jump again.</p>')
-        + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}</div>`
+        + `<div class="st-row st-carry">${btn('random', 'Land anywhere', 'is-go')}${btn('pick', picking ? 'Hide the years' : 'Pick a year', ` aria-expanded="${picking}"`)}${btn('teach', 'Teach me as I play', ` aria-pressed="${teach}"`)}</div>`
         + (picking ? `<div class="st-eras">${S.ERAS.map((e) => btn(`era:${e.id}`, `<b>${esc(e.when)}</b> ${esc(e.place)}${been.includes(e.id) ? ' (you have been here)' : ''}`)).join('')}</div>`
           + `<div class="st-row"><label>Or type any year <input type="text" maxlength="12" value="${esc(typed)}" placeholder="1200 BC"></label>${btn('year', 'Go to the nearest one')}</div>` : '')
         + (note ? `<p role="status">${esc(note)}</p>` : '')
@@ -226,6 +243,11 @@ registerModule(
       return `<p>Pick one. There will be others to pick from next season.</p><div class="st-eras">${g.offers.map((id) => { const b = S.buildingById(id);
         return btn(`put:${id}`, `<b>${esc(S.nameIn(era, id))}</b> ${esc(b.does)} <small>${b.wood} wood, ${b.work} seasons of work${g.wood < b.wood ? '. Not enough wood yet' : ''}</small>`, g.wood < b.wood ? ' disabled' : ''); }).join('')}</div>${trees}${made}`;
     }
+    function teachHtml() {
+      const l = lesson(); if (!l) return '';
+      return `<div class="st-teach" role="status"><img src="${esc(catImageURL(TEACHER.pose))}" alt=""><p><b>${esc(TEACHER.name)}:</b> ${esc(l.words(g))}</p></div>`
+        + `<div class="st-row st-carry">${btn('had', 'Got it')}${btn('teach', 'Stop the lessons')}</div>`;
+    }
     function placeHtml() {
       const e = S.eraById(g.era);
       facts ||= index && cfg.news ? historyItems(index, { wordsAllowed: words.get() }) : null;
@@ -234,7 +256,7 @@ registerModule(
         + (item ? `<h3>Around that time</h3><p>${esc(itemLine(item))} <small>(${esc(whenKnownWords(item.when))})</small></p>` : '')
         + `<p><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.page)}" target="_blank" rel="noopener">Read about it on Wikipedia</a></p>`
         + '<p>The place and the date are real. Your camp, its weather, and the neighbors’ share are made up for the game.</p>'
-        + `<div class="st-row">${btn('over', sure ? 'Press again to leave this camp for good' : 'Start over somewhere else')}</div>`;
+        + `<div class="st-row">${teach ? '' : btn('teach', 'Teach me how to play')}${btn('over', sure ? 'Press again to leave this camp for good' : 'Start over somewhere else')}</div>`;
     }
     function endHtml() {
       const end = S.ENDINGS[g.over];
@@ -252,8 +274,8 @@ registerModule(
       const news = (g.log.length ? g.told : [`You are in ${S.eraById(g.era).place}. ${S.eraById(g.era).about}`]).map((t) => `<li>${esc(t)}</li>`).join('');
       const eat = `${g.people} food will be eaten${x.warm ? `, and ${x.warm} wood burned to keep warm` : ''}.`;
       const owe = `The neighbors come for ${S.shareOf(g)} ${fall ? 'this season' : S.seasonName(g) === 'Winter' ? 'again next fall' : 'in fall'}, in goods or food, for the use of the land.`;
-      return `${top}<div class="st-mid">${pic}<div class="st-side"><ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
-        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${was ? btn('undo', 'Take that back') : ''}</span><small>${many(S.seasonsLeft(g), 'season')} until the battery is flat</small></div>`
+      return `${top}<div class="st-mid">${pic}<div class="st-side">${teachHtml()}<ul class="st-told" role="status">${news}</ul><p class="st-warn"><b>This season:</b> ${esc(S.warningOf(g))} ${eat} ${owe}</p>`
+        + `<div class="st-row"><span class="st-row st-carry">${btn('season', 'Next season', 'is-go')}${btn('undo', 'Take that back', was ? '' : ' disabled')}</span><small>The machine’s battery lasts ${many(S.seasonsLeft(g), 'more season')}. Make ${many(g.need - g.parts, 'more part')} before then.</small></div>`
         + `<div class="st-row st-pages st-carry">${PAGES.map(([id, label]) => btn(`page:${id}`, label, ` aria-pressed="${page === id}"`)).join('')}</div>`
         + `<div class="st-page">${{ people: peopleHtml, build: buildHtml, charts: () => chartsHtml(g), place: placeHtml }[page]()}</div></div>${whole}</div>`;
     }
@@ -267,6 +289,8 @@ registerModule(
       const side = root.querySelector('.st-side'); if (side && same) side.scrollTop = top;
       // The light and the keyboard stay on the button they were on; when it is gone or grayed out, they go to the first one.
       const find = (k) => [...root.querySelectorAll('[data-act],input')].find((el) => at(el) === k && !el.disabled) || (hand && root.querySelector('[data-act="down"]:not([disabled])')) || root.querySelector('[data-act]:not([disabled])');
+      // What the lesson is about is outlined, on the page it is on.
+      const l = g && !hand && lesson(); if (l?.point) for (const b of root.querySelectorAll(`[data-act^="${l.point}"],[data-act="page:${l.page}"]:not([aria-pressed="true"])`)) b.classList.add('st-point');
       if (lit) walk.light(find(lit));
       if (focused) { try { find(focused)?.focus({ preventScroll: true }); } catch { /* gone */ } }
       tellBar();
@@ -301,10 +325,10 @@ registerModule(
     const onLeave = () => { if (hand) showHand(hand); };
     const onInput = (e) => { if (e.target.tagName === 'INPUT') typed = e.target.value; };
     const onKey = (e) => { if (e.target?.tagName !== 'INPUT') return; e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); act('year'); } };
-    const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats]);
+    const shape = () => JSON.stringify([cfg, g, was, carry, jumps, been, stats, teach, had]);
 
     return {
-      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, lit: walk?.current()?.dataset?.act || null, news: !!index }),
+      __probe: () => ({ page, hand, far, view: view(), game: g, before: was, carry, jumps, stats, been, cfg: { ...cfg }, carried, teach, had, lesson: lesson()?.id || null, lit: walk?.current()?.dataset?.act || null, news: !!index }),
       init() {
         mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../stranded.css', import.meta.url).href)}"><div class="st" role="group" aria-label="${TITLE}"></div>`;
         root = mount.querySelector('.st');

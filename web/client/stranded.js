@@ -92,7 +92,7 @@ export const OFFERS = 3;
 // placement", "you need to cut down trees and things like that to reclaim more space", and "bigger". So a building goes on any cells it fits on, there are no plots,
 // and each person gathering takes down one tree a season, which is where the wood comes from. The first clearing has room for the smaller buildings, and little or
 // none for the ones six by six: those often want trees down first.
-// The size is ARGUED: three times the ground of the first version, and what still draws in a blink. AGAINST: nobody will clear all of it in twelve seasons.
+// The size is ARGUED: about two and a half times the ground of the first version, and what still draws in a blink. AGAINST: nobody will clear all of it in twelve seasons.
 export const TREE = 4, RIVER = 4, ROAD = 4, TREES_ACROSS = 14, TREES_DEEP = 11;
 export const LAND = Object.freeze({ w: RIVER + TREES_ACROSS * TREE, d: TREES_DEEP * TREE + ROAD });
 export const FIELD = Object.freeze({ x: 20, z: 18, w: 6, d: 6 }), MACHINE = Object.freeze({ x: 30, z: 18, w: 6, d: 6 });

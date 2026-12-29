@@ -29,6 +29,7 @@ import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import * as S from '../stranded.js';
 import { campParts, campSvg, handSvg, handAt, spotWords, FLOOR } from '../stranded_map.js';
+import { LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.js';
 import { CORNER } from '../brick_builder.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml } from '../modules/stranded.js';
@@ -238,7 +239,7 @@ try {
     f.press('far'); check('the whole map can be seen', f.probe().far && f.probe().view === null);
   }
   {
-    const t = mount({ saved: { game: at({ wood: 20 }) } }); await styled(t); const told = []; t.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m)); const bar = () => t.inst.impl.barButtons(), keys = () => bar().map((b) => b.key);
+    const t = mount({ saved: { game: at({ wood: 20 }), teach: false } }); await styled(t); const told = []; t.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m)); const bar = () => t.inst.impl.barButtons(), keys = () => bar().map((b) => b.key);
     check('the bar is lent Next season, the pages, and the map', ['season', 'page:people', 'page:build', 'page:charts', 'page:place', 'far'].every((k) => keys().includes(k)) && !keys().some((k) => k.startsWith('job:')));
     t.inst.impl.barCarries(true); const shown = [...t.host.querySelectorAll('.st-carry')].filter((r) => { const b = r.getBoundingClientRect(); return b.width > 1 || b.height > 1; });
     check('while the bar shows them they are not over the game', !shown.length && t.el('job:farm:1').getBoundingClientRect().height >= 44);
@@ -255,6 +256,22 @@ try {
     check(`${size.join(' by ')}: nothing runs off the side, and the camp is in view`, !wide.length && t.host.querySelector('.st-pic svg').getBoundingClientRect().height > 60, J([wide, t.host.querySelector('.st-pic svg').getBoundingClientRect().height]));
     const small = [...t.host.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
     check(`${size.join(' by ')}: every button is big enough to press`, !small.length, small.map((b) => b.dataset.act).join());
+  }
+
+  section('the lessons');
+  {
+    const g = at(), moved = S.setJob(g, 'craft', -1), on = { ...g, making: { id: 'tools', x: 16, z: 16, turn: 1, left: 2 } };
+    check('it starts with what the game is for, and says how long the battery lasts', lessonNow(g).id === 'goal' && /9 new parts/.test(LESSONS[0].words(g)) && /12 more seasons/.test(LESSONS[0].words(g)));
+    check('doing the thing is having the lesson', lessonsAfter(moved, g).join() === 'jobs' && lessonsAfter(on, g).join() === 'build' && lessonsAfter(g, g).length === 0);
+    check('one that is no use now is passed over, and does not hold up the rest', lessonNow(g, ['goal', 'jobs', 'food', 'parts', 'build']).id === 'season' && lessonNow(on, ['goal', 'jobs', 'food', 'parts', 'build']).id === 'builder');
+    check('the last one ends them', lessonNow(g, ['end']) === null && lessonNow({ ...g, over: 'flat' }) === null);
+    check('every lesson has words at every point of a game', (() => { let h = S.newGame({ seed: 4 }), ok = true; while (!h.over) { for (const l of LESSONS) ok &&= !/undefined|NaN|-\d/.test(l.words(h)); h = S.season(sensible(h)); } return ok; })());
+    const t = mount({ saved: { sayAloud: true } }); check('they are on for somebody new, and it can be seen before landing', t.el('teach').getAttribute('aria-pressed') === 'true');
+    t.press('random'); check('the first one is there', t.probe().lesson === 'goal' && /battery/.test(t.host.querySelector('.st-teach').textContent)); t.press('had'); check('Got it goes on, and it is said aloud', t.probe().lesson === 'jobs' && t.said.at(-1).includes('each one has a job') && !!t.host.querySelector('.st-point'));
+    t.press('job:craft:-1'); check('so does doing it', t.probe().lesson === 'food');
+    t.press('season'); check('the game goes on whether or not anybody listens', t.probe().game.season === 1 && t.probe().lesson === 'food');
+    t.press('teach'); check('and they can be stopped', !t.probe().teach && !t.host.querySelector('.st-teach')); t.press('page:place'); t.press('teach'); check('and heard again', t.probe().lesson === 'goal');
+    check('somebody who has played before is not taught unasked', !mount({ saved: { game: at(), stats: { landings: 2 } } }).probe().teach);
   }
 
   section('settings and charts');
