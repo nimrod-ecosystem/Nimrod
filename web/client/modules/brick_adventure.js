@@ -130,7 +130,7 @@ button.ba-fig{pointer-events:auto;cursor:pointer}
 .ba-turn .ba-face{width:36px;height:36px}
 .ba-do{display:flex;flex-wrap:wrap;gap:.45rem}
 .ba-bag{margin:0;font-size:clamp(14px,2.2cqmin,19px)}
-.ba[data-carried] [data-bar]{position:absolute;top:0;left:0;width:1px;height:1px;min-width:0 !important;min-height:0 !important;padding:0;border:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.ba[data-carried] [data-bar],.ba[data-carried] > .ba-gear{position:absolute;top:0;left:0;width:1px;height:1px;min-width:0 !important;min-height:0 !important;padding:0;border:0;overflow:hidden;clip-path:inset(50%);pointer-events:none;box-shadow:none}
 .ba-end{margin:0;font-size:clamp(20px,4cqmin,36px);color:var(--text-strong)}
 @container (min-aspect-ratio: 5/4){
   .ba-game{flex-direction:row;align-items:center;gap:.8rem;padding:.5rem}
@@ -300,7 +300,7 @@ registerModule(
     }
     function carry() {
       root?.toggleAttribute('data-carried', carried);
-      for (const b of body?.querySelectorAll('[data-bar]') || []) { if (carried) b.tabIndex = -1; else b.removeAttribute('tabindex'); }      // the keyboard has them on the bar
+      for (const b of root?.querySelectorAll('[data-bar],.ba-gear') || []) { if (carried) b.tabIndex = -1; else b.removeAttribute('tabindex'); }      // the keyboard has them on the bar
     }
     /** The one on the board that the lit button is about. */
     function markLit(id = walk?.current()?.dataset.act === 'go' && (root.dataset.by === 'switch' || steps()) ? walk.current().dataset.arg : null) {
