@@ -261,7 +261,7 @@ brick 0 3 0 4 1 3 4`, { is: ['table', 'furniture'], of: 'oak' }],
 plate 0 0 0 5 6 2
 plate 5 0 0 5 6 2
 plate 2 on 1 6 4 4`, { is: ['rug'], of: 'cloth' }],
-  // Batch 3, 2026-12-29. The flat ones are thin plates. The picture and the wall clock stand on the floor: a build has no way to hang yet.
+  // Batch 3, 2026-12-29. The flat ones are thin plates. The picture and the wall clock say how high they hang (`hangs`, brick_models.js).
   ['piano', 'furniture', `name: Piano
 box 0 0 0 4 6 2 2 back
 box 4 0 0 4 6 2 2 back
@@ -296,6 +296,7 @@ wall 4 2 1 4 5 front 5
 part brick 80 80 85 40 40 40 0 0 1
 part brick 200 80 85 80 40 40 0 0 3`, { is: ['sign'], of: 'oak' }],
   ['picture', 'furniture', `name: Picture in a frame
+hangs 1.6
 brick 0 0 0 6 1 1 3
 brick 0 1 0 1 3 1 3
 brick 5 1 0 1 3 1 3
@@ -328,6 +329,7 @@ brick 0 5 0 5 1 5 5
 brick 1 6 1 3 1 3 5
 brick 2 7 2 1 1 1 4`, { is: ['container', 'animal'], of: 'brass', by: { 2: ['container', 'oak'], 3: ['animal', 'feathers'] } }],
   ['wallclock', 'furniture', `name: Wall clock
+hangs 1.8
 brick 1 0 0 3 1 1 5
 brick 0 1 0 1 3 1 5
 brick 1 1 0 3 3 1 4
@@ -490,4 +492,133 @@ brick 3 1 1 1 6 1 2
 brick 3 7 1 1 1 1 5
 brick 3 5 2 4 1 1 4
 brick 0 3 2 4 1 1 3`, { is: ['sign'], of: 'oak', by: { 2: ['pillar', 'oak'], 5: ['pillar', 'oak'] } }],
+  // Batch 6, 2026-12-29: a farm and its gate, and the last two smooth 3D things that had no brick one (the dragon and the stone head).
+  ['bench', 'furniture', `name: Bench
+brick 0 0 0 1 2 3 2
+brick 5 0 0 1 2 3 2
+brick 0 2 0 6 1 3 4
+brick 0 3 0 1 3 1 2
+brick 5 3 0 1 3 1 2
+brick 1 4 0 4 2 1 4`, { is: ['seat', 'furniture'], of: 'oak' }],
+  ['gate', 'building', `name: Gate
+brick 0 0 0 1 4 1 2
+brick 7 0 0 1 4 1 2
+brick 1 1 0 6 1 1 4
+brick 1 2 0 1 1 1 4
+brick 3 2 0 2 1 1 4
+brick 6 2 0 1 1 1 4
+brick 1 3 0 6 1 1 4
+brick 0 4 0 1 1 1 5
+brick 7 4 0 1 1 1 5`, { is: ['door', 'fence'], of: 'oak', by: { 2: ['pillar', 'oak'], 5: ['pillar', 'oak'] } }],
+  ['mailbox', 'building', `name: Mailbox
+brick 0 0 0 3 1 3 5
+brick 1 1 1 1 3 1 2
+brick 0 4 0 3 2 4 4
+brick 0 6 0 3 1 4 5
+brick 3 5 1 1 2 1 3
+brick 1 4 4 1 1 1 3`, { is: ['container'], of: 'steel', by: { 2: ['pillar', 'oak'], p1: ['ground', 'stone'] } }],
+  ['barn', 'building', `name: Barn
+brick 0 0 0 6 4 4 3
+brick 0 0 4 2 4 1 3
+brick 4 0 4 2 4 1 3
+brick 2 0 4 2 3 1 2
+brick 2 3 4 2 1 1 3
+brick 0 4 0 6 1 5 1
+brick 1 5 0 4 1 4 3
+brick 1 5 4 1 1 1 3
+brick 4 5 4 1 1 1 3
+brick 2 5 4 2 1 1 4
+brick 1 6 0 4 1 5 1
+brick 2 7 0 2 1 5 1
+brick 6 0 1 2 6 2 5
+brick 6 6 1 2 1 2 1`, { is: ['building'], of: 'oak', by: { 1: ['roof', 'oak'], 2: ['door', 'oak'], 3: ['wall', 'oak'], 4: ['crop', 'straw'], 5: ['storage', 'steel'], p14: ['roof', 'steel'] } }],
+  ['horse', 'living', `name: Horse
+brick 1 0 0 1 3 1 4
+brick 1 0 2 1 3 1 4
+brick 5 0 0 1 3 1 4
+brick 5 0 2 1 3 1 4
+brick 1 3 0 5 2 3 4
+brick 0 2 1 1 3 1 2
+brick 4 5 1 2 3 1 4
+brick 3 5 1 1 3 1 2
+brick 6 6 1 2 2 1 4
+brick 8 6 1 1 1 1 5
+brick 5 8 1 1 1 1 2`, { is: ['animal'], of: 'fur' }],
+  ['cow', 'living', `name: Cow
+brick 1 0 0 1 2 1 4
+brick 1 0 2 1 2 1 4
+brick 5 0 0 1 2 1 4
+brick 5 0 2 1 2 1 4
+brick 1 2 0 2 3 3 4
+brick 3 2 0 2 3 3 5
+brick 5 2 0 1 3 3 4
+brick 2 1 1 1 1 1 3
+brick 0 3 1 1 2 1 5
+brick 6 3 0 2 2 3 4
+brick 8 3 0 1 1 3 3
+brick 6 5 0 1 1 1 2
+brick 6 5 2 1 1 1 2`, { is: ['animal'], of: 'fur', by: { 2: ['animal', 'bone'], 3: ['animal', 'skin'] } }],
+  ['sheep', 'living', `name: Sheep
+brick 1 0 0 1 1 1 5
+brick 1 0 2 1 1 1 5
+brick 4 0 0 1 1 1 5
+brick 4 0 2 1 1 1 5
+brick 0 1 0 6 3 3 4
+brick 1 4 0 4 1 3 4
+brick 6 2 1 2 2 1 5
+brick 6 3 0 1 1 1 5
+brick 6 3 2 1 1 1 5
+brick 6 4 1 1 1 1 4`, { is: ['animal'], of: 'wool', by: { 5: ['animal', 'fur'] } }],
+  ['owl', 'living', `name: Owl
+brick 1 0 1 1 1 2 3
+brick 3 0 1 1 1 2 3
+brick 1 1 0 3 3 2 4
+brick 2 1 2 1 2 1 5
+brick 0 1 0 1 3 1 2
+brick 4 1 0 1 3 1 2
+brick 1 4 0 3 2 2 4
+brick 1 4 2 1 1 1 5
+brick 3 4 2 1 1 1 5
+brick 2 4 2 1 1 1 3
+brick 1 6 0 1 1 1 2
+brick 3 6 0 1 1 1 2`, { is: ['animal'], of: 'feathers', by: { 3: ['animal', 'bone'] } }],
+  ['dragon', 'living', `name: Dragon
+brick 2 0 0 1 1 1 1
+brick 2 0 2 1 1 1 1
+brick 6 0 0 1 1 1 1
+brick 6 0 2 1 1 1 1
+brick 2 1 0 5 2 3 1
+brick 0 1 1 2 1 1 1
+brick 0 2 1 1 1 1 3
+brick 3 3 0 2 3 1 3
+brick 1 4 0 2 2 1 3
+brick 3 3 2 2 3 1 3
+brick 1 4 2 2 2 1 3
+brick 3 3 1 1 1 1 4
+brick 6 3 1 1 3 1 1
+brick 6 6 0 2 2 3 1
+brick 8 6 0 2 1 3 1
+brick 6 8 0 1 1 1 4
+brick 6 8 2 1 1 1 4
+brick 10 6 1 1 1 1 4`, { is: ['animal'], of: 'scales', by: { 3: ['animal', 'skin'], 4: ['animal', 'bone'], p18: ['fire', 'light'] } }],
+  ['stonehead', 'furniture', `name: Stone bear head
+brick 0 0 0 5 1 5 5
+brick 1 1 1 3 1 3 1
+brick 0 2 0 5 4 4 1
+brick 0 6 1 1 1 1 1
+brick 4 6 1 1 1 1 1
+brick 1 2 4 3 2 1 1
+brick 1 4 4 1 1 1 5
+brick 3 4 4 1 1 1 5
+brick 2 3 5 1 1 1 5`, { is: ['decoration'], of: 'stone' }],
+  // The blackboard above has legs, and people may have it standing in a room already, so the one for a wall is another model.
+  ['wallboard', 'furniture', `name: Blackboard for a wall
+hangs 1.5
+brick 1 0 0 6 1 2 4
+brick 1 1 0 6 1 1 2
+brick 1 4 0 6 1 1 2
+wall 0 1 0 4 5 front 5
+wall 4 1 0 4 5 front 5
+part brick 80 40 45 40 40 40 0 0 1
+part brick 200 40 45 80 40 40 0 0 3`, { is: ['sign'], of: 'oak' }],
 ]);
