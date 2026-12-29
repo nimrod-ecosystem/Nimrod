@@ -50,6 +50,11 @@ try {
   check('the words', T.turnWords({ name: 'Ann' }) === 'Ann, your turn' && T.turnWords({ name: '' }) === 'Your turn');
   check('a turn that makes no sense is not gone on with', T.goodTurns(g) && T.goodTurns(plain)
     && [null, {}, { ...g, turn: 3 }, { ...g, turn: -1 }, { ...g, turn: '1' }, { ...g, order: [0, 3] }, { ...g, order: [] }, { ...g, order: 'x' }, { ...g, round: 0 }, { ...plain, players: [] }].every((x) => !T.goodTurns(x)));
+  // A game played over a room (Word Builder): the players are asked for afresh each time, because somebody can leave in the middle.
+  let here = people('Ann', 'Bo', 'Cy'); const room = { get players() { return here; }, turn: 1, round: 1 };
+  here = here.slice(0, 2); const left = [T.isLastTurn(room), T.passTurn(room), room.round, T.whoseTurn(room).name];
+  room.turn = 1; here = here.slice(0, 1); const alone = [T.playerAt(room.players, room.turn).name, T.passTurn(room), room.round, room.turn];
+  check('somebody leaves in the middle of a round: the round ends where the people do', J([left, alone]) === J([[true, true, 2, 'Ann'], ['Ann', true, 3, 0]]), J([left, alone]));
 
   // Written out as those games kept them before turns.js, not made by today's newGame.
   section('*** a game kept before this goes on, with the right player next ***');
