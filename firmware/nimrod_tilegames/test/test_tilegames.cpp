@@ -2,6 +2,7 @@
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined src/NimrodTileGames.cpp test/test_tilegames.cpp -o t && ./t
 #include "../src/NimrodTileGames.h"
 #include "../src/HeldButton.h"
+#include "../../nimrod_units/src/MenuHold.h"
 #include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
 #include "../../nimrod_units/src/StickRest.h"    // the same
 #include <cmath>
@@ -128,6 +129,34 @@ static void heldButtons() {
   const uint32_t late = 0xFFFFFFFFu - CALL_MS / 2;   // the clock starts over halfway through the hold
   HeldButton e; check(callsIn(e, 1, late, 0xFFFFFFFFu - 10) == 0 && e.look(1, late + CALL_MS - 1) == -1 && e.look(1, late + CALL_MS) == 0, "the clock starting over does not matter");
 }
+// The hold that goes up one level (MenuHold.h).
+static void menuHold() {
+  using menus::Level; using menus::Leave; using menus::MenuHold; using menus::UP_MS; using menus::after;
+  check(after(Level::Game, Leave::Held) == Level::Games && after(Level::Games, Leave::Held) == Level::Main
+        && after(Level::Item, Leave::Held) == Level::Main && after(Level::Typing, Leave::Held) == Level::Main
+        && after(Level::Main, Leave::Held) == Level::First, "a hold goes up one level");
+  for (Level l : {Level::Main, Level::Games, Level::Item, Level::Typing}) check(after(l, Leave::Alone) == Level::First, "a menu left alone goes to the first screen");
+  check(after(Level::Game, Leave::Called) == Level::First && after(Level::Games, Leave::Called) == Level::First, "a sent button goes all the way");
+  check(after(Level::Game, Leave::Alone) == Level::Games, "a game left alone goes to its list");
+  // From `from` to `to`, a look every 5 ms: how many times it said let go, and up.
+  int lets = 0, ups = 0;
+  auto run = [&](MenuHold &h, bool down, uint32_t from, uint32_t ms) {
+    lets = ups = 0;
+    for (uint32_t t = 0; t < ms; t += 5) { const auto s = h.look(down, from + t); lets += s == MenuHold::LET_GO; ups += s == MenuHold::UP; }
+  };
+  MenuHold a; run(a, false, 0, 100);
+  run(a, true, 100, UP_MS); check(!lets && !ups, "a hold just under the time does nothing");
+  run(a, false, 100 + UP_MS, 50); check(!lets && !ups, "and neither does letting it go");
+  run(a, true, 10000, UP_MS * 4); check(lets == 1 && !ups && a.told, "held long enough, it says let go once, and waits");
+  run(a, false, 10000 + UP_MS * 4, 100); check(!lets && ups == 1 && !a.told, "let go, it goes up once");
+  run(a, true, 40000, UP_MS + 10); check(lets == 1, "and the next hold counts from its own start");
+  MenuHold b; run(b, true, 0, UP_MS * 3); check(!lets && !ups, "a hold from before the menu does not count");
+  run(b, false, UP_MS * 3, 10); check(!ups, "nor does letting go of it");
+  run(b, true, UP_MS * 3 + 10, UP_MS + 10); check(lets == 1, "but the next one does");
+  const uint32_t late = 0xFFFFFFFFu - UP_MS / 2;
+  MenuHold c; run(c, false, late - 100, 100); run(c, true, late, UP_MS); check(!lets, "the clock starting over is no hold");
+  run(c, true, late + UP_MS, 10); check(lets == 1, "and does not stop one");
+}
 // Which level is a press, whichever way round the unit is and whatever is held as it is found.
 static void buttonRest() {
   for (int way = 0; way < 2; way++) for (int held = 0; held < 256; held++) {
@@ -170,6 +199,7 @@ static void steadyFire() {
 
 int main() {
   heldButtons();
+  menuHold();
   buttonRest();
   stickRest();
   steadyFire();

@@ -3,7 +3,7 @@
 // on Wi-Fi as they are; only the stick changes, and only when somebody picks it.
 //
 // WHERE THE STICK GOES is a setting kept on the Dial ("dialusb" / "joy"): this screen's cursor (0, the default: the site's
-// cursor, as before) or USB mouse (1). Changed in the Dial's settings (hold the knob 3 s, let go: "Joystick"); picking the
+// cursor, as before) or USB mouse (1). Changed in the Dial's main menu (hold the knob 3 s, let go: "Joystick"); picking the
 // other one restarts the Dial, because its USB cannot change while it runs. ONE PLACE AT A TIME: in USB mouse the sketch
 // never sends the site a move or a click, and in this screen's cursor the USB mouse is never started, so the pointer can
 // never move twice. Starting as the screen's cursor means a Dial plugged into a desktop does not take its pointer unasked.
@@ -13,7 +13,7 @@
 // "Add a device" page and the uploads know. In board package 3.3.10, USB.cpp and USBHIDMouse are built whatever the USB
 // mode (guarded only by SOC_USB_OTG_SUPPORTED and CONFIG_TINYUSB_ENABLED), and USB.begin() moves the chip's one USB
 // connection over to TinyUSB itself (esp32-hal-tinyusb.c, tinyusb_init). So in USB mouse the Dial is a mouse and nothing
-// else: NO SERIAL PORT, so no install and no USB setup page until it is set back (from its settings, or the way out below).
+// else: NO SERIAL PORT, so no install and no USB setup page until it is set back (from its main menu, or the way out below).
 // AGAINST: the setup page cannot reach it while it is a mouse. A TinyUSB serial port beside the mouse could fix that, but
 // esptool-js resets through one into a download mode that comes back as a different port, which Web Serial cannot follow
 // (dial_keyboard's "No serial data received"); not added until somebody needs it.

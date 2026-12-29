@@ -16,8 +16,11 @@
 // come back, the next steps are a bigger RMT buffer (LED_STRIP_RMT_DEFAULT_MEM_BLOCK_SYMBOLS_MULTIPLIER, a compiler
 // flag) or FastLED's SPI driver, which has DMA.
 //
-// ITS SETTINGS: hold the knob in SIGN_HOLD_MS (the face says when to let go), then turn to an item and press; in an item
-// turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
+// ITS SETTINGS, IN THE DIAL'S MAIN MENU: hold the knob in SIGN_HOLD_MS (the face says when to let go), then turn to an item
+// and press; in an item turn to change it and press to keep it. "Done", or SETTINGS_IDLE_MS untouched, goes back.
+// (2026-12-29) THE SAME HOLD GOES UP ONE LEVEL, everywhere (nimrod_units/src/MenuHold.h, where the levels are). From an item
+// it keeps the change, as a press does; but LED wire and Joystick, which restart the Dial, go back unchanged, so that
+// nobody restarts it by leaving. From typing a message it leaves the message as it was.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
 //   Site status  Anyone (the default), This person, or Not shown. Mike, 2026-12-26: "if there's a notification, like you
@@ -57,11 +60,12 @@
 //                Only here: anywhere else the keys go to the screen.
 //   LED wire     Port B's yellow (G2) or white (G1) wire; it restarts the Dial.
 //   Joystick     (2026-12-27) Screen's cursor (the default) or USB mouse: where the stick on Port A goes (usb_mouse.h).
-//                It restarts the Dial. The menu's title is "Settings" from then on: it is the Dial's only menu.
+//                It restarts the Dial. The menu is not only the sign's from then on.
 //
 // THE NUMBERS (Rule 1, argued):
-//   SIGN_HOLD_MS 3000   between Back (HOLD_MS, 0.6 s) and pairing again (FORGET_MS, 8 s), far enough from both that
-//                       neither is hit by a slow hand; the face says when it is reached.
+//   SIGN_HOLD_MS 3000   MenuHold.h's UP_MS, one hold for the way in and the way up: between Back (HOLD_MS, 0.6 s) and
+//                       pairing again (FORGET_MS, 8 s), far enough from both that neither is hit by a slow hand; the
+//                       face says when it is reached.
 //   SETTINGS_IDLE_MS 30000  as the Puzzle board's: a menu is never left open by itself.
 //   SCROLL_SPEED 10 LEDs a second, CLOCK_SHOW_MS 5000: the Puzzle board's own, already watched on the units.
 //   FRAME_MS 25         40 frames a second: smooth at that speed, and most of core 1 left to the loop.
@@ -78,6 +82,7 @@
 //                       TLS sessions open. Ten minutes is about six readings in an hour, and almost nothing on the cable.
 #pragma once
 #include <FastLED.h>
+#include <MenuHold.h>     // nimrod_units: the hold that goes up one level (2026-12-29)
 #include <NimrodSign.h>
 #include <Preferences.h>
 #include <time.h>
@@ -85,7 +90,7 @@
 
 namespace signview {
 
-const uint32_t SIGN_HOLD_MS = 3000;
+const uint32_t SIGN_HOLD_MS = menus::UP_MS;
 const uint32_t SETTINGS_IDLE_MS = 30000;
 const float SCROLL_SPEED = 10;
 const uint32_t CLOCK_SHOW_MS = 5000;
@@ -291,8 +296,8 @@ bool shown(int it) {
   return true;
 }
 bool layoutItem(int it) { return it == I_SHAPE || (it >= I_CABLE && it <= I_TILE4); }
-// (2026-12-27) Not the sign's, but this is the Dial's one settings menu, so its title is "Settings" now. Joystick: this
-// screen's cursor or a USB mouse (usb_mouse.h); a change is kept and restarts the Dial, as LED wire does.
+// (2026-12-27) Not the sign's, but this is the Dial's one settings menu, so its title is "Main menu" (2026-12-29;
+// it was "Settings"). Joystick: this screen's cursor or a USB mouse (usb_mouse.h); a change is kept and restarts the Dial, as LED wire does.
 bool joyPick = false;
 
 String valueOf(int it, uint8_t wirePick) {
@@ -342,17 +347,26 @@ void change(int it, int d, uint8_t &wirePick) {
   }
 }
 
+void letGoNow(menus::Level here, const char *more = "") { nimrod::face("Let go now", menus::upTo(here), more, ""); }
+
 // Typing the message: the keyboard's keys, until Enter (kept) or Esc (left as it was). The sign shows what is typed.
-void typeMessage(int32_t &knobAt) {
+// A press, or the hold, leaves it as it was too. False when it was left alone.
+bool typeMessage(int32_t &knobAt) {
   if (!units::now.kb) { nimrod::face("Message", "Plug the keyboard", "into Port A to type one", "Press: back"); }
   xSemaphoreTake(textLock, portMAX_DELAY); typed = ""; xSemaphoreGive(textLock);
   typingNow = units::now.kb;
   uint32_t touched = millis();
   String shown = "\x01";
+  menus::MenuHold hold;
+  bool alone = true;
   while (millis() - touched < SETTINGS_IDLE_MS) {
     M5Dial.update();
     units::poll();
-    if (M5Dial.BtnA.wasClicked()) break;
+    const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
+    if (M5Dial.BtnA.wasPressed()) touched = millis();
+    if (M5Dial.BtnA.wasClicked() || held == menus::MenuHold::UP) { alone = false; break; }
+    if (held == menus::MenuHold::LET_GO) letGoNow(menus::Level::Typing);
+    if (hold.told) { delay(10); continue; }
     char c = units::now.key;
     if (c) {
       touched = millis();
@@ -363,7 +377,7 @@ void typeMessage(int32_t &knobAt) {
       else if (c >= 0x20 && c <= 0x7E && (int)typed.length() < MESSAGE_MAX) typed += c;
       String now = typed;
       xSemaphoreGive(textLock);
-      if (c == 0x0A || c == 0x1B) break;
+      if (c == 0x0A || c == 0x1B) { alone = false; break; }
       if (now != shown) { shown = now; nimrod::face("Message", now.length() > 16 ? "..." + now.substring(now.length() - 16) : now, "Enter: keep it", "Esc: leave it"); }
     } else if (units::now.kb && shown == "\x01") {
       shown = "";
@@ -374,6 +388,7 @@ void typeMessage(int32_t &knobAt) {
   typingNow = false;
   nsign::scrollPos = nsign::SW;
   knobAt = M5Dial.Encoder.read();
+  return !alone;
 }
 
 // Returns when the person is done (or SETTINGS_IDLE_MS untouched). `knobAt` is the sketch's own knob count, kept in step
@@ -388,9 +403,30 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
   uint32_t touched = millis();
   int32_t start = M5Dial.Encoder.read();
   String last = "\x01";
+  menus::MenuHold hold;
+  auto keep = [&item]() {
+    if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
+    saveAll();
+  };
   while (millis() - touched < SETTINGS_IDLE_MS) {
     M5Dial.update();
     units::poll();
+    const auto held = hold.look(M5Dial.BtnA.isPressed(), millis());
+    if (M5Dial.BtnA.wasPressed()) touched = millis();
+    const menus::Level here = inItem ? menus::Level::Item : menus::Level::Main;
+    if (held == menus::MenuHold::LET_GO) {
+      const bool dropped = inItem && ((item == I_WIRE && wirePick != wireSet) || (item == I_JOY && joyPick != usbmouse::chosen));
+      letGoNow(here, dropped ? "Not changed" : "");
+    }
+    if (held == menus::MenuHold::UP) {
+      if (menus::after(here, menus::Leave::Held) == menus::Level::First) break;
+      wirePick = wireSet; joyPick = usbmouse::chosen;   // these two only by a press: they restart the Dial
+      keep();
+      inItem = false;
+      touched = millis(); start = M5Dial.Encoder.read(); last = "\x01";
+      continue;
+    }
+    if (hold.told) { delay(10); continue; }
     int32_t clicks = (M5Dial.Encoder.read() - start) / stepsPerClick;
     if (clicks) {
       start += clicks * stepsPerClick;
@@ -405,7 +441,11 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
       if (!inItem) {
         if (item == I_DONE) break;
         if (item == I_GAMES) { games = true; break; }
-        if (item == I_MESSAGE) { typeMessage(start); last = "\x01"; continue; }
+        if (item == I_MESSAGE) {
+          if (!typeMessage(start)) break;
+          touched = millis(); last = "\x01";   // typing may have taken longer than this menu waits
+          continue;
+        }
         inItem = true;
       } else {
         inItem = false;
@@ -420,8 +460,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
                        joyPick ? "Undo: hold in at start" : "No port? Plug in again");
           usbmouse::choose(joyPick);   // kept, the button let go, and a restart
         }
-        if (item == I_CLOCK || item == I_ZONE) { timeStarted = false; startClock(); }
-        saveAll();
+        keep();
       }
     }
     test = layoutItem(item);
@@ -429,7 +468,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
-      if (!inItem) nimrod::face("Settings", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn, then press");
+      if (!inItem) nimrod::face("Main menu", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn, then press");
       else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick),
                                   nsign::square() ? "Sign: 1 2 over 3 4, upright" : "Sign: 1 2 3 4, standing up",
                                   "Turn, press to keep");

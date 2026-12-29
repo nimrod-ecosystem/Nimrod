@@ -18,7 +18,8 @@
 //      brain (web/client/dial_host.js) does the rest: Scenes, the module rings, Back and Home. The round screen says
 //      what was sent and whether a screen heard it.
 //   Hold the knob in for FORGET_MS: it forgets the key and whose screens (pairs again). Hold it in while it starts up:
-//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the Dial's settings, the sign's and the joystick's (below).
+//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the Dial's main menu (the games, the sign and the joystick,
+//   below). The same hold in any menu goes up one level (firmware/nimrod_units/src/MenuHold.h).
 //
 //   5. THE MULTI-CONTROLLER (2026-12-21; Mike: "the dial can keep it's original functions and act as a multicontroller.
 //      Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button." and "I'd prefer the
@@ -37,7 +38,7 @@
 //      of four Puzzle units on Port B scrolls a message and shows the time, while everything above goes on: sign_view.h,
 //      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
 //
-//   7. THE JOYSTICK AS A USB MOUSE (2026-12-27, usb_mouse.h). In the settings, Joystick: Screen's cursor (the default, 5
+//   7. THE JOYSTICK AS A USB MOUSE (2026-12-27, usb_mouse.h). In the main menu, Joystick: Screen's cursor (the default, 5
 //      above) or USB mouse, a real mouse on the computer the Dial is plugged into, which goes on working with no Wi-Fi.
 //      Never both. As a USB mouse the Dial has no serial port, so to install or use the "Add a device" page, set it back
 //      first, or hold the knob in while it starts (that start sets the stick back and forgets nothing: the Wi-Fi and
@@ -81,7 +82,7 @@ const bool WIFI_SLEEP = false;
 int32_t lastCount = 0;
 uint32_t downAt = 0;
 bool held = false;
-bool signHint = false;   // the face has said "let go now" for the sign's settings
+bool signHint = false;   // the face has said "let go now" for the main menu
 bool pressSeen = false;  // the loop has seen the knob go in at least once (a hold from the start is not timed)
 
 // Whose screens: turn to a name, press.
@@ -120,12 +121,12 @@ String pluggedIn() {
 }
 
 // (2026-12-27) Worded for the round screen, each line measured against the room at its height. Mike found "Hold 3 s:
-// settings. 8 s: pair" unclear (and it ran past the edge): the face says only how to open the settings, and the pairing
+// settings. 8 s: pair" unclear (and it ran past the edge): the face says only how to open the menu, and the pairing
 // hint comes once somebody has held it that long (the end of loop()). As a USB mouse, the top line says whether a computer
 // has taken it, in place of "Turn or press": "keys Mouse: no computer buttons" did not fit on one line.
 void ready() {
   nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"),
-               usbmouse::chosen ? usbmouse::state() : String("Turn or press"), pluggedIn(), "Hold in: settings");
+               usbmouse::chosen ? usbmouse::state() : String("Turn or press"), pluggedIn(), "Hold in: menu");
   lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb; lastUsb = usbmouse::usbUp;
 }
 
@@ -245,23 +246,22 @@ void loop() {
   }
   if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; pressSeen = true; }
   // (2026-12-27) Only a press this loop saw start: a hold carried over from the start (the mouse's way out, which no
-  // longer waits for the knob to be let go) would otherwise time from 0 and forget the pairing, or open the settings.
+  // longer waits for the knob to be let go) would otherwise time from 0 and forget the pairing, or open the menu.
   if (!pressSeen) { delay(5); return; }   // (the loop's own pause, below, kept)
   if (M5Dial.BtnA.isPressed() && !held) {
     const uint32_t d = millis() - downAt;
     if (d >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
     else if (d >= signview::SIGN_HOLD_MS && !signHint) {
       signHint = true;
-      nimrod::face("Let go now", "for the settings", "", "Keep holding: pair again");
+      nimrod::face("Let go now", "to the main menu", "", "Keep holding: pair again");
     }
   }
   if (M5Dial.BtnA.wasReleased() && !held) {
     const uint32_t d = millis() - downAt;
     if (d >= signview::SIGN_HOLD_MS) {
-      if (signview::settings(lastCount, STEPS_PER_CLICK)) {
-        gamesview::play(lastCount, STEPS_PER_CLICK);
-        held = true;   // a knob still down from the games is not timed here: that would pair again (wasPressed clears it)
-      }
+      // The games are opened from the menu, and their list goes back up to it, until one of the two says the first screen.
+      while (signview::settings(lastCount, STEPS_PER_CLICK) && gamesview::play(lastCount, STEPS_PER_CLICK)) {}
+      held = true;   // a knob still down from a menu is not timed here: that would pair again (wasPressed clears it)
       ready();
     }
     else send(d >= HOLD_MS ? "back" : "select");
