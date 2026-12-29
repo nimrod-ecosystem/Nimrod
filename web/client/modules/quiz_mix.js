@@ -83,6 +83,7 @@ import { personWhoField } from './name_that.js';
 import { createTogether, scoreWords, playPath as togetherPath, LOBBY_MS, REMOTE_TURN_MS, NOTE_MS, CALL_ASK_JOIN_MS,
   PLAY_PAGE } from '../game_together.js';
 import { followPerson } from '../person_known.js';
+import { isLastTurn, passTurn, playerAt } from '../turns.js';
 
 export { LOBBY_MS, REMOTE_TURN_MS, NOTE_MS, CALL_ASK_JOIN_MS, PLAY_PAGE, scoreWords };
 export const GAME = 'quiz_mix';
@@ -444,7 +445,9 @@ registerModule(
     let lastTable = null;         // a game together that just ended on a screen that joined: its last table
     const roundsSet = () => Math.max(0, Math.floor(Number(cfgNow.rounds) || 0));
     let round = 0;                // this game's round, from 1 (0: none yet)
-    let turn = 0;                 // whose turn in the round (an index into players())
+    // Whose turn in the round, for turns.js: an index into players() as they are now (somebody can leave). `round` is not in it: a round begins when there is a
+    // category to play, which can be a moment after the last turn of the one before (startRound).
+    const go = { get players() { return players(); }, turn: 0 };
     let roundCat = null;          // { id, group, label }
     let lastCat = null;
     let totals = {};              // player id -> points this game
@@ -460,7 +463,7 @@ registerModule(
     const roundHist = { groupStats: {}, catStats: {}, groupRecent: [], catRecent: [] };
 
     function newGame() {
-      round = 0; turn = 0; roundCat = null; totals = {}; ended = false; current = null; lastTable = null;
+      round = 0; go.turn = 0; roundCat = null; totals = {}; ended = false; current = null; lastTable = null;
       stopClock();
       stopRemoteTimer();
     }
@@ -484,7 +487,7 @@ registerModule(
       const cat = pickRound(available(), { last: lastCat, ...roundHist, now: now(), rand, repeatGame: cfgNow.repeatGame === true });
       if (!cat) return false;
       round += 1;
-      turn = 0;
+      go.turn = 0;
       roundCat = cat;
       lastCat = cat;
       const t = now();
@@ -499,7 +502,7 @@ registerModule(
     function introFor(player, ps, fresh) {
       const c = cfgNow;
       const parts = [];
-      if (fresh && turn === 0) {
+      if (fresh && go.turn === 0) {
         if (round > 1 && ps.length > 1) parts.push(fill(c.scoresLine, { scores: scoreWords(ps, totalsNow()) }));
         const n = roundsSet();
         parts.push(fill(n ? c.roundLine : c.roundLineNoEnd, { round, rounds: n, category: roundCat?.label || '' }));
@@ -523,16 +526,15 @@ registerModule(
       const ps = players();
       if (current) {                            // the last turn is over
         if (current.remote && !current.done) return null;   // ...unless it is still being played on another screen
-        turn += 1;
         current = null;
-        if (turn >= ps.length) { roundCat = null; turn = 0; }
+        if (passTurn(go)) roundCat = null;
       }
       let fresh = false;
       if (!roundCat) {
         if (!startRound()) return anyLoading() ? null : [];
         fresh = true;
       }
-      const player = ps[turn % ps.length];
+      const player = playerAt(ps, go.turn);
       if (player.remote) return remoteTurn(player, ps, fresh);
       let d = dealTurn(player, roundCat);
       if (!d) {
@@ -555,7 +557,7 @@ registerModule(
       if (isGuest()) return false;              // the host says when a game together is over
       const n = roundsSet();
       if (!current || !n) return false;
-      if (round >= n && turn >= players().length - 1) { ended = true; stopClock(); publish(); return true; }
+      if (round >= n && isLastTurn(go)) { ended = true; stopClock(); publish(); return true; }
       return false;
     }
 
@@ -591,7 +593,7 @@ registerModule(
       const k = tkey(current.player);
       totals = { ...totals, [k]: (totals[k] || 0) + pts };
       const n = roundsSet();
-      const last = !!n && round >= n && turn >= players().length - 1;
+      const last = !!n && round >= n && isLastTurn(go);
       if (last) { ended = true; stopClock(); publish(); api?.engine.end(); }
       else { publish(); api?.engine.refresh(); }
       api?.render();
@@ -898,7 +900,7 @@ registerModule(
     const inner = quizModule({ type: GAME, title: 'Quiz mix', scoreLabel: 'Quiz mix: right answers',
       games: { mix: mixAdapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     // For the suite: the game's own state, the sources and their ladders.
-    inner.__mix = () => ({ round, turn, roundCat, totals: { ...totals }, ended, current, players: players(),
+    inner.__mix = () => ({ round, turn: go.turn, roundCat, totals: { ...totals }, ended, current, players: players(),
       sources, history: { ...roundHist }, errors: errors.slice(-5), available: available(),
       // Playing together: the room as this screen sees it, and the together layer.
       room: R() ? { phase: R().phase(), role: R().role(), code: R().code(), you: R().you(), seats: R().seats(),
