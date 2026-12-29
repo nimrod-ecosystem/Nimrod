@@ -567,7 +567,7 @@ try {
     check('*** read again from this device, as after closing the page ***', again.about(mine.id).tags.of === 'oak' && seen?.parts[0].shape.p.length === 18, J(again.about(mine.id)));
     const big = await createModelsKept({ dbName: 'nimrod-models-test' }).add([new File(['v 0 0 0\nv 50 0 0\nv 0 50 0\nf 1 2 3\n'], 'tower.obj')], { most: [2, 5, 2] }); check('one too big for the room is made to fit, and it says so', Math.abs(big.added[0].scale - 2 / 50) < 1e-9 && /smaller/.test(big.notes.join()), J(big)); indexedDB.deleteDatabase('nimrod-models-test');
     await p().brought([new File(['x'], 'house.blend')]); check('one that can\'t be read: a sentence, and the room as it was', /\.glb/.test(q('.wb-bar').textContent) && saved().rooms.a.things.at(-1).id === t.id, q('.wb-bar').textContent.slice(0, 200));
-    press('panel:add'); press('panel:mine'); press(`offdevice:${mine.id}`); check('taking it off the device asks once more', !!myModels.about(mine.id) && /Press again/.test(has(`offdevice:${mine.id}`).textContent));
+    press('done'); press('panel:add'); press('panel:mine'); press(`offdevice:${mine.id}`); check('taking it off the device asks once more', !!myModels.about(mine.id) && /Press again/.test(has(`offdevice:${mine.id}`).textContent));
     press(`offdevice:${mine.id}`); await new Promise((r) => setTimeout(r, 300)); check('... and then it is gone', !myModels.about(mine.id) && !(await (async () => { const k = createModelsKept(); await k.load(); return k.about(mine.id); })()));
     m.destroy();
   }
