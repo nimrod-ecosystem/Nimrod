@@ -22,7 +22,8 @@
 //   plate x y z wide deep color [5 or 10]        lying flat; 5 mm thick unless it says 10
 //   wall x y z wide high side color [5 or 10]    a plate standing up, just OUTSIDE the cells it is beside; side: back, front, left, right.
 //                                                `wide` goes along the wall. Outside, because that is where the holes of a bracket meet it
-//   bracket x y z long side color                an L bracket on the floor of those cells, against that side's wall
+//   bracket x y z long side color [top]           an L bracket on the floor of those cells, against that side's wall;
+//                                                with `top` after the color it hangs under the roof of those cells, for the top of a wall
 //   box x y z wide high deep color [up]          an open box, and which way it opens: up, down, back, front, left, right
 //   part kind x y z w l h tip rot color          anything else, ALL IN MM, as brick_builder.js keeps it: part corner3 40 5 40 40 40 40 0 0 2
 //   merge                                        by itself on a line: the whole model prints as one piece, with no dowels
@@ -99,6 +100,7 @@ export function wordPart(word, args, before = []) {
   if (word !== 'part' && /^on$/i.test(a[1] || '')) {
     const { part, why } = wordPart(word, [a[0], '0', ...a.slice(2)]);
     if (why) return { why };
+    if (part.part === 'lbracket' && part.tip) return { why: 'hangs from what is over it, so say its height.' };
     if (word !== 'wall') return { part: { ...part, y: restingY({ ...part, id: '?' }, before) } };
     // A wall is outside the floor's edge: it is level with what is in the cells beside it, the brackets that hold it left out.
     const { part: beside } = /^(back|front)$/i.test(a[5]) ? wordPart('plate', [a[0], 0, a[2], a[3], 1, 1]) : wordPart('plate', [a[0], 0, a[2], 1, a[3], 1]);
@@ -135,7 +137,8 @@ export function wordPart(word, args, before = []) {
     const side = a[4]?.toLowerCase(); const why = need(4, 'x y z long, a side, and a color'); if (why) return { why };
     if (small(3, 4)) return { why: 'has a side smaller than 1.' };
     if (!(side in SIDES)) return { why: 'needs a side: back, front, left, or right.' };
-    return made('lbracket', cell(3), GRID, GRID, cell(0), heightOf(a[1]), cell(2), 0, SIDES[side], colourFrom(a[5]) || COLOURS[0]);
+    const top = /^top$/i.test(a[6] || '');       // upside down is tip 2, which also swaps front and back, so it takes two more quarter turns
+    return made('lbracket', cell(3), GRID, GRID, cell(0), heightOf(a[1]), cell(2), top ? 2 : 0, (SIDES[side] + (top ? 2 : 0)) % 4, colourFrom(a[5]) || COLOURS[0]);
   }
   if (word === 'box') {
     const way = (a[7] || 'up').toLowerCase(); const why = need(6, 'x y z wide high deep and a color'); if (why) return { why };
@@ -241,7 +244,7 @@ function* shortWords(p) {
     yield ['wall', [x, y, (lo('z') + t) / GRID, w, h, 'back'], thick]; yield ['wall', [x, y, z - 1, w, h, 'front'], thick];
     yield ['wall', [(lo('x') + t) / GRID, y, z, d, h, 'left'], thick]; yield ['wall', [x - 1, y, z, d, h, 'right'], thick];
   }
-  if (p.part === 'lbracket') for (const side of Object.keys(SIDES)) yield ['bracket', [x, y, z, dims[0] / GRID, side], []];
+  if (p.part === 'lbracket') for (const side of Object.keys(SIDES)) for (const end of [[], ['top']]) yield ['bracket', [x, y, z, dims[0] / GRID, side], end];
   if (p.part === 'box4') for (const way of Object.keys(OPENS)) yield ['box', [x, y, z, w, h, d], way === 'up' ? [] : [way]];
 }
 /** What a part is and where, whichever way round that is said: two the same are the same thing in the same place. */

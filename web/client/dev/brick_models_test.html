@@ -25,7 +25,7 @@ house ... And then we could have those as like base models of the games."</i> No
 import { GRID, COLOURS, MAX_PARTS, normalizeBuild, normalizePart, settle, worldBoxes, jointsOf, newBuild, exampleBuild } from '../brick_builder.js';
 import { mergeParts, toStl } from '../brick_merge.js';
 import { inventory, piecesHeld, dowelPlan } from '../brick_joints.js';
-import { BASE_IDS, KINDS, PLAN_EXAMPLE, PLAN_LONGEST, basePlan, readPlan, writePlan, planWords, fixWords, askForModel, holdUp, standsAlone, planPen, buildFrom, ownModels, modelsFor, modelById, modelSvg } from '../brick_models.js';
+import { BASE_IDS, KINDS, PLAN_EXAMPLE, PLAN_LONGEST, basePlan, readPlan, writePlan, planWords, fixWords, askForModel, holdUp, standsAlone, planPen, wordPart, buildFrom, ownModels, modelsFor, modelById, modelSvg } from '../brick_models.js';
 import { PART_IDS } from '../brick_parts.js';
 import { SETS, setBuild } from '../brick_sets.js';
 import { boardBuild } from '../brick_board.js';
@@ -110,6 +110,10 @@ try {
     const wallAt = (i) => { const b = worldBoxes(a.build.parts[1 + i * 2])[0]; const f = worldBoxes(a.build.parts[0])[0]; return [b.x0 - f.x0, b.y0, b.z0 - f.z0, b.x1 - f.x0, b.y1, b.z1 - f.z0]; };
     check('a wall is just outside the floor, its foot level with the top of it', J([0, 1, 2, 3].map(wallAt)) === '[[0,5,-5,160,85,0],[0,5,160,160,85,165],[-5,5,0,0,85,160],[160,5,0,165,85,160]]', J([0, 1, 2, 3].map(wallAt)));
     check('*** "on" finds the same heights by itself ***', !room('on').problems.length && same(room('on').build, a.build), J(room('on').problems));
+    const hut = readPlan(`${writePlan(a.build)}${[['back', 3, 2], ['front', 3, 4], ['left', 2, 3], ['right', 5, 3]].map(([s, x, z]) => `bracket ${x} 1+5 ${z} ${s === 'left' || s === 'right' ? 1 : 2} ${s} 5 top`).join('\n')}\nplate 2 2+5 2 4 3 4`);
+    check('*** a bracket at the top of each wall holds a roof: still one piece ***', !hut.problems.length && !hut.notes.length && hut.build.parts.length === 14 && stays(hut.build) && !shares(hut.build.parts) && piecesHeld(hut.build, dowelPlan({ ...hut.build, dowels: { mode: 'practical' } })) === 1, J([hut.problems, hut.notes]));
+    check('...it is written back with the same word, and is the part line it stands for', back(hut.build) && (writePlan(hut.build).match(/^bracket .* top$/gm) || []).length === 4 && J(wordPart('bracket', '2 2+10 1 3 back 1 top'.split(' ')).part) === J(wordPart('part', 'lbracket 80 90 40 120 40 40 2 2 1'.split(' ')).part), writePlan(hut.build));
+    check('...and it needs its height said', /say its height/.test(readPlan('brick 0 0 0 1 1 1\nbracket 0 on 0 1 back 1 top').problems.join()));
     const roof = readPlan('box 0 0 0 4 2 2 1\nplate 0 on 0 4 2 4');
     check('a plate on an open box: kept, and said to be a separate piece, which is not a mistake', !roof.problems.length && roof.build.parts.length === 2 && roof.build.parts[1].y === 80 && roof.notes.length === 1 && /separate piece/.test(roof.notes[0]), J(roof));
     const arm = readPlan('box 0 0 0 4 2 2 1\nplate 0 2 0 4 2 4\nbrick 4 1 0 1 1 1 2');

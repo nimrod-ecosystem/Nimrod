@@ -261,4 +261,78 @@ brick 0 3 0 4 1 3 4`],
 plate 0 0 0 5 6 2
 plate 5 0 0 5 6 2
 plate 2 on 1 6 4 4`],
+  // Batch 3, 2026-12-29. The flat ones are thin plates. The picture and the wall clock stand on the floor: a build has no way to hang yet.
+  ['piano', 'furniture', `name: Piano
+box 0 0 0 4 6 2 2 back
+box 4 0 0 4 6 2 2 back
+brick 0 0 4 1 3 1 2
+brick 7 0 4 1 3 1 2
+brick 0 3 2 4 1 3 2
+brick 4 3 2 4 1 3 2
+plate 0 on 2 4 3 4
+plate 4 on 2 4 3 4
+plate 1 on 2 1 2 5 10
+plate 3 on 2 1 2 5 10
+plate 5 on 2 1 2 5 10
+plate 7 on 2 1 2 5 10
+brick 3 5 2 2 1 1 3
+plate 0 on 0 4 2 5
+plate 4 on 0 4 2 5`],
+  ['lectern', 'furniture', `name: Lectern
+brick 0 0 0 3 1 3 5
+brick 1 1 1 1 4 1 2
+brick 0 5 0 3 1 3 2
+brick 0 6 0 3 1 2 4
+brick 0 7 0 3 1 1 4`],
+  ['blackboard', 'furniture', `name: Blackboard
+brick 1 0 0 1 1 3 2
+brick 6 0 0 1 1 3 2
+brick 1 1 1 1 6 1 2
+brick 6 1 1 1 6 1 2
+brick 2 4 1 4 1 1 2
+brick 1 1 2 6 1 1 4
+wall 0 2 1 4 5 front 5
+wall 4 2 1 4 5 front 5
+part brick 80 80 85 40 40 40 0 0 1
+part brick 200 80 85 80 40 40 0 0 3`],
+  ['picture', 'furniture', `name: Picture in a frame
+brick 0 0 0 6 1 1 3
+brick 0 1 0 1 3 1 3
+brick 5 1 0 1 3 1 3
+brick 0 4 0 6 1 1 3
+wall 0 0 0 6 5 back 2
+part baseplate 40 40 0 160 40 5 1 0 5
+part baseplate 120 80 0 80 40 5 1 0 5
+part baseplate 40 120 0 40 40 5 1 0 4`],
+  ['musicstand', 'furniture', `name: Music stand
+brick 1 0 1 3 1 1 5
+brick 2 0 0 1 1 1 5
+brick 2 0 2 1 1 1 5
+brick 2 1 1 1 6 1 2
+brick 0 4 2 5 1 1 5
+wall 0 5 1 5 4 front 2
+part baseplate 40 200 85 120 120 5 1 0 4`],
+  ['birdcage', 'living', `name: Bird in a cage
+brick 0 0 0 5 1 5 5
+brick 0 1 0 1 4 1 4
+brick 2 1 0 1 4 1 4
+brick 4 1 0 1 4 1 4
+brick 0 1 2 1 4 1 4
+brick 4 1 2 1 4 1 4
+brick 0 1 4 1 4 1 4
+brick 4 1 4 1 4 1 4
+brick 2 1 3 1 1 1 2
+brick 1 2 3 3 1 1 3
+brick 1 3 3 1 1 1 3
+brick 0 5 0 5 1 5 5
+brick 1 6 1 3 1 3 5
+brick 2 7 2 1 1 1 4`],
+  ['wallclock', 'furniture', `name: Wall clock
+brick 1 0 0 3 1 1 5
+brick 0 1 0 1 3 1 5
+brick 1 1 0 3 3 1 4
+brick 4 1 0 1 3 1 5
+brick 1 4 0 3 1 1 5
+wall 2 2 0 1 2 front 2
+wall 3 2 0 1 1 front 3`],
 ]);
