@@ -58,14 +58,15 @@ function rig(kind, width, height) {
       const at = `[${name}, ${width}]`, r = rig(kind, width, 640);
       await frames();
       check(`${at} (setup) both buttons are on the bar`, !!r.act('music') && !!r.act('sound') && !!r.mus && !!r.snd);
-      const before = R(r.stage).height, bottom = R(r.root).bottom;
+      // Where the bar's foot is on its own screen: putting the keyboard in a box can scroll this page, and everything on it moves with it.
+      const foot = () => R(r.root).bottom - R(r.stand).top, before = R(r.stage).height, bottom = foot();
       check(`${at} (setup) the panels have most of it`, before > 300, String(before));
       let sizes = 0; const watch = new ResizeObserver(() => { sizes++; }); watch.observe(r.stage); await frames(); sizes = 0;
       r.act('music').click();
       check(`${at} *** Music open: the panels keep their size ***`, !r.mus.hidden && Math.abs(R(r.stage).height - before) <= 1, `${before} then ${R(r.stage).height}`);
       await frames();
       check(`${at} ...and are never drawn smaller on the way`, sizes === 0 && Math.abs(R(r.stage).height - before) <= 1, `${sizes} times`);
-      check(`${at} the bar's own buttons have not moved`, Math.abs(R(r.root).bottom - bottom) <= 1, `${bottom} then ${R(r.root).bottom}`);
+      check(`${at} the bar's own buttons have not moved`, Math.abs(foot() - bottom) <= 1, `${bottom} then ${foot()}`);
       const seen = () => R(r.root).top - R(r.stage).top;
       check(`${at} *** at least a good part of the panel still shows above it ***`, seen() >= before * 0.4, `${seen()} of ${before}`);
       r.root.querySelector('[data-music-key="list-more"]').click(); await frames();
@@ -89,9 +90,10 @@ function rig(kind, width, height) {
       r.stand.style.height = '640px'; await frames();
 
       r.act('sound').click(); await frames();
-      check(`${at} *** Sound opens the same way, and Music folds ***`, r.mus.hidden && !r.snd.hidden && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(R(r.root).bottom - bottom) <= 1, `${before} then ${R(r.stage).height}`);
+      check(`${at} *** Sound opens the same way, and Music folds ***`, r.mus.hidden && !r.snd.hidden && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(foot() - bottom) <= 1, `panels ${before} then ${R(r.stage).height}, the bar's foot ${bottom} then ${foot()}, Music folded ${r.mus.hidden}, Sound open ${!r.snd.hidden}`);
       r.act('sound').click(); await frames();
-      check(`${at} folded: everything is as it was`, r.snd.hidden && !r.stand.querySelector('[data-menu-over]') && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(R(r.root).bottom - bottom) <= 1);
+      check(`${at} folded: everything is as it was`, r.snd.hidden && !r.stand.querySelector('[data-menu-over]') && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(foot() - bottom) <= 1,
+        `Sound folded ${r.snd.hidden}, panels ${before} then ${R(r.stage).height}, the bar's foot ${bottom} then ${foot()}`);
       watch.disconnect(); r.end();
     }
     const o = rig('over', 1000, 640); await frames();
