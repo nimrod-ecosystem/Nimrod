@@ -27,6 +27,7 @@ import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
 import { ROW, createProject, openProject } from '../maker_project.js';
 import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, wheelOf, faceOf, wants, locks } from '../maker_puzzles.js';
+import { startDial, dialButtons, pressDial, dialPicture } from '../safe_dial.js';
 import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
@@ -62,7 +63,7 @@ const CSS = `
 .mk-spot:is(:focus-visible,.is-scan){outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}.mk-spot[aria-pressed="true"]{border:3px dashed var(--accent)}
 .mk-num{display:grid;grid-template-columns:minmax(6em,1fr) 48px minmax(4em,6em) 48px;gap:6px;align-items:center;margin:.3em 0}
 .mk-word{display:grid;gap:2px;margin:.5em 0}.mk-part{padding:.5em 0;border-top:1px solid var(--border);overflow-wrap:anywhere}.mk-few{max-width:9em}.mk-in{min-height:44px;width:min(100%,18em);font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .5em}.mk-in[type=number]{width:5em}.mk-word textarea{width:100%;min-height:5em;resize:vertical;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.4em .6em}.mk-word :is(input,select),.mk-num input{width:100%;min-height:44px;font:inherit;text-align:center;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
-.mk .mk-word :is(input,select){text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
+.mk .mk-word :is(input,select){text-align:start;padding:0 .6em}.mk-kept{margin:.4em 0}.mk-kept>span{flex:1 1 8em}.mk-wheels .n-btn[data-act^="wheel"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-dial svg{display:block;height:min(9em,26vh);max-width:100%;margin:auto}.mk-wheels .n-btn[data-act^="dial"]{min-width:48px;font-size:1.3em;font-weight:700}.mk-won{font-size:1.2em;font-weight:700}
 /* Too narrow for the name and its three on one line (they need 274): the name goes above. */
 @container (max-width:290px){.mk-num{grid-template-columns:48px minmax(0,1fr) 48px}.mk-num>:first-child{grid-column:1/-1}}
 /* A short panel is for the picture: one line of smaller buttons where they fit. */
@@ -431,8 +432,12 @@ function make(type, pane) {
       looks() { more = !more; bars(); }, look(way) { say(view.orbit.go(way) || ''); },
       go(way) { view.nudge(way); }, jump() { view.jump(); }, use() { view.press(); },
       again() { project.stop(); DO.play(); },
-      hint() { const all = project.hintsOf(ask.key); ask.hint = Math.min(all.length, ask.hint + 1); ask.wrong = false; paintAsk(); },
+      hint() { const all = project.hintsOf(ask.key); ask.hint = Math.min(all.length, ask.hint + 1); ask.wrong = false; ask.told = ''; paintAsk(); },
       wheel(i) { const w = ask.w; ask.at[i] = w[(w.indexOf(ask.at[i]) + 1) % w.length]; ask.wrong = false; paintAsk(); },
+      dial(by) {                                         // a safe's dial (safe_dial.js): turned, or what it is at is set
+        const got = pressDial(ask.dial, ask.answer, Number(by)); ask.dial = got.state; ask.told = got.say;
+        if (got.open) { ask.at = got.state.slice(1).map(String); DO.tryit(); } else paintAsk();
+      },
       leave() { ask = null; view.rest(false); bars(); el.querySelector('.mk-stage')?.focus({ preventScroll: true }); },
       tryit() {
         const { key, id } = ask;
@@ -445,13 +450,14 @@ function make(type, pane) {
     function openAsk(key, id, label) {
       const d = project.does(key), code = project.codeOf(key), w = d.kind ? FACES[d.kind].faces.map((_, i) => String(i)).join('') : wheelOf(code);
       if (ask?.key === key) return;
-      ask = { key, id, label, d, w, hint: 0, at: Array.from(code, () => w[0]), next: 0, wrong: false }; view.rest(true); bars();
-      el.querySelector('[data-act="wheel:0"]')?.focus({ preventScroll: true });
+      ask = { key, id, label, d, w, hint: 0, at: Array.from(code, () => w[0]), next: 0, wrong: false, ...(d.kind === 'dial' ? { dial: startDial(), answer: [...code].map(Number) } : {}) }; view.rest(true); bars();
+      el.querySelector('[data-act="wheel:0"],[data-act="dial:1"]')?.focus({ preventScroll: true });
     }
-    const askWords = () => (ask.wrong ? 'That is not it. Try another.' : ask.hint ? project.hintsOf(ask.key)[ask.hint - 1] : `${ask.label}: ${ask.d.shut ? `${ask.d.shut} ${wants(ask.d).replace('It is locked. ', '')}` : wants(ask.d)}`), wheelName = (i) => `${i + 1} of ${ask.at.length}: ${faceOf(ask.d, ask.at[i])}. Press for the next one`;
+    const askWords = () => (ask.wrong ? 'That is not it. Try another.' : ask.told ? ask.told : ask.hint ? project.hintsOf(ask.key)[ask.hint - 1] : `${ask.label}: ${ask.d.shut ? `${ask.d.shut} ${wants(ask.d).replace('It is locked. ', '')}` : wants(ask.d)}`), wheelName = (i) => `${i + 1} of ${ask.at.length}: ${faceOf(ask.d, ask.at[i])}. Press for the next one`;
     /** The same buttons with other letters on them: made again, the light of somebody stepping through would go back to the start at every press. */
-    function paintAsk() { ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
-    const askBar = () => `<p role="status" data-said>${esc(askWords())}</p><div class="mk-row mk-wheels">${ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
+    function paintAsk() {
+      if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
+    const askBar = () => `<p role="status" data-said>${esc(askWords())}</p>${ask.dial ? `<div class="mk-dial">${dialPicture(ask.dial, ask.answer)}</div>` : ''}<div class="mk-row mk-wheels">${ask.dial ? dialButtons(ask.dial).map(([by, text, name]) => btn(`dial:${by}`, text, ` aria-label="${name}"`)).join('') : ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${ask.dial ? '' : btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
     const wonBar = () => `<p role="status" data-said class="mk-won">${esc(project.won())}</p><div class="mk-row">${btn('again', 'Play again', ' is-go')}</div>`;
     function bars() {
       if (!el || pane) return;
@@ -504,6 +510,11 @@ function make(type, pane) {
       if (ask && !e.altKey && e.type === 'keydown') {
         const c = e.key?.length === 1 && !ask.d.kind ? e.key.toUpperCase() : '', w = ask.w;
         if (c && w.includes(c)) { mine(); if (ask.next >= ask.at.length) ask.next = 0; ask.at[ask.next] = c; ask.next += 1; ask.wrong = false; paintAsk(); return; }
+        if (ask.dial) {                                  // the arrows turn it and Enter sets it, unless Enter is for the button somebody is on
+          const by = { ArrowLeft: -1, ArrowRight: 1, Enter: e.target.closest?.('button') ? null : 0 }[e.key];
+          if (by !== undefined && by !== null) { mine(); DO.dial(by); return; }
+          if (e.key !== 'Escape') return;
+        }
         if (e.key === 'Backspace') { mine(); ask.next = Math.max(0, ask.next - 1); ask.at[ask.next] = w[0]; paintAsk(); return; }
         if (e.key === 'Enter' && !e.target.closest?.('[data-act^="wheel"],[data-act="leave"],[data-act="hint"]')) { mine(); DO.tryit(); return; }
         if (e.key === 'Escape') { mine(); DO.leave(); return; }

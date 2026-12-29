@@ -38,8 +38,10 @@ export const FORMAT_4 = 'nimrod.project.v4';
 export const FORMAT_5 = 'nimrod.project.v5';
 // And a sixth: one that is a list, taken apart (maker_lists.js).
 export const FORMAT_6 = 'nimrod.project.v6';
-const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6], known = (f) => FORMATS.includes(f);
-const formatOf = (does, story, module) => (module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
+// And a seventh: a lock that is a safe's dial (safe_dial.js).
+export const FORMAT_7 = 'nimrod.project.v7';
+const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7], known = (f) => FORMATS.includes(f);
+const formatOf = (does, story, module) => (levelOf(does, story) === 7 ? FORMAT_7 : module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
 const stamped = (p) => ({ ...p, format: formatOf(p.does, p.story, p.module) });
 export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
 /** The module opened in a project, made safe: { type, panel, copy, set, list? }, or null. `list`: the game or story it plays, when that is being changed. What is in it is for

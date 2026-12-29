@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createWalker, WALK } from '../walker.js';
-import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, SET_MOST } from '../maker_project.js';
+import { createProject, readProject, newProject, endsOfPlace, brokenWires, openProject, FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, SET_MOST } from '../maker_project.js';
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
@@ -192,6 +192,14 @@ try {
     check('what somebody called it is its name', p.ends().find((e) => e.id === chest).name === 'Sea chest in Study');
     check('*** it can be finished, and says so ***', p.canFinish()?.ok === true); p.dropWire(p.get().wires.map((w) => `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`)[0]); check('the way out has its own code, so the bedroom shut does not matter', p.canFinish().ok);
     p.setDoes(out, { code: '', locked: true }); check('*** nothing opens the way out: it can’t be, and says why ***', p.canFinish().ok === false && /Bedroom/.test(p.canFinish().say), J(p.canFinish())); p.setDoes(out, { locked: false }); check('nothing to get out of, nothing to say', p.canFinish() === null); p.destroy();
+  }
+  {
+    const lock = { kind: 'dial', code: '472', mixed: true }, tries = Array.from({ length: 200 }, () => dealCode(lock));
+    check('*** a safe’s dial: a new code never starts where the dial stands, nor has a number twice in a row ***', tries.every((c) => /^[1-9]\d\d$/.test(c) && c[0] !== c[1] && c[1] !== c[2]) && new Set(tries).size > 50, tries.slice(0, 5).join());
+    check('... all ten numbers can be in it, and one just begun has a code', J(cleanDoes({ 'h1.r1.t2': { kind: 'dial', code: '907' }, 'h1.r1.t3': { kind: 'dial' } })) === J({ 'h1.r1.t2': { kind: 'dial', code: '907' }, 'h1.r1.t3': { kind: 'dial', code: '472' } }) && /3 numbers.*set it/.test(wants({ kind: 'dial', code: '472' })));
+    const { p, state } = made(); p.start('escape'); const chest = Object.keys(p.get().does).find((k) => p.does(k).code === '1010');
+    p.setDoes(chest, { kind: 'dial', code: '472' }); check('*** kept so a page from before leaves it alone, and the same when read again ***', state.get().project.format === FORMAT_7 && sorted(readProject(JSON.parse(J(state.get().project)))) === sorted(p.get()));
+    p.setDoes(chest, { kind: '', code: '1010' }); check('... and taken off, any page can have it again', state.get().project.format === FORMAT_2, state.get().project.format); p.destroy();
   }
   section('rooms from the Escape room maker');
   {
@@ -368,6 +376,17 @@ try {
       spotOf(doorOf('b')).click(); check('*** played again, it is locked ***', /locked/.test(said()) && /Study/.test(v.el.querySelector('.mk-top').textContent), said());
       spotOf(doorOf(null)).click(); for (const c of '312') stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: `Digit${c}`, key: c, bubbles: true, cancelable: true })); stageEl.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true }));
       check('*** a typed code, and out ***', /You got out/.test(said()) && v.all('[data-act="again"]').length === 1, said()); v.press('again'); check('Play again starts it over', v.all('[data-act="again"]').length === 0 && v.all('[data-act="stop"]').length === 1); v.press('stop'); }
+    { const pl = project().place, chest = pl.rooms.a.things.find((x) => x.of === 'chest').id, at = `${pl.id}.${pl.rooms.a.id}.${chest}`, said = () => v.el.querySelector('[data-said]').textContent;
+      t.press(`pick:${at}`); n.el.querySelector('[data-act="choose:kind"]').click(); [...document.querySelectorAll('.chp-dialog [data-chp-pick]')].find((x) => /dial/.test(x.textContent)).click();
+      check('*** a safe’s dial is one of the kinds, on any thing ***', project().does[at].kind === 'dial' && project().does[at].code === '1010', J(project().does[at]));
+      v.press('play'); go(0.1); const open = () => v.all('.mk-spot').find((b) => b.dataset.name === chest).click(), turn = (by, k = 1) => { for (let i = 0; i < k; i++) v.press(`dial:${by}`); };
+      open(); check('*** a dial to turn, and what it is at ***', v.all('[data-act^="dial:"]').length === 3 && v.all('.mk-dial svg').length === 1 && !v.all('[data-act^="wheel:"]').length && /4 numbers/.test(said()), said());
+      const b = v.el.querySelector('[data-act="dial:1"]'); turn(1); check('turned to a right number, it says so, and the buttons are the same ones', /at 1\..*needle jumps/.test(said()) && v.el.querySelector('[data-act="dial:1"]') === b && /Set 1/.test(v.el.querySelector('[data-act="dial:0"]').textContent), said());
+      turn(0); check('set', /1 of 4/.test(said()), said()); v.press('hint'); const first = said(); turn(1); v.press('hint'); check('the hints go on after a turn', said() !== first && /answer/i.test(said()), said());
+      turn(0); check('*** a wrong one starts it again ***', /first number again/.test(said()), said());
+      const arrow = (k) => v.el.querySelector('.mk-stage').dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true, cancelable: true }));
+      arrow('ArrowLeft'); arrow('Enter'); arrow('ArrowLeft'); arrow('Enter'); check('*** the arrows turn it and Enter sets it ***', /2 of 4/.test(said()), said());
+      turn(1); turn(0); turn(-1); turn(0); check('*** the last one opens it ***', !v.all('[data-act^="dial:"]').length && /lever/.test(said()), said()); v.press('stop'); }
     v.press('side:projects'); v.press('new:adventure'); await new Promise((r) => setTimeout(r, 20)); v.press('side:projects');
     { const pl = project().place, said = () => v.el.querySelector('[data-said]').textContent, roomNow = () => v.el.querySelector('.mk-top').textContent;
       const tap = (room, of) => { const b = v.all('.mk-spot').find((x) => x.dataset.name === pl.rooms[room].things.find((t) => t.of === of).id); b?.click(); go(0.1); return !!b; }, through = (room, to) => { v.all('.mk-spot').find((x) => x.dataset.name === doorsOf(pl, room).find((d) => d.to === to).id)?.click(); go(0.1); };
