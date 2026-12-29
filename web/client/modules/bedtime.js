@@ -105,7 +105,8 @@ registerModule(
     function stop() { clearTimer(timer); timer = null; begun = null; loops = []; band.stop(); }
     function look() {
       clearTimer(timer); if (dead || begun === null) return; const x = (now() - begun) / length; const at = nightAt(x); lit = at.lit;
-      if (x >= 1) { stop(); done = true; lit = 0; own.changed(); draw(); return; }
+      if (x >= 1) { done = true; lit = 0; stop(); own.changed();       // done first: stopping tells the state, and a light must not hear "stopped, not done"
+        draw(); return; }
       band.tempo(at.tempo); band.volume((cfg.volume / 100) * at.level); paint(); timer = setTimer(look, LOOK_MS);
     }
     function apply() {
