@@ -23,6 +23,7 @@
 //     it is refused, said.
 
 import { PLACES, HOMES } from './town.js';
+import { CONVERSATION_SAVE, createConversation, pathProblems } from './conversation.js';
 import { STORY_ROLES, MAX_CAST, MAX_PAGE_CHARS, pageText as storyPageText } from './stories.js';
 
 /** A page's or a label's words in a theme: stories.js pageText, then a capital at the start of each sentence (a token that
@@ -108,20 +109,12 @@ export function checkAdventure(raw) {
     const role = ['hero', ...cast.filter((r) => r !== 'hero')].slice(0, MAX_CAST);
     nodes[id] = Object.freeze({ place: n.place, cast: Object.freeze(role), text, end, choices: Object.freeze(cleanChoices.map(Object.freeze)) });
   }
-  // Reachable from the start, and able to reach an end.
+  // Reachable from the start, and able to reach an end (conversation.js, the same check every conversation gets).
   if (nodes[raw.start]) {
-    const reach = new Set([raw.start]);
-    const todo = [raw.start];
-    while (todo.length) { for (const c of nodes[todo.pop()]?.choices || []) if (nodes[c.to] && !reach.has(c.to)) { reach.add(c.to); todo.push(c.to); } }
-    for (const id of ids) if (!reach.has(id)) say(`page "${id}": nothing leads to it`);
-    const ends = new Set(ids.filter((id) => nodes[id].end));
-    if (!ends.size) say('no page is an end');
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const id of ids) if (!ends.has(id) && nodes[id].choices.some((c) => ends.has(c.to))) { ends.add(id); grew = true; }
-    }
-    for (const id of ids) if (!ends.has(id)) say(`page "${id}": no way from it to an end (a loop with no way out)`);
+    const p = pathProblems(ids, raw.start, (id) => nodes[id].choices.map((c) => c.to), (id) => nodes[id].end);
+    for (const id of p.unreached) say(`page "${id}": nothing leads to it`);
+    if (p.noEnd) say('no page is an end');
+    for (const id of p.stuck) say(`page "${id}": no way from it to an end (a loop with no way out)`);
   }
   if (problems.length) return { ok: false, problems, story: null };
   return { ok: true, problems, story: Object.freeze({ id: raw.id, version, title, start: raw.start, nodes: Object.freeze(nodes) }) };
@@ -162,45 +155,37 @@ export function writtenLines(story, theme = 'nimrod') {
   return [...out];
 }
 
+/** A checked story as conversation.js plays it (row 2.894): the same pages, with nobody in particular speaking. PURE. */
+export const asConversation = (story) => ({ id: story.id, version: story.version, title: story.title, start: story.start, people: {}, flags: [],
+  nodes: Object.fromEntries(Object.entries(story.nodes).map(([id, n]) => [id, { say: n.text, choices: n.choices, ...(n.end ? { end: true } : {}) }])) });
+
 /**
  * A written story as Adventure's story object (story_ai.js createStory's shape). `theme` names the places. Every answer is
  * at once: `{ ok: true, say, choices, page, end? }`.
  */
 export function createWrittenStory(story, { theme = 'nimrod' } = {}) {
-  let at = null;
-  let started = false;
-  let count = 0;
-  const node = () => (at ? story.nodes[at] : null);
-  const answer = (extra = {}) => {
-    const n = node();
-    return Promise.resolve({ ok: true, written: true, say: pageText(n.text, theme), choices: n.choices.map((c) => pageText(c.label, theme)),
-      page: { place: n.place, cast: [...n.cast] }, ...(n.end ? { end: true } : {}), ...extra });
+  const talk = createConversation(asConversation(story), { fill: (s) => pageText(s, theme) });
+  const answer = (t, extra = {}) => {
+    const n = story.nodes[t.node];
+    return Promise.resolve({ ok: true, written: true, say: t.say, choices: t.choices, page: { place: n.place, cast: [...n.cast] }, ...(t.end ? { end: true } : {}), ...extra });
   };
   return {
     kind: 'adventure', written: true, id: story.id, title: story.title,
-    start() { at = story.start; started = true; count = 1; return answer(); },
+    start: () => answer(talk.start()),
     choose(i) {
-      const c = node()?.choices?.[Number(i)];
-      if (!c) return Promise.resolve({ ok: false, fallback: true, reason: 'No such choice.', say: this.lastSay(), choices: this.choices() });
-      at = c.to; count += 1;
-      return answer();
+      const t = talk.started() ? talk.choose(i) : { ok: false };
+      return t.ok ? answer(t) : Promise.resolve({ ok: false, fallback: true, reason: 'No such choice.', say: talk.lastSay(), choices: talk.choices() });
     },
     /** Free text has nowhere to go in a written story: said, and the choices stay. */
-    say() { return Promise.resolve({ ok: true, written: true, say: NO_FREE_TEXT_LINE, choices: this.choices(), note: true }); },
-    choices: () => (node() ? node().choices.map((c) => pageText(c.label, theme)) : []),
-    lastSay: () => (node() ? pageText(node().text, theme) : ''),
-    started: () => started,
-    ended: () => !!node()?.end,
-    turns: () => count,
-    toJSON: () => ({ format: WRITTEN_FORMAT, id: story.id, version: story.version, node: at, turns: count }),
+    say: () => Promise.resolve({ ok: true, written: true, say: NO_FREE_TEXT_LINE, choices: talk.choices(), note: true }),
+    choices: talk.choices, lastSay: talk.lastSay, started: talk.started, ended: () => !!story.nodes[talk.at()]?.end, turns: talk.turns,
+    /** Kept as it has been since row 2.235, so a story saved before the shared runner still opens. */
+    toJSON: () => ({ format: WRITTEN_FORMAT, id: story.id, version: story.version, node: talk.at(), turns: talk.turns() }),
     /** Back to a saved place: the same story and version, and a page it still has; else from the start, and said. */
     restore(saved) {
-      if (saved && saved.format === WRITTEN_FORMAT && saved.id === story.id && saved.version === story.version && story.nodes[saved.node]) {
-        at = saved.node; started = true; count = Number(saved.turns) || 1;
-        return { ok: true };
-      }
-      at = story.start; started = true; count = 1;
-      return { ok: false, reason: 'The story has changed since it was saved, so it starts again.' };
+      const same = saved && saved.format === WRITTEN_FORMAT;
+      const r = talk.restore(same ? { format: CONVERSATION_SAVE, id: saved.id, version: saved.version, node: saved.node, turns: saved.turns, flags: [], bag: [], seen: [], used: [] } : null);
+      return r.ok ? r : { ok: false, reason: 'The story has changed since it was saved, so it starts again.' };
     },
   };
 }

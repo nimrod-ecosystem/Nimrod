@@ -421,6 +421,8 @@ export const SUITES = [
   'board_print',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
+  // row 2.894 (2026-12-29): one set of rules for talk with choices, its Yarn files, the town's talks, and replies that fit.
+  'talk_choices',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
   'teams',
   // row 2.246 (2026-11-07): a person's music favourites on the Media page, the same list every Music panel plays from.

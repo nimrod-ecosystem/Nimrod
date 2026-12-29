@@ -281,6 +281,33 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
     HT.p().view === 'setup' && /taking too long/.test(HT.mount.textContent) && !!HT.mount.querySelector('[data-adv-act="written"]'), HT.p().view);
   HT.inst.destroy(); HT.mount.remove();
 
+  // ---- (row 2.894) talking with somebody in town, with no AI ----
+  const talkStore = memStore();
+  const HN = host({ ai: null, id: 'advtestN', state0: { lightMoves: 'off' }, extra: { writtenTalks: undefined, aiStorage: talkStore } });
+  await until(() => /with no AI, too/.test(HN.mount.textContent), 8000);
+  HN.mount.querySelector('[data-adv-who="jack"]').click();
+  await until(() => HN.p().view === 'story' && !HN.p().thinking);
+  check('*** no AI on this device: pressing Talk to Jack starts talking, with things to say back ***', HN.p().kind === 'talk' && HN.p().written && HN.p().choices.length >= 2 && /music box/.test(HN.p().say), J(HN.p().say));
+  check('...said aloud, his figure drawn, and a way to an AI', HN.said.some((s) => /music box/.test(s.text)) && !!HN.mount.querySelector('.adv-face svg') && !!HN.mount.querySelector('[data-adv-act="talkai"]'));
+  HN.delivered(); await tick();
+  HN.inst.impl.__heard('can i help');
+  await until(() => !HN.p().thinking && /drum with little pins/.test(HN.p().say));
+  check('*** a choice said aloud is taken ***', /drum with little pins/.test(HN.p().say), HN.p().say);
+  const at = HN.p().say;
+  HN.inst.impl.__press('home');
+  check('*** Carry on: the same person, where it was ***', /Carry on talking with Jack/.test(HN.mount.textContent));
+  HN.inst.impl.__press('carry');
+  check('...the same words', HN.p().say === at && HN.p().kind === 'talk' && HN.p().choices.length >= 2, HN.p().say);
+  for (let i = 0; i < 6 && !HN.p().story.ended(); i++) { const w = HN.p().choices, go = ['Goodbye!', 'I should go', 'Let’s talk about something else'].map((x) => w.indexOf(x)).find((x) => x >= 0); HN.inst.impl.__press('choose', go); await until(() => !HN.p().thinking); }
+  check('*** the end: talk some more, or back to the start ***', J(HN.p().choices) === J(['Talk some more', 'Back to the start']), J(HN.p().choices));
+  HN.inst.impl.__press('choose', 0);
+  await until(() => !HN.p().thinking && /Hello again/.test(HN.p().say));
+  check('*** met again, he knows it ***', /Hello again/.test(HN.p().say), HN.p().say);
+  check('a talk written ahead is not the AI answering', !Object.keys(talkStore.m).length);
+  HN.state.set({ keepOnDevice: false });
+  check('*** keep on this device turned off: what they remember goes too ***', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestN')));
+  HN.inst.destroy(); HN.mount.remove();
+
   const tAI = stubAI([turn('Hello! Mind the sawdust.', ['Hi Jack', 'What are you making?'])]);
   const H6 = host({ ai: tAI, id: 'advtest6' });
   H6.bus.publish(ADVENTURE_TALK_TOPIC, { who: 'jack' });

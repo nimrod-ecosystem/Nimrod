@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conversation — one set of rules for talk with choices, its Yarn files, and replies that fit — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>conversation — the rules, the Yarn files, the town's talks, and replies that fit</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { CONVERSATION_SCHEMA, CONVERSATION_SAVE, PICK_ONE_LINE, CARE_LINE, checkConversation, conversationLines, createConversation, holdsWhen, readHeard, wordsNow } from '../conversation.js';
+import { GO_ON, readYarn, writeYarn } from '../conversation_yarn.js';
+import { asConversation, checkAdventure } from '../adventure_written.js';
+import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
+import { repliesTo } from '../response_tree.js';
+import * as storyAI from '../story_ai.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v), clone = (o) => JSON.parse(JSON.stringify(o));
+
+const gate = { schema: CONVERSATION_SCHEMA, id: 'gate', version: 2, title: 'At the gate', start: 'hello', people: { Ada: { name: 'Ada Bell', like: 'gloss' } }, flags: ['raining'], nodes: {
+  hello: { who: 'Ada', about: 'She minds the gate.', say: [['seen:in', 'Back so soon?'], ['raining', 'Wet out there.'], ['', 'Fine day.']], choices: [
+    { label: 'What is this place?', say: 'A mill, once.', to: 'hello', once: true },
+    { label: 'Here, have some cocoa', when: 'has:cocoa', take: ['cocoa'], set: ['friend'], say: 'For me?', to: 'in' },
+    { label: 'Look in the shed', to: 'shed', when: '!has:cocoa !friend' },
+    { label: 'Goodbye', say: 'Mind the step.', end: true }] },
+  shed: { say: 'A flask of cocoa is on the shelf.', give: ['cocoa'], clear: ['raining'], choices: [{ label: 'Go back', to: 'hello' }] },
+  in: { who: 'Ada', say: 'In you come.', choices: [{ label: 'Sit down', to: 'done' }, { label: 'Go back out', to: 'hello' }] },
+  done: { say: 'The chair is warm.', end: true, choices: [] } } };
+
+try {
+  section('*** the checker ***');
+  const r = checkConversation(gate);
+  check('a good one passes', r.ok, J(r.problems));
+  check('something else is refused, and nothing throws', [null, 3, 'x', [], {}, { schema: CONVERSATION_SCHEMA }, { ...gate, nodes: { a: null } }].every((x) => checkConversation(x).ok === false));
+  const bad = clone(gate);
+  bad.nodes.hello.choices[0].to = 'nowhere'; bad.nodes.in.who = 'Bob'; bad.nodes.shed.say = [['raining', 'Only sometimes.']]; bad.nodes.hello.choices[3].when = 'a|b'; bad.nodes.lost = { say: 'x', end: true };
+  const why = checkConversation(bad).problems.join('\n');
+  check('each fault is said, by page', /leads to "nowhere"/.test(why) && /"Bob" is not one of the people/.test(why) && /could have nothing to say/.test(why) && /"a\|b" can't be read/.test(why) && /"lost": nothing leads to it/.test(why), why);
+  const loop = clone(gate); loop.nodes.hello.choices.pop(); loop.nodes.in.choices.shift(); delete loop.nodes.done;
+  check('*** no way out is refused ***', /no page is an end/.test(checkConversation(loop).problems.join()) && /no way from it to an end/.test(checkConversation(loop).problems.join()));
+  check('a name that every object has is not a page', !checkConversation({ ...clone(gate), start: 'toString' }).ok);
+  check('markup is taken out of words', checkConversation({ ...clone(gate), title: '<img src=x>Hi' }).conversation.title === 'img src=xHi');
+
+  section('*** having one ***');
+  const c = createConversation(r.conversation), t0 = c.start();
+  check('who, what they say, and the choices that are up', t0.person.name === 'Ada Bell' && t0.say === 'Wet out there.' && J(t0.choices) === J(['What is this place?', 'Look in the shed', 'Goodbye']), J(t0));
+  const t1 = c.choose(0);
+  check('*** an answer, and the same choices again, less the one asked once ***', t1.say === 'A mill, once.' && J(t1.choices) === J(['Look in the shed', 'Goodbye']) && t1.node === 'hello', J(t1));
+  const t2 = c.choose(0);
+  check('something picked up, and it is told', J(t2.did.give) === '["cocoa"]' && J(t2.did.clear) === '["raining"]' && J(c.bag()) === '["cocoa"]');
+  const t3 = c.choose(0);
+  check('*** what is remembered changes what is said and what can be ***', t3.say === 'Fine day.' && J(t3.choices) === J(['Here, have some cocoa', 'Goodbye']), J(t3));
+  const saved = clone(c.toJSON());
+  const t4 = c.choose(0);
+  check('an answer on the way in comes before the next words', t4.say === 'For me?\nIn you come.' && t4.did.take[0] === 'cocoa' && c.bag().length === 0 && c.flags().includes('friend'), J(t4));
+  check('been here before', c.choose(1).say === 'Back so soon?');
+  const last = c.choose(c.choices().indexOf('Goodbye'));
+  check('it ends, with its last words', last.end && last.say === 'Mind the step.' && last.choices.length === 0 && c.ended());
+  check('a choice that is not there does nothing', c.choose(0).ok === false && c.choose('x').ok === false);
+  const again = createConversation(r.conversation);
+  check('*** kept, and opened again where it was ***', saved.format === CONVERSATION_SAVE && again.restore(saved).ok && again.lastSay() === 'Fine day.' && J(again.choices()) === J(['Here, have some cocoa', 'Goodbye']));
+  check('a changed or broken save starts again, and says so', !again.restore({ ...saved, version: 1 }).ok && !again.restore({ ...saved, node: 'gone' }).ok && !again.restore(null).ok && !again.restore({ ...saved, flags: 3 }).ok && again.now().node === 'hello');
+  check('another visit remembers the last', again.start({ before: { ...saved, seen: ['in'] } }).say === 'Back so soon?' && again.start().say === 'Wet out there.');
+  const held = new Set(['cocoa']), given = createConversation(r.conversation, { bag: { has: (i) => held.has(i), give: (i) => held.add(i), take: (i) => held.delete(i) } });
+  given.start(); given.choose(given.choices().indexOf('Here, have some cocoa'));
+  check('*** a bag from somewhere else is used in place of its own ***', held.size === 0 && given.bag().length === 0);
+  const shut = checkConversation({ schema: CONVERSATION_SCHEMA, id: 's', title: 'S', start: 'a', nodes: { a: { say: 'Hm.', choices: [{ label: 'Key', when: 'has:key', end: true }] } } });
+  check('*** every choice hidden: it is over, and nobody is left with no buttons ***', shut.ok && createConversation(shut.conversation).start().end === true, J(shut.problems));
+
+  section('*** saying something in your own words ***');
+  const s1 = createConversation(r.conversation); s1.start();
+  check('the words of a choice are that choice', (await s1.say('look in the shed please')).node === 'shed');
+  check('a number too', readHeard('two', ['a b', 'c d']).index === 1 && readHeard('constructor', ['a', 'b']).kind === 'free');
+  check('with no AI, anything else says to pick one', (await s1.say('What a lovely flask')).say === PICK_ONE_LINE && s1.choices().length === 1);
+  let asked = [];
+  const s2 = createConversation(r.conversation, { answer: async (q) => { asked.push(q); return /mill/.test(q.said) ? { pick: 0 } : /boom/.test(q.said) ? Promise.reject(new Error('x')) : { say: 'It <b>does</b> creak.' }; } }); s2.start();
+  const free = await s2.say('Does the gate creak?');
+  check('*** the place for an AI: in character, and the choices stay ***', free.say === 'It bdoes/b creak.' && free.free && free.choices.length === 3 && asked[0].person.name === 'Ada Bell' && asked[0].about === 'She minds the gate.' && asked[0].line === 'Wet out there.', J(free));
+  check('*** it can name the choice that was meant ***', (await s2.say('was this a mill?')).say === 'A mill, once.');
+  check('an AI that fails leaves the choices', (await s2.say('boom')).say === PICK_ONE_LINE);
+  const n0 = asked.length;
+  check('*** words about hurting oneself never reach it ***', (await s2.say('I want to hurt myself')).say === CARE_LINE && asked.length === n0 && storyAI.needsCare('i want to die') && storyAI.CARE_LINE === CARE_LINE);
+  let let_ = null; const s3 = createConversation(r.conversation, { answer: () => new Promise((ok) => { let_ = ok; }) }); s3.start();
+  const slow = s3.say('Hmm'); s3.choose(1); let_({ say: 'Too late.' });
+  check('a slow answer does not undo a press', (await slow).stale && s3.lastSay() !== 'Too late.' && s3.at() === 'shed');
+
+  section('*** Yarn ***');
+  const y = readYarn(`// a note
+title: Start
+tags: #camera2
+---
+Captain: We're here. #line:4c49c5
+Captain: At last!
+Mate: Is it safe?
+<<camera close>>
+-> Ask about the weather <<if $calm and not visited("Deck")>>
+    Captain: Calm enough.
+    <<jump Start>>
+-> Go up <<once>>
+    <<set $calm to true>>
+    <<jump Deck>>
+-> Mate: Who else is here?
+    Mate: Only us.
+    -> Good
+        <<stop>>
+    -> Look anyway
+        Captain: Suit yourself.
+Then the lamp went out.
+<<jump Deck>>
+===
+title: Deck
+---
+<<if $calm == true>>
+    The sea is flat.
+<<elseif visited("Start")>>
+    The sea is up.
+<<else>>
+    Dark.
+<<endif>>
+===`, { id: 'ship' });
+  check('a file from somewhere else is read', y.ok, J(y.problems));
+  const yc = createConversation(y.conversation), y0 = yc.start();
+  check('*** speakers, tags, notes, and a game\'s own commands ***', y0.say === "We're here. At last!\nMate: Is it safe?" && y0.who === 'Captain' && y.notes.some((n) => /camera/.test(n)) && J(y0.choices) === J(['Go up', 'Who else is here?']), J([y0, y.notes]));
+  const y1 = yc.choose(1);
+  check('choices inside a choice', y1.say === 'Only us.' && y1.who === 'Mate' && J(y1.choices) === J(['Good', 'Look anyway']), J(y1));
+  const y2 = yc.choose(1);
+  check('*** and what comes after them ***', /Suit yourself/.test(y2.say) && !y2.end, J(y2));
+  let g = 0; while (!yc.ended() && g++ < 5) yc.choose(yc.choices().indexOf(GO_ON));
+  check('it runs on to the end', yc.ended() && yc.lastSay() === 'The sea is up.', yc.lastSay());
+  const cant = readYarn('title: A\n---\n<<declare $gold = 5>>\nYou have {$gold + 1}.\n<<if $gold > 3 or $x>>\nRich.\n<<endif>>\n<<detour B>>\n===');
+  check('*** what can\'t be read is said, by line ***', !cant.ok && [/Line 3: only true and false/, /Line 4: something in \{ \}/, /Line 5: .*can't be read/, /Line 8: <<detour>>/].every((re) => cant.problems.some((p) => re.test(p))), J(cant.problems));
+  check('nonsense is refused, and nothing throws', ['', null, 'hello', 'title: A', '===', 'title: A\n---\n<<if $a>>\n===', '-> x', 'title: toString\n---\n===', 'title: A\n---\n-> \n==='].every((s) => readYarn(s).ok === false));
+  const back = readYarn(writeYarn(r.conversation));
+  check('*** written and read back, it is the same conversation ***', back.ok && J(back.conversation) === J(r.conversation), J(back.problems) + writeYarn(r.conversation) + J(back.conversation));
+  const odd = checkConversation({ schema: CONVERSATION_SCHEMA, id: 'odd', title: 'Odd', start: 'a-1', nodes: { 'a-1': { say: 'Note: see #4 at http://x.org [now] {park} \\ -> <<', choices: [{ label: '-> 50% {park}: yes?', end: true }] } } });
+  const oddBack = readYarn(writeYarn(odd.conversation));
+  check('marks that mean something in Yarn come back as they were', oddBack.ok && oddBack.conversation.nodes.a_1.say === odd.conversation.nodes['a-1'].say && oddBack.conversation.nodes.a_1.choices[0].label === odd.conversation.nodes['a-1'].choices[0].label, J(oddBack));
+
+  section('*** the stories we have ***');
+  const ix = await (await fetch('../adventures/index.json')).json();
+  const same = await Promise.all(ix.stories.map(async (f) => {
+    const s = checkAdventure(await (await fetch(`../adventures/${f}`)).json()).story, k = s && checkConversation({ schema: CONVERSATION_SCHEMA, ...asConversation(s) });
+    const b = k?.ok && readYarn(writeYarn(k.conversation));
+    return k?.ok && b.ok && J(conversationLines(b.conversation).sort()) === J(conversationLines(k.conversation).sort()) ? '' : `${f}: ${J(k?.problems)} ${J(b?.problems)}`;
+  }));
+  check(`*** every written story (${ix.stories.length}) is a conversation, and goes to Yarn and back ***`, ix.stories.length > 0 && same.every((x) => !x), same.filter(Boolean).join('\n'));
+
+  section('*** talking with somebody in town, with no AI ***');
+  const talks = await loadTownTalks({ fresh: true });
+  check('all four are read', TALK_FILES.every((w) => talks.has(w)) && !talks.problems.length, J(talks.problems));
+  for (const who of TALK_FILES) {
+    const talk = talks.get(who), pages = Object.keys(talk.nodes), been = new Set(), stuck = [], long = [];
+    // Pressed at random many times over, from a fixed seed: every page is reached, and none is a place to get stuck.
+    let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let game = 0; game < 150; game += 1) {
+      const p = createConversation(talk); let t = p.start({ before: game % 3 ? null : { ...p.toJSON(), seen: ['Goodbye'], flags: [], bag: [], used: [] } }), steps = 0;
+      while (!t.end && steps++ < 400) { been.add(t.node); if (!t.choices.length) stuck.push(t.node); if (t.choices.length > 4) long.push(t.node); t = p.choose(Math.floor(rand() * t.choices.length)); }
+      if (!t.end) stuck.push(`${t.node} after 400`);
+    }
+    check(`*** ${who}: every page can be reached, it always ends, and there are at most four choices ***`, pages.every((id) => been.has(id) || talk.nodes[id].end) && !stuck.length && !long.length, J([pages.filter((id) => !been.has(id)), stuck.slice(0, 3), long.slice(0, 3)]));
+    check(`...${who} knows somebody who has been before`, (() => { const p = createConversation(talk), a = p.start().say; return p.start({ before: { ...p.toJSON(), seen: ['Goodbye'] } }).say !== a; })());
+    check(`...${who} speaks as the one drawn`, Object.values(talk.people).length === 1 && Object.values(talk.people)[0].like === who);
+  }
+  const tt = createTownTalk(talks.get('king'));
+  const h1 = await tt.start(), h2 = await tt.choose(0);
+  check('Adventure\'s shape: ok, say, choices, and a save it knows', h1.ok && h1.choices.length === 4 && h2.ok && isTownTalk(tt.toJSON()) && !isTownTalk({ format: 'nimrod-story', kind: 'talk' }));
+  storyAI.saveStoryLocal('conversationtest', tt);
+  check('...kept on this device and found again', isTownTalk(storyAI.loadStoryLocal('conversationtest')));
+  storyAI.forgetStoryLocal('conversationtest');
+
+  section('*** somebody said this: things to say back ***');
+  const said = (s, o) => repliesTo(s, o).map((x) => x.text);
+  check('a yes or no question', J(said('Do you want to come over?')) === J(['Yes.', 'No.', 'Maybe.', 'What do you think?']), J(said('Do you want to come over?')));
+  check('*** this or that: both are there ***', J(said('Do you want tea or coffee?').slice(0, 3)) === J(['Tea', 'Coffee', 'Either one']), J(said('Do you want tea or coffee?')));
+  check('how are you', said('Hey, how are you?')[0] === 'I’m doing well' && said('How’s it going')[0] === 'I’m doing well');
+  check('when, and why', said('When are you coming?')[0] === 'Soon' && said('Why not?')[0] === 'Just because');
+  check('thanks, sorry, and good night', said('Thank you so much!')[0] === 'You’re welcome' && said('I’m sorry I missed you')[0] === 'That’s okay' && said('Good night')[0] === 'Bye!');
+  check('the question in a longer message is what is answered', said('Thanks for the card. Are you home?')[0] === 'Yes.');
+  check('anything else has the everyday ones', J(said('We saw a heron today.')) === J(['Good one!', 'Tell me more', 'Thank you', 'Talk soon']) && said('').length === 4);
+  check('*** a person\'s own words come first at their place ***', said('Is it raining?', { saved: { agree: 'Yep' } })[0] === 'Yep');
+  check('always as many as asked for, and no two alike', ['Hi', 'thanks', 'a or b?', 'ok', 'when?', '???', 'I love you'].every((s) => { const l = said(s); return l.length === 4 && new Set(l).size === 4; }) && said('hi', { most: 2 }).length === 2);
+  check('love is only said back', said('I love this song').every((x) => !/love/i.test(x)) && said('Love you!')[0] === 'Love you too');
+  check('the rules read the same words as Brick Adventure', holdsWhen('a !b has:c', { flag: (f) => f === 'a', has: (i) => i === 'c', seen: () => false }) && wordsNow([['b', 'no'], ['', 'yes']], { flag: () => false }) === 'yes');
+} catch (err) { check('the suite ran to its end', false, String(err?.stack || err)); }
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
