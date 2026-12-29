@@ -52,7 +52,7 @@ export function createMadeRows({ here = null, keepHere = null, openLogin = null 
   open();
   const offHere = here?.subscribe?.(tell);
   async function put(key, value) {
-    if (!(await known)) { open(); return 'unknown'; }       // asked again, for the next press
+    if (!(await known)) { open(); if (!(await known)) return 'unknown'; }
     if (dead) return 'no';
     login.set({ [key]: value });
     try { await login.flush(); return 'ok'; } catch (err) {
