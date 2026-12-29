@@ -405,6 +405,7 @@ import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
 import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
+import './modules/stranded.js';   // registers 'stranded' (row 2.881: Stranded in Time)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)

@@ -1,0 +1,259 @@
+// stranded.js — STRANDED IN TIME: THE RULES. A small game of seasons, workers, and what there is to live on (row 2.881, beta). No DOM.
+//
+// Mike, 2026-12-28: "resource management games that I really like ... starting a colony. And maybe it could be like starting out at any point in history.
+// You could even set it to like random ... the brick builder type thing, as far as like building placement ... all the data stuff for the visualizations".
+//
+// CHECKED FIRST (register.py --find colony, resource, workers, turn; the module catalog): there was no game of this kind. It stands on what was here: brick_builder.js
+// draws the map, history_hub.js and the research packs give the news, rng.js the luck, control_walk.js the one switch. Only these rules are new.
+//
+// THE STORY IS CODE'S GUESS, for Mike to change: a time machine breaks and leaves a few people in some year. They are guests there. They live through the
+// seasons, make the parts, and jump again, with one thing from the place they leave. FOR it: it says why the year is random, a game is short, and nobody takes
+// anybody's land. AGAINST: a town that grows through all of history is a bigger feeling, and this never has it. ERAS and `season` would serve either.
+//
+// ONE TURN IS ONE SEASON AND NOTHING RUNS ON A CLOCK, so it is the same game on one switch as with a mouse. The trouble in the next season is said now, because
+// a choice needs something to go on.
+//
+// THE NUMBERS are a balance, tried by playing thousands of games by rule (dev/stranded_test.html keeps the result): somebody who feeds people first and
+// then works on the machine gets away, somebody who presses Next and nothing else does not. They are here together, and nowhere else.
+import { mulberry32 } from './rng.js';
+
+export const SEASONS = Object.freeze(['Spring', 'Summer', 'Fall', 'Winter']);
+export const NUMBERS = Object.freeze({
+  people: 6, food: 12, wood: 6, goods: 2,
+  need: 9,                  // machine parts
+  seasons: 12,              // three years, then the machine's battery is flat: a game of about a quarter of an hour [a guess]
+  crop: Object.freeze([3, 3, 4, 0]),   // what one farmer adds to the harvest in each season; all of it comes in in fall
+  fieldMost: 4,             // farmers one field has room for
+  forage: Object.freeze([1, 1, 1, 0]), wood1: 2,
+  keeps: 12, spoils: 4,     // food past `keeps` loses one in `spoils` every season, until there is a store
+  share: 4, shareMore: 2,   // what the neighbors are owed the first fall, and how much more each year
+  trust: 3, warm: 2,        // one wood keeps this many people warm in winter
+});
+export const LEVELS = Object.freeze({ gentle: { label: 'Gentle', need: 6, harm: 0.5 }, regular: { label: 'Regular', need: NUMBERS.need, harm: 1 } });
+
+export const JOBS = Object.freeze([
+  { id: 'farm', label: 'Farm', does: 'Grows food. All of it comes in in fall.' },
+  { id: 'gather', label: 'Gather', does: 'Brings wood, and a little wild food except in winter.' },
+  { id: 'build', label: 'Build', does: 'Puts up the building you picked.' },
+  { id: 'craft', label: 'Make goods', does: 'Turns one wood into two goods, to trade and for the machine.' },
+  { id: 'machine', label: 'Fix the machine', does: 'Makes one part from one wood and one of the goods.' },
+].map(Object.freeze));
+const JOB_IDS = JOBS.map((j) => j.id);
+
+// WHERE AND WHEN. Every line about a place is from the article named last, read 2026-12-28. `colors`: walls, roof, ground, for the bricks.
+// `names`: what a building is called there, where the plain name would be wrong for the time.
+export const ERAS = Object.freeze([
+  { id: 'catal', year: -7000, when: '7000 BC', place: 'Çatalhöyük, in what is now Turkey', crop: 'wheat', goods: 'obsidian tools',
+    about: 'Mudbrick houses stand so close together that the rooftops are the streets, and people go in by ladder.', colors: ['#cfa777', '#a87c4f', '#d9c79a'], names: { workshop: 'Stone worker’s yard' }, page: 'Çatalhöyük' },
+  { id: 'egypt', year: -1200, when: '1200 BC', place: 'the Nile, in Egypt', crop: 'emmer wheat and barley', goods: 'linen',
+    about: 'The river floods every year, and farmers hold the water in basins to soak their fields.', colors: ['#d8b27a', '#b98b52', '#e3cf9c'], names: { water: 'Flood basin' }, page: 'Agriculture_in_ancient_Egypt' },
+  { id: 'han', year: -100, when: '100 BC', place: 'China under the Han dynasty', crop: 'millet', goods: 'silk',
+    about: 'Farmers work with iron plows and hoes, and both small farms and big ones raise silkworms.', colors: ['#d9cdb4', '#5f6b73', '#c9c08a'], names: {}, page: 'Economy_of_the_Han_dynasty' },
+  { id: 'iceland', year: 930, when: 'AD 930', place: 'Iceland', crop: 'hay and barley', goods: 'wool cloth',
+    about: 'Houses have birch frames with thick walls and roofs of turf. This year the island’s assembly, the Althing, begins.', colors: ['#7d6a4f', '#6f8f4a', '#9db06a'], names: { house: 'Turf house' }, page: 'Settlement_of_Iceland' },
+  { id: 'cahokia', year: 1100, when: 'AD 1100', place: 'Cahokia, near the Mississippi River', crop: 'corn', goods: 'stone hoes',
+    about: 'It is a city of 15,000 to 20,000 people and about 120 great earth mounds, with houses of poles and thatch.', colors: ['#b98d5a', '#d7b567', '#a9b56c'], names: { house: 'Thatched house' }, page: 'Cahokia' },
+  { id: 'timbuktu', year: 1330, when: 'AD 1330', place: 'Timbuktu, in the Mali Empire', crop: 'rice', goods: 'salt',
+    about: 'The town does well from trade in salt, gold, and ivory, and rice grows where the river floods.', colors: ['#d3a56c', '#b5824a', '#e6cf98'], names: { market: 'Caravan market' }, page: 'Timbuktu' },
+  { id: 'victory', year: 1943, when: '1943', place: 'a town in the United States', crop: 'vegetables', goods: 'canned food',
+    about: 'It is wartime, and there are 18 million victory gardens in the country, in backyards, on rooftops, and in parks.', colors: ['#e8e2d2', '#8c4a3c', '#8fae6b'], names: { water: 'Garden hose and pump', store: 'Root cellar' }, page: 'Victory_garden' },
+].map((e) => Object.freeze({ ...e, colors: Object.freeze(e.colors), names: Object.freeze(e.names) })));
+export const eraById = (id) => ERAS.find((e) => e.id === id) || ERAS[0];
+/** The era nearest a year. Pure. */
+export const eraNear = (year) => ERAS.reduce((p, e) => (Math.abs(e.year - year) < Math.abs(p.year - year) ? e : p));
+/** A year as somebody types it: "1200 BC", "AD 80", "1943", "-500". Null when it is none. Pure. */
+export function readYear(text) {
+  const m = /^\s*(?:ad|ce)?\s*(-?)\s*(\d{1,3}(?:,\d{3})+|\d{1,6})\s*(bce?|ad|ce)?\s*$/i.exec(String(text ?? ''));
+  if (!m) return null;
+  const n = Number(m[2].replaceAll(',', ''));
+  return m[1] || /^bc/i.test(m[3] || '') ? -n : n;
+}
+
+// WHAT CAN BE BUILT. `likes`: standing beside it takes one less season-of-work. Eight, and three are offered at a time, so no two games have the same town.
+export const BUILDINGS = Object.freeze([
+  { id: 'store', label: 'Storehouse', does: 'Food keeps, and mice stay out.', wood: 4, work: 3, likes: 'field' },
+  { id: 'water', label: 'Water channel', does: 'Each farmer grows 1 more in spring, summer, and fall.', wood: 3, work: 4, likes: 'river' },
+  { id: 'house', label: 'House', does: 'Two people come to live with you.', wood: 6, work: 3, likes: 'road' },
+  { id: 'workshop', label: 'Workshop', does: 'Each wood makes 3 goods, not 2.', wood: 4, work: 3, likes: 'woods' },
+  { id: 'market', label: 'Market', does: 'Brings 1 of the goods every season.', wood: 4, work: 3, likes: 'road' },
+  { id: 'tools', label: 'Tool shed', does: 'Each person gathering brings 1 more wood.', wood: 3, work: 2, likes: 'woods' },
+  { id: 'hall', label: 'Meeting hall', does: 'Trouble does half the harm, and the neighbors trust you more.', wood: 5, work: 4, likes: 'field' },
+  { id: 'shed', label: 'Machine shed', does: 'One more part each season somebody works on the machine.', wood: 5, work: 4, likes: 'machine' },
+].map(Object.freeze));
+export const buildingById = (id) => BUILDINGS.find((b) => b.id === id) || null;
+export const nameIn = (era, id) => era.names[id] || buildingById(id)?.label || '';
+export const OFFERS = 3;
+
+// THE GROUND: four across and three deep, woods at the back, a river on the left, a road in front. The field and the machine have a plot each.
+export const ACROSS = 4, DEEP = 3, FIELD = 5, MACHINE = 6;
+export const PLOTS = Object.freeze(Array.from({ length: ACROSS * DEEP }, (_, i) => i).filter((i) => i !== FIELD && i !== MACHINE));
+const nextTo = (a, b) => Math.abs((a % ACROSS) - (b % ACROSS)) + Math.abs(Math.floor(a / ACROSS) - Math.floor(b / ACROSS)) === 1;
+/** What a plot is beside: some of river, woods, road, field, machine. Pure. */
+export const besides = (plot) => [plot % ACROSS === 0 && 'river', plot < ACROSS && 'woods', plot >= ACROSS * (DEEP - 1) && 'road', nextTo(plot, FIELD) && 'field', nextTo(plot, MACHINE) && 'machine'].filter(Boolean);
+export const goodSpot = (id, plot) => besides(plot).includes(buildingById(id)?.likes);
+
+// WHAT MAY HAPPEN, said a season ahead. `when`: the seasons it can come in.
+export const EVENTS = Object.freeze([
+  { id: 'quiet', when: [0, 1, 2, 3], odds: 3, warn: 'Nothing much is expected.' },
+  { id: 'dry', when: [0, 1], odds: 2, warn: 'It looks like a dry season. Farmers will grow half as much.' },
+  { id: 'fine', when: [0, 1], odds: 2, warn: 'It looks like good growing weather. Farmers will grow half again as much.' },
+  { id: 'storm', when: [1, 2, 3], odds: 2, warn: 'A storm is coming. It could carry off 4 wood.' },
+  { id: 'mice', when: [2, 3], odds: 2, warn: 'There are mice about. Without a storehouse they will eat a quarter of the food.' },
+  { id: 'cold', when: [3], odds: 2, warn: 'It will be a hard winter. Keeping warm will take twice the wood.' },
+  { id: 'buyers', when: [0, 1, 2], odds: 2, warn: 'Traders are on the way. They will leave 2 food for each person making goods.' },
+].map(Object.freeze));
+const eventById = (id) => EVENTS.find((e) => e.id === id) || EVENTS[0];
+export const warningOf = (g) => eventById(g.next).warn;
+
+export const CARRY = Object.freeze([
+  { id: 'seeds', label: 'A sack of food', does: 'Start with 6 more food.', gives: { food: 6 } },
+  { id: 'wood', label: 'Good tools', does: 'Start with 6 more wood.', gives: { wood: 6 } },
+  { id: 'goods', label: 'Things to trade', does: 'Start with 4 more goods.', gives: { goods: 4 } },
+  { id: 'friend', label: 'A friend', does: 'Somebody from here comes with you.', gives: { people: 1 } },
+  { id: 'plans', label: 'Better plans', does: 'The machine needs 2 fewer parts.', gives: { need: -2 } },
+].map(Object.freeze));
+
+/** This game's own luck for one moment of it: the same every time that moment is played, so a saved game cannot be drawn again for a better one. */
+const luck = (g, salt) => mulberry32((Math.imul(g.seed ^ 0x9e3779b9, 31) + g.season * 1009 + salt) >>> 0);
+function drawEvent(g, season) {
+  const r = luck(g, 1), some = EVENTS.filter((e) => e.when.includes(season % 4));
+  let at = r() * some.reduce((n, e) => n + e.odds, 0);
+  return (some.find((e) => (at -= e.odds) < 0) || some[0]).id;
+}
+function drawOffers(g) {
+  const r = luck(g, 2), left = BUILDINGS.map((b) => b.id).filter((id) => id === 'house' || !g.built.some((b) => b.id === id)), out = [];
+  while (left.length && out.length < OFFERS) out.push(left.splice(Math.floor(r() * left.length), 1)[0]);
+  return out;
+}
+
+/** A new landing. `carry`: what came along from the last one. Pure. */
+export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', carry = null, jumps = 0 } = {}) {
+  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular';
+  const people = N.people + (gives.people || 0);
+  const g = { v: 1, era: eraById(era).id, seed: seed >>> 0, level: L, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
+    parts: 0, need: LEVELS[L].need + (gives.need || 0), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0 }, built: [], making: null, offers: [], next: 'quiet', log: [], told: [], over: null };
+  g.jobs.gather += people - N.people;
+  g.next = drawEvent(g, 0); g.offers = drawOffers(g);
+  return g;
+}
+
+const whole = (n) => Number.isFinite(n) && n >= 0;
+/** A saved game, if it is one that can be played on; else null. Pure. */
+export function readSaved(s) {
+  if (!s || typeof s !== 'object' || s.v !== 1 || !ERAS.some((e) => e.id === s.era) || !LEVELS[s.level]) return null;
+  if (!['season', 'people', 'food', 'wood', 'goods', 'parts', 'need', 'crop', 'trust', 'seed', 'jumps'].every((k) => whole(s[k]))) return null;
+  if (!s.jobs || !JOB_IDS.every((j) => whole(s.jobs[j])) || working(s) > s.people) return null;
+  const ok = (b) => b && buildingById(b.id) && PLOTS.includes(b.plot);
+  if (![s.built, s.offers, s.log, s.told].every(Array.isArray) || !s.built.every(ok) || (s.making && !(ok(s.making) && whole(s.making.left)))) return null;
+  return structuredClone({ ...s, offers: s.offers.filter(buildingById) });
+}
+
+export const working = (g) => JOB_IDS.reduce((n, j) => n + g.jobs[j], 0);
+export const idle = (g) => g.people - working(g);
+export const has = (g, id) => g.built.some((b) => b.id === id);
+export const seasonName = (g) => SEASONS[g.season % 4];
+export const yearNo = (g) => Math.floor(g.season / 4) + 1;
+export const seasonsLeft = (g) => Math.max(0, NUMBERS.seasons - g.season);
+/** What the neighbors are owed this year. Pure. */
+export const shareOf = (g) => NUMBERS.share + (yearNo(g) - 1) * NUMBERS.shareMore;
+export const freePlots = (g) => PLOTS.filter((p) => !g.built.some((b) => b.plot === p) && g.making?.plot !== p);
+
+/** One more (+1) or fewer (-1) in a job. The same game back when it cannot be. Pure. */
+export function setJob(g, job, by) {
+  const to = g.jobs[job] + by;
+  if (g.over || to < 0 || (by > 0 && idle(g) < by) || (job === 'farm' && to > NUMBERS.fieldMost)) return g;
+  return { ...g, jobs: { ...g.jobs, [job]: to } };
+}
+/** Start a building on a plot. Its wood is used now. Pure. */
+export function startBuilding(g, id, plot) {
+  const b = buildingById(id);
+  if (g.over || g.making || !g.offers.includes(id) || g.wood < b.wood || !freePlots(g).includes(plot)) return g;
+  return { ...g, wood: g.wood - b.wood, making: { id, plot, left: b.work - (goodSpot(id, plot) ? 1 : 0) }, offers: [] };
+}
+
+/** What this season would bring as things stand, before trouble: for the numbers beside the jobs. Pure. */
+export function expected(g) {
+  const s = g.season % 4, j = g.jobs, N = NUMBERS;
+  const crop = N.crop[s] ? j.farm * (N.crop[s] + (has(g, 'water') ? 1 : 0)) : 0;
+  const wood = j.gather * (N.wood1 + (has(g, 'tools') ? 1 : 0)), craft = Math.min(j.craft, g.wood + wood);
+  const goods = craft * (has(g, 'workshop') ? 3 : 2) + (has(g, 'market') ? 1 : 0);
+  const fixed = Math.min(j.machine, g.wood + wood - craft, g.goods + goods);
+  return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed && has(g, 'shed') ? 1 : 0), eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
+}
+
+/** ONE SEASON. The game after it, with what happened in `told` and a line in `log`. Pure. */
+export function season(before) {
+  if (before.over) return before;
+  const g = structuredClone(before), N = NUMBERS, era = eraById(g.era), s = g.season % 4, ev = g.next, told = [], start = { food: g.food };
+  const harm = LEVELS[g.level].harm * (has(g, 'hall') ? 0.5 : 1), x = expected(g);
+  // The fields.
+  let crop = x.crop;
+  if (ev === 'dry' && crop) { const lost = Math.round(crop * 0.5 * harm); crop -= lost; told.push(`It was dry, and the field grew ${lost} less.`); }
+  if (ev === 'fine' && crop) { const more = Math.round(crop * 0.5); crop += more; told.push(`The weather was kind, and the field grew ${more} more.`); }
+  g.crop += crop;
+  let came = x.forage;
+  if (s === 2 && g.crop) { came += g.crop; told.push(`The harvest came in: ${g.crop} food, mostly ${era.crop}.`); g.crop = 0; }
+  if (ev === 'buyers' && g.jobs.craft) { came += 2 * g.jobs.craft; told.push(`Traders stopped by and left ${2 * g.jobs.craft} food for the ${era.goods}.`); }
+  g.food += came;
+  // Wood, goods, and the machine.
+  g.wood += x.wood - x.craft - x.fixed; g.goods += x.goods - x.fixed; g.parts += x.parts;
+  if (x.parts) told.push(`The machine has ${x.parts} more ${x.parts === 1 ? 'part' : 'parts'}.`);
+  if (g.jobs.machine > x.fixed) told.push('Some people at the machine had no wood or goods to work with.');
+  if (ev === 'storm') { const lost = Math.min(g.wood, Math.round(4 * harm)); g.wood -= lost; told.push(lost ? `The storm carried off ${lost} wood.` : 'The storm found no wood to carry off.'); }
+  // The building.
+  if (g.making && g.jobs.build) {
+    g.making.left -= g.jobs.build;
+    if (g.making.left <= 0) {
+      const { id, plot } = g.making; g.built.push({ id, plot }); g.making = null;
+      told.push(`${nameIn(era, id)}: finished.`);
+      if (id === 'house') { g.people += 2; told.push('Two people came to live with you.'); }
+      if (id === 'hall') g.trust += 1;
+    }
+  }
+  // Mice before supper, then supper, then what will not keep.
+  if (ev === 'mice' && !has(g, 'store')) { const lost = Math.round(g.food * 0.25 * harm); g.food -= lost; if (lost) told.push(`Mice ate ${lost} food.`); }
+  const ate = Math.min(g.food, before.people); g.food -= ate;
+  let short = before.people - ate;
+  if (s === 3) {
+    const need = x.warm * (ev === 'cold' ? 2 : 1), burned = Math.min(g.wood, need); g.wood -= burned;
+    if (burned < need) { short += need - burned; told.push('There was not enough wood to keep everybody warm.'); }
+  }
+  let spoiled = 0;
+  if (!has(g, 'store') && g.food > N.keeps) { spoiled = Math.floor((g.food - N.keeps) / N.spoils); g.food -= spoiled; if (spoiled) told.push(`${spoiled} food spoiled, with nowhere to keep it.`); }
+  // The neighbors' share, in goods first and then in food.
+  let paid = 0;
+  if (s === 2) {
+    const owed = shareOf(g), inGoods = Math.min(g.goods, owed), inFood = Math.min(g.food, owed - inGoods);
+    g.goods -= inGoods; g.food -= inFood; paid = inGoods + inFood;
+    if (paid === owed) told.push(`The neighbors came for their share, ${owed}, and went home happy.`);
+    else { g.trust -= 1; told.push(`The neighbors came for ${owed} and you had ${paid}. They trust you less now.`); }
+  }
+  // Going short: somebody goes to live with the neighbors.
+  if (short) {
+    const gone = Math.min(g.people, Math.max(1, Math.round((short / 3) * harm))); g.people -= gone;
+    told.push(`There was not enough to go around, and ${gone === 1 ? 'one person' : `${gone} people`} went to live with the neighbors.`);
+    for (const j of ['craft', 'machine', 'build', 'gather', 'farm']) while (working(g) > g.people && g.jobs[j]) g.jobs[j] -= 1;
+  }
+  g.log.push({ jobs: before.jobs, people: before.people, came, ate, lost: Math.max(0, start.food + came - ate - g.food), food: g.food, wood: g.wood, goods: g.goods, parts: g.parts });
+  g.season += 1;
+  if (g.parts >= g.need) g.over = 'away';
+  else if (g.people < 2 || g.trust <= 0) g.over = 'stayed';
+  else if (g.season >= N.seasons) g.over = 'flat';
+  g.next = drawEvent(g, g.season);
+  if (!g.making) g.offers = drawOffers(g);
+  g.told = told.length ? told : ['A quiet season.'];
+  return g;
+}
+
+export const ENDINGS = Object.freeze({
+  away: { title: 'It works!', words: 'The machine hums, the lights come on, and you are ready to go. What will you take with you?' },
+  stayed: { title: 'You are staying', words: 'There are not enough of you left to run a camp. The neighbors make room, and before long you are neighbors too.' },
+  flat: { title: 'The battery is flat', words: 'Three years was as long as it would last. The machine will not start now, but you have a home here, and people who know your names.' },
+});
+
+/** What was happening in the world: a line a season from the research, nearest first, and round again when there are no more. `all`: history_hub.js `historyItems`. Facts only. Pure. */
+export function newsFor(all, year, n, { nowYear = new Date().getFullYear() } = {}) {
+  const reach = Math.max(50, (nowYear - year) * 0.1);       // the same "about then" as history_hub.js alsoThen
+  const near = all.filter((x) => x.e && x.item.kind === 'fact').map((x) => ({ item: x.item, off: Math.max(0, x.e.a - year, year - x.e.b) })).filter((x) => x.off <= reach).sort((p, q) => p.off - q.off);
+  return near.length ? near[n % near.length].item : null;
+}

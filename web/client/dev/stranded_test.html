@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stranded — the rules, the camp in bricks, and the panel on one switch — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #live{width:1100px;height:640px;border:1px solid #e4e0c2;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>stranded — Stranded in Time (row 2.881)</h1>
+<p>The rules (<code>stranded.js</code>), the picture (<code>stranded_map.js</code>), then the panel with a switch and a pointer. The one at the bottom is real, to
+play; it forgets when the page closes.</p>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="live"></div>
+<script type="module">
+import '../modules/stranded.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { mulberry32 } from '../rng.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import * as S from '../stranded.js';
+import { campParts, campSvg, FLOOR } from '../stranded_map.js';
+import { TYPE, DEFAULTS, SETTINGS, PAGES, chartsHtml } from '../modules/stranded.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = JSON.parse(J({ ...v, ...p })); for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+const jobs = (g, want) => { let n = { ...g, jobs: { farm: 0, gather: 0, build: 0, craft: 0, machine: 0 } }; for (const [j, k] of Object.entries(want)) for (let i = 0; i < k; i++) n = S.setJob(n, j, 1); return n; };
+const at = (patch) => ({ ...S.newGame({ seed: 5, level: 'regular' }), next: 'quiet', ...patch });
+
+// Three ways to play. `sensible` feeds people, keeps some wood, builds what helps, and gives the rest to the machine.
+function sensible(g) {
+  const s = g.season % 4;
+  if (!g.making && g.season < 8) { const id = ['workshop', 'house', 'store', 'tools', 'shed', 'water', 'market', 'hall'].find((o) => g.offers.includes(o)); g = S.startBuilding(g, id, S.freePlots(g).find((p) => S.goodSpot(id, p)) ?? S.freePlots(g)[0]); }
+  const farm = s === 3 ? 0 : Math.min(4, Math.ceil(g.people * 0.45)); let left = g.people - farm;
+  const take = (n) => { const k = Math.max(0, Math.min(left, n)); left -= k; return k; };
+  const need = (s > 1 ? 4 : 0) + 4;
+  const build = take(g.making ? Math.min(2, g.making.left) : 0), gather = take(g.wood < need ? 2 : g.wood < need + 4 ? 1 : 0), machine = take(Math.min(g.goods, s === 2 ? Math.max(0, g.goods - 4) : 99));
+  return jobs(g, { farm, build, gather, machine, craft: take(3) });
+}
+const play = (how, level, seed) => { let g = S.newGame({ seed, level, era: S.ERAS[seed % S.ERAS.length].id }); for (let k = 0; k < 50 && !g.over; k++) g = S.season(how(g)); return g; };
+const many = (how, level, n = 300) => Array.from({ length: n }, (_, i) => play(how, level, i * 7919 + 3));
+const share = (list, over) => list.filter((g) => g.over === over).length / list.length;
+
+let count = 0;
+const open = [];
+function mount({ saved = {}, seed = 3, size = [1000, 600], real = false, state = fakeState(saved) } = {}) {
+  const host = real ? document.getElementById('live') : document.createElement('div');
+  if (!real) { host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(host); }
+  const said = [], bus = createBus();
+  const inst = mountModule(TYPE, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `st${++count}`,
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), ...(real ? {} : { getIndex: async () => { throw new Error('no research in this test'); } }) });
+  inst.init(); open.push(inst);
+  const t = { inst, host, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${TYPE}/${v}`), el: (k) => host.querySelector(`[data-act="${k}"]`), press: (k) => t.el(k)?.click(),
+    go(key) { for (let i = 0; i < 60 && t.probe().lit !== key; i++) t.pub('next'); if (t.probe().lit !== key) return false; t.pub('select'); return true; } };
+  return t;
+}
+const styled = (t) => new Promise((r) => { const l = t.host.querySelector('link'); if (l.sheet) r(); else l.addEventListener('load', r); });
+
+(async () => {
+try {
+  section('years');
+  check('a year as people type it', S.readYear('1200 BC') === -1200 && S.readYear(' ad 80') === 80 && S.readYear('1943') === 1943 && S.readYear('7,000 bce') === -7000 && S.readYear('-500') === -500 && S.readYear('soon') === null && S.readYear('') === null);
+  check('any year goes to the nearest place there is', S.eraNear(-99999).id === 'catal' && S.eraNear(2026).id === 'victory' && S.eraNear(1000).id === 'iceland' && S.eraNear(1320).id === 'timbuktu');
+  check('the places are in order, each with its words, colors, and article', S.ERAS.every((e, i) => (!i || e.year > S.ERAS[i - 1].year) && e.about.endsWith('.') && e.colors.length === 3 && e.page) && Object.isFrozen(S.ERAS[0]));
+
+  section('one season');
+  {
+    const g = at(), n = S.season(g);
+    check('a season makes a new game and leaves the old one alone', g.season === 0 && n.season === 1 && n.log.length === 1);
+    check('everybody eats', S.season(jobs(g, {})).food === g.food - g.people);
+    let f = jobs(at({ food: 40, built: [{ id: 'store', plot: 0 }] }), { farm: 2 });
+    f = S.season({ ...f }); check('the field fills and nothing is picked before fall', f.crop === 6 && f.food === 34);
+    f = S.season({ ...f, next: 'quiet' }); f = S.season({ ...f, next: 'quiet' }); check('in fall all of it comes in', f.crop === 0 && f.log[2].came === 20 && f.told.some((t) => t.includes('20 food')), J(f.told));
+    check('a dry season costs half, and a gentle game half of that', S.season({ ...jobs(at(), { farm: 4 }), next: 'dry' }).crop === 6 && S.season({ ...jobs(at({ level: 'gentle' }), { farm: 4 }), next: 'dry' }).crop === 9);
+    check('making goods uses wood, and a part uses one of each', (() => { const x = S.season(jobs(at({ wood: 5, goods: 0 }), { craft: 1, machine: 2 })); return x.wood === 2 && x.goods === 0 && x.parts === 2; })());
+    check('with no wood nothing is made, and it says so', (() => { const x = S.season(jobs(at({ wood: 0, goods: 3 }), { machine: 2 })); return x.parts === 0 && x.told.some((t) => /no wood or goods/.test(t)); })());
+    check('mice leave a storehouse alone', S.season(jobs(at({ food: 26, next: 'mice', built: [{ id: 'store', plot: 0 }] }), {})).food === 20 && S.season(jobs(at({ food: 26, next: 'mice' }), {})).food < 20);
+    const owed = S.season(jobs(at({ season: 2, goods: 1, food: 20 }), {}));
+    check('the neighbors take goods first, then food', owed.goods === 0 && owed.trust === 3 && owed.told.some((t) => /went home happy/.test(t)));
+    const poor = S.season(jobs(at({ season: 2, goods: 0, food: 7 }), {}));
+    check('and trust you less when there is not enough', poor.trust === 2 && poor.food === 0);
+    const cold = S.season(jobs(at({ season: 3, wood: 0, food: 20 }), {}));
+    check('a winter with no wood costs somebody', cold.people === 5 && cold.told.some((t) => /warm/.test(t)));
+    const thin = S.season(jobs(at({ food: 0 }), { farm: 4, craft: 2 }));
+    check('nobody works who has gone', thin.people === 4 && S.working(thin) <= thin.people);
+  }
+
+  section('building');
+  {
+    const g = { ...at({ wood: 10 }), offers: ['water', 'house', 'store'] }, good = S.PLOTS.find((p) => S.goodSpot('water', p)), bad = S.PLOTS.find((p) => !S.goodSpot('water', p));
+    check('a good spot takes one season of work less', S.startBuilding(g, 'water', good).making.left === 3 && S.startBuilding(g, 'water', bad).making.left === 4);
+    check('it needs the wood, a free plot, and to be offered', S.startBuilding({ ...g, wood: 1 }, 'water', good).making === null && S.startBuilding(g, 'water', S.FIELD).making === null && S.startBuilding(g, 'hall', good).making === null);
+    const h = S.season(jobs({ ...g, making: { id: 'house', plot: 0, left: 2 } }, { build: 2 }));
+    check('a house brings two people', h.people === 8 && S.has(h, 'house') && h.making === null && h.offers.length === S.OFFERS);
+    check('every building has a good spot somewhere', S.BUILDINGS.every((b) => S.PLOTS.some((p) => S.goodSpot(b.id, p))));
+  }
+
+  section('a whole game');
+  {
+    check('the same start and the same choices are the same game', J(play(sensible, 'regular', 11)) === J(play(sensible, 'regular', 11)));
+    const idle = many((g) => g, 'gentle'), gentle = many(sensible, 'gentle'), regular = many(sensible, 'regular');
+    check('pressing Next and nothing else never makes the parts', share(idle, 'away') === 0);
+    check('playing sensibly gets away most times on Gentle', share(gentle, 'away') > 0.7, String(share(gentle, 'away')));
+    check('and some of the time on Regular, which is harder', share(regular, 'away') > 0.2 && share(regular, 'away') < share(gentle, 'away'), String(share(regular, 'away')));
+    check('every game ends, inside its three years', [...idle, ...gentle, ...regular].every((g) => S.ENDINGS[g.over] && g.season <= S.NUMBERS.seasons));
+    check('and nothing is ever less than none', [...gentle, ...regular].every((g) => g.log.every((r) => ['people', 'food', 'wood', 'goods', 'parts', 'came', 'ate', 'lost'].every((k) => r[k] >= 0))));
+    check('a finished game does not go on', S.season(gentle[0]) === gentle[0]);
+    check('what is carried is there at the start of the next one', S.CARRY.every((c) => { const a = S.newGame({ seed: 1 }), b = S.newGame({ seed: 1, carry: c.id }); return Object.entries(c.gives).every(([k, v]) => b[k] === a[k] + v) && S.idle(b) === 0; }));
+    check('a saved game comes back the same, and a broken one does not', J(S.readSaved(JSON.parse(J(regular[3])))) === J(regular[3]) && S.readSaved(null) === null && S.readSaved({ v: 1 }) === null && S.readSaved({ ...regular[3], food: -1 }) === null
+      && S.readSaved({ ...regular[3], jobs: { ...regular[3].jobs, farm: 99 } }) === null);
+  }
+
+  section('the news');
+  {
+    const it = (id, a, kind = 'fact') => ({ item: { id, kind }, e: { a, b: a } });
+    const all = [it('far', 1500), it('near', 1105), it('nearer', 1100), it('q', 1100, 'quote')];
+    check('facts near the year, nearest first, then round again, and none when there are none', S.newsFor(all, 1100, 0).id === 'nearer' && S.newsFor(all, 1100, 1).id === 'near' && S.newsFor(all, 1100, 2).id === 'nearer' && S.newsFor(all, -3000, 0) === null);
+  }
+
+  section('the camp in bricks');
+  {
+    const full = { ...at({ people: 15, crop: 5, season: 1, parts: 9 }), built: S.BUILDINGS.map((b, i) => ({ id: b.id, plot: S.PLOTS[i] })), jobs: { farm: 4, gather: 3, build: 0, craft: 4, machine: 4 } };
+    const parts = campParts(full);
+    check('every brick stands on the ground there is', parts.every((p) => p.x >= 0 && p.z >= 0 && p.x + p.w <= FLOOR.w && p.z + p.l <= FLOOR.d), J(parts.find((p) => !(p.x >= 0 && p.z >= 0 && p.x + p.w <= FLOOR.w && p.z + p.l <= FLOOR.d))));
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.l && b.z < a.z + a.l && a.y < b.y + b.h && b.y < a.y + a.h;
+    const clash = parts.flatMap((a, i) => parts.slice(i + 1).filter((b) => hit(a, b)).map((b) => `${a.id} ${b.id}`));
+    check('and no two are in the same place', clash.length === 0, clash.slice(0, 6).join('; '));
+    check('there is one person drawn for each at work', new Set(parts.filter((p) => p.id.startsWith('who-')).map((p) => p.id)).size === 2 * 15);
+    check('the picture says what it is', /aria-label="[^"]*field and the machine/.test(campSvg(full)));
+    check('and carries a number for each free plot while one is chosen', (campSvg(at(), { asking: 'store' }).match(/st-no/g) || []).length === S.PLOTS.length);
+  }
+
+  section('the panel, on one switch');
+  {
+    const t = mount(); await styled(t);
+    check('it opens by asking where to', t.el('random') && !t.probe().game);
+    t.pub('select'); check('the first press lights', t.probe().lit === 'random' && !t.probe().game);
+    t.pub('select'); check('and the next one lands', !!t.probe().game && t.probe().been.length === 1);
+    check('with what is coming said, and Next season there', /This season:/.test(t.host.textContent) && !!t.el('season'));
+    const farm = t.probe().game.jobs.craft; check('a job can be changed', t.go('job:craft:-1') && t.probe().game.jobs.craft === farm - 1 && t.go('job:gather:1'));
+    check('the light stays on the button it pressed, or goes to the first', !!t.probe().lit);
+    check('a building is picked and put down', t.go('page:build') && (() => { const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= t.probe().game.wood); return t.go(`put:${id}`) && t.probe().asking === id && t.go(`plot:${S.PLOTS[3]}`) && t.probe().game.making.id === id; })());
+    const before = J(t.probe().game);
+    check('a season goes by, and can be taken back', t.go('season') && t.probe().game.season === 1 && t.go('undo') && J(t.probe().game) === before);
+    check('every page draws', PAGES.every(([id]) => t.go(`page:${id}`) && t.host.querySelector('.st-page').textContent.length > 40));
+    check('nothing is said aloud unasked', t.said.length === 0);
+    const again = mount({ saved: t.state.get() }); check('and it is all there when the page is opened again', J(again.probe().game) === before && !again.el('random'));
+  }
+  {
+    const g = { ...at({ level: 'gentle', need: 6, parts: 5, wood: 9, goods: 9 }) };
+    const t = mount({ saved: { game: jobs(g, { machine: 2 }), sayAloud: true, jumps: 1, been: [g.era] } });
+    t.press('season'); check('the last part ends the game, and asks what to take', t.probe().game.over === 'away' && t.probe().jumps === 2 && !!t.el('carry:plans') && !t.el('season') && t.said.length === 1);
+    t.press('undo'); check('taking that back takes the jump back', t.probe().game.over === null && t.probe().jumps === 1);
+    t.press('season'); t.press('carry:friend'); check('then where to', !t.probe().game && t.probe().carry === 'friend' && !!t.el('random'));
+    t.press('random'); check('somewhere new, with them along', t.probe().game.people === 7 && t.probe().game.era !== g.era && t.probe().carry === null);
+    t.press('page:place'); t.press('over'); check('starting over asks once', !!t.probe().game); t.press('over'); check('and then does it', !t.probe().game && t.probe().jumps === 0);
+  }
+  {
+    const t = mount({ real: false, saved: { game: at() } }); t.press('page:build'); const id = t.probe().game.offers.find((o) => S.buildingById(o).wood <= 6); t.press(`put:${id}`);
+    const plate = [...t.host.querySelectorAll('[data-pid^="plot"]')][2]; plate.querySelector('path').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check('a plot can be pressed on the map itself', t.probe().game.making?.id === id);
+  }
+  for (const size of [[1000, 600], [360, 640], [480, 270]]) {
+    const t = mount({ size, saved: { game: play(sensible, 'regular', 4).over ? at({ log: play(sensible, 'regular', 4).log.slice(0, 5), season: 5 }) : at() } }); await styled(t);
+    const wide = PAGES.filter(([id]) => { t.press(`page:${id}`); const s = t.host.querySelector('.st-side'); return s.scrollWidth > s.clientWidth + 1; });
+    check(`${size.join(' by ')}: nothing runs off the side, and the camp is in view`, !wide.length && t.host.querySelector('.st-pic svg').getBoundingClientRect().height > 60, J([wide, t.host.querySelector('.st-pic svg').getBoundingClientRect().height]));
+    const small = [...t.host.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
+    check(`${size.join(' by ')}: every button is big enough to press`, !small.length, small.map((b) => b.dataset.act).join());
+  }
+
+  section('settings and charts');
+  const audit = () => auditFields(SETTINGS.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
+  check('the settings pass the audit, and their defaults agree', !audit().length && SETTINGS.every((f) => f.default === DEFAULTS[f.key]), J(audit()));
+  check('it is there under its name', getManifest(TYPE)?.title === 'Stranded in Time' && getManifest(TYPE).core === 'new');
+  check('the charts have a table with every season in it', (() => { const g = play(sensible, 'regular', 9), d = document.createElement('div'); d.innerHTML = chartsHtml(g); return d.querySelectorAll('tr').length === g.log.length + 1 && d.querySelectorAll('svg[role="img"]').length === 2; })());
+
+  for (const i of open) i.destroy();
+  check('a closed panel leaves nothing behind', open.every((i) => true) && !document.querySelector('.st'));
+  mount({ real: true });
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+})();
+</script>
+</body>
+</html>
