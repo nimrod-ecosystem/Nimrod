@@ -22,6 +22,7 @@ import { asConversation, checkAdventure } from '../adventure_written.js';
 import { TALK_FILES, createTownTalk, isTownTalk, loadTownTalks } from '../town_talks.js';
 import { createFileTalk, forgetTalkFile, isFileTalk, keepTalkFile, keptTalkFile, talkFromText } from '../talk_file.js';
 import { TALKS, eitherOf } from '../maker_talk.js';
+import { QUICK, mountChat } from '../chat.js';
 import { REPLY_PLACES, repliesTo } from '../response_tree.js';
 import * as storyAI from '../story_ai.js';
 
@@ -280,6 +281,34 @@ title: Deck
   check('words kept for "yes" are not said to a thank you', J(said('Thanks!', { saved: { agree: 'Yep' } })) === J(said('Thanks!')));
   check('what is kept for anything else fills in, where nothing nearer is kept', said('I love you', { saved: { everyday: 'Ha!' } }).at(-1) === 'Ha!');
   check('*** a person\'s own words come first at their place ***', said('Is it raining?', { saved: { agree: 'Yep' } })[0] === 'Yep');
+  // In Messages, in the person's own words (row 2.345).
+  const wait = async (fn, ms = 3000) => { const t = performance.now(); while (!fn() && performance.now() - t < ms) await new Promise((z) => setTimeout(z, 10)); return !!fn(); };
+  const AT = '2026-12-29T12:00:00Z', words = { pat: { thanks: 'My pleasure' }, sam: { source: 'mine', thanks: 'De nada' } };
+  let letPat = () => {}; const patRead = new Promise((z) => { letPat = z; });
+  const psOf = (whose, key) => { let v = {}; return { get: () => v, subscribe: () => () => {}, startPolling() {}, load: async () => { if (whose === 'pat') await patRead; v = (key === 'reply-words' && words[whose]) || {}; }, destroy() {} }; };
+  const chatFor = async (personId, ctx, more = {}, text = 'Thank you so much', byMe = false) => {
+    const h = document.createElement('div'); document.body.append(h);
+    const msgs = [{ id: 1, mine: byMe, text, at: AT }], json = (b) => new Response(J(b), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const v = mountChat(h, { personId, withId: 'z1', ctx, fetchImpl: async (url) => json(/\/chats$/.test(url) ? { why: '', people: [{ id: 'z1', name: 'Zed', may: true }], chats: [] } : /\/seen$/.test(url) ? {} : { messages: msgs, more: false, may: true }), keep: { store: { get: async () => null } }, ...more });
+    await v.ready; await wait(() => v.__probe().rows.length === 1);
+    return { up: () => [...h.querySelectorAll('[data-cv-act="quick"]')].map((b) => b.textContent.trim()), done() { v.destroy(); h.remove(); } };
+  };
+  const ours = said('Thank you so much'), ctxOf = (whose) => ({ personId: whose, makePersonState: psOf });
+  const c1 = await chatFor('pat', ctxOf('pat'));
+  check('*** Messages: none are offered until it is known whose words they want ***', c1.up().length === 0, J(c1.up()));
+  letPat(); await wait(() => c1.up().length);
+  check('*** ...and then their own ***', J(c1.up()) === J(['My pleasure']), J(c1.up())); c1.done();
+  const c2 = await chatFor('sam', ctxOf('sam')); await wait(() => c2.up().length);
+  check('only mine: only theirs', J(c2.up()) === J(['De nada']), J(c2.up())); c2.done();
+  const c3 = await chatFor('sam', ctxOf('sam'), {}, 'We saw a heron'); await new Promise((z) => setTimeout(z, 100));
+  check('...and nothing, where they keep none', c3.up().length === 0, J(c3.up())); c3.done();
+  const c4 = await chatFor('kim', ctxOf('kim')); await wait(() => c4.up().length);
+  check('*** no words of their own: the same as ever ***', J(c4.up()) === J(ours), J(c4.up())); c4.done();
+  const c5 = await chatFor('kim', ctxOf('pat')); await wait(() => c5.up().length); await new Promise((z) => setTimeout(z, 100));
+  check('*** a chat for somebody else does not use the words of whoever is signed in ***', J(c5.up()) === J(ours), J(c5.up())); c5.done();
+  const c6 = await chatFor('pat', null), c7 = await chatFor('pat', ctxOf('pat'), { quick: ['Your turn'] }), c8 = await chatFor('kim', ctxOf('kim'), {}, 'Hello', true); await wait(() => c8.up().length);
+  check('nothing handed over: the suggested ones; a game\'s own stay its own; and after your own message, the everyday ones', J(c6.up()) === J(ours) && J(c7.up()) === J(['Your turn']) && J(c8.up()) === J([...QUICK]), J([c6.up(), c7.up(), c8.up()]));
+  c6.done(); c7.done(); c8.done();
   check('always as many as asked for, and no two alike', ['Hi', 'thanks', 'a or b?', 'ok', 'when?', '???', 'I love you'].every((s) => { const l = said(s); return l.length === 4 && new Set(l).size === 4; }) && said('hi', { most: 2 }).length === 2);
   check('love is only said back', said('I love this song').every((x) => !/love/i.test(x)) && said('Love you!')[0] === 'Love you too');
   check('the rules read the same words as Brick Adventure', holdsWhen('a !b has:c', { flag: (f) => f === 'a', has: (i) => i === 'c', seen: () => false }) && wordsNow([['b', 'no'], ['', 'yes']], { flag: () => false }) === 'yes');
