@@ -1400,7 +1400,7 @@ export const CATALOG = [
     needs: 'Nothing. The wall, the ball and the sounds are built in.',
     why: 'One switch can play. The paddle glides by itself and a press stops it where the ball will land. '
       + 'The ball is slow by default. A missed ball just comes back, and there is no losing screen. '
-      + 'The bricks take the theme’s colors.',
+      + 'The bricks take the theme’s colors. You can draw walls of your own in the Module Maker.',
   },
   // brick games (2026-10-09, row 2.76): stack Nimrod bricks into a wall.
   {
@@ -1552,7 +1552,7 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'touch',
-    lead: 'Play small games made of buttons, words, pictures, timers, and counters. Look inside one, change it, or have an AI write you a new one.',
+    lead: 'Play small games made of buttons, words, pictures, timers, counters, and things that move and bump. Look inside one, change it, or have an AI write you a new one.',
     needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
@@ -1580,7 +1580,8 @@ export const CATALOG = [
     why: 'Drag things along a grid, or type exactly where they go. Wire one thing to another: a button turns on a lamp, or the time of day colors a wall. '
       + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it. '
       + 'Anything can say something when it is pressed, or be locked with a code, so you can build an escape room or an adventure. There is one of each to start from. '
-      + 'Most other modules can be opened in it too, with their settings. A Game Maker game, a written story, or a brick adventure can be taken apart, and its parts changed in a copy.',
+      + 'Most other modules can be opened in it too, with their settings. A Game Maker game, a written story, or a brick adventure can be taken apart, and its parts changed in a copy. '
+      + 'Save keeps a version you can go back to, on your device and in your Nimrod folder, and Save as makes another project from this one.',
   },
   {
     type: 'maker_things',

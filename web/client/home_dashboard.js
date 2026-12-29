@@ -424,6 +424,16 @@ export function readHistory(raw) {
 
 export const cleanName = (name) => String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 60);
 
+export const sameName = (a, b) => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
+/** `name`, or `name 2`, `name 3`... when one of `names` has it. `none`: what to call one with no name. PURE. */
+export function freeName(name, names = [], none = 'My project') {
+  const base = cleanName(name) || none;
+  let out = base;
+  // Cut a little first: a name as long as one may be would lose the number again, and never be free.
+  for (let n = 2; names.some((x) => sameName(x, out)); n++) out = `${base.slice(0, 55).trim()} ${n}`;
+  return out;
+}
+
 export function wouldOverwrite(doc, name) {
   const n = cleanName(name);
   return !!n && Object.prototype.hasOwnProperty.call(readHistory(doc).saved, n);

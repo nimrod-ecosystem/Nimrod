@@ -125,6 +125,9 @@ export const KIND_WORDS = Object.freeze({
   // row 2.807 (2026-12-25): recipes_kept.js.
   recipes: Object.freeze({ title: 'Recipes', what: 'your own recipes', noun: ['recipe', 'recipes'],
     none: 'No recipes in it yet. The recipe book saves yours here.' }),
+  // row 2.878 (2026-12-29): save_as.js. A folder for each project.
+  projects: Object.freeze({ title: 'Projects', what: 'versions of what you make', noun: ['project', 'projects'],
+    none: 'No projects in it yet. Save in the Module Maker puts a version here.' }),
   fonts: Object.freeze({ title: 'Fonts', what: 'fonts',
     none: 'No font files in it yet (.woff2, .woff, .ttf or .otf).' }),
   luts: Object.freeze({ title: 'Color looks (color filter files, called look-up tables or LUTs)', what: 'color looks',
@@ -195,7 +198,7 @@ export async function scanFolder(kind, dir) {
       }, []) };
     }
     // own board clips (2026-10-09): Board sounds is counted the same way (its README is not a sound).
-    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons' || kind === 'recipes') {
+    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons' || kind === 'recipes' || kind === 'projects') {
       let count = 0;
       let exported = false;
       for await (const [name] of dir.entries()) {
@@ -491,6 +494,7 @@ export const SAVE_WORDS = Object.freeze({
   lessons: 'Save your own lesson files (.json) in',                       // row 2.111 (2026-10-21)
   symbols: 'Put symbol sets (one folder each) in',                         // row 2.204 (2026-11-03)
   recipes: 'Your own recipes (one .txt file each) are kept in',            // row 2.807 (2026-12-25)
+  projects: 'Versions of what you make (one folder for each project) are kept in',      // row 2.878 (2026-12-29)
 });
 // What "Connect it for ..." connects it for: the panels that read a media source of that kind. Artwork (2026-10-07):
 // connected, every picture chooser can browse it (a subfolder at a time) and the Photos panel can show it.

@@ -73,7 +73,9 @@ try {
   {
     const mine = normalizeBuild({ ...exampleBuild('desk'), updated: 5 }); const row = { [`build_${mine.id}`]: mine, build_gone: null, open: 'x', build_e: newBuild() };
     check('a person\'s own come first; deleted and empty ones do not', J(ownModels(row).map((m) => m.name)) === '["Desk"]' && modelsFor({ row })[0].own && modelsFor({ row }).length === BASE_IDS.length + 1);
-    check('by kind, and by id; an id that is gone is null', modelsFor({ kinds: ['travel'] }).length === 3 && modelById(mine.id, row).name === 'Desk' && modelById('nope', row) === null && modelById('base-nope') === null);
+    const goes = modelsFor({ kinds: ['travel'] });    // no count: the list grows (the cart was the fourth)
+    check('by kind: only that kind, all of it, and the boat is in it', goes.every((m) => m.kind === 'travel') && goes.some((m) => m.id === 'base-boat') && goes.length === modelsFor().filter((m) => m.kind === 'travel').length, J(goes.map((m) => m.id)));
+    check('by id; an id that is gone is null', modelById(mine.id, row).name === 'Desk' && modelById('nope', row) === null && modelById('base-nope') === null);
   }
 
   section('*** a plan, as an AI writes one ***');

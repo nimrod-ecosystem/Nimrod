@@ -215,6 +215,7 @@ export const SUITES = [
   'mini_games',
   // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
   'recipe_book',
+  'save_as',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.
@@ -261,6 +262,7 @@ export const SUITES = [
   // row 2.878 (2026-12-28): any signal to anything that can take one.
   'wires',
   'dice_hearts',
+  'brick_walls',  // row 2.878: walls somebody drew for Brickbreaker (brick_walls.js, maker_walls.js), and bouncing (bounce.js)
   'stages',       // row 2.878: a game's stages (stages.js), and how hard it is (difficulty.js)
   'node_graph',   // row 2.878: the wires as boxes and lines, in groups
   'face',         // row 2.878: each piece of a module's face, moved, sized, turned, and hidden
