@@ -236,6 +236,12 @@ def panel_put(type_: str, stored, sent, me: str) -> dict:
     if type_ == "youtube" and isinstance(stored.get("playlist"), list) and isinstance(new.get("playlist"), list):
         was = {x["id"]: x for x in stored["playlist"] if isinstance(x, dict) and isinstance(x.get("id"), str)}
         new["playlist"] = [{**was.get(x["id"], {}), **x} for x in new["playlist"]]
+    # A board made here is not kept, and a save of one also says to show it. Then which board shows stays as it was, or the panel
+    # would turn to another board under somebody who may be talking with it. Choosing one of theirs, with no board sent, is kept.
+    if type_ == "board" and any(k in sent and k not in new for k in ("board", "moreBoards")):
+        new.pop("boardId", None)
+        if "boardId" in seen:
+            new["boardId"] = seen["boardId"]
     return {**new, **hidden}
 
 

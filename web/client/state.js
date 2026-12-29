@@ -72,7 +72,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // exactly what it always was.
                                merge = null, onLost = null,
                                // On a dashboard shared with this login the site keeps some things and not others (seats.py).
-                               // `onNotKept(names)`: a write went in, without these top-level keys of it.
+                               // `onNotKept(names)`: a write went in, without these top-level keys of it. This handle then holds
+                               // what the site has, so the next write does not send them again.
                                onNotKept = null }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
@@ -233,6 +234,14 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
         if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
+          try {
+            const got = await fetchServer();
+            if (!dirty) {
+              data = got.data; serverData = data; version = got.version;
+              if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
+              notify();
+            }
+          } catch { /* the next read brings it */ }
           try { onNotKept(body.not_kept); } catch (err) { console.error('state: onNotKept', err); }
         }
         return;

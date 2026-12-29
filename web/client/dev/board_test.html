@@ -1042,6 +1042,34 @@ try {
       check('*** the list of recordings nothing uses comes by itself once it is read ***', !!cell.querySelector('[data-em-run^="left-"]') && !/Looking at/.test(cell.querySelector('[data-em-help]')?.textContent || ''), cell.querySelector('[data-em-help]')?.textContent);
       em.leave(); it.destroy(); cell.remove(); kept.length = 0; removed.length = 0;
     };
+    // A page that began before the dashboard was shared can still save: the site does not keep it, and the editor says only that.
+    {
+      const { createEditMode } = await import('../edit_mode.js');
+      const cell = document.createElement('div'), el = document.createElement('div');
+      cell.style.cssText = 'position:relative;width:640px;height:420px'; el.style.cssText = 'width:100%;height:100%'; cell.append(el); document.body.append(cell);
+      const b4 = createBus(), row = fakeState({ boardId: 'care' });
+      let keeps = false;
+      row.flush = async () => { await sleep(20); if (!keeps) { row.set({ boardId: 'care', board: null, moreBoards: null, boardDraft: null }); b4.publish('board/not-kept', { id: 'b-n', names: ['board', 'boardDraft'] }); } };
+      const it = mountModule('board', { mount: el, bus: b4, events: fakeEvents(), state: row, instanceId: 'b-n', output: { say: () => {} },
+        boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
+      it.init(); await sleep(20);
+      const em = createEditMode({ bus: b4, recs: () => [{ id: 'b-n', type: 'board', title: 'Board', el, instance: it, state: row }], boxOf: () => cell });
+      em.enter('b-n'); em.select(null); await sleep(20);
+      const said = () => cell.querySelector('[data-em-help]')?.textContent || '';
+      const saveAs = async (name) => {
+        cell.querySelector('[data-em-run="save-as"]').click(); await sleep(10);
+        cell.querySelector('[data-em-text="asName"]').value = name;
+        cell.querySelector('[data-em-run="as-typed"]').click(); await sleep(80);
+      };
+      await saveAs('Evening');
+      check('*** a board the site did not keep: the editor says it was not saved, and not "Saved as" ***', /was not saved/.test(said()) && !/Saved as/.test(said()), said());
+      check('...it is still there to look at, and the panel is back on the board it showed', it.impl.__draft()?.of === null && row.get().boardId === 'care', JSON.stringify(row.get().boardId));
+      b4.publish('board/not-kept', { id: 'another', names: ['board'] });
+      keeps = true;
+      await saveAs('Evening two');
+      check('...one that is kept says it is saved, whatever another panel hears', /Saved as “Evening two”/.test(said()), said());
+      em.leave(); it.destroy(); cell.remove();
+    }
     let stopped = 0;
     const recorder = () => ({ start: async ({ onStop }) => { setTimeout(() => onStop(new Blob(['x'], { type: 'audio/webm' })), 5); return true; },
       stop: () => { stopped++; }, cancel: () => {}, state: () => 'done' });

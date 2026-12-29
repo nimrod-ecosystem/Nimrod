@@ -2329,12 +2329,20 @@ registerModule(
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
       cfg = { ...cfg, ...patch };
     }
-    /** The draft is saved: still editing, carry on from the board just saved, with a fresh history. */
+    /** The draft is saved: still editing, carry on from the board just saved, with a fresh history. Resolves once the site has answered,
+     *  so the editor's words are drawn again if the site did not keep it (`notKept`). */
     function saveDraft(key, name, note) {
-      if (!drafting || cfg.locked) return;
+      if (!drafting || cfg.locked) return null;
       const made = normalizeBoard({ ...drafting.draft, name });
       const at = writeBoard(key, made);
       drafting = newDraft(at, ownAt(at) || made, note);
+      applyConfig();
+      return Promise.resolve().then(() => state?.flush?.()).then(() => null, () => null);      // offline: it is sent later, as before
+    }
+    /** The site did not keep that board (a dashboard shared with this login; kiosk.js says when). It stays here to look at, unsaved. */
+    function notKept(p) {
+      if (!drafting || p?.id !== ctx.instanceId || !(p.names || []).some((n) => n === 'board' || n === 'moreBoards')) return;
+      drafting = newDraft(null, drafting.draft, `This board was not saved. ${THEIRS}`);
       applyConfig();
     }
     /** A name nothing has, and ready ones to press, for a copy of the board at `key`. */
@@ -2362,8 +2370,8 @@ registerModule(
       else if (step === 'taken') drafting.note = renameTaken(d.name);
       else if (step === 'ask') { drafting.ask = 'over'; drafting.note = ''; }
       else if (step === 'name') askName();
-      else if (step === 'rename') { saveDraft(drafting.key, d.name, `Renamed. This board is now called “${d.name}”.`); return; }
-      else { saveDraft(null, d.name, `Saved as “${d.name}”.`); return; }
+      else if (step === 'rename') return saveDraft(drafting.key, d.name, `Renamed. This board is now called “${d.name}”.`);
+      else return saveDraft(null, d.name, `Saved as “${d.name}”.`);
       applyConfig();
     }
     function pressSaveAs() {
@@ -2381,7 +2389,7 @@ registerModule(
         applyConfig();
         return;
       }
-      saveDraft(null, n, `Saved as “${n}”.`);
+      return saveDraft(null, n, `Saved as “${n}”.`);
     }
 
     // *** DELETE A BOARD OF YOUR OWN. *** Asked first, and the last one deleted can be put back. Boards belong to the panel
@@ -2581,7 +2589,7 @@ registerModule(
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
           help: overWords(was, d.name),
           actions: [
-            { id: 'over', label: 'Continue', run: () => { saveDraft(drafting.key, d.name, `Saved. “${d.name}” is ready to use.`); } },
+            { id: 'over', label: 'Continue', run: () => saveDraft(drafting.key, d.name, `Saved. “${d.name}” is ready to use.`) },
             { id: 'save-as', label: 'Save as…', run: () => { pressSaveAs(); } },
             cancel,
           ] });
@@ -2681,8 +2689,8 @@ registerModule(
           values: () => ({ asName: drafting?.asName || '' }),
           set: (patch) => { if (drafting && 'asName' in patch) { drafting.asName = String(patch.asName || '').trim(); drafting.note = ''; } },
           actions: [
-            { id: 'as-typed', label: 'Save with this name', run: () => { saveAsName(drafting.asName); } },
-            ...boardNames(d.name, ownNames()).map((n, k) => ({ id: `as-${k}`, label: `Save as “${n}”`, run: () => { saveAsName(n); } })),
+            { id: 'as-typed', label: 'Save with this name', run: () => saveAsName(drafting.asName) },
+            ...boardNames(d.name, ownNames()).map((n, k) => ({ id: `as-${k}`, label: `Save as “${n}”`, run: () => saveAsName(n) })),
             cancel,
           ] });
         return out;
@@ -2722,7 +2730,7 @@ registerModule(
             if (!prev) return;
             drafting.draft = prev; drafting.note = ''; drafting.ask = null; keepDraft(); applyConfig();
           } },
-          { id: 'save', label: 'Save', run: () => { pressSave(); } },
+          { id: 'save', label: 'Save', run: () => pressSave() },
           { id: 'save-as', label: 'Save as…', note: 'Makes another board, and leaves this one as it was.', run: () => { pressSaveAs(); } },
           ...(!drafting.fromBuiltIn && ownAt(drafting.key) ? [{ id: 'versions', label: 'Versions…', note: 'Earlier saves of this board (beta).', run: () => { drafting.ask = 'versions'; drafting.note = ''; drafting.page = 0; applyConfig(); } }] : []),
           { id: 'throw', label: 'Throw away these changes', note: 'Goes back to the board as it was last saved.', run: () => { throwDraft(); } },
@@ -3040,6 +3048,7 @@ registerModule(
         // highlighting buttons on the board"). *** Next page / Previous page (the bar's pair, or a switch bound to them)
         // move through the same list as the board's own row of boards, round and round. A LOCKED board does not change
         // (Mike, 2026-09-06: a stray press "can hit it and lose their board"; the bar dims the pair while locked).
+        bus?.subscribe?.('board/not-kept', notKept);
         bus?.subscribe?.('board/page-next', () => { turnPage(1); });
         bus?.subscribe?.('board/page-prev', () => { turnPage(-1); });
         // *** `select` USED TO BE GATED ON `scan`, AND THAT WAS A HOLE. *** With scanning off,
