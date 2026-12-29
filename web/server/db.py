@@ -2359,12 +2359,17 @@ class _Store:
             return {"data": {}, "version": 0}
         return {"data": json.loads(r[0]), "version": r[1]}
 
-    def rows_naming(self, account: str, words: str) -> list[tuple[str, str]]:
-        """(profile_id, key) of every state row on this login with `words` in it. LIKE reads "_" as any one letter, so it
-        can find one too many and not one too few, which is the way round a caller about to delete something needs."""
+    def rows_with_file(self, account: str, name: str) -> list[tuple[str, str]]:
+        """(profile_id, key) of every state row on this login where a `file` IS `name`: the whole of it, and not part of one, and
+        not the same letters in somebody's words. LIKE only finds the rows worth reading."""
+        def has(v) -> bool:
+            if isinstance(v, dict):
+                return v.get("file") == name or any(has(x) for x in v.values())
+            return isinstance(v, list) and any(has(x) for x in v)
         with self._tx() as cur:
-            cur.execute(self._q("SELECT profile_id, key FROM state WHERE user_id=? AND data LIKE ?"), (account, f"%{words}%"))
-            return [(r[0], r[1]) for r in cur.fetchall()]
+            cur.execute(self._q("SELECT profile_id, key, data FROM state WHERE user_id=? AND data LIKE ?"), (account, f"%{name}%"))
+            rows = cur.fetchall()
+        return [(r[0], r[1]) for r in rows if has(json.loads(r[2]))]
 
     def put_state(self, user_id: str, pid: str, key: str, data: dict, base_version: int):
         """Optimistic concurrency. Returns ("ok", {...}) or ("conflict", {...})."""
