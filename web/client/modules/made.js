@@ -30,7 +30,7 @@ const PLAIN = 'Something you made can’t be shown on a shared dashboard yet. It
 const HOW = 'Nothing is saved as a module yet. Open the Module Maker, press Projects, and press Save it as a module.';
 
 registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
-  { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, options: [{ value: '', label: 'None yet' }],
+  { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, keepWithPanel: true, options: [{ value: '', label: 'None yet' }],        // the panel's own: shared, a pick on one was every panel's, and a new one opened on it
     note: 'What you saved as a module in the Module Maker, under Projects.' }, PANEL_BUTTONS_FIELD, ...walkLightFields()],
   description: 'Something you built in the Module Maker, on its own. It starts by itself, and you can walk around in it.' }, (ctx) => {
   const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
@@ -40,7 +40,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   // Somebody a dashboard is shared with is not given what is on the owner's login, and theirs is not for this dashboard: a pick of theirs would be missing for the owner.
   const shared = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
   const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : listMade(all.get()).filter((m) => m.ok)), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
-  let el = null, offs = [], light = null, cfg = { ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false;        // asked: what is kept has come, or could not
+  let el = null, offs = [], light = null, cfg = { ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false;        // asked: what is kept has come, or could not. sure: it came
 
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
   const still = reducedMotionOf(ctx);
@@ -64,7 +64,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     const playing = !!project?.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, lit = light?.current()?.dataset?.act;
     const asking = hand?.settle() || '', stage = el.querySelector('.mk-stage'), top = el.querySelector('.mk-top');
     hand?.fresh();
-    stage.hidden = !playing;
+    stage.hidden = !playing; el.querySelector('.mk-main').dataset.list = playing ? '' : '1';
     if (playing && !view) {
       const row = () => read(bricks), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
       view = mountMakerView(stage, { project, maker, row, still, onSay: say, onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
@@ -79,12 +79,13 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (shared()) return `<h2>Something you made</h2><p role="status">${PLAIN}</p>`;
     const those = listed();
     if (!asked && !those.length) return '<p role="status">One moment.</p>';
-    return `<h2>Something you made</h2><p>${what ? 'That one is not here any more. ' : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.name)).join('')}</div>`;
+    return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.name)).join('')}</div>`;
   }
   /** What was chosen, or what is kept, has changed. The same one as before goes on as it is. */
   function look() {
     if (dead || !el) return;
     const got = what && !shared() ? readMade(all.get(), what) : null, now = got ? JSON.stringify(got.project) : '';
+    if (got) sure = true;
     if (got && now === text) return;
     if (!got && !made) { bars(); return; }
     made = got; text = now; open(); if (made && !away) hand.play(false); bars();
@@ -112,7 +113,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), all.subscribe(look));
-      Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(() => { if (dead) return; asked = true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
+      Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
     },
     settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.name })) }),
     titleNow: () => made?.name || '',

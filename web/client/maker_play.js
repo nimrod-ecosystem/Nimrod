@@ -21,7 +21,10 @@ const CSS = `
 .mk *{box-sizing:border-box}.mk h2{margin:0 0 .4em;font-size:1.1em}.mk h3{margin:.8em 0 .3em;font-size:1em}.mk p{margin:.3em 0}
 .mk .n-btn{touch-action:manipulation}.mk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mk-pane{height:100%;overflow:auto;padding:10px 12px}
-.mk-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
+/* The picture keeps at least 40% of the panel, as the World Builder's house does, and what is around it scrolls in the rest: together they took nearly all of it
+   on the Modules page. A row that needs less than its share leaves it to the others. With no picture up (`data-list`) there is nothing to keep room for. */
+.mk-main{display:grid;grid-template-rows:minmax(0,auto) minmax(0,auto) minmax(40cqh,1fr) minmax(0,auto) minmax(0,auto);height:100%}.mk-main[data-list="1"]{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.mk-main>*{min-height:0;box-sizing:border-box}.mk-top{grid-row:1}.mk-guide{grid-row:2}.mk-mid{grid-row:3}.mk-own{grid-row:4}.mk-bottom{grid-row:5}
 .mk-guide{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;max-height:34cqh;overflow:auto;border-bottom:1px solid var(--border)}.mk-guide:empty{padding:0;border:0}.mk-guide p{margin:0}.mk-guide [data-gask]{font-weight:700}.mk-guide [data-gbtn]{flex:none}
 .mk .mk-here{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--scan-ring,var(--focus,var(--link)))}
 .mk-top,.mk-bottom{padding:6px 8px;max-height:40cqh;overflow:auto}.mk-own{padding:6px 8px;max-height:30cqh;overflow:auto;border-top:1px solid var(--border)}.mk-own:empty{display:none}.mk-top{border-bottom:1px solid var(--border)}.mk-bottom{border-top:1px solid var(--border)}

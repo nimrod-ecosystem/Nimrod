@@ -187,6 +187,8 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
       if (h && was.file) { try { const w = await whereToWrite(h); const dir = w.dir && await placeOf(w.dir, id, ''); await dir?.removeEntry(was.file); } catch { /* not there, or not allowed: it stays gone here */ } }
       return true;
     },
+    /** Take away every version of one thing, FROM A PRESS, as `remove` does. How many went. */
+    async removeAll(id) { let n = 0; for (const r of await rows(id)) if (!r.gone && await this.remove(id, r.at)) n += 1; return n; },
   };
 }
 

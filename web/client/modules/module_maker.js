@@ -370,7 +370,7 @@ function mountWires(el, project, root) {
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
 function mountProjects(el, project) {
-  let sure = '', timer = null, fileSaid = '', madeSaid = '', gone = false;
+  let sure = '', timer = null, fileSaid = '', madeSaid = '', gone = false, dropped = null;        // dropped: { id, name, raw, versions, said }, the project deleted last, so it can be brought back
   const NOT_MADE = { unknown: 'Your other modules could not be checked, so nothing was changed. Try again when the connection is back.', full: 'There is no room for it on your login. Delete a module you do not need first.', no: 'That could not be saved. Try again in a moment.',
     screen: 'A screen in a room can play these, and can’t change them. Do this on your own phone or computer, signed in. Your project is still here.' };
   project.saved ||= createSaved({ kind: 'project' });
@@ -378,6 +378,25 @@ function mountProjects(el, project) {
     now: () => { const p = project.get(); return { id: p.id, name: p.name, thing: readProject(p) || p }; },         // its parts in one order, so the same project is seen to be the same
     goBack: (thing, v) => (!readProject(thing) ? 'A newer Module Maker saved that version. Reload the page and try again.' : project.putBack(thing, `Version ${v.n} is back.`) ? `Version ${v.n} is back. Undo gives you what you had.` : `It is the same as Version ${v.n} already.`),
     saveAs: (name) => { const was = project.get().name, g = readGuide(project.guide()), with1 = g?.project === project.get().id; const made = project.copyAs(name); if (made && with1) project.setGuide({ ...g, project: project.get().id }); return made ? `This is “${name}” now. “${was}” is kept as it was.` : project.note(); } });
+  /** The one that was just deleted. Its versions are not deleted with it: they can be files in somebody's own folder, and nobody was asked about those. */
+  function droppedHtml() {
+    if (!dropped) return '';
+    const { name, versions: n, said } = dropped, v = n === 1 ? 'version' : 'versions';
+    return `<p role="status" data-dropped>“${esc(name)}” is deleted.${n ? ` You also saved ${n} ${v} of it. ${n === 1 ? 'That one is' : 'Those are'} still here.` : ''}${said ? ` ${esc(said)}` : ''}</p><div class="mk-row">${btn('undrop', 'Bring it back')}${n ? btn('dropv', sure === 'v:' ? `Delete ${n} ${v}?` : `Delete the ${v} too`) : ''}</div>`;
+  }
+  async function drop(id) {
+    const raw = project.keptAs(id); if (!project.remove(id)) return;
+    const d = dropped = { id, name: String(raw?.name || 'A project').slice(0, 60), raw, versions: 0, said: '' }; draw(); focusOn('undrop');
+    try { d.versions = (await project.saved.list(id)).versions.length; } catch { d.versions = 0; }
+    if (!gone && dropped === d && d.versions) draw();
+  }
+  async function dropVersions() {
+    const d = dropped; if (!d) return;
+    try { await project.saved.removeAll(d.id); d.versions = (await project.saved.list(d.id)).versions.length; } catch { /* said below */ }
+    d.said = d.versions ? 'They could not all be deleted. Try again.' : 'Its versions are deleted too.';
+    if (!gone && dropped === d) { draw(); focusOn(d.versions ? 'dropv' : 'undrop'); }
+  }
+  const focusOn = (a) => [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a)?.focus({ preventScroll: true });
   /** What somebody was on stays where they were, when the buttons are made again. */
   function draw() {
     const at = el.contains(el.ownerDocument.activeElement) ? el.ownerDocument.activeElement : null, key = at?.dataset.act, box = at?.matches('[data-svname]') ? [at.selectionStart, at.selectionEnd] : null;
@@ -412,6 +431,7 @@ function mountProjects(el, project) {
       <h3>Open a file</h3><p>One you downloaded, or somebody gave you. It opens as another project.</p><div class="mk-row">${btn('file', 'Choose a file')}</div><p role="status" data-filesaid>${esc(fileSaid)}</p>
       <h3>Open a module</h3><p>It runs here, with its settings and wires beside it.</p><div class="mk-row">${btn('module', 'Choose a module', ' aria-haspopup="dialog"')}</div>
       ${others.length ? `<h3>Your others</h3>${others.map((p) => `<div class="mk-row mk-kept"><span>${esc(p.name)}</span>${p.ok ? btn(`open:${p.id}`, 'Open', ` aria-label="Open ${esc(p.name)}"`) : ''}${btn(`drop:${p.id}`, sure === p.id ? 'Delete it?' : 'Delete', ` aria-label="${sure === p.id ? 'Press again to delete' : 'Delete'} ${esc(p.name)}"`)}</div>`).join('')}` : ''}
+      ${droppedHtml()}
       ${rooms.length ? `<h3>From the Escape room maker</h3>${rooms.map((r) => `<div class="mk-row mk-kept"><span>${esc(r.name)}</span>${btn(`copy:${r.id}`, 'Copy it here', ` aria-label="Copy ${esc(r.name)} here"`)}</div>`).join('')}` : ''}
       <p>This one is kept when you start or open another.</p>`;
   }
@@ -452,9 +472,14 @@ function mountProjects(el, project) {
         project.ready.then((ok) => { if (!ok) project.tell('Your other projects could not be checked, so nothing was opened. Try again when the connection is back.'); else if (!project.opened.open(k === 'panel' ? { panel: id } : { type: id })) project.tell('That one could not be opened here.'); }); } });
     } else if (a === 'guideon') { calm(); const g = readGuide(project.guide()); if (g && (g.project === project.get().id || project.open(g.project))) project.setGuide({ ...g, away: false });
     } else if (a === 'copy') { calm(); const room = project.old?.get?.()?.[ROOM_PREFIX + arg]; project.ready.then((ok) => begin(project, { room: room || {} }, ok)); } else if (a === 'new') { calm(); project.ready.then((ok) => begin(project, arg, ok)); } else if (a === 'open') { calm(); project.open(arg); } else if (a === 'drop') {
-      if (sure === arg) { calm(); project.remove(arg); } else { calm(); sure = arg; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
+      if (sure === arg) { calm(); drop(arg); return; } else { calm(); sure = arg; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); }
       draw();
       [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === `drop:${arg}`)?.focus({ preventScroll: true });
+    } else if (a === 'undrop') {
+      calm(); const d = dropped; if (d && project.bringBack(d.id, d.raw)) { dropped = null; draw(); focusOn(`open:${d.id}`); } else if (d) { d.said = project.note() || 'It could not be brought back.'; draw(); }
+    } else if (a === 'dropv') {
+      const was = sure; calm(); if (was === 'v:') { dropVersions(); return; }
+      sure = 'v:'; timer = setTimeout(() => { calm(); draw(); }, DELETE_MS); draw(); focusOn('dropv');
     }
   }
   const offOld = project.old?.subscribe?.(() => { if (!project.playing() && !el.contains(el.ownerDocument.activeElement)) draw(); });

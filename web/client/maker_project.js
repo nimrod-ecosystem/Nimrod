@@ -415,6 +415,13 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     return true;
   }
   const remove = (id) => { if (!read()[KEPT + id]) return false; state?.set?.({ [KEPT + id]: null }); return no('Deleted.') || true; };
+  /** One of the others as it is kept, to hold on to before it is deleted, and it put back, under the id its versions are kept by. */
+  const keptAs = (id) => read()[KEPT + id] || null;
+  function bringBack(id, raw) {
+    if (!raw || project.id === id || read()[KEPT + id]) return no('That one is here already.');
+    if (list().length >= PROJECTS_MAX) return no(`${PROJECTS_MAX + 1} projects is the most. Delete one first.`);
+    return keepBeside(KEPT + id, raw) && (no('It is back, under Your others.') || true);
+  }
   /** Once what is kept has come, and is known to be the last of it: true, or false when it could not be asked. */
   const ready = Promise.resolve(state?.load?.()).then(() => (state?.answered ? state.answered() : true)).catch(() => false);
 
@@ -442,7 +449,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */
     setDoes(key, more) { const { [key]: had, ...rest } = project.does || {}, one = cleanOne({ ...had, ...more }); return change({ does: Object.keys(one).length ? { ...rest, [key]: one } : rest }); },
-    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, putBack, copyAs, takeIn: (next) => swap(next), rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => (project.module ? null : canFinish(project)), openModule, setModule, moduleSet, moduleAt, setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    tell: (words) => { note = words; tell('all'); }, list, open, start, remove, keptAs, bringBack, putBack, copyAs, takeIn: (next) => swap(next), rename: (name) => { const v = String(name || '').trim().slice(0, 60); return !!v && change({ name: v }); }, canFinish: () => (project.module ? null : canFinish(project)), openModule, setModule, moduleSet, moduleAt, setStory: (v) => change({ story: cleanStory(v) }), ready, subscribe(f) { subs.add(f); return () => subs.delete(f); },
     destroy() { if (dead) return; stop(); dead = true; try { offRow?.(); } catch { /* gone */ } subs.clear(); },
   };
 }
