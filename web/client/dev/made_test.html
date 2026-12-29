@@ -88,6 +88,7 @@ try {
     check('its settings list them too', J((p.inst.settingsChoices || p.m.settingsChoices)()) === J({ what: [{ value: built.id, label: 'My lamp' }] }));
     p.press(`pick:${built.id}`); await wait();
     check('*** chosen, it plays by itself, and it is kept ***', p.playing() && p.state.get().what === built.id, p.acts().join());
+    { const h = p.el.querySelector('.mk-stage').getBoundingClientRect().height; check('*** the picture has most of the room, with no buttons above it ***', h > 300, `${Math.round(h)} of 600`); }
     check('nothing to build with is there', !p.acts().some((a) => /^(undo|redo|side:|looks|stop)/.test(a)) && !p.el.querySelector('.h3:not([hidden])'));
     check('it says how it starts', /Find the lamp/.test(p.el.querySelector('[data-said]').textContent));
     const spot = [...p.el.querySelectorAll('.mk-spot')]; check('*** what can be pressed is a button with a name ***', spot.some((b) => /Button/i.test(b.textContent)), spot.map((b) => b.textContent).join());

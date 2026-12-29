@@ -78,6 +78,8 @@ const CSS = `
 .qm-sheet h3{margin:0;font-size:1.3em}
 .qm-sheet p{margin:0}
 .qm-sheet .wg-btns{display:flex;flex-wrap:wrap;gap:.5em}
+/* A long one goes on to a second line: .wg-btn keeps to one, and these say whole sentences and people's names. */
+.qm-sheet .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.2;padding-block:.35em}
 .qm-sheet .wg-btn[data-on="1"]{outline:max(3px,.8cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.4cqmin)}
 .qm-code{font:800 clamp(28px,12cqmin,140px)/1 var(--font);letter-spacing:.12em}
 .qm-lobby{display:flex;flex-wrap:wrap;gap:clamp(8px,2.5cqmin,30px);align-items:flex-start}

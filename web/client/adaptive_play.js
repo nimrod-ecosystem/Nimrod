@@ -33,6 +33,7 @@ import {
 import { esc, fill, normalize } from './quiz_flow.js';
 import { normalizeSeats, followsScreen, MAX_SEATS, seatKey } from './player_picker.js';   // players
 import { hasTeams, turnOrder, teamLook, scoreLine as teamScoreLine } from './teams.js';   // (row 2.220) teams
+import { passTurn, playerAt, turnsIn } from './turns.js';
 
 export const LADDER_KEY = 'ratings';
 export const MAX_PLAYERS = MAX_SEATS;
@@ -825,7 +826,6 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   // The row as this session last saw it (loaded, adopted or saved): the `base` of the merge above.
   let synced = emptyLadder();
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  let turn = 0;
   let asked = 0;
   let current = null;          // { player, game, id, item, review }
   let lastPlayer = null;
@@ -878,7 +878,9 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   // counts on rotates, so every member's level moves. "The team is one seat": the chip names the team, and any member may
   // answer. Without teams, the order is the seats', as always. A player's `index` never changes.
   const turnList = () => { const ps = players(); return hasTeams(ps) ? turnOrder(ps, { memberTurns: true }).map((t) => t[0]) : ps; };
-  const currentPlayer = () => { const ps = turnList(); return ps[turn % ps.length]; };
+  // For turns.js: its players are the turns as they are now, asked for each time, since somebody can be added or leave while a game is on.
+  const go = { get players() { return turnList(); }, turn: 0 };
+  const currentPlayer = () => playerAt(go.players, go.turn);
   // A word is read over the game's WRITTEN levels (its bank), not any AI-written above them, so "hard" is
   // the hardest level somebody wrote, the same on every screen.
   const writtenTop = (game) => {
@@ -1031,8 +1033,9 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     lastPlayer = p;
     if (step.moved) lastMove = { player: p, game, moved: step.moved, floor: step.floor };
     const ps = players();
-    if (hasTeams(ps)) turn = (turn + 1) % turnList().length;   // (teams) the next side's turn
-    else turn = ps.length > 1 ? (ps.findIndex((x) => x.id === p.id) + 1) % ps.length : 0;
+    // On from the turn just played: with teams the side's place, else the one who answered (a host may have dealt out of order; not here any more is -1, so the first is next).
+    go.turn = hasTeams(ps) ? go.turn % turnsIn(go) : ps.findIndex((x) => x.id === p.id);
+    passTurn(go);
     persist();
     return { player: p, outcome, score, rating: r, floor: step.floor, moved: step.moved, review: entry };
   }
