@@ -89,7 +89,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
 
   const marked = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${TYPE}/${v}`) });        // its buttons go on the bar while it is picked, or fills the screen
   return {
-    ...marked.impl,
+    ...marked.impl, ownVerbs: () => hand?.ownVerbs() || null, pressVerb: (verb) => !!hand?.pressVerb(verb),        // its own Rewind, for the bar and a voice (maker_play.js)
     init() {
       putStyle(doc);
       mount.innerHTML = '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';

@@ -40,6 +40,10 @@ export function createVerbRouter({
   verbs = VERBS,
   onChange = null,           // told the focused module whenever it moves
   onUnhandled = null,        // "the focused panel has nothing for that verb" - the UI says so
+  // (row 2.894) (panel, verb) => did the panel take it itself? Something somebody built says what Rewind does in it, and that
+  // is in the panel, not in a table by type. ASKED ONLY WHERE THE TABLE HAS NOTHING, so no made thing can take Next, Select,
+  // or Back from the one switch that walks it. A controller's direction does not ask: it goes on being Next and Previous there.
+  own = null,
 } = {}) {
   if (!bus) throw new Error('createVerbRouter: bus is required');
 
@@ -162,6 +166,7 @@ export function createVerbRouter({
     const m = focused();
     if (!m) return onUnhandled?.({ verb, reason: 'no-panel' }) ?? null;
     const target = verbTarget(m.type, verb, maps);
+    if (!target && own?.(m, verb)) return { own: true, module: { ...m } };
     if (!target) return onUnhandled?.({ verb, reason: 'no-mapping', module: { ...m } }) ?? null;
     const topic = bus.instanceTopic ? bus.instanceTopic(m.id, target.topic) : target.topic;
     bus.publish(topic, target.payload, meta);

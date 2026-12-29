@@ -111,7 +111,28 @@ export function paintPlayPause(btn, s = {}) {
 // the Music panel today), as the page pair is, so every other panel's bar and switch walk are as they were. Dimmed, not
 // hidden, while that panel cannot act (nothing playing; a player that cannot jump), so they do not move under a switch.
 // `root` holds the buttons; `s` is kiosk.js `mediaState()`, or null.
+// (row 2.894) SOMETHING SOMEBODY BUILT has only the ones it answers, by its own words: `s.own` is { rewind: { label, near? } }.
+// Their words, not "Rewind", because that is what the thing is called there; the sign beside them stays, so it is still known.
+const OWN_MEDIA = { mediastop: ['stop', '⏹ ', ''], mediarewind: ['rewind', '⏪ ', ''], mediaforward: ['forward', '', ' ⏩'],
+  mediatrackprev: ['track-prev', '⏮ ', ''], mediatracknext: ['track-next', '', ' ⏭'] };
+export const OWN_MEDIA_VERBS = Object.freeze(Object.values(OWN_MEDIA).map(([verb]) => verb));
+function paintOwnMedia(root, s) {
+  for (const [act, [verb, before, after]] of Object.entries(OWN_MEDIA)) {
+    const b = root?.querySelector?.(`[data-act="${act}"]`), it = s?.own?.[verb];
+    if (!b) continue;
+    if (!it) {                                       // back to its usual words, for the next panel
+      if (b.dataset.words) { b.textContent = b.dataset.words; delete b.dataset.words; delete b.dataset.near; }
+      if (s?.own) b.hidden = true;
+      continue;
+    }
+    b.dataset.words ||= b.textContent;
+    if (it.near) b.dataset.near = '1'; else delete b.dataset.near;        // a phone has it gray (screen_bar.js)
+    b.hidden = false; b.disabled = false; b.textContent = `${before}${it.label}${after}`; b.title = `${it.label}, in ${s.name || 'the panel you picked'}`;
+  }
+  return !!s?.own;
+}
 export function paintMediaButtons(root, s) {
+  if (paintOwnMedia(root, s)) return;
   const set = (act, off, title, label) => {
     const b = root?.querySelector?.(`[data-act="${act}"]`);
     if (!b) return;
