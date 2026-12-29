@@ -80,8 +80,23 @@ try {
 
   section('*** the ones that keep changing, and what fits what ***');
   {
-    const steady = async (k) => { const d = await hear(readySound(k), 8, (i, ac) => { for (const m of I.droneKeys(k)) i.play(ac, ac.destination, { midi: m, at: 0, long: 7.8 }); }); return [1.5, 2.5, 3.5, 4.5, 5.5, 6.5].map((s) => edge(d, s, s + 0.9)); };
-    for (const k of I.KINDS.find((x) => x.id === 'drone').keys) { const e = await steady(k); check(`"${I.readyName(k)}": one key held, and it does not stay the same`, Math.max(...e) > Math.min(...e) * 1.05, e.map((v) => v.toPrecision(2)).join()); }
+    // A Drift wanders at random and has no cycle to wait for: Ghost choir takes 2.5 seconds a turn, so six seconds of it can be a stretch
+    // where it hardly moves. This hears 8 turns of the slowest Drift. In a model of the choir (2026-12-29, over ten minutes of wander) the
+    // stillest 20 seconds, which is 8 turns, still changed 1.7 times in brightness, and the stillest 6 seconds 1.08. A Wobble is regular: once round is all of it.
+    // What it is held against is itself with nothing moving it. Two tones a little apart beat, so a still choir changes by up to 1.2 times too.
+    const TURNS = 8; const BY = 1.2;      // BY: how much more it changes than when still. The choir's was 1.4 at its worst; the rest are a guess
+    const movers = (p) => p.blocks.filter((b) => b.type === 'drift' || b.type === 'wobble');
+    const still = (p) => ({ ...p, cables: p.cables.filter(([from]) => !movers(p).some((b) => from.startsWith(`${b.id}.`))) });
+    const changes = async (k, p, secs) => {
+      const d = await hear(p, secs + 2, (i, ac) => { for (const m of I.droneKeys(k)) i.play(ac, ac.destination, { midi: m, at: 0, long: secs + 1.8 }); });
+      const e = Array.from({ length: Math.floor(secs) }, (_, n) => edge(d, 1.5 + n, 1.5 + n + 0.9));      // from 1.5 s: by then it has finished starting
+      return Math.max(...e) / Math.min(...e);
+    };
+    for (const k of I.KINDS.find((x) => x.id === 'drone').keys) {
+      const p = readySound(k); const secs = Math.ceil(Math.max(...movers(p).map((b) => (b.type === 'drift' ? TURNS : 1) / b.set.rate)));
+      const moving = await changes(k, p, secs); const held = await changes(k, still(p), secs);
+      check(`"${I.readyName(k)}": one key held, and it does not stay the same`, moving > held * BY, `over ${secs} s it changes ${moving.toPrecision(3)} times, and ${held.toPrecision(3)} with nothing moving it`);
+    }
     check('*** every one has tags the phrases use too, and a range ***', I.INSTRUMENTS.every((k) => { const f = I.factsOf(readySound(k), k); return f.tags.length && f.tags.every((t) => SHARED_TAGS.includes(t)) && f.range[1] > f.range[0] && (!f.role || ROLES.includes(f.role)); }), I.INSTRUMENTS.filter((k) => !I.factsOf(readySound(k), k).tags.every((t) => SHARED_TAGS.includes(t))).join());
     check('*** the low hums are never a default ***', I.LOW_HUM.every((k) => I.INSTRUMENTS.includes(k)) && !I.LOW_HUM.includes('keys') && !I.LOW_HUM.some((k) => `ready:${k}` === DEFAULT_SOUND));
   }

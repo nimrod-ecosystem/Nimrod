@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>press_feel: what a button does when it is pressed</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>press_feel.js: a button gives a little, and can click</h1>
+<p>The end of each turn of the page is run by hand, and the click is counted, not heard.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { attachPressFeel, canBeSeen, PRESS_MOVE_FIELD, PRESS_SOUND_FIELD } from '../press_feel.js';
+import { prefersStill } from '../page_motion.js';
+import { normalizeField } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+
+const { check, section, finish } = harness();
+const still = prefersStill();
+function rig(html, row = {}, { level = 1 } = {}) {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+  document.getElementById('host').append(root);
+  const played = [], waiting = [];
+  const feel = attachPressFeel(root, { settings: () => row, level: () => level, play: (lv) => played.push(lv), later: (fn) => waiting.push(fn) });
+  const $ = (sel) => root.querySelector(sel);
+  return { root, row, played, feel, $, turn: () => { while (waiting.length) waiting.shift()(); }, moved: (el) => el.getAttribute('data-pm-in') === 'press',
+    press(sel) { $(sel).click(); this.turn(); }, end() { feel.destroy(); root.remove(); } };
+}
+
+try {
+  section('the two settings');
+  check('moving is on to begin with, and the click is off', PRESS_MOVE_FIELD.default === true && PRESS_SOUND_FIELD.default === false);
+  {
+    const bad = auditFields([PRESS_MOVE_FIELD, PRESS_SOUND_FIELD].map(normalizeField).filter(Boolean), { type: 'screen' }).filter((f) => f.severity === 'error');
+    check('they are proper settings', bad.length === 0, JSON.stringify(bad));
+  }
+  {
+    const r = rig('<button id="a">Save</button>');
+    r.press('#a');
+    check('*** nothing chosen: it moves, and makes no sound ***', r.moved(r.$('#a')) && r.played.length === 0);
+    if (!still) check('...a little smaller, coming back', r.$('#a').getAnimations().some((x) => x.animationName === 'pm-press'));
+    r.end();
+    const s = rig('<button id="a">Save</button>', { pressMove: false, pressSound: true });
+    s.press('#a');
+    check('*** each is chosen by itself: sound and no movement ***', !s.moved(s.$('#a')) && s.played.length === 1);
+    s.row.pressSound = false; s.press('#a');
+    check('...and a change is heard at the next press', s.played.length === 1);
+    s.end();
+    const m = rig('<button id="a">Save</button>', { pressSound: true }, { level: 0 });
+    m.press('#a');
+    check('muted: no sound', m.played.length === 0);
+    m.end();
+  }
+
+  section('one press, one click');
+  {
+    const r = rig('<button id="bar">Next</button><button id="own" hidden>Next</button><button id="seen">Next</button>', { pressSound: true });
+    let did = 0;
+    r.$('#own').addEventListener('click', () => { did++; });
+    const pass = () => r.$('#own').click();
+    r.$('#bar').addEventListener('click', pass);
+    r.press('#bar');
+    check('*** the bar\'s button presses the panel\'s hidden one: one sound, and the bar\'s button is what moves ***',
+      did === 1 && r.played.length === 1 && r.moved(r.$('#bar')) && !r.moved(r.$('#own')), `${did} ${r.played.length}`);
+    r.$('#own').click(); r.turn();
+    check('*** ...and one passed on later is silent too ***', did === 2 && r.played.length === 1);
+    r.$('#bar').removeEventListener('click', pass);
+    r.$('#bar').addEventListener('click', () => r.$('#seen').click());
+    r.press('#bar');
+    check('...even when the second can be seen', r.played.length === 2 && !r.moved(r.$('#seen')));
+    r.press('#seen');
+    check('the next press counts again', r.played.length === 3 && r.moved(r.$('#seen')));
+    r.end();
+  }
+
+  section('which button moves');
+  {
+    const r = rig('<p id="p"><button id="a">Next</button></p>');
+    r.$('#a').addEventListener('click', () => { r.$('#p').innerHTML = '<button id="b">Next</button>'; });
+    r.press('#a');
+    check('*** a panel that draws its buttons again: the new one in its place moves ***', r.moved(r.$('#b')));
+    r.$('#b').addEventListener('click', () => { r.$('#p').innerHTML = '<button id="c">Done</button>'; });
+    r.press('#b');
+    check('...but not one that is now something else', !r.moved(r.$('#c')));
+    r.end();
+  }
+  {
+    const r = rig(`<button id="off" disabled>No</button><button id="soft" aria-disabled="true">No</button><p id="words">words</p>
+      <button id="inner"><span>Yes</span></button><button id="busy" style="animation:pm-fade 9s">Look</button>
+      <button id="big" style="width:${Math.ceil(Math.max(innerWidth, innerHeight) / 2) + 10}px">A panel</button>
+      <button id="stop">Stops its clicks</button>`, { pressSound: true });
+    r.$('#stop').addEventListener('click', (e) => e.stopPropagation());
+    for (const id of ['off', 'soft', 'words']) r.press(`#${id}`);
+    check('nothing from a button that is off, or from words', r.played.length === 0);
+    r.press('#inner span');
+    check('a press on what is inside a button is the button\'s', r.moved(r.$('#inner')) && r.played.length === 1);
+    r.press('#busy'); r.press('#big');
+    check('one with a movement of its own keeps it, and a whole panel does not lurch; both still sound', !r.moved(r.$('#busy')) && !r.moved(r.$('#big')) && r.played.length === 3);
+    r.press('#stop');
+    check('a panel that stops its clicks is heard too', r.played.length === 4);
+    check('canBeSeen: hidden, and see-through', canBeSeen(r.$('#inner')) && (() => { r.$('#inner').hidden = true; return !canBeSeen(r.$('#inner')); })());
+    r.feel.destroy(); r.press('#stop');
+    check('ended: nothing more', r.played.length === 4);
+    r.root.remove();
+  }
+  for (const place of ['translateX(40px)', 'translate(-50%, 10px)', 'translateX(40px) rotate(90deg)']) {
+    const r = rig(`<button id="a" style="margin-left:200px;transform:${place}">Placed</button>`);
+    const x = r.$('#a').getBoundingClientRect(), mid = (b) => [b.left + b.width / 2, b.top + b.height / 2];
+    r.press('#a');
+    const an = r.$('#a').getAnimations()[0];
+    if (an) { an.pause(); an.currentTime = 0; }
+    const y = r.$('#a').getBoundingClientRect();
+    check(`*** a button placed by ${place} stays in its place, and is smaller while it gives ***`, mid(x).every((n, i) => Math.abs(n - mid(y)[i]) < 0.5)
+      && (still || (y.width < x.width && y.height < x.height)), `${mid(x)} ${mid(y)}, ${x.width} ${y.width}`);
+    r.end();
+  }
+
+  section('the screen');
+  {
+    const text = await fetch('../kiosk.js').then((r) => r.text());
+    check('its menu has both rows, and the listener is made and let go', /MOTION_FIELDS = [^;]*PRESS_MOVE_FIELD/.test(text) && /SOUND_FIELDS = [^;]*PRESS_SOUND_FIELD/.test(text)
+      && /= attachPressFeel\(kioskEl/.test(text) && /pressFeel\.destroy\(\)/.test(text));
+  }
+} catch (err) { check('no exception', false, err.stack || err.message); }
+finish();
+</script>
+</body>
+</html>

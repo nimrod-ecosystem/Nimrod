@@ -29,6 +29,7 @@ import { questProblems, startQuest, resumeQuest, solveRoom, press, hold, look, h
 import { bake, box, rod, ball, ring, lathe, slab, earCut, createScene3d, fovFor, LIGHTS_MAX } from '../scene3d.js';
 import { cog, EMBLEM_NAMES } from '../props3d.js';
 import { createCarried, bagsIn } from '../inventory.js';
+import { walkStops } from '../control_walk.js';
 import { FULL_ROOMS } from '../escape_rooms.js';
 import { GAME, OPEN_HOLD_MS, DEFAULTS } from '../modules/escape_room.js';
 
@@ -175,7 +176,15 @@ try {
     check('a full room is what opens when nothing is chosen', DEFAULTS.room === FULL_ROOMS[0].id && await until(() => p().three));
     const three = p().three;
     check('it is drawn in 3D here', !three.plain());
+    // Before Start (2026-12-29): the room's row was under Start and its words on a narrow panel.
+    const wide = el.style.width; el.style.width = '495px';
+    const inRoom = () => [...el.querySelectorAll('.ep button')], seenNow = (b) => getComputedStyle(b).visibility !== 'hidden';
+    check('*** before Start, none of the room\'s own buttons is there to see or for a switch to land on ***', inRoom().length > 4 && !inRoom().some(seenNow)
+      && walkStops(el).length === 2 && walkStops(el).every((b) => b.closest('[data-start-host]')), walkStops(el).map((b) => b.textContent).join(', '));
+    check('... and "Press Start to play" is seen once, and still there for a screen reader', getComputedStyle(q('.er-bar')).opacity === '0' && getComputedStyle(q('.er-say')).visibility === 'visible' && !!line() && getComputedStyle(q('.gs-note')).opacity !== '0');
+    el.style.width = wide;
     q('[data-start]').click();
+    check('... Start brings them back, with the line', inRoom().filter(seenNow).length > 4 && walkStops(el).includes(q('[data-q="notes"]')) && getComputedStyle(q('.er-bar')).opacity === '1');
     check('Start starts it, and nothing is ringed', p().phase === 'on' && !el.querySelector('.is-scan') && /door closed behind you/.test(line()), line());
     const spots = [...el.querySelectorAll('.ep-spot')], stage = q('.ep-stage').getBoundingClientRect();
     check('what can be pressed is a named button, a finger wide, inside the picture', spots.length >= 4 && spots.every((b) => { const r = b.getBoundingClientRect(); return b.textContent && r.width >= 47 && r.height >= 47 && r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; }), String(spots.length));

@@ -166,14 +166,15 @@ const CSS = `
 .adv button.primary{border-color:var(--accent);font-weight:600}
 .adv .is-scan,.adv button:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:3px}
 .adv-menu{display:flex;flex-direction:column;gap:10px;max-width:40em}
-.adv-who{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px}
-.adv-stage{display:flex;gap:14px;align-items:flex-start;min-height:0}
+.adv-who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:10px}
+/* It keeps its height, and the panel scrolls: shrunk in a small panel, the words went under the choices. */
+.adv-stage{flex:0 0 auto;display:flex;gap:14px;align-items:flex-start}
 .adv-face{flex:0 0 auto;width:clamp(64px,14vmin,140px)}
 .adv-face svg{width:100%;height:auto;display:block}
 .adv-words{flex:1 1 auto;min-width:0}
 .adv-say{margin:0;white-space:pre-line;font-size:clamp(1.25em,3.4vmin,2.1em);line-height:1.35}
 .adv-say[data-dim]{opacity:.6}
-.adv-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px}
+.adv-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14em,100%),1fr));gap:10px}
 .adv-choices button{min-height:64px;font-size:clamp(1.05em,2.6vmin,1.5em);font-weight:600}
 .adv-own{display:flex;gap:8px}
 .adv-own input{flex:1 1 auto;min-height:48px;font:inherit;padding:6px 12px;border-radius:12px;border:1px solid var(--border);

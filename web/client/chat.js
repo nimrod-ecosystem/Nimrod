@@ -22,6 +22,8 @@
 
 import { dateLocale } from './date_words.js';
 import { repliesTo } from './response_tree.js';
+import { replyWordsOf, watchReplyWords } from './reply_words.js';
+import { personOf } from './person_known.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn, REPLIES_SETTLE_MS } from './shown_elsewhere.js';
@@ -33,7 +35,8 @@ export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
 export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
 // (row 2.899, beta) THEY FIT WHAT WAS JUST SAID when the last message is the other person's (response_tree.js repliesTo, on this device, no AI). A game that
-// gives its own keeps its own.
+// gives its own keeps its own. IN THEIR OWN WORDS where they keep some (row 2.345, reply_words.js): `ctx` says whose. Until those are read no reply is offered,
+// which is a moment: ours first, to somebody who asked for only theirs, would be wrong. Nobody signed in, or a chat that is not the screen's own person's: ours.
 // A PRESS JUST AFTER THEY CHANGED IS ASKED FOR AGAIN: a message can arrive as somebody is pressing, and "Yes." is not what they meant to send. 1.5 seconds,
 // argued: longer than it takes to finish a press already begun, and short enough that somebody answering is seldom asked twice.
 export { REPLIES_SETTLE_MS };      // the communication board keeps the same rule, so the number is in shown_elsewhere.js
@@ -85,10 +88,11 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * `onLast(last)` told the last message when the other person wrote it, { for, with, id, text }, or null (a board on the screen offers replies to it);
  * `folderPress` false: somebody who cannot leave the browser's own folder window (one switch), so choosing one is not offered;
  * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
+ * `ctx` the panel's own { personId, personKnown, makePersonState }: this person's own words for the replies. Without it, the suggested ones;
  * `keep` a test's own { store, find } for the Nimrod folder.
  */
 export function mountChat(host, { personId, user = null, news = null, withId = '', quick: ownQuick = null, close = null, onNew = null, onLast = null, onDrawn = null, saveCopy = false, folderPress = true,
-  keep = {}, fetchImpl } = {}) {
+  ctx = null, keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
@@ -97,6 +101,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   let open = withId;               // the other person's id
   let rows = [], rowsFor = '';     // the open conversation, oldest first, and whose it is
   let more = false, may = true, why = '', dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+  let ownWords = null;             // reply_words.js, for the person this is for
+  const wordsFor = () => (ownWords && personOf(ctx) === pid() ? ownWords.options() : replyWordsOf(null));      // null: not read yet
   let quick = ownQuick || QUICK, quickFor = '', quickAt = 0;     // the ready-made replies up now, whose conversation they are for, and when they last changed
   let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
 
@@ -227,8 +233,10 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
       if (kept && list) log += keptHtml(chats.length > 0);
     }
     if (!ownQuick) {
-      const last = rows.at(-1), next = last && !last.mine && last.text ? repliesTo(last.text).map((r) => r.text) : QUICK;
-      if (next.join('|') !== quick.join('|')) { quickAt = quickFor === open && rows.length ? Date.now() : 0; quick = next; }
+      const last = rows.at(-1), heard = last && !last.mine ? last.text : '', own = wordsFor();
+      // Nothing to answer: the everyday ones to start with, or for somebody who asked for only their own words, their everyday ones.
+      const next = !own ? [] : heard || own.source === 'mine' ? repliesTo(heard, own).map((r) => r.text) : QUICK;
+      if (next.join('|') !== quick.join('|')) { quickAt = quick.length && quickFor === open && rows.length ? Date.now() : 0; quick = next; }
       if (rows.length) quickFor = open;
     }
     const newest = rows.at(-1);
@@ -354,12 +362,13 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(text.value); }
   }, { signal: ac.signal });
   host.ownerDocument.addEventListener('visibilitychange', () => { if (visible()) feed.read(); }, { signal: ac.signal });
+  if (ctx && !ownQuick) ownWords = watchReplyWords(ctx, () => { if (!dead) draw(); });
   draw();
   const ready = feed.read();
   return {
     ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
     quick: () => (may && list ? quick.slice() : []), unread: fresh,
     __probe: () => ({ open, rows: rows.slice(), list, may, more, said, kept }),
-    destroy() { dead = true; shutPictures(); undress?.(); ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
+    destroy() { dead = true; ownWords?.destroy(); shutPictures(); undress?.(); ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
   };
 }

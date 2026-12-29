@@ -63,7 +63,7 @@ function shape(raw) {
 /** conversation.js names a page by its id; here a page is its number. */
 function wrong(t) {
   const ids = Object.keys(t.nodes);
-  return { problems: checkConversation(t).problems.map((p) => p.replace(/(page )?"([^"]+)"/g, (all, page, id) => (page && ids.includes(id) ? `page ${ids.indexOf(id) + 1}` : all)).replace(/^./, (c) => c.toUpperCase())), advice: [] };
+  return { problems: checkConversation(t).problems.map((p) => p.replace(/(page )?"([^"]+)"/g, (all, page, id) => (page && ids.includes(id) ? `page ${ids.indexOf(id) + 1}` : all)).replace(/: 0 choices;.*$/, ' has no choices, and is not an ending.').replace(/^./, (c) => c.toUpperCase())), advice: [] };
 }
 
 function parts(t) {

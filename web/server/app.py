@@ -181,6 +181,12 @@ class StatePut(BaseModel):
     base_version: int = 0
 
 
+class SoundsAsked(BaseModel):
+    files: list[str]
+    profile: str = ""
+    keys: list[str] = []
+
+
 class EventPost(BaseModel):
     kind: str
     data: dict = {}
@@ -1192,6 +1198,29 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
     _screen_changed(sc, request.url.path)
     return result
+
+
+# A SOUND NAME ON ANOTHER DASHBOARD (2026-12-29). A copied dashboard's board names the same recordings as the one it came from, and
+# a board asks here before it takes one off the device. Asked of the site and not worked out in the browser: that would be a
+# request for every panel of every dashboard, and one missed would delete somebody's voice. A POST, because a name has the card's
+# word in it and an address is written in logs. Names only: the sounds themselves are not here (storage_line.py).
+#   IT CANNOT BE USED TO READ ANYTHING. Only a whole name shaped like the ones a board makes is looked for (board_sounds.js
+#   soundFileName: the word, the time to the millisecond, the kind), and only where a row says `file`.
+#   ONLY THE ASKER'S OWN LOGIN. Somebody who shares their dashboards shows no board of their own making to a helper
+#   (Screen.state_view leaves it out), so a helper's copy has none of those recordings, and is told nothing about them.
+SOUND_NAME_RE = re.compile(r"[a-z0-9_]{1,60}-[a-z0-9]{1,12}\.(?:wav|mp3|m4a|aac|ogg|oga|opus|webm|flac)")
+SOUNDS_ASKED_MOST = 100          # in one question; each one reads the login's rows. The page asks again for more
+
+
+@app.post("/api/board-sounds/used")
+def board_sounds_used(body: SoundsAsked, user: str = Depends(current_user)):
+    """Which of these sounds a dashboard on this login still names, apart from the asking panel's own rows (`profile`, `keys`)."""
+    if len(body.files) > SOUNDS_ASKED_MOST:
+        raise HTTPException(status_code=400, detail="too many sounds in one question")
+    own = {(body.profile, k) for k in body.keys}
+    # A name a board could not have made is not looked for. It is said to be in use, whatever is there, and stays.
+    return {"used": [f for f in dict.fromkeys(body.files) if not SOUND_NAME_RE.fullmatch(f)
+                     or any(row not in own for row in store.rows_with_file(user, f))]}
 
 
 # ------------------------------------------------------- PEOPLE (the person layer)
@@ -5885,7 +5914,7 @@ def modules_in_words():
 
 @app.get("/modules/{type_}.txt")
 def module_in_words(type_: str):
-    page = ai_pages.module_page(type_, _alpha.moved())
+    page = ai_pages.module_page(type_, _alpha.moved(), ai_access.reach(type_))
     if page is None:
         raise HTTPException(status_code=404, detail="There is no module by that name. Every module: /modules.txt")
     return Response(page, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})

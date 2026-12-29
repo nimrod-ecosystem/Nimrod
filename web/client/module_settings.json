@@ -665,7 +665,8 @@
   {"key":"ownWriting","label":"Shows hello in the language’s own writing too","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"showFact","label":"Shows something to know about each town","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"mapStyle","label":"How the map is drawn","kind":"choice","default":"plain","options":[{"value":"plain","label":"Plain"},{"value":"craft","label":"Craft paper"},{"value":"atlas","label":"Old atlas, with a grid"},{"value":"outline","label":"Just the outline"}]},
-  {"key":"clockHours","label":"How the time is written","kind":"choice","default":"device","options":[{"value":"device","label":"Same as the clock"},{"value":"12","label":"12 hours"},{"value":"24","label":"24 hours"}]}
+  {"key":"clockHours","label":"How the time is written","kind":"choice","default":"device","options":[{"value":"device","label":"Same as the clock"},{"value":"12","label":"12 hours"},{"value":"24","label":"24 hours"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "history": [
   {"key":"area","label":"Part of history","kind":"choice","default":"all","options":[{"value":"all","label":"Everything"},{"value":"sayings","label":"Religion and philosophy"},{"value":"religion","label":"Religion"},{"value":"philosophy","label":"Philosophy"},{"value":"science","label":"Science and inventions"},{"value":"math","label":"Math"},{"value":"literature","label":"Words and literature"},{"value":"arts","label":"Art, music, and film"},{"value":"history","label":"People and daily life"}]},
@@ -696,7 +697,8 @@
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showLike","label":"Compare with everyday things","kind":"toggle","default":true,"on":"Yes, always on screen","off":"No"},
   {"key":"zoomMs","label":"How fast it zooms","kind":"choice","default":2200,"options":[{"value":0,"label":"No zoom"},{"value":1200,"label":"Fast"},{"value":2200,"label":"Medium"},{"value":4500,"label":"Slow"}]},
-  {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"}
+  {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "indoor_weather": [
   {"key":"follow","label":"What it plays","kind":"choice","default":"mine","options":[{"value":"mine","label":"The sounds I pick"},{"value":"outside","label":"Match the weather outside"}]},
@@ -874,6 +876,7 @@
   {"key":"meters","label":"Show how loud each one is","kind":"toggle","default":true,"on":"On","off":"Off"}
  ],
  "module_maker": [
+  {"key":"snap","label":"Turn and size in steps when dragging","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],
@@ -1342,7 +1345,8 @@
   {"key":"h_diwali","label":"Holiday: Diwali","kind":"toggle","default":true,"on":"Count to it","off":"Leave it out"},
   {"key":"h_thanksgiving","label":"Holiday: Thanksgiving","kind":"toggle","default":true,"on":"Count to it","off":"Leave it out"},
   {"key":"h_hanukkah","label":"Holiday: Hanukkah (the first candle)","kind":"toggle","default":true,"on":"Count to it","off":"Leave it out"},
-  {"key":"h_christmas","label":"Holiday: Christmas","kind":"toggle","default":true,"on":"Count to it","off":"Leave it out"}
+  {"key":"h_christmas","label":"Holiday: Christmas","kind":"toggle","default":true,"on":"Count to it","off":"Leave it out"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "solitaire": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
@@ -1589,7 +1593,8 @@
   {"key":"crowd","label":"When there is not room for all of them","kind":"choice","default":"highlights","options":[{"value":"highlights","label":"The best known first, and more as you zoom in"},{"value":"all","label":"All of them, one over another"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
-  {"key":"onlyChecked","label":"Only checked facts and quotes","kind":"toggle","default":true,"on":"Yes","off":"No"}
+  {"key":"onlyChecked","label":"Only checked facts and quotes","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "todo": [
   {"key":"showDone","label":"Done tasks","kind":"toggle","default":true,"on":"Shown at the end","off":"Hidden"},
@@ -1940,6 +1945,7 @@
   {"key":"review","label":"Missed questions come back","kind":"choice","default":"standard","options":[{"value":"standard","label":"Soon, then after 1, 3, 7, 14 and 30 days"},{"value":"days","label":"After 1, 3, 7, 14 and 30 days"},{"value":"off","label":"Never on purpose"}]}
  ],
  "world_builder": [
+  {"key":"snap","label":"Turn and size in steps when dragging","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
  ],
