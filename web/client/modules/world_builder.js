@@ -573,7 +573,7 @@ registerModule(
       return say + row(...(on && at !== 'above' ? [btn('look:left', '◀ Look left'), btn('look:right', 'Look right ▶')] : []), ...look, btn('panel:walls', 'Wallpaper'), btn('panel:floor', 'Floor'),
         btn('panel:add', 'Add something'), btn('panel:list', 'Things and doors here'), ...(on && anyMoves() ? [btn('play', 'See them move')] : []), btn('rules', 'Find and replace'), btn('undo', 'Undo', gone0()), btn('model', 'Back to the model'));
     }
-    const movesOf = (t) => (isMine(t.of) ? myModels.movesFor(mineId(t.of), () => { if (!dead && page === 'in') bar(); }).map((m) => ({ id: m.id, label: m.from ? `${m.name}, from ${m.from}` : m.name })) : []);
+    const movesOf = (t) => (isMine(t.of) ? myModels.movesFor(mineId(t.of), () => { if (!dead && page === 'in') bar(); }).map((m) => ({ id: m.id, label: m.from && m.from !== m.name ? `${m.name}, from ${m.from}` : m.name })) : []);
     const gone0 = () => (undo.length ? '' : ' disabled');
     let barWas = '', ruleStep = '';
     function bar() {
