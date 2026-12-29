@@ -144,7 +144,9 @@ def ring(screen, caller, extra_sig=None, purpose="call"):
 
 
 with ws_for(OWN, "screen") as S:
-    drain(S)
+    hello = [m for m in drain(S) if m.get("type") == "presence"]
+    check("*** a screen is told this server marks every call offer (marksCalls), from its first presence ***",
+          bool(hello) and all(m.get("marksCalls") is True for m in hello), J(hello))
 
     section("*** the owner calling their own screen: their own card, by the name on it ***")
     g = ring(S, OWN)
@@ -185,6 +187,10 @@ with ws_for(OWN, "screen") as S:
           g.get("byName") == "Nurse Casey" and g.get("byPerson") == "" and g.get("byOwner") is False, J(g))
     g = ring(S, CALLONLY, {"byName": "Pat"}, purpose=None)
     check("a purpose-less offer (an older caller page) is a call, and stamped the same way", g.get("byName") == "Nurse Casey", J(g))
+    # 2026-12-29: the screen's own second check on a call (client/call_transport.js mayRing).
+    for kind in ("call", None):
+        g = ring(S, CALLONLY, {"byMayCall": False}, purpose=kind)
+        check(f"*** a call ({kind}) says the sender may call, whatever the page wrote ***", g.get("byMayCall") is True, J(g))
 
     # row 2.167 (2026-11-02; Mike: "good"): a call placed FROM A SCREEN always rings and waits, so the screen being called
     # is told so by the server. A screen is the one whose ticket was bought with its device key; the sign-in that bought
