@@ -498,6 +498,15 @@ try {
     u.press('play'); check('*** Play: it is asked, and nothing plays ***', !!u.note() && !u.playing() && document.activeElement?.textContent === 'Don\'t play', document.activeElement?.textContent);
     u.say('Don\'t play'); check('*** not played, and asked again the next time ***', !u.note() && !u.playing() && (u.press('play'), !!u.note()));
     u.bus.publish(`${MAKER_TYPES.view}/back`); check('Back puts the question away', !u.note() && !u.playing()); u.press('play');
+    u.say('Don\'t play');
+    // One switch: Next and Press, and nothing else.
+    const lit = () => u.el.querySelector('.is-scan'), next = () => u.bus.publish(`${MAKER_TYPES.view}/next`, {}), press = () => u.bus.publish(`${MAKER_TYPES.view}/select`, {});
+    for (let i = 0; i < 40 && lit()?.dataset.act !== 'play'; i++) next(); check('the light gets to Play', lit()?.dataset.act === 'play'); press();
+    check('*** with a switch, the light goes to "Don\'t play" ***', !!u.note() && lit()?.textContent === 'Don\'t play', lit()?.textContent);
+    const round = []; for (let i = 0; i < 4; i++) { round.push(lit()?.textContent); next(); } check('*** and only goes round the question\'s own buttons ***', round.join() === 'Don\'t play,Play anyway,Flash limit,Don\'t play', round.join());
+    for (let i = 0; i < 3 && lit()?.textContent !== 'Don\'t play'; i++) next(); press(); check('*** answered, the light is back on Play, and nothing played ***', !u.note() && !u.playing() && lit()?.dataset.act === 'play', lit()?.textContent);
+    press(); next(); const asks = []; u.bus.subscribe('system/settings', (p) => asks.push(p?.row)); check('the next one is Play anyway', lit()?.textContent === 'Play anyway'); next(); press();
+    check('*** Flash limit opens the settings at its row ***', asks.join() === 'set:flashLimitPerSecond' && !u.note() && lit()?.dataset.act === 'play', asks.join()); u.press('play');
     u.say('Play anyway'); check('*** played anyway ***', u.playing() && !u.note()); u.press('stop'); u.press('play'); check('*** once is enough ***', u.playing() && !u.note()); u.press('stop'); u.end();
     const line = first.get().line;
     const plays = async (l) => { first.change({ line: l }); u = await open(); u.press('play'); const got = u.playing(); if (got) u.press('stop'); u.end(); return got; };
@@ -570,7 +579,7 @@ try {
       check('*** a finger along the drawing goes through the moments, until it is let go ***', near(Number(a1), 1, 0.26) && near(Number(a2), 3, 0.26) && time('[data-line="at"]').value === a2, J([a1, a2]));
       check('the drawing is not in the way of a screen reader', [...v.all('[data-strip]')].every((x) => x.getAttribute('aria-hidden') === 'true'));
       check('no handles at a moment', !hands()); v.press('unsee'); check('Done looking: they are as they were', hands() === open0);
-      { v.el.style.width = '720px'; v.el.style.height = '330px'; await new Promise((r) => setTimeout(r, 60)); const tops = new Set(v.all('.mk-top [data-act]').map((b) => Math.round(b.getBoundingClientRect().top))); check('*** on a low panel 720 px wide the buttons are one row ***', tops.size === 1, J([...tops])); v.el.style.width = '800px'; v.el.style.height = '600px'; await new Promise((r) => setTimeout(r, 60)); }
+      /* the arrow in Play makes it a little taller, and they are in line by their middles */ { v.el.style.width = '720px'; v.el.style.height = '330px'; await new Promise((r) => setTimeout(r, 60)); const tops = new Set(v.all('.mk-top [data-act]').map((b) => Math.round(b.getBoundingClientRect().top))); check('*** on a low panel 720 px wide the buttons are one row ***', Math.max(...tops) - Math.min(...tops) < 10, J([...tops])); v.el.style.width = '800px'; v.el.style.height = '600px'; await new Promise((r) => setTimeout(r, 60)); }
       v.press('at:1'); v.press('side:time'); await new Promise((r) => setTimeout(r, 0)); check('*** put away, the picture is as it is ***', hands() === shut0 && shut0);
       v.press('side:time'); v.press('untrack'); check('off the line, and there is no line', !line() && !('needs' in project()), project().format); v.press('side:time');
     }

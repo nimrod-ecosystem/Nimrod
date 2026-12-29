@@ -50,14 +50,14 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => x.id !== ctx.instanceId); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)), titleOf: (type) => getManifest(type)?.title || type,
       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx) });
-    hand = createPlaying({ ctx, project, root, el, view: () => view, bars, name: `made:${made.id}` });
+    hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, name: `made:${made.id}` });
     offPlay = project.subscribe((w) => { if (w !== 'now') bars(); });
   }
   function bars() {
     if (!el) return;
     const playing = !!project?.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, lit = light?.current()?.dataset?.act;
     const asking = hand?.settle() || '', stage = el.querySelector('.mk-stage'), top = el.querySelector('.mk-top');
-    if (playing) hand.calm();
+    hand?.fresh();
     stage.hidden = !playing;
     if (playing && !view) {
       const row = () => read(bricks), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
@@ -97,7 +97,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
       const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
-      light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
+      light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), kept?.subscribe?.(look));

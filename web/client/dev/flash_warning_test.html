@@ -76,7 +76,8 @@ try {
   const ask = () => showFlashWarning(box, { title: 'My room', onPlay: () => { played += 1; }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (h) => { if (timers[h - 1]) timers[h - 1].fn = null; } });
   const press = (t) => [...b().querySelectorAll('button')].find((x) => x.textContent === t).click();
   ask(); check('*** asked first: it says seizure, and where the setting is ***', /seizure/.test(b().textContent) && /Movement and flashing/.test(b().textContent) && !/OK/.test(b().textContent), b().textContent);
-  timers.at(-1).fn(); check('*** nobody answers: it goes, and nothing has played ***', !b() && played === 0 && timers.at(-1).ms > FLASH_WARNING_MS);
+  check('*** it waits: nothing makes it go by itself, and nothing has played ***', !!b() && played === 0 && timers.length === 0);
+  check('*** "Don\'t play" comes first ***', b().querySelector('button').textContent === 'Don\'t play'); press('Don\'t play');
   ask(); press('Don\'t play'); check('"Don\'t play": nothing has played', !b() && played === 0); ask(); press('Play anyway'); check('"Play anyway" plays it', !b() && played === 1);
   void w; void w2;
   box.remove();

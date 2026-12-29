@@ -496,7 +496,8 @@ function make(type, pane) {
       if (!el || pane) return;
       stand();
       const open = project.get().module, names = open ? (project.opened.lists() ? { ...MODULE_NAMES, things: 'Parts and settings' } : MODULE_NAMES) : NAMES;
-      if (project.playing()) { hand.calm(); project.choosing?.close(); project.choosing = null; }
+      hand.fresh();
+      if (project.playing()) { project.choosing?.close(); project.choosing = null; }
       if (sideName && !names[sideName]) { side?.destroy?.(); side = null; sideName = ''; }       // a module opened in the middle has no line of time
       const playing = project.playing(), had = doc.activeElement?.closest?.('[data-act]'), key = had && el.contains(had) ? had.dataset.act : null, gone = (yes) => (yes ? ' disabled' : ''), lit = light?.current()?.dataset?.act, asking = hand.settle();
       el.querySelector('.mk-top').innerHTML = playing ? `<div class="mk-row">${btn('stop', '■ Stop', ' is-go')}<span>${esc(open ? project.opened.title() : project.get().place.rooms[project.room()].name)}</span></div>`
@@ -553,7 +554,7 @@ function make(type, pane) {
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
         const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
-        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx) });
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
         // An open list gets the presses: it lies over the page.
         const on = () => project.choosing || light;
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));
@@ -563,7 +564,7 @@ function make(type, pane) {
           if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
           return;
         }
-        hand = createPlaying({ ctx, project, root, el, view: () => view, bars, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
+        hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
         const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;

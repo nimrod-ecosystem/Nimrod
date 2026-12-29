@@ -2,7 +2,7 @@
 //
 // Moved out of modules/module_maker.js, word for word, when what somebody built became a module of its own (modules/made.js): it is played the same in both.
 // The picture itself is maker_view.js, and what is so while it plays is maker_project.js.
-import { shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from './flash_warning.js';
+import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from './flash_warning.js';
 import { flashLimit } from './flash_limit.js';
 import { flashesFast, flashRate } from './maker_timeline.js';
 import { SYSTEM_TOPICS } from './actions.js';
@@ -48,22 +48,24 @@ export const btn = (act, label, more = '') => `<button type="button" class="n-bt
 export function putStyle(doc) { if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS })); }
 
 /**
- * One panel's hands on a project that is played in `el`. `view()` its picture, `bars()` draws the panel's rows again, `onEscape` what Escape does while playing (with none,
- * the key is let through). `name`: what "Play anyway" is kept under, for one whose id is new each time. Gives { play(pressed), acts: what its buttons do, moves(): the walking ones, settle(): the bar for a lock or the end, or '', ask, drop, back, unwarn, calm, key }.
+ * One panel's hands on a project that is played in `el`. `view()` its picture, `light()` its walk light, `bars()` draws the panel's rows again, `onEscape` what Escape does while playing (with none,
+ * the key is let through). `name`: what "Play anyway" is kept under, for one whose id is new each time. Gives { play(pressed), acts: what its buttons do, moves(): the walking ones, settle(): the bar for a lock or the end, or '', ask, drop, back, unwarn, asking, fresh, calm, key }.
  */
-export function createPlaying({ ctx, project, root, el, view, bars, onEscape = null, name: called = '' }) {
+export function createPlaying({ ctx, project, root, el, view, light = () => null, bars, onEscape = null, name: called = '' }) {
   const doc = el.ownerDocument;
   let ask = null;        // the lock somebody is working on: { key, id, label, d: the lock, at, hint: how many were asked for }
   let warned = null;        // the note that is asked before something that can flash is played
-  const calm = () => { const w = warned; warned = null; if (!w) return; const had = w.el?.contains(doc.activeElement); w.dismiss(); if (had) el.querySelector('.mk-top button,[data-act="play"]')?.focus({ preventScroll: true }); };
+  const calm = () => warned?.dismiss();
+  const playButton = () => el.querySelector('.mk-top [data-act="play"]');
   /** True: it can flash fast, nobody has said to play it here yet, and it is being asked. Nothing plays until somebody says so, and a project that was put in its place meanwhile, or made faster, is asked about itself. */
   const askedFirst = (pressed) => {
     calm(); const { place, name } = project.get(), key = called || `maker:${place.id}`, rate = flashRate(project.get().line, project.pace());
     if (!shouldWarn({ canFlash: flashesFast(project.get().line, project.pace()), setting: ctx.flashWarning || 'first', limit: flashLimit(ctx), seen: flashAgreed(key, rate) })) return false;
-    const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings); } catch { /* no menu here */ } },
-      onPlay: () => { warned = null; if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { play(); return; } agreeFlash(key, rate); start(); } });
+    const w = showFlashWarning(el, { title: name, onSetting: () => { try { root.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu here */ } },
+      onClose: (had) => { warned = null; const b = playButton(); if (had) b?.focus({ preventScroll: true }); light()?.lightOn(b); },       // back to what asked it
+      onPlay: () => { if (project.get().place.id !== place.id || flashRate(project.get().line, project.pace()) > rate + 0.01) { play(); return; } agreeFlash(key, rate); start(); } });
     // After a press, "Don't play" has the focus, so that a second press on Play's key does not start it.
-    warned = w; if (pressed) [...(w.el?.querySelectorAll('button') || [])].at(-1)?.focus({ preventScroll: true });
+    warned = { ...w, of: place.id }; const no = w.el?.querySelector('button'); if (pressed) no?.focus({ preventScroll: true }); light()?.lightOn(no);
     return true;
   };
   const start = (pressed = true) => { project.play(); if (pressed && !project.get().module) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); };
@@ -127,6 +129,10 @@ export function createPlaying({ ctx, project, root, el, view, bars, onEscape = n
     play, acts, moves, ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
     drop() { ask = null; },
+    /** The question that is up, for the walk light's `within`: only its own buttons are walked. */
+    asking: () => (warned?.el?.isConnected ? warned.el : null),
+    /** A question about something that plays already, or that another project is in the place of, is put away. */
+    fresh() { if (warned && (project.playing() || warned.of !== project.get().place.id)) calm(); },
     back() { if (!ask) return false; acts.leave(); return true; },
     unwarn() { if (!warned?.el?.isConnected) return false; calm(); return true; },
   };

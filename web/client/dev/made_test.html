@@ -108,6 +108,11 @@ try {
     let p = await open('made', row, { state: state() });
     check('*** it does not start by itself: it asks, and is still ***', !!p.note() && !p.playing()); check('the keyboard stays where it was', document.activeElement === had);
     [...p.note().querySelectorAll('button')].find((b) => b.textContent === 'Don\'t play').click(); check('*** not played, there is a Play button ***', !p.note() && !p.playing() && p.acts().includes('play'));
+    {
+      const lit = () => p.el.querySelector('.is-scan'), go = (v) => p.bus.publish(`made/${v}`, {});
+      go('next'); check('one switch: the light is on Play', lit()?.dataset.act === 'play', lit()?.textContent); go('select'); const round = []; for (let i = 0; i < 4; i++) { round.push(lit()?.textContent); go('next'); }
+      check('*** and then only on the question\'s own buttons ***', round.join() === 'Don\'t play,Play anyway,Flash limit,Don\'t play', round.join()); [...p.note().querySelectorAll('button')][0].click();
+    }
     p.press('play'); check('... which asks again', !!p.note() && !p.playing()); [...p.note().querySelectorAll('button')].find((b) => b.textContent === 'Play anyway').click(); check('played anyway', p.playing() && !p.note()); p.end();
     p = await open('made', row, { state: state() }); check('*** once is enough, though its id is new each time ***', p.playing() && !p.note()); p.end();
     forgetFlashSeenForTest(); p = await open('made', row, { state: state(), more: { flashLimitPerSecond: 3 } }); check('*** with a flash limit it starts by itself, slower ***', p.playing() && !p.note()); check('nothing left behind', p.end());
