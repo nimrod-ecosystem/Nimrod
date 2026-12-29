@@ -32,7 +32,7 @@ export function settingsOnly(values, manifest) {
 
 /** `panelRec(id)`: the panel on this dashboard, { id, type, title, state, instance }, or null. `manifestOf(type)`. */
 export function createOpened({ project, panelRec = () => null, manifestOf = () => null }) {
-  let live = null;                       // the one running in the middle, for the choices only it knows (a list of albums)
+  let liveEl = null, live = null;                       // the one running in the middle, for the choices only it knows (a list of albums)
   const mod = () => project.get().module || null;
   const real = () => { const m = mod(); if (!m?.panel) return null; let r = null; try { r = panelRec(m.panel); } catch { r = null; } return r?.type === m.type && r.state ? r : null; };
   const isCopy = () => { const m = mod(); return !!m && (m.copy || !real()); };
@@ -94,7 +94,9 @@ export function createOpened({ project, panelRec = () => null, manifestOf = () =
     mod, real, isCopy, title, rec, stateForLive, events: noEvents,
     /** What is running changes when this does: the project, the module, or whose settings they are. */
     key: () => { const m = mod(); return m ? `${project.get().id}/${m.type}/${isCopy() ? 'copy' : m.panel}` : ''; },
-    live(inst) { live = inst; },
+    live(inst, el = null) { live = inst; liveEl = inst ? el : null; },
+    /** The one in the middle, for a look inside it (module_inside.js): what it drew here, with the settings a change goes to. */
+    inside(id) { const r = live && liveEl ? rec() : null; return r && { ...r, id, el: liveEl }; },
     /** `what`: { panel } or { type }. A new project, as any other start is. */
     open({ panel = '', type = '' }) {
       let r = null; try { r = panel ? panelRec(panel) : null; } catch { r = null; }

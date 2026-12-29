@@ -261,6 +261,9 @@ export const SUITES = [
   // row 2.878 (2026-12-28): any signal to anything that can take one.
   'wires',
   'dice_hearts',
+  'stages',       // row 2.878: a game's stages (stages.js), and how hard it is (difficulty.js)
+  'node_graph',   // row 2.878: the wires as boxes and lines, in groups
+  'face',         // row 2.878: each piece of a module's face, moved, sized, turned, and hidden
   'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',

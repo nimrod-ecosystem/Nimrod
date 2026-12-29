@@ -72,6 +72,81 @@ export function preset(id) {
 
 export function slotCount(id) { return preset(id).slots; }
 
+// *** HOW BIG EACH COLUMN AND ROW IS (row 2.878, 2026-12-29). *** `layout.sizes`: { <preset>: { cols: [75, 25], rows: [...] } }, in percent. One set
+// for each layout, so trying another and coming back finds the sizes as they were left. Absent: the layout's own, as it always was.
+// THE LEAST A PANEL IS SQUEEZED TO, in percent: about 150 pixels of a tablet, where a button and a few words still fit.
+export const LEAST_SHARE = 12;
+/** '2fr 1fr' as percents. PURE. */
+export function tracksOf(css) {
+  const n = String(css || '').trim().split(/\s+/).map((t) => parseFloat(t) || 1);
+  const all = n.reduce((a, b) => a + b, 0);
+  return n.map((v) => Math.round((v / all) * 1000) / 10);
+}
+const goodShares = (l, n) => Array.isArray(l) && l.length === n && l.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 100);
+/** The sizes a layout is drawn at: its own, or what somebody chose: { cols, rows } in percent. PURE. */
+export function gridSizes(layout) {
+  const p = preset(layout && layout.preset);
+  const own = { cols: tracksOf(p.cols), rows: tracksOf(p.rows) };
+  const s = layout && layout.sizes && typeof layout.sizes === 'object' ? layout.sizes[p.id] : null;
+  return { cols: goodShares(s?.cols, own.cols.length) ? s.cols.slice() : own.cols, rows: goodShares(s?.rows, own.rows.length) ? s.rows.slice() : own.rows };
+}
+const asPreset = (p, s) => JSON.stringify(s) === JSON.stringify({ cols: tracksOf(p.cols), rows: tracksOf(p.rows) });
+/** Every saved set of sizes that fits its layout and differs from the layout's own, or null. PURE. */
+export function normalizeSizes(sizes) {
+  const out = {};
+  for (const p of PRESETS) {
+    if (p.page || !sizes || typeof sizes !== 'object' || !sizes[p.id]) continue;
+    const s = gridSizes({ preset: p.id, sizes });
+    if (!asPreset(p, s)) out[p.id] = s;
+  }
+  return Object.keys(out).length ? out : null;
+}
+/** A layout with new sizes for the layout it is in (null: the layout's own again). Anything else on it is kept. PURE. */
+export function withSizes(layout, sizes) {
+  const next = { ...(layout || {}) };
+  const all = { ...(next.sizes && typeof next.sizes === 'object' ? next.sizes : {}) };
+  const id = preset(next.preset).id;
+  if (sizes) all[id] = sizes; else delete all[id];
+  const clean = normalizeSizes(all);
+  if (clean) next.sizes = clean; else delete next.sizes;
+  return next;
+}
+
+// *** PANELS THAT SHARE ONE PLACE, AS TABS (row 2.878, 2026-12-29). *** `layout.tabs`: [[id, id, ...], ...]. A list belongs to whichever slot holds one
+// of its ids, and that one is in front. By id and not by slot number, so a panel moved to another slot, or another layout tried, takes its tabs along.
+/** The lists that can be trusted: known ids, each in one list, with no more than one of a list in a slot and none placed freely. PURE. */
+export function normalizeTabs(raw, valid, slots = [], placed = new Set()) {
+  const used = new Set(), out = [];
+  for (const g of Array.isArray(raw) ? raw : []) {
+    let front = false;
+    const ids = [];
+    for (const id of Array.isArray(g) ? g : []) {
+      if (typeof id !== 'string' || !valid.has(id) || used.has(id) || placed.has(id)) continue;
+      if (slots.includes(id)) { if (front) continue; front = true; }
+      used.add(id); ids.push(id);
+    }
+    if (ids.length > 1) out.push(ids);
+  }
+  return out;
+}
+/** The ids sharing the place `id` is in, itself among them, in order; [] when it has it to itself. PURE. */
+export const tabsOf = (layout, id) => (id && Array.isArray(layout?.tabs) ? layout.tabs.find((g) => Array.isArray(g) && g.includes(id)) || [] : []);
+/** The one of them in a slot, or null. PURE. */
+export const tabInFront = (layout, id) => tabsOf(layout, id).find((x) => (layout.slots || []).includes(x)) || null;
+/** A layout with `id` in no list, and still wherever else it was. PURE. */
+export function withoutTab(layout, id) {
+  const next = { ...(layout || {}) }, tabs = (Array.isArray(next.tabs) ? next.tabs : []).filter(Array.isArray).map((g) => g.filter((x) => x !== id)).filter((g) => g.length > 1);
+  if (tabs.length) next.tabs = tabs; else delete next.tabs;
+  return next;
+}
+/** A layout with `id` behind `front`: out of the slot it was in, and last of the tabs there. PURE. */
+export function withTab(layout, front, id) {
+  if (!front || !id || front === id) return { ...(layout || {}) };
+  const next = withoutTab(layout, id), tabs = (next.tabs || []).map((g) => [...g]), at = tabs.find((g) => g.includes(front));
+  if (at) at.push(id); else tabs.push([front, id]);
+  return { ...next, slots: (Array.isArray(next.slots) ? next.slots : []).map((s) => (s === id ? null : s)), tabs };
+}
+
 // Bring any stored layout into a shape the renderer can trust:
 //   * an unknown preset falls back to the default rather than blanking the screen;
 //   * the slot list is padded/truncated to the preset's slot count;
@@ -104,6 +179,10 @@ export function normalizeLayout(layout, validIds = []) {
   if (placed.length) out.placed = placed;
   const scene = normalizeScene(layout && layout.scene);
   if (scene) out.scene = scene;
+  const sizes = normalizeSizes(layout && layout.sizes);
+  if (sizes) out.sizes = sizes;
+  const tabs = normalizeTabs(layout && layout.tabs, valid, slots, new Set(placed.map((e) => e.id)));
+  if (tabs.length) out.tabs = tabs;
   return out;
 }
 
@@ -383,11 +462,14 @@ export function layoutChange(before, after) {
 
 // The CSS a renderer needs for the container and each slot. Kept here so the composer's
 // little preview and the real kiosk cannot drift apart.
-export function gridStyle(presetId) {
+export function gridStyle(presetId, sizes = null) {
   const p = preset(presetId);
   // A page: one column of parts as tall as each says (the cells carry their heights), and the stage scrolls.
   if (p.page) return 'display:grid;grid-template-columns:1fr;grid-auto-rows:auto;align-content:start;overflow-y:auto;overflow-x:hidden;';
-  return `display:grid;grid-template-columns:${p.cols};grid-template-rows:${p.rows};`;
+  // `sizes`: the layout's own `sizes`. Written as the preset's words when nobody has chosen, so an untouched screen is what it always was.
+  const s = normalizeSizes(sizes)?.[p.id] || null;
+  const fr = (l) => l.map((v) => `${v}fr`).join(' ');
+  return `display:grid;grid-template-columns:${s ? fr(s.cols) : p.cols};grid-template-rows:${s ? fr(s.rows) : p.rows};`;
 }
 
 export function slotStyle(presetId, i) {
@@ -433,7 +515,8 @@ export function resolveLayout(saved, modules = [], { spareOk = null } = {}) {
   const rawSlots = Array.isArray(saved && saved.slots) ? saved.slots : [];
   // Stage R: a module placed freely is placed, so it is never "spare" for an orphaned slot.
   const placed = new Set([...l.slots.filter(Boolean), ...(l.placed || []).map((p) => p.id)]);
-  const spare = modules.filter((m) => !placed.has(m.id) && !isHud(m));
+  // Nor is one behind a tab: it has a place already.
+  const spare = modules.filter((m) => !placed.has(m.id) && !tabInFront(l, m.id) && !isHud(m));
   for (let i = 0; i < l.slots.length && spare.length; i++) {
     if (!l.slots[i] && rawSlots[i]) l.slots[i] = spare.shift().id;
   }
@@ -476,7 +559,7 @@ export function withPreset(saved, presetId, modules = [], { spareOk = null } = {
     if (id && valid.has(id) && !seen.has(id) && !free.has(id)) { seen.add(id); slots.push(id); }
     else slots.push(null);
   }
-  const spare = (modules || []).filter((m) => m && m.id && !seen.has(m.id) && !free.has(m.id) && !isHud(m)
+  const spare = (modules || []).filter((m) => m && m.id && !seen.has(m.id) && !free.has(m.id) && !isHud(m) && !tabInFront({ ...base, slots }, m.id)
     && (typeof spareOk !== 'function' || (() => { try { return spareOk(m) !== false; } catch { return true; } })()));
   for (let i = 0; i < p.slots && spare.length; i += 1) {
     if (i >= slots.length) slots.push(null);

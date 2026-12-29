@@ -118,12 +118,19 @@ export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, f
   });
 }
 
-/** One wire in words: "When Did you know changes its fact, press Next in Photos." */
-export function wireWords(w, ends) {
+/**
+ * One wire as a sentence somebody could say: "When “Rolled” happens in Dice, “Next” happens in Photos." Mike, 2026-12-29: click anything, and it says
+ * so: "it takes the volume from this module and uses that to control the speed of the player on this module."
+ */
+export function wireSentence(w, ends) {
   const at = (e) => ends.find((x) => x.id === e?.instance);
-  const f = w.from && at(w.from), t = at(w.to);
-  const out = f?.sends.find((p) => p.id === w.from.port), into = t?.takes.find((p) => p.id === w.to.port);
-  const who = w.from ? `${f?.name || 'A panel that is gone'}: ${out?.label || w.from.port}` : (OTHER_SOURCES[w.source?.kind] || 'Something else');
-  return `${who} → ${t?.name || (w.to.room ? 'Something in the room' : 'A panel that is gone')}: ${into?.label || w.to.port.replace(/^(do|set):/, '')}`;
+  const f = w.from && at(w.from), t = at(w.to), port = f?.sends.find((p) => p.id === w.from.port), into = t?.takes.find((p) => p.id === w.to.port);
+  const what = `“${into?.label || w.to.port.replace(/^(do|set):/, '')}”`, who = t?.name || (w.to.room ? 'something in the room' : 'a panel that is gone');
+  const says = `“${port?.label || w.from?.port || ''}”`, whose = f?.name || 'a panel that is gone';
+  const set = String(w.to.port).startsWith(SET), how = w.source?.how;
+  if (!w.from) return `${OTHER_SOURCES[w.source?.kind] || 'Something else'} sets ${what} in ${who}.`;
+  if (port?.class === 'continuous' || (set && !how)) return `It takes ${says} from ${whose}, and uses it for ${what} in ${who}.`;
+  if (!set) return `When ${says} happens in ${whose}, ${what} happens in ${who}.`;
+  return `When ${says} happens in ${whose}, ${what} in ${who} ${how === 'step' ? 'moves on a step' : how === 'go' ? 'changes, and stays' : 'changes, then goes back'}.`;
 }
-const OTHER_SOURCES = { clock: 'The time of day', lfo: 'A slow wave', data: 'What has been played', verb: 'A switch', bus: 'Something on this screen' };
+export const OTHER_SOURCES = { clock: 'The time of day', lfo: 'A slow wave', data: 'What has been played', verb: 'A switch', bus: 'Something on this screen' };

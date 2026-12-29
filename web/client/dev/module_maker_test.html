@@ -35,6 +35,8 @@ import { checkGame, sentence } from '../game_file.js';
 import { checkAdventure } from '../adventure_written.js';
 import '../modules/game_maker.js';
 import '../modules/adventure.js';
+import '../modules/stranded.js';
+import { HISTORY } from '../stranded_world.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
@@ -486,6 +488,14 @@ try {
       t.press('leavelist'); await wait(); check('put down, it is the whole module again, and theirs is in the list', !list() && /Three doors/.test(mid().textContent) && button(t.el, 'My star').length === 1, t.el.textContent.slice(0, 200));
       v.press('side:projects'); v.press('module'); await pickIn('Adventure'); v.press('side:projects'); await wait(); await wait();
       const kite = [...t.el.querySelectorAll('[data-act^="spot:"]')].find((b) => /Kite/.test(b.textContent)); kite?.click(); await wait(); check('*** a story taken apart: pages and choices, and the module plays that one ***', /Page 1, where it starts/.test(t.el.textContent) && /Play “The Kite in the Oak”/.test(mid().textContent), mid().textContent.slice(0, 300));
+      // A world for Stranded in Time. What each press in it does is dev/stranded_test.html's; here, that the maker hands it over, both ways.
+      rows.stranded_worlds = kept({ other: 1 }); v.press('side:projects'); v.press('module'); await pickIn('Stranded in Time'); v.press('side:projects'); await wait(); await wait();
+      button(t.el, HISTORY.name)[0]?.click(); await wait(); const labels = () => [...t.el.querySelectorAll('.mk-word > span')].map((s) => s.textContent), long = () => [...t.el.querySelectorAll('textarea[data-spot]')];
+      check('*** Stranded in Time opened: its world is taken apart, and real history can not be reworded ***', list()?.name === HISTORY.name && /This is real history/.test(t.el.textContent) && /It can be played/.test(t.el.textContent) && !labels().includes('What grows there') && button(mid(), 'Pick a year').length === 1, mid().textContent.slice(0, 300));
+      button(t.el, 'Make it a made-up world')[0].click(); await wait(); check('*** made up, its places can be, and the game in the middle has no years ***', list().real === false && labels().includes('What grows there') && button(mid(), 'Pick a place').length === 1 && !button(mid(), 'Pick a year').length, mid().textContent.slice(0, 300));
+      await type(long().find((b) => b.value === HISTORY.intro), 'The raft came apart on the rocks.'); check('*** how it starts is typed, and the game says it ***', list().intro === 'The raft came apart on the rocks.' && /The raft came apart/.test(mid().textContent), mid().textContent.slice(0, 300));
+      t.press('keep'); const mine = Object.entries(rows.stranded_worlds.get()).filter(([k]) => k.startsWith('world_')); check('*** kept with their worlds, where the game looks for them, and the rest left alone ***', mine.length === 1 && mine[0][1].world.intro === list().intro && rows.stranded_worlds.get().other === 1, J(mine.map(([k]) => k)));
+      check('ours stays as it is', HISTORY.real === true && /time machine/i.test(HISTORY.intro + HISTORY.goal.broken) && readProject(JSON.parse(J(project()))).module.list.intro === list().intro);
     }
     for (const x of [v, t, n, w]) x.m.destroy(); check('nothing left behind', [v, t, n, w].every((x) => !x.el.innerHTML));
   }

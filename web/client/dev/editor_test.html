@@ -251,8 +251,10 @@ try {
   sec(ed, 's').querySelector('[data-em-step="1"][data-em-key="font"]').click();
   check('*** › on Font writes the next font to the sign\'s own settings ***',
     !!t.arr.recFor('b1').state.get().font && t.arr.recFor('b1').state.get().font !== fontBefore, J(t.arr.recFor('b1').state.get()));
-  check('a part of a panel says it has no transform of its own (it moves with its panel)',
-    (sec(ed, 't')?.textContent || '').includes(EDITOR_WORDS.partTransform));
+  // Row 2.878 (2026-12-29): a piece of a module's face has a place of its own (face.js). It used to say it moves with its panel.
+  check('a part of a panel has a place, a size, and a turn of its own on the face',
+    ['faceX', 'faceY', 'faceSize', 'faceTurn'].every((k) => !!sec(ed, 't')?.querySelector(`[data-em-key="${k}"]`)) && !(sec(ed, 't').textContent || '').includes(EDITOR_WORDS.partTransform),
+    sec(ed, 't')?.textContent);
   check('a sign in a cell: Delete and Duplicate say why they do nothing here, on the button and in the line',
     bar(ed, 'delete').disabled && bar(ed, 'duplicate').disabled && bar(ed, 'duplicate').title === EDITOR_WORDS.cannotCopy
     && (ed.el.querySelector('[data-se-why]')?.textContent || '').includes('Duplicate:'));
