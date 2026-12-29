@@ -2092,12 +2092,14 @@ registerModule(
     // back too, and a copied dashboard names the same files. What nothing uses is shown in the editor ("Recordings nothing uses"), to hear and to choose from.
     // AGAINST: leftovers stay until somebody looks, a few KB each. That won't fill a device soon, and a deleted voice can't be got back.
     function closeSoundDialog() { try { soundDlg?.close?.(); } catch { /* gone */ } soundDlg = null; }
+    /** Resolves when its window has closed, so the card's options are drawn again: Play and Remove are there as soon as a recording is kept. */
     function openSound(cellId, mode) {
-      if (!drafting) return;
+      if (!drafting) return null;
       const cell = (drafting.draft.cells || []).find((x) => x && x.id === cellId);
-      if (!cell) return;
+      if (!cell) return null;
       closeSoundDialog();
-      soundDlg = openSoundDialog({
+      return new Promise((done) => { soundDlg = openSoundDialog({
+        onClosed: done,
         word: cell.say || cell.word, mode, sounds: soundsNow(),
         recorder: ctx.wordRecorder || (() => createWordRecorder({ micOwner: ctx.micOwner || null })),
         onKept: (r) => {
@@ -2107,7 +2109,7 @@ registerModule(
             return { board: k < 0 ? b : draftSetCell(b, k, { sound: { file: r.file, from: r.from } }) };
           });
         },
-      });
+      }); });
     }
     async function playCellSound(file, from = soundsNow()) {
       let r = null;
@@ -2189,7 +2191,7 @@ registerModule(
     function lookForLeftovers() {
       const mine = leftFor = {};
       leftovers = null;
-      keeping.then(async () => {
+      return keeping.then(async () => {
         let got = { list: [], unmarked: 0, failed: true };
         try {
           const { mine: all, unmarked } = await soundsNow().own.list(), free = new Set(await unusedOf(all.map((x) => x.file)));
@@ -2202,7 +2204,7 @@ registerModule(
     }
     /** Delete these recordings from this device, FROM THE ANSWER TO A QUESTION. Looked at once more first: a board may have started using one since the list was made. */
     function dropLeftovers(which) {
-      if (!drafting || cfg.locked || !which.length) return;
+      if (!drafting || cfg.locked || !which.length) return null;
       const busy = 'Deleting…';
       drafting.ask = null; drafting.left = null; drafting.note = busy; leftovers = null;
       keeping = keeping.then(async () => {
@@ -2215,11 +2217,12 @@ registerModule(
         applyConfig();
       });
       applyConfig();
+      return keeping;
     }
     /** Delete versions of the board at `key`, FROM THE ANSWER TO A QUESTION. The board itself and the version that is the same as it are not among them (`lookForVersions`). */
     function dropVersions(list, key) {
       const kept = !cfg.locked && key && !isBuiltIn(key) ? ownAt(key)?.kept : null;
-      if (!drafting || !kept || !list.length) return;
+      if (!drafting || !kept || !list.length) return null;
       const busy = 'Deleting…', id = versionId(kept);
       drafting.ask = null; drafting.drop = null; drafting.note = busy; versions = null;
       keeping = keeping.then(async () => {
@@ -2234,6 +2237,7 @@ registerModule(
         applyConfig();
       });
       applyConfig();
+      return keeping;
     }
     /** Into the DRAFT, as one step for Undo: the board people use changes when Save is pressed, like any other change. */
     function goBackTo(v) {
@@ -2530,8 +2534,8 @@ registerModule(
             ...(soundsNow() ? [
               { id: 'sound-record', label: c.sound ? 'Record it again…' : 'Record this word…',
                 note: 'The person this board speaks for, or somebody they have said may lend their voice.',
-                run: () => { openSound(c.id, 'record'); } },
-              { id: 'sound-file', label: 'Use a sound file…', run: () => { openSound(c.id, 'file'); } },
+                run: () => openSound(c.id, 'record') },
+              { id: 'sound-file', label: 'Use a sound file…', run: () => openSound(c.id, 'file') },
             ] : []),
             ...(c.sound && soundsNow() ? [
               { id: 'sound-play', label: 'Play its sound', run: () => { playCellSound(c.sound.file); } },
@@ -2628,7 +2632,7 @@ registerModule(
         out.push({ ...whole, asking: true, fields: [], values: () => ({}), set: () => {},
           help: `Delete ${one ? nameOf(which[0]) : `all ${which.length} old versions`} of “${d.name}”? ${one ? 'It' : 'They'} cannot be brought back. The board itself stays as it is. `
             + `${one ? 'Its' : 'Their'} recordings stay on this device. The ones nothing uses are in “Recordings nothing uses”.`,
-          actions: [{ id: 'drop-yes', at: 'versions', label: one ? 'Delete it' : 'Delete them', run: () => { dropVersions(which, drafting.key); } }, cancel] });
+          actions: [{ id: 'drop-yes', at: 'versions', label: one ? 'Delete it' : 'Delete them', run: () => dropVersions(which, drafting.key) }, cancel] });
         return out;
       }
       if (drafting.ask === 'left') {
@@ -2643,7 +2647,7 @@ registerModule(
             ...all.slice(from, from + VERSIONS_SHOWN).map((x) => ({ id: `left-${x.file}`, label: leftName(x), run: sure(`left-${x.file}`, [x]) })),
             ...(all.length > VERSIONS_SHOWN ? [{ id: 'left-more', label: further ? 'Show older ones' : 'Show the newest ones', run: () => { drafting.page = further ? drafting.page + 1 : 0; applyConfig(); } }] : []),
             ...(all.length > 1 ? [{ id: 'left-all', label: `Delete all ${all.length} of them…`, run: sure('left-all', all) }] : []),
-            ...(leftovers?.failed ? [{ id: 'left-look', label: 'Look again', run: () => { lookForLeftovers(); applyConfig(); } }] : []),
+            ...(leftovers?.failed ? [{ id: 'left-look', label: 'Look again', run: () => { const read = lookForLeftovers(); applyConfig(); return read; } }] : []),
             cancel,
           ] });
         return out;
@@ -2655,7 +2659,7 @@ registerModule(
             + `${one ? 'A copy' : 'Copies'} in your Nimrod folder will stay there.`,
           actions: [
             ...(one ? [{ id: 'left-play', label: 'Play it', run: () => { playCellSound(which[0].file, soundsNow()?.own); } }] : []),
-            { id: 'left-yes', label: one ? 'Delete it' : 'Delete them', run: () => { dropLeftovers(which); } }, cancel] });
+            { id: 'left-yes', label: one ? 'Delete it' : 'Delete them', run: () => dropLeftovers(which) }, cancel] });
         return out;
       }
       if (drafting.ask === 'back') {
@@ -2721,7 +2725,7 @@ registerModule(
           ...(state?.get?.()?.deletedBoard?.board ? [{ id: 'put-back', label: `Put back “${state.get().deletedBoard.board.name || 'the deleted board'}”`,
             run: () => { putBackBoard(); } }] : []),
           ...(soundsNow() ? [{ id: 'left', label: 'Recordings nothing uses…', note: 'Hear them, and delete the ones you do not want (beta).',
-            run: () => { drafting.ask = 'left'; drafting.note = ''; drafting.page = 0; lookForLeftovers(); applyConfig(); } }] : []),
+            run: () => { drafting.ask = 'left'; drafting.note = ''; drafting.page = 0; const read = lookForLeftovers(); applyConfig(); return read; } }] : []),
         ],
       });
       return out;

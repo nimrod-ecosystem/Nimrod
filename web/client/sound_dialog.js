@@ -31,9 +31,10 @@ export const SOUND_DIALOG_WORDS = Object.freeze({
  * Open the dialog. `word`: what to say. `mode`: 'record' or 'file'. `sounds`: board_sounds.js's store (`keep`).
  * `recorder`: () => a recorder (board_sounds.js createWordRecorder). `onKept({ file, from, folder })` when a sound is kept.
  * `words`: any of SOUND_DIALOG_WORDS said another way, for something that is not a board's card.
+ * `onClosed()` when it is gone, however that came about.
  * Returns { close(), el }.
  */
-export function openSoundDialog({ word = '', mode = 'record', sounds = null, recorder = null, onKept = null, words = {},
+export function openSoundDialog({ word = '', mode = 'record', sounds = null, recorder = null, onKept = null, onClosed = null, words = {},
   doc = (typeof document !== 'undefined' ? document : null), makeAudio = (url) => new Audio(url) } = {}) {
   if (!doc) return { close() {}, el: null };
   const say = { ...SOUND_DIALOG_WORDS, ...words };
@@ -49,12 +50,14 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
   let api = null, blob = null, url = null, error = '', note = '', audio = null, closed = false;
   const secs = Math.round(MAX_RECORD_MS / 1000);
 
-  const btn = (attr, label, primary = false) => `<button type="button" class="snd-btn${primary ? ' snd-primary' : ''}" ${attr}>${label}</button>`;
+  const btn = (attr, label, primary = false) => `<button type="button" class="n-btn ${primary ? 'is-go' : 'is-soft'}" ${attr}>${label}</button>`;
+  // The site's one button (buttons.css), as in the rest of the editor: 48px, for hands that are not steady.
+  const buttons = (inner) => `<div class="snd-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${inner}</div>`;
   function body() {
     if (phase === 'file') {
       return `<p class="snd-hint">Choose a sound file for “${esc(word)}”.</p>
-        <input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.webm,.flac" data-snd-input>
-        <div class="snd-row">${btn('data-snd-cancel', 'Cancel')}</div>`;
+        <input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.webm,.flac" class="n-btn is-soft" style="max-width:100%;margin:0 0 8px" data-snd-input>
+        ${buttons(btn('data-snd-cancel', 'Cancel'))}`;
     }
     if (phase === 'keeping') return `<p class="snd-hint" role="status">${say.keeping}</p>`;
     let row;
@@ -65,7 +68,7 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
     else row = `<span class="snd-hint" role="status">${blob ? 'Recorded. Play it back, then keep it or record again.' : 'Nothing was recorded. Try again.'}</span>`
       + (blob ? btn('data-snd-play', 'Play it back') + btn('data-snd-keep', 'Keep', true) : '')
       + btn('data-snd-redo', 'Record again') + btn('data-snd-cancel', 'Cancel');
-    return `<p class="snd-hint" data-snd-whose>${esc(say.whose(word))}</p><div class="snd-row">${row}</div>`;
+    return `<p class="snd-hint" data-snd-whose>${esc(say.whose(word))}</p>${buttons(row)}`;
   }
   function render() {
     if (closed) return;
@@ -85,6 +88,7 @@ export function openSoundDialog({ word = '', mode = 'record', sounds = null, rec
     stopAudio(); dropUrl();
     el.remove();
     doc.removeEventListener('keydown', onKey, true);
+    try { onClosed?.(); } catch (err) { console.error('sound dialog: closed', err); }
   }
   async function start() {
     let r = null;

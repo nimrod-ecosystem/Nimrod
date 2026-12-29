@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>the communication board — position is sacred — test</title>
 <link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
 <style>
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
   h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
@@ -1009,9 +1010,42 @@ try {
     const kept = [], removed = [];
     const store = { keep: async (blob, o) => { const r = { file: `snd-${kept.length + 1}.webm`, from: o.from, folder: 'saved' }; kept.push({ ...o, file: r.file }); return r; },
       url: async () => ({ url: 'about:blank', release: () => {} }), remove: (f) => removed.push(f), own: { list: async () => ({ unmarked: 0, mine: kept.map((k, i) => ({ file: k.file, word: k.word, from: k.from, added_at: i + 1 })) }) } };
+    // In the real editor: what its options show by themselves, with no card picked again (2026-12-29: Play and Remove came only then).
+    const asEdited = async (wordRecorder) => {
+      const { createEditMode } = await import('../edit_mode.js');
+      const cell = document.createElement('div'), el = document.createElement('div');
+      cell.style.cssText = 'position:relative;width:640px;height:420px'; el.style.cssText = 'width:100%;height:100%'; cell.append(el); document.body.append(cell);
+      const b2 = createBus(), row = fakeState({ boardId: 'custom', board: { id: 'own-e', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea' }] } });
+      const it = mountModule('board', { mount: el, bus: b2, events: fakeEvents(), state: row, instanceId: 'b-e', output: { say: () => {} }, boardSounds: store, wordRecorder,
+        profiles: { soundsUsed: async () => [] }, boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
+      it.init(); await sleep(20);
+      const em = createEditMode({ bus: b2, recs: () => [{ id: 'b-e', type: 'board', title: 'Board', el, instance: it, state: row }], boxOf: () => cell });
+      em.enter('b-e');
+      const press = (id) => cell.querySelector(`[data-em-run="${id}"]`), ask = (sel) => document.querySelector(`[data-sound-dialog] ${sel}`);
+      const tall = (sel) => [...document.querySelectorAll(sel)].map((x) => Math.round(x.getBoundingClientRect().height));
+      em.select('card-a'); await sleep(20);
+      press('sound-record').click(); await sleep(20);
+      const same = Math.min(...tall('[data-em-run]')), sizes = tall('[data-sound-dialog] button');
+      ask('[data-snd-start]').click(); await sleep(0);
+      sizes.push(...tall('[data-sound-dialog] button')); await sleep(60);
+      sizes.push(...tall('[data-sound-dialog] button'));
+      check('*** the recorder\'s buttons are as big as the rest of the editor\'s ***', sizes.length > 5 && Math.min(...sizes) >= 44 && Math.min(...sizes) >= same, JSON.stringify({ sizes, same }));
+      ask('[data-snd-keep]').click(); await sleep(60);
+      check('*** Keep: Play and Remove are there at once, and it says "Record it again" ***', !!press('sound-play') && !!press('sound-remove') && press('sound-record')?.textContent === 'Record it again…', cell.querySelector('[data-em-opts]')?.textContent);
+      press('sound-remove').click(); await sleep(20);
+      check('...removed: they are gone at once', !press('sound-play') && !press('sound-remove'));
+      em.select(null); await sleep(20); press('undo').click(); await sleep(20); em.select('card-a'); await sleep(20);
+      check('*** Undo, in the editor: the recording is back, with Play and Remove ***', !!press('sound-play') && !!press('sound-remove'));
+      press('sound-remove').click(); em.select(null); await sleep(20);
+      press('throw').click(); await sleep(20);                  // and with it what Undo could bring back
+      press('left').click(); await sleep(120);
+      check('*** the list of recordings nothing uses comes by itself once it is read ***', !!cell.querySelector('[data-em-run^="left-"]') && !/Looking at/.test(cell.querySelector('[data-em-help]')?.textContent || ''), cell.querySelector('[data-em-help]')?.textContent);
+      em.leave(); it.destroy(); cell.remove(); kept.length = 0; removed.length = 0;
+    };
     let stopped = 0;
     const recorder = () => ({ start: async ({ onStop }) => { setTimeout(() => onStop(new Blob(['x'], { type: 'audio/webm' })), 5); return true; },
       stop: () => { stopped++; }, cancel: () => {}, state: () => 'done' });
+    await asEdited(recorder);
     const st = fakeState({ boardId: 'custom', board: { id: 'own-s', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea' }] } });
     const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: 'b-s',
       output: { say: () => {} }, boardSounds: store, wordRecorder: recorder, profiles: { soundsUsed: async () => [] },

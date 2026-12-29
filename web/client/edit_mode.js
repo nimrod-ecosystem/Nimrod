@@ -39,6 +39,8 @@
 //               into a question ("Save over it?") and back;
 //             * a button's `run()` may answer { select: <target id>, focus: <field key> }: that thing is chosen next, with
 //               its text box ready when the press was a pointer's (never for a switch, whose keys would go into the box);
+//             * a button's `run()` may answer a promise, for something that ends later (a recorder's window, a list being read):
+//               the options are drawn again when it settles, unless somebody is typing in them then;
 //             * a button's `at`: the id whose place it takes, so the switch's light stays where it was;
 //             * `becomes()` the id to choose when this one is gone (an empty slot that is a card now);
 //             * `suggest` { key, for(text) -> [{ id, label, art }], pick(id, text) }: choices under that text row while it is
@@ -495,8 +497,14 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       if (sel.keepsTyping) keepTyping();
       const a = (sel.actions || []).find((x) => x.id === ds.emRun && typeof x.run === 'function');
       // A real pointer's press (a switch presses with .click(), and a key's press has no `detail`).
-      try { a?.run({ pointer: e.isTrusted && e.detail > 0 }); } catch (err) { console.error('edit mode: action', err); }
+      let r = null;
+      try { r = a?.run({ pointer: e.isTrusted && e.detail > 0 }); } catch (err) { console.error('edit mode: action', err); }
       if (!torn) draw();
+      // It ends later: then whatever shows this panel's options by that time is drawn again, which may not be this drawing of them.
+      if (typeof r?.then === 'function') {
+        const later = () => { for (const v of [...VIEWS]) if (v.panelId === sel.panelId) v.later(); };
+        r.then(later, (err) => { console.error('edit mode: action', err); later(); });
+      }
       return;
     }
     if (ds.emSugpick) {
@@ -598,7 +606,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   host.addEventListener('focusout', onLeave);
   host.addEventListener('input', onInput);
   draw();
-  const mine = { panelId: sel.panelId, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
+  const mine = { panelId: sel.panelId, later: () => { if (!torn && ![...host.querySelectorAll('[data-em-text]')].some(textTyped)) draw(); }, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
   VIEWS.add(mine);
   return {
     refresh: draw,
@@ -820,7 +828,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         s.set = (k, v) => { const ok = set(k, v); if (ok) again(); return ok; };
         s.patch = (p) => { const ok = patch(p); if (ok) again(); return ok; };
         if (t.redraws || t.face) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
-          ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); return r; } } : a));
+          ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); if (typeof r?.then === 'function') r.then(() => again(), () => again()); return r; } } : a));
         if (suggest) s.suggest = { ...suggest, pick: (...x) => { const r = suggest.pick(...x); again(); return r; } };
         return s;
       };
