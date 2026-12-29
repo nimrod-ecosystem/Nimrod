@@ -12,7 +12,7 @@
 import { registerModule, getManifest } from '../module.js';
 import { bindWalk } from '../control_walk.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
-import { createMarkedButtons } from '../panel_buttons.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { flashLimit } from '../flash_limit.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
@@ -30,7 +30,7 @@ const HOW = 'Nothing is saved as a module yet. Open the Module Maker, press Proj
 
 registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
   { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, options: [{ value: '', label: 'None yet' }],
-    note: 'What you saved as a module in the Module Maker, under Projects.' }, ...walkLightFields()],
+    note: 'What you saved as a module in the Module Maker, under Projects.' }, PANEL_BUTTONS_FIELD, ...walkLightFields()],
   description: 'Something you built in the Module Maker, on its own. It starts by itself, and you can walk around in it.' }, (ctx) => {
   const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
   const rowOf = (k, opts) => { try { return ctx.makeState?.(k, opts) || null; } catch { return null; } };
@@ -87,7 +87,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   }
   const DO = { play() { hand?.play(); }, pick(id) { try { state?.set?.({ what: id }); } catch (err) { console.error('made: which one', err); } what = id; look(); } };
 
-  const marked = createMarkedButtons(ctx);        // its own buttons go on the bar when this fills the screen
+  const marked = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${TYPE}/${v}`) });        // its buttons go on the bar while it is picked, or fills the screen
   return {
     ...marked.impl,
     init() {
@@ -102,7 +102,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       });
       const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-      const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
+      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
       marked.attach(el);
       light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
       offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));

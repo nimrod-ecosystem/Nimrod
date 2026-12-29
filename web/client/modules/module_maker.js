@@ -20,7 +20,7 @@ import { bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
-import { createMarkedButtons } from '../panel_buttons.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { mountBarList } from '../maker_bar_view.js';
 import { MADE, MADE_MAX, makeMade, listMade } from '../maker_made.js';
 import { btn, putStyle, createPlaying } from '../maker_play.js';
@@ -544,7 +544,7 @@ function make(type, pane) {
       }
       hand.key(e, mine);
     }
-    const letGo = () => view?.letGo(), marked = createMarkedButtons(ctx);
+    const letGo = () => view?.letGo(), marked = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${type}/${v}`) });      // only while it plays: nothing to build with is marked
     return {
       ...marked.impl,
       init() {
@@ -556,7 +556,7 @@ function make(type, pane) {
         el.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (b && el.contains(b) && !b.disabled) act(b);
           // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
-        const apply = (s) => { for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
+        const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
         light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
         // An open list gets the presses: it lies over the page.
@@ -595,7 +595,7 @@ function make(type, pane) {
 }
 const settings = walkLightFields();
 registerModule({ type: 'module_maker', title: 'Module Maker', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
-  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, ...settings],
+  { key: 'snap', label: 'Turn and size in steps when dragging', kind: 'toggle', default: true, level: 'standard', note: 'Off: any whole degree, and any size from half to double. The buttons go by steps either way.' }, PANEL_BUTTONS_FIELD, ...settings],
   description: 'Make a place out of things and wires, then press Play and walk around in it. Build it on a grid, and wire a button to a lamp or the time of day to the color of a wall.' }, make(MAKER_TYPES.view, null));
 registerModule({ type: 'maker_things', title: 'Maker: Things', core: 'new', dependsOn: 'local', importance: 'optional', settings,
   description: 'The things in the Module Maker’s room, and everything you can add to it. It goes beside the Module Maker.' }, make(MAKER_TYPES.things, 'things'));

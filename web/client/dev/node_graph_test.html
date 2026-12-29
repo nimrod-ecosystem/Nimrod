@@ -19,6 +19,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { graphOf, placesOf, cleanNotes, grouped, ungrouped, openGraph, GROUP_NAME_MOST } from '../node_graph.js';
+import { mountScene } from '../livescene.js';
 import { wireSentence, linkId } from '../wires.js';
 import { mountWiresPanel } from '../wires_panel.js';
 import { insideOf } from '../module_inside.js';
@@ -96,26 +97,34 @@ try {
     const g = openGraph(stage, { ends: ENDS, wires: () => wires, notes: { get: () => notes, set: (n) => { notes = JSON.parse(J(n)); } },
       connect: (a, b) => { wires = [...wires, wire(a.instance, a.port, b.instance, b.port)]; return { ok: true }; }, remove: (id) => { wires = wires.filter((w) => w.id !== id); }, onClose: (w) => { closed = w; } });
     const el = document.querySelector('[data-node-graph]'), box = (id) => el.querySelector(`[data-box="${id}"]`);
-    const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ng="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
+    const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ngr="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
     const point = (type, x, y, on) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 5, button: 0 }));
     const tap = (id) => { const r = box(id).getBoundingClientRect(), x = r.left + 20, y = r.top + 10; point('pointerdown', x, y, box(id)); point('pointerup', x, y, box(id)); };
+    {
+      // A moving background's styles are on the same page, and both once called theirs `ng`: the picture opened blank over the winter one (2026-12-29).
+      const host = document.createElement('div'); host.style.cssText = 'position:relative;width:200px;height:100px'; stage.append(host); const scene = mountScene(host, { scene: 'winter', motion: 'still' });
+      const rules = (list) => [...list].flatMap((r) => (r.selectorText ? [r.selectorText] : r.cssRules && !/keyframes/i.test(r.constructor.name) ? rules(r.cssRules) : [])), theirs = rules(document.getElementById('livescene-css').sheet.cssRules), ours = rules(document.getElementById('node-graph-css').sheet.cssRules);
+      const hit = (sels, root) => [...new Set([root, ...root.querySelectorAll('*')].flatMap((x) => sels.filter((r) => { try { return x.matches(r); } catch { return false; } })))], css = getComputedStyle(el);
+      check('*** with the winter background on the page, none of its styles are on the picture ***', theirs.length > 20 && hit(theirs, el).length === 0 && css.position === 'fixed' && css.display === 'grid', J(hit(theirs, el).slice(0, 5)));
+      check('and none of the picture’s are on the background', hit(ours, host).length === 0, J(hit(ours, host).slice(0, 5))); scene?.destroy?.(); host.remove();
+    }
     check('it is over the whole screen, with every box', el.getBoundingClientRect().width === document.documentElement.clientWidth && el.querySelectorAll('[data-box]').length === 4);
-    check('every box can be seen', [...el.querySelectorAll('[data-box]')].every((b) => { const r = b.getBoundingClientRect(), v = el.querySelector('.ng-view').getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }));
+    check('every box can be seen', [...el.querySelectorAll('[data-box]')].every((b) => { const r = b.getBoundingClientRect(), v = el.querySelector('.ngr-view').getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }));
     tap('d');
-    check('*** press a box: every wire it has, in words ***', el.querySelectorAll('.ng-say li').length === 2 && /When “Rolled” happens in Dice, “Next” happens in Photos\./.test(el.textContent), el.querySelector('.ng-say').textContent);
+    check('*** press a box: every wire it has, in words ***', el.querySelectorAll('.ngr-say li').length === 2 && /When “Rolled” happens in Dice, “Next” happens in Photos\./.test(el.textContent), el.querySelector('.ngr-say').textContent);
     tap('b'); press('from', 'pressed');
     check('starting a wire dims what cannot take it', box('n').hasAttribute('data-no') && !box('p').hasAttribute('data-no'));
     tap('p'); press('into', 'next');
     check('*** and pressing the other end makes it ***', wires.length === 3 && g.state().seen.edges.length === 3 && g.state().from === null, J(wires));
     press('remove', linkId(wires[2]));
-    check('Remove takes it out', wires.length === 2 && el.querySelectorAll('.ng-line').length === 2);
+    check('Remove takes it out', wires.length === 2 && el.querySelectorAll('.ngr-line').length === 2);
     const r = box('n').getBoundingClientRect(), was = g.state().places.n.slice();
     point('pointerdown', r.left + 10, r.top + 10, box('n')); point('pointermove', r.left + 60, r.top + 40, box('n')); point('pointerup', r.left + 60, r.top + 40, box('n'));
     check('a box is dragged, and stays there', notes.at?.n && notes.at.n[0] > was[0] && notes.at.n[1] > was[1], J(notes));
     press('many'); tap('b'); tap('d'); press('group');
     const id = Object.keys(notes.groups)[0];
     check('*** two chosen become a group ***', !!box(id) && !box('b') && !box('d'), J(notes));
-    const name = el.querySelector('[data-ng-name]'); name.value = 'Rolling'; name.dispatchEvent(new Event('change', { bubbles: true }));
+    const name = el.querySelector('[data-ngr-name]'); name.value = 'Rolling'; name.dispatchEvent(new Event('change', { bubbles: true }));
     check('with a name', notes.groups[id].name === 'Rolling' && box(id).textContent.includes('Rolling'));
     press('open', id);
     check('go inside', !!box('b') && !!box('d') && box('p').dataset.kind === 'away' && !box('n'));
@@ -163,13 +172,13 @@ try {
     const p = mountWiresPanel(root, { wiring: { ends: () => ends, list: () => list, addWire() {}, dropWire() {}, rec: (id) => ({ c1: rec, m1: many })[id] || null, notes: { get: () => notes, set: (n) => { notes = JSON.parse(J(n)); } } } });
     root.querySelector('[data-wire-act="picture"]').click();
     const el = document.querySelector('[data-node-graph]'), box = (id) => el.querySelector(`[data-box="${id}"]`), key = (id) => { box(id).focus(); box(id).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); };
-    const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ng="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
-    key('b'); check('one that is not running here is not offered a look inside', !el.querySelector('[data-ng="look"]'));
+    const press = (act, id = '') => { const b = [...el.querySelectorAll(`[data-ngr="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${el.textContent}`); b.click(); };
+    key('b'); check('one that is not running here is not offered a look inside', !el.querySelector('[data-ngr="look"]'));
     key('c1'); press('look', 'c1');
     check('*** Look inside: the pieces are the picture ***', !!box('p:time') && !!box('s:hour12') && !box('d'), [...el.querySelectorAll('[data-box]')].map((b) => b.dataset.box).join());
-    check('nothing in there offers to be removed', !el.querySelector('[data-ng="remove"]'));
+    check('nothing in there offers to be removed', !el.querySelector('[data-ngr="remove"]'));
     key('s:seconds');
-    check('a setting can be changed right there', !!el.querySelector('.em-opts'), el.querySelector('.ng-say').textContent);
+    check('a setting can be changed right there', !!el.querySelector('.em-opts'), el.querySelector('.ngr-say').textContent);
     const was = box('s:seconds').textContent; rec.state.set({ seconds: !rec.state.get().seconds }); await new Promise((r) => setTimeout(r, 30));
     check('and its box says what it is now', box('s:seconds').textContent !== was, was);
     key('p:time'); check('a piece has its place on the face beside its settings', /Rotation/.test(el.querySelector('.em-opts')?.textContent || ''), el.querySelector('.em-opts')?.textContent);
