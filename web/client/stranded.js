@@ -17,11 +17,12 @@
 // then works on the machine gets away, somebody who presses Next and nothing else does not. They are here together, and nowhere else.
 import { mulberry32 } from './rng.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
+import { HISTORY, checkWorld, inOrder, worldOf } from './stranded_world.js';
 import { treeOf, entryOf, helpOf } from './stranded_research.js';
 
 export const SEASONS = Object.freeze(['Spring', 'Summer', 'Fall', 'Winter']);
+// What a camp starts with is in its world (`start`).
 export const NUMBERS = Object.freeze({
-  people: 6, food: 12, wood: 6, goods: 2,
   need: 9,                  // machine parts
   seasons: 12,              // three years, then the machine's battery is flat: a game of about a quarter of an hour [a guess]
   crop: Object.freeze([3, 3, 4, 0]),   // what one farmer adds to the harvest in each season; all of it comes in in fall
@@ -40,40 +41,21 @@ export const LENGTHS = Object.freeze({
 });
 export const partsFor = (level, length) => Math.max(1, Math.round(LEVELS[level].need * LENGTHS[length].need));
 
-export const JOBS = Object.freeze([
-  { id: 'farm', label: 'Farm', does: 'Grows food, and the harvest is in fall.' },
-  { id: 'gather', label: 'Gather', does: 'Cuts one tree each for wood, which opens up land, and finds a little wild food except in winter.' },
-  { id: 'build', label: 'Build', does: 'Puts up the building you picked.' },
-  { id: 'craft', label: 'Make goods', does: 'Turns one wood into two goods, to trade and for the machine.' },
-  { id: 'machine', label: 'Fix the machine', does: 'Makes one part from one wood and one of the goods.' },
-  { id: 'study', label: 'Study', does: 'Works out what you picked on the Research page.' },
-].map(Object.freeze));
-const JOB_IDS = JOBS.map((j) => j.id);
-/** The jobs there are in this place: Study only where there is something checked to work out (stranded_research.js). Pure. */
-export const jobsIn = (g) => JOBS.filter((j) => j.id !== 'study' || treeOf(g.era));
+const COUNTS = { 2: 'Two people', 3: 'Three people', 4: 'Four people', 5: 'Five people', 6: 'Six people' };
+const JOB_IDS = Object.keys(HISTORY.jobs);
+/** The jobs there are where somebody is: Study only where there is something to work out (stranded_research.js). Pure. */
+export const jobsIn = (g) => JOB_IDS.filter((id) => id !== 'study' || treeOf(g)).map((id) => ({ id, ...worldOf(g).jobs[id] }));
 
-// WHERE AND WHEN. Every line about a place is from the article named last, read 2026-12-28. `colors`: walls, roof, ground, for the bricks.
-// `woods`: how much of the land starts under trees, a guess for the game and not a fact about the place.
-// `names`: what a building is called there, where the plain name would be wrong for the time.
-export const ERAS = Object.freeze([
-  { id: 'catal', year: -7000, when: '7000 BC', place: 'Çatalhöyük, in what is now Turkey', crop: 'wheat', goods: 'obsidian tools',
-    about: 'Mudbrick houses stand so close together that the rooftops are the streets, and people go in by ladder.', colors: ['#cfa777', '#a87c4f', '#d9c79a'], names: { workshop: 'Stone worker’s yard' }, page: 'Çatalhöyük', woods: 0.6 },
-  { id: 'egypt', year: -1200, when: '1200 BC', place: 'the Nile, in Egypt', crop: 'emmer wheat and barley', goods: 'linen',
-    about: 'The river floods every year, and farmers hold the water in basins to soak their fields.', colors: ['#d8b27a', '#b98b52', '#e3cf9c'], names: { water: 'Flood basin' }, page: 'Agriculture_in_ancient_Egypt', woods: 0.55 },
-  { id: 'han', year: -100, when: '100 BC', place: 'China under the Han dynasty', crop: 'millet', goods: 'silk',
-    about: 'Farmers work with iron plows and hoes, and both small farms and big ones raise silkworms.', colors: ['#d9cdb4', '#5f6b73', '#c9c08a'], names: {}, page: 'Economy_of_the_Han_dynasty', woods: 0.75 },
-  { id: 'iceland', year: 930, when: 'AD 930', place: 'Iceland', crop: 'hay and barley', goods: 'wool cloth',
-    about: 'Houses have birch frames with thick walls and roofs of turf. This year the island’s assembly, the Althing, begins.', colors: ['#7d6a4f', '#6f8f4a', '#9db06a'], names: { house: 'Turf house' }, page: 'Settlement_of_Iceland', woods: 0.7 },
-  { id: 'cahokia', year: 1100, when: 'AD 1100', place: 'Cahokia, near the Mississippi River', crop: 'corn', goods: 'stone hoes',
-    about: 'It is a city of 15,000 to 20,000 people and about 120 great earth mounds, with houses of poles and thatch.', colors: ['#b98d5a', '#d7b567', '#a9b56c'], names: { house: 'Thatched house' }, page: 'Cahokia', woods: 0.8 },
-  { id: 'timbuktu', year: 1330, when: 'AD 1330', place: 'Timbuktu, in the Mali Empire', crop: 'rice', goods: 'salt',
-    about: 'The town does well from trade in salt, gold, and ivory, and rice grows where the river floods.', colors: ['#d3a56c', '#b5824a', '#e6cf98'], names: { market: 'Caravan market' }, page: 'Timbuktu', woods: 0.55 },
-  { id: 'victory', year: 1943, when: '1943', place: 'a town in the United States', crop: 'vegetables', goods: 'canned food',
-    about: 'It is wartime, and there are 18 million victory gardens in the country, in backyards, on rooftops, and in parks.', colors: ['#e8e2d2', '#8c4a3c', '#8fae6b'], names: { water: 'Garden hose and pump', store: 'Warehouse', sawmill: 'Sawmill' }, page: 'Victory_garden', woods: 0.7 },
-].map((e) => Object.freeze({ ...e, colors: Object.freeze(e.colors), names: Object.freeze(e.names) })));
-export const eraById = (id) => ERAS.find((e) => e.id === id) || ERAS[0];
-/** The era nearest a year. Pure. */
-export const eraNear = (year) => ERAS.reduce((p, e) => (Math.abs(e.year - year) < Math.abs(p.year - year) ? e : p));
+// WHERE AND WHEN, and all else that can be a list, is in a world (stranded_world.js). These are the historical one's, for what is not in a game: the Brick Builder's list, and the start page.
+export const ERAS = inOrder(HISTORY.places);
+export const BUILDINGS = inOrder(HISTORY.buildings);
+/** Where a camp is. Pure. */
+export const placeOf = (g) => { const w = worldOf(g); return w.places[g.era] || inOrder(w.places)[0]; };
+export const buildingIn = (g, id) => { const all = worldOf(g).buildings; return Object.hasOwn(all, id ?? '') ? { id, ...all[id] } : null; };
+/** What a building is called there. Pure. */
+export const nameIn = (g, id) => placeOf(g).names[id] || buildingIn(g, id)?.label || '';
+/** The place nearest a year. Pure. */
+export const eraNear = (year, all = ERAS) => all.reduce((p, e) => (Math.abs(e.year - year) < Math.abs(p.year - year) ? e : p));
 /** A year as somebody types it: "1200 BC", "AD 80", "1943", "-500". Null when it is none. Pure. */
 export function readYear(text) {
   const m = /^\s*(?:ad|ce)?\s*(-?)\s*(\d{1,3}(?:,\d{3})+|\d{1,6})\s*(bce?|ad|ce)?\s*$/i.exec(String(text ?? ''));
@@ -82,21 +64,10 @@ export function readYear(text) {
   return m[1] || /^bc/i.test(m[3] || '') ? -n : n;
 }
 
-// WHAT CAN BE BUILT. `w` and `d`, the ground it needs in cells, come with its drawing in stranded_buildings.js. `likes`: standing beside it takes one less season-of-work. Ten, and three are offered at a time, so no two games have the same town.
-export const BUILDINGS = Object.freeze([
-  { id: 'store', label: 'Storehouse', does: 'Food keeps, and mice stay out.', wood: 4, work: 3, likes: 'field' },
-  { id: 'water', label: 'Water channel', does: 'Each farmer grows 1 more in spring, summer, and fall.', wood: 3, work: 4, likes: 'river' },
-  { id: 'house', label: 'House', does: 'Two people come to live with you.', wood: 6, work: 3, likes: 'road' },
-  { id: 'workshop', label: 'Workshop', does: 'Each wood makes 3 goods, not 2.', wood: 4, work: 3, likes: 'woods' },
-  { id: 'market', label: 'Market', does: 'Brings 1 of the goods every season.', wood: 4, work: 3, likes: 'road' },
-  { id: 'tools', label: 'Tool shed', does: 'Each person gathering brings 1 more wood.', wood: 3, work: 2, likes: 'woods' },
-  { id: 'hall', label: 'Meeting hall', does: 'Trouble does half the harm, and the neighbors trust you more.', wood: 5, work: 4, likes: 'field' },
-  { id: 'shed', label: 'Machine shed', does: 'One more part each season somebody works on the machine.', wood: 5, work: 4, likes: 'machine' },
-  { id: 'farm', label: 'Second farm', does: 'Room for four more farmers.', wood: 3, work: 4, likes: 'river' },
-  { id: 'sawmill', label: 'Wood yard', does: 'One more tree comes down each season somebody gathers.', wood: 4, work: 3, likes: 'woods' },
-].map((b) => Object.freeze({ ...b, w: STRANDED_BUILDINGS[b.id].w, d: STRANDED_BUILDINGS[b.id].d })));
-export const buildingById = (id) => BUILDINGS.find((b) => b.id === id) || null;
-export const nameIn = (era, id) => era.names[id] || buildingById(id)?.label || '';
+/** Something put down says which drawing it has when its id does not, so that how much ground it takes can be known from it alone. Pure. */
+const sized = (g, at) => { const look = buildingIn(g, at.id)?.look; return look && look !== at.id ? { ...at, look } : at; };
+/** A copy to change. The world in it is never changed, so it is the same one and not a copy. */
+const copyOf = ({ world, ...g }) => (world ? { ...structuredClone(g), world } : structuredClone(g));
 export const OFFERS = 3;
 
 // THE LAND, in cells of 40 mm: a river down the left, a road along the front, and trees on most of the rest. Mike, 2026-12-28: "I would prefer just like free
@@ -119,7 +90,7 @@ const gap = (a, b) => Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w, a.z - b.z - 
 const off = (a, p) => Math.hypot(a.x + a.w / 2 - p.x, a.z + a.d / 2 - p.z);
 /** The trees still standing, as numbers for `treeAt`. The same land every time a game is opened. Pure. */
 export function standing(g) {
-  const r = mulberry32((g.seed ^ 0x51ab3c7) >>> 0), share = eraById(g.era).woods, down = new Set(g.cut);
+  const r = mulberry32((g.seed ^ 0x51ab3c7) >>> 0), share = placeOf(g).woods, down = new Set(g.cut);
   return TREES.filter((i) => r() < share && !openAtFirst(i) && !down.has(i));
 }
 /** The next `n` trees to come down: those with open ground beside them, nearest to where somebody asked (`g.mark`) or to the camp. Pure. */
@@ -135,11 +106,11 @@ export function nextTrees(g, n) {
   return out;
 }
 /** The ground something stands on. `turn` 1: a quarter round. Pure. */
-export function groundOf({ id, x, z, turn = 0 }) { const b = buildingById(id) || { w: TREE, d: TREE }; return turn ? { x, z, w: b.d, d: b.w } : { x, z, w: b.w, d: b.d }; }
+export function groundOf({ id, look = id, x, z, turn = 0 }) { const b = STRANDED_BUILDINGS[look] || { w: TREE, d: TREE }; return turn ? { x, z, w: b.d, d: b.w } : { x, z, w: b.w, d: b.d }; }
 /** What is in the way of putting `at` ({ id, x, z, turn }) down: 'edge', 'river', 'road', 'field', 'machine', 'building', 'trees', or null when it fits.
  *  Trees come last, since those can be cut. Pure. */
 export function inTheWay(g, at, up = standing(g)) {
-  const a = groundOf(at);
+  const a = groundOf(sized(g, at));
   if (a.x < 0 || a.z < 0 || a.x + a.w > LAND.w || a.z + a.d > LAND.d) return 'edge';
   if (a.x < RIVER) return 'river';
   if (a.z + a.d > ROAD_Z) return 'road';
@@ -150,64 +121,47 @@ export function inTheWay(g, at, up = standing(g)) {
 }
 /** What a piece of ground is beside: some of river, woods, road, field, machine. Pure. */
 export function besides(g, at, up = standing(g)) {
-  const a = groundOf(at);
+  const a = groundOf(sized(g, at));
   return [a.x - RIVER <= NEAR && 'river', up.some((i) => gap(a, treeAt(i)) <= NEAR) && 'woods', ROAD_Z - a.z - a.d <= NEAR && 'road', gap(a, FIELD) <= NEAR && 'field', gap(a, MACHINE) <= NEAR && 'machine'].filter(Boolean);
 }
-export const goodSpot = (g, at, up) => besides(g, at, up).includes(buildingById(at.id)?.likes);
+export const goodSpot = (g, at, up) => besides(g, at, up).includes(buildingIn(g, at.id)?.likes);
 /** A few places it fits, well apart: the ones it likes first, then the nearest to the camp. For one switch, and for where it starts. Pure. */
 export function someSpots(g, id, { turn = 0, most = 8, trees = standing(g) } = {}) {
   // Where a corner may not go: each thing in the way, grown by the building's own size. The same answer as `inTheWay` on every cell, and far quicker.
-  const all = [], { w, d } = groundOf({ id, x: 0, z: 0, turn }), no = new Uint8Array(LAND.w * LAND.d);
+  const one = sized(g, { id, x: 0, z: 0, turn }), all = [], { w, d } = groundOf(one), no = new Uint8Array(LAND.w * LAND.d);
   for (const b of [FIELD, MACHINE, ...g.built.map(groundOf), ...(g.making ? [groundOf(g.making)] : []), ...trees.map(treeAt)])
     for (let z = Math.max(0, b.z - d + 1); z < Math.min(LAND.d, b.z + b.d); z++) no.fill(1, z * LAND.w + Math.max(0, b.x - w + 1), z * LAND.w + Math.min(LAND.w, b.x + b.w));
-  for (let z = 0; z <= ROAD_Z - d; z++) for (let x = RIVER; x <= LAND.w - w; x++) { const at = { id, x, z, turn }; if (!no[z * LAND.w + x]) all.push({ at, far: off(groundOf(at), MIDDLE) - (goodSpot(g, at, trees) ? 1000 : 0) }); }
+  for (let z = 0; z <= ROAD_Z - d; z++) for (let x = RIVER; x <= LAND.w - w; x++) { const at = { ...one, x, z }; if (!no[z * LAND.w + x]) all.push({ at, far: off(groundOf(at), MIDDLE) - (goodSpot(g, at, trees) ? 1000 : 0) }); }
   all.sort((a, b) => a.far - b.far);
   const out = [];
   for (const { at } of all) { if (out.length >= most) break; if (!out.some((o) => overlap(groundOf(o), groundOf(at)))) out.push(at); }
   return out;
 }
 
-// WHAT MAY HAPPEN, said a season ahead. `when`: the seasons it can come in.
-export const EVENTS = Object.freeze([
-  { id: 'quiet', when: [0, 1, 2, 3], odds: 3, warn: 'Nothing much is expected.' },
-  { id: 'dry', when: [0, 1], odds: 2, warn: 'It looks like a dry season. Farmers will grow half as much.' },
-  { id: 'fine', when: [0, 1], odds: 2, warn: 'It looks like good growing weather. Farmers will grow half again as much.' },
-  { id: 'storm', when: [1, 2, 3], odds: 2, warn: 'A storm is coming. It could carry off 4 wood.' },
-  { id: 'mice', when: [2, 3], odds: 2, warn: 'There are mice about. Without a storehouse they will eat a quarter of the food.' },
-  { id: 'cold', when: [3], odds: 2, warn: 'It will be a hard winter. Keeping warm will take twice the wood.' },
-  { id: 'buyers', when: [0, 1, 2], odds: 2, warn: 'Traders are on the way. They will leave 2 food for each person making goods.' },
-].map(Object.freeze));
-const eventById = (id) => EVENTS.find((e) => e.id === id) || EVENTS[0];
-export const warningOf = (g) => eventById(g.next).warn;
-
-export const CARRY = Object.freeze([
-  { id: 'seeds', label: 'A sack of food', does: 'Start with 6 more food.', gives: { food: 6 } },
-  { id: 'wood', label: 'Good tools', does: 'Start with 6 more wood.', gives: { wood: 6 } },
-  { id: 'goods', label: 'Things to trade', does: 'Start with 4 more goods.', gives: { goods: 4 } },
-  { id: 'friend', label: 'A friend', does: 'Somebody from here comes with you.', gives: { people: 1 } },
-  { id: 'plans', label: 'Better plans', does: 'The machine needs 2 fewer parts.', gives: { need: -2 } },
-].map(Object.freeze));
+const QUIET = Object.freeze({ warn: 'Nothing much is expected.', gives: Object.freeze({}) });
+const troubleOf = (g) => { const all = worldOf(g).troubles; return Object.hasOwn(all, g.next) ? all[g.next] : QUIET; };
+export const warningOf = (g) => troubleOf(g).warn;
 
 /** This game's own luck for one moment of it: the same every time that moment is played, so a saved game cannot be drawn again for a better one. */
 const luck = (g, salt) => mulberry32((Math.imul(g.seed ^ 0x9e3779b9, 31) + g.season * 1009 + salt) >>> 0);
 function drawEvent(g, season) {
-  const r = luck(g, 1), some = EVENTS.filter((e) => e.when.includes(season % 4));
+  const r = luck(g, 1), some = inOrder(worldOf(g).troubles).filter((e) => e.when.includes(season % 4));
   let at = r() * some.reduce((n, e) => n + e.odds, 0);
-  return (some.find((e) => (at -= e.odds) < 0) || some[0]).id;
+  return (some.find((e) => (at -= e.odds) < 0) || some[0])?.id || '';
 }
 function drawOffers(g) {
-  const r = luck(g, 2), left = BUILDINGS.map((b) => b.id).filter((id) => id === 'house' || !g.built.some((b) => b.id === id)), out = [];
+  const r = luck(g, 2), left = inOrder(worldOf(g).buildings).filter((b) => b.again || !g.built.some((q) => q.id === b.id)).map((b) => b.id), out = [];
   while (left.length && out.length < OFFERS) out.push(left.splice(Math.floor(r() * left.length), 1)[0]);
   return out;
 }
 
-/** A new landing. `carry`: what came along from the last one. Pure. */
-export function newGame({ era = ERAS[0].id, seed = 1, level = 'regular', length = 'regular', carry = null, jumps = 0 } = {}) {
-  const N = NUMBERS, gives = CARRY.find((c) => c.id === carry)?.gives || {}, L = LEVELS[level] ? level : 'regular', T = Object.hasOwn(LENGTHS, length) ? length : 'regular';
-  const people = N.people + (gives.people || 0);
-  const g = { v: 2, era: eraById(era).id, seed: seed >>> 0, level: L, length: T, jumps, season: 0, people, food: N.food + (gives.food || 0), wood: N.wood + (gives.wood || 0), goods: N.goods + (gives.goods || 0),
-    parts: 0, need: Math.max(1, partsFor(L, T) + (gives.need || 0)), crop: 0, trust: N.trust, jobs: { farm: 3, gather: 2, build: 0, craft: 1, machine: 0, study: 0 }, known: [], study: null, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
-  g.jobs.gather += people - N.people;
+/** A new landing. `carry`: what came along from the last one. `world`: a checked one; a camp keeps its own copy, so changing a world later does not change a camp in it. Pure. */
+export function newGame({ world = HISTORY, era = '', seed = 1, level = 'regular', length = 'regular', carry = null, jumps = 0 } = {}) {
+  const N = NUMBERS, W = world.start, gives = (Object.hasOwn(world.carry, carry ?? '') && world.carry[carry].gives) || {}, L = LEVELS[level] ? level : 'regular', T = Object.hasOwn(LENGTHS, length) ? length : 'regular';
+  const people = W.people + (gives.people || 0), places = inOrder(world.places);
+  const g = { v: 2, ...(world === HISTORY ? {} : { world }), era: (places.find((e) => e.id === era) || places[0]).id, seed: seed >>> 0, level: L, length: T, jumps, season: 0, people, food: W.food + (gives.food || 0), wood: W.wood + (gives.wood || 0), goods: W.goods + (gives.goods || 0),
+    parts: 0, need: Math.max(1, partsFor(L, T) + (gives.need || 0)), crop: 0, trust: N.trust, jobs: { farm: Math.min(3, people - 1), gather: 0, build: 0, craft: people > 5 ? 1 : 0, machine: 0, study: 0 }, known: [], study: null, built: [], making: null, cut: [], mark: null, offers: [], next: 'quiet', log: [], told: [], over: null };
+  g.jobs.gather = people - g.jobs.farm - g.jobs.craft;
   g.next = drawEvent(g, 0); g.offers = drawOffers(g);
   return g;
 }
@@ -228,15 +182,18 @@ function fromPlots(s) {
 }
 /** A saved game, if it is one that can be played on; else null. Pure. */
 export function readSaved(s) {
-  if (!s || typeof s !== 'object' || ![1, 2].includes(s.v) || !ERAS.some((e) => e.id === s.era) || !LEVELS[s.level]) return null;
+  if (!s || typeof s !== 'object' || ![1, 2].includes(s.v) || !LEVELS[s.level]) return null;
+  // Its own copy of the world it is in. One with none is in the historical one, as every camp was before there were worlds.
+  if (s.world) { const { world } = checkWorld(s.world, { shape: true }); if (!world) return null; s = { ...s, world }; }
+  if (!Object.hasOwn(worldOf(s).places, s.era)) return null;
   if (!['season', 'people', 'food', 'wood', 'goods', 'parts', 'need', 'crop', 'trust', 'seed', 'jumps'].every((k) => whole(s[k]))) return null;
   if (s.jobs && s.jobs.study === undefined) s = { ...s, jobs: { ...s.jobs, study: 0 } };      // from before there was research
   if (!s.jobs || !JOB_IDS.every((j) => whole(s.jobs[j])) || working(s) > s.people) return null;
-  const ok = (b) => b && buildingById(b.id) && (s.v === 1 || onLand(b));
+  const ok = (b) => b && buildingIn(s, b.id) && (s.v === 1 || onLand(b));
   if (![s.built, s.offers, s.log, s.told].every(Array.isArray) || !s.built.every(ok) || (s.making && !(ok(s.making) && whole(s.making.left)))) return null;
   if (s.v === 2 && (!Array.isArray(s.cut) || !s.cut.every((i) => TREES.includes(i)) || (s.mark && !onLand(s.mark)))) return null;
-  const known = Array.isArray(s.known) ? s.known.filter((id) => entryOf(s.era, id)) : [], study = s.study && entryOf(s.era, s.study.id) && whole(s.study.left) ? s.study : null;
-  return structuredClone({ ...(s.v === 1 ? fromPlots(s) : s), known, study, offers: s.offers.filter(buildingById) });
+  const known = Array.isArray(s.known) ? s.known.filter((id) => entryOf(s, id)) : [], study = s.study && entryOf(s, s.study.id) && whole(s.study.left) ? s.study : null;
+  return copyOf({ ...(s.v === 1 ? fromPlots(s) : s), known, study, offers: s.offers.filter((id) => buildingIn(s, id)) });
 }
 
 export const working = (g) => JOB_IDS.reduce((n, j) => n + (g.jobs[j] || 0), 0);
@@ -246,26 +203,28 @@ export const seasonName = (g) => SEASONS[g.season % 4];
 export const yearNo = (g) => Math.floor(g.season / 4) + 1;
 /** How many seasons the battery lasts, from the start. A game saved before there were lengths is a regular one. Pure. */
 export const seasonsIn = (g) => (LENGTHS[g.length] || LENGTHS.regular).seasons;
+/** What runs out, and when, in words. Pure. */
+export const powerWords = (g) => { const n = seasonsLeft(g); return worldOf(g).goal.power.replaceAll('{n}', `${n} more ${n === 1 ? 'season' : 'seasons'}`); };
 export const seasonsLeft = (g) => Math.max(0, seasonsIn(g) - g.season);
 /** What the neighbors are owed this year. Pure. */
 export const shareOf = (g) => NUMBERS.share + (yearNo(g) - 1) * NUMBERS.shareMore;
 
 /** How many can farm at once. Pure. */
-export const farmRoom = (g) => NUMBERS.fieldMost * (has(g, 'farm') ? 2 : 1);
+export const farmRoom = (g) => NUMBERS.fieldMost + helpOf(g, 'room');
 /** The trees that come down this season as things stand. Pure. */
-export const cutting = (g) => nextTrees(g, g.jobs.gather + (g.jobs.gather && has(g, 'sawmill') ? 1 : 0));
+export const cutting = (g) => nextTrees(g, g.jobs.gather + (g.jobs.gather ? helpOf(g, 'trees') : 0));
 /** One more (+1) or fewer (-1) in a job. The same game back when it cannot be. Pure. */
 export function setJob(g, job, by) {
   const to = (g.jobs[job] || 0) + by;
-  if (job === 'study' && !treeOf(g.era)) return g;
+  if (job === 'study' && !treeOf(g)) return g;
   if (g.over || to < 0 || (by > 0 && idle(g) < by) || (job === 'farm' && to > farmRoom(g))) return g;
   return { ...g, jobs: { ...g.jobs, [job]: to } };
 }
 /** Start a building at { id, x, z, turn }. Its wood is used now. Pure. */
 export function startBuilding(g, at) {
-  const b = buildingById(at?.id);
+  const b = buildingIn(g, at?.id);
   if (!b || g.over || g.making || !g.offers.includes(b.id) || g.wood < b.wood || inTheWay(g, at)) return g;
-  return { ...g, wood: g.wood - b.wood, making: { id: b.id, x: at.x, z: at.z, turn: at.turn ? 1 : 0, left: Math.max(1, b.work - (goodSpot(g, at) ? 1 : 0) - helpOf(g, 'build')) }, offers: [] };
+  return { ...g, wood: g.wood - b.wood, making: { ...sized(g, { id: b.id }), x: at.x, z: at.z, turn: at.turn ? 1 : 0, left: Math.max(1, b.work - (goodSpot(g, at) ? 1 : 0) - helpOf(g, 'build')) }, offers: [] };
 }
 /** Cut toward this piece of ground from now on. Pure. */
 export function markTrees(g, at) { const a = groundOf(at); return g.over || !onLand(at) ? g : { ...g, mark: { x: Math.round(a.x + a.w / 2), z: Math.round(a.z + a.d / 2) } }; }
@@ -273,59 +232,63 @@ export function markTrees(g, at) { const a = groundOf(at); return g.over || !onL
 /** What this season would bring as things stand, before trouble: for the numbers beside the jobs. Pure. */
 export function expected(g) {
   const s = g.season % 4, j = g.jobs, N = NUMBERS;
-  const crop = N.crop[s] ? j.farm * (N.crop[s] + (has(g, 'water') ? 1 : 0) + helpOf(g, 'grow') + (s === 0 ? helpOf(g, 'spring') : s === 1 ? helpOf(g, 'summer') : 0)) : 0;
-  const trees = cutting(g).length, wood = trees * N.wood1 + (has(g, 'tools') ? Math.min(trees, j.gather) : 0), craft = Math.min(j.craft, g.wood + wood);
-  const goods = craft * (has(g, 'workshop') ? 3 : 2) + (has(g, 'market') ? 1 : 0) + (craft ? helpOf(g, 'goods') : 0);
+  const crop = N.crop[s] ? j.farm * (N.crop[s] + helpOf(g, 'grow') + (s === 0 ? helpOf(g, 'spring') : s === 1 ? helpOf(g, 'summer') : 0)) : 0;
+  const trees = cutting(g).length, wood = trees * N.wood1 + Math.min(trees, j.gather) * helpOf(g, 'wood'), craft = Math.min(j.craft, g.wood + wood);
+  const goods = craft * (2 + helpOf(g, 'craft')) + helpOf(g, 'trade') + (craft ? helpOf(g, 'goods') : 0);
   const fixed = Math.min(j.machine, g.wood + wood - craft, g.goods + goods);
-  return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed ? (has(g, 'shed') ? 1 : 0) + helpOf(g, 'parts') : 0), study: j.study && g.study ? j.study + helpOf(g, 'study') : 0, eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
+  return { crop, forage: j.gather * N.forage[s], wood, craft, goods, fixed, parts: fixed + (fixed ? helpOf(g, 'parts') : 0), study: j.study && g.study ? j.study + helpOf(g, 'study') : 0, eats: g.people, warm: s === 3 ? Math.ceil(g.people / N.warm) : 0 };
 }
 
 /** ONE SEASON. The game after it, with what happened in `told` and a line in `log`. Pure. */
 export function season(before) {
   if (before.over) return before;
-  const g = structuredClone(before), N = NUMBERS, era = eraById(g.era), s = g.season % 4, ev = g.next, told = [], start = { food: g.food };
-  const harm = LEVELS[g.level].harm * (has(g, 'hall') ? 0.5 : 1), kept = helpOf(g, 'kept') ? 0.5 : 1, x = expected(g);
+  const g = copyOf(before), N = NUMBERS, era = placeOf(g), s = g.season % 4, ev = troubleOf(g), does = ev.gives, told = [], start = { food: g.food };
+  const harm = LEVELS[g.level].harm * (helpOf(g, 'calm') ? 0.5 : 1), kept = helpOf(g, 'kept') ? 0.5 : 1, x = expected(g);
+  // How a trouble went, in its own words: {n} is how much.
+  const went = (n) => { const t = n ? ev.said : ev.none; if (t) told.push(t.replaceAll('{n}', n).replaceAll('{goods}', era.goods)); };
+  // Something finished: people who come, and what the neighbors think, are once, and the rest of what it does goes on (helpOf).
+  const settle = (gives) => { if (gives.people) { g.people += gives.people; told.push(`${gives.people === 1 ? 'One person' : COUNTS[gives.people] || `${gives.people} people`} came to live with you.`); } g.trust += gives.trust || 0; };
   // The fields.
   let crop = x.crop;
-  if (ev === 'dry' && crop) { const lost = Math.round(crop * 0.5 * harm * (helpOf(g, 'dry') ? 0.5 : 1)); crop -= lost; told.push(`It was dry, and the field grew ${lost} less.`); }
-  if (ev === 'fine' && crop) { const more = Math.round(crop * 0.5); crop += more; told.push(`The weather was kind, and the field grew ${more} more.`); }
+  if (does.crop < 0 && crop) { const lost = Math.round(crop * (-does.crop / 100) * harm * (helpOf(g, 'dry') ? 0.5 : 1)); crop -= lost; went(lost); }
+  if (does.crop > 0 && crop) { const more = Math.round(crop * (does.crop / 100)); crop += more; went(more); }
   g.crop += crop;
   let came = x.forage;
   if (s === 2 && g.crop) { came += g.crop; told.push(`The harvest came in: ${g.crop} food, mostly ${era.crop}.`); g.crop = 0; }
-  if (ev === 'buyers' && g.jobs.craft) { came += 2 * g.jobs.craft; told.push(`Traders stopped by and left ${2 * g.jobs.craft} food for the ${era.goods}.`); }
+  if (does.buys && g.jobs.craft) { came += does.buys * g.jobs.craft; went(does.buys * g.jobs.craft); }
   g.food += came;
   // Wood, goods, and the machine. The wood is trees, and where they stood is open ground after.
   const down = cutting(g); g.cut.push(...down);
   if (down.length < g.jobs.gather) told.push('There are no more trees that anybody can get to.');
   g.wood += x.wood - x.craft - x.fixed; g.goods += x.goods - x.fixed; g.parts += x.parts;
-  if (x.parts) told.push(`The machine has ${x.parts} more ${x.parts === 1 ? 'part' : 'parts'}.`);
-  if (g.jobs.machine > x.fixed) told.push('Some people at the machine had no wood or goods to work with.');
-  if (ev === 'storm') { const lost = Math.min(g.wood, Math.round(4 * harm * kept)); g.wood -= lost; told.push(lost ? `The storm carried off ${lost} wood.` : 'The storm found no wood to carry off.'); }
+  if (x.parts) told.push(`The ${worldOf(g).goal.name} has ${x.parts} more ${x.parts === 1 ? 'part' : 'parts'}.`);
+  if (g.jobs.machine > x.fixed) told.push(`Some people at the ${worldOf(g).goal.name} had no wood or goods to work with.`);
+  if (does.wood) { const lost = Math.min(g.wood, Math.round(does.wood * harm * kept)); g.wood -= lost; went(lost); }
   // The building.
   if (g.making && g.jobs.build) {
     g.making.left -= g.jobs.build;
     if (g.making.left <= 0) {
-      const { id, x: bx, z: bz, turn } = g.making; g.built.push({ id, x: bx, z: bz, turn }); g.making = null;
-      told.push(`${nameIn(era, id)}: finished.`);
-      if (id === 'house') { g.people += 2; told.push('Two people came to live with you.'); }
-      if (id === 'hall') g.trust += 1;
+      const { left, ...done } = g.making; g.built.push(done); g.making = null;
+      told.push(`${nameIn(g, done.id)}: finished.`);
+      settle(buildingIn(g, done.id).gives);
     }
   }
   // What somebody is working out.
   if (x.study) {
     g.study.left -= x.study;
-    if (g.study.left <= 0) { const e = entryOf(g.era, g.study.id); g.known = [...(g.known || []), e.id]; g.study = null; told.push(`Worked out: ${e.label.toLowerCase()}. ${e.does}`); }
+    if (g.study.left <= 0) { const e = entryOf(g, g.study.id); g.known = [...(g.known || []), e.id]; g.study = null; told.push(`Worked out: ${e.label.toLowerCase()}. ${e.does}`); settle(e.gives); }
   }
+  const safe = helpOf(g, 'keeps') > 0;      // asked now, so a storehouse finished this season keeps this season's food
   // Mice before supper, then supper, then what will not keep.
-  if (ev === 'mice' && !has(g, 'store')) { const lost = Math.round(g.food * 0.25 * harm * kept); g.food -= lost; if (lost) told.push(`Mice ate ${lost} food.`); }
+  if (does.food && !safe) { const lost = Math.round(g.food * (does.food / 100) * harm * kept); g.food -= lost; went(lost); }
   const ate = Math.min(g.food, before.people); g.food -= ate;
   let short = before.people - ate;
   if (s === 3) {
-    const need = x.warm * (ev === 'cold' ? 2 : 1), burned = Math.min(g.wood, need); g.wood -= burned;
+    const need = x.warm * (does.warm || 1), burned = Math.min(g.wood, need); g.wood -= burned;
     if (burned < need) { short += need - burned; told.push('There was not enough wood to keep everybody warm.'); }
   }
   let spoiled = 0;
-  if (!has(g, 'store') && g.food > N.keeps) { spoiled = Math.floor((g.food - N.keeps) / N.spoils); g.food -= spoiled; if (spoiled) told.push(`${spoiled} food spoiled, with nowhere to keep it.`); }
+  if (!safe && g.food > N.keeps) { spoiled = Math.floor((g.food - N.keeps) / N.spoils); g.food -= spoiled; if (spoiled) told.push(`${spoiled} food spoiled, with nowhere to keep it.`); }
   // The neighbors' share, in goods first and then in food.
   let paid = 0;
   if (s === 2) {
@@ -351,11 +314,8 @@ export function season(before) {
   return g;
 }
 
-export const ENDINGS = Object.freeze({
-  away: { title: 'It works!', words: 'The machine hums, the lights come on, and you are ready to go. What will you take with you?' },
-  stayed: { title: 'You are staying', words: 'There are not enough of you left to run a camp. The neighbors make room, and before long you are neighbors too.' },
-  flat: { title: 'The battery is flat', words: 'Three years was as long as it would last. The machine will not start now, but you have a home here, and people who know your names.' },
-});
+/** How it ended, in words. Pure. */
+export const endingOf = (g) => worldOf(g).endings[g.over];
 
 /** What was happening in the world: a line a season from the research, nearest first, and round again when there are no more. `all`: history_hub.js `historyItems`. Facts only. Pure. */
 export function newsFor(all, year, n, { nowYear = new Date().getFullYear() } = {}) {

@@ -4,9 +4,11 @@
 // so one of them can be opened there later. The trees are three bricks each, since there can be more than a hundred (brick_models.js has bigger ones).
 import { GRID, buildSvg, viewBounds, viewFrom, pointFrom, floorPoint, CORNER } from './brick_builder.js';
 import { flatView } from './orbit3d.js';
+import { esc } from './esc.js';
 import { mulberry32 } from './rng.js';
 import { STRANDED_BUILDINGS } from './stranded_buildings.js';
-import { LAND, RIVER, ROAD, TREE, FIELD, MACHINE, eraById, buildingById, groundOf, inTheWay, goodSpot, standing, cutting, treeAt, nameIn, seasonName } from './stranded.js';
+import { worldOf } from './stranded_world.js';
+import { LAND, RIVER, ROAD, TREE, FIELD, MACHINE, placeOf, buildingIn, groundOf, inTheWay, goodSpot, standing, cutting, treeAt, nameIn, seasonName } from './stranded.js';
 
 export const FLOOR = Object.freeze({ w: LAND.w * GRID, d: LAND.d * GRID });
 const WATER = '#4f8fb8', WOOD = '#8a6238', STEEL = '#8d99a6', LIGHT = '#f2c14e';
@@ -24,7 +26,7 @@ const lookOf = (era, season) => ({ era: era.id, wall: era.colors[0], roof: era.c
 
 /** The whole camp as parts. Pure. */
 export function campParts(g) {
-  const era = eraById(g.era), [wall, roof, ground] = era.colors, out = [], season = seasonName(g), up = standing(g), falling = cutting(g), look = lookOf(era, season);
+  const era = placeOf(g), [wall, roof, ground] = era.colors, out = [], season = seasonName(g), up = standing(g), falling = cutting(g), look = lookOf(paint(era), season);
   const land = pile('land', { x: 0, z: 0 }, out), roadZ = LAND.d - ROAD;
   land.flat(0, 0, RIVER, LAND.d, WATER);
   land.flat(RIVER, roadZ, LAND.w - RIVER, ROAD, roof);
@@ -39,9 +41,9 @@ export function campParts(g) {
   // The machine: a bright part for each quarter of it that is done.
   const m = pile('machine', MACHINE, out), done = Math.floor((g.parts / g.need) * 4);
   m.put(1, 0, 1, 4, 1, 4, STEEL); if (done > 0) m.put(1, 1, 1, 1, 3, 1, STEEL); if (done > 1) m.put(4, 1, 4, 1, 3, 1, STEEL); if (done > 2) m.put(2, 1, 2, 2, 2, 2, WATER); if (done > 3) m.put(2, 3, 2, 2, 1, 2, LIGHT);
-  g.built.forEach((b, i) => STRANDED_BUILDINGS[b.id].draw(pile(`built${i}`, b, out), look));
+  g.built.forEach((b, i) => STRANDED_BUILDINGS[b.look || b.id].draw(pile(`built${i}`, b, out), look));
   if (g.making) {
-    const { w, d } = buildingById(g.making.id), p = pile('making', g.making, out);
+    const { w, d } = STRANDED_BUILDINGS[g.making.look || g.making.id], p = pile('making', g.making, out);
     p.flat(0, 0, w, d, wall); p.put(0, 0.25, 0, 1, 2, 1, WOOD); p.put(w - 1, 0.25, 0, 1, 2, 1, WOOD); p.put(2, 0.25, 1, 2, 1, 1, wall);
   }
   // The people, each where the work is: a body in one of the theme's colors and a bright head, so they can be found on a small map. Everybody
@@ -59,15 +61,15 @@ export function campParts(g) {
     p.put(0, y, 0, 1, 1, 1, `theme${(i % 5) + 1}`); p.put(0, y + 1, 0, 1, 1, 1, LIGHT);
     taken.push({ x: x - 1, z: z - 1, w: 3, d: 3 });
   };
-  const shop = g.built.find((b) => b.id === 'workshop'), farm = g.built.find((b) => b.id === 'farm'), hall = g.built.find((b) => b.id === 'hall'), at = { farm: (i) => (farm && i % 2 ? groundOf(farm) : FIELD), machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (falling[i] == null ? null : treeAt(falling[i])),
+  const built = (look) => g.built.find((b) => (b.look || b.id) === look), shop = built('workshop'), farm = built('farm'), hall = built('hall'), at = { farm: (i) => (farm && i % 2 ? groundOf(farm) : FIELD), machine: () => MACHINE, build: () => (g.making ? groundOf(g.making) : null), gather: (i) => (falling[i] == null ? null : treeAt(falling[i])),
     craft: () => (shop ? groundOf(shop) : { x: 26, z: 25, w: 4, d: 1 }), study: () => (hall ? groundOf(hall) : { x: 34, z: 26, w: 2, d: 1 }) };
   for (const job of ['farm', 'machine', 'build', 'gather', 'craft', 'study']) for (let i = 0; i < g.jobs[job]; i++) { const by = at[job](i); if (by) stand(job, i, by); }
   return out;
 }
 /** The camp in words, for somebody who hears the page. Pure. */
 export function campWords(g) {
-  const era = eraById(g.era), built = g.built.map((b) => nameIn(era, b.id).toLowerCase());
-  return `The camp in ${seasonName(g).toLowerCase()}, with a field, the machine, and ${standing(g).length} trees around it${built.length ? `. Built: ${built.join(', ')}` : ''}${g.making ? `. Being built: ${nameIn(era, g.making.id).toLowerCase()}` : ''}`;
+  const built = g.built.map((b) => nameIn(g, b.id).toLowerCase());
+  return `The camp in ${seasonName(g).toLowerCase()}, with a field, the ${worldOf(g).goal.name}, and ${standing(g).length} trees around it${built.length ? `. Built: ${built.join(', ')}` : ''}${g.making ? `. Being built: ${nameIn(g, g.making.id).toLowerCase()}` : ''}`;
 }
 
 // WHERE IT IS SEEN FROM is orbit3d.js's, the same as the Brick Builder's and the maps' (row 2.884): `see` is one of its flatViews, and `box` the part of the picture shown.
@@ -80,6 +82,8 @@ function drawFrom(parts, { floor = null, see, box, title = '' }) {
   const seen = viewFrom(parts, FLOOR, k), [x, y] = see.near.project(...pointFrom([0, 0, 0], FLOOR, k));
   return buildSvg(seen.parts, { floor: floor && seen.floor, sockets: false, rough: true, title, see: see.near, box }).replace(/^(<svg[^>]*>)([\s\S]*)(<\/svg>)$/, `$1<g data-turned="${k}" transform="translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})">$2</g>$3`);
 }
+/** A place, for `lookOf`: whose shapes its buildings have, and its own colors. */
+const paint = (e) => ({ id: e.look, colors: e.colors });
 export const CLOSE = 13;                 // cells each way from the middle, close up: the clearing and the trees round it. A guess at what reads well on a phone.
 /** All the land, as a part of the picture. Pure. */
 export const wholeBox = (see = CORNER) => viewBounds(FLOOR, [], 8 * GRID, see);
@@ -100,7 +104,7 @@ export function handSvg(g, hand, { see = CORNER, box = null, trees = standing(g)
   const mark = g.mark ? `<polygon class="st-mark" points="${isoOf({ x: g.mark.x - 1, z: g.mark.z - 1, w: 2, d: 2 }, 5 * GRID, see).join(' ')}"/>` : '';
   if (!hand) return `<svg viewBox="${v}" aria-hidden="true">${mark}</svg>`;
   const pts = isoOf(groundOf(hand), 0, see), cut = hand.id === 'cut', bad = !cut && inTheWay(g, hand, trees), out = [];
-  if (!cut) STRANDED_BUILDINGS[hand.id].draw(pile('hand', hand, out), lookOf(eraById(g.era), seasonName(g)));
+  if (!cut) STRANDED_BUILDINGS[hand.look || hand.id].draw(pile('hand', hand, out), lookOf(paint(placeOf(g)), seasonName(g)));
   const body = out.length ? /<svg[^>]*>([\s\S]*)<\/svg>/.exec(drawFrom(out, { see, box: box || wholeBox(see) }))[1] : '';
   return `<svg viewBox="${v}" aria-hidden="true">${mark}<polygon class="st-ground${bad ? ' is-bad' : ''}" points="${pts.join(' ')}"/><g opacity="${bad ? 0.35 : 0.8}">${body}</g>${bad ? `<path class="st-cross" d="M${pts[0]}L${pts[2]}M${pts[1]}L${pts[3]}"/>` : ''}</svg>`;
 }
@@ -109,13 +113,13 @@ export function handAt(hand, sx, sy, see = CORNER) {
   const p = floorPoint(sx, sy, 0, see), a = groundOf(hand), fit = (v, most) => Math.max(0, Math.min(most, Math.round(v)));
   return { ...hand, x: fit(p.x / GRID - a.w / 2, LAND.w - a.w), z: fit(p.z / GRID - a.d / 2, LAND.d - a.d) };
 }
-const WAY = Object.freeze({ edge: 'That is off the land.', river: 'That is in the river.', road: 'That is on the road, and the neighbors use it.', field: 'The field is there.', machine: 'The machine is there.',
+const WAY = Object.freeze({ edge: 'That is off the land.', river: 'That is in the river.', road: 'That is on the road, and the neighbors use it.', field: 'The field is there.',
   building: 'Something is built there.', trees: 'There are trees in the way. They can be cut down first.' });
 /** What there is to say about putting it there. Pure. */
 export function spotWords(g, hand, trees = standing(g)) {
   if (hand.id === 'cut') return 'People gathering cut toward here, nearest trees first.';
-  const no = inTheWay(g, hand, trees); if (no) return WAY[no];
-  const likes = buildingById(hand.id).likes, beside = likes === 'woods' ? 'trees' : `the ${likes}`;
+  const no = inTheWay(g, hand, trees); if (no) return WAY[no] || `The ${worldOf(g).goal.name} is there.`;
+  const likes = buildingIn(g, hand.id).likes, beside = likes === 'woods' ? 'trees' : `the ${likes === 'machine' ? worldOf(g).goal.name : likes}`;
   return goodSpot(g, hand, trees) ? `It fits, and it is beside ${beside}, so it goes up a season of work faster.` : `It fits. Beside ${beside} it would go up a season of work faster.`;
 }
 
@@ -126,6 +130,6 @@ export function planSvg(g) {
   return `<svg class="st-plan" viewBox="0 0 ${LAND.w} ${LAND.d}" role="img" aria-label="The camp from above: ${standing(g).length} trees, and ${up.length} built or being built.">`
     + box('st-p-land', { x: 0, z: 0, w: LAND.w, d: LAND.d }) + box('st-p-river', { x: 0, z: 0, w: RIVER, d: LAND.d }) + box('st-p-road', { x: RIVER, z: LAND.d - ROAD, w: LAND.w - RIVER, d: ROAD })
     + standing(g).map((i) => { const a = treeAt(i); return `<circle class="st-p-tree" cx="${a.x + a.w / 2}" cy="${a.z + a.d / 2}" r="1.4"/>`; }).join('')
-    + box('st-p-field', FIELD) + `<text x="${FIELD.x + FIELD.w / 2}" y="${FIELD.z + FIELD.d / 2}">Field</text>` + box('st-p-made', MACHINE) + `<text x="${MACHINE.x + MACHINE.w / 2}" y="${MACHINE.z + MACHINE.d / 2}">Machine</text>`
+    + box('st-p-field', FIELD) + `<text x="${FIELD.x + FIELD.w / 2}" y="${FIELD.z + FIELD.d / 2}">Field</text>` + box('st-p-made', MACHINE) + `<text x="${MACHINE.x + MACHINE.w / 2}" y="${MACHINE.z + MACHINE.d / 2}">${esc(worldOf(g).goal.label)}</text>`
     + up.map((b, i) => { const a = groundOf(b); return box('st-p-made', a, b === g.making ? ' stroke-dasharray="1 .6"' : '') + `<text class="st-p-n" x="${a.x + a.w / 2}" y="${a.z + a.d / 2}">${i + 1}</text>`; }).join('') + '</svg>';
 }
