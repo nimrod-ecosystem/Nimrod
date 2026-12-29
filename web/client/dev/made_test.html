@@ -22,6 +22,7 @@ import { createBus } from '../bus.js';
 import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel, createMadeRows } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
+import { createSaved } from '../save_as.js';
 import { leaves, nearOf } from '../maker_play.js';
 import { fromFile, readdressed } from '../maker_project.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
@@ -138,6 +139,17 @@ try {
     let asked = 0; const s = await open('made', kept(), { state: kept({ what: built.id }), more: { sharedHere: () => true, makeMadeRow: () => { asked += 1; return login(); } } });
     check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
     check('nothing left open', hs.size === 0, hs.size);
+  }
+  section('a project that was deleted');
+  {
+    const old = readProject({ ...newProject(7), name: 'Old hut' }), k = `kept_${old.id}`, row = kept({ project: built, [k]: old }), saved = createSaved({ kind: 'project' });
+    await saved.save(old.id, 'Old hut', old); await saved.save(old.id, 'Old hut', { ...old, story: 'Two' });
+    const v = await open(MAKER_TYPES.view, row), said = () => v.el.querySelector('[data-dropped]')?.textContent || '', till = async (f) => { for (let i = 0; i < 100 && !f(); i += 1) await wait(); return f(); };
+    v.press('side:projects'); v.press(`drop:${old.id}`); check('one press does not delete it', !!row.get()[k] && !said()); v.press(`drop:${old.id}`);
+    check('*** two do, and it says its versions are still here ***', await till(() => /2 versions of it/.test(said())) && !row.get()[k], said());
+    v.press('undrop'); check('*** brought back just as it was, with its versions ***', J(row.get()[k]) === J(old) && !said() && (await saved.list(old.id)).versions.length === 2);
+    v.press(`drop:${old.id}`); v.press(`drop:${old.id}`); await till(() => v.acts().includes('dropv')); v.press('dropv'); await wait(); check('the versions ask twice too', (await saved.list(old.id)).versions.length === 2);
+    v.press('dropv'); check('*** then they are gone, and the project can still come back ***', await till(() => /versions are deleted too/.test(said())) && !(await saved.list(old.id)).versions.length && v.acts().includes('undrop') && !v.acts().includes('dropv'), said()); check('nothing left behind', v.end());
   }
   section('its own buttons and names');
   {
