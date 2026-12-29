@@ -42,7 +42,8 @@ import '../modules/brickbreaker.js';
 import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
-import { canOf, askOf } from '../world_handles.js';
+import { canOf, askOf, isSmall, SMALL } from '../world_handles.js';
+import { layHandles, fitHandles } from '../handles3d.js';
 import { createTrace, stepWords } from '../maker_trace.js';
 import { cleanLine, putKey, dropKey, trackOf, valueAt, placeOn, makeLong } from '../maker_timeline.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
@@ -328,6 +329,13 @@ try {
   check('*** a typed size and turn are kept as typed, inside what there is ***', fitNumber('size', 1.1) === 1.1 && fitNumber('size', 9) === 2 && fitNumber('size', 0) === 0.5 && fitNumber('turn', 50) === 50 && fitNumber('turn', -45) === 315 && fitNumber('x', 0.37) === 0.37 && fitNumber('x', NaN) === null);
   check('*** + and - go to the next step from wherever it is ***', J([[1.1, 1], [1.1, -1], [2, 1], [0.5, -1], [1, 1]].map(([v, by]) => stepNumber('size', v, by * 0.25))) === J([1.25, 1, 2, 0.5, 1.25]) && J([[50, 1], [50, -1], [45, -1], [0, -1], [315, 1]].map(([v, by]) => stepNumber('turn', v, by * 45))) === J([90, 45, 0, 315, 0]) && stepNumber('x', 0.1, 0.25) === 0.35, J([stepNumber('size', 1.1, 0.25), stepNumber('turn', 50, -45)]));
   { const f = { x: 1, y: 0, z: 2, turn: 350, size: 1 }, on = { wall: 'east', along: 0.5, y: 1.5, size: 1 }, east = askOf(on, { kind: 'move', by: 'drag', move: [0.4, 0, 0.25] });
+    {
+      const lines = { x: [60, 12], y: [0, -60], z: [-24, 40] }, laid = (t, mid, w, h) => fitHandles(layHandles(lines, canOf(t, { small: isSmall(w, h) })), mid, w, h), out = [];
+      for (let x = 60; x <= 240; x += 20) for (let y = 40; y <= 110; y += 10) { const l = laid(f, [x, y], 300, 145); if (l.length !== 3 || l.some((q) => x + q.x < 21.9 || x + q.x > 278.1 || y + q.y < 21.9 || y + q.y > 123.1)) out.push([x, y, l.map((q) => [q.id, Math.round(x + q.x), Math.round(y + q.y)])]); }
+      check('*** a picture 145 high: a turn and a size, all of them inside it, wherever the thing is ***', out.length === 0, J(out.slice(0, 3)));
+      check('what hangs keeps the arrows along its wall', J(canOf({ wall: 'north' }, { small: true })) === '{"move":"x","scale":true}' && J(canOf({ wall: 'east' }, { small: true })) === '{"move":"z","scale":true}');
+      check('a picture with room has them all, and one not on the page yet is not small', !isSmall(600, SMALL) && isSmall(600, SMALL - 1) && !isSmall(0, 0) && canOf(f).move === 'xyz');
+    }
     check('*** what a handle asks for: a drag goes anywhere, a press by a step, and on a wall only along it ***', J(askOf(f, { kind: 'move', by: 'drag', move: [0.13, 0, 0] })) === J({ x: 1.13, y: 0, z: 2 }) && askOf(f, { kind: 'move', by: 'press', move: [0, 0.25, 0] }).y === 0.1 && near(east.along, 0.75) && !('x' in east) && canOf(on).move === 'yz' && !canOf(on).turn, J(east));
     check('a turn past the whole way round, and a size, by steps or not', askOf(f, { kind: 'turn', by: 'drag', turn: 20 }).turn === 0 && askOf(f, { kind: 'turn', by: 'drag', turn: 20 }, { snap: false }).turn === 10 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }).size === 1.5 && askOf(f, { kind: 'scale', by: 'drag', scale: 1.4 }, { snap: false }).size === 1.4 && askOf(f, { kind: 'scale', by: 'press', scale: 0.9 }).size === 0.75); }
   { const w = starterHouse('hsteps'), t = w.rooms.a.things.find((x) => !x.wall), odd = changeThing(w, 'a', t.id, { size: 1.1, turn: 50 }), back = readProject({ ...newProject(), place: odd }); const g = back?.place.rooms.a.things.find((x) => x.id === t.id); check('*** a project keeps any size and turn ***', g?.size === 1.1 && g?.turn === 50, J(g)); }
@@ -493,6 +501,8 @@ try {
     {
       const pl = project().place, lampId = pl.rooms.a.things.find((x) => x.of === 'floorlamp').id, key = `${pl.id}.${pl.rooms.a.id}.${lampId}`, line = () => project().line, time = (q) => v.el.querySelector(`[data-pane="time"] ${q}`);
       const type1 = (k, val) => { const b = time(`[data-line="${k}"]`); b.value = String(val); b.dispatchEvent(new Event('change', { bubbles: true })); };
+      { v.el.style.height = '330px'; await new Promise((r) => setTimeout(r, 120)); const st = v.el.querySelector('.mk-stage'), ids = v.all('.h3 button').map((b) => b.dataset.h3).sort().join();
+        check('*** the panel made low: the sofa has a turn and a size, and no arrows ***', st.clientHeight < SMALL && ids === 'scale+,scale-,turn', J([st.clientHeight, ids])); v.el.style.height = '600px'; await new Promise((r) => setTimeout(r, 120)); check('... and all of them with room again', v.all('.h3 button').length > 5, v.all('.h3 button').length); }
       const hands = () => !v.el.querySelector('.h3').hidden; t.press(`pick:${key}`); const shut0 = hands();
       v.press('side:time'); const open0 = hands(); check('Over time says to pick something', /Pick something/.test(time('').textContent) || !!time('[data-act^="add:"]'));
       v.press('add:brightness'); check('*** a lamp on the line, as bright as it is now ***', J(line().tracks) === J([{ to: { instance: key, port: 'brightness' }, keys: [[0, 1]] }]), J(line()));
