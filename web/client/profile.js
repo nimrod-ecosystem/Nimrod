@@ -226,7 +226,7 @@ export function createProfilesClient({ user, baseURL = '' }) {
     stateURL:  (pid, key) => `${baseURL}/api/profiles/${pid}/state/${key}`,
     eventsURL: (pid, stream) => `${baseURL}/api/profiles/${pid}/events/${stream}`,
 
-    // Which of these recordings another panel still names, on any dashboard this login has (a copy names the same ones).
+    // Which of these recordings another panel still names, on any dashboard of this login's own (a copy names the same ones).
     // `keys`: the asking panel's own rows on `pid`, left out. Throws when it cannot be answered.
     soundsUsed: async (files, { pid = '', keys = [] } = {}) => {
       const used = [], most = 100;       // app.py SOUNDS_ASKED_MOST

@@ -1204,20 +1204,23 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
 # a board asks here before it takes one off the device. Asked of the site and not worked out in the browser: that would be a
 # request for every panel of every dashboard, and one missed would delete somebody's voice. A POST, because a name has the card's
 # word in it and an address is written in logs. Names only: the sounds themselves are not here (storage_line.py).
-SOUND_NAME_RE = re.compile(r"^[A-Za-z0-9_. -]{1,120}$")
+#   IT CANNOT BE USED TO READ ANYTHING. Only a whole name shaped like the ones a board makes is looked for (board_sounds.js
+#   soundFileName: the word, the time to the millisecond, the kind), and only where a row says `file`.
+#   ONLY THE ASKER'S OWN LOGIN. Somebody who shares their dashboards shows no board of their own making to a helper
+#   (Screen.state_view leaves it out), so a helper's copy has none of those recordings, and is told nothing about them.
+SOUND_NAME_RE = re.compile(r"[a-z0-9_]{1,60}-[a-z0-9]{1,12}\.(?:wav|mp3|m4a|aac|ogg|oga|opus|webm|flac)")
 SOUNDS_ASKED_MOST = 100          # in one question; each one reads the login's rows. The page asks again for more
 
 
 @app.post("/api/board-sounds/used")
 def board_sounds_used(body: SoundsAsked, user: str = Depends(current_user)):
-    """Which of these sounds a dashboard here still names, apart from the asking panel's own rows (`profile`, `keys`)."""
+    """Which of these sounds a dashboard on this login still names, apart from the asking panel's own rows (`profile`, `keys`)."""
     if len(body.files) > SOUNDS_ASKED_MOST:
         raise HTTPException(status_code=400, detail="too many sounds in one question")
     own = {(body.profile, k) for k in body.keys}
-    logins = _dashboards.logins(user)
-    # A name this could not have made cannot be looked for, so it is said to be in use, and stays.
-    return {"used": [f for f in dict.fromkeys(body.files) if not SOUND_NAME_RE.match(f)
-                     or any(row not in own for a in logins for row in store.rows_naming(a, f))]}
+    # A name a board could not have made is not looked for. It is said to be in use, whatever is there, and stays.
+    return {"used": [f for f in dict.fromkeys(body.files) if not SOUND_NAME_RE.fullmatch(f)
+                     or any(row not in own for row in store.rows_with_file(user, f))]}
 
 
 # ------------------------------------------------------- PEOPLE (the person layer)

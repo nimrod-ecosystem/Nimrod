@@ -53,6 +53,10 @@ for kind, row in (("a deleted board that can be put back", {"deletedBoard": boar
     check(f"in {kind}, on a panel switched to a board: in use", used(["a-1.webm"]).json()["used"] == ["a-1.webm"])
     c.delete(f"/api/profiles/{p}", headers=ANN)
 check("*** another login is not told, and does not keep it ***", used([TEA], BOB).json()["used"] == [])
+check("*** half of a real name, or a letter for a letter, is not found: a word cannot be read out bit by bit ***",
+      used(["you-lq3k2a.webm", "thank_you-lq3k2.webm", "thankxyou-lq3k2a.webm", "k_you-lq3k2a.webm"]).json()["used"] == [])
+panel("Words", {"text": f"about {TEA}", "note": "sold-word1.webm", "label": {"name": "sold-word2.webm"}})
+check("*** the same letters in somebody's words are not a recording ***", used(["sold-word1.webm", "sold-word2.webm"]).json()["used"] == [])
 check("a name that cannot be looked for is said to be in use, so it stays", used(["a%.webm", "caf\u00e9.webm"]).json()["used"] == ["a%.webm", "caf\u00e9.webm"])
 check("too many in one question: refused, and the page then deletes nothing", used([f"{i}.webm" for i in range(101)]).status_code == 400)
 check("nothing asked, nothing answered", used([]).json() == {"used": []})
