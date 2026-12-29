@@ -33,6 +33,7 @@ import { ADVENTURES, lendAdventure } from '../brick_adventures.js';
 import { listsOf } from '../maker_lists.js';
 import { checkGame, sentence } from '../game_file.js';
 import { checkAdventure } from '../adventure_written.js';
+import { CONVERSATION_SCHEMA } from '../conversation.js';
 import '../modules/game_maker.js';
 import '../modules/adventure.js';
 import '../modules/stranded.js';
@@ -283,7 +284,10 @@ try {
       let tried = 0, changed = 0, refused = 0, mute = 0, same = 0, played = 0; const bad = [];
       // One brick adventure and not three: its rules make over a thousand things to press. Playing one through takes a moment, so one change in sixty is.
       const brick = type === 'brick_adventure';
-      for (const { list } of all.slice(0, brick ? 1 : 3)) {
+      // Adventure has two kinds: three stories, then a talk from town and the new one, which are its last two.
+      const talks = all.filter((x) => x.list.schema === CONVERSATION_SCHEMA);
+      if (type === 'adventure') check('*** adventure: stories written ahead and talks, both to start from ***', talks.length >= 2 && all.length - talks.length >= 3, all.map((x) => x.name).join());
+      for (const { list } of [...all.slice(0, brick ? 1 : 3), ...talks.slice(-2)]) {
         const from = L.shape(list).list, text = J(from);
         const take = (got, what) => {
           if (typeof got?.options === 'function') { const o = got.options(); if (!o.length) bad.push(`${what}: an empty list`); for (const x of [o[0], o.at(-1)]) { if (!x?.label || x.value === undefined) bad.push(`${what}: ${J(x)}`); else take(got.go(x.value), `${what} > ${x.label}`); } return; }
@@ -355,6 +359,9 @@ try {
       { const bad = B.shape({ ...JSON.parse(ours), rules: { 'garden/halldoor/choices/in': { go: 'nowhere', end: '__proto__', when: '<b> ok', set: ['a b', 7], sleep: true }, 'garden/none/choices/x': { go: 'hall' } } }).list, r = bad.rules['garden/halldoor/choices/in'];
         check('*** a rule from anywhere is made safe: only names there are ***', Object.keys(bad.rules).length === 1 && r.go === '' && r.end === '' && r.when === 'ok' && !r.set.length && !r.sleep, J(bad.rules)); }
     }
+    { const all = await S.all(), t = S.shape(all.at(-1).list).list, st = S.shape(all[0].list).list;
+      check('*** each kind is handed to Adventure as what it is ***', Object.keys(S.given(t)).join() === 'givenTalk' && S.given(t).givenTalk?.title === t.title && Object.keys(S.given(st)).join() === 'writtenStories' && S.given(st).writtenStories()[0]?.title === st.title, J([Object.keys(S.given(t)), Object.keys(S.given(st))]));
+      const { schema, ...old } = st; check('a story kept with no word of what it is, is still a story', S.shape(old).list?.schema === schema && !S.shape({ hello: 1 }).list && !!S.shape({ hello: 1 }).why); }
     check('a story’s page is called by its number', S.wrong({ ...s, nodes: { ...s.nodes, zz: { ...Object.values(s.nodes)[0], end: true, choices: [] } } }).problems.some((p) => /^Page \d+: nothing leads to it/.test(p)));
   }
 
@@ -489,6 +496,7 @@ try {
       t.press('leavelist'); await wait(); check('put down, it is the whole module again, and theirs is in the list', !list() && /Three doors/.test(mid().textContent) && button(t.el, 'My star').length === 1, t.el.textContent.slice(0, 200));
       v.press('side:projects'); v.press('module'); await pickIn('Adventure'); v.press('side:projects'); await wait(); await wait();
       const kite = [...t.el.querySelectorAll('[data-act^="spot:"]')].find((b) => /Kite/.test(b.textContent)); kite?.click(); await wait(); check('*** a story taken apart: pages and choices, and the module plays that one ***', /Page 1, where it starts/.test(t.el.textContent) && /Play “The Kite in the Oak”/.test(mid().textContent), mid().textContent.slice(0, 300));
+      t.press('leavelist'); await wait(); await wait(); button(t.el, 'Start a new talk')[0]?.click(); await wait(); check('*** a talk taken apart, and Adventure offers to play that one ***', /Who is in it/.test(t.el.textContent) && /Play “A new talk”/.test(mid().textContent), mid().textContent.slice(0, 300));
       // A world for Stranded in Time. What each press in it does is dev/stranded_test.html's; here, that the maker hands it over, both ways.
       rows.stranded_worlds = kept({ other: 1 }); v.press('side:projects'); v.press('module'); await pickIn('Stranded in Time'); v.press('side:projects'); await wait(); await wait();
       button(t.el, HISTORY.name)[0]?.click(); await wait(); const labels = () => [...t.el.querySelectorAll('.mk-word > span')].map((s) => s.textContent), long = () => [...t.el.querySelectorAll('textarea[data-spot]')];
