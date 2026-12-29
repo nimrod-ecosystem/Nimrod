@@ -35,6 +35,7 @@ import { MAKER_ASK_TOPIC, takeAsk } from '../maker_ask.js';
 import { SHARED_KEY as OLD_ROOMS, ROOM_PREFIX, savedRooms } from '../escape_mine.js';
 import { bringRoom } from '../escape_bring.js';
 import { mountMakerView } from '../maker_view.js';
+import { stepWords } from '../maker_trace.js';
 import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
@@ -372,11 +373,26 @@ function mountNumbers(el, project) {
 
 // ---- Wires ----
 function mountWires(el, project, root) {
-  el.innerHTML = '<div data-held></div><div data-list></div>';
-  const held = el.firstChild, list = el.lastChild;
+  el.innerHTML = '<div data-held></div><div data-list></div><div data-happened></div>';
+  const [held, list, past] = el.children; let pastWas = '';
   const panel = mountWiresPanel(list, { wiring: { bus: root, rec: (id) => (project.get().module && id === project.moduleAt() ? project.opened.inside(id) : null), notes: { get: () => project.graphNotes?.[project.get().id] || {}, set: (n) => { project.graphNotes = { ...project.graphNotes, [project.get().id]: n }; } }, ends: () => project.allEnds(), addWire: project.addWire, dropWire: project.dropWire,
     list: () => { const bad = project.broken(); return project.get().wires.map((w) => { const id = `link:${w.from.instance}/${w.from.port}>${w.to.instance}/${w.to.port}`; return { id, kind: 'link', from: w.from, to: w.to, off: bad.get(id) || '' }; }); } } });
-  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on; if (!on) panel.refresh(); }, act() {}, back: () => panel.back(), destroy: () => panel.destroy() };
+  return { draw() { const on = project.playing(); held.innerHTML = on ? `<h2>Wires</h2>${STOP_FIRST}` : ''; list.hidden = on || project.looking() !== null; if (!on) panel.refresh(); paintPast(); },
+    act(a, by) { const n = project.happened()?.length || 0, i = project.looking(); if (a === 'happened' && n) project.look(i === null ? 0 : (i + Number(by) + n) % n); else if (a === 'happenedoff') project.look(null); },
+    back() { if (project.looking() === null) return panel.back(); project.look(null); return true; },
+    destroy() { panel.destroy(); queueMicrotask(() => project.look(null)); } };        // after, because the page is in the middle of putting this away
+  /** What went along the wires the last time it was played: a line, or one step of it with the picture as it was then. Next goes round, so one button is enough. */
+  function paintPast() {
+    const steps = project.playing() ? null : project.happened(), i = project.looking(), at = el.ownerDocument.activeElement, key = past.contains(at) ? at.dataset.act : '';
+    let html = '';
+    if (steps && i !== null) {
+      const w = stepWords(steps[i], i, steps.length, project.allEnds());
+      html = `<h2>What happened</h2><div role="status"><p><b>${esc(w.when)}</b></p><p>${esc(w.what)}</p></div><div class="mk-row">${btn('happened:1', 'Next', ' is-go')}${btn('happened:-1', 'Back')}${btn('happenedoff', 'Done')}</div>${project.get().module ? '' : '<p>The picture shows how it was just after.</p>'}`;
+    } else if (steps) html = steps.length ? `<p>The last time you played, ${steps.length === 1 ? 'one thing' : `${steps.length} things`} went along the wires.</p><div class="mk-row">${btn('happened:0', 'See what happened')}</div>` : '<p>The last time you played, nothing went along a wire.</p>';
+    if (pastWas === html) return;
+    past.innerHTML = pastWas = html;
+    if (key) (past.querySelector(`[data-act="${key}"]`) || past.querySelector('button'))?.focus({ preventScroll: true });
+  }
 }
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does

@@ -43,6 +43,7 @@ import { mayOpen, settingsOnly } from '../maker_opened.js';
 import { createPorts } from '../ports.js';
 import { linkTopic } from '../links.js';
 import { canOf, askOf } from '../world_handles.js';
+import { createTrace, stepWords } from '../maker_trace.js';
 import { starterHouse, sizeOf, doorsOf, removeThing, changeThing, addThing, lastOf, thingIn, keepIn } from '../world_place.js';
 import { createMaker, timeOf } from '../world_things.js';
 import { GUIDES, guideSays, readGuide, clocksOf } from '../maker_guide.js';
@@ -118,7 +119,16 @@ try {
     check('nothing can be changed while it plays', p.change({ place: removeThing(p.get().place, 'a', l) }) === false && !p.canUndo());
     p.enter('b'); check('another room is gone into', p.room() === 'b'); p.stop();
     check('*** Stop puts it all back: the room too, and nothing was saved ***', J(p.nowIn('a')) === '{}' && p.room() === 'a' && J(state.get()) === before);
-    p.play(); check('the second time it starts from the project, not from where it stopped', p.nowIn('a')[l] === undefined); p.stop();
+    {
+      const past = p.happened(), end = J(p.get()), to = past.map((s) => s.to.port).join();
+      check('*** what went along the wires is kept, in order ***', to === 'wallhue,toggle,toggle' && p.looking() === null, to);
+      p.look(1); check('*** looked back at: the lamp is off, as it was just after, and is picked ***', p.looking() === 1 && p.nowIn('a')[l]?.on === false && p.picked() === at(p, 'a', l) && p.room() === 'a', J(p.nowIn('a')));
+      p.look(2); check('... then on', p.nowIn('a')[l]?.on === true); p.look(0); check('*** the wall is in the other room, so that is the one shown ***', p.room() === 'b' && Number.isFinite(p.nowIn('b')[p.get().place.rooms.b.id]?.wallhue) && !p.nowIn('a')[l], p.room());
+      const w0 = stepWords(past[0], 0, 3, p.allEnds()), w1 = stepWords(past[1], 1, 3, p.allEnds()); check('*** each in words, with the number for a number ***', /^1 of 3, right after Play$/.test(w0.when) && /It takes .* It was [\d.]+/.test(w0.what) && /^When /.test(w1.what) && !/It was/.test(w1.what), J([w0, w1]));
+      p.look(null); check('*** done looking: as the project has it, and nothing was saved or changed ***', p.looking() === null && J(p.nowIn('b')) === '{}' && p.room() === 'a' && J(p.get()) === end && J(state.get()) === before);
+      p.look(1); p.rename('Renamed'); check('a change ends the looking', p.looking() === null && J(p.nowIn('a')) === '{}'); p.undo(); p.look(9); check('a step that is not there is no step', p.looking() === null); p.look(1);
+    }
+    p.play(); check('Play ends it too, and starts the list over', p.looking() === null && p.happened().length === 1, J(p.happened().length)); check('the second time it starts from the project, not from where it stopped', p.nowIn('a')[l] === undefined); p.stop();
     const last = lastOf(p.get().place);
     p.change({ place: removeThing(p.get().place, 'a', l) });
     check('*** its lamp gone, a wire is kept and says so ***', p.get().wires.length === 2 && p.broken().size === 1);
@@ -129,6 +139,15 @@ try {
     check('*** a number is not used twice, even after Undo ***', next.id !== more.id && lastOf(p.get().place) > last, `${more.id} ${next.id}`);
     const again = made(state).p; check('opened again, it is the same', sorted(again.get()) === sorted(p.get()));
     again.destroy(); p.destroy();
+  }
+  {
+    let n = 0, sec = 0; const tr = createTrace({ state: () => ({ now: n, room: 'a' }), seconds: () => sec, most: 4 }), link = (a, b) => ({ from: { instance: a, port: 'x' }, to: { instance: b, port: 'y' } });
+    tr.carry({ link: link('a', 'b') }, () => { n = 1; tr.carry({ link: link('b', 'c') }, () => { n = 2; }); n = 3; });
+    check('*** a wire that sets off another: each has how it was after its own work ***', J(tr.steps().map((s) => s.after.now)) === '[1,2]', J(tr.steps()));
+    for (const v of [1, 2, 3]) { sec = v; tr.carry({ link: link('h', 'w'), took: v, gave: v * 2, steady: true }, () => { n = v * 10; }); }
+    const s = tr.steps().at(-1); check('a steady number over and over is one step, with the last of it', tr.steps().length === 3 && s.times === 3 && s.took === 3 && s.after.now === 30 && s.at === 3, J(s));
+    check('... and said', /It was 3, and arrived as 6\. That was the last of 3 in a row\.$/.test(stepWords(s, 2, 3, []).what), stepWords(s, 2, 3, []).what);
+    let threw = false; try { tr.carry({ link: link('a', 'b') }, () => { throw new Error('x'); }); } catch { threw = true; } tr.carry({ link: link('a', 'b') }, () => {}); check('one that fails is still a step, and past the most the oldest goes', threw && tr.steps().length === 4 && tr.left() === 1 && tr.steps().every((x) => x.after), J([tr.steps().length, tr.left()]));
   }
   {
     const bad = kept({ project: { format: FORMAT, place: { map: '###' } } }), { p } = made(bad);
@@ -457,6 +476,13 @@ try {
     check('no spot for the sofa while playing, one for the button and one for each door', v.all('.mk-spot').map((b) => b.textContent).sort().join() === 'Button,Door to Bedroom,Door to outside', v.all('.mk-spot').map((b) => b.textContent).join());
     v.all('.mk-spot')[0].click(); go(0.1); check('*** the button in the room is pressed: its lamp is off ***', /Pressed/.test(v.el.querySelector('[data-said]').textContent), v.el.querySelector('[data-said]').textContent);
     key('keydown', 'Escape'); check('Escape stops', v.all('[data-act="play"]').length === 1 && w.all('.se-wires li').length === 2);
+    {
+      const words = () => w.el.querySelector('[data-happened]').textContent, kept1 = J(project()), listed = () => !!w.el.querySelector('.se-wires')?.offsetParent;
+      check('*** after Stop, Wires says how much went along them ***', /The last time you played, (one thing|\d+ things) went along the wires/.test(words()) && listed(), words()); w.press('happened:0');
+      check('*** one step at a time: when, and which wire, in place of the list ***', /^What happened1 of \d+, /.test(words()) && !listed(), words());
+      const n1 = Number(/1 of (\d+)/.exec(words())[1]); w.press('happened:-1'); check('Back from the first goes round to the last', words().includes(`${n1} of ${n1}`), words()); w.press('happened:1'); check('... and Next to the first', words().includes(`1 of ${n1}`));
+      check('no handles while looking back', v.el.querySelector('.h3').hidden); w.press('happenedoff'); check('*** Done: the list is back, and nothing has changed ***', listed() && J(project()) === kept1, words()); v.el.querySelector('.mk-spots').click();
+    }
     const quiet = key('keydown', 'Space'); check('*** building, Space is left alone ***', !quiet.defaultPrevented);
     v.press('side:projects'); check('Projects names this one, and offers what to start', !!v.el.querySelector('[data-pname]') && v.all('[data-act^="new:"]').length === 4);
     v.press('new:escape'); await new Promise((r) => setTimeout(r, 20)); check('*** an escape room from its button ***', project().name === 'My escape room' && v.all('[data-act^="open:"]').length === 1, project().name); v.press('side:projects');
