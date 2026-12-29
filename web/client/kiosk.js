@@ -25,7 +25,7 @@
 import { createBus } from './bus.js';
 import { createState } from './state.js';
 import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key steps, the screen's settings
-import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY } from './shared_settings.js';   // row 2.189: settings are the module's
+import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
 import { createEvents } from './events.js';
@@ -3466,9 +3466,17 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** A new panel somebody put here themself: on their setup for new ones, when they chose one (shared_settings.js). Before it is shown, so it is not seen to change. */
+  async function addMine(type) {
+    const mod = await profiles.addModule(profileId, type);
+    // `makeState` given: no person rows, as sharedModuleRow says.
+    const pid = screenPersonNow(), open = (url) => createState({ url, user });
+    if (mod?.id && pid && !makeState && profiles.personStateURL) await startOnMySetup({ manifest: getManifest(type), main: () => open(profiles.personStateURL(pid, sharedRowKey(type))), own: () => open(profiles.stateURL(profileId, mod.id)) });
+    return mod;
+  }
   /** A new panel to go behind the others. Photos fill the screen there: whole, they would have bars at the sides. */
   async function addBehind(type) {
-    const mod = await profiles.addModule(profileId, type);
+    const mod = await addMine(type);
     if (type === 'photos') {
       const st = createState({ url: profiles.stateURL(profileId, mod.id), user });
       try { await st.load(); st.set({ fit: 'cover' }); await st.flush(); } catch (err) { console.error('kiosk: how the pictures fit', err); } finally { st.destroy(); }
@@ -7549,7 +7557,7 @@ export async function mountKiosk(root, {
         await rebuildHere(doc, { ...next }, cur);      // (the base: read before the wait, merged in `rebuildHere`)
         return true;
       }
-      const mod = await profiles.addModule(profileId, type);
+      const mod = await addMine(type);
       // *** PLACED ON THE KEY AS IT IS AFTER THE WAIT (2026-10-04, later), not the one read before it. *** "Put W
       // over the dashboard" is a choice that can be made again on whatever the layout now is (`addAsOverlay` is
       // pure), so it is: a panel moved elsewhere meanwhile stays moved, and W takes a corner that is free NOW.
@@ -7689,7 +7697,7 @@ export async function mountKiosk(root, {
         await rebuildHere(doc, { ...next }, cur);
         return { ok: true, id: mod.id, where: 'corner' };
       }
-      const mod = await profiles.addModule(profileId, type);
+      const mod = await addMine(type);
       // Placed on the key as it is AFTER the wait, as `overlayHere` does (its reasoning holds: a placement is a choice
       // that can be made again on whatever the layout now is).
       const now = (doc.get?.() || {}).kiosk || {};
@@ -9439,7 +9447,7 @@ export async function mountKiosk(root, {
         // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
       ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
       // The setup rows right after the choice they belong to (the choice and its name are the first rows when present).
-      if (setupRows.length) items.splice(items.filter((it) => it.key === SETUP_FROM_KEY || it.key === SETUP_NAME_KEY).length, 0, ...setupRows);
+      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY].includes(it.key)).length, 0, ...setupRows);
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
       // panel while it is used. A row that says, not a control: it costs a switch nothing to pass.
       try {

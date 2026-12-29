@@ -19,7 +19,7 @@ server needed: the rows are fakes.</p>
 <div id="summary">running…</div>
 <script type="module">
 import { shareableKeys, withSharedLayer, OWN_FLAG, sharedRowKey, DEVICE_KEY_RE, setupFields,
-  SETUP_KEY, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY } from '../shared_settings.js';
+  SETUP_KEY, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, NEW_ON_KEY, setupForNew, startOnMySetup } from '../shared_settings.js';
 import { getManifest } from '../module.js';
 import { selectionFor } from '../edit_mode.js';
 import '../modules/board.js';
@@ -188,6 +188,23 @@ function fakeRow(initial = {}) {
       A.set({ face: null }); check('put back as drawn is as drawn, not the panel’s own from before', J(A.get().face) === '{}', J(A.get().face));
       B.set({ face: b }); B.set({ [SETUP_FROM_KEY]: 'panel' }); check('"Just this panel" keeps how it looks', J(B.get().face) === J(b));
       A.set({ [SETUP_FROM_KEY]: 'main' }); check('*** back on the main setup, its own is back ***', J(A.get().face) === J(a));
+    }
+    // (row 2.878) a setup as the one new panels start on
+    {
+      const mine = fakeRow({ level: 3 }), ownA = fakeRow(), ownB = fakeRow(), A = withSharedLayer(ownA, mine, { keys, openSetup }), B = withSharedLayer(ownB, mine, { keys, openSetup });
+      check('on the main setup there is nothing to choose', !setupFields(A, 'Clock').some((f) => f.key === FOR_NEW_KEY) && A.get()[FOR_NEW_KEY] === false); A.set({ [FOR_NEW_KEY]: true }); check('... and asking does nothing', setupForNew(mine.get()) === null);
+      A.set({ [SAVE_AS_KEY]: 'Steampunk' }); const id = A.currentSetup().id; check('a new setup is not it by itself', A.get()[FOR_NEW_KEY] === false && setupFields(A, 'Clock').some((f) => f.key === FOR_NEW_KEY));
+      A.set({ [FOR_NEW_KEY]: true }); check('*** chosen for new panels, and the panels there are stay as they are ***', setupForNew(mine.get())?.name === 'Steampunk' && A.get()[FOR_NEW_KEY] === true && !(FOR_NEW_KEY in ownA.get()) && B.get()[SETUP_FROM_KEY] === 'main' && J(ownB.get()) === '{}', J([mine.get(), ownB.get()]));
+      const manifest = { type: 'clock', settings: [{ key: 'level', kind: 'choice' }] }, store = { 'me/module-clock': mine, 'd1/new': fakeRow(), 'd1/set': fakeRow({ [SETUP_KEY]: 'other' }) };
+      const start = ({ id = 'new', ...more } = {}) => startOnMySetup({ manifest, main: () => store['me/module-clock'], own: () => store[`d1/${id}`], ...more });
+      check('a module that shares nothing: left alone', !(await start({ manifest: { ...manifest, shareSettings: false } })) && J(store['d1/new'].get()) === '{}');
+      check('one that is on a setup already stays on it', !(await start({ id: 'set' })) && store['d1/set'].get()[SETUP_KEY] === 'other');
+      check('*** a new panel starts on it ***', (await start()) === true && store['d1/new'].get()[SETUP_KEY] === id && withSharedLayer(store['d1/new'], mine, { keys, openSetup }).currentSetup()?.name === 'Steampunk', J(store['d1/new'].get()));
+      const log = console.error; let said = 0; console.error = () => { said++; }; const bad = await start({ main: () => { throw new Error('no network'); } }); console.error = log; check('when it cannot be read, the panel is just on the main setup', bad === false && said === 1);
+      B.set({ [SAVE_AS_KEY]: 'Plain' }); B.set({ [FOR_NEW_KEY]: false }); check('off, on a setup that is not the one, changes nothing', setupForNew(mine.get())?.id === id);
+      B.set({ [FOR_NEW_KEY]: true }); check('there is one at a time', A.get()[FOR_NEW_KEY] === false && B.get()[FOR_NEW_KEY] === true);
+      B.set({ [FORGET_SETUP_KEY]: B.currentSetup().id }); check('*** taken off the list, new panels start on the main setup again ***', setupForNew(mine.get()) === null && mine.get()[NEW_ON_KEY] === null, J(mine.get()));
+      store['d1/new2'] = fakeRow(); check('... and nothing is written for one', !(await start({ id: 'new2' })) && J(store['d1/new2'].get()) === '{}');
     }
     const N = withSharedLayer(fakeRow(), null, { keys, openSetup });
     N.set({ [SAVE_AS_KEY]: 'x' });
