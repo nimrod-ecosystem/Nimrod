@@ -70,7 +70,11 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // `mergeSettingsDoc`). `onLost(lost)` hears any part of a local change that
                                // could not be kept, so the caller can say so. Omit both and the rebase is
                                // exactly what it always was.
-                               merge = null, onLost = null }) {
+                               merge = null, onLost = null,
+                               // `onRefused(status)`: the server answered a write, and the answer is no (a bad name, too big, not
+                               // allowed). Asking again will not change it, so the person can be told. Not a server that is busy, down,
+                               // or away, nor a sign-in that ran out: those are tried again and have their own words.
+                               onRefused = null }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
   // the common ancestor a `merge` needs. Kept for every handle; read only when `merge` is given.
@@ -274,6 +278,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       }
 
       pending = { ...sending, ...pending }; dirty = true;
+      if (typeof onRefused === 'function' && res.status >= 400 && res.status < 500 && ![401, 408, 429].includes(res.status)) {
+        try { onRefused(res.status); } catch (err) { console.error('state: onRefused', err); }
+      }
       throw httpError(res, `PUT ${url} -> ${res.status}`);
     } finally {
       writing--;

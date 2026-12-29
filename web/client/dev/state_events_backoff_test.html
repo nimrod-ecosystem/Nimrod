@@ -100,6 +100,25 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
     }
 
     // ===================================================================================
+    section('*** state.js: a write the server says no to is told to whoever asked ***');
+    {
+      const said = [], log = console.error;
+      const put = async (status) => {
+        window.fetch = async (u, o) => (o?.method === 'PUT' ? new Response('{}', { status }) : new Response('{"data":{},"version":0}', { status: 200 }));
+        const s = createState({ url: '/fake', user: 'u', onRefused: (n) => said.push(n) });
+        s.set({ a: 1 }); let threw = false; try { await s.flush(); } catch { threw = true; }
+        const has = s.get().a === 1; s.destroy(); return threw && has;
+      };
+      console.error = () => {};
+      try {
+        const no = [await put(400), await put(413)];
+        check('*** a bad name, or too big: told, with the change still on the page ***', no.every(Boolean) && said.join() === '400,413', said.join());
+        const later = [await put(500), await put(503), await put(429), await put(401)];
+        check('... a server that is down or busy, or a sign-in that ran out, is not that', later.every(Boolean) && said.length === 2, said.join());
+      } finally { console.error = log; window.fetch = realFetch; }
+    }
+
+    // ===================================================================================
     section('*** events.js: the real polling loop backs off on failure, same as state.js ***');
     {
       const { calls, fetchImpl } = timedFailingFetch(3, {

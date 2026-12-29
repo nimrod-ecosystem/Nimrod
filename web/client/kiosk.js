@@ -3134,7 +3134,8 @@ export async function mountKiosk(root, {
       let h = null;
       try {
         const key = setup ? setupRowKey(type, setup) : sharedRowKey(type);
-        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push });
+        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push,
+          onRefused: () => { sayNote('That setting was not saved. It will be back to how it was the next time this page is opened.'); } });
       } catch (err) { console.error('kiosk: a shared settings row', err); h = null; }
       if (!h) return null;
       e = { h, n: 0, pid };
