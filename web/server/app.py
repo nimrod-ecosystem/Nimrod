@@ -52,6 +52,7 @@ import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls settin
 import claims
 import claude_ai
 import ai_sharing
+import ai_pages
 import alpha_stage
 import handover
 import seats
@@ -5734,6 +5735,20 @@ def modules_page():
 @app.get("/pair")
 def pair_page():
     return FileResponse(CLIENT_DIR / PAGE_ALIASES["/pair"])
+
+
+# Every module in words, for an AI that reads a page without running its scripts (ai_pages.py, row 2.891).
+@app.get("/modules.txt")
+def modules_in_words():
+    return Response(ai_pages.list_page(_alpha.moved()), media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/modules/{type_}.txt")
+def module_in_words(type_: str):
+    page = ai_pages.module_page(type_, _alpha.moved())
+    if page is None:
+        raise HTTPException(status_code=404, detail="There is no module by that name. Every module: /modules.txt")
+    return Response(page, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 
 # Make the browser REVALIDATE code and pages instead of guessing.
