@@ -86,17 +86,18 @@ const p = (piece, x, y, scale = 1, o = {}) => ({ piece, x, y, scale, ...o });
 // The same thing on both sides of the path, the other one turned about and not quite level with it: planted, not printed.
 const pair = (piece, out, y, scale, o = {}) => [p(piece, 800 - out, y, scale, o), p(piece, 800 + out + 14, y + 8, scale * 0.96, { ...o, flip: true })];
 const LEAVES = ['#c96a21', '#a8471c', '#d99a3f'], PETALS = ['#f2b4cc', '#f8d4e0', '#e88ab8'], GREENS = ['#5f9a52', '#4a8648', '#79b060'];
-/** `sky` and `grass`: two colors each, top to bottom. `sea`: the same, for water as far as the sky. `line`: where they meet. `drift`: what comes down in front, slowly (`up`: what rises, as bubbles do).
+/** `sky` and `grass`: two colors each, top to bottom. `sea`: the same, for water as far as the sky. `line`: where they meet. `drift`: what comes down in front, slowly (`up`: what rises, as bubbles do;
+ *  `many`: how many, 16 if it does not say). `fog`, `rainbow`, `fireflies`: weather, for a later look.
  *  `hues`, `trade`, and `later`: how it may change (`varied` and `hoursOf`, below). */
 export const PLACES = Object.freeze({
   woodsPath: { label: 'A path through the woods in fall', sky: ['#e39a4a', '#f3d9a0'], grass: ['#8a6a32', '#6a4422'], line: 292, hues: LEAVES, trade: [[{ piece: 'hayBale' }, { piece: 'pumpkinPile' }, { piece: 'scarecrow' }, { piece: 'appleBasket' }]],
-    later: [{ sky: ['#c8583c', '#f0b070'], shade: ['#7a2c1c', 0.14] }, { sky: ['#2c2c52', '#b0687a'], stars: true, shade: ['#1c1c44', 0.3] }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
+    later: [{ sky: ['#7a7478', '#c8a888'], shade: ['#3a3440', 0.16], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#2c2c52', '#b0687a'], stars: true, shade: ['#1c1c44', 0.3], fireflies: true }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[110, 220, 330, 440, 540, 630, 700, 905, 980, 1080, 1180, 1290, 1400, 1510].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.5 + (i % 3) * 0.06, { color: ['#8a4a22', '#a8602a', '#94522a'][i % 3] })),
     ...pair('autumnTree', 190, 340, 0.66, { color: LEAVES[0] }), ...pair('autumnTree', 528, 440, 0.95, { color: LEAVES[2] }), ...pair('autumnTree', 798, 600, 1.3, { color: LEAVES[1] }),
     ...pair('autumnTree', 790, 800, 1.9, { color: LEAVES[0] }), p('hayBale', 260, 480, 0.6), p('pumpkinPile', 1345, 500, 0.6), p('scarecrow', 1404, 540, 0.8),
   ] },
   graveyard: { label: 'A path through a graveyard on Halloween', sky: ['#151028', '#4a3560'], grass: ['#2c3a30', '#1a2420'], line: 292, trade: [[{ piece: 'gravestone' }, { piece: 'tallStone' }], [{ piece: 'jackLantern' }, { piece: 'cauldron' }]],
-    later: [{ sky: ['#1c1238', '#7a3c5a'], moon: { x: 1100, y: 176, r: 60 } }, { sky: ['#0c1424', '#2c5a50'], moon: { x: 1030, y: 172, r: 56 }, shade: ['#0c2420', 0.16] }], moon: { x: 1160, y: 180, r: 62 }, pieces: [
+    later: [{ sky: ['#1c1238', '#7a3c5a'], moon: { x: 1100, y: 176, r: 60 } }, { sky: ['#0c1424', '#2c5a50'], moon: { x: 1030, y: 172, r: 56 }, shade: ['#0c2420', 0.16], fog: true }], moon: { x: 1160, y: 180, r: 62 }, pieces: [
     p('crypt', 800, 302, 0.82), ...pair('ironFence', 250, 306, 0.9), ...pair('ironFence', 484, 306, 0.9), ...pair('ironFence', 718, 306, 0.9), ...pair('bareTree', 330, 330, 0.7), ...pair('bareTree', 660, 470, 1.15),
     ...pair('gravestone', 170, 340, 0.5), p('tallStone', 555, 346, 0.6), p('gravestone', 1045, 350, 0.55, { flip: true }), ...pair('gravestone', 530, 470, 0.95), p('jackLantern', 255, 505, 0.7), p('jackLantern', 1376, 525, 0.8),
     p('tallStone', 120, 590, 1.2), p('gravestone', 1516, 610, 1.4), p('pumpkinPile', 1592, 655, 1), p('jackLantern', 35, 655, 1.1), ...pair('bareTree', 800, 830, 1.9),
@@ -107,13 +108,13 @@ export const PLACES = Object.freeze({
     ...pair('streetLamp', 690, 600, 1.15), ...pair('snowPine', 770, 800, 1.8),
   ] },
   cabinPath: { label: 'A path from a cabin in the snow', sky: ['#23263a', '#7f93ac'], grass: ['#c2d0dc', '#93a8ba'], line: 292, trade: [[{ piece: 'snowman' }, { piece: 'sled' }]],
-    later: [{ sky: ['#1a1c38', '#5a6a9a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141c40', 0.14] }, { sky: ['#4a4a78', '#f0b4a8'], stars: false, shade: ['#c06a7a', 0.1] }], stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
+    later: [{ sky: ['#1a1c38', '#5a6a9a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141c40', 0.14], drift: { shape: 'flake', colors: ['#ffffff'], many: 40 } }, { sky: ['#4a4a78', '#f0b4a8'], stars: false, shade: ['#c06a7a', 0.1] }], stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, pieces: [
     ...[120, 240, 350, 470, 580, 1010, 1130, 1250, 1370, 1490].map((x, i) => p('snowPine', x, 298 + (i % 3) * 4, 0.52 + (i % 2) * 0.1, { color: '#34564c' })),
     p('snowCabin', 800, 306, 0.8), ...pair('snowPine', 250, 340, 0.62), ...pair('snowBank', 520, 420, 0.9), ...pair('snowPine', 650, 470, 1.05), p('snowman', 232, 510, 0.85), p('sled', 1413, 525, 0.9),
     ...pair('snowPine', 843, 650, 1.5),
   ] },
   cottageGarden: { label: 'A path from a cottage in spring', sky: ['#8cc8e8', '#e4f2ec'], grass: ['#8fc06a', '#5f9a4c'], line: 292, hues: PETALS,
-    later: [{ sky: ['#7ab4dc', '#f8e0b0'], shade: ['#f0a040', 0.1] }, { sky: ['#7a6ab0', '#f8b498'], shade: ['#8a4a70', 0.18] }], drift: { shape: 'leaf', colors: PETALS }, pieces: [
+    later: [{ sky: ['#8a9cb0', '#c8d4d4'], shade: ['#2c4458', 0.14], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#7a6ab0', '#f8b498'], shade: ['#8a4a70', 0.18] }], drift: { shape: 'leaf', colors: PETALS }, pieces: [
     ...[110, 230, 350, 470, 580, 1020, 1130, 1250, 1370, 1490].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
     p('cottage', 800, 306, 0.8), ...pair('hedge', 270, 318, 0.8), ...pair('autumnTree', 400, 352, 0.7, { color: PETALS[0] }), ...pair('autumnTree', 620, 470, 1.0, { color: PETALS[1] }),
     p('tulipPot', 254, 500, 0.7), p('tulipPot', 204, 520, 0.8, { color: '#f2c94c' }), p('tulipPot', 1362, 510, 0.75, { color: '#e88ab8' }), ...pair('autumnTree', 800, 800, 1.8, { color: PETALS[0] }),
@@ -124,7 +125,7 @@ export const PLACES = Object.freeze({
     p('sandcastle', 232, 505, 0.8, { color: '#c99a58' }), ...pair('palmTree', 800, 790, 1.8),
   ] },
   farmLane: { label: 'A lane from a barn at harvest', sky: ['#e8b060', '#f8e4b4'], grass: ['#b89a4e', '#8a6e34'], line: 292, trade: [[{ piece: 'hayBale' }, { piece: 'pumpkinPile' }, { piece: 'scarecrow' }, { piece: 'appleBasket' }]],
-    later: [{ sky: ['#c86040', '#f8bc78'], shade: ['#8a3418', 0.14] }, { sky: ['#30305a', '#c07878'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28] }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
+    later: [{ sky: ['#c86040', '#f8bc78'], shade: ['#8a3418', 0.14] }, { sky: ['#30305a', '#c07878'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28], fireflies: true }], drift: { shape: 'leaf', colors: LEAVES }, pieces: [
     ...[90, 210, 330, 450, 560, 1040, 1150, 1270, 1390, 1510].map((x, i) => p('cornStalks', x, 300 + (i % 2) * 6, 0.62)),
     p('barn', 800, 306, 0.8), ...pair('cornStalks', 500, 372, 0.9), ...pair('cornStalks', 680, 452, 1.15), p('hayBale', 230, 505, 0.7), p('scarecrow', 1404, 520, 0.8), p('pumpkinPile', 1594, 655, 1), p('hayBale', 4, 655, 1),
   ] },
@@ -136,7 +137,7 @@ export const PLACES = Object.freeze({
   ] },
   // SEVEN MORE HOLIDAYS. `bursts`: fireworks far off, [x, y, how big, color]. They hang there and do not go off: a flash is what a game must not add.
   candleHouse: { label: 'A path from a house with a menorah in its window', sky: ['#1b2440', '#5a6a9a'], grass: ['#b4c4da', '#8699b8'], line: 292, stars: true, drift: { shape: 'flake', colors: ['#ffffff'] }, trade: [[{ piece: 'snowman' }, { piece: 'dreidel' }, { piece: 'dreidel', color: '#c98a3c' }]],
-    later: [{ sky: ['#141b34', '#40508a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141b40', 0.12] }, { sky: ['#0e1428', '#2c3866'], moon: { x: 1080, y: 158, r: 44 }, shade: ['#0e1434', 0.2] }], pieces: [
+    later: [{ sky: ['#141b34', '#40508a'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#141b40', 0.12] }, { sky: ['#0e1428', '#2c3866'], moon: { x: 1080, y: 158, r: 44 }, shade: ['#0e1434', 0.2], drift: { shape: 'flake', colors: ['#ffffff'], many: 36 } }], pieces: [
     ...[100, 215, 330, 450, 1150, 1270, 1385, 1500].map((x, i) => p('snowPine', x, 298 + (i % 3) * 4, 0.5 + (i % 2) * 0.1, { color: '#34505c' })),
     p('candleHouse', 800, 306, 0.8), ...pair('snowBank', 300, 330, 0.8), ...pair('snowPine', 420, 350, 0.7, { color: '#3a5a66' }), ...pair('snowPine', 640, 470, 1.05, { color: '#3a5a66' }), p('snowman', 245, 505, 0.85), p('dreidel', 1376, 515, 1),
     ...pair('snowPine', 800, 790, 1.8, { color: '#3a5a66' }),
@@ -147,13 +148,13 @@ export const PLACES = Object.freeze({
     p('clockHall', 800, 306, 0.78), ...pair('streetLamp', 280, 330, 0.55), ...pair('streetLamp', 480, 400, 0.8), ...pair('cityBlock', 700, 470, 0.95, { color: '#34304e' }), p('balloonBunch', 215, 520, 0.8), p('balloonBunch', 1395, 530, 0.8, { color: '#d8607c' }), ...pair('streetLamp', 775, 600, 1.3),
   ] },
   roseGarden: { label: 'A path from a gazebo in a rose garden', sky: ['#f4c8d4', '#fdeee8'], grass: ['#9aba7c', '#6e9660'], line: 292, hues: ['#d8506e', '#f2a7c3', '#fbeef0'], drift: { shape: 'leaf', colors: PETALS }, trade: [[{ piece: 'roseVase' }, { piece: 'tulipPot' }]],
-    later: [{ sky: ['#e8a0a8', '#fde0c0'], shade: ['#d8707a', 0.1] }, { sky: ['#8a6a9a', '#f4b0a8'], shade: ['#7a4070', 0.18] }], pieces: [
+    later: [{ sky: ['#e8a0a8', '#fde0c0'], shade: ['#d8707a', 0.1] }, { sky: ['#8a6a9a', '#f4b0a8'], shade: ['#7a4070', 0.18], fireflies: true }], pieces: [
     ...[110, 230, 350, 470, 590, 1010, 1130, 1250, 1370, 1490].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.42 + (i % 3) * 0.06, { color: GREENS[i % 3] })),
     p('gazebo', 800, 306, 0.86), ...pair('roseBush', 240, 318, 0.62, { color: '#d8506e' }), ...pair('roseBush', 370, 346, 0.8, { color: '#f2a7c3' }), ...pair('autumnTree', 630, 460, 0.95, { color: PETALS[2] }),
     p('roseBush', 205, 500, 0.95, { color: '#fbeef0' }), p('roseVase', 1378, 510, 0.9), p('roseBush', 1500, 560, 1.2, { color: '#d8506e' }), ...pair('autumnTree', 800, 800, 1.8, { color: PETALS[0] }),
   ] },
   cloverHill: { label: 'A path from a cottage in green hills', sky: ['#a8d4ec', '#e4f2ea'], grass: ['#6cb05c', '#3f8a48'], line: 292, hues: GREENS, trade: [[{ piece: 'potOfGold' }, { piece: 'cloverPlanter' }]],
-    later: [{ sky: ['#94c0dc', '#f8e6b4'], shade: ['#e8b040', 0.1] }, { sky: ['#6a6aa0', '#f4b890'], shade: ['#6a4a60', 0.18] }], pieces: [
+    later: [{ sky: ['#8498a8', '#c4d4cc'], shade: ['#24443c', 0.14], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#94c0dc', '#f8e6b4'], shade: ['#e8b040', 0.08], rainbow: true }], pieces: [
     ...[120, 260, 400, 540, 1060, 1200, 1340, 1480].map((x, i) => p('autumnTree', x, 296 + (i % 3) * 4, 0.42 + (i % 2) * 0.08, { color: GREENS[i % 3] })),
     p('cottage', 800, 306, 0.8, { color: '#fbfaf2' }), ...pair('stoneWall', 270, 312, 0.8), ...pair('stoneWall', 478, 312, 0.8), ...pair('stoneWall', 686, 312, 0.8), ...pair('autumnTree', 620, 460, 0.95, { color: GREENS[0] }),
     p('potOfGold', 235, 505, 0.85), p('cloverPlanter', 1378, 515, 0.9), ...pair('autumnTree', 800, 800, 1.8, { color: GREENS[1] }),
@@ -182,36 +183,36 @@ export const PLACES = Object.freeze({
     p('coralBush', 205, 505, 0.85, { color: '#b87ad0' }), p('anchor', 1395, 515, 0.9), ...pair('kelp', 800, 800, 1.9), p('coralBush', 4, 655, 1, { color: '#e8788a' }), p('coralBush', 1600, 655, 0.8, { color: '#f0a04a' }),
   ] },
   starHill: { label: 'A path from an observatory on a clear night', sky: ['#0a1026', '#34467e'], grass: ['#34485a', '#1e2c3e'], line: 292, stars: true, moon: { x: 1160, y: 160, r: 48 }, trade: [[{ piece: 'telescope' }, { piece: 'moonLamp' }]],
-    later: [{ sky: ['#080c20', '#2a3a70'], moon: { x: 1070, y: 156, r: 48 }, shade: ['#0a1030', 0.1] }, { sky: ['#1a2048', '#a86a80'], moon: { x: 420, y: 170, r: 48 } }], pieces: [
+    later: [{ sky: ['#080c20', '#2a3a70'], moon: { x: 1070, y: 156, r: 48 }, shade: ['#0a1030', 0.1], fireflies: true }, { sky: ['#1a2048', '#a86a80'], moon: { x: 420, y: 170, r: 48 } }], pieces: [
     ...[90, 200, 310, 430, 550, 1050, 1160, 1280, 1400, 1510].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.07, { color: ['#2a4a50', '#2c4458', '#264048'][i % 3] })),
     p('observatory', 800, 306, 0.8), ...pair('lampPost', 240, 326, 0.5), ...pair('autumnTree', 430, 350, 0.7, { color: '#2c5058' }), ...pair('autumnTree', 640, 465, 1.05, { color: '#28485a' }),
     p('telescope', 215, 505, 0.8), p('moonLamp', 1385, 515, 0.9), ...pair('autumnTree', 800, 800, 1.8, { color: '#244450' }),
   ] },
   teaLane: { label: 'A lane from a tea shop in the evening', sky: ['#4a4470', '#f0a880'], grass: ['#8a8468', '#5e5a4a'], line: 292, hues: ['#7a5a50', '#6a6058', '#8a6a4a'], trade: [[{ piece: 'cafeTable' }, { piece: 'tulipPot' }, { piece: 'tulipPot', color: '#f2c94c' }]],
-    later: [{ sky: ['#343460', '#c07878'], stars: true, shade: ['#2c2450', 0.14] }, { sky: ['#1c2046', '#5a4a78'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28] }], pieces: [
+    later: [{ sky: ['#343460', '#c07878'], stars: true, shade: ['#2c2450', 0.14], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#1c2046', '#5a4a78'], stars: true, moon: { x: 1160, y: 150, r: 44 }, shade: ['#1c1c44', 0.28] }], pieces: [
     p('rowHouse', 120, 300, 0.8, { color: '#7a5a50' }), p('rowHouse', 330, 302, 0.8, { color: '#6a6058' }), p('rowHouse', 535, 300, 0.74, { color: '#8a6a4a' }), p('rowHouse', 1068, 300, 0.74, { color: '#6a6058', flip: true }), p('rowHouse', 1272, 302, 0.8, { color: '#8a6a4a', flip: true }), p('rowHouse', 1482, 300, 0.8, { color: '#7a5a50' }),
     p('teaShop', 800, 306, 0.82), ...pair('lampPost', 240, 328, 0.55), ...pair('hedge', 420, 338, 0.6), ...pair('lampPost', 490, 402, 0.85), ...pair('autumnTree', 690, 470, 1, { color: '#6a8a4a' }), p('cafeTable', 200, 512, 0.8), p('tulipPot', 1392, 520, 0.85), ...pair('autumnTree', 800, 800, 1.8, { color: '#5a7a44' }),
   ] },
   catGarden: { label: 'A garden path from a greenhouse, with cats', sky: ['#1c3038', '#5a8a80'], grass: ['#4a6a48', '#2c4434'], line: 292, stars: true, hues: ['#59636b', '#c98a4a', '#e8e2d4'], trade: [[{ piece: 'pottingBench' }, { piece: 'sittingCat' }]],
-    later: [{ sky: ['#16242e', '#3e6a70'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#10242c', 0.14] }, { sky: ['#0e1820', '#28444e'], moon: { x: 1080, y: 154, r: 44 }, shade: ['#0c1a24', 0.26] }], pieces: [
+    later: [{ sky: ['#16242e', '#3e6a70'], moon: { x: 1160, y: 150, r: 44 }, shade: ['#10242c', 0.14] }, { sky: ['#0e1820', '#28444e'], moon: { x: 1080, y: 154, r: 44 }, shade: ['#0c1a24', 0.26], fireflies: true }], pieces: [
     ...[100, 215, 335, 455, 1145, 1265, 1385, 1500].map((x, i) => p('autumnTree', x, 298 + (i % 3) * 4, 0.44 + (i % 3) * 0.06, { color: ['#3a6244', '#466e4a', '#345a42'][i % 3] })),
     ...pair('stoneWall', 270, 312, 0.8), ...pair('stoneWall', 478, 312, 0.8), ...pair('stoneWall', 686, 312, 0.8), p('greenhouse', 800, 306, 0.8), p('sittingCat', 432, 298, 0.42, { color: '#c98a4a' }), p('sittingCat', 1172, 304, 0.4, { color: '#e8e2d4', flip: true }),
     ...pair('autumnTree', 640, 462, 1, { color: '#466e4a' }), p('pottingBench', 195, 510, 0.7), p('sittingCat', 1390, 520, 0.8, { color: '#59636b' }), ...pair('autumnTree', 800, 800, 1.8, { color: '#3a6244' }),
   ] },
   neonStreet: { label: 'A street from an arcade at night', sky: ['#0c0820', '#5a2464'], grass: ['#26223e', '#12101f'], line: 292, hues: ['#1f1b3c', '#2c1c40', '#182644'], trade: [[{ piece: 'arcadeCabinet' }, { piece: 'arcadeCabinet', color: '#4a1f3c' }]],
-    later: [{ sky: ['#0a0a28', '#2c3a78'] }, { sky: ['#12062a', '#8a2c60'], moon: { x: 1150, y: 158, r: 52 } }], pieces: [
+    later: [{ sky: ['#0a0a28', '#2c3a78'], drift: { shape: 'rain', colors: ['#c8d8e8'], many: 34 } }, { sky: ['#12062a', '#8a2c60'], moon: { x: 1150, y: 158, r: 52 } }], pieces: [
     ...[70, 185, 305, 425, 545, 1055, 1175, 1295, 1415, 1530].map((x, i) => p('neonTower', x, 300, 0.44 + ((i * 3) % 4) * 0.07, { color: ['#1f1b3c', '#2c1c40', '#182644'][i % 3], ...(i % 2 ? { flip: true } : {}) })),
     p('arcadeHall', 800, 306, 0.8), ...pair('lampPost', 280, 330, 0.5, { color: '#3a3466' }), ...pair('neonTower', 700, 470, 0.98, { color: '#2c1c40' }), p('arcadeCabinet', 205, 520, 0.7), p('arcadeCabinet', 1398, 530, 0.7, { color: '#4a1f3c' }), ...pair('neonTower', 850, 800, 1.7, { color: '#1f1b3c' }),
   ] },
   engineYard: { label: 'A yard in front of the engine works', sky: ['#8a6a50', '#e8c088'], grass: ['#7a6450', '#544234'], line: 292, hues: ['#7a5444', '#6a5a4a', '#8a6240'], trade: [[{ piece: 'boiler' }, { piece: 'boiler', color: '#b8704a' }, { piece: 'boiler', color: '#7a8a78' }]],
-    later: [{ sky: ['#7a4a40', '#e8945a'], shade: ['#7a3418', 0.12] }, { sky: ['#2c2a44', '#9a6058'], stars: true, shade: ['#241c38', 0.26] }], pieces: [
+    later: [{ sky: ['#7a4a40', '#e8945a'], shade: ['#7a3418', 0.12] }, { sky: ['#2c2a44', '#9a6058'], stars: true, shade: ['#241c38', 0.26], fog: true }], pieces: [
     p('airship', 370, 186, 0.8), p('airship', 1190, 158, 0.46, { flip: true, color: '#8a6a5a' }),
     p('rowHouse', 120, 300, 0.76, { color: '#7a5444' }), p('rowHouse', 325, 302, 0.76, { color: '#6a5a4a' }), p('rowHouse', 525, 300, 0.7, { color: '#8a6240' }), p('rowHouse', 1078, 300, 0.7, { color: '#6a5a4a', flip: true }), p('rowHouse', 1278, 302, 0.76, { color: '#8a6240', flip: true }), p('rowHouse', 1484, 300, 0.76, { color: '#7a5444' }),
     p('engineWorks', 800, 306, 0.8), ...pair('lampPost', 250, 328, 0.55, { color: '#6a4a2c' }), ...pair('lampPost', 500, 402, 0.85, { color: '#6a4a2c' }), p('boiler', 175, 515, 0.85), p('boiler', 1432, 525, 0.85, { color: '#b8704a' }), ...pair('lampPost', 775, 640, 1.4, { color: '#6a4a2c' }),
   ] },
 });
 
-const DRIFT = { leaf: 'M0 -9Q9 0 0 9Q-9 0 0 -9Z', flake: 'M0 -5A5 5 0 1 1 0 5A5 5 0 1 1 0 -5Z' };
+const DRIFT = { rain: 'M-0.8 -15H0.8V15H-0.8Z', leaf: 'M0 -9Q9 0 0 9Q-9 0 0 -9Z', flake: 'M0 -5A5 5 0 1 1 0 5A5 5 0 1 1 0 -5Z' };
 /**
  * THE SAME PLACE, ARRANGED ANOTHER WAY (Mike, 2026-12-27: *"you can have just different fall scenes"*): its trees or houses trade colors (`hues`), and the
  * things in it trade spots (`trade`: lists of what may stand where any of them does). Made from what a person already placed, and not from
@@ -237,8 +238,6 @@ export function varied(place, seed) {
 }
 /** A place as the day goes on: how it starts, then each of its `later` looks (`shade`: a color over it all, and how strong). PURE. */
 export const hoursOf = (place) => [place, ...(place.later || []).map((x) => ({ ...place, ...x }))];
-/** Which of `n` looks a song has reached, `done` of the way through (0 to 1). PURE. */
-export const hourAt = (done, n) => Math.max(0, Math.min(n - 1, Math.floor((Number(done) || 0) * n)));
 /** A place as SVG text, 1600 by 900. A piece no kit has is left out. `tag`: for two of them in one page, whose colors would mix. PURE. */
 export function placeSvg(place, tag = '') {
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs>${[['sky', place.sky], ['grass', place.grass], ...(place.sea ? [['sea', place.sea]] : [])].map(([id, [a, b]]) => `<linearGradient id="pp-${id}${tag}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs>`,
@@ -247,6 +246,7 @@ export function placeSvg(place, tag = '') {
   if (place.moon) { const { x, y, r } = place.moon; out.push(ell(x, y, r * 1.5, r * 1.5, '#f7c97a', ' fill-opacity=".16"'), ell(x, y, r, r, '#f7dc9a'), ell(x - r * 0.3, y - r * 0.2, r * 0.2, r * 0.2, '#e8b868'), ell(x + r * 0.3, y + r * 0.35, r * 0.14, r * 0.14, '#e8b868')); }
   // Eighteen lines out from the middle, and dots at their ends: a firework far off, hanging in the sky.
   for (const [x, y, r, c] of place.bursts || []) out.push(`<g stroke="${c}" fill="${c}" opacity=".75">${Array.from({ length: 18 }, (_, i) => { const a = (i * Math.PI) / 9, far = r * (i % 2 ? 0.68 : 1), at = (k) => `${(x + Math.cos(a) * far * k).toFixed(1)} ${(y + Math.sin(a) * far * k).toFixed(1)}`, [ex, ey] = at(1.1).split(' '); return `<path d="M${at(0.35)}L${at(0.92)}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="3" stroke="none"/>`; }).join('')}</g>`);
+  if (place.rainbow) out.push(['#d8605a', '#e8a04a', '#e8d060', '#6ab070', '#5a90d0', '#8a70c0'].map((c, i) => `<circle cx="1230" cy="${place.line + 40}" r="${230 - i * 9}" fill="none" stroke="${c}" stroke-width="9" stroke-opacity=".5"/>`).join(''));
   // A band about as deep as the far trees are tall: far enough off to be the sea, and not a pond.
   if (place.sea) out.push(`<rect y="${place.line - 74}" width="1600" height="76" fill="url(#pp-sea${tag})"/>`, Array.from({ length: 12 }, (_, i) => box((i * 389) % 1560, place.line - 62 + (i * 17) % 50, 46, 2, '#fff', ' fill-opacity=".45"')).join(''));
   out.push(`<rect y="${place.line}" width="1600" height="${900 - place.line}" fill="url(#pp-grass${tag})"/>`);
@@ -257,9 +257,16 @@ export function placeSvg(place, tag = '') {
     if (d.glow) out.push(ell(it.x + (d.glow.x / 100 - 0.5) * w, it.y - h + (d.glow.y / 100) * h, d.glow.r * it.scale * 0.6, d.glow.r * it.scale * 0.6, '#ffc878', ' fill-opacity=".14"'));
     out.push(`<g${it.flip ? ` transform="translate(${2 * it.x} 0) scale(-1 1)"` : ''}><svg x="${(it.x - w / 2).toFixed(1)}" y="${(it.y - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">${d.svg(it.color || d.color)}</svg></g>`);
   }
+  // Low, and thickest far off, where the path comes out of it.
+  if (place.fog) out.push([[300, 306, 520, 34], [1250, 312, 560, 36], [760, 330, 700, 30], [120, 420, 420, 34], [1490, 440, 420, 36]].map(([x, y, rx, ry]) => ell(x, y, rx, ry, '#cfd4e0', ' fill-opacity=".17"')).join(''));
   if (place.shade) out.push(`<rect width="1600" height="900" fill="${place.shade[0]}" fill-opacity="${place.shade[1]}"/>`);
-  // Sixteen of them, slow: a little life at the edges of a picture somebody is watching notes in front of.
-  if (place.drift) out.push(Array.from({ length: 16 }, (_, i) => `<g class="rh-drift" style="animation-duration:${11 + (i % 5) * 2}s;animation-delay:-${(i * 3.7) % 17}s${place.drift.up ? ';animation-direction:reverse' : ''}"><path transform="translate(${(i * 613) % 1600} 0)" d="${DRIFT[place.drift.shape]}" fill="${place.drift.colors[i % place.drift.colors.length]}" fill-opacity=".8"/></g>`).join(''));
+  // Sixteen of them, slow: a little life at the edges of a picture somebody is watching notes in front of. Rain is quicker, and falls straight.
+  if (place.drift) {
+    const { shape, colors, up, many = 16 } = place.drift, rain = shape === 'rain';
+    out.push(Array.from({ length: many }, (_, i) => `<g class="${rain ? 'rh-rain' : 'rh-drift'}" style="animation-duration:${rain ? 2.2 + (i % 5) * 0.2 : 11 + (i % 5) * 2}s;animation-delay:-${(i * 3.7) % 17}s${up ? ';animation-direction:reverse' : ''}"><path transform="translate(${(i * 613) % 1600} 0)" d="${DRIFT[shape]}" fill="${colors[i % colors.length]}" fill-opacity="${rain ? 0.45 : 0.8}"/></g>`).join(''));
+  }
+  // They wander, and do not blink. Off to the sides, where no lane is.
+  if (place.fireflies) out.push(Array.from({ length: 14 }, (_, i) => { const x = i % 2 ? 60 + ((i * 97) % 340) : 1200 + ((i * 89) % 340), y = 350 + ((i * 53) % 280); return `<g class="rh-fly" style="animation-duration:${9 + (i % 4) * 2}s;animation-delay:-${(i * 2.3) % 11}s">${ell(x, y, 10, 10, '#ffe890', ' fill-opacity=".2"')}${ell(x, y, 3.2, 3.2, '#fff2b0')}</g>`; }).join(''));
   out.push('</svg>');
   return out.join('');
 }
