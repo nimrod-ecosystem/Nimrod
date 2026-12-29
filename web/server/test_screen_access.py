@@ -583,7 +583,7 @@ with ws_for("pat", "screen") as P:
         drain(OWNP)
     drain(P)
 
-    section("*** 'always', for a guardian only, is a real grant (2026-10-13) ***")
+    section("*** nobody is given lasting access on a call, a guardian included (Mike, 2026-12-29) ***")
     set_row({"screenPeople": [{"account": "ann", "name": "Ann", "guardian": True, "see": False}]})
     with ws_for("ann", "driver") as ANN, ws_for("mike", "driver") as MK:
         drain(ANN)
@@ -596,36 +596,35 @@ with ws_for("pat", "screen") as P:
         P.send_text(J({"type": "lend", "what": "see", "session": "m1", "on": True, "length": "always"}))
         ls = of(drain(P), "lend-state")
         check("*** 'always' for somebody WITHOUT the guardian set is refused (given on the Remote page instead) ***",
-              ls and ls[-1]["on"] is False and ls[-1]["reason"] == "not-guardian", str(ls))
+              ls and ls[-1]["on"] is False and ls[-1]["reason"] == "not-on-a-call", str(ls))
         ANN.send_text(J({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "purpose": "call", "session": "a1"}}))
         drain(ANN)
         drain(P)
         P.send_text(J({"type": "claim", "purpose": "call", "session": "a1"}))
         drain(P)
         P.send_text(J({"type": "lend", "what": "see", "session": "a1", "on": True, "length": "always"}))
-        ls = of(drain(P), "lend-state")
-        check("*** 'always' to a guardian on the call: on ***", ls and ls[-1]["on"] is True and ls[-1]["length"] == "always",
-              str(ls))
-        ent = next((e for e in get_row().get("screenPeople", []) if e.get("account") == "ann"), {})
-        check("*** ...written on the person's own list - see, without asking - where the owner sees and changes it ***",
-              ent.get("see") is True and ent.get("seeAsk") is False and ent.get("guardian") is True, str(ent))
-        P.send_text(J({"type": "lend", "what": "see", "session": "a1", "on": False, "length": "always"}))
-        drain(P)
-        ent = next((e for e in get_row().get("screenPeople", []) if e.get("account") == "ann"), {})
-        check("*** taken back from the screen: see off, on the list ***", ent.get("see") is False, str(ent))
         gl = lambda: [g for g in c.get(f"/api/people/{robin}/drive-grants", headers=H_("pat")).json()["grants"]
                       if g["subject_id"] == "ann"]
-        before = gl()
+        entry = lambda: next((e for e in get_row().get("screenPeople", []) if e.get("account") == "ann"), {})
+        P_grants = gl()
+        ls = of(drain(P), "lend-state")
+        check("*** 'always' to a guardian on the call: refused too ***",
+              ls and ls[-1]["on"] is False and ls[-1]["reason"] == "not-on-a-call", str(ls))
+        P.send_text(J({"type": "lend", "what": "drive", "session": "a1", "on": True, "length": "always"}))
+        ls = of(drain(P), "lend-state")
+        check("*** ...and for control: no grant made, their line on the list as it was ***",
+              ls and ls[-1]["on"] is False and gl() == P_grants and entry().get("see") is False, f"{ls} {gl()} {entry()}")
+        P.send_text(J({"type": "lend", "what": "see", "session": "a1", "on": True, "length": "call"}))
+        ls = of(drain(P), "lend-state")
+        check("until the call ends still works", ls and ls[-1]["on"] is True and ls[-1]["length"] == "call", str(ls))
+        set_row({"screenPeople": [{"account": "ann", "name": "Ann", "guardian": True, "see": True}]})
+        P.send_text(J({"type": "lend", "what": "see", "session": "a1", "on": False, "length": "always"}))
+        drain(P)
+        check("*** a page from before can still TAKE BACK what a call once gave: see off, on the list ***",
+              entry().get("see") is False, str(entry()))
         P.send_text(J({"type": "lend", "what": "drive", "session": "a1", "on": False, "length": "always"}))
         drain(P)
-        check("*** 'drive' always taken back from the screen: their drive grant on this person goes ***",
-              before and not gl(), f"{before} {gl()}")
-        P.send_text(J({"type": "lend", "what": "drive", "session": "a1", "on": True, "length": "always"}))
-        drain(P)
-        g_ = gl()
-        check("*** 'drive' always given: a drive grant 'as long as I allow it', labelled as given on a call ***",
-              len(g_) == 1 and g_[0]["expires_at"] is None and g_[0]["label"] == sa.ALWAYS_LABEL
-              and g_[0]["role"] == "moderator", str(g_))
+        check("*** ...and their drive grant on this person goes ***", P_grants and not gl(), f"{P_grants} {gl()}")
         ANN.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "call", "session": "a1"}}))
         MK.send_text(J({"type": "signal", "signal": {"kind": "bye", "purpose": "call", "session": "m1"}}))
         drain(ANN)
@@ -662,6 +661,21 @@ check("*** signed in on a computer that holds a screen's key: giving works ***",
 check("*** ...and so does taking it away ***", own.delete(f"{grants_url}/{r.json()['id']}", headers=ROOM).status_code == 200 and held() == before)
 theirs = TestClient(appmod.app)
 theirs.cookies.set("session", cookie_of("sam"))
+row_url = f"/api/people/{robin}/state/input-bindings"
+row0 = c.get(row_url, headers=H_("pat")).json()
+put_as = lambda who, data, v, **kw: who.put(row_url, json={"data": data, "base_version": v}, **kw)  # noqa: E731
+mal = [{"account": "mal", "name": "Mal", "guardian": True}]
+for field in ("screenPeople", "intercomAllowed"):
+    r = put_as(c, {**row0["data"], field: mal}, row0["version"], headers=ROOM)
+    check(f"*** a screen's own key cannot change who is on `{field}` ***",
+          r.status_code == 403 and c.get(row_url, headers=H_("pat")).json()["data"] == row0["data"], r.text)
+r = put_as(c, {**row0["data"], "roomTest": 1}, row0["version"], headers=ROOM)
+check("*** ...and still saves its other settings on that row ***", r.status_code == 200, r.text)
+r = put_as(c, {**row0["data"], "screenPeople": mal}, row0["version"], headers=ROOM)
+check("an out of date copy from a screen is a conflict, as before, and changes nothing", r.status_code == 409, r.text)
+now_ = c.get(row_url, headers=H_("pat")).json()
+r = put_as(own, {**now_["data"], "screenPeople": mal}, now_["version"], headers=ROOM)
+check("*** the owner signed in, on a computer that holds a screen's key: it works ***", r.status_code == 200, r.text)
 check("somebody else's sign-in on that screen does not count", theirs.post(grants_url, json={"subject_id": "sam"}, headers=ROOM).status_code == 403)
 check("the one who was given it hands it back from their own login", c.delete(f"{grants_url}/{kept}", headers=H_("zed")).status_code == 200)
 

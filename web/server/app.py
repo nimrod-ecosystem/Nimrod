@@ -37,9 +37,9 @@ from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, a
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
-# a call is only a call; bringing others in; how long a lend lasts; "always" for guardians (Mike, 2026-10-13/14)
-from screen_access import (ALWAYS_LABEL, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
-                           may_check_in, may_intercom, perms_for, with_switches)
+# a call is only a call; bringing others in; how long a lend lasts (Mike, 2026-10-13/14)
+from screen_access import (ACCESS_LISTS, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
+                           may_check_in, may_intercom, with_switches)
 from game_rooms import (GUEST_FRAMES_PER_S, GUEST_IDLE_S, MAX_GAME_BYTES, MAX_GUESTS, MAX_GUESTS_PER_ADDRESS,
                         SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms)
 from push import PushHub, StreamTickets
@@ -1500,6 +1500,14 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
         acct, pid = seat[1]["account_id"], seat[1]["id"]    # kept on their login, so it is their room it takes
     adding = _state_growth(acct, person_scope(pid), key, body.data)
     _room_for(acct, adding, f"person state key={key}")
+    if key == notes.PERSON_ROW_KEY and not _screen_may_change(request, user):
+        # WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
+        # The lists share this row with settings a screen does save, so only a save that CHANGES a list is refused. An out of
+        # date copy goes on to the conflict below, which hands back the current row, instead of being told no for its age.
+        cur = _seats.get(*seat, key) if seat else store.get_state(acct, person_scope(pid), key)
+        old, new = cur.get("data") or {}, body.data if isinstance(body.data, dict) else {}
+        if cur.get("version", 0) == body.base_version and any((old.get(k) or []) != (new.get(k) or []) for k in ACCESS_LISTS):
+            _signed_in_only(request, user)
     if seat:
         status, result, theirs = _seats.put(*seat, key, body.data, body.base_version)
         if theirs:
@@ -2475,8 +2483,8 @@ async def _see_answer(ws, room, msg) -> None:
 
 def _write_person_row(owner: str, person_id: str, change) -> bool:
     """Read-change-write the person's own row (where the list lives), retrying a version clash a few times. Used ONLY for
-    "always" given or taken back on a call (2026-10-13): the server writes it because the account it names is the call's
-    own caller as the server recorded it, never one a page sent. Tells that account's pages, like any other write."""
+    an old "always" taken back on a call (2026-10-13; not given there since 2026-12-29): the server writes
+    it because the account it names is the call's own caller as the server recorded it, never one a page sent. Tells that account's pages, like any other write."""
     from notes import PERSON_ROW_KEY
     for _ in range(4):
         cur = store.get_state(owner, person_scope(person_id), PERSON_ROW_KEY)
@@ -2492,39 +2500,26 @@ def _write_person_row(owner: str, person_id: str, change) -> bool:
     return False
 
 
-def _always(room, caller: str, what: str, on: bool) -> str | None:
-    """'always' given (on) or taken back (off) from a call's screen. Returns None when done, else the reason it was not.
-
-    Only for a caller with the GUARDIAN SET (screen_access.py argues why). See -> their line on the list (see, no ask; or
-    see off). Drive -> a drive grant "as long as I allow it" made when they hold no live one; taken back = their live drive
-    grants on this person removed. Both are visible on the Remote page, where the owner can change them again."""
+def _take_back(room, caller: str, what: str) -> None:
+    """Lasting access taken back from a call's screen, by a page still open from before 2026-12-29 (when a call could give
+    it). See -> off on their line of the list. Drive -> their live drive grants on this person removed. Nothing here GIVES:
+    screen_access.py argues why. The Remote page shows both, where the owner can change them again."""
     owner, pid = room
-    row = _person_row(owner, pid)
-    if on and not perms_for(row, caller, owner).get("guardian"):
-        return "not-guardian"
     if what == "see":
-        name = _seer_name(row, caller)
-        ok = _write_person_row(owner, pid, lambda d: {**d, SCREEN_LIST_FIELD: with_switches(
-            d, caller, name, see=bool(on), seeAsk=False) if on else with_switches(d, caller, name, see=False)})
-        return None if ok else "not-saved"
+        name = _seer_name(_person_row(owner, pid), caller)
+        _write_person_row(owner, pid, lambda d: {**d, SCREEN_LIST_FIELD: with_switches(d, caller, name, see=False)})
+        return
     now = _now_iso()
-    live = [g for g in store.list_grants(owner, pid)
-            if g.get("subject_id") == caller and not is_call_only(g)
-            and (not g.get("expires_at") or str(g["expires_at"]) > now)]
-    if on:
-        if not live:
-            store.add_grant(owner, pid, "account", caller, label=ALWAYS_LABEL, expires_at=None,
-                            role=normalize_role(None))
-        return None
-    for g in live:
-        store.delete_grant(g["id"], owner_id=owner)
-    return None
+    for g in store.list_grants(owner, pid):
+        if g.get("subject_id") == caller and not is_call_only(g) and (not g.get("expires_at") or str(g["expires_at"]) > now):
+            store.delete_grant(g["id"], owner_id=owner)
 
 
 async def _lend(ws, room, msg) -> None:
     """A screen lends "see" or "drive" to the caller of a call IT answered (2026-10-12; lengths and "drive", 2026-10-14):
-    until the call ends (the default), a set time that still ends with the call, or "always" for a guardian (a real
-    grant). Every check here is the server's: which screen answered which call, and who placed it."""
+    until the call ends (the default), or a set time that still ends with the call. "Always" is refused whoever is on the
+    call (Mike, 2026-12-29): lasting access is given on the Remote page, signed in. Every check here is the
+    server's: which screen answered which call, and who placed it."""
     session, what, length = msg["session"], msg["what"], msg.get("length", "call")
     caller = _answerers.caller(room, "call", session)
     answered_here = _answerers.answerer(room, "call", session) is ws and bool(caller)
@@ -2535,7 +2530,7 @@ async def _lend(ws, room, msg) -> None:
                 await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False,
                                     "reason": "not-this-call"})
                 return
-            _always(room, caller, what, False)
+            _take_back(room, caller, what)
         await _end_lent(_see.end_lend(room, session, what))
         await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": "off",
                             "length": length})
@@ -2546,17 +2541,11 @@ async def _lend(ws, room, msg) -> None:
                             "reason": "not-this-call"})
         return
     if length == "always":
-        why = _always(room, caller, what, True)
-        if why:
-            await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": why})
-            return
-        # Held for this call too, so it is in force this second whatever the list's next read says.
-        st = _see.lend(room, session, caller, ws, MAX_LEND_MIN, what=what, length="call")
-        await ws.send_json({**st, "length": "always"})
-    else:
-        # A set time; or "until the call ends", whose only clock is the backstop for a call whose end is never heard.
-        minutes = msg["minutes"] if length == "time" else MAX_LEND_MIN
-        await ws.send_json(_see.lend(room, session, caller, ws, minutes, what=what, length=length))
+        await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": "not-on-a-call"})
+        return
+    # A set time; or "until the call ends", whose only clock is the backstop for a call whose end is never heard.
+    minutes = msg["minutes"] if length == "time" else MAX_LEND_MIN
+    await ws.send_json(_see.lend(room, session, caller, ws, minutes, what=what, length=length))
     _arm_see_timer()
     if what == "drive":
         await _announce(room[0], room[1])
