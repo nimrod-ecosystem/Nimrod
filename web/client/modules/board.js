@@ -2094,12 +2094,15 @@ registerModule(
     let wantNew = false;     // "Make a new board": the next draft starts empty
     let soundDlg = null;     // (stage 2) the recorder dialog, open only while the board is being edited
 
-    // (row 2.184 stage 2) A sound kept while editing and then replaced, removed or thrown away is deleted from this
-    // device: nothing else can be using it (board_editor.js's rule). The person's Nimrod folder copy is never deleted here.
-    function dropFresh(file) {
-      if (!drafting || !file || !drafting.fresh?.has(file)) return;
-      drafting.fresh.delete(file);
-      tidySounds([file]);                 // a dashboard copied meanwhile has this draft too
+    // (row 2.184 stage 2) A sound recorded, replaced, or removed while editing is only noted (`fresh`), and is looked at when Undo can no longer bring it back:
+    // at Save, when the changes are thrown away, and when the editor closes. (2026-12-29: it went at once, so Undo brought back a card with no voice.)
+    // Then `tidySounds` takes away what nothing uses. The person's Nimrod folder copy is never deleted here.
+    function noteSound(file) { if (drafting && file) (drafting.fresh ||= new Set()).add(file); }
+    /** Put another draft, or none, in the place of this one. Its Undo goes with it, and so may the sounds it noted. */
+    function setDraft(next) {
+      const files = [...(drafting?.fresh || [])];
+      drafting = next;
+      tidySounds(files);
     }
     function closeSoundDialog() { try { soundDlg?.close?.(); } catch { /* gone */ } soundDlg = null; }
     function openSound(cellId, mode) {
@@ -2113,8 +2116,7 @@ registerModule(
         onKept: (r) => {
           if (!drafting || !r || !r.file) return;
           const prev = (drafting.draft.cells || []).find((x) => x && x.id === cellId)?.sound?.file || null;
-          if (prev && prev !== r.file) dropFresh(prev);
-          (drafting.fresh ||= new Set()).add(r.file);
+          noteSound(prev); noteSound(r.file);
           changeDraft((b) => {
             const k = (b.cells || []).findIndex((x) => x && x.id === cellId);
             return { board: k < 0 ? b : draftSetCell(b, k, { sound: { file: r.file, from: r.from } }) };
@@ -2202,7 +2204,9 @@ registerModule(
         const gone = [];
         for (const v of list) { try { if (await versionsNow().remove(id, v.at)) gone.push(v); } catch (err) { console.error('board: deleting a version', err); } }
         const back = new Set((drafting?.undo.boards() || []).flatMap((b) => [...soundFilesOf(b)]));
-        tidySounds([...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))].filter((f) => !back.has(f)));
+        const files = [...new Set(gone.flatMap((v) => [...soundFilesOf(v.thing)]))];
+        for (const f of files) if (back.has(f)) noteSound(f);
+        tidySounds(files.filter((f) => !back.has(f)));
         if (destroyed || !drafting) return;
         if (drafting.note === busy) {
           const left = list.length - gone.length;
@@ -2252,7 +2256,7 @@ registerModule(
     function endDraft() {
       if (!drafting) return;
       closeSoundDialog();
-      drafting = null;
+      setDraft(null);
       applyConfig();
     }
     /** One change to the draft: `fn(draft)` returns { board, note? }. Kept, drawn, and one step for Undo. */
@@ -2294,7 +2298,8 @@ registerModule(
       try {
         const all = (row) => [...ownBoards(row).map((x) => x.board), row.deletedBoard?.board];
         const used = new Set([...all(next), next.boardDraft].flatMap((b) => [...soundFilesOf(b)]));
-        const had = [...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]);
+        const had = [...[...all(was), was.boardDraft].flatMap((b) => [...soundFilesOf(b)]), ...(drafting?.fresh || [])];
+        if (drafting) drafting.fresh = null;      // the draft ends with this write, and its Undo
         tidySounds([...new Set(had)].filter((f) => !used.has(f)));
       } catch (err) { console.error('board: tidying sounds', err); }
       try { state?.set?.(next); } catch (err) { console.error('board: could not save the board', err); }
@@ -2379,9 +2384,9 @@ registerModule(
 
     function throwDraft() {
       if (!drafting) return false;
-      for (const f of [...(drafting.fresh || [])]) dropFresh(f);
+      for (const f of soundFilesOf(drafting.draft)) noteSound(f);
       try { state?.set?.({ ...(state.get?.() || {}), boardDraft: null }); } catch (err) { console.error('board: draft', err); }
-      drafting = newDraft(keyNow(), boardFor(cfg.boardId), 'The changes were thrown away.');
+      setDraft(newDraft(keyNow(), boardFor(cfg.boardId), 'The changes were thrown away.'));
       applyConfig();
       return true;
     }
@@ -2518,7 +2523,7 @@ registerModule(
               { id: 'sound-play', label: 'Play its sound', run: () => { playCellSound(c.sound.file); } },
               { id: 'sound-remove', label: 'Remove the sound', note: 'The board then says the word in its own voice.',
                 run: () => {
-                  dropFresh(c.sound.file);
+                  noteSound(c.sound.file);
                   changeDraft((b) => { const k = at(b); return { board: k < 0 ? b : draftSetCell(b, k, { sound: undefined }) }; });
                 } },
             ] : []),
@@ -2751,7 +2756,7 @@ registerModule(
       // (big ideas 2 and 4) With a character on, the person's own figure is asked for now, so the first press has it.
       if (cfg.sayIt && cfg.sayIt !== 'off') sayItFigure();
       // (row 2.184) A lock ends the draft (it is kept); the panel shows the draft only while it is being edited.
-      if (drafting && (cfg.locked || !editingMe())) { closeSoundDialog(); drafting = null; }
+      if (drafting && (cfg.locked || !editingMe())) { closeSoundDialog(); setDraft(null); }
       board = drafting ? drafting.draft : boardFor(cfg.boardId);
       loadOwnSounds();                       // own board clips: the cards' own sounds, ready before a press
       drawBoards();
@@ -3102,6 +3107,7 @@ registerModule(
 
       destroy() {
         destroyed = true;
+        setDraft(null);   // the sounds an unfinished edit left behind
         lookAgain();      // takes its timer away
         try { offWants(); saidWatch?.destroy(); } catch { /* gone */ }
         scoped?.dispose();

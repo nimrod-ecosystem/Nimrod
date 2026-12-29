@@ -1035,14 +1035,20 @@ try {
       && !st.get().board.cells[0].sound, JSON.stringify(inst.impl.__draft().draft.cells[0]));
     check('the card now offers Play and Remove', !!tea().actions.find((a) => a.id === 'sound-play') && !!tea().actions.find((a) => a.id === 'sound-remove'));
     tea().actions.find((a) => a.id === 'sound-remove').run();
-    for (let i = 0; i < 100 && !removed.length; i++) await sleep(20);
-    check('*** removed before it was used: gone from the draft, and deleted from the device (nothing else used it) ***',
-      !inst.impl.__draft().draft.cells[0].sound && removed.includes('snd-1.webm'));
+    await sleep(60);
+    check('*** removed before it was used: gone from the draft, and still on the device while Undo can bring it back ***',
+      !inst.impl.__draft().draft.cells[0].sound && !removed.length, removed.join());
+    inst.impl.editTargets().at(-1).actions.find((a) => a.id === 'undo').run();
+    await sleep(60);
+    check('*** Undo brings back the card and its recording ***', inst.impl.__draft().draft.cells[0].sound?.file === 'snd-1.webm' && !removed.length, removed.join());
+    tea().actions.find((a) => a.id === 'sound-remove').run();
     tea().actions.find((a) => a.id === 'sound-record').run();
     check('a recorder opened again...', !!dlg());
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-s', reason: 'idle' });
     check('*** ...is closed the moment the editor leaves: never left over the screen ***', !dlg() && inst.impl.__draft() === null);
+    for (let i = 0; i < 100 && !removed.length; i++) await sleep(20);
+    check('*** ...and the recording nothing uses is deleted from the device then ***', removed.join() === 'snd-1.webm', removed.join());
     host.dataset.editing = '1';
     tea().actions.find((a) => a.id === 'sound-record').run();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
