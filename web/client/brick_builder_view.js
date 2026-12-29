@@ -36,6 +36,7 @@ import {
 import { nearestColor, mountColorPicker, describeColor, DEFAULT_PALETTE } from './color_picker.js';   // the names too (note FD 4)
 import { createOrbit, flatView } from './orbit3d.js';
 import { createSelect, modeHtml, selectHtml } from './brick_select.js';
+import { HANDLES3D } from './handles3d.js';
 import { PART_GROUPS, groupOf, partSpec, drawPart } from './brick_parts.js';
 
 const STYLE_ID = 'brick-builder-style';
@@ -49,7 +50,7 @@ const CSS = `
 @container (min-aspect-ratio: 5/4){ .bb-in{grid-template-columns:minmax(0,1.5fr) minmax(14rem,1fr) !important;grid-template-rows:minmax(0,1fr) auto !important}
   .bb-side{grid-row:1 / span 2;grid-column:2} }
 .bb-in{display:grid;gap:.5rem;min-height:0;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.4fr) minmax(0,1fr) auto}
-.bb-board{position:relative;min-height:0;touch-action:none;cursor:pointer;border-radius:10px;background:var(--surface)}
+.bb-board{position:relative;isolation:isolate;min-height:0;touch-action:none;cursor:pointer;border-radius:10px;background:var(--surface)}
 .bb-board>svg{position:absolute;inset:0;width:100%;height:100%}
 .bb-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.45rem;padding:.1rem}
 .bb-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
@@ -217,6 +218,11 @@ export function mountBuilderView(host, opts = {}) {
       const [x, y] = see.project(p.x + f.w / 2, p.y + poseOf(p).size[1] / 2, p.z + f.d / 2);
       return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
     },
+    place(at) {
+      const m = opts.marks?.() ? null : board.querySelector('svg')?.getScreenCTM(); if (!m) return null;
+      const [x, y] = see.project(...pointFrom(at, ed.get().floor, from)); const r = board.getBoundingClientRect(); const s = r.width ? board.offsetWidth / r.width : 1;
+      return [(m.a * x + m.c * y + m.e - r.left) * s, (m.b * x + m.d * y + m.f - r.top) * s];
+    },
     way(dx, dz) { const { floor } = ed.get(); const [a, b] = [cellBack({ x: 0, z: 0 }, floor, from), cellBack({ x: dx, z: dz }, floor, from)]; return { x: b.x - a.x, z: b.z - a.z }; },
   }) : null;
 
@@ -239,7 +245,8 @@ export function mountBuilderView(host, opts = {}) {
       title: `${b.name}: ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}` });
     const more = root.querySelector('[data-act="lookMore"]');
     if (more) { more.setAttribute('aria-expanded', String(lookOpen)); root.querySelector('[data-look-mark]').textContent = lookOpen ? '▾' : '▸'; root.querySelector('[data-look]').hidden = !lookOpen; }
-    if (svg !== lastSvg) { const box = board.querySelector('.bb-box'); board.innerHTML = svg; if (box) board.append(box); lastSvg = svg; }
+    // Only the picture is new: the box being drawn and the handles are over it, and one may be under a finger.
+    if (svg !== lastSvg) { board.querySelector(':scope > svg')?.remove(); board.insertAdjacentHTML('afterbegin', svg); lastSvg = svg; }
     board.setAttribute('aria-label', `${b.name}, ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}. The cursor is ${cursorWords()}.`);
     if (handEl) handEl.textContent = handWords(hand);
     const rows = sizeRows(hand.part);
@@ -518,7 +525,7 @@ export function mountBuilderView(host, opts = {}) {
   board.addEventListener('pointermove', onBoardMove);
   const onBoardUp = (e) => { if (dead) return; const down = press1; press1 = null; if (down && e.type === 'pointerup') placeAt(down); pick?.up(e); };
   const unlook = opts.look ? orbit.bind(board, { onTake() { press1 = null; pick?.cancel(); },
-    empty: (e) => (opts.marks?.() ? !e.target.closest?.('[data-joint]') : pick?.on() ? pick.bare(e, pickFor(e)) : e.pointerType === 'touch' || !pickFor(e)) }) : null;
+    empty: (e) => (e.target.closest?.(`.${HANDLES3D}`) ? false : opts.marks?.() ? !e.target.closest?.('[data-joint]') : pick?.on() ? pick.bare(e, pickFor(e)) : e.pointerType === 'touch' || !pickFor(e)) }) : null;
   board.addEventListener('pointerup', onBoardUp);
   board.addEventListener('pointercancel', onBoardUp);
   root.addEventListener('click', onClick);
@@ -541,6 +548,7 @@ export function mountBuilderView(host, opts = {}) {
     destroy() {
       dead = true;
       unlook?.();
+      pick?.destroy();
       board.removeEventListener('pointerdown', onBoardDown);
       board.removeEventListener('pointermove', onBoardMove);
       board.removeEventListener('pointerup', onBoardUp);

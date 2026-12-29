@@ -13,12 +13,15 @@
 //        A plain drag from an empty place slides the view, as on every map and builder here (row 2.884; orbit3d.js). AGAINST: Blender and Tinkercad draw
 //        the box with it. FOR: the same drag does the same thing everywhere, and a box is wanted less often than another place to look at. Where the
 //        page has no moving view, the plain drag still draws the box.
+//        What is selected has handles too (handles3d.js, the same ones in every builder): arrows along the floor's two ways, and a knob for quarter turns.
+//        No arrow for up, since a piece comes to rest on what is under it, and none for size, since a part comes in the sizes it is printed in.
 // TOUCH: the same, with "Choose more than one" for the Shift, and "Draw a box round several": then the next drag, from anywhere, draws it.
 // KEYS: arrows move what is selected (with nothing selected, or with Shift, the ring); Enter selects; R turns; Delete takes away; Ctrl+A all,
 //       Ctrl+D copy, Ctrl+G group, Ctrl+Shift+G apart; Escape lets go; N and Shift+N the next and last piece.
 // A SWITCH: every one of those is a button. "Next piece" goes round all of them, so one inside a stack can be reached. After "Draw a box round several",
 //       two pieces chosen one after the other are its corners, seen from above: everything between them is selected. Two taps do the same.
 
+import { attachHandles3d } from './handles3d.js';
 import { GRID, specOf, togetherWith, solidWith, worldBoxes } from './brick_builder.js';
 
 /** How far a press travels before it is a drag, in screen pixels. A shaky press that slides less than this still only selects. A guess, wider
@@ -55,9 +58,10 @@ const PLACING = ['sidePrev', 'sideNext', 'slide'];
  *   hold(on)          keep the picture's scale while something is dragged
  *   spotOf(part)      where the middle of a part is on the screen: { x, y } px
  *   way(dx, dz)       a step as it is seen -> a step of the model, in cells
+ *   place(at)         where a place in the model ([x, y, z] mm) is on the board, in px from its corner, or null when it is not shown: for the handles
  *   solid(parts)      null when they can be one solid piece, else why not, in words
  */
-export function createSelect({ ed, root, board, tell, redraw, under, level, hold, spotOf, way, solid }) {
+export function createSelect({ ed, root, board, tell, redraw, under, level, hold, spotOf, way, place, solid }) {
   let on = false;
   let more = false;       // each press adds a piece, for touch and a switch
   let boxing = null;      // the next drag, or the next two pieces, make a box: { first: pid or null }
@@ -65,6 +69,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
   let ring = true;        // the ring on a cell is wanted: arrows are being used, not a mouse
   let going = null;       // a press that is down
   let boxEl = null;
+  let pulled = null;      // a handle is held: { parts, go }, what it would be if let go now, and how to make it so
 
   const ids = () => ed.selected().map((p) => p.id);
   const parts = () => ed.get().parts;
@@ -72,6 +77,34 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
   const kinOf = (pid) => { const all = parts(); const p = all.find((q) => q.id === pid); return p ? togetherWith(all, p) : []; };
   const say = (ok, yes, no) => { tell(ok ? yes : no); return ok; };
   const nothing = () => { tell('Nothing is selected. Press a piece first.'); return false; };
+
+  // ---- the handles ----
+  const middle = (list) => { const b = list.flatMap(worldBoxes); return ['x', 'y', 'z'].map((k) => (Math.min(...b.map((q) => q[`${k}0`])) + Math.max(...b.map((q) => q[`${k}1`]))) / 2); };
+  const chosenIn = (all) => { const mine = new Set(ids()); return all.filter((p) => mine.has(p.id)); };
+  /** What a handle asks for, in whole cells and quarter turns. The editor turns clockwise from above; the handle's degrees go the other way. */
+  const cells = (c) => (c.kind === 'turn' ? [-Math.round(c.turn / 90)] : [Math.round(c.move[0] / GRID), Math.round(c.move[2] / GRID)]);
+  const handles = place ? attachHandles3d({
+    host: board, project: place, can: { move: 'xz', turn: true }, unit: GRID, step: { move: GRID, turn: -90 },
+    onPreview(c) {
+      const by = cells(c); const next = c.kind === 'turn' ? ed.turnedTo(...by) : ed.movedTo(...by);
+      // Past an edge it stays at the last place it fits, as when the piece itself is dragged.
+      if (next) pulled = { parts: next.parts, go: () => (c.kind === 'turn' ? ed.turnSelected(...by) : ed.moveSelected(...by)), did: c.kind === 'turn' ? 'Turned.' : 'Moved.' };
+      redraw();
+      return { at: middle(chosenIn(pulled?.parts || parts())) };
+    },
+    onCommit(c) {
+      const did = pulled; pulled = null;
+      if (c.by === 'press') { if (c.kind === 'turn') press('selTurn'); else say(ed.moveSelected(...cells(c)), 'Moved.', 'That is the edge. It cannot go that way.'); } else if (did?.go()) tell(did.did);
+      redraw();
+    },
+    onCancel() { pulled = null; redraw(); },
+  }) : null;
+  const layHandlesNow = () => {
+    const mine = on && !boxing && !going?.moved ? chosenIn(pulled?.parts || parts()) : [];
+    handles?.show(mine.length ? { id: mine.map((p) => p.id).join(), name: words(), at: middle(mine) } : null);
+  };
+  const sizes = handles && typeof ResizeObserver === 'function' ? new ResizeObserver(() => handles.place()) : null;
+  sizes?.observe(board);
 
   function mode(next) {
     if (on === next) return false;
@@ -233,6 +266,7 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
 
   /** The buttons as they are now. */
   function sync() {
+    layHandlesNow();
     const el = (a) => root.querySelector(`[data-act="${a}"]`);
     el('modePlace').setAttribute('aria-pressed', String(!on)); el('modeSelect').setAttribute('aria-pressed', String(on));
     for (const [m, rows] of Object.entries(SHOWN)) for (const g of rows) root.querySelector(`[data-group="${g}"]`).hidden = (m === 'select') !== on;
@@ -259,12 +293,13 @@ export function createSelect({ ed, root, board, tell, redraw, under, level, hold
     /** Is a press here on nothing, so that a drag from it may slide the view? Not with Shift or Ctrl held, or while a box is being made. `hit`: as under(). */
     bare: (e, hit) => !hit?.pid && !boxing && !e.shiftKey && !e.ctrlKey && !e.metaKey, colour, keyAct, down, drag, up, sync,
     /** What a press began is off: a second finger came down, to look about. */
-    cancel() { if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
+    cancel() { handles?.cancel(); if (!going) return; going = null; hold(false); boxEl?.remove(); boxEl = null; redraw(); },
     /** The ring has gone to another cell: on the piece there. */
     aimed() { ring = true; if (on) over = ed.here()?.id || null; },
     /** What to draw: the parts (where a drag would leave them), and the ids ringed. */
-    draw: () => ({ ring, parts: going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
+    draw: () => ({ ring, parts: pulled?.parts || going?.parts || null, selected: new Set(ids()), over: new Set(going?.moved ? [] : kinOf(over).map((p) => p.id)) }),
     colourNow: () => { const c = new Set(ed.selected().map((p) => p.colour)); return c.size === 1 ? [...c][0] : null; },
-    reset() { over = null; going = null; more = false; boxing = null; },
+    reset() { handles?.cancel(); over = null; going = null; more = false; boxing = null; },
+    destroy() { sizes?.disconnect(); handles?.destroy(); },
   };
 }

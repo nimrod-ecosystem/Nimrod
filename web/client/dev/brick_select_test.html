@@ -64,6 +64,7 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     ed.select(['p2']); ed.colourSelected('theme3');
     check('paint only what is selected', J(ed.get().parts.map((p) => p.colour)) === J(['theme1', 'theme3', 'theme1']));
     ed.select(['p1', 'p2']); const before = J(ed.get().parts);
+    const three = J(ed.turnedTo(-1).parts); check('turnedTo shows a turn and changes nothing; three one way is one the other', J(ed.get().parts) === before && three === J(ed.turnedTo(3).parts) && three !== before);
     for (let i = 0; i < 4; i++) ed.turnSelected();
     check('turned four times, two pieces are back where they were', J(ed.get().parts) === before, J(ed.get().parts));
 
@@ -174,6 +175,25 @@ const at = (ed, id) => { const p = ed.get().parts.find((q) => q.id === id); retu
     press('selNone'); press('selBox'); tap('p1'); check('a tap on a piece is a corner, and waits for the other', !chosen() && /opposite corner/.test(say()), say());
     tap('p3'); check('...and two corners select all between them', chosen() === 'p1,p2,p3', chosen());
     press('selNone'); press('selBox'); press('selNone'); tap('p2'); check('Let go stops making a box', chosen() === 'p2', chosen()); press('selNone');
+
+    // ---- the handles on what is selected (handles3d.js, row 2.884) ----
+    const grip = (id) => q(`[data-board] .h3 [data-h3="${id}"]`); const mid = (el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const pull = (el, type, [px, py]) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 5, clientX: px, clientY: py }));
+    check('nothing selected, no handles', q('.h3').hidden);
+    tap('p1');
+    check('*** selected, it has four arrows and a knob to turn it, and no size ***', !q('.h3').hidden && [...q('.h3').querySelectorAll('button')].map((b) => b.dataset.h3).join() === 'x+,x-,z+,z-,turn', [...q('.h3').querySelectorAll('button')].map((b) => b.dataset.h3).join());
+    const one = [(spot('p2')[0] - spot('p1')[0]) / 6, (spot('p2')[1] - spot('p1')[1]) / 6]; const g0 = mid(grip('x+')); const to = [g0[0] + one[0] * 2.2, g0[1] + one[1] * 2.2]; const arrow = grip('x+');
+    const p3was = spot('p3'); pull(arrow, 'pointerdown', g0); pull(arrow, 'pointermove', to);
+    check('an arrow pulled: the piece is shown there, the model is not changed yet, the view does not slide', at(e, 'p1') === '80,0,80' && Math.hypot(mid(arrow)[0] - g0[0] - one[0] * 2, mid(arrow)[1] - g0[1] - one[1] * 2) < 3 && near(spot('p3')[0], p3was[0]) && !q('.bb-box'), J([at(e, 'p1'), g0, mid(arrow), one].map(String)));
+    pull(arrow, 'pointerup', to); arrow.click();
+    check('*** let go: two whole cells along, once ***', at(e, 'p1') === '160,0,80' && arrow.isConnected, at(e, 'p1')); press('undo');
+    await new Promise((ok) => setTimeout(ok, 5)); tap('p1'); grip('z+').click();
+    check('an arrow pressed is one cell', at(e, 'p1') === '80,0,120', at(e, 'p1')); press('undo');
+    tap('p1'); const rot = () => e.get().parts.find((p) => p.id === 'p1').rot || 0; const r0 = rot(); grip('turn').click();
+    check('the knob pressed is a quarter turn, the same way as Turn', rot() === (r0 + 1) % 4, String(rot())); press('undo');
+    tap('p1'); pull(grip('x-'), 'pointerdown', mid(grip('x-'))); pull(grip('x-'), 'pointermove', [mid(grip('x-'))[0] - one[0] * 40, mid(grip('x-'))[1] - one[1] * 40]); pull(grip('x-'), 'pointercancel', g0);
+    check('called off, it is where it was', at(e, 'p1') === '80,0,80', at(e, 'p1'));
+    press('selNone'); check('let go of, the handles are gone', q('.h3').hidden);
 
     // the keys
     const key = (k, o = {}) => view.el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
