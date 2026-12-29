@@ -123,9 +123,10 @@ export function mountGuide(el, page, { project, btn, still = () => false }) {
     if (project.playing() && !g.played && soFar(g, project.get()).has('wire')) { g = { ...g, played: true }; project.setGuide(g, true); }
     const now = guideSays(g, project.get(), { before, was, playing: project.playing() });
     before = now.done; was = now.said; at = now.step;
-    if (mode !== 'guide') { mode = 'guide'; el.innerHTML = '<div role="status"><p data-gsaid></p><p data-gask></p></div><div data-gbtn></div>'; }
+    if (mode !== 'guide') { mode = 'guide'; el.innerHTML = '<div role="status"><p data-gask></p><p data-gsaid></p></div><div data-gbtn></div>'; }
     const put = (q, text) => { const p = el.querySelector(q); if (p.textContent !== text) p.textContent = text; };
-    put('[data-gsaid]', now.said); put('[data-gask]', now.ask);
+    // What to do next is first: on a low panel the line scrolls, and only the first of it is in sight.
+    const other = el.querySelector('[data-gask]').textContent !== now.ask; put('[data-gask]', now.ask); put('[data-gsaid]', now.said); if (other) el.scrollTop = 0;
     const how = now.over ? 'guidedone' : 'guideaway', box = el.querySelector('[data-gbtn]');
     if (box.dataset.gbtn !== how) { const held = box.contains(el.ownerDocument.activeElement); box.dataset.gbtn = how; box.innerHTML = btn(how, now.over ? 'Close the guide' : 'Leave the guide'); if (held) box.firstChild.focus({ preventScroll: true }); }
     ring();

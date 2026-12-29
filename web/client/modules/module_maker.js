@@ -587,7 +587,7 @@ function make(type, pane) {
           if (!pane && e.detail > 0 && project.playing()) el.querySelector('.mk-stage')?.focus({ preventScroll: true }); });
         const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.snap = s?.snap !== false; };
         apply(state?.get?.()); const offState = state?.subscribe?.(apply); if (offState) offs.push(offState);
-        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null });
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null, onAwake: () => hand?.names() });
         // An open list gets the presses: it lies over the page.
         const on = () => project.choosing || light;
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));

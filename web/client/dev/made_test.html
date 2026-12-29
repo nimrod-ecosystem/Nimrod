@@ -185,6 +185,20 @@ try {
     v.press(`drop:${old.id}`); v.press(`drop:${old.id}`); await till(() => v.acts().includes('dropv')); v.press('dropv'); await wait(); check('the versions ask twice too', (await saved.list(old.id)).versions.length === 2);
     v.press('dropv'); check('*** then they are gone, and the project can still come back ***', await till(() => /versions are deleted too/.test(said())) && !(await saved.list(old.id)).versions.length && v.acts().includes('undrop') && !v.acts().includes('dropv'), said()); check('nothing left behind', v.end());
   }
+  section('its names, with one switch');
+  {
+    const W = (f, t) => ({ from: f, to: t }), rewind = { instance: 'names', port: 'rewind' }, lamp = { instance: at(built, lampId), port: 'toggle' };
+    const tape = readProject({ ...built, format: 'nimrod.project.v8', needs: ['names'], names: { rewind: { label: 'Go back' } }, wires: [W(rewind, lamp)] }), onBar = readProject({ ...tape, needs: ['names', 'bar'], bar: [{ key: 'b', label: 'Go back' }], wires: [...tape.wires, W({ instance: 'bar', port: 'b' }, rewind)] });
+    const bus = createBus(), hits = [], pub = bus.publish; bus.publish = (t, ...rest) => { if (String(t).includes(lampId) && String(t).includes('toggle')) hits.push(t); return pub(t, ...rest); };
+    const m = await open('made', kept({ [`${MADE}${tape.id}`]: makeMade(tape) }), { state: kept({ what: tape.id, lightMoves: 'off' }), bus }), it = () => m.el.querySelector('[data-act="verb:rewind"]'), seen = () => !!it()?.getClientRects().length, go = (v) => bus.publish(`made/${v}`, {});
+    check('nobody is stepping through: it is not on the panel, and takes no room', m.playing() && !seen() && m.el.querySelector('.mk-own').getBoundingClientRect().height === 0);
+    go('next'); check('*** with a switch, it is there ***', seen() && it().textContent === 'Go back');
+    let n = 0; while (n < 20 && !it().classList.contains('is-scan')) { go('next'); n += 1; } check('*** the light gets to it ***', it().classList.contains('is-scan'), n);
+    const was = m.el.querySelector('.is-scan'), h = hits.length; go('select'); check('*** and a press does it, with the light still there ***', hits.length > h && m.el.querySelector('.is-scan') === was, hits.length - h);
+    it().click(); check('*** a finger on it still does it, and then it is put away ***', hits.length > h + 1 && !seen(), hits.length - h);
+    go('next'); check('stepping again, it is back', seen()); m.m.onHide(); check('out of sight it is gone', !it()); check('nothing left behind', m.end());
+    const b = await open('made', kept({ [`${MADE}${onBar.id}`]: makeMade(onBar) }), { state: kept({ what: onBar.id, buttonsAt: 'panel' }) }); b.bus.publish('made/next', {}); check('*** one of its own buttons calls it: there are not two ***', !b.acts().includes('verb:rewind') && [...b.el.querySelectorAll('.mk-own button')].length === 1); b.end();
+  }
   section('its own buttons and names');
   {
     const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row), p = () => row.get().project, lamp = at(built, lampId), W = (f, t) => ({ from: f, to: t });

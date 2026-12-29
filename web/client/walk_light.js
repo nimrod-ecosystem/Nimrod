@@ -52,12 +52,14 @@ export const walkLightFields = () => [
 /**
  * `settings()` gives `{ lightMoves, scanMs }`; `ctx` answers for 'auto' (`whenScanning`); `flash()` the screen's flash limit. Has next / prev / select, so control_walk.js
  * `bindWalk(bus, type, light)` binds it like a walk. Call `restart()` after drawing something new: the light goes to the first stop.
+ * `onAwake(on)`: somebody has started stepping through here, or stopped (`awake()` says which). A panel can put up what only they need, before the light looks for its stops.
  */
-export function createWalkLight(root, { settings = () => ({}), ctx = null, flash = () => FLASH_LIMIT_DEFAULT, laps = WALK_LIGHT_LAPS, within = null,
+export function createWalkLight(root, { settings = () => ({}), ctx = null, flash = () => FLASH_LIMIT_DEFAULT, laps = WALK_LIGHT_LAPS, within = null, onAwake = null,
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   const walk = createControlWalk(root, { follow: false, within });        // `within`: () => a question that takes the light over, or null (control_walk.js)
   let timer = null, awake = false, steps = 0, pressing = false;
   const auto = () => whenScanning(ctx, settings().lightMoves);
+  function wake(on) { if (awake === on) return; awake = on; try { onAwake?.(on); } catch (err) { console.error('walk light: awake', err); } }
   const stop = () => { if (timer != null) { clearTimer(timer); timer = null; } };
   function arm() {
     stop();
@@ -68,12 +70,12 @@ export function createWalkLight(root, { settings = () => ({}), ctx = null, flash
   function restart() { if (!awake) return; steps = 0; walk.clear(); walk.next(); arm(); }
   /** The light on `el`, for one that is awake: into a question, and back to what asked it. */
   function lightOn(el) { if (!awake || !el) return; steps = 0; walk.light(el); arm(); }
-  function sleep() { awake = false; stop(); walk.clear(); }
+  function sleep() { wake(false); stop(); walk.clear(); }
   /** True when the press was used up by waking the light. */
   function wakes() {
     const resting = awake && auto() && timer == null && walk.stops().length > 1;
     if (awake && walk.current() && !resting) return false;
-    awake = true; steps = 0;
+    wake(true); steps = 0;
     if (!walk.current()) walk.next();
     arm();
     return true;
@@ -90,7 +92,7 @@ export function createWalkLight(root, { settings = () => ({}), ctx = null, flash
       try { walk.select(); } finally { pressing = false; }
       arm();
     },
-    restart, lightOn, sleep, stops: walk.stops, current: walk.current, moving: () => timer != null,
+    restart, lightOn, sleep, stops: walk.stops, current: walk.current, awake: () => awake, moving: () => timer != null,
     destroy() { sleep(); root?.removeEventListener?.('click', onClick, true); walk.destroy(); },
   };
 }
