@@ -27,6 +27,9 @@
 //   box x y z wide high deep color [up]          an open box, and which way it opens: up, down, back, front, left, right
 //   part kind x y z w l h tip rot color          anything else, ALL IN MM, as brick_builder.js keeps it: part corner3 40 5 40 40 40 40 0 0 2
 //   merge                                        by itself on a line: the whole model prints as one piece, with no dowels
+//   hangs 1.6                                    by itself on a line: in a room it goes on a wall, its back to it, its middle 1.6 meters up
+// WHY `hangs` IS A HEIGHT IN METERS and the rest is cells: it is where the thing goes in a room, not a size of it, and it is World Builder's own
+// rule for what goes on a wall (world_things.js THINGS: `wall`, `up`). The parts do not change: on the builder's table it stands on its lowest edge.
 // A height in cells can have millimeters added: 2+5 is two cells and 5 mm. Or it is the word `on`: on top of whatever the lines before it
 // put there, so nobody adds up plates (inside a box, say the height: `on` is on its roof). A wall that is `on` starts level with the floor beside it, where its bracket's holes meet it.
 // Walls as long as the floor's sides leave a gap 5 mm square at each outside corner, as the printed ones do.
@@ -178,16 +181,19 @@ export function planPen({ id = 'p' } = {}) {
  * A plan's text as a model: { build, problems, notes }. `build` is null when no part could be read; `problems` is a list of plain
  * sentences, empty when every line was good. Words round the plan (an AI's "Here is your boat:") are passed over: a line that begins
  * with one of the other words counts only with three numbers in it, since "Part of the wall is ..." is a sentence.
+ * `hangs` is how high its middle goes on a wall, in meters, or null for a thing that stands on the floor.
  * `notes` is not mistakes: a sentence for each piece that no dowel can join to the rest, as a lid on an open box's rim, which has no holes. Pure.
  */
 export function readPlan(text, { name = 'A model' } = {}) {
   const problems = []; const got = [];
-  let title = '', one = false;
+  let title = '', one = false, hangs = null;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const line = raw.replace(/^[\s>*`-]+|[\s`]+$/g, '').replace(/\s*(\/\/|# ).*$/, '');
     const named = /^name\s*[:=]\s*(.+)$/i.exec(line);
     if (named) { title = title || named[1]; continue; }
     if (/^merge$/i.test(line)) { one = true; continue; }
+    const high = /^hangs\s+(-?\d+(?:\.\d+)?)$/i.exec(line);
+    if (high) { if (Number(high[1]) > 0) hangs = Number(high[1]); else problems.push(`"${line}" needs a height above the floor, in meters.`); continue; }
     const word = /^(brick|plate|wall|bracket|box|part)\b/i.exec(line)?.[1].toLowerCase();
     if (!word) continue;
     const args = line.slice(word.length).split(/[\s,;]+/).filter(Boolean);
@@ -200,13 +206,13 @@ export function readPlan(text, { name = 'A model' } = {}) {
     if (on) { problems.push(`"${line}" is in the same space as "${on.line}".`); continue; }
     got.push({ part, boxes, line });
   }
-  if (!got.length) return { build: null, notes: [], problems: problems.length ? problems : ['There are no "brick" lines in it.'] };
+  if (!got.length) return { build: null, hangs, notes: [], problems: problems.length ? problems : ['There are no "brick" lines in it.'] };
   // Any corner may be 0, 0, 0 in a plan: here it is the back left one, on the floor. Across and back it moves by whole cells, so the holes stay on the grid.
   const every = got.flatMap((g) => g.boxes);
   const least = (k) => Math.min(...every.map((b) => b[k]));
   const low = [Math.floor(least('x0') / GRID) * GRID, least('y0'), Math.floor(least('z0') / GRID) * GRID];
   const far = Math.ceil(Math.max(...every.map((b) => Math.max(b.x1 - low[0], b.y1 - low[1], b.z1 - low[2]))) / GRID);
-  if (far > FLOOR_MAX) return { build: null, notes: [], problems: [`It is ${far} long, and ${FLOOR_MAX} is the most there is room for.`] };
+  if (far > FLOOR_MAX) return { build: null, hangs, notes: [], problems: [`It is ${far} long, and ${FLOOR_MAX} is the most there is room for.`] };
   const lineOf = (id) => got[Number(id.slice(1)) - 1].line;
   let parts = got.map(({ part: p }, i) => ({ id: `p${i + 1}`, ...p, x: p.x - low[0], y: p.y - low[1], z: p.z - low[2], ...(one && got.length > 1 ? { one: 'm1' } : null) }));
   if (one) {      // one solid piece needs no holes in line, only to touch
@@ -218,7 +224,7 @@ export function readPlan(text, { name = 'A model' } = {}) {
   for (const id of held.loose) problems.push(`"${lineOf(id)}" touches nothing that reaches the floor.`);
   const build = buildFrom(held.parts, title || name);
   for (const p of build.parts) if (p.y !== held.parts.find((q) => q.id === p.id).y) problems.push(`"${lineOf(p.id)}" does not stay at that height.`);
-  return { build, problems, notes: apart(build.parts).map((list) => `"${lineOf(list[0].id)}" is a separate piece: no hole of it meets the rest.`) };
+  return { build, problems, hangs, notes: apart(build.parts).map((list) => `"${lineOf(list[0].id)}" is a separate piece: no hole of it meets the rest.`) };
 }
 /** The pieces of a model that no dowel can join to its biggest one: [[part]]. Pure. */
 function apart(parts) {
@@ -318,15 +324,17 @@ export async function askForModel(ai, thing, { signal, tries = 2 } = {}) {
 // ---- our own models ------------------------------------------------------------------------------------------------------
 // The plans are in brick_model_plans.js, so a new model is a few lines there. dev/brick_models_test.html reads each one: no mistakes, no
 // brick too big to print, one piece.
+// One that hangs has `wall: { up }`, the same as world_things.js forWall() answers for a smooth one. FOR it on the model and not on the build: a build
+// is parts, and what the Brick builder saves keeps only what it knows. AGAINST: a person's own copy of our picture stands on the floor again.
 export const KINDS = Object.freeze({ furniture: 'Furniture', building: 'Buildings', travel: 'Things that go', living: 'Animals and plants' });
 const made = new Map();
 function ours(id) {
   if (!made.has(id)) {
     const row = PLANS.find((p) => p[0] === id);
     if (!row) return null;
-    const build = tagged(readPlan(row[2]).build, row[3]);
+    const plan = readPlan(row[2]), build = tagged(plan.build, row[3]);
     build.id = `base-${id}`;
-    made.set(id, Object.freeze({ id: build.id, name: build.name, kind: row[1], own: false, build }));
+    made.set(id, Object.freeze({ id: build.id, name: build.name, kind: row[1], own: false, ...(plan.hangs ? { wall: Object.freeze({ up: plan.hangs }) } : {}), build }));
   }
   const m = made.get(id);
   return { ...m, build: structuredClone(m.build) };    // a copy: a game may paint it or move it
