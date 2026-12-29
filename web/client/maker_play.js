@@ -7,6 +7,7 @@ import { BAR, mountBar, nearButtons } from './maker_bar.js';
 import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from './flash_warning.js';
 import { flashLimit } from './flash_limit.js';
 import { flashesFast, flashRate } from './maker_timeline.js';
+import { waitCss } from './scene_wait.js';
 import { SYSTEM_TOPICS } from './actions.js';
 import { SHELL_GAME_BAR_CHANGED } from './shell_verbs.js';
 import { remotePressNow } from './sender.js';
@@ -33,7 +34,7 @@ const CSS = `
 .mk-stage{position:relative;flex:1;min-width:0;overflow:hidden;isolation:isolate;touch-action:none;outline-offset:-4px}
 .mk-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* Until it can draw it is black, for seconds the first time a computer makes this picture: it says so, as the World Builder does. */
-.mk-stage[data-wait="1"] canvas{visibility:hidden}.mk-stage[data-wait="1"]::before{content:"Opening the picture. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center}
+${waitCss('.mk-stage', '', { what: 'picture' })}
 .mk-stage[data-plain="1"]{overflow:auto;padding:8px}.mk-stage[data-plain="1"] canvas{display:none}
 /* Settings of an open module, in a narrow side: what changes a setting goes under its name. */
 .mk .em-rows{grid-template-columns:minmax(0,1fr)}@container (max-width:260px){.mk .em-row{grid-template-columns:minmax(0,1fr)}.mk .em-c{grid-column:1;grid-row:auto;flex-wrap:wrap}}

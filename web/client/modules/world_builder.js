@@ -27,6 +27,7 @@ import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_l
 import { flashLimit } from '../flash_limit.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { createScene3d } from '../scene3d.js';
+import { waitCss } from '../scene_wait.js';
 import { attachHandles3d } from '../handles3d.js';
 import { PRESS, middleOf, canOf, askOf } from '../world_handles.js';
 import { createLook3d, PART_MS } from '../look_around3d.js';
@@ -77,8 +78,7 @@ const CSS = `
 .wb-in{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
 .wb-stage{position:relative;overflow:hidden;isolation:isolate;min-height:0;background:var(--surface-alt,var(--surface));text-shadow:none}
 .wb-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.wb-stage canvas[hidden]{display:none}
-.wb[data-wait="1"] .wb-stage canvas{visibility:hidden}
-.wb[data-wait="1"] .wb-stage::before{content:"Opening the room. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center}
+${waitCss('.wb', '.wb-stage')}
 .wb-where{position:absolute;left:8px;top:8px;z-index:900;margin:0;padding:.2em .7em;border-radius:999px;background:var(--surface);opacity:.92;pointer-events:none}
 .wb-spot{position:absolute;padding:0;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
 .wb-spot > span{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:12em;padding:.2em .6em;border-radius:8px;background:var(--surface);color:var(--text);font-weight:600;line-height:1.2;opacity:0;pointer-events:none}
