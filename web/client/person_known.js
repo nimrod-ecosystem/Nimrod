@@ -183,3 +183,50 @@ export function personSources(ctx, make, { onChange = null } = {}) {
     dispose: () => { try { off(); } catch { /* already gone */ } },
   };
 }
+
+/**
+ * SOMETHING KEPT FOR WHOEVER THE SCREEN IS FOR, AND KEPT RIGHT WHEN THAT CHANGES. A screen is told whose it is after it has started, can be told late (it
+ * goes on as nobody's until then), and can be handed to somebody else. Reading once kept the first person's things on the second person's screen.
+ *   open(who)      makes the handle for a person, or for nobody (null): anything with load, and flush and destroy if it has them. May return null
+ *   arrived(h)     it is read, and it is still theirs. May return an off()
+ *   left(h, was)   the screen is somebody else's now. `was`: it had arrived. Called before the next one is opened; what it writes to `h` is still saved
+ * `ready()` is a promise of the newest one having arrived. Who it is, and when that changes, is `followPerson`'s; this adds only the handing over.
+ */
+export function forWhoever(ctx, { open, arrived, left = null }) {
+  let turn = 0, h = null, who, was = false, off = null, torn = false, done = null;
+  const quiet = () => { try { off?.(); } catch { /* gone */ } off = null; };
+  const close = (x) => Promise.resolve().then(() => x?.flush?.()).catch(() => null).then(() => { try { x?.destroy?.(); } catch { /* gone */ } });
+  function start() {
+    const mine = ++turn;
+    done = whenPersonKnown(ctx).then(async () => {
+      if (torn) return null;
+      if (mine !== turn) return done;
+      who = personOf(ctx); was = false;
+      try { h = open(who) || null; } catch (err) { console.error('person_known: opening', err); h = null; }
+      try { await h?.load?.(); } catch { /* without it, what the bus brings still shows */ }
+      if (torn) return null;
+      if (mine !== turn) return done;      // the screen changed hands while this was read
+      was = true;
+      try { const o = arrived(h); if (typeof o === 'function') off = o; } catch (err) { console.error('person_known: arrived', err); }
+      return null;
+    });
+  }
+  start();
+  const unfollow = followPerson(ctx, () => {
+    if (torn || who === undefined || personOf(ctx) === who) return;      // `who` is undefined until it has been read: `start` reads the newest
+    const old = h, had = was;
+    quiet(); h = null; who = undefined; was = false;
+    try { left?.(old, had); } catch (err) { console.error('person_known: left', err); }
+    close(old);
+    start();
+  });
+  return {
+    ready: () => done,
+    destroy() {
+      if (torn) return;
+      torn = true; quiet();
+      try { unfollow(); } catch { /* gone */ }
+      done.then(() => close(h));
+    },
+  };
+}

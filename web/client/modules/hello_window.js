@@ -19,6 +19,7 @@
 
 import { hour12 } from '../clock_hours.js';
 import { registerModule } from '../module.js';
+import { effectRule, ensurePageMotion } from '../page_motion.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
@@ -79,8 +80,7 @@ const CSS = `
 .hw-acts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
 .hw-acts button:disabled{cursor:default;color:var(--text-muted);font-weight:400}
 .hw-acts button.is-scan,.hw-acts button:focus-visible{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
-@keyframes hw-in{from{opacity:.15}}
-@media (prefers-reduced-motion:no-preference){.hw-pane.is-new svg{animation:hw-in .7s ease-out}}
+${effectRule('.hw-pane.is-new svg', 'fade', { ms: 700, see: 0.15 })}
 /* wide: the words sit beside the window, so the window stays tall enough to have a sky */
 @container (min-width:560px){.hw-top{flex-direction:row}.hw-pane{flex:1 1 56%}.hw-words{flex:1 1 44%;min-width:0;padding:12px 18px}.hw-time{font-size:clamp(28px,6.4cqi,72px)}.hw-hello{font-size:clamp(20px,4cqi,40px)}}
 `;
@@ -228,6 +228,7 @@ registerModule(
       __tick: tick,
       init() {
         const btn = (act, label) => `<button type="button" data-act="${act}">${esc(label)}</button>`;
+        ensurePageMotion(doc);
         mount.innerHTML = `<style>${CSS}</style><div class="hw"><div class="hw-top"><div class="hw-pane"><div class="hw-view"></div><div class="hw-map" hidden></div></div>
           <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p><p class="hw-fact" hidden></p></div></div>
           <div class="hw-acts" role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('map', 'On the map')}${btn('closer', 'Zoom in')}${btn('farther', 'Zoom out')}${btn('keep', 'Keep this town')}</div></div>`;

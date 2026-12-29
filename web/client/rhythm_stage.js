@@ -15,7 +15,7 @@
 // and whenever a flash limit held the target's own light back.
 
 import { noteWindowMs } from './rhythm_beat.js';
-import { targetsFor } from './rhythm_song.js';
+import { targetsFor, TYPING } from './rhythm_song.js';
 import { themeIdFromRoot } from './aac_sets.js';
 import { SETS, pieceFile } from './play_pieces.js';
 
@@ -133,12 +133,12 @@ export function stageLayout(mode, w, h) {
   if (mode === 'two') { const r = Math.min(h * 0.133, w * 0.16); return [0.3, 0.7].map((x) => ({ x: w * x, y: h * 0.6, r })); }
   if (mode === 'four') { const r = Math.min(h * 0.093, w * 0.085); return [0.2, 0.4, 0.6, 0.8].map((x) => ({ x: w * x, y: h * 0.78, r })); }
   if (mode === 'three') { const r = Math.min(h * 0.1, w * 0.1); return [0.25, 0.5, 0.75].map((x) => ({ x: w * x, y: h * 0.77, r })); }
-  if (mode === 'six' || mode === 'eight' || mode === 'sixteen') {
+  if (mode === 'six' || mode === 'eight' || mode === 'sixteen' || mode === TYPING) {
     // Two hands, with a gap between them. On a narrow panel the gap is what gives way first.
     const each = targetsFor(mode) / 2, gap = w > h ? 1 : 0.4, step = 1 / (2 * each + gap);
     // Sixteen are close: each lane nearly touches the next, since a wider space between would be taken off the buttons.
     // Two rows of eight were tried (2026-12-28) and left out: a lane that ends higher up runs into the one beside it that goes on.
-    const r = Math.min(h * 0.085, w * step * (each === 8 ? 0.48 : 0.42));
+    const r = Math.min(h * 0.085, w * step * (each === 8 ? 0.48 : mode === TYPING ? 0.46 : 0.42));       // a letter to read wants all the room there is
     return Array.from({ length: 2 * each }, (_, i) => ({ x: w * step * (i + 0.5 + (i >= each ? gap : 0)), y: h * 0.79, r }));
   }
   return [{ x: w / 2, y: h * 0.52, r: Math.min(h / 6, w / 5) }];
@@ -163,6 +163,8 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
   holding = () => false, windowOf = (i) => noteWindowMs(notes, i, windowSetting) }) {
   const draw = [];
   let lane = 0;     // which target the note being drawn goes to
+  // A note with a letter is as large as its button: the letter on it is what says which key.
+  const sizeOf = (n) => (n.letter ? 0.92 : 0.55);
   // Where a note is, `dt` ms before its moment: 0 on the target, a little past it once the moment has gone.
   const placeOf = (tg, side, dt) => {
     const away = leadMs > 0 ? dt / leadMs : 0;
@@ -201,14 +203,16 @@ export function songFrame({ t, notes, lights = [], answered = () => false, misse
       if (t >= l.off) continue;
       const fill = n.ms > l.on ? Math.min(1, (t - l.on) / (n.ms - l.on)) : 1;
       draw.push({ kind: 'ring', i, side, x: tg.x, y: tg.y, r: tg.r * 0.86, fill });
-      if (fill > 0.7) draw.push({ kind: 'note', i, side, cut, x: tg.x, y: tg.y, r: tg.r * 0.42, alpha: Math.min(1, (fill - 0.7) / 0.3) });
+      // A letter is there from the start of its ring: nobody can press a key they have not been told.
+      if (n.letter) draw.push({ kind: 'note', i, side, cut, x: tg.x, y: tg.y, r: tg.r * 0.66, alpha: 1, letter: n.letter });
+      else if (fill > 0.7) draw.push({ kind: 'note', i, side, cut, x: tg.x, y: tg.y, r: tg.r * 0.42, alpha: Math.min(1, (fill - 0.7) / 0.3) });
       continue;
     }
     if (dt > leadMs) break;
     const { x, y } = placeOf(tg, side, dt);
-    const r = tg.r * 0.55;
+    const r = tg.r * sizeOf(n);
     if (n.end != null) tail(i, n, tg, side, dt);
-    draw.push({ kind: 'note', i, side, lane, cut, x, y, r, alpha: 1, high: n.high ?? n.row ?? 0 });
+    draw.push({ kind: 'note', i, side, lane, cut, x, y, r, alpha: 1, high: n.letter ? 0 : n.high ?? n.row ?? 0, ...(n.letter ? { letter: n.letter } : {}) });
   }
   return { draw, from: start };
 }
@@ -510,7 +514,7 @@ export function popsToShow(pops, widest, apart) {
 /**
  * One frame on a 2D context. Where a target is lit, what words are up and what the targets say are the panel's:
  *   frame, layout, mode, skin, w, h, font, lit: [bool], pops: [{ word, x, y, age (0-1) }], labels: [string], reducedMotion
- *   bursts: [{ x, y, r, side, age (0-1) }]   hud: { run, times, done (0-1, how far into the song) }, or null for none
+ *   bursts: [{ x, y, r, side, age (0-1) }]   hud: { run, times, done (0-1, how far into the song), word? }, or null for none. `word`: typed_words.js's `wordNow`
  */
 export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-serif', lit = [], pops = [], labels = [], reducedMotion = false,
   bursts = [], hud = null, scale = 1, t: time = 0 }) {
@@ -642,7 +646,18 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
   const flying = frame.draw.filter((d) => d.kind === 'note');
   // On a road every shadow is on the ground, under every note; and a nearer note is in front of one further off.
   if (set?.lane === 'road') { flying.forEach((d) => paintShadow(c, d)); flying.reverse(); }
-  for (const d of flying) paintNote(c, d, skin, scale, turn);
+  for (const d of flying) {
+    paintNote(c, d, skin, scale, turn);
+    if (!d.letter) continue;
+    // Where paintPieceNote puts the thing itself: on a road, it stands on its place, and is not centered on it.
+    const up = set?.lane === 'road' && pictureOf(d.side ? set.right : set.left, d.side ? skin.right : skin.left) ? d.r * (1 + (d.lift || 0)) : 0;
+    c.save();
+    c.globalAlpha = d.alpha ?? 1; c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(10,14,16,.9)'; c.lineJoin = 'round';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const size = Math.round(Math.max(9, d.r * 1.35)); c.font = `800 ${size}px ${font}`; c.lineWidth = size * 0.26;
+    c.strokeText(d.letter.toUpperCase(), d.x, d.y - up); c.fillText(d.letter.toUpperCase(), d.x, d.y - up);
+    c.restore();
+  }
   if (!reducedMotion) for (const b of bursts) {
     c.save();
     c.globalAlpha = 0.8 * (1 - b.age);
@@ -664,5 +679,31 @@ export function paintFrame(c, { frame, layout, mode, skin, w, h, font = 'sans-se
     // From three in a row: "1 in a row" says nothing, and it would come and go on every press of somebody finding the beat.
     if (words) { const fits = Math.min(size, Math.floor((w * 0.94) / (words.length * 0.56))); c.font = `800 ${fits}px ${font}`; say(words, w / 2, h - size * 0.2, fits); }
     c.restore();
+    if (hud.word) paintWord(c, hud.word, { y: layout[0].y + layout[0].r * HOLE, w, h, foot: words ? size * 1.25 : 0, skin, font });
   }
+}
+// THE WORD BEING TYPED, under the buttons and above the line of words: what has been hit, the letter to press now, and the word after, fainter.
+// The letters on the way say when; this says what is coming, large enough to read without following anything.
+function paintWord(c, { now, next }, { y, w, h, foot, skin, font }) {
+  const room = h - y - foot, gap = 0.7;
+  c.save();
+  c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10,14,16,.9)';
+  const letters = [...now, ...[...next].map((letter) => ({ letter, state: 'after' }))].map((l) => ({ ...l, letter: l.letter.toUpperCase() }));
+  c.font = `800 100px ${font}`;
+  const wide = letters.map((l) => c.measureText(l.letter).width / 100 + 0.06), all = wide.reduce((a, b) => a + b, 0) + (next ? gap : 0);
+  const size = Math.max(14, Math.min(room * 0.82, h * 0.13, (w * 0.94) / all));
+  c.font = `800 ${Math.round(size)}px ${font}`; c.lineWidth = size * 0.2;
+  let x = w / 2 - (all * size) / 2;
+  letters.forEach((l, i) => {
+    if (i === now.length) x += gap * size;
+    c.globalAlpha = l.state === 'after' ? 0.55 : l.state === 'missed' ? 0.4 : 1;
+    c.fillStyle = l.state === 'hit' ? skin.good : '#ffffff';
+    const at = y + room / 2;
+    c.strokeText(l.letter, x, at); c.fillText(l.letter, x, at);
+    // Told by a line as well as by color: under the one wanted now, and through one that was missed.
+    if (l.state === 'missed') c.fillRect(x, at - size * 0.04, (wide[i] - 0.06) * size, Math.max(2, size * 0.08));
+    if (l.state === 'next') c.fillRect(x, at + size * 0.44, (wide[i] - 0.06) * size, Math.max(2, size * 0.08));
+    x += wide[i] * size;
+  });
+  c.restore();
 }

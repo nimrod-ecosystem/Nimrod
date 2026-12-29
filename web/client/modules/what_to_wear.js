@@ -31,6 +31,7 @@ import { esc } from '../quiz_flow.js';
 import { ensureStartStyle } from '../game_start.js';
 import { forecastUrl, normalizeForecast, describeCode, aheadOf, resolveUnits, dayLabel, MAX_DAYS, CREDIT } from './weather.js';
 import { getJson, askMyPlace } from '../my_place.js';
+import { forWhoever } from '../person_known.js';
 
 export const TYPE = 'what_to_wear';
 
@@ -227,7 +228,7 @@ registerModule(
     let cfg = { ...DEFAULTS }, manual = null, reading = null, me = null;
     let asking = null;                   // null | 'step' | 'sky': the question on show
     let half = null;                     // the first answer, while the second is asked
-    let root = null, walk = null, drawn = '', dayTimer = null, dead = false, store = null, lastSaid = null;
+    let root = null, walk = null, drawn = '', dayTimer = null, dead = false, mine = null, lastSaid = null;
     const offs = [];
     // Its own forecast, for the site's one location: { key, at, model }, or null. Kept in memory only: it is asked for again.
     const myPlace = ctx.myPlace || null;
@@ -358,12 +359,13 @@ registerModule(
         new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 1).getTime() - d.getTime());
     }
     function openMine() {
-      if (!ctx.personId || typeof ctx.makePersonState !== 'function') return;
-      try { store = ctx.makePersonState(ctx.personId, AVATAR_KEY) || null; } catch (e) { console.error('what_to_wear: person', e); }
-      if (!store) return;
-      const take = () => { if (!dead) { me = readAvatar(store.get?.() || {}).figure || null; render(); } };
-      try { offs.push(store.subscribe?.(take)); } catch { /* read once below */ }
-      Promise.resolve().then(() => store?.load?.()).then(take).catch(() => { /* no character: Thimble */ });
+      if (typeof ctx.makePersonState !== 'function') return;
+      const take = (h) => { if (!dead) { me = readAvatar(h?.get?.() || {}).figure || null; render(); } };
+      mine = forWhoever(ctx, {
+        open: (who) => (who ? ctx.makePersonState(who, AVATAR_KEY) : null),
+        arrived: (h) => { take(h); return h?.subscribe?.(() => take(h)); },
+        left: () => take(null),      // somebody else's screen now: Thimble until theirs is read
+      });
     }
     const onClick = (e) => { const b = e.target.closest?.('[data-act]'); if (b && root?.contains(b)) act(b.dataset.act, b.dataset.v, b); };
 
@@ -404,7 +406,7 @@ registerModule(
         if (hourTimer != null) clearTimer(hourTimer);
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
         try { walk?.destroy?.(); } catch { /* gone */ }
-        try { store?.destroy?.(); } catch { /* gone */ }
+        mine?.destroy();
         mount.removeEventListener('click', onClick);
         try { if (lastSaid != null) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
       },

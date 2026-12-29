@@ -21,6 +21,7 @@
 // before that is told to it as "not a verdict", which it has always had (`judge` null, `unknownLine`), and pays through `api.award`.
 
 import { registerModule } from '../module.js';
+import { effectRule, ensurePageMotion } from '../page_motion.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
@@ -109,8 +110,7 @@ button.wt-sq{cursor:pointer}
 .wt-sq[data-known]{border-color:var(--text)}
 .wt-sq[data-shown]{color:var(--text-soft);border-style:dashed}
 .wt-sq[data-new]{border-width:max(3px,calc(var(--sq) * .08));border-color:var(--accent)}
-[data-motion="full"] .wt-sq[data-new]{animation:wt-in .35s ease-out}
-@keyframes wt-in{from{transform:scale(.6)}to{transform:none}}
+${effectRule('[data-motion="full"] .wt-sq[data-new]', 'grow', { ms: 350, see: 1, asked: true })}
 .wt-word{margin:0;min-height:1.2em;font:800 clamp(20px,7cqmin,80px)/1.2 var(--font);letter-spacing:.12em;color:var(--text)}
 /* THE RING: the first row of the board. Each letter knows its place from its order; the row knows how many there are. */
 ${W} .qz-row[data-row="0"]{--n:5;position:relative;width:var(--ring);height:var(--ring);margin:0 auto;padding:0;border-radius:50%;
@@ -146,6 +146,7 @@ ${W}[data-started="0"] [data-start-host]{display:none}
 }
 `;
 function ensureStyle(doc) {
+  ensurePageMotion(doc);
   if (!doc || doc.getElementById(STYLE_ID)) return;
   const el = doc.createElement('style');
   el.id = STYLE_ID;

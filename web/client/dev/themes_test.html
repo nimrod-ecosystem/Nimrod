@@ -549,6 +549,24 @@ try {
       check('*** Back leaves the editor, and the bar is reached again ***', inst.impl.__probe().mode === 'preview' && await reach('[data-themes-make]'));
     }
     inst.destroy();
+    // THE SCREEN TURNS OUT TO BE SOMEBODY ELSE'S: the first person's themes, and the one they are making, are put away.
+    {
+      const { createPersonKnown } = await import('../person_known.js');
+      const known = createPersonKnown({ timeoutMs: 0 }); known.settle('p-own', 'screen-row');
+      const t = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody',
+        get personId() { return known.get().personId; }, personKnown: known, makePersonState, instanceId: 'two-themes' });
+      await t.init();
+      const theirs = J(rows.get('p-own:my-themes')), b = mount.querySelector('[data-themes-bar]');
+      check('the first person\'s own themes are on the bar', t.impl.__probe().mine.length > 0 && !!b.querySelector('[data-themes-edit]'));
+      b.querySelector('[data-themes-edit]').click();
+      known.settle('p-two', 'found');
+      check('*** their editor and their themes are gone at once ***', !t.impl.__editor() && !b.querySelector('[data-themes-edit]') && !mount.querySelector('[data-theme-editor]'));
+      await settled(() => t.impl.__probe().mode === 'preview' && !!mount.querySelector('[data-themes-body]').children.length, 2000);
+      check('*** the second person has none of them, and may make their own ***', t.impl.__probe().mine.length === 0 && !!b.querySelector('[data-themes-make]') && !Object.keys(THEMES).some((k) => k.startsWith('mine-')));
+      b.querySelector('[data-themes-make]').click(); mount.querySelector('[data-te-save]').click();
+      check('*** made: kept on them, and the first person\'s are as they were ***', t.impl.__probe().mine.length === 1 && rows.get('p-two:my-themes')['my-themes'].themes.length === 1 && J(rows.get('p-own:my-themes')) === theirs);
+      t.destroy(); known.destroy();
+    }
     // Without a person there is nowhere to keep one: no bar.
     const inst2 = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody', personId: null, instanceId: 'no-person' });
     await inst2.init();
