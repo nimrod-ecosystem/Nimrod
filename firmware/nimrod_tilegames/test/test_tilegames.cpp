@@ -3,6 +3,7 @@
 #include "../src/NimrodTileGames.h"
 #include "../src/HeldButton.h"
 #include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
+#include "../../nimrod_units/src/StickRest.h"    // the same
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -140,6 +141,22 @@ static void buttonRest() {
     if (n < 8) check(k.up == up, "a known answer stands with any seven held as it is found again");
   }
 }
+// Where the joystick rests (StickRest.h): a push held as it is found again is not taken as the middle.
+static void stickRest() {
+  units::StickRest a; a.found(140, 117);
+  check(a.x == 140 && a.y == 117, "the first reading is the middle, even off 128");
+  a.found(250, 117); check(a.x == 140 && a.y == 117, "found again during a full push, the old middle stands");
+  a.found(160, 117); check(a.x == 140, "and during a small push past the dead zone");
+  a.found(143, 120); check(a.x == 143 && a.y == 120, "found again at rest, the middle is looked at afresh");
+  units::StickRest b; b.found(255, 128);
+  b.found(129, 127); check(b.x == 129 && b.y == 127, "a push held as it was first found is put right at rest");
+  units::StickRest c; c.found(200, 200);
+  c.found(255, 255); check(c.x == 200, "far from both the old middle and 128, the old middle stands");
+  units::StickRest m; m.found(128, 128);
+  check(!m.missed() && !m.missed(), "one or two failed reads are not lost");
+  m.answered(); check(!m.missed() && !m.missed() && m.missed(), "a good read starts the count again; three in a row are lost");
+  m.found(128, 128); check(!m.missed(), "found again, the count starts again");
+}
 // Star Patrol's steady fire: a press turns it on, letting go does not turn it off, the next press does.
 static int shotsIn(uint8_t lanes, int frames) { int n = 0; for (int k = 0; k < frames; k++) { Input in; in.lanes = lanes; step(DT, in); n += takeSound().hz == 1500; } return n; }
 static void steadyFire() {
@@ -154,6 +171,7 @@ static void steadyFire() {
 int main() {
   heldButtons();
   buttonRest();
+  stickRest();
   steadyFire();
   printf("the games' state: %u bytes\n", stateBytes());
   check(stateBytes() < 4096, "the state is under 4 KB");
