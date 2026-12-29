@@ -87,6 +87,7 @@ section('The shared pieces (pieces.js)');
   ok(got.list.join() === shuffle(src, mulberry32(3)).join() && got.first === got.list[0], 'Shuffle gives the shared order, and the first one');
   ok(Object.keys(got).sort().join() === Object.keys(PIECES.shuffle.outs).sort().join(), 'and gives what it says it sends out');
   ok(PIECES.shuffle.run({}).first === null, 'nothing given: nothing back, and no error');
+  ok(PIECES.hearts.run({ left: 2, by: -1 }).left === 1 && PIECES.hearts.run({ left: 1, by: -5 }).left === 0 && PIECES.hearts.run({}).left === 3, 'Hearts go down by as many as it is told, and stop at none');
   const r = mulberry32(9), seen = new Set(Array.from({ length: 300 }, () => PIECES.dice.run({}, r).number));
   ok([...seen].sort().join() === '1,2,3,4,5,6', 'Dice rolls every face of six, and nothing else', [...seen].join());
   ok(rollDie(6, () => 1) === 6 && rollDie(6, () => -1) === 1 && rollDie(6, () => NaN) === 1, 'a bad draw is still a face of the die');

@@ -10,6 +10,7 @@
 //
 // NOT DRAWN ANYWHERE YET: the node graph waits for Mike's answer on the plan.
 import { rollDie, shuffle } from './rng.js';
+import { changeHearts } from './hearts.js';
 
 export const DRAWERS = Object.freeze({ show: 'Show', press: 'Press', time: 'Time', decide: 'Count and decide', move: 'Move', sound: 'Sound',
   story: 'Story', people: 'People and devices' });
@@ -25,4 +26,9 @@ export const PIECES = Object.freeze({
     outs: { number: { kind: 'number', label: 'What it rolled' } },
     knobs: { sides: { label: 'Sides', min: 2, max: 20, start: 6, step: 1 } },   // 20 is the most sides on the dice games usually use
     run: ({ sides = 6 } = {}, rand = Math.random) => ({ number: rollDie(sides, rand) }) },
+  hearts: { label: 'Hearts', drawer: 'decide', what: 'Takes hearts away or gives them back, and tells you how many are left.',
+    ins: { left: { kind: 'number', label: 'How many there are now' }, by: { kind: 'number', label: 'How many to add, or take away' } },
+    outs: { left: { kind: 'number', label: 'How many are left' } },
+    knobs: { most: { label: 'The most there can be', min: 1, max: 10, start: 3, step: 1 } },   // 10: hearts.js says why
+    run: ({ left, by = 0, most } = {}) => ({ left: changeHearts({ left, most }, by).left }) },
 });

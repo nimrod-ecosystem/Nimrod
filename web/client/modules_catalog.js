@@ -1424,6 +1424,26 @@ export const CATALOG = [
     needs: 'A wire, from another panel on the same dashboard. Make one with Edit panel, then Wires.',
     why: 'Wire a button to it and it counts the presses. Wire the clock to it and it shows the hour. Wire Did you know to it and it shows the same fact, bigger.',
   },
+  // row 2.878 (2026-12-29): out of the games they were locked inside, for anything to use.
+  {
+    type: 'dice',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Roll one to five dice, with 4 to 20 sides.',
+    needs: 'Nothing. Press it to roll.',
+    why: 'For a board game at the table, or a game you are making. One press or one switch rolls, and it can say the number aloud. '
+      + 'Wire it to something else and the roll makes that happen.',
+  },
+  {
+    type: 'hearts',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How many hearts are left in a game.',
+    needs: 'Nothing. Use its buttons, or wire a game to it.',
+    why: 'Keep one for each player at the table. In a game you are making, wire in what costs a heart, and wire out what happens when there are none left.',
+  },
   // row 2.772 (2026-12-24): round two of the jam, anything but a game.
   {
     type: 'how_big',
