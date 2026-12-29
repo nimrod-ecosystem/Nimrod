@@ -612,7 +612,7 @@ function make(type, pane) {
         openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: say, onAsk: openAsk, ...(ctx.makerIO || {}) });
         el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo);
         offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-        guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn });
+        guide = mountGuide(el.querySelector('.mk-guide'), el, { project, btn, still: reduced });
         offs.push(project.subscribe((what) => { if (what === 'pick') guide.draw(); if (what === 'now') return; if (what === 'all') said = ''; if (project.playing() && side) { side.destroy?.(); side = null; } bars(); side?.draw(); }));
         offs.push(root.subscribe(MAKER_ASK_TOPIC, () => { project.settling.then(() => project.ready).then((ok) => { const kind = !dead && takeAsk(); if (kind) begin(project, kind, ok); }); }));
         offs.push(bus.subscribe(`${type}/back`, () => { if (project.choosing) project.choosing.back?.(); else if (ask) DO.leave(); else if (project.playing()) project.stop(); else if (sideName) DO.side(sideName); else if (more) DO.looks(); }));
