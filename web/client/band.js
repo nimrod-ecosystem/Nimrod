@@ -33,6 +33,8 @@
 // is there from beat 64 to beat 96, which can be told long before. Beats, not seconds, so a change of speed moves nothing out of place.
 // Begun partway through one, its notes are where they would be by then, and a held note that is already down is played for what is left of it.
 //   heardBeat() is the beat coming out of the speaker, for a line on the screen: beat() is ahead of the ear, most of all over Bluetooth.
+//   speeds([{ beat, bpm }]) is every change of speed, told ahead, each on its own beat: the times are the ones midi_file.js msOf gives, so a song
+//     here and the MIDI file made of it agree. tempo() is for a hand: from the next notes that are not handed over yet, and it ends the list.
 //   SET_MAX 1024 may be told ahead: sixteen rows with a clip in each bar of a 64-bar song. They are counted apart from LOOPS_MAX, which is for the
 //     ones a finger starts. FOR counting only what sounds: it is what a Pi feels. AGAINST, and it won: one refused halfway through a song is a
 //     hole in it. One that waits makes no sound card part and costs one comparison a look, and what sounds is as many rows as the song has.
@@ -86,6 +88,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempo
   let w = null, ac = null, stopLook = null;
   let wants = false, running = false, dead = false;
   let bpm = TEMPO.usual, door = 1, key = 0;
+  let speeds = null;                     // [{ beat, bpm }] in order, when they are told ahead
   let at = 0;                            // the beat it stands at while it is not running, and began at while it is
   let exact = false;                     // `at` was asked for: it is not moved back to the bar
   const hears = heardClock(now); let shown = 0;
@@ -97,9 +100,23 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempo
     volume, ...(fx === undefined ? {} : { fx }), ...(makeContext ? { makeContext } : {}),
     onLevel: (level) => { if (level === 0) halt(); else if (wants && !running) go(); } });
 
-  const beatAt = (t) => { let a = anchors[0]; for (const b of anchors) if (b.t <= t) a = b; return a.beat + (t - a.t) / a.per; };
-  const timeOf = (beat) => { let a = anchors[0]; for (const b of anchors) if (b.beat <= beat) a = b; return a.t + (beat - a.beat) * a.per; };
+  const beatAt = (t) => { let a = anchors[0]; for (const b of anchors) { if (b.t > t) break; a = b; } return a.beat + (t - a.t) / a.per; };
+  const timeOf = (beat) => { let a = anchors[0]; for (const b of anchors) { if (b.beat > beat) break; a = b; } return a.t + (beat - a.beat) * a.per; };
   const per = () => anchors[anchors.length - 1].per;
+  const bpmAt = (beat) => { let v = speeds[0].bpm; for (const s of speeds) { if (s.beat > beat) break; v = s.bpm; } return v; };
+  // The clock from this beat, which is at `t`, on: one speed, or every one that is told ahead.
+  function clockFrom(beat, t) {
+    let a = { beat, t, per: 60 / (speeds ? bpmAt(beat) : bpm) }; anchors.push(a);
+    for (const s of speeds || []) if (s.beat > beat) { a = { beat: s.beat, t: a.t + (s.beat - a.beat) * a.per, per: 60 / s.bpm }; anchors.push(a); }
+  }
+  const echoTo = (t) => w.echo.delayTime.setTargetAtTime(Math.min(4, (60 / bpm) * 1.5), t, 0.3);
+  // Another speed, from the first note that is not handed over yet.
+  function respeed() {
+    const beat = beatAt(sent);
+    anchors = anchors.filter((a) => a.t < sent); clockFrom(beat, sent); echoTo(sent);
+    // Faster: a loop's end comes sooner than the note that was to last until it.
+    for (const l of loops) if (l.until < Infinity && l.joined && cutTo(l)) tell('note', { id: l.name, cut: true, wait: Math.max(0, timeOf(l.until) - ac.currentTime) });
+  }
   const nextBar = () => Math.ceil(beatAt(sent) / BAR - 1e-6) * BAR;
   const isBeat = (x) => typeof x === 'number' && Number.isFinite(x);
   const beatFor = (when) => (isBeat(when) ? Math.max(when, beatAt(sent)) : when === 'now' ? beatAt(sent) : when === 'beat' ? Math.ceil(beatAt(sent) - 1e-6) : nextBar());
@@ -209,6 +226,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempo
     if (tails.length) sweep(t);
     for (const n of live) if (n.until < t) live.delete(n);
     while (anchors.length > 1 && anchors[1].t < t - 1) anchors.shift();
+    if (speeds) { const v = bpmAt(Math.max(at, here)); if (v !== bpm) { bpm = v; echoTo(t); } }
     const now = Math.floor(beatAt(t) / BAR);
     if (now > bar) { bar = now; tell('bar', bar); }
   }
@@ -219,7 +237,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempo
     if (!exact) at = Math.floor(at / BAR) * BAR;            // it takes up again from the start of a bar
     exact = false; shown = at; hears.fresh();
     for (const l of loops) l.joined = false;
-    anchors = [{ beat: at, t, per: 60 / bpm }]; sent = t; bar = Math.ceil(at / BAR) - 1; running = true;
+    if (speeds) bpm = bpmAt(at);
+    anchors = []; clockFrom(at, t); sent = t; bar = Math.ceil(at / BAR) - 1; running = true;
     w.echo.delayTime.value = Math.min(4, (60 / bpm) * 1.5);
     w.all.gain.cancelScheduledValues(ac.currentTime); w.all.gain.setTargetAtTime(1 / WIDE, ac.currentTime, 0.02);
     stopLook = every(look, LOOK_MS);
@@ -350,16 +369,23 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempo
     },
     tempo(x) {
       const n = clamp(x, tempos.min, tempos.max, bpm);
-      if (n === bpm) return bpm;
-      bpm = n;
-      if (running) {
-        const beat = beatAt(sent);
-        anchors = anchors.filter((a) => a.t < sent); anchors.push({ beat, t: sent, per: 60 / bpm });
-        w.echo.delayTime.setTargetAtTime(Math.min(4, (60 / bpm) * 1.5), sent, 0.3);
-        // Faster: a loop's end comes sooner than the note that was to last until it.
-        for (const l of loops) if (l.until < Infinity && l.joined && cutTo(l)) tell('note', { id: l.name, cut: true, wait: Math.max(0, timeOf(l.until) - ac.currentTime) });
-      }
+      if (n === bpm && !speeds) return bpm;
+      bpm = n; speeds = null;
+      if (running) respeed();
       return bpm;
+    },
+    /**
+     * Every change of speed, told ahead: [{ beat, bpm }], each from its beat until the next; before the first, the first. Before play() or
+     * while it plays, and kept through stop() and a jump. null, or tempo(): no list, on at the speed it has. False: nothing in it is a speed.
+     */
+    speeds(list) {
+      if (list === null) { if (speeds) api.tempo(bpm); return true; }
+      const good = (Array.isArray(list) ? list : []).filter((s) => isBeat(s?.beat) && s.beat >= 0 && isBeat(s.bpm) && s.bpm > 0).sort((a, b) => a.beat - b.beat)
+        .map((s) => ({ beat: s.beat, bpm: clamp(s.bpm, tempos.min, tempos.max) }));
+      if (!good.length) return false;
+      speeds = good.filter((s, i) => s.beat !== good[i + 1]?.beat);         // two at one beat: the later in the list
+      if (running) respeed(); else bpm = bpmAt(at);
+      return true;
     },
     /** 0 muffled to 1 everything. */
     open(x, ms = FADE_MS) { const n = clamp(x, 0, 1, door); if (n === door) return; door = n; if (w) w.door.frequency.setTargetAtTime(openHz(door), ac.currentTime, Math.max(1, ms) / 3000); },
