@@ -82,9 +82,18 @@ export function createMusic({ audio = null, audioId = SONGS, instrumentFor = und
     destroy() { if (dead) return; stop(); dead = true; player?.destroy(); band?.destroy(); },
   };
 }
+/**
+ * For something that starts by itself: a song it asks for waits until somebody has pressed something there. FOR playing at once: it is how it was made. AGAINST, and it won: a screen that
+ * opens by itself would play music in a room where nobody asked for any, and whoever is there may not be able to stop it. `may()`: true when it need not wait.
+ */
+export function createWaiting(may) {
+  let song = null;
+  return { hold: (play) => (may() ? play() : (song = play, false)), drop() { song = null; }, press() { const play = song; song = null; play?.(); } };
+}
 /** `makeMusic` for a project of this module (maker_project.js). `sounds()`: the row somebody's own instruments are in, opened with the first song. A sound that is not there is played on a ready one. */
-export const musicFor = (ctx, sounds) => (onOver) => {
+export const musicFor = (ctx, sounds, waiting = null) => (onOver) => {
   let row = null; const own = () => { try { return row?.get?.() || {}; } catch { return {}; } };
   try { row = sounds(); Promise.resolve(row?.load?.()).catch(() => {}); } catch { /* the ready ones are there */ }
-  return createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: (name) => anySound(name, own()), ...(ctx.musicIO || {}) });
+  const m = createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: (name) => anySound(name, own()), ...(ctx.musicIO || {}) });
+  return waiting ? { ...m, play: (id, s) => waiting.hold(() => m.play(id, s)), stop() { waiting.drop(); m.stop(); }, destroy() { waiting.drop(); m.destroy(); } } : m;
 };

@@ -96,18 +96,18 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
       all.map((o, i) => btn(`moment:${i}`, `${secondsWords(o.at)}: ${momentWords(o, ends, project.get().talks)}${o.at > long() ? ' (past the end)' : ''}`, ` aria-pressed="${o === m}"`)).join('')}</div>`;
     if (m) out += `<div class="mk-part">${number('when', 'When it happens, in seconds', m.at, TICK, 0, long(), 1)}<div class="mk-row">${btn(`when:${-TICK}`, 'A little earlier')}${btn(`when:${TICK}`, 'A little later')}</div>${
       m.say ? `<label class="mk-word"><span>What is said</span><input type="text" data-line="say" maxlength="${SAY_MOST}" value="${esc(m.say)}" autocomplete="off"></label>` : m.talk ? '<p>The time waits while they talk. It comes up once each time this is played. This is a copy: if you change the talk where you made it, pick it here again. What is picked in it can open a door or turn on a light: add a wire that starts at Talks.</p>' : ''}<div class="mk-row">${m.talk ? btn('talkswap', 'Pick another talk') : ''}${btn('drop', 'Take this one away')}</div></div>`;
-    out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${btn('talk', 'Have a talk')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
+    out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${btn('talk', 'Have a talk')}${project.get().songs ? '' : btn('song', 'Play a song')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
       press ? btn('happen:pressed', `Press: ${e.name}`) : ''}${can.map((p) => btn(`happen:${p.id}`, `${p.label}: ${e.name}`)).join('')}</div>${e ? '' : '<p>Pick a thing or a door for more to choose from.</p>'}`;
     return out;
   }
   // ---- music (maker_music.js) ----
   /** The part about songs: the ones the project holds, what plays and stops them, and how loud. */
   function singing(l) {
-    const all = Object.entries(project.get().songs || {}), when = secondsWords(at);
-    let out = `<h3>Music</h3>${all.length ? '' : '<p>A song you made in Songs can play here.</p>'}`;
+    const all = Object.entries(project.get().songs || {}), when = secondsWords(at); if (!all.length) return '';
+    let out = '<h3>Music</h3>';
     for (const [id, s] of all) out += `<div class="mk-part"><b>${esc(s.name)}</b><div class="mk-row">${btn(`sing:${id}`, `Play “${s.name}” at ${when}`)}${btn(`songout:${id}`, `Take “${s.name}” out`)}</div></div>`;
-    out += `<div class="mk-row">${btn('song', all.length ? 'Bring in a song' : `Bring in a song, to play at ${when}`)}${all.length ? btn('hush', `Stop the music at ${when}`) + (trackOf(l, { instance: SONGS, port: LOUD }) ? '' : btn('loud', 'Change how loud it is over time')) : ''}</div>`;
-    if (all.length) out += '<p>This is a copy: if you change the song in Songs, bring it in again. A wire can play it too: end it at Music. It goes on while people talk, and until it is over or you press Stop.</p>';
+    out += `<div class="mk-row">${btn('song', 'Bring in a song')}${btn('hush', `Stop the music at ${when}`)}${trackOf(l, { instance: SONGS, port: LOUD }) ? '' : btn('loud', 'Change how loud it is over time')}</div>`;
+    out += '<p>This is a copy: if you change the song in Songs, bring it in again. A wire can play it too: end it at Music. It goes on while people talk, and until it is over or you press Stop.</p>';
     return out;
   }
   /** A list of somebody's songs, to bring one in. The first one of all is put on the line at once. */

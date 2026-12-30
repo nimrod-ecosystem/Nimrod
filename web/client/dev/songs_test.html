@@ -23,6 +23,7 @@ import { PHRASES, phraseBy } from '../phrases.js';
 import { createBand, SONG_TEMPO as TEMPO } from '../band.js';
 import { msOf, readMidi } from '../midi_file.js';
 import { writeMidi } from '../midi_write.js';
+import { soundOfSong, secondsOf, RATE } from '../songs_sound.js';
 import { midiOfSong, songOfMidi, programOf, soundOf } from '../songs_midi.js';
 import { hitNote } from '../midi_out.js';
 import { INSTRUMENTS } from '../instruments.js';
@@ -233,6 +234,18 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       const slide = Array.from({ length: 600 }, (_, i) => [i / 4, 60 + i / 10]), sl = songOfMidi(readMidi(midiBytes([{ name: 'x', channel: 0, notes: [[0, 1, 60], [149, 1, 60]] }], { tempos: slide }))).song; check('six hundred small steps are one slope', sl.tracks[0].keys.length <= 6 && near(S.numberAt(sl, { instance: S.SONG, port: 'speed' }, 100), 100, 0.5), J(sl.tracks[0].keys.length));
       const lots = songOfMidi(readMidi(midiBytes(Array.from({ length: 20 }, (_, i) => ({ name: `T${i}`, channel: i % 9, notes: Array.from({ length: i + 1 }, (_, k) => [k, 0.5, 60]) }))))); check('more parts than rows: the ones with the most notes, and it says how many are left', lots.song.rows.length === S.ROWS_MOST && lots.left === 4 && lots.song.rows[0].name === 'T4', J([lots.left, lots.song.rows.map((r) => r.name)]));
       const twice = songOfMidi(readMidi(midiOfSong(big.song))).song; check('*** out and in again, it is the same song ***', J(S.notesIn(twice).map((n) => [Math.round(n.at * 100), n.midi])) === J(S.notesIn(big.song).map((n) => [Math.round(n.at * 100), n.midi])) && twice.rows.map((r) => r.sound).join() === big.song.rows.map((r) => r.sound).join());
+    }
+    section('*** a sound file of it ***');
+    {
+      const two = { id: 'two', name: 'Two', beats: 4, role: 'keys', key: 60, mode: 'major', sound: 'marimba', notes: [{ at: 0, long: 0.5, midi: 60, level: 1 }, { at: 2, long: 0.5, midi: 72, level: 1 }] };
+      let s = S.addRow(S.changeSong(S.newSong('w1', 'Two'), { bpm: 60 })); const a = s.rows[0].id; s = S.putClip(s, a, two, 0, 4); const parts = [], got = await soundOfSong(s, { onPart: (x) => parts.push(x) });
+      check('it is made', !!got.wav, J(got.why)); const v = new DataView(got.wav), rate = v.getUint32(24, true), y = new Int16Array(got.wav, 44), at = (from, to) => { let m = 0; for (let i = Math.round(from * rate); i < to * rate; i += 1) m = Math.max(m, Math.abs(y[i])); return m / 32767; };
+      check('*** as long as the song, and what rings on ***', rate === RATE && Math.abs(y.length / rate - secondsOf(s)) < 0.01 && Math.abs(secondsOf(s) - 4.6) < 0.01, J([y.length / rate, secondsOf(s)]));
+      check('*** each note is at its moment ***', at(0, 0.1) > 0.2 && at(2, 2.1) > 0.2 && at(1.8, 1.99) < at(2, 2.1) / 4, J([at(0, 0.1), at(1.8, 1.99), at(2, 2.1)])); check('*** its loudest is just under full ***', Math.abs(at(0, 4.6) - 0.9) < 0.01, String(at(0, 4.6))); check('it says how far it is', parts.length > 30 && parts.at(-1) > 0.9 && parts.every((x, i) => !i || x >= parts[i - 1]));
+      const to = { instance: a, port: 'level' }, fade = await soundOfSong(S.putNumber(S.putNumber(s, to, 0, 1), to, 2, 0.1)), z = new Int16Array(fade.wav, 44), peak = (f, t) => { let m = 0; for (let i = f * rate; i < t * rate; i += 1) m = Math.max(m, Math.abs(z[i])); return m; }; check('*** what changes over the song is in it ***', peak(2, 3) / peak(0, 1) < 0.5 * (at(2, 3) / at(0, 1)), J([peak(0, 1), peak(2, 3), at(0, 1), at(2, 3)]));
+      const round = await soundOfSong(S.changeSong(s, { again: true })); check('one that goes round is in it once', round.wav?.byteLength === got.wav.byteLength);
+      let n = 0; check('stopped in the middle: no file', (await soundOfSong(s, { stopped: () => (n += 1) > 5 })).stopped === true && n < 10, String(n));
+      check('nothing in it, or a row that is off: it says so', /Nothing/.test((await soundOfSong(S.newSong())).why) && /Turn a row on/.test((await soundOfSong(S.changeRow(s, a, { quiet: true }))).why)); check('too long: it says so, and makes nothing', /longer than/.test((await soundOfSong(S.changeSpot(s, a, 0, { long: 4000 }), { make: () => { throw new Error('made'); } })).why)); check('a browser that can’t says so', /can’t make/.test((await soundOfSong(s, { make: () => ({}) })).why));
     }
   } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
   const s = document.getElementById('summary');

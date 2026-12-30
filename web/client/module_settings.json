@@ -865,6 +865,7 @@
  ],
  "made": [
   {"key":"speak","label":"Read what it says aloud","kind":"toggle","default":true,"on":"On","off":"Off"},
+  {"key":"music","label":"Its music","kind":"choice","default":"pressed","options":[{"value":"pressed","label":"Once somebody presses something in it"},{"value":"always","label":"Also when it starts by itself"},{"value":"off","label":"Off"}]},
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
   {"key":"lightMoves","label":"The light goes round by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes"},{"value":"off","label":"No, it moves only when pressed"}]},
   {"key":"scanMs","label":"How long the light stays on each one","kind":"number","default":4000,"min":1000,"max":15000}
