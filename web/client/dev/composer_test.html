@@ -545,6 +545,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const s3 = await until(async () => { const s = await savedNow(); return s.kiosk?.layout?.preset === 'stack' && quests(s.kiosk.layout)?.x === 40; });
       check('*** autosave (the screen card): the shape picked here and the panel moved there are both saved ***', s3, JSON.stringify((await savedNow()).kiosk));
       a.destroy();
+
+      // 4. A panel ADDED there while this page is open: it is not in the list of panels this page read.
+      await remote(() => ({ kiosk: { layout: { preset: 'side', slots: [m.clock, null] } } }));
+      host.innerHTML = '';
+      const e = mountComposer(host, { profiles, manifests: listManifests(), makeSettings, initialProfileId: P.id, onOpen: () => {} });
+      await e.refresh();
+      const inSlot = (await profiles.addModule(P.id, 'wordforge')).id;
+      await remote((d) => ({ ...d, kiosk: { layout: { ...d.kiosk.layout, slots: [m.clock, inSlot] } } }));
+      await e.select(P.id);
+      q('[data-preset="quad"]').click();
+      await sleep(60);
+      q('[data-save]').click();
+      check('(setup) another shape is picked here, and saved', await until(async () => (await savedNow()).kiosk?.layout?.preset === 'quad'));
+      check('*** a panel added on another device keeps its place when the shape is changed here ***',
+        (await savedNow()).kiosk.layout.slots[1] === inSlot, JSON.stringify((await savedNow()).kiosk));
+      await until(() => /saved/i.test(q('[data-cmsg]').textContent));
+      const free = (await profiles.addModule(P.id, 'photos')).id;
+      const entry = { id: free, place: 'screen', x: 60, y: 60, w: 20, h: 20 };
+      await remote((d) => ({ ...d, kiosk: { layout: { ...d.kiosk.layout, placed: [entry] } } }));
+      for (const id of [m.quests, m.photos]) {      // the second save is made from what the first one brought in
+        assign(2, id);
+        await sleep(60);
+        q('[data-save]').click();
+        check('(setup) a panel is put in the third place, and saved', await until(async () => (await savedNow()).kiosk?.layout?.slots?.[2] === id));
+        await until(() => /saved/i.test(q('[data-cmsg]').textContent) && q('[data-save]').disabled);
+      }
+      check('*** ...and so does one added and placed freely, after two saves here ***',
+        (await savedNow()).kiosk.layout.placed?.some((x) => x.id === free && x.x === 60), JSON.stringify((await savedNow()).kiosk));
+      e.destroy();
     }
 
     document.getElementById('summary').textContent =

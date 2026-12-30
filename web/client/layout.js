@@ -545,18 +545,21 @@ export function roomAlone(layout, modules = [], { spareOk = null } = {}) {
  * the bar still offers them as unplaced chips), and switching back to a bigger preset puts them back
  * where they were -- so trying a layout costs nothing. Anything else on the layout (`placed`, `scene`)
  * is kept as it was. Pure: returns a new layout, writes nothing.
+ *
+ * AN ID THAT IS NOT IN `modules` KEEPS ITS SLOT TOO. It is a panel that was removed, or one another device added after this
+ * page got its list, and the page cannot tell which. `resolveLayout` shows a spare panel there either way. Emptying the slot
+ * here saved that repair, and the new panel lost its place on every device.
  */
 // `spareOk(module)`: the host's say on which spare modules may fill a slot (the kiosk leaves out an
 // ambient module, which is scenery, not a panel). Absent: every module but the camera and the clock.
 export function withPreset(saved, presetId, modules = [], { spareOk = null } = {}) {
   const p = preset(presetId);
-  const valid = new Set((modules || []).map((m) => m && m.id).filter(Boolean));
   const base = saved && typeof saved === 'object' ? { ...saved } : {};
   const free = new Set((Array.isArray(base.placed) ? base.placed : []).map((e) => e && e.id).filter(Boolean));
   const seen = new Set();
   const slots = [];
   for (const id of Array.isArray(base.slots) ? base.slots : []) {
-    if (id && valid.has(id) && !seen.has(id) && !free.has(id)) { seen.add(id); slots.push(id); }
+    if (id && !seen.has(id) && !free.has(id)) { seen.add(id); slots.push(id); }
     else slots.push(null);
   }
   const spare = (modules || []).filter((m) => m && m.id && !seen.has(m.id) && !free.has(m.id) && !isHud(m) && !tabInFront({ ...base, slots }, m.id)

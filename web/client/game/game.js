@@ -171,22 +171,24 @@ export function createGame({ profiles, makeSettings, makeInstanceState, makePers
   // Put `id` in the layout: its own spot if that spot is free, else the first free one. A layout
   // with no free spot is the person's arrangement and is left alone (the module is still on the
   // screen, reachable from the transport bar, and the composer can place it).
+  // Only that spot is written: the room, the panels placed freely, and the rest of the layout stay as they were. When the
+  // layout cannot be read, nothing is written, because a write then would replace one nobody here has seen.
   async function place(profileId, id, preferred, validIds) {
-    await withState(makeSettings(profileId), (h) => {
-      const cur = h.get() || {};
-      const kiosk = cur.kiosk || {};
-      const saved = kiosk.layout;
-      let lay = isArranged(saved)
-        ? normalizeLayout(saved, validIds)
-        : normalizeLayout({ preset: PROFILE_LAYOUT, slots: [] }, validIds);
+    const h = makeSettings(profileId);
+    try {
+      try { await h.load(); } catch (err) { console.error('game: the layout could not be read, so nothing was placed', err); return; }
+      const kiosk = (h.get() || {}).kiosk || {};
+      const saved = isArranged(kiosk.layout) ? kiosk.layout : { ...(kiosk.layout || {}), preset: PROFILE_LAYOUT, slots: [] };
+      const lay = normalizeLayout(saved, validIds);
       if (lay.slots.includes(id)) return;
       let at = lay.slots[preferred] === null && preferred < lay.slots.length ? preferred : lay.slots.indexOf(null);
       if (at < 0) return;
-      const slots = [...lay.slots];
+      const slots = [...(Array.isArray(saved.slots) ? saved.slots : [])];
+      while (slots.length < lay.slots.length) slots.push(null);
       slots[at] = id;
-      lay = { preset: lay.preset, slots };
-      h.set({ kiosk: { ...kiosk, layout: lay } });
-    });
+      h.set({ kiosk: { ...kiosk, layout: { ...saved, preset: lay.preset, slots } } });
+      await h.flush?.();
+    } finally { h.destroy?.(); }
   }
 
   async function addButton(role, start, preferred) {
