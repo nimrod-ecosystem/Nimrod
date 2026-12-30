@@ -22,7 +22,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import HTTPConnection
 
-from identity import SID_KEY, sign_in_ended
+from identity import RENEWS, SID_KEY, sign_in_ended
 
 # A day: somebody who comes daily keeps at least 29 of the 30 days.
 RENEW_S = 24 * 60 * 60
@@ -51,6 +51,7 @@ class SignInCookie(SessionMiddleware):
         if session.get("user") and not session.get(SID_KEY):
             session[SID_KEY] = id_from_cookie(cookie)
         sid = session.get(SID_KEY)
+        scope[RENEWS] = age > RENEW_S           # identity.py mark_browser runs its cookie on with this one
 
         async def send_with_cookie(message) -> None:
             if message["type"] == "http.response.start":

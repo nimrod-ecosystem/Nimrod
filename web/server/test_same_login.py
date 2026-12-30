@@ -55,6 +55,47 @@ put = lambda url, data, v=0, h=None, c=one: c.put(url, json={"data": data, "base
 ROW = "/api/user-state/prefs"
 SHARED = (ROW, "/api/me/look", "/api/me/made", "/api/me/notify-groups", "/api/me/speech-checker")
 
+MARK = lambda c=one: c.cookies.get("nimrod_login")  # noqa: E731
+print("\n== the mark a page can read while the site does not answer (identity.py mark_browser) ==")
+tab = TestClient(appmod.app)
+get("/api/me", c=tab)
+check("nobody signed in: no mark", MARK(tab) is None)
+sign_in("ann", tab)
+check("*** signing in leaves it, with no page opened ***", MARK(tab) == login_tag("google:ann"))
+sign_out(tab)
+check("*** signing out takes it away ***", MARK(tab) is None)
+sign_in("ann", tab); sign_in("bob", tab)
+check("*** somebody else signing in changes it, with no page opened ***", MARK(tab) == login_tag("google:bob"))
+who["sub"] = "cat"
+r = tab.get("/auth/callback", follow_redirects=False)
+line = next(x for x in r.headers.get_list("set-cookie") if x.startswith("nimrod_login"))
+check("it runs out with the sign-in, and a page may read it", f"Max-Age={appmod.SESSION_S}" in line and "httponly" not in line.lower(), line)
+check("an ordinary answer does not send it again", not any("nimrod_login" in x for u in (ROW, "/api/me") for x in get(u, c=tab).headers.get_list("set-cookie")))
+tab.cookies.delete("session")
+get("/api/me", c=tab)
+check("*** a sign-in that ran out takes it away ***", MARK(tab) is None)
+
+print("\n== Sign out, pressed while the site was down (LEAVE_COOKIE) ==")
+LEFT = lambda c: c.cookies.get("nimrod_leave")  # noqa: E731
+late = TestClient(appmod.app)
+sign_in("ann", late)
+late.cookies.set("nimrod_leave", login_tag("google:ann"), domain="testserver.local", path="/")
+late.get("/index.html")
+check("a request that asks for nobody leaves the word there", LEFT(late) is not None)
+check("*** the first page that asks who is here finishes it ***", get("/api/me", c=late).status_code == 401)
+check("...and the word and the mark go", LEFT(late) is None and MARK(late) is None)
+sign_in("ann", late)
+check("*** signing in again after that is a sign-in like any other ***", get("/api/me", c=late).status_code == 200 and MARK(late))
+late.cookies.set("nimrod_leave", login_tag("google:ann"), domain="testserver.local", path="/")
+sign_in("ann", late)
+check("*** a new sign-in with the word still there: not signed out ***", LEFT(late) is None and get("/api/me", c=late).status_code == 200)
+late.cookies.set("nimrod_leave", login_tag("google:ann"), domain="testserver.local", path="/")
+sign_in("bob", late)
+check("...nor is somebody else", LEFT(late) is None and get("/api/me", c=late).json()["user"] == "google:bob")
+late.cookies.set("nimrod_leave", login_tag("google:bob"), domain="testserver.local", path="/")
+sign_out(late)
+check("a sign-out that works takes the word away", LEFT(late) is None and get("/api/me", c=late).status_code == 401)
+
 print("\n== what an answer says ==")
 sign_in("ann")
 r = get(ROW)
@@ -71,6 +112,9 @@ check("signed out: 401, and it is nobody's answer", r.status_code == 401 and LOG
 sign_in("bob")
 BOB = get(ROW).headers.get(LOGIN)
 check("the next login is another", BOB and BOB != ANN)
+r = get("/api/me", {READ_AS: ANN})
+check("who is here (/api/me): the first one's page is told no, and a new page is told which login",
+      r.status_code == 412 and get("/api/me").headers.get(LOGIN) == BOB, r.status_code)
 for url in SHARED:
     before = get(url).json()
     r = put(url, before["data"] | {"size": 9}, before["version"], {READ_AS: ANN})
@@ -115,6 +159,7 @@ check("on a browser where the login changed, it is still the key's", put(ROW, {"
 print("\n== the site's list of what it keeps ==")
 said = other.get("/api/what-we-store").json()["browser"]
 check("says what the sign-in's cookie holds, after signing out too", "id of your login" in said and "scrambled mark" in said, said)
+check("...and the cookie a page reads while the site does not answer", "A second cookie" in said and "goes when you sign out" in said, said)
 days = next(m for m in appmod.app.user_middleware if m.cls.__name__ == "SignInCookie").kwargs["max_age"] / 86400
 check("...and for as many days as it is really kept", f"{days:.0f} days" in said, days)
 

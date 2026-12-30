@@ -23,6 +23,97 @@
   #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     color:#cfe0d6;font-size:1.1rem;text-align:center;padding:24px}
 </style>
+<!-- (row 2.836) THE TALKING BOARD'S OWN FILES, ASKED FOR BEFORE THE OTHER 750, and all at once rather than nine rounds of one
+     file naming the next (first_board.js). dev/first_board_test.html says when this list has fallen behind. -->
+<link rel="modulepreload" href="./first_board.js">
+<link rel="modulepreload" href="./auth.js">
+<link rel="modulepreload" href="./bus.js">
+<link rel="modulepreload" href="./first_board_note.js">
+<link rel="modulepreload" href="./input_runtime.js">
+<link rel="modulepreload" href="./input_scan.js">
+<link rel="modulepreload" href="./memory_state.js">
+<link rel="modulepreload" href="./module.js">
+<link rel="modulepreload" href="./modules/board.js">
+<link rel="modulepreload" href="./output.js">
+<link rel="modulepreload" href="./output_channels.js">
+<link rel="modulepreload" href="./voice.js">
+<link rel="modulepreload" href="./wants_to_say.js">
+<link rel="modulepreload" href="./aac_clips.js">
+<link rel="modulepreload" href="./aac_sets.js">
+<link rel="modulepreload" href="./aac_symbols.js">
+<link rel="modulepreload" href="./aac_themed.js">
+<link rel="modulepreload" href="./aac_vocab.js">
+<link rel="modulepreload" href="./actions.js">
+<link rel="modulepreload" href="./aim.js">
+<link rel="modulepreload" href="./audio_bus.js">
+<link rel="modulepreload" href="./board_draft.js">
+<link rel="modulepreload" href="./board_sounds.js">
+<link rel="modulepreload" href="./card_face.js">
+<link rel="modulepreload" href="./choice_card.js">
+<link rel="modulepreload" href="./face.js">
+<link rel="modulepreload" href="./fit_box.js">
+<link rel="modulepreload" href="./flash_limit.js">
+<link rel="modulepreload" href="./game_voice.js">
+<link rel="modulepreload" href="./input.js">
+<link rel="modulepreload" href="./input_gamepad.js">
+<link rel="modulepreload" href="./input_keyboard.js">
+<link rel="modulepreload" href="./input_pointer.js">
+<link rel="modulepreload" href="./input_router.js">
+<link rel="modulepreload" href="./livescene.js">
+<link rel="modulepreload" href="./media_sources.js">
+<link rel="modulepreload" href="./modules_catalog.js">
+<link rel="modulepreload" href="./output_remote.js">
+<link rel="modulepreload" href="./person_known.js">
+<link rel="modulepreload" href="./reply_words.js">
+<link rel="modulepreload" href="./response_tree.js">
+<link rel="modulepreload" href="./save_as.js">
+<link rel="modulepreload" href="./save_as_view.js">
+<link rel="modulepreload" href="./say_aloud.js">
+<link rel="modulepreload" href="./settings_fields.js">
+<link rel="modulepreload" href="./shown_elsewhere.js">
+<link rel="modulepreload" href="./symbol_pack.js">
+<link rel="modulepreload" href="./symbol_packs.js">
+<link rel="modulepreload" href="./theme_default.js">
+<link rel="modulepreload" href="./tone.js">
+<link rel="modulepreload" href="./walk_light.js">
+<link rel="modulepreload" href="./aac_sets_data.js">
+<link rel="modulepreload" href="./box_exit.js">
+<link rel="modulepreload" href="./cache.js">
+<link rel="modulepreload" href="./call_mix.js">
+<link rel="modulepreload" href="./choice_picker.js">
+<link rel="modulepreload" href="./clamp.js">
+<link rel="modulepreload" href="./color_picker.js">
+<link rel="modulepreload" href="./control_walk.js">
+<link rel="modulepreload" href="./device_pictures.js">
+<link rel="modulepreload" href="./esc.js">
+<link rel="modulepreload" href="./folder_source.js">
+<link rel="modulepreload" href="./home_dashboard.js">
+<link rel="modulepreload" href="./page_motion.js">
+<link rel="modulepreload" href="./player_picker.js">
+<link rel="modulepreload" href="./room_lod.js">
+<link rel="modulepreload" href="./seasons.js">
+<link rel="modulepreload" href="./sender.js">
+<link rel="modulepreload" href="./shell_verbs.js">
+<link rel="modulepreload" href="./starting_defaults.js">
+<link rel="modulepreload" href="./theme.js">
+<link rel="modulepreload" href="./theme_schedule.js">
+<link rel="modulepreload" href="./user_folders.js">
+<link rel="modulepreload" href="./zip_read.js">
+<link rel="modulepreload" href="./art_kit.js">
+<link rel="modulepreload" href="./ask_in_place.js">
+<link rel="modulepreload" href="./brick_colours.js">
+<link rel="modulepreload" href="./date_words.js">
+<link rel="modulepreload" href="./fs_sink.js">
+<link rel="modulepreload" href="./fullscreen.js">
+<link rel="modulepreload" href="./live_themes.js">
+<link rel="modulepreload" href="./lut.js">
+<link rel="modulepreload" href="./picture_picker.js">
+<link rel="modulepreload" href="./sheet_colours.js">
+<link rel="modulepreload" href="./sort_filter.js">
+<link rel="modulepreload" href="./teams.js">
+<link rel="modulepreload" href="./theme_gallery.js">
+<link rel="modulepreload" href="./user_fonts.js">
+<link rel="modulepreload" href="./words_over.js">
 <!-- (row 2.164, 2026-10-31) The look this screen last settled on, on this device, painted before anything is drawn
      (theme_boot.js argues it); kiosk.js's theme gate then paints nothing new until the screen's and the person's rows
      have answered, so a returning screen changes nothing from its first frame. -->
@@ -57,10 +148,28 @@
 })();
 </script>
 
+<!-- (row 2.836, beta) THE TALKING BOARD FIRST: drawn from this device's own copy while everything below is still loading
+     (first_board.js). Its own script, before the big one, so it runs as soon as the board's files are here. -->
 <script type="module">
+// Who is here is asked first of all: the board waits for it on a browser two people may share (first_board.js openFirstBoardFor).
+import { whoIsHere, setDeviceKey } from './auth.js';
+const q = new URLSearchParams(location.search);
+// one-time device-key pairing (unattended-kiosk fallback): launch once with
+// ?key=<secret> and the device stores it. Regular users just sign in with Google.
+if (q.get('key')) setDeviceKey(q.get('key'));
+window.__me = whoIsHere(q.get('user'));
+window.__me.catch(() => {});        // whoami, below, answers for it
+</script>
+<script type="module">
+import { openFirstBoardFor } from './first_board.js';
+window.__firstBoard = openFirstBoardFor({ me: window.__me }).catch((err) => { console.error('first board', err); return null; });
+</script>
+
+<script type="module">
+import { forgetAccount, pageKey } from './first_board_note.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
-import { setDeviceKey, getDeviceKey, authHeaders } from './auth.js';
+import { getDeviceKey, whoIsHere, rememberHere, lastHere } from './auth.js';
 import { mountKiosk } from './kiosk.js';
 import { loadAlpha } from './alpha.js';
 import {
@@ -73,42 +182,44 @@ import { screenLabelGuess } from './device_id.js';   // 2026-10-27: a new screen
 import { searchAfterPairing } from './restart.js';
 
 const params = new URLSearchParams(location.search);
-// one-time device-key pairing (unattended-kiosk fallback): launch once with
-// ?key=<secret> and the device stores it. Regular users just sign in with Google.
-if (params.get('key')) setDeviceKey(params.get('key'));
 const wantProfile = params.get('profile');
 const boot = document.getElementById('boot');
 const root = document.getElementById('root');
-const LAST_USER = 'nimrod:lastUser';
+let early = null;            // the early board, once it is known whether there is one
 
 // Who am I? A Google-login session cookie (sent automatically, same-origin) or a
 // stored device key satisfies /api/me. 401 => signed out; a network error => offline
-// (boot from cache using the last signed-in user so a server blip doesn't blank her).
+// (boot from cache as the last person signed in, so a server blip doesn't blank the screen, unless a sign-out or another
+// sign-in on this browser says that has changed: auth.js lastHere).
 async function whoami() {
   loadAlpha({ user: params.get('user') });     // which modules are in alpha: the lists read it, and nothing here waits for it
   try {
-    const r = await fetch('/api/me', { headers: authHeaders(params.get('user')) });
-    if (r.status === 401) return { state: 'anon' };
-    if (r.ok) {
-      const j = await r.json();
+    const asked = window.__me;
+    window.__me = null;                          // asked once already, above; a later look asks again
+    const { status, me: j, whose } = await (asked || whoIsHere(params.get('user')));
+    if (status === 401) return { state: 'anon' };
+    if (j) {
       const u = j.user;
-      try { localStorage.setItem(LAST_USER, u); } catch { /* private mode */ }
+      // Somebody else was here last: their copies on this device go (first_board_note.js).
+      try { const last = localStorage.getItem('nimrod:lastUser'); if (last && last !== u) forgetAccount(); } catch { /* private mode */ }
+      rememberHere(u, whose);
       // device key: `screen` = let in by this screen's own key, not a person's sign-in (`?pair=key`).
       // row 2.145 step 5c: `siteOwner` = one of the site's owners, signed in as a person (never a screen's key alone);
       // only the one editor reads it, and the server asks again on every save.
       // (note GS) `ownerWhy`: why `site_owner` is what it is, for the editor to say (site_owner.py `owner_status`).
-      return { state: 'in', user: u, screen: j.screen === true, siteOwner: j.site_owner === true,
+      return { state: 'in', user: u, whose, screen: j.screen === true, siteOwner: j.site_owner === true,
         ownerWhy: typeof j.owner_why === 'string' ? j.owner_why : '' };
     }
     return { state: 'error' };
   } catch {
-    let u = null; try { u = localStorage.getItem(LAST_USER); } catch { /* noop */ }
-    return u ? { state: 'in', user: u, cached: true } : { state: 'error' };
+    const last = lastHere();
+    return last ? { state: 'in', ...last, cached: true } : { state: 'error' };
   }
 }
 
 function showLogin(failed) {
   boot.remove();
+  early?.drop();
   root.innerHTML =
     '<div id="login"><h1>Nimrod</h1><p>Sign in to open the dashboard.</p>' +
     '<button class="gbtn" id="gsi">Sign in with Google</button>' +
@@ -128,6 +239,7 @@ async function bootLocal() {
   const wanted = wantProfile && list.find((p) => p.id === wantProfile);
   const profileId = (wanted || list[0]).id;
   const kiosk = await mountKiosk(root, {
+    firstBoardKey: pageKey(location.search),
     user: null,
     profileId,
     profiles: backend.profiles,
@@ -139,6 +251,7 @@ async function bootLocal() {
     sources: createLocalMediaSources(),
   });
   boot.remove();
+  early?.finish(kiosk.inputsReady);
   offerTour(kiosk);
 
   // THE ONLY PLACE THAT DECIDES A STRANGER IS LOOKING. `mountDemoStrip` renders when asked
@@ -219,7 +332,19 @@ function offerCat(kiosk) {
 }
 
 (async () => {
-  const who = await whoami();
+  let who = await whoami();
+  // The early board is one login's. No answer from the site at all leaves it: it is what this device last knew.
+  early = await window.__firstBoard || null;
+  // The site is starting again and the early board is up: ask again under it. Loading the page again, as below, would take a voice
+  // away every few seconds.
+  while (who.state === 'error' && early) {
+    boot.textContent = 'Connecting…';
+    await new Promise((res) => setTimeout(res, 6000));
+    who = await whoami();
+  }
+  if (who.state !== 'error') early?.who(who.user || '');
+  // Signed out here, and no key of this screen's own that may only have met a blip: nothing of that login stays.
+  if (who.state === 'anon' && !getDeviceKey()) forgetAccount();
   // A FAILED sign-in still gets the login screen — someone who just tried to sign in needs
   // to be told it did not work, not quietly handed a local screen instead.
   if (who.state === 'anon' && params.get('login') === 'failed') { showLogin(true); return; }
@@ -262,6 +387,7 @@ function offerCat(kiosk) {
   const pairMode = params.get('pair');
   if (shouldPair({ pair: pairMode, who, hasKey: !!getDeviceKey() })) {
     boot.remove();
+    early?.drop();
     // A screen that already holds a key and was told "signed out" may only have caught a deploy changing over or a
     // blip: look again now and then, and go back to the dashboard as soon as the key works. A revoked key keeps
     // the code up, which is right. (No key stored: nothing could come back, so nothing to watch.)
@@ -301,9 +427,10 @@ function offerCat(kiosk) {
     const profiles = createProfilesClient({ user: who.user });
     const profileId = await ensureProfile(profiles, who.user, wantProfile);
     // reloadSwitch (row 2.89, screen_switch.js): a person changing dashboard gets the dashboards page's own load.
-    const kiosk = await mountKiosk(root, { user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
+    const kiosk = await mountKiosk(root, { firstBoardKey: pageKey(location.search), firstBoardWhose: who.whose || '', user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
     ownerWhy: who.ownerWhy || '', screenKey: who.screen === true });   // row 2.172: a screen's own key has no Home page; its Home is its first dashboard
     boot.remove();
+    early?.finish(kiosk.inputsReady);
     offerTour(kiosk);
     // The site's owner: a button to leave the team a comment on what is showing (talk_note.js, row 2.856).
     if (who.siteOwner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: who.user })).catch((err) => console.error('comment button', err));

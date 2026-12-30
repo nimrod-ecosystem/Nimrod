@@ -27,7 +27,6 @@ import asyncio
 from authlib.integrations.starlette_client import OAuth
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -47,7 +46,7 @@ from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
-from identity import COOKIE_WORDS, LOGIN_HEADER, named_or_same_login, signed_out, signing_in
+from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
                       set_ended_sign_ins, signed_in_here, via_device_key)
 from sign_in_cookie import SignInCookie
@@ -88,6 +87,7 @@ import storage_line  # storage line (row 2.58): what the state and event routes 
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
 import site_owner  # the one editor, step 5 (row 2.145): who may save the site's own defaults (NIMROD_SITE_OWNERS)
 import site_defaults  # step 5c: the outbox an owner's "Save as the site default" queues into, for Code to commit
+from client_files import ClientFiles
 from version import deploy_commit, safe_code_version
 
 log = logging.getLogger("nimrod")
@@ -128,12 +128,13 @@ app = FastAPI(title="Nimrod platform server", version="0.2.0")
 # A signed-cookie session carries the logged-in user (and holds the OAuth CSRF
 # state during the flow). SESSION_SECRET must be a long random string in prod.
 _PROD = os.environ.get("NIMROD_ENV", "dev") == "prod"
+SESSION_S = 60 * 60 * 24 * 30   # 30 days — a bedside kiosk stays signed in
 app.add_middleware(
     SignInCookie,             # Starlette's session cookie, sent only when it changed (sign_in_cookie.py)
     secret_key=os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me"),
     same_site="lax",          # survives the round-trip back from Google
     https_only=_PROD,
-    max_age=60 * 60 * 24 * 30,  # 30 days — a bedside kiosk stays signed in
+    max_age=SESSION_S,
 )
 
 # Google is registered only when its credentials are present, so the app still
@@ -486,7 +487,8 @@ def healthz():
 
 # WHAT VERSION OF THE SITE THIS IS (2026-10-04, version.py says why it is a hash of the client code and
 # not the commit). Computed ONCE, at startup: a deploy is a new process, so a new deploy is a new value.
-SITE_VERSION = safe_code_version(CLIENT_DIR)
+CLIENT_MARKS: dict = {}          # each code file's own mark, from the same read (client_files.py)
+SITE_VERSION = safe_code_version(CLIENT_DIR, marks=CLIENT_MARKS)
 DEPLOY_COMMIT = deploy_commit()
 
 
@@ -5902,6 +5904,7 @@ async def auth_callback(request: Request):
     if not sub:
         return RedirectResponse(url="/?login=failed")
     await run_in_threadpool(signing_in, request.session, f"google:{sub}")
+    request.state.signed_in_now = True          # an older press of Sign out is over (identity.py LEAVE_COOKIE)
     request.session["user"] = f"google:{sub}"   # stable per-Google-account id
     request.session["email"] = info.get("email")
     # Back to whatever they were doing, if they were doing something (see /auth/login).
@@ -6017,6 +6020,7 @@ async def revalidate_code(request: Request, call_next):
     response = await call_next(request)
     if request.state.login:
         response.headers[LOGIN_HEADER] = request.state.login
+    await mark_browser(request, response, SESSION_S, _PROD)
     path = request.url.path
     # (2026-10-07) The plain page addresses (/home, /modules) are pages too, without an .html to say so.
     if path.endswith(CODE_TYPES) or path.endswith('/') or path in PAGE_ALIASES:
@@ -6024,4 +6028,4 @@ async def revalidate_code(request: Request, call_next):
     return response
 
 
-app.mount("/", StaticFiles(directory=str(CLIENT_DIR), html=True), name="client")
+app.mount("/", ClientFiles(directory=str(CLIENT_DIR), html=True, marks=CLIENT_MARKS), name="client")   # an unchanged file stays unchanged after an update

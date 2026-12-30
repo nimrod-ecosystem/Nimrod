@@ -22,6 +22,7 @@ SECRET = os.environ["SESSION_SECRET"] = "test-sign-out-secret"
 from fastapi.testclient import TestClient  # noqa: E402
 from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
+from identity import login_tag  # noqa: E402
 from db import SQLiteStore, _later  # noqa: E402
 
 passed = failed = 0
@@ -56,18 +57,21 @@ class Browser:
 
     def __init__(self, cookie=None):
         self.cookie = cookie
+        self.mark = None                # the one a page can read (identity.py mark_browser)
 
     def take(self, r):
         for line in r.headers.get_list("set-cookie"):
             if line.startswith("session="):
                 v = line.split(";")[0][len("session="):]
                 self.cookie = None if v == "null" else v
+            if line.startswith("nimrod_login="):
+                self.mark = line.split(";")[0][len("nimrod_login="):].strip('"') or None
         return r
 
-    def ask(self, url, cookie=None, method="GET", **kw):
+    def ask(self, url, cookie=None, method="GET", mark=None, **kw):
         c = TestClient(appmod.app)
-        sent = cookie or self.cookie
-        return c.request(method, url, headers={"Cookie": f"session={sent}"} if sent else {}, follow_redirects=False, **kw)
+        sent = [f"{k}={v}" for k, v in (("session", cookie or self.cookie), ("nimrod_login", mark or self.mark)) if v]
+        return c.request(method, url, headers={"Cookie": "; ".join(sent)} if sent else {}, follow_redirects=False, **kw)
 
     def go(self, url, **kw):
         return self.take(self.ask(url, **kw))
@@ -89,19 +93,20 @@ def inside(cookie):
 def late(browser, meanwhile, url="/api/people"):
     """`meanwhile` happens during a request for `url`."""
     started, carry_on, out = threading.Event(), threading.Event(), {}
-    real = appmod.store.people_rows
+    name = "get_state" if url == "/api/me" else "people_rows"
+    real = getattr(appmod.store, name)
 
     def slow(*a, **k):
         started.set()
         carry_on.wait(20)
         return real(*a, **k)
 
-    appmod.store.people_rows = slow
-    sent = browser.cookie
-    t = threading.Thread(target=lambda: out.update(r=browser.ask(url, cookie=sent)))
+    setattr(appmod.store, name, slow)
+    sent, mark = browser.cookie, browser.mark
+    t = threading.Thread(target=lambda: out.update(r=browser.ask(url, cookie=sent, mark=mark)))
     t.start()
     began = started.wait(20)
-    appmod.store.people_rows = real
+    setattr(appmod.store, name, real)
     meanwhile()
     carry_on.set()
     t.join(20)
@@ -125,6 +130,39 @@ b = Browser()
 b.sign_in("ann")
 got = late(b, lambda: b.sign_in("bob"))
 check("*** ...with no sign-out in between ***", got == 200 and b.me() == "google:bob", b.me())
+
+print("\n== the mark a page can read ==")
+ANN, BOB = login_tag("google:ann"), login_tag("google:bob")
+b = Browser()
+b.sign_in("ann")
+b.me()
+check("it is there with a sign-in", b.mark == ANN, b.mark)
+got = late(b, lambda: b.go("/auth/logout"), "/api/me")
+check("*** it goes with a sign-out, and stays gone ***", got == 200 and b.mark is None, b.mark)
+b.sign_in("ann")
+b.me()
+got = late(b, lambda: (b.go("/auth/logout"), b.sign_in("bob"), b.me()), "/api/me")
+check("*** it is the next sign-in's, and stays so ***", got == 200 and b.mark == BOB, b.mark)
+b, copy = Browser(), Browser()
+b.sign_in("ann")
+b.me()
+copy.cookie, copy.mark = b.cookie, b.mark
+b.go("/auth/logout")
+copy.me()
+check("a browser whose sign-in is over has none", copy.mark is None, copy.mark)
+
+b = Browser()
+b.sign_in("ann")
+r = b.ask("/api/me")                     # answered before the sign-out, and arrives after it
+b.go("/auth/logout")
+b.take(r)
+check("*** the other order: the same ***", b.mark is None and b.me() == 401, b.mark)
+b.sign_in("ann")
+r = b.ask("/api/me")
+b.go("/auth/logout")
+b.sign_in("bob")
+b.take(r)
+check("*** ...and for the next sign-in ***", b.mark == BOB and b.me() == "google:bob", b.mark)
 
 print("\n== a sign-in that is over ==")
 b = Browser()
@@ -184,6 +222,7 @@ session = inside(fresh)
 aged = made(session, 2)
 r = b.ask("/api/me", cookie=aged)
 check("*** a visit after some days makes the 30 days start again ***", bool(r.headers.get_list("set-cookie")) and "Max-Age=2592000" in r.headers["set-cookie"])
+check("...for the mark too", any(x.startswith("nimrod_login=") and "Max-Age=2592000" in x for x in r.headers.get_list("set-cookie")))
 check("a cookie of more than 30 days is over", Browser(made(session, 31)).me() == 401)
 got = late(Browser(aged), lambda: None)
 b = Browser(aged)
@@ -248,6 +287,8 @@ appmod.set_ended_sign_ins(broken, broken)
 check("*** neither signed in nor signed out: try again ***", b.ask("/api/me").status_code == 503)
 r = b.ask("/")
 check("*** ...and `/` is Home, which waits, and not the front page ***", r.is_redirect and r.headers["location"] == "/home", r.status_code)
+b.me()
+check("*** the mark stays as it is ***", b.mark == login_tag("google:eve"), b.mark)
 check("*** a paired screen is not asked about ***", c.get("/api/me", headers=KEY).status_code == 200)
 b.go("/auth/logout")
 check("*** signing out still signs this browser out ***", "user" not in inside(b.cookie))
