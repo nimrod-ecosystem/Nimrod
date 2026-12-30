@@ -407,7 +407,9 @@ registerModule(
         follow = createMusicOut({ music: band, emit: (...a) => ports?.emit(...a), bus, open: () => S.numberAt(song(), { instance: S.SONG, port: 'open' }, player.beat() ?? 0), ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
         const hear = (topic, fn) => offs.push(bus.subscribe(topic, () => { if (!dead) fn(); }));
         hear(TOPICS.play, () => { if (!player.playing()) play(at); }); hear(TOPICS.start, () => play(0)); hear(TOPICS.stop, () => stop()); hear(TOPICS.ask, () => { told = ''; say(); });
-        offs.push(bindWalk(bus, TYPE, walk), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); draw(); say(); }));
+        // An open list gets the presses: it lies over the page. Without this the light went on behind it, and a switch could not pick a clip.
+        const walks = () => choosing || walk;
+        offs.push(bindWalk(bus, TYPE, { next: () => walks().next(), prev: () => walks().prev(), select: () => walks().select() }), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); draw(); say(); }));
         for (const [s, fn] of [[shared, () => draw()], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         offs.push(() => { try { mine?.flush?.(); mine?.destroy?.(); } catch { /* fine */ } });
         own.set(state?.get?.() || {}); draw(); tell(kept.note() || (song().rows.length ? 'Press Play.' : 'Add a row, and put a clip in it.')); say();
