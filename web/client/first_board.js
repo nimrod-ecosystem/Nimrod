@@ -9,8 +9,10 @@
 // (input_runtime.js, from the same note). While it is up it takes the page's presses, so the dashboard being built under it does
 // not act on them too.
 //
-// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the ask is handed over with the rest and sent then. The press is answered at
-// once: nobody has been asked yet, and the page has to stay open for it (a page that is closed can tell nobody). If the board goes with
+// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the dashboard's board sends it, as soon as that is there: before the change,
+// and whatever is being said, because waiting makes help come later. However often it is pressed here, one ask is sent. The press is
+// answered at once: nobody has been asked yet, and the page has to stay open for it (a page that is closed can tell nobody). That is
+// said once, not once for each press. How the ask went is said here while this board is up. If the board goes with
 // nothing to hand it to, it says that nobody was asked: silence could be taken for somebody on their way (come_ask.js).
 //
 // What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
@@ -114,10 +116,38 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const level = Number.isFinite(note.level) ? note.level : 1;
   const row = { ...note.row, scan: !!note.scan };
   const state = memoryState(row);
-  const events = [], asks = new Map();         // asks: person id -> who, so two presses ask once
+  const events = [], asks = new Map();         // asks: person id -> { who, sent, text, id, saying }, so more presses ask once
+  let full = false;                            // the dashboard is up, so its board can ask
   let board = null, wants = false, inst = null, runtime = null, gone = false, output = null;
   let waiting = null;                          // the words left for the dashboard's board, once this one has stopped starting new ones
   const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
+
+  const unasked = () => [...asks.values()].filter((a) => !a.sent);
+  /** Show and say how an ask stands. `notYet`: nobody has been asked, which is not worth saying once somebody has. */
+  function tellAsk(a, text, isNotYet = false) {
+    a.text = text;
+    notYet.textContent = text; host.append(notYet);
+    clearTimeout(notYetGoes); notYetGoes = setTimeout(() => notYet.remove(), 6000);
+    if (a.saying) return;                      // it is being said, or waits its turn: once is enough
+    a.saying = true;
+    a.id = output.say(text, { source: 'come-ask', ...(isNotYet ? { data: { notYet: true } } : {}), onReport: () => { a.saying = false; } });
+  }
+  /** Send what is not sent yet, through the dashboard's own board. This one stays up and says how it went. */
+  function sendAsks() {
+    const list = unasked();
+    if (!full || !list.length || gone || other()) return;
+    for (const a of list) a.sent = true;
+    const back = (who, text, asked) => {
+      if (other()) return true;                // somebody else's browser now: nothing of this is said
+      const a = asks.get(who.id);
+      if (gone || !a) return false;
+      if (a.saying) output.cancel(a.id);
+      tellAsk(a, text);
+      if (!asked) asks.delete(who.id);         // nobody was asked, so the next press tries again
+      return true;
+    };
+    if (!handOver(note.id, { asks: list.map((a) => a.who), back })) for (const a of list) a.sent = false;
+  }
 
   function go() {
     if (gone) return;
@@ -126,7 +156,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, onFinger, true);
     try { runtime?.destroy(); offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
     host.remove();
-    if (asks.size) say('That page is not open now, so nobody was asked to come.');
+    if (unasked().length) say('That page is not open now, so nobody was asked to come.');
   }
   /** It is somebody else's browser now: nothing waiting is said, and the word being said stops. */
   function hush() { waiting = null; output?.silence(); go(); }
@@ -147,7 +177,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const counted = (ch) => ({ ...ch, present(item, { done }) {
     if (other()) { Promise.resolve().then(hush); done(); return null; }
     // "Not asked yet" is not handed over: the dashboard's board asks, and says how that went.
-    if (waiting) { if (item.source !== 'come-ask') waiting.push({ text: item.text, source: item.source, ...(item.data ? { data: item.data } : {}) }); done(); return null; }
+    if (waiting) { if (!item.data?.notYet) waiting.push({ text: item.text, source: item.source, ...(item.data ? { data: item.data } : {}) }); done(); return null; }
     let on = true;
     const over = () => { if (on) { on = false; talking -= 1; } };
     talking += 1;
@@ -163,11 +193,12 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
       askLater: (who) => {
         if (!who?.id) return;
-        asks.set(who.id, who);
-        const t = `${who.name || 'That person'} has not been asked yet. I will ask when this page is all the way open, so please keep it open.`;
-        notYet.textContent = t; host.append(notYet);
-        clearTimeout(notYetGoes); notYetGoes = setTimeout(() => notYet.remove(), 6000);
-        output.say(t, { source: 'come-ask' });
+        const a = asks.get(who.id);
+        if (a) { if (a.text) tellAsk(a, a.text, !a.sent); return; }
+        const first = { who, sent: false, text: '', id: null, saying: false };
+        asks.set(who.id, first);
+        sendAsks();
+        if (!first.sent) tellAsk(first, `${who.name || 'That person'} has not been asked yet. I will ask when this page is all the way open, so please keep it open.`, true);
       },
       keepFirst: (b) => { board = b; return () => {}; } });
     inst.init();
@@ -196,6 +227,8 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     el: host,
     who(user) { if ((user || '') !== (note.user || '')) { hush(); forgetNote(key, storage); return false; } return true; },
     async finish(ready = null) {
+      full = true;
+      sendAsks();
       const until = performance.now() + waitMs;
       let isReady = !ready;
       Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
@@ -209,7 +242,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       if (other()) { hush(); return; }              // nothing goes to their board
       // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
-      const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], say: waiting || [], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      const got = { words: board.words(), lit: board.lit(), wants, events, asks: unasked().map((a) => a.who), say: waiting || [], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
       asks.clear();
       go();                                    // first, so two boards never answer one press
       if (handOver(note.id, got)) return;

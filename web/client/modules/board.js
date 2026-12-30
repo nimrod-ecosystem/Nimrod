@@ -1217,7 +1217,7 @@ registerModule(
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
     /** (row 2.836) What was done on the early board, before this one was up. */
-    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [] } = {}) {
+    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [], back = null } = {}) {
       if (destroyed) return;
       // Pressed there and not said yet: first, so they come before anything pressed here.
       for (const { text, ...how } of unsaid) { try { if (ctx.output?.say) ctx.output.say(text, how); else speak(text); } catch (err) { console.error('board: say', err); } }
@@ -1225,7 +1225,7 @@ registerModule(
       if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
       if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }
       if (wants && !wantsOn) { wantsOn = true; bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: true, from: ctx.instanceId || null }); }
-      for (const who of asks) askToCome(who);
+      for (const who of asks) askToCome(who, back);
       // The light stays on the card it was on, or somebody about to press would say another word. Only when that card is
       // still the same word: on a board changed since from somewhere else, the light starts from the first.
       if (was) {
@@ -1560,14 +1560,15 @@ registerModule(
 
     let account = null, comePress = null, comePeople = null;   // made the first time a card or the editor needs them
     const accountNow = () => (account ||= asking.now.panelAccount(ctx));
-    async function askToCome(who) {
+    // `back(who, text, asked)`: the early board says how it went, in its own voice, while it is still up. False: it is gone.
+    async function askToCome(who, back = null) {
       // The early board has no account to ask through (first_board.js): the dashboard's own board asks, as soon as it takes over.
       if (ctx.askLater) { ctx.askLater(who); return; }
-      const tell = (t) => { try { if (ctx.output?.say) ctx.output.say(t, { source: 'come-ask' }); else speak(t); } catch (err) { console.error('board: say', err); } };
+      const tell = (t, asked = false) => { try { if (back?.(who, t, asked)) return; if (ctx.output?.say) ctx.output.say(t, { source: 'come-ask' }); else speak(t); } catch (err) { console.error('board: say', err); } };
       try {
         if (!asking.now) await asking.load();
-        comePress ||= asking.now.boardComeAsk(accountNow(), { say: tell });
-        comePress(who).catch((err) => console.error('board: asking somebody to come', err));
+        comePress ||= asking.now.boardComeAsk(accountNow());
+        await comePress(who, { say: tell });
       }
       catch (err) { console.error('board: asking somebody to come', err); tell('That did not work, so nobody was asked.'); }
     }

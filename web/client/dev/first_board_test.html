@@ -293,13 +293,67 @@ try {
   const openAsk = async () => { both.length = 0; early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, say: (t) => toldNobody.push(t) }); await sleep(30); press(card(early.el, 'Come here')); };
   await openAsk();
   press(card(early.el, 'Come here'));
-  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep it open/.test(t)), both.join());
+  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep it open/.test(t)), both.join());      // each said in full before the next press
   check('...and shows it', /Robin has not been asked yet/.test(early.el.querySelector('[data-not-yet]')?.textContent || ''));
   await early.finish();
   check('*** ...and the dashboard\'s board asks, once ***', asked.join() === 'Robin' && !toldNobody.length, `${asked} / ${toldNobody}`);
   await openAsk();
   early.drop();
   check('*** a page that goes before it could ask says nobody was asked ***', asked.length === 1 && toldNobody.length === 1 && /nobody was asked/.test(toldNobody[0]), toldNobody.join());
+
+  // PRESSED ONCE, OR THREE TIMES, with a voice that takes a while. A made-up person, account, and mailbox on the dashboard.
+  await Promise.all([import('../come_ask.js'), import('../panel_account.js')]);
+  const post = [];
+  let mailDown = false;
+  // A new one each time: a board asks the same person again only after three seconds (come_ask.js).
+  const withMail = () => { real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents(),
+    personId: 'me', noteContext: () => ({ person: 'Sam' }), profiles: { people: async () => [{ id: 'me', name: 'Sam' }, { id: 'r', name: 'Robin' }], list: async () => [{ person_id: 'r' }] },
+    makePersonEvents: (pid) => ({ append: async (kind) => { if (mailDown) throw new Error('offline'); post.push({ pid, kind, at: performance.now() }); }, destroy() {} }) });
+  real.init(); };
+  const slow = { speech: { name: 'speech', concurrency: 1, available: () => true, present(item, { done }) {
+    both.push(`early ${item.text}`);
+    const t = setTimeout(done, 500);
+    return () => clearTimeout(t);
+  } } };
+  const asking = async () => {
+    both.length = post.length = 0;
+    withMail();
+    writeNote('kiosk', { ...base, inputs, row: { ...row.get() } }, box);
+    early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, say: (t) => toldNobody.push(t) });
+    await sleep(30);
+    return card(early.el, 'Come here');
+  };
+  const notAsked = () => both.filter((t) => /has not been asked yet/.test(t)).length;
+  const answers = () => both.filter((t) => /Asked Robin to come here/.test(t)).length;
+  for (const presses of [1, 3]) {
+    const come = await asking();
+    for (let i = 0; i < presses; i++) { press(come); await sleep(40); }
+    check(`${presses} pressed: nothing goes before the dashboard is up`, post.length === 0 && notAsked() === 1, both.join());
+    const upAt = performance.now();
+    const change = early.finish();
+    await sleep(150);
+    check(`*** ${presses} pressed: one ask, as soon as the dashboard is up, while the sentence is still being said ***`,
+      post.length === 1 && post[0].pid === 'r' && post[0].kind === 'come-here' && post[0].at - upAt < 150, `${JSON.stringify(post)}, up at ${upAt}`);
+    await change; await sleep(100);
+    check(`...the sentence once, how it went once, and no second ask`, notAsked() === 1 && answers() === 1 && post.length === 1 && !early.el.isConnected, both.join());
+  }
+  let come = await asking();
+  let leaving = early.finish(new Promise(() => {}));
+  press(come); await sleep(40); press(come); await sleep(40); press(come); await sleep(120);
+  check('*** pressed while the change is waited for: one ask, at once ***', post.length === 1 && notAsked() === 0 && answers() === 1 && early.el.isConnected, `${post.length}; ${both}`);
+  early.drop(); await leaving;
+  mailDown = true;
+  const oops = console.error; console.error = () => {};
+  come = await asking();
+  leaving = early.finish(new Promise(() => {}));
+  press(come); await sleep(120);
+  const lost = both.some((t) => /did not reach Robin/.test(t));
+  mailDown = false; console.error = oops;
+  press(come); await sleep(120);
+  check('*** an ask that did not arrive says so, and the next press tries again ***', lost && post.length === 1, `${post.length}; ${both}`);
+  early.drop(); await leaving;
+
   row.set({ board: wasRow });
   await sleep(30);
 
