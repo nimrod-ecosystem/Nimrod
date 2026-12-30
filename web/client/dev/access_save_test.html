@@ -204,6 +204,35 @@ const FALSE_DONE = /They may see|can no longer|can leave a note now|Added|Remove
     check('*** an older read that comes back last does not undo a newer save here ***',
       no.ok === false && st.get().second === 2 && st.getVersion() === s.version && s.data.second === 2, JSON.stringify([no, st.get(), st.getVersion(), s.version]));
 
+    // The same from the asking that goes on by itself after no answer (state.js askAgain): it takes no turn, so a save can go
+    // in while its read is out.
+    {
+      const s2 = site({ data: { first: 1 } });
+      const st2 = createState({ url: ROW, user: 'own', pollMs: 60 });
+      await st2.load();
+      s2.mode = 'down';
+      const none = await st2.saveNow({ lost: 1 });
+      const over = window.fetch, was = { data: structuredClone(s2.data), version: s2.version };
+      let free = null, back = false;
+      window.fetch = async (u, o = {}) => {
+        if (u !== ROW || o.method) return over(u, o);
+        await new Promise((ok) => { free = ok; });
+        back = true;
+        return new Response(JSON.stringify(was), { status: 200 });
+      };
+      s2.mode = 'yes';
+      const asked = await until(() => free);
+      const went = await st2.saveNow({ second: 2 });
+      let seen = true;
+      st2.subscribe((d) => { if (d.second !== 2) seen = false; });
+      free?.();
+      await until(() => back); await sleep(60);
+      check('*** nor does one from the asking that goes on by itself ***',
+        none.ok === false && asked && went.ok && seen && st2.get().second === 2 && st2.getVersion() === s2.version, JSON.stringify([none, asked, went, seen, st2.get(), st2.getVersion(), s2.version]));
+      st2.destroy();
+      window.fetch = async (u, o = {}) => inner(u, o);
+    }
+
     // A move that never went in: the same parts are there, in the old order.
     s.data = { ...s.data, parts: [{ id: 'a' }, { id: 'b' }] }; s.version++;
     window.fetch = async (u, o = {}) => { if (u === ROW && o.method) throw new TypeError('Failed to fetch'); return inner(u, o); };
