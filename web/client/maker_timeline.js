@@ -23,6 +23,7 @@
 //
 //   LESS MOTION: nothing slides. A number is what it was last told until the next moment, and then is that (`heldAt`).
 import { minFlashPeriodMs, FRAME_MS, FLASH_LIMIT_WCAG } from './flash_limit.js';
+import { EASE, TICK, TRACKS_MOST, KEYS_MOST, snap, goodEnd, goodAddress, cleanTracks, trackIn, eased, easedAt, valueAt, heldAt, putIn, dropFrom, easeIn } from './time_keys.js';
 import { NAMES } from './maker_names.js';
 import { SAY_MOST } from './maker_puzzles.js';
 import { TALK_ID } from './maker_talking.js';
@@ -32,18 +33,15 @@ import { cleanPeople } from './maker_people.js';
 /** Where a thing that happens on the line comes from, among the wires' ends (maker_trace.js). */
 export const LINE = 'line';
 export const MOMENTS_MOST = 60;       // as KEYS_MOST: a list longer than that is hard to use. A guess
-export const EASE = 'ease';
+// How a number goes from one moment to the next is time_keys.js, which a song (songs.js) uses too.
+export { EASE, TICK, TRACKS_MOST, KEYS_MOST, eased, easedAt, valueAt, heldAt };
 
-export const TICK = 0.25;
-export const LONG_MOST = 600, TRACKS_MOST = 40, KEYS_MOST = 60;       // ten minutes, and as many as one room has things (world_place.js THINGS_MAX). Guesses
+export const LONG_MOST = 600;         // ten minutes. A guess
 export const NEW_LONG = 10;
 const newLine = () => ({ long: NEW_LONG, again: false, tracks: [] });
-const ADDRESS = /^[\w.-]{1,120}$/, PORT = /^[\w-]{1,40}$/;
 /** A moment there is, on a line that long. */
-export const moment = (s, long = LONG_MOST) => Math.min(long, Math.max(0, Math.round((Number(s) || 0) / TICK) * TICK));
-const same = (a, b) => a.instance === b.instance && a.port === b.port;
+export const moment = (s, long = LONG_MOST) => snap(s, long);
 
-const goodEnd = (to) => !!to && ADDRESS.test(to.instance) && PORT.test(to.port);
 /** Something to say, made safe. Pure. */
 export const cleanSaying = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, SAY_MOST).trim() : '');
 const inOrder = (moments) => [...moments].sort((a, b) => a.at - b.at);
@@ -53,7 +51,7 @@ function cleanMoments(raw) {
     if (out.length >= MOMENTS_MOST) break;
     if (!m || !Number.isFinite(m.at)) continue;
     const say = cleanSaying(m.say), at = moment(m.at);
-    if (say) out.push({ at, say, ...(ADDRESS.test(m.who || '') ? { who: m.who } : {}) }); else if (TALK_ID.test(m.talk || '')) out.push({ at, talk: m.talk }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
+    if (say) out.push({ at, say, ...(goodAddress(m.who) ? { who: m.who } : {}) }); else if (TALK_ID.test(m.talk || '')) out.push({ at, talk: m.talk }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
   }
   return inOrder(out);
 }
@@ -65,29 +63,12 @@ function some({ moments, views, people, ...line }) {
 /** A line as kept, made safe, or null when there is nothing on it. Pure. */
 export function cleanLine(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tracks)) return null;
-  const long = Math.max(1, moment(raw.long || NEW_LONG)), tracks = [];
-  for (const t of raw.tracks.slice(0, TRACKS_MOST)) {
-    const to = t?.to; if (!goodEnd(to) || !Array.isArray(t.keys) || tracks.some((x) => same(x.to, to))) continue;
-    const keys = new Map(); for (const k of t.keys) if (Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1]) && keys.size < KEYS_MOST) keys.set(moment(k[0]), k[2] === EASE ? [k[1], EASE] : [k[1]]);
-    if (keys.size) tracks.push({ to: { instance: to.instance, port: to.port }, keys: [...keys].map(([s, k]) => [s, ...k]).sort((a, b) => a[0] - b[0]) });
-  }
+  const long = Math.max(1, moment(raw.long || NEW_LONG)), tracks = cleanTracks(raw.tracks, LONG_MOST);
   return some({ long, again: raw.again === true, tracks, moments: cleanMoments(raw.moments), views: cleanViews(raw.views), people: cleanPeople(raw.people) });
 }
-export const trackOf = (line, to) => line?.tracks.find((t) => same(t.to, to)) || null;
+export const trackOf = (line, to) => trackIn(line?.tracks, to);
 /** Whether any number on it eases. A page from before that would play it straight, so the project says so (maker_project.js NEEDS). Pure. */
 export const eases = (line) => !!line?.tracks.some((t) => t.keys.some((k) => k[2] === EASE));
-/** How far along a change is when `f` of its time has gone: slow, then fast, then slow. And the other way about: when it is that far. Both 0 to 1. Pure. */
-export const eased = (f) => f * f * (3 - 2 * f);
-export const easedAt = (p) => 0.5 - Math.sin(Math.asin(Math.min(1, Math.max(-1, 1 - 2 * p))) / 3);
-/** What a number is at a moment. Pure. */
-export function valueAt(keys, s) {
-  if (s <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) { const [a, v] = keys[i - 1], [b, w, how] = keys[i], f = (s - a) / (b - a); if (s <= b) return v + (w - v) * (how === EASE ? eased(f) : f); }
-  return keys.at(-1)[1];
-}
-/** The same with nothing in between: the last one there was. Pure. */
-export const heldAt = (keys, s) => { let v = keys[0][1]; for (const [at, w] of keys) { if (at > s) break; v = w; } return v; };
-
 /** Ms between two looks at the line while it plays: twenty a second. Smooth enough to follow, and the room is made again each time, which a small computer has to keep up with. A guess. */
 export const BEAT_MS = 50;
 const COLORS = new Set(['hue', 'lighthue', 'wallhue', 'floorhue']), LIGHTS = new Set([...COLORS, 'brightness', 'on', 'off', 'toggle', 'show', 'hide']);
@@ -152,18 +133,13 @@ export const placeOn = (line, s) => (line.again ? s % line.long : Math.min(s, li
 
 /** The line with this number there. `from`: what it is without the line, so that one first put later starts from how it is. Null when there is no room. Pure. */
 export function putKey(line, to, s, v, from = null) {
-  const was = line || newLine(), at = moment(s, was.long), t = trackOf(was, to);
-  if (!Number.isFinite(v) || (!t && was.tracks.length >= TRACKS_MOST) || (t && t.keys.length >= KEYS_MOST && !t.keys.some((k) => k[0] === at))) return null;
-  const old = t?.keys.find((k) => k[0] === at), keys = [...(t ? t.keys.filter((k) => k[0] !== at) : at > 0 && Number.isFinite(from) ? [[0, from]] : []), [at, v, ...(old || []).slice(2)]].sort((a, b) => a[0] - b[0]), made = { to: { instance: to.instance, port: to.port }, keys };
-  return { ...was, tracks: t ? was.tracks.map((x) => (x === t ? made : x)) : [...was.tracks, made] };
+  const was = line || newLine(), tracks = putIn(was.tracks, to, s, v, { from, long: was.long });
+  return tracks && { ...was, tracks };
 }
 /** Without that moment, or with none of that number (`s` null). Null when nothing is left on the line. Pure. */
-export function dropKey(line, to, s = null) {
-  const tracks = (line?.tracks || []).map((t) => (same(t.to, to) ? { ...t, keys: s === null ? [] : t.keys.filter((k) => k[0] !== s) } : t)).filter((t) => t.keys.length);
-  return line ? some({ ...line, tracks }) : null;
-}
+export const dropKey = (line, to, s = null) => (line ? some({ ...line, tracks: dropFrom(line.tracks || [], to, s) }) : null);
 /** With the change that ends at that moment eased, or straight again. Pure. */
-export const easeKey = (line, to, s, on) => ({ ...line, tracks: line.tracks.map((t) => (same(t.to, to) ? { ...t, keys: t.keys.map((k) => (k[0] === s ? [k[0], k[1], ...(on ? [EASE] : [])] : k)) } : t)) });
+export const easeKey = (line, to, s, on) => ({ ...line, tracks: easeIn(line.tracks, to, s, on) });
 
 // ---- things that happen ----
 const withMoments = (line, moments) => some({ ...line, moments });
