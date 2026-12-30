@@ -702,6 +702,59 @@ check("an out of date copy from a screen is a conflict, as before, and changes n
 now_ = c.get(row_url, headers=H_("pat")).json()
 r = put_as(own, {**now_["data"], "screenPeople": mal}, now_["version"], headers=ROOM)
 check("*** the owner signed in, on a computer that holds a screen's key: it works ***", r.status_code == 200, r.text)
+# The same check on every way to this row, and for each list on it: the person's own address, and the older one for the
+# login's first person (pat's "Me"), which older pages may still use.
+first = c.get("/api/people", headers=H_("pat")).json()["people"][0]["id"]
+old_url, first_url = "/api/user-state/input-bindings", f"/api/people/{first}/state/input-bindings"
+v = c.get(first_url, headers=H_("pat")).json()["version"]
+c.put(first_url, json={"data": {"screenPeople": [{"account": "zed", "name": "Zed"}], "theme": "warm"}, "base_version": v}, headers=H_("pat"))
+for name, url in (("the person's address", first_url), ("the older address", old_url)):
+    is_ = lambda: c.get(first_url, headers=H_("pat")).json()  # noqa: E731
+    row1 = is_()
+    save = lambda who, data, v, **kw: who.put(url, json={"data": data, "base_version": v}, **kw)  # noqa: E731
+    for field, val in (("screenPeople", mal), ("intercomAllowed", mal), ("noteWriters", ["mal"])):
+        r = save(c, {**row1["data"], field: val}, row1["version"], headers=ROOM)
+        check(f"*** {name}: a screen's own key cannot change `{field}`, and is told why ***",
+              r.status_code == 403 and "phone or computer" in r.json()["detail"] and is_() == row1, r.text)
+    r = save(c, {"theme": "warm"}, row1["version"], headers=ROOM)
+    check(f"*** {name}: nor leave a list out, which would empty it ***", r.status_code == 403 and is_() == row1, r.text)
+    r = save(c, {**row1["data"], "theme": "cool", "output-routing": {"a": 1}}, row1["version"], headers=ROOM)
+    check(f"*** {name}: a screen still saves its other settings ***", r.status_code == 200 and is_()["data"]["theme"] == "cool", r.text)
+    row1 = is_()
+    r = save(c, {**row1["data"], "screenPeople": mal}, row1["version"] - 1, headers=ROOM)
+    check(f"{name}: an out of date copy is a conflict that hands back the current row",
+          r.status_code == 409 and r.json()["data"] == row1["data"] and r.json()["version"] == row1["version"] and is_() == row1, r.text)
+    # Another save landing between the check and the write: the version checked is the version written over.
+    real_put = appmod.store.put_state
+    def meanwhile(acct, scope, key, data, base, _v=row1["version"], _d=row1["data"]):  # noqa: E306
+        real_put(acct, scope, key, _d, _v)
+        return real_put(acct, scope, key, data, base)
+    appmod.store.put_state = meanwhile
+    try:
+        r = save(c, {**row1["data"], "screenPeople": mal}, row1["version"] + 1, headers=ROOM)
+    finally:
+        appmod.store.put_state = real_put
+    check(f"*** {name}: a version that is not there yet is a conflict too, whatever is saved meanwhile ***",
+          r.status_code == 409 and is_()["data"] == row1["data"], r.text)
+    row1 = is_()
+    r = save(own, {**row1["data"], "noteWriters": ["sam"]}, row1["version"], headers=ROOM)
+    check(f"{name}: the owner signed in, on a computer that holds a screen's key: it works", r.status_code == 200 and is_()["data"]["noteWriters"] == ["sam"], r.text)
+    r = save(theirs, {**is_()["data"], "noteWriters": []}, is_()["version"], headers=ROOM)
+    check(f"{name}: somebody else's sign-in on that screen does not count", r.status_code == 403, r.text)
+    r = save(c, {**is_()["data"], "noteWriters": []}, is_()["version"], headers=H_("pat"))
+    check(f"{name}: the owner's own phone, with no screen's key: it works", r.status_code == 200, r.text)
+r = c.put("/api/user-state/plain-row", json={"data": {"a": 1}, "base_version": 0}, headers=ROOM)
+check("the older address: a screen saves any other row as before", r.status_code == 200, r.text)
+r = c.put(f"/api/profiles/_user_{first}/state/input-bindings", json={"data": {"screenPeople": mal}, "base_version": 0}, headers=ROOM)
+check("the row is not reached as if it were a dashboard's", r.status_code == 404, r.text)
+
+names = lambda: [p["name"] for p in c.get("/api/people", headers=H_("pat")).json()["people"]]  # noqa: E731
+n0 = names()
+r = c.post("/api/people", json={"name": "Added"}, headers=ROOM)
+check("*** adding a person: not from a screen's own key, as renaming and removing already were not ***",
+      r.status_code == 403 and "phone or computer" in r.json()["detail"] and names() == n0, r.text)
+check("...and it works signed in on a computer that holds a screen's key",
+      own.post("/api/people", json={"name": "Added"}, headers=ROOM).status_code == 200 and names() == n0 + ["Added"], names())
 check("somebody else's sign-in on that screen does not count", theirs.post(grants_url, json={"subject_id": "sam"}, headers=ROOM).status_code == 403)
 check("the one who was given it hands it back from their own login", c.delete(f"{grants_url}/{kept}", headers=H_("zed")).status_code == 200)
 

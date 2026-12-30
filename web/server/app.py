@@ -1367,7 +1367,8 @@ def visit_page(person_id: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/people")
-def create_person(body: PersonCreate, user: str = Depends(current_user)):
+def create_person(body: PersonCreate, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)          # as renaming and removing one are; the pages offer it only away from a screen
     _check(body.name, NAME_RE, "person name")
     store.ensure_default_person(user)   # never let the second person be the first
     adding = quota.row_size(body.name, user, _now_iso()) + 32
@@ -1522,6 +1523,25 @@ def get_person_state(person_id: str, key: str, request: Request, user: str = Dep
     return got
 
 
+def _lists_checked(request: Request, user: str, key: str, body: StatePut, current) -> JSONResponse | None:
+    """WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
+    One check for every route that saves this row: put_person_state and the older put_user_state.
+
+    The lists (screen_access.ACCESS_LISTS) share the row with settings a screen does save, so only a save that CHANGES a list
+    is refused. A save whose version is not the row's own gets the same conflict put_state gives, from here: it hands back the
+    current row instead of a no for its age, and the version checked is then the version written over. `current` reads the row
+    as the asker sees it."""
+    if key != notes.PERSON_ROW_KEY or _screen_may_change(request, user):
+        return None
+    cur = current()
+    if cur.get("version", 0) != body.base_version:
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **cur})
+    old = cur.get("data") or {}
+    if any((old.get(k) or []) != (body.data.get(k) or []) for k in ACCESS_LISTS):
+        _signed_in_only(request, user)
+    return None
+
+
 @app.put("/api/people/{person_id}/state/{key}")
 def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
                       user: str = Depends(current_user)):
@@ -1534,14 +1554,10 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
         acct, pid = seat[1]["account_id"], seat[1]["id"]    # kept on their login, so it is their room it takes
     adding = _state_growth(acct, person_scope(pid), key, body.data)
     _room_for(acct, adding, f"person state key={key}")
-    if key == notes.PERSON_ROW_KEY and not _screen_may_change(request, user):
-        # WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
-        # The lists share this row with settings a screen does save, so only a save that CHANGES a list is refused. An out of
-        # date copy goes on to the conflict below, which hands back the current row, instead of being told no for its age.
-        cur = _seats.get(*seat, key) if seat else store.get_state(acct, person_scope(pid), key)
-        old, new = cur.get("data") or {}, body.data if isinstance(body.data, dict) else {}
-        if cur.get("version", 0) == body.base_version and any((old.get(k) or []) != (new.get(k) or []) for k in ACCESS_LISTS):
-            _signed_in_only(request, user)
+    stale = _lists_checked(request, user, key, body,
+                           lambda: _seats.get(*seat, key) if seat else store.get_state(acct, person_scope(pid), key))
+    if stale:
+        return stale
     if seat:
         status, result, theirs = _seats.put(*seat, key, body.data, body.base_version)
         if theirs:
@@ -1773,12 +1789,15 @@ def get_user_state(key: str, user: str = Depends(current_user)):
 
 
 @app.put("/api/user-state/{key}")
-def put_user_state(key: str, body: StatePut, user: str = Depends(current_user)):
+def put_user_state(key: str, body: StatePut, request: Request, user: str = Depends(current_user)):
     _check(key, ID_RE, "state key")
     _storage_line_state(key, body.data)
     scope = person_scope(store.ensure_default_person(user))
     adding = _state_growth(user, scope, key, body.data)
     _room_for(user, adding, f"user state key={key}")
+    stale = _lists_checked(request, user, key, body, lambda: store.get_state(user, scope, key))
+    if stale:
+        return stale
     status, result = store.put_state(user, scope, key, body.data, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})

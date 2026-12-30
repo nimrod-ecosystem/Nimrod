@@ -281,8 +281,8 @@ def may_check_in(row: dict | None, account: str, owner: str | None, *, reach: bo
     return perms_for(row, account, owner, reach=reach).get("check_in") is True
 
 
-# The lists on that row that say who may reach a room: a screen's own key may not change them (app.py put_person_state).
-ACCESS_LISTS = (LIST_FIELD, "intercomAllowed")
+# The lists on that row that say who may reach a room: a screen's own key may not change them (app.py _lists_checked).
+ACCESS_LISTS = (LIST_FIELD, "intercomAllowed", "noteWriters")          # the last: notes.WRITERS_FIELD, who may leave a note
 
 
 def with_switches(row: dict | None, account: str, name: str = "", **switches) -> list:
