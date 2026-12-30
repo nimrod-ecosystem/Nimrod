@@ -219,6 +219,27 @@ try {
   check('*** picked: saved, and his page opens again ***', await until(() => pick()?.getAttribute('aria-pressed') === 'true', 3000)
     && await until(async () => J((await call('GET', `/api/people/${pat}/state/${PAGE_KEY}`, PAT)).data[PICKED_KEY]) === J([patOsc.id]), 5000)
     && (await fetch(`/api/people/${oscPat.id}/visit`, { headers: { 'X-Dev-User': OSC } })).status === 200);
+  // SAVED FIRST, SAID SECOND (2026-12-30, access_save.js): the site says no, or nothing answers, and nothing here changes.
+  {
+    const real = window.fetch;
+    const mine = `/api/people/${pat}/state/${PAGE_KEY}`;
+    const sawWhy = () => p.q('[data-pp-card="edit"] .pp-why')?.textContent || '';
+    const doc = async () => (await (await real(mine, { headers: { 'X-Dev-User': PAT } })).json()).data;
+    for (const [how1, answer, words] of [['refused', async () => new Response('{}', { status: 403 }), /not saved/i],
+      ['the connection down', async () => { throw new TypeError('Failed to fetch'); }, /^Not saved/]]) {
+      window.fetch = (u, o) => (String(u) === mine && (o?.method === 'PUT' || how1 !== 'refused') ? answer() : real(u, o));
+      const press = async (go) => { go(); await until(() => words.test(sawWhy()), 5000); };
+      await press(() => pick().click());
+      check(`*** ${how1}: Jamie still picked, on the page and on the site ***`, pick().getAttribute('aria-pressed') === 'true' && words.test(sawWhy())
+        && J((await doc())[PICKED_KEY]) === J([patOsc.id]), sawWhy());
+      await press(() => { who().value = 'me'; who().dispatchEvent(new Event('change', { bubbles: true })); });
+      check('...who can see my page stays too', who().value === 'picked' && (await doc())[WHO_KEY] === 'picked', who().value);
+      await press(() => { seenSel('about-shut').value = 'me'; seenSel('about-shut').dispatchEvent(new Event('change', { bubbles: true })); });
+      check('...and who sees one part', seenSel('about-shut').value === 'visitors'
+        && (await doc()).sections.find((x) => x.id === 'about-shut').options[SEEN_KEY] === 'visitors', seenSel('about-shut').value);
+      window.fetch = real;
+    }
+  }
   // WITH A SWITCH (2026-12-27): the drop-downs were passed over. Both ways of choosing, with the four moves and nothing else.
   {
     const say = (v) => p.bus.publish(PEOPLE_VERB_TOPICS[v]);

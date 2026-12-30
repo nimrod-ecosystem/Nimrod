@@ -11,7 +11,7 @@
 
 import { isoWords } from './date_words.js';
 import { normalizeAllowed } from './intercom.js';
-import { permsFor } from './screen_permissions.js';
+import { permsFor, LISTS_NOT_READ } from './screen_permissions.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -49,6 +49,7 @@ export function mountIntercomApprovals(root, {
   loadGrants = async () => [],  // () => [{ subject_id, subject_kind, label, expires_at }]
   whoami = async () => null,    // () => the signed-in account (the owner)
   now = () => new Date().toISOString(),
+  known = () => true,           // false: the lists could not be read (screen_permissions.js LISTS_NOT_READ)
 } = {}) {
   if (!root) throw new Error('mountIntercomApprovals: a root element is required');
   if (!state) throw new Error('mountIntercomApprovals: the person’s row is required');
@@ -71,7 +72,7 @@ export function mountIntercomApprovals(root, {
           time in the list of who may call. It carries sound only, unless the screen’s intercom settings allow video. The
           room hears a chime and their name first, the screen shows who it is the whole time, and the room can end it with
           one press.</p>
-        ${may.length ? `<ul class="r-list ia-list">${may.map((c) => `<li data-account="${esc(c.account)}">
+        ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : may.length ? `<ul class="r-list ia-list">${may.map((c) => `<li data-account="${esc(c.account)}">
             <b>${esc(c.account)}</b> <span class="h-hint">(${esc(c.note)})</span></li>`).join('')}</ul>`
         : '<p class="h-hint" data-nobody>Nobody.</p>'}
       </div>`;

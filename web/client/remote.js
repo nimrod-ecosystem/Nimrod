@@ -47,7 +47,8 @@ import { VERBS, FOCUS_VERBS, verbTopic } from './actions.js';
 import { mountIntercomApprovals } from './intercom_approvals.js';
 import { mountNoteVisit, mountNoteWriters } from './note_visit.js';
 import { mountFollowView } from './follow_view.js';   // watch along (row 2.79): play what their screen plays, in step
-import { mountScreenPermissions, LISTS_SIGNED_IN } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
+import { NOT_SAVED } from './access_save.js';
+import { mountScreenPermissions, LISTS_SIGNED_IN, LISTS_NOT_READ } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
 import { INPUTS_KEY } from './input_runtime.js';
 import { authHeaders } from './auth.js';
 
@@ -123,8 +124,10 @@ export const DAY_CHOICES = [
 ];
 
 /** Why giving or ending access did not work. 403: a browser with a screen's key and nobody signed in (claims.py "screen-change"). */
-export const grantWhy = (err) => (err?.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.'
-  : String(err?.message || err));
+export const grantWhy = (err, read = true) => (err?.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.'
+  // No answer: the list read again afterwards says it did not go in, or (`read` false) nobody could be asked.
+  : !err?.status ? (read ? `${NOT_SAVED} The site did not answer. Try again in a little while.`
+    : 'The site did not answer, so this page can’t tell whether that was saved. Open this page again in a little while to see.') : String(err?.message || err));
 
 export function mountRemote(root, {
   personId = '',
@@ -154,6 +157,8 @@ export function mountRemote(root, {
   let link = null;
   let padTimer = null;        // row 2.83: the hold after a button press
   let grants = [];
+  let grantsRead = false;     // the list below came from the site: until it has, nothing is said about who is on it
+  let rowRead = false;        // the same for the person's own row, where the other lists are
   let fixed = false;          // the lists are shown here and changed somewhere else (canChange)
   let shared = [];
   let target = { id: personId, name: personName, mine: true };
@@ -230,7 +235,7 @@ export function mountRemote(root, {
         <button type="submit" class="h-btn h-primary">Allow</button>
       </form>`}
       <p class="r-msg" data-grant-msg></p>
-      ${grants.length ? `<ul class="r-list">${grants.map((g) => `
+      ${!grantsRead ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : grants.length ? `<ul class="r-list">${grants.map((g) => `
         <li>
           <b>${esc(g.subject_id)}</b>
           ${g.label ? `<span class="h-hint"> — ${esc(g.label)}</span>` : ''}
@@ -279,30 +284,28 @@ export function mountRemote(root, {
       try { st = makePersonState(personId, INPUTS_KEY) || null; } catch (err) { console.error('remote: intercom approvals', err); st = null; }
       if (!st) { dropApprovals(); if (host) host.innerHTML = ''; return; }
       approvalsState = st;
-      try { await st.load?.(); } catch { /* offline: it shows the list as last known, empty by default */ }
+      rowRead = false;
     }
+    if (!rowRead) { try { await approvalsState.load?.(); rowRead = true; } catch { /* the lists say they could not be read */ } }
     if (torn || my !== approvalsSeq || !host) return;
     dropApprovals();
+    const known = () => grantsRead && rowRead;
     approvals = mountIntercomApprovals(host, {
-      personName, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
+      personName, known, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
     });
     const nwHost = el('[data-note-writers]');
-    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, fixed, state: approvalsState, loadGrants: async () => grants });
+    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, fixed, known, state: approvalsState, loadGrants: async () => grants });
     const spHost = el('[data-screen-people]');
     if (spHost) {
       screenPeople = mountScreenPermissions(spHost, {
-        personName, fixed, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
+        personName, fixed, known, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
         // The guardian set's drive: a grant "as long as I allow it", made only when they have no live one.
         grantDrive: async (account) => {
-          await profiles.grantDrive(personId, account, { label: 'guardian', days: 0 });
-          try { grants = await profiles.driveGrants(personId); } catch { /* the list shows it on the next load */ }
-          renderGrants();
+          await addGrant(account, { label: 'guardian', days: 0 });
         },
         // A call is only a call (2026-10-14): "Add someone who may call, but not control these screens".
         grantCall: async (account, { days = 0 } = {}) => {
-          await profiles.grantDrive(personId, account, { label: '', days, role: 'caller' });
-          try { grants = await profiles.driveGrants(personId); } catch { /* the list shows it on the next load */ }
-          renderGrants();
+          await addGrant(account, { label: '', days, role: 'caller' });
         },
       });
     }
@@ -406,8 +409,16 @@ export function mountRemote(root, {
     if (chip) { await retarget(chip.dataset.target); return; }
     const rev = e.target.closest('[data-revoke]');
     if (rev) {
-      try { await profiles.revokeDrive(personId, rev.dataset.revoke); await loadGrants(); }
-      catch (err) { const m = el('[data-grant-msg]'); if (m) m.textContent = grantWhy(err); }
+      const gid = rev.dataset.revoke;
+      rev.disabled = true;
+      let why = '', lost = null;
+      try { await profiles.revokeDrive(personId, gid); grants = grants.filter((g) => g.id !== gid); }
+      catch (err) { lost = err; }
+      await loadGrants();
+      if (lost) why = grantWhy(lost, grantsRead);
+      // An answer that was lost may have been a yes: the list just read says which.
+      const m = el('[data-grant-msg]');
+      if (m && why && !(grantsRead && !grants.some((g) => g.id === gid))) m.textContent = why;
       return;
     }
     const b = e.target.closest('[data-verb]');
@@ -429,13 +440,13 @@ export function mountRemote(root, {
     const label = el('[data-label]').value.trim();
     const days = Number(el('[data-days]').value);
     try {
-      await profiles.grantDrive(personId, subject, { label, days });
+      await addGrant(subject, { label, days });
       await loadGrants();
     } catch (err) {
       // Named, not swallowed. "You already own these screens" is the common one and it is
       // a real answer, not a failure.
       const msg = el('[data-grant-msg]');
-      if (msg) msg.textContent = grantWhy(err);
+      if (msg) msg.textContent = err?.said ? err.message : grantWhy(err);
     }
   }, { signal: listeners.signal });
 
@@ -447,10 +458,25 @@ export function mountRemote(root, {
     syncDriving();      // row 2.83: unticked -> their screen stops saying somebody is helping
   }, { signal: listeners.signal });
 
+  // Give access, and be sure of it: an answer that was lost may have been a yes, so the list is read again before saying no.
+  async function addGrant(subject, opts) {
+    const had = new Set(grants.map((g) => g.id));
+    const read = async () => { try { grants = await profiles.driveGrants(personId); grantsRead = true; return true; } catch { return false; } };
+    try { await profiles.grantDrive(personId, subject, opts); await read(); } catch (err) {
+      if (err?.status) throw err;
+      const seen = await read();
+      const who = String(subject).toLowerCase();
+      if (!seen || !grants.some((g) => !had.has(g.id) && String(g.subject_id).toLowerCase() === who)) {
+        throw Object.assign(new Error(grantWhy(err, seen)), { said: true });
+      }
+    }
+    renderGrants();
+  }
+
   async function loadGrants() {
     if (!profiles || !personId) return;
     const may = Promise.resolve().then(canChange).catch(() => true);
-    try { grants = await profiles.driveGrants(personId); } catch { grants = []; }
+    try { grants = await profiles.driveGrants(personId); grantsRead = true; } catch { grantsRead = false; }
     fixed = (await may) === false;
     if (torn) return;
     renderGrants();
