@@ -12,6 +12,9 @@
 //   weather_icons.js  the weather
 //   play_pieces.js    what a game is played with: gears, a cart wheel, a stage light
 //   play_places.js    trees, gravestones, and houses along a path
+//   named_objects.js  things asked for by name, such as outdoor/plant/tree, where the theme picks the drawing. It is a file of its own, so a
+//                     room can ask for a tree without opening all of this, and a card doesn't open the trees until it asks (namedObjects).
+//                     Not in the picker's list: an id that has been sent has to be kept, and a tree that changes with the theme is not one picture
 //   design-assets/    a few of the talk board's symbols, and Nimrod waving
 //
 // AN ID IS WHAT TRAVELS (a card or a message says `cupcake`, and each device draws its own), so an id already used in a sent card
@@ -80,6 +83,9 @@ export const PICTURES = Object.freeze({
     <path d="M86 48L102 52L86 57Z" fill="var(--gc-flame)"/><circle cx="74" cy="42" r="3" fill="var(--gc-ink)"/>
     <path d="M30 56L14 50L22 62Z" fill="var(--gc-b)"/><g stroke="var(--gc-flame)" stroke-width="2.4" stroke-linecap="round"><path d="M52 76l-2 8M62 76l2 8"/></g>` },
 });
+
+/** The things asked for by name: the whole of named_objects.js, fetched when somebody asks. */
+export const namedObjects = () => import('./named_objects.js');
 
 /** An id as it is written in a card or a message. */
 export const ART_ID = /^[a-z][a-z0-9-]{0,40}$/;

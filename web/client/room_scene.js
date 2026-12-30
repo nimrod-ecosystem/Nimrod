@@ -1037,7 +1037,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const onVis = () => { docHidden = !!doc.hidden; syncClock(); };
   doc.addEventListener('visibilitychange', onVis);
   // A piece drawn for the theme (FURNITURE `themed`) is drawn again when the theme round this room changes; nothing else moves.
-  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '' });
+  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '', seed: it.id || '' });
   const onTheme = () => {
     const t = themeOn(host);
     if (destroyed || t === themeNow) return;

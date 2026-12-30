@@ -46,6 +46,9 @@ const TIME = {
   night: { sky: ['#141c3a', '#2a3a64'], window: '#ffd36e', veil: 'rgba(14,22,52,.5)', night: true },
 };
 
+/* the paper grain of the crafted look */
+const GRAIN = '<pattern id="vg-grain" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".8" fill="#fff" opacity=".22"/><circle cx="5" cy="4.5" r=".7" fill="#000" opacity=".1"/></pattern>';
+
 /* ---------- path helpers ---------- */
 const R = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 const E = (cx, cy, rx, ry = rx) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
@@ -289,6 +292,16 @@ export function pieceSvg(item, P, t, look, { assetBase, castSvg } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${look === 'toon' ? '-4 -4' : '-2 -2'} ${def.vb[0] + 8} ${def.vb[1] + 8}" overflow="visible">${draw(def.draw(P, t, item), look)}</svg>`;
 }
 
+/* ONE PIECE BY ITSELF, as a whole picture, drawn as it is in a scene (named_objects.js; Code, row 2.904). `uid` goes before the paper
+   grain's id, so two on a page, or one beside a village, each have their own. '' for a piece there is not. */
+export function pieceAlone(piece, { look = 'crafted', time = 'day', uid = '' } = {}) {
+  if (!Object.prototype.hasOwnProperty.call(PIECES, piece)) return '';
+  const l = look === 'toon' ? 'toon' : 'crafted';
+  return pieceSvg({ piece }, BASE[l], TIME[time] || TIME.day, l)
+    .replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" ')
+    .replace('>', l === 'crafted' ? `><defs>${GRAIN}</defs>` : '>').replace(/vg-grain/g, `${uid}vg-grain`);
+}
+
 /* SELECTION HANDLES, drawn above everything so they're always reachable: four corner squares
    scale about the centre, the round handle above turns it, and the body drags. data-h names the
    handle; Moveable can replace this in the app, but the data it edits is the same (x, y, scale, rot). */
@@ -316,7 +329,7 @@ export function sceneSvg(recipe = {}, { assetBase = '../../assets/', selected = 
   items.sort((a, b) => (band(a.it) - band(b.it)) || ((a.it.ground ?? a.it.y) - (b.it.ground ?? b.it.y)));
   const out = [];
   let handles = '';
-  out.push(`<defs><linearGradient id="vg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient><pattern id="vg-grain" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".8" fill="#fff" opacity=".22"/><circle cx="5" cy="4.5" r=".7" fill="#000" opacity=".1"/></pattern></defs>`);
+  out.push(`<defs><linearGradient id="vg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient>${GRAIN}</defs>`);
   out.push(`<rect width="1600" height="900" fill="url(#vg-sky)"${editable ? ' data-bg="1"' : ''}/>`);
   if (t.night) out.push(Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 397) % 1600}" cy="${(i * 211) % 420}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''));
   if (look === 'crafted') out.push(`<rect width="1600" height="900" fill="url(#vg-grain)" opacity=".6"/>`);
