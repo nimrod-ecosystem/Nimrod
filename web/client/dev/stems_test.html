@@ -24,7 +24,8 @@ import * as S from '../stems.js';
 import { toneHz } from '../band.js';
 import { TRACKS, partsOf } from '../rhythm_tracks.js';
 import { MUSIC_SCHEMA } from '../music_schema.js';
-import { hasSound, instrumentFor } from '../sound_names.js';
+import { hasSound, instrumentFor, SHARED_KEY } from '../sound_names.js';
+import { normalizeKit } from '../drum_kits.js';
 import { TYPE, SETTINGS, TOPICS, PARTS, STEM_PORTS, STOP_AFTER_MIN, configFrom, sayTone } from '../modules/stems.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { createAudioBus } from '../audio_bus.js';
@@ -117,6 +118,21 @@ function rig(opts = {}) {
       check('the verbs are there, and its buttons go on the bar', MODULE_VERBS[TYPE]?.play === TOPICS.play && inst.barButtons().length === 2); inst.barPress('toggle'); check('...and work from it', inst.__probe().playing); box.style.width = '360px'; check('a phone: nothing runs off the side', box.firstElementChild.scrollWidth <= box.firstElementChild.clientWidth + 1);
       mod.destroy(); auto.destroy(); check('gone: nothing left behind', document.getElementById('host').textContent.trim() === '');
       check('settings: rubbish is the usual', J(configFrom({ song: 9, drumsLevel: 'x', open: null })) === J(configFrom({})) && SETTINGS.length > PARTS.length * 2 && sayTone(0) === 'Everything');
+    }
+
+    section('*** a kit made or changed in another panel ***');
+    {
+      const kit = (name, pad, updated) => ({ kit_new: normalizeKit({ id: 'new', name, pads: Array.from({ length: 16 }, () => pad), updated }) }); const opts = {}, asked = []; let polled = 0, look = null; const shared = memoryState({}); shared.startPolling = () => { polled += 1; };
+      const bus = createBus(), ac = createFakeAudioContext(), box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default'); const state = memoryState({ tuneLevel: 0, chordsLevel: 0, bassLevel: 0 });
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('s2'), rootBus: bus, state, makeState: (k, o) => { opts[k] = o; return shared; }, audio: createAudioBus(), instanceId: 's2', makeAudioContext: () => ac, padSounds: { blob: async (f) => { asked.push(f); return null; } },
+        every: (fn) => { look = fn; return () => { look = null; }; }, setTimer: () => 1, clearTimer() {} });
+      await mod.init(); const $ = (q) => box.querySelector(q), go = (s) => { for (let i = 0; i < s * 20; i += 1) { ac.currentTime += 0.05; look?.(); } }, n = () => ac.made.sources.length, wait = () => new Promise((r) => setTimeout(r, 30));
+      const pick = () => { $('[data-act="sound:drums"]').click(); const el = document.querySelector('.chp-dialog [data-chp-pick="kit:new"]'); const t = el?.textContent || ''; el?.click(); return t; };
+      check('*** it asks to hear of them ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts])); shared.set(kit('Pots and pans', null, 1)); check('*** one made meanwhile can be picked ***', /Pots and pans/.test(pick()) && state.get().sounds.drums === 'kit:new');
+      $('[data-act="toggle"]').click(); go(4); const none = n(), slider = $('[data-knob="level:drums"]'); shared.set(kit('Pots, pans, and lids', { name: 'Boom', hit: 'kick' }, 2)); go(4);
+      check('*** one changed while it plays is heard ***', none === 0 && n() > 0, J([none, n()])); check('*** its new name is on the button, and a slider somebody may be dragging is left alone ***', /and lids/.test($('[data-act="sound:drums"]').textContent) && $('[data-knob="level:drums"]') === slider);
+      shared.set(kit('Hey', { name: 'Hey', file: 'hey.webm' }, 3)); await wait(); check('*** a recording on it is read as soon as it is there ***', asked.includes('hey.webm'), J(asked)); pick(); await wait(); check('*** picked where the recording is not: that is said ***', /not on this device/.test(mod.impl.__probe().say), mod.impl.__probe().say);
+      mod.destroy(); box.remove();
     }
 
     section('*** the sound itself ***');
