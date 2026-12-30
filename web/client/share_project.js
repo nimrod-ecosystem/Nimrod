@@ -9,7 +9,7 @@
 //
 //   WHAT A PROJECT ONLY NAMES GOES WITH IT: brick models and sounds somebody made are kept beside their projects, and without them whoever opens the file would see gaps, and hear another
 //   instrument. A MODEL BROUGHT IN FROM A FILE is that file, on one device: `brought` names them, and the files go beside this in a zip (share_zip.js), when somebody lets them.
-//   LEFT OUT, AND SAID: a recording on a drum pad. A song does not play those yet, so whoever opens it hears what the maker does.
+//   LEFT OUT, AND SAID: a recording on a drum pad. It may be somebody's voice, and whether one may ever go along is not decided. Whoever opens it finds that pad silent.
 //
 //   *** IT IS SAID BEFORE IT IS SAVED. *** `insideOf` says in words what is in it, and `wordsIn` is every word somebody typed. A lock's code is in the file for anybody who looks.
 //

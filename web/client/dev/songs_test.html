@@ -24,6 +24,9 @@ import { createBand, SONG_TEMPO as TEMPO } from '../band.js';
 import { msOf, readMidi } from '../midi_file.js';
 import { writeMidi } from '../midi_write.js';
 import { soundOfSong, secondsOf, RATE } from '../songs_sound.js';
+import { createSongPads, recordingsIn, missingWords } from '../song_pads.js';
+import { normalizeKit } from '../drum_kits.js';
+import { encodeWav } from '../recorder.js';
 import { midiOfSong, songOfMidi, programOf, soundOf } from '../songs_midi.js';
 import { hitNote } from '../midi_out.js';
 import { INSTRUMENTS } from '../instruments.js';
@@ -234,6 +237,21 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       const slide = Array.from({ length: 600 }, (_, i) => [i / 4, 60 + i / 10]), sl = songOfMidi(readMidi(midiBytes([{ name: 'x', channel: 0, notes: [[0, 1, 60], [149, 1, 60]] }], { tempos: slide }))).song; check('six hundred small steps are one slope', sl.tracks[0].keys.length <= 6 && near(S.numberAt(sl, { instance: S.SONG, port: 'speed' }, 100), 100, 0.5), J(sl.tracks[0].keys.length));
       const lots = songOfMidi(readMidi(midiBytes(Array.from({ length: 20 }, (_, i) => ({ name: `T${i}`, channel: i % 9, notes: Array.from({ length: i + 1 }, (_, k) => [k, 0.5, 60]) }))))); check('more parts than rows: the ones with the most notes, and it says how many are left', lots.song.rows.length === S.ROWS_MOST && lots.left === 4 && lots.song.rows[0].name === 'T4', J([lots.left, lots.song.rows.map((r) => r.name)]));
       const twice = songOfMidi(readMidi(midiOfSong(big.song))).song; check('*** out and in again, it is the same song ***', J(S.notesIn(twice).map((n) => [Math.round(n.at * 100), n.midi])) === J(S.notesIn(big.song).map((n) => [Math.round(n.at * 100), n.midi])) && twice.rows.map((r) => r.sound).join() === big.song.rows.map((r) => r.sound).join());
+    }
+    section('*** pads that hold a recording ***');
+    {
+      const tone = Float32Array.from({ length: 11025 }, (_, i) => 0.5 * Math.sin(i / 8)), blob = new Blob([encodeWav(tone, 44100)]), asked = [];
+      const kit = normalizeKit({ id: 'voices', name: 'Voices', pads: [{ name: 'Hey', file: 'hey.webm' }, { name: 'Gone', file: 'gone.webm' }, { name: 'Boom', hit: 'kick' }], updated: 1 }), row = { kit_voices: kit };
+      const at36 = { id: 'beat', name: 'Beat', beats: 4, role: 'keys', key: 60, notes: [{ at: 0, long: 0.5, midi: 36, level: 1 }] };
+      let s = S.addRow(S.changeSong(S.newSong('p1', 'Pads'), { bpm: 120 }), { sound: 'kit:voices' }); s = S.putClip(s, s.rows[0].id, at36, 0, 4);
+      const store = { blob: async (f) => { asked.push(f); return f === 'hey.webm' ? blob : null; } };
+      check('its recordings are found by the kit on a row', recordingsIn(s, row).join() === 'hey.webm,gone.webm' && !recordingsIn(s, {}).length && !recordingsIn(blank(), row).length && !recordingsIn(null).length, J(recordingsIn(s, row)));
+      const pads = createSongPads({ row: () => row, sounds: store }), before = await soundOfSong(s, { instrumentFor: pads.instrumentFor });
+      check('before they are read, the pad is silent', /Turn a row on/.test(before.why || ''), J(before.why));
+      check('*** one that is not on this device is counted, and said ***', await pads.ready(s) === 1 && /^One recording .* that pad is silent/.test(missingWords(1)) && /^2 recordings .* those pads are/.test(missingWords(2)) && missingWords(0) === '');
+      const got = await soundOfSong(s, { instrumentFor: pads.instrumentFor }); check('*** once they are, it is in the sound file ***', got.wav?.byteLength > 1000, J(got.why));
+      asked.length = 0; await pads.ready(s); check('one that is here is not read twice', asked.join() === 'gone.webm', asked.join());
+      check('a store that fails is one that has none', await createSongPads({ row: () => row, sounds: { blob: async () => { throw new Error('no'); } } }).ready(s) === 2);
     }
     section('*** a sound file of it ***');
     {

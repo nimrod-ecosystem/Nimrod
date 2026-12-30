@@ -22,7 +22,8 @@
 <script type="module">
 import * as S from '../songs.js';
 import { songsIn, ROW as SONG_BOOK } from '../songs_kept.js';
-import { cleanSongs, withSong, endOfSongs, createMusic, createWaiting, playPort, overPort, SONGS, STOP, LOUD, SONGS_MOST, STOP_AFTER_MIN } from '../maker_music.js';
+import { cleanSongs, withSong, endOfSongs, createMusic, createWaiting, playPort, overPort, SONGS, STOP, LOUD, SONGS_MOST, STOP_AFTER_MIN, whenReady, musicFor, OWN_WAIT_MS } from '../maker_music.js';
+import { normalizeKit } from '../drum_kits.js';
 import { createProject, readProject, readdressed, fromFile } from '../maker_project.js';
 import { cleanLine, momentWords } from '../maker_timeline.js';
 import { stepWords } from '../maker_trace.js';
@@ -80,6 +81,21 @@ try {
       let let1 = false; const heard = [], w = createWaiting(() => let1); check('*** one that starts by itself waits for a press ***', w.hold(() => heard.push('a')) === false && !heard.length); w.press(); w.press(); check('... and plays once', heard.join() === 'a'); w.hold(() => heard.push('b')); w.drop(); w.press(); check('one that was stopped meanwhile does not', heard.join() === 'a'); let1 = true; w.hold(() => heard.push('c')); check('when it need not wait it does not', heard.join() === 'a,c');
     }
     m.destroy(); check('gone: nothing plays, and nothing is left running', !m.play('m1', A) && t.count() === 0, String(t.count()));
+  }
+
+  section('a song with somebody’s own sounds');
+  {
+    const said = []; let now = null, open = null, late = null; const m = { play: (id) => { said.push(id); now = id; return true; }, stop: () => { now = null; said.push('stop'); }, now: () => now, level() {}, destroy: () => said.push('gone') };
+    const w = whenReady(m, (s) => (s === B ? null : new Promise((r) => { open = r; })), { setTimer: (f, ms) => { late = [f, ms]; return 1; }, clearTimer: () => {} });
+    w.play('m1', A); check('*** it waits until they are here ***', !said.includes('m1') && w.now() === 'm1'); w.play('m1', A); open(); await wait(0); check('... and begins once', said.filter((x) => x === 'm1').length === 1, J(said));
+    w.stop(); said.length = 0; w.play('m1', A); w.stop(); open(); await wait(0); check('*** stopped while it waits: it does not begin ***', !said.includes('m1') && w.now() === null, J(said));
+    said.length = 0; w.play('m1', A); w.play('m2', B); open(); await wait(0); check('*** another asked for meanwhile is the one that plays ***', said.filter((x) => x !== 'stop').join() === 'm2' && w.now() === 'm2', J(said));
+    w.stop(); said.length = 0; w.play('m1', A); late[0](); check('*** and it does not wait for ever ***', said.includes('m1') && late[1] === OWN_WAIT_MS, J(said)); open(); await wait(0); check('... nor begin again when they come after all', said.filter((x) => x === 'm1').length === 1);
+    w.stop(); said.length = 0; w.play('m1', A); w.destroy(); open(); await wait(0); check('gone while it waits', said.at(-1) === 'gone');
+    const asked = [], ac = createFakeAudioContext(), t = looks(), song = S.changeRow(A, A.rows[0].id, { sound: 'kit:v' }), row = { load: async () => {}, get: () => ({ kit_v: normalizeKit({ id: 'v', name: 'V', pads: [{ name: 'Hey', file: 'hey.webm' }], updated: 1 }) }) };
+    const p = musicFor({ musicIO: { every: t.every, band: { fx: null, makeContext: () => ac, every: t.every, hidden: () => false } }, padSounds: { blob: async (f) => { asked.push([f, t.count()]); return null; } } }, () => row)(() => {});
+    p.play('m1', song); await wait(50); check('*** a recording on a pad is read before the song begins ***', J(asked) === '[["hey.webm",0]]' && t.count() > 0 && p.now() === 'm1', J([asked, t.count()])); p.destroy();
+    const q = musicFor({ musicIO: { every: t.every, band: { fx: null, makeContext: () => ac, every: t.every, hidden: () => false } } }, () => { throw new Error('no row'); })(() => {}); check('one with ready-made sounds begins at once, even with no row', q.play('m1', A) && t.count() > 0); q.destroy();
   }
 
   section('in a project');
