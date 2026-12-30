@@ -35,6 +35,7 @@ import math
 import secrets
 import sqlite3
 import threading
+import time
 import uuid
 
 # Pure rules, no storage - db imports grants/links and never the other way round.
@@ -138,6 +139,8 @@ class _Store:
 
     def _migrate(self) -> None:
         raise NotImplementedError
+
+    setup_left: list = []          # what of the database's setting up has not run yet (PostgresStore)
 
     # ---------------------------------------------------------------- health
     def ping(self) -> None:
@@ -3962,42 +3965,65 @@ class PostgresStore(_Store):
         # or currently-unreachable database now costs one clear log line at boot instead of
         # the whole product.
         #
-        # KNOWN GAP, not silently papered over: if `_migrate()` below also fails because the
-        # database was unreachable, migrations for this deploy will not automatically retry
-        # -- they only run here, at construction. A deploy that both needs a new migration
-        # AND boots while the database is unreachable would need a manual restart once the
-        # database is confirmed healthy. Written down rather than solved here because the
-        # fix that matters right now is "the site stays up," not "migrations self-heal."
+        # WHAT DID NOT RUN HERE RUNS LATER (2026-12-30): `_set_up` keeps what is left, and `_tx` tries it again.
         try:
             self._pool.wait(timeout=30.0)
         except Exception as err:
             log.error("Postgres pool not ready at boot (%s) -- serving anyway; "
                       "it keeps trying to connect in the background", err)
+        self._setup_lock = threading.Lock()
+        self._setup_thread = None              # the thread that is setting up, whose own `_tx` starts nothing
+        self._setup_next = 0.0
+        self.setup_left = ["_migrate", "_migrate_old_claims", "_tidy_device_keys"]
+        self._set_up()
+
+    # HOW LONG BETWEEN TRIES. As long as the pool itself waits for a connection (its default, 30 s), so a try while the database is
+    # still away is over before the next one begins.
+    SETUP_AGAIN_S = 30.0
+
+    def _set_up(self) -> None:
+        """The steps that have not run yet, in order. Each can be run again and again (it adds only what is missing). One that fails
+        is kept for later, and the site serves meanwhile: everything that does not need what it adds still works."""
+        self._setup_thread = threading.get_ident()
         try:
-            self._migrate()
-        except Exception as err:
-            log.error("Migration did not run at boot (%s) -- it will NOT be retried "
-                      "automatically; restart the service once the database is reachable "
-                      "if this deploy added one", err)
+            for step in list(self.setup_left):
+                try:
+                    getattr(self, step)()
+                    self.setup_left.remove(step)
+                except Exception as err:
+                    log.error("Setting up the database: %s did not finish (%s) -- it is tried again with a later request", step, err)
+        finally:
+            self._setup_thread = None
+            self._setup_next = time.monotonic() + self.SETUP_AGAIN_S
+
+    def _set_up_later(self) -> None:
+        """Called by every use of the database while something is left. One try at a time, beside the requests and not in one, so
+        nobody waits for it."""
+        if self._setup_thread == threading.get_ident() or time.monotonic() < self._setup_next:
+            return
+        if not self._setup_lock.acquire(blocking=False):
+            return
+
+        def go():
+            try:
+                self._set_up()
+                if not self.setup_left:
+                    log.warning("Setting up the database: finished, after it could not be done at start")
+            finally:
+                self._setup_lock.release()
         try:
-            self._migrate_old_claims()
-        except Exception as err:
-            # Each old claim is carried over idempotently and the table is dropped only at the end, so
-            # a failure here leaves person_claims in place for the next boot to finish.
-            log.error("Carrying old claims into the home model did not finish (%s) -- "
-                      "the next restart tries again", err)
-        try:
-            self._hash_device_keys()
-            # *** AND THE OTHER COPY. *** A claimed pairing row holds the working key until the screen has
-            # collected it, and is swept a day later - but the sweep only ran when somebody asked for a NEW
-            # code, so on a quiet install the last screen's working key sat in screen_pairings indefinitely.
-            # Sweeping at boot too bounds it by the next deploy or restart.
-            self.sweep_screen_pairings()
-        except Exception as err:
-            # Not fatal: an unconverted key is still found by `device_key_user` (see _key_forms), so every
-            # screen keeps working; the next boot converts it.
-            log.error("Storing device keys as fingerprints did not finish (%s) -- "
-                      "the next restart tries again", err)
+            threading.Thread(target=go, name="db-setup", daemon=True).start()
+        except Exception:
+            self._setup_lock.release()
+            raise
+
+    def _tidy_device_keys(self) -> None:
+        self._hash_device_keys()       # an unconverted key is still found by `device_key_user` (see _key_forms)
+        # *** AND THE OTHER COPY. *** A claimed pairing row holds the working key until the screen has
+        # collected it, and is swept a day later - but the sweep only ran when somebody asked for a NEW
+        # code, so on a quiet install the last screen's working key sat in screen_pairings indefinitely.
+        # Sweeping at boot too bounds it by the next deploy or restart.
+        self.sweep_screen_pairings()
 
     def _table_names(self) -> list[str]:
         with self._tx() as cur:
@@ -4012,6 +4038,8 @@ class PostgresStore(_Store):
 
     @contextlib.contextmanager
     def _tx(self):
+        if self.setup_left:
+            self._set_up_later()
         # psycopg3: the connection block commits on clean exit, rolls back on error.
         with self._pool.connection() as conn:
             with conn.cursor() as cur:
