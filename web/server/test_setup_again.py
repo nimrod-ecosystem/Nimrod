@@ -32,22 +32,27 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or detail == "" else f"   {detail}"))
 
 
-away = True
+away, waited = True, 0
 
 
 class Pool:
     check_connection = None
 
     def __init__(self, **_k):
-        pass
+        self.closed = False
 
-    def wait(self, timeout=0):
+    def wait(self, timeout=0):           # as the real one: it closes the pool when the time runs out
         if away:
+            self.closed = True
             raise TimeoutError("away")
 
     @contextlib.contextmanager
-    def connection(self):
+    def connection(self, timeout=30.0):
+        global waited
+        if self.closed:
+            raise RuntimeError("PoolClosed")
         if away:
+            waited += timeout            # what the real one would have waited
             raise TimeoutError("away")
         cur = types.SimpleNamespace(execute=lambda *a: None, fetchone=lambda: None, fetchall=lambda: [], rowcount=0)
         yield types.SimpleNamespace(cursor=lambda: contextlib.nullcontext(cur))
@@ -90,6 +95,8 @@ print("\n== it does not ==")
 away, ran = True, []
 st = Store("x")
 check("*** the site starts all the same, and knows what is left ***", len(st.setup_left) == 3 and ran == [])
+check("*** it was held up for one wait, not one for each step ***", waited == db.PostgresStore.SETUP_WAIT_S, waited)
+check("*** the pool is still open, for when the database is back ***", not st._pool.closed)
 away = False
 st.ping()
 time.sleep(0.1)

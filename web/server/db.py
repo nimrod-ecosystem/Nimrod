@@ -3957,36 +3957,35 @@ class PostgresStore(_Store):
         # every static file -- none of which touch this store at all. Render's supervisor
         # then restarted the process into the identical failure, on a loop, for two hours.
         #
-        # `.wait()` was only ever a nicety: `ConnectionPool` opens connections in a
-        # background thread regardless of whether anything calls `.wait()`, so skipping it
-        # (or having it time out) does not stop the pool from working -- a later checkout
-        # via `self._tx()` simply waits for a connection itself, or raises for THAT ONE
-        # REQUEST, which FastAPI turns into a 500 without taking the process down. So a slow
-        # or currently-unreachable database now costs one clear log line at boot instead of
-        # the whole product.
+        # *** THE POOL IS NOT WAITED FOR WITH `.wait()`. *** That CLOSES the pool when its time runs out (psycopg_pool pool.py), and
+        # a closed pool answers "PoolClosed" to everything until the process restarts. From 2026-09-14 to 2026-12-30 it was used here,
+        # with a note saying the opposite: a database that took more than 30 s to answer at a start stayed lost to the site. Asking
+        # for a connection waits as long and leaves the pool open, trying in the background (`_set_up`).
         #
         # WHAT DID NOT RUN HERE RUNS LATER (2026-12-30): `_set_up` keeps what is left, and `_tx` tries it again.
-        try:
-            self._pool.wait(timeout=30.0)
-        except Exception as err:
-            log.error("Postgres pool not ready at boot (%s) -- serving anyway; "
-                      "it keeps trying to connect in the background", err)
         self._setup_lock = threading.Lock()
         self._setup_thread = None              # the thread that is setting up, whose own `_tx` starts nothing
         self._setup_next = 0.0
         self.setup_left = ["_migrate", "_migrate_old_claims", "_tidy_device_keys"]
         self._set_up()
 
-    # HOW LONG BETWEEN TRIES. As long as the pool itself waits for a connection (its default, 30 s), so a try while the database is
-    # still away is over before the next one begins.
-    SETUP_AGAIN_S = 30.0
+    # HOW LONG A TRY WAITS FOR THE DATABASE, AND THEN HOW LONG UNTIL THE NEXT. The first is what the pool gives any request (its default,
+    # 30 s): the longest that a start is held up. The second is the same, so a site whose database is away spends at most half its time asking.
+    SETUP_WAIT_S = SETUP_AGAIN_S = 30.0
 
     def _set_up(self) -> None:
         """The steps that have not run yet, in order. Each can be run again and again (it adds only what is missing). One that fails
-        is kept for later, and the site serves meanwhile: everything that does not need what it adds still works."""
+        is kept for later, and the site serves meanwhile: everything that does not need what it adds still works. With no database there
+        is one wait, not one for each step."""
         self._setup_thread = threading.get_ident()
         try:
             for step in list(self.setup_left):
+                try:
+                    with self._pool.connection(timeout=self.SETUP_WAIT_S):
+                        pass
+                except Exception as err:
+                    log.error("The database does not answer (%s) -- the site serves without it, and goes on trying", err)
+                    return
                 try:
                     getattr(self, step)()
                     self.setup_left.remove(step)
