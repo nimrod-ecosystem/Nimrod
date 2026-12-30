@@ -22,12 +22,13 @@
 <script type="module">
 import * as S from '../songs.js';
 import { songsIn, ROW as SONG_BOOK } from '../songs_kept.js';
-import { cleanSongs, withSong, endOfSongs, createMusic, musicFor, playPort, overPort, SONGS, STOP, LOUD, SONGS_MOST, STOP_AFTER_MIN } from '../maker_music.js';
+import { cleanSongs, withSong, endOfSongs, createMusic, createWaiting, playPort, overPort, SONGS, STOP, LOUD, SONGS_MOST, STOP_AFTER_MIN } from '../maker_music.js';
 import { createProject, readProject, readdressed, fromFile } from '../maker_project.js';
 import { cleanLine, momentWords } from '../maker_timeline.js';
 import { stepWords } from '../maker_trace.js';
 import { MAKER_TYPES } from '../modules/module_maker.js';
 import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus } from '../audio_bus.js';
 import { mountModule } from '../module.js';
 import { memoryState } from '../memory_state.js';
 import { createBus } from '../bus.js';
@@ -73,6 +74,11 @@ try {
     m.play('m2', B); run(0.5); check('*** another takes its place ***', m.now() === 'm2' && e.said.some((x) => x.midi === 40) && !over.length); run(6); check('*** at its end it is over, and says so once ***', m.now() === null && over.join() === 'm2', J([m.now(), over]));
     m.play('m1', A); m.level(0); run(0.5); check('*** turned all the way down it still goes on ***', m.now() === 'm1' && n() > was); m.level(1); m.stop(); check('stopped is not over', m.now() === null && over.length === 1);
     const round = S.changeSong(A, { again: true }); m.play('m1', round); run(12); check('one that goes round goes on', m.now() === 'm1'); const [f, ms] = timers.at(-1); check('*** and stops by itself after an hour ***', ms === STOP_AFTER_MIN * 60000 && (f(), m.now() === null) && over.length === 2, J([ms, over]));
+    {
+      const bus1 = createAudioBus(), ac1 = createFakeAudioContext(), e1 = ears(), t1 = looks(), m1 = createMusic({ audio: bus1, audioId: 'music:x', instrumentFor: e1.instrumentFor, every: t1.every, setTimer: () => 0, clearTimer: () => {}, band: { fx: null, makeContext: () => ac1, every: t1.every, hidden: () => false } }), go = (s) => { for (let i = 0; i < s * 20; i += 1) { ac1.currentTime += 0.05; t1.look(); } };
+      m1.play('m1', S.changeSong(A, { again: true })); go(1); const before = e1.said.length; bus1.mute(true); go(2); const muted = e1.said.length; bus1.mute(false); go(2); check('*** the site’s Mute stops it, and it goes on after ***', before > 0 && muted <= before + 1 && e1.said.length > muted, J([before, muted, e1.said.length])); m1.destroy();
+      let let1 = false; const heard = [], w = createWaiting(() => let1); check('*** one that starts by itself waits for a press ***', w.hold(() => heard.push('a')) === false && !heard.length); w.press(); w.press(); check('... and plays once', heard.join() === 'a'); w.hold(() => heard.push('b')); w.drop(); w.press(); check('one that was stopped meanwhile does not', heard.join() === 'a'); let1 = true; w.hold(() => heard.push('c')); check('when it need not wait it does not', heard.join() === 'a,c');
+    }
     m.destroy(); check('gone: nothing plays, and nothing is left running', !m.play('m1', A) && t.count() === 0, String(t.count()));
   }
 
@@ -105,7 +111,9 @@ try {
     const rows = { module_maker: row, [SONG_BOOK]: book }, m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: 'f1', state: kept(), makeState: (k) => (rows[k] ||= kept()), makerIO: { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, musicIO: { instrumentFor: e.instrumentFor, every: t.every, band: { fx: null, makeContext: () => ac, every: t.every, hidden: () => false } }, screenPanels: () => [], panelRec: () => null, reducedMotion: false }); m.init(); await wait();
     const has = (a) => el.querySelector(`[data-act="${a}"]`), press = (a) => { const b = has(a); if (!b || b.disabled) throw new Error(`${a} is off`); b.click(); }, project = () => row.get().project, moments = () => project().line?.moments || [], pane = () => el.querySelector('[data-pane="time"]') || el;
     const pick = async (n) => { for (let i = 0; i < 100 && !document.querySelector('.chp-dialog'); i += 1) await wait(); const b = [...document.querySelectorAll('.chp-dialog button')].find((q) => q.textContent.trim() === n); check(`the songs have ${n}`, !!b, document.querySelector('.chp-dialog')?.textContent); b?.click(); await wait(40); };
-    press('side:time'); const start = J(project()); check('before there is one, only the way to bring one in', !!has('song') && !has('hush') && !has('loud'));
+    press('side:time'); const start = J(project()); { let n = 0; for (; n < 60; n += 1) { bus.publish(`${MAKER_TYPES.view}/next`, {}); if (el.querySelector('.is-scan')?.dataset.act === 'at:1' || el.querySelector('.is-scan')?.dataset.act === 'saying') break; } const top = n; for (; n < 60; n += 1) { if (el.querySelector('.is-scan')?.dataset.act === 'song') break; bus.publish(`${MAKER_TYPES.view}/next`, {}); }
+      check('*** with one switch, a song is a few steps from the top of the pane ***', n - top <= 3, J([top, n, el.querySelector('.is-scan')?.dataset.act])); }
+    check('before there is one, only the way to bring one in', !!has('song') && !has('hush') && !has('loud'));
     press('song'); await pick('Evening walk'); check('*** a song is in, and on the line at once ***', project().songs.m1.name === 'Evening walk' && J(moments()) === J([{ at: 0, to: { instance: SONGS, port: 'm1-play' } }]) && /Play “Evening walk”/.test(has('moment:0').textContent), J(moments()));
     press('song'); await pick('Rain'); check('*** another is in, to be played by hand or by a wire ***', project().songs.m2.name === 'Rain' && moments().length === 1 && !!has('sing:m2'));
     { const was = J(project()), T = MAKER_TYPES.view; press('songout:m2'); press('song'); for (let i = 0; i < 100 && !document.querySelector('.chp-dialog'); i += 1) await wait();

@@ -19,7 +19,7 @@ import { escapeHtml as esc } from '../card_face.js';
 import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { allPortsOf, SET } from '../wires.js';
-import { musicFor } from '../maker_music.js';
+import { musicFor, createWaiting } from '../maker_music.js';
 import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject } from '../maker_project.js';
 import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
@@ -33,7 +33,8 @@ const HOW = 'Nothing is saved as a module yet. Open the Module Maker, press Proj
 
 registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
   { key: 'what', label: 'Which one', kind: 'choice', default: '', level: 'standard', emptyLabel: 'None yet', liveChoices: true, keepWithPanel: true, options: [{ value: '', label: 'None yet' }],        // the panel's own: shared, a pick on one was every panel's, and a new one opened on it
-    note: 'What you saved as a module in the Module Maker, under Projects.' }, SPEAK_FIELD, PANEL_BUTTONS_FIELD, ...walkLightFields()],
+    note: 'What you saved as a module in the Module Maker, under Projects.' }, SPEAK_FIELD,
+  { key: 'music', label: 'Its music', kind: 'choice', default: 'pressed', level: 'standard', options: [{ value: 'pressed', label: 'Once somebody presses something in it' }, { value: 'always', label: 'Also when it starts by itself' }, { value: 'off', label: 'Off' }] }, PANEL_BUTTONS_FIELD, ...walkLightFields()],
   description: 'Something you built in the Module Maker, on its own. It starts by itself, and you can walk around in it.' }, (ctx) => {
   const { mount, bus, state } = ctx, doc = mount.ownerDocument, root = ctx.rootBus || bus;
   const rowOf = (k, opts) => { try { return ctx.makeState?.(k, opts) || null; } catch { return null; } };
@@ -42,8 +43,9 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   // Somebody a dashboard is shared with is not given what is on the owner's login, and theirs is not for this dashboard: a pick of theirs would be missing for the owner.
   const shared = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
   const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : toldApart(listMade(all.get()).filter((m) => m.ok))), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
-  let el = null, offs = [], light = null, cfg = { speak: true, ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false;        // asked: what is kept has come, or could not. sure: it came
+  let el = null, offs = [], light = null, cfg = { speak: true, music: 'pressed', ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false, touched = false;        // touched: somebody pressed something in it since it was last put up.   asked: what is kept has come, or could not. sure: it came
 
+  const waiting = createWaiting(() => cfg.music === 'always' || (touched && cfg.music !== 'off')), touch = () => { touched = true; if (cfg.music !== 'off') waiting.press(); };
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
   const still = reducedMotionOf(ctx);
   function close() {
@@ -57,7 +59,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     project = createProject({ state: { get: () => ({ project: mine }) }, rootBus: root, apart: mine.id, brickRow: () => read(bricks),
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => x.id !== ctx.instanceId); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)), titleOf: (type) => getManifest(type)?.title || type,
-      clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => rowOf(SOUNDS)) });
+      clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => rowOf(SOUNDS), waiting) });
     hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, say, speaks: () => cfg.speak, name: `made:${made.id}` });
     offPlay = project.subscribe((w) => { if (w !== 'now') bars(); });
   }
@@ -102,17 +104,18 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       mount.innerHTML = '<div class="mk"><div class="mk-main"><div class="mk-top"></div><div class="mk-guide"></div><div class="mk-mid"><div class="mk-stage" tabindex="0" role="group" aria-label="The picture" hidden></div></div><div class="mk-own" data-bar-has></div><div class="mk-bottom"></div></div></div>';
       el = mount.firstElementChild;
       el.addEventListener('click', (e) => {
+        touch();
         const b = e.target.closest?.('[data-act]');
         if (b && el.contains(b) && !b.disabled) { const [a, ...rest] = b.dataset.act.split(':'); (DO[a] || hand?.acts[a])?.(rest.join(':')); }
         // Pressed with a finger or a mouse: the keys go back to walking, or Space would press that button again and not jump.
         if (e.detail > 0 && project?.playing()) el.querySelector('.mk-stage').focus({ preventScroll: true });
       });
-      const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
+      const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; if (e.type === 'keydown') touch(); hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.speak = s?.speak !== false; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
+      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.speak = s?.speak !== false; cfg.music = ['always', 'off'].includes(s?.music) ? s.music : 'pressed'; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
       marked.attach(el);
       light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null, onAwake: () => hand?.names() });
-      offs.push(bindWalk(bus, TYPE, { next: () => light.next(), prev: () => light.prev(), select: () => light.select() }));
+      offs.push(bindWalk(bus, TYPE, { next: () => { touch(); light.next(); }, prev: () => { touch(); light.prev(); }, select: () => { touch(); light.select(); } }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), all.subscribe(look));
       Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
@@ -120,7 +123,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.label })) }),
     titleNow: () => made?.name || '',
     onResize() {},
-    onHide() { away = true; light?.sleep(); project?.stop(); hand?.calm(); },      // nobody is there to see it, and a hidden picture would go on being drawn
+    onHide() { away = true; touched = false; light?.sleep(); project?.stop(); hand?.calm(); },      // nobody is there to see it, and a hidden picture would go on being drawn
     onShow() { if (!away) return; away = false; if (made && !project?.playing()) hand?.play(false); },
     destroy() {
       if (dead) return; dead = true;

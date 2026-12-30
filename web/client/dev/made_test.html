@@ -19,6 +19,9 @@
 <div id="summary">running…</div>
 <script type="module">
 import { createBus } from '../bus.js';
+import * as S from '../songs.js';
+import { PHRASES } from '../phrases.js';
+import { createFakeAudioContext } from '../game_tones.js';
 import { createProject, readProject, newProject } from '../maker_project.js';
 import { MADE, MADE_FORMAT, makeMade, readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
@@ -105,6 +108,15 @@ try {
     v.press(`unmake:${built.id}`); check('one press does not delete it', !!readMade(row.get(), built.id)); v.press(`unmake:${built.id}`); await wait();
     check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
     check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
+  }
+  section('its music');
+  {
+    let s = S.addRow(S.newSong('sa', 'Evening walk')); s = S.putClip(s, s.rows[0].id, PHRASES.bells[0], 0, 32);
+    const sings = readProject({ ...built, songs: { m1: s }, line: { long: 5, tracks: [], moments: [{ at: 0, to: { instance: 'songs', port: 'm1-play' } }] } }), row = kept({ [`${MADE}${built.id}`]: makeMade(sings) });
+    const at1 = async (set) => { const ac = createFakeAudioContext(), said = [], v = await open('made', row, { state: kept({ what: built.id, ...set }), more: { musicIO: { every: () => () => {}, instrumentFor: () => ({ play: () => { said.push(1); return { stop() {} }; }, quiet() {} }), band: { fx: null, makeContext: () => ac, every: () => () => {}, hidden: () => false } } } }); await wait(); return { v, said }; };
+    let x = await at1({}); check('*** it starts by itself, and its music does not ***', x.v.playing() && !x.said.length); x.v.bus.publish('made/next', {}); check('*** the first press of a switch, and there it is ***', x.said.length > 0); x.v.end();
+    x = await at1({}); [...x.v.el.querySelectorAll('[data-act="go:up"]')][0].click(); check('... or of a finger', x.said.length > 0); const n = x.said.length; x.v.m.onHide(); x.v.m.onShow(); await wait(); check('*** put up again by itself, it waits again ***', x.v.playing() && x.said.length === n); x.v.end();
+    x = await at1({ music: 'always' }); check('*** with the setting, it starts at once ***', x.said.length > 0); x.v.end(); x = await at1({ music: 'off' }); x.v.bus.publish('made/next', {}); check('off is off', x.v.playing() && !x.said.length); x.v.end();
   }
   section('what it says, aloud');
   {
