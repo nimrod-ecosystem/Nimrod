@@ -32,6 +32,7 @@ from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
+from open_connections import OpenConnections, SignedOut
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
 from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
@@ -48,7 +49,7 @@ from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
 from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
-                      set_ended_sign_ins, signed_in_here, via_device_key)
+                      set_ended_sign_ins, sign_in_ended, sign_in_id, signed_in_here, via_device_key)
 from sign_in_cookie import SignInCookie
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
@@ -122,7 +123,17 @@ set_device_key_lookup(store.device_key_user)
 # `§uptime-monitoring` finding, the prerequisite for a screen list ever being able to say which
 # one has gone quiet.
 set_device_key_touch(store.touch_device_key)
-set_ended_sign_ins(store.sign_in_ended, store.end_sign_in)
+
+
+def _end_sign_in(sid: str) -> None:
+    try:
+        store.end_sign_in(sid)
+    finally:                                   # whatever the database says, what it had open here is over
+        _open.end(sid)
+
+
+_open = OpenConnections(hang_up=lambda *call: _hang_up(*call))
+set_ended_sign_ins(store.sign_in_ended, _end_sign_in, _open.moved)
 app = FastAPI(title="Nimrod platform server", version="0.2.0")
 
 # --- sessions + Google login (OAuth) ---------------------------------------
@@ -2219,7 +2230,7 @@ def drive_ticket(person_id: str, request: Request, user: str = Depends(current_u
     if not _may_reach(user, person_id):
         raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
     # row 2.167 (2026-11-02): whether a SCREEN bought it (its device key), so a call that screen places always rings.
-    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request)), "expires_in": 30,
+    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request), sign_in=sign_in_id(request)), "expires_in": 30,
             "drive": _may_drive(user, person_id)}
 
 
@@ -2431,6 +2442,27 @@ async def _tell(conns, payload):
         except Exception:
             dead.append(c)
     return dead
+
+
+async def _still_signed_in(c) -> bool:
+    """Asked once a connection is on the list. No answer is a no: the
+    page asks for another ticket and tries again."""
+    try:
+        return not (c.sid and await run_in_threadpool(sign_in_ended, c.sid))
+    except Exception:
+        log.exception("a connection's sign-in could not be looked up")
+        return False
+
+
+async def _hang_up(room, purpose, session) -> None:
+    """One end of this call signed out (open_connections.py): both ends hear a hang-up, as if that one had pressed it."""
+    sig = {"kind": "bye", "reason": "hangup", "session": session, **({"purpose": purpose} if purpose else {})}
+    r = _rooms.get(*room)
+    if r:
+        await _tell([*r.screens, *r.drivers], {"type": "signal", "signal": sig})
+    _answerers.driver_signal(room, sig)
+    _groups.call_ended(room, session)
+    await _end_lent(_see.end_lend(room, session))
 
 
 # ------------------------------------------------------------- who may see a screen (Mike, 2026-10-12)
@@ -2779,6 +2811,13 @@ async def _lend(ws, room, msg) -> None:
     await _announce(room[0], room[1])
 
 
+async def _close_signed_out(ws) -> None:
+    try:
+        await ws.close(code=4401)              # "get a fresh ticket": the page is refused one, or gets the next person's
+    except Exception:
+        pass                                   # it closed by itself
+
+
 @app.websocket("/api/drive/{person_id}")
 async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "driver", follow: str = "",
                        idle: str = "", screenId: str = "", screenName: str = "",
@@ -2824,6 +2863,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     # other - which was the entire point of grants.
     room_key = _person_owner(person_id) or user
 
+    conn = _open.open(_tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
+        return
+    left_by_sign_out = False
     await ws.accept()
     _rooms.join(room_key, person_id, role, ws)
     if role == "driver" and not can_drive:
@@ -2853,7 +2898,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     await announce()
     try:
         while True:
-            raw = await ws.receive_json()
+            raw = await conn.next(ws.receive_json())
             await _see_tick()                  # an ask or a temporary permission whose time is up ends now
             msg = parse_message(raw)
             if msg is None:
@@ -2970,6 +3015,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                         await _tell([c for c in room.screens if c is not ws],
                                     {"type": "answerer", "purpose": sig.get("purpose"), "session": sig.get("session"), "you": False})
                     if relay:
+                        _open.signal(arb_key, role, sig, conn)
                         out_msg = stamp_signal(msg, user)
                         # row 2.144 (2026-11-01): which screen's person answered, for the caller page to remember an
                         # answer by - the same key that person's screen carries in a group call.
@@ -3019,6 +3065,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     if sig.get("kind") == "bye":
                         _groups.call_ended(arb_key, sig.get("session"))
                         await _end_lent(_see.end_lend(arb_key, sig.get("session")))   # ends with the call
+                    _open.signal(arb_key, role, sig, conn)
                     _answerers.driver_signal(arb_key, sig, user)   # `user`: who placed it, for a lend (2026-10-12)
                     stamped = stamp_signal(msg, user)
                     # 2026-10-14: the server's own knowledge, beside `by`, so the screen need not guess: whether the
@@ -3063,9 +3110,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 await _tell(room.screens, msg)
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        left_by_sign_out = True
     except Exception as exc:                   # a malformed frame must not kill the room
         log.info("drive socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         _rooms.leave(room_key, person_id, role, ws)
         # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
         _gone = _rooms.get(room_key, person_id)
@@ -3086,6 +3136,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             await _end_lent(_see.screen_left(ws))    # the screen that lent it is gone: so is the lend
         await _send_out(_groups.left(ws))      # group calls: out of its group, its knocks withdrawn
         await announce()
+        if left_by_sign_out:
+            await _close_signed_out(ws)
 
 
 # ------------------------------------------------------------- playing together (game rooms)
@@ -3136,22 +3188,28 @@ async def _game_send(out) -> None:
 
 
 @app.post("/api/game/ticket")
-def game_ticket(user: str = Depends(current_user)):
+def game_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary sign-in (a person's cookie, or a screen's device key) for a ticket the socket can carry."""
-    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE), "expires_in": 30}
+    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE, sign_in=sign_in_id(request)), "expires_in": 30}
 
 
 @app.websocket("/api/game")
 async def game_socket(ws: WebSocket, t: str = ""):
-    user = _game_tickets.redeem(t, GAME_TICKET_SCOPE)
+    tk = _game_tickets.redeem_ticket(t, GAME_TICKET_SCOPE)
+    user = tk.user if tk else None
     if not user:
         await ws.close(code=4401)              # the same "get a fresh ticket" signal as the drive socket
+        return
+    conn = _open.open(tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
         return
     await ws.accept()
     try:
         while True:
             try:
-                raw = await asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S)
+                raw = await conn.next(asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S))
             except asyncio.TimeoutError:
                 # Nothing arrived: run the clocks (a join nobody answered, a host that never came back...).
                 await _game_send(_games.sweep())
@@ -3159,9 +3217,14 @@ async def game_socket(ws: WebSocket, t: str = ""):
             await _game_send(_games.handle(ws, user, raw))
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        # They left the game, rather than lost the connection: a game they opened closes for everybody in it.
+        await _game_send(_games.handle(ws, user, json.dumps({"kind": "leave"})))
+        await _close_signed_out(ws)
     except Exception as exc:                   # a malformed frame ends this socket, never the room
         log.info("game socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         await _game_send(_games.dropped(ws))
 
 
@@ -5763,17 +5826,22 @@ _stream_tickets = StreamTickets()
 
 
 @app.post("/api/stream/ticket")
-def stream_ticket(user: str = Depends(current_user)):
+def stream_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary HTTP auth for something an EventSource CAN carry — it sends no
     custom headers at all, so a kiosk's X-Device-Key has no way onto the connection
     directly. Same shape as /api/drive/ticket/{person_id}, scoped to the account instead
     of one person — see push.py's StreamTickets for why that is a different class."""
-    return {"ticket": _stream_tickets.issue(user), "expires_in": 30}
+    return {"ticket": _stream_tickets.issue(user, sign_in=sign_in_id(request)), "expires_in": 30}
 
 
 @app.get("/api/stream")
 async def stream(request: Request, t: str = ""):
-    user = _stream_tickets.redeem(t)
+    tk = _stream_tickets.redeem_ticket(t)
+    user = tk.user if tk else None
+    conn = _open.open(tk.sign_in) if tk else None
+    if conn and not await _still_signed_in(conn):
+        _open.leave(conn)
+        user = None
     if not user:
         # Same reasoning as drive_socket's 4401: a plain 401 lets the client tell "the
         # ticket went stale, get another" apart from "the network died," and retry the
@@ -5791,11 +5859,14 @@ async def stream(request: Request, t: str = ""):
                 if await request.is_disconnected():
                     break
                 try:
-                    url = await asyncio.wait_for(q.get(), timeout=15)
+                    url = await conn.next(asyncio.wait_for(q.get(), timeout=15))
                     yield f"data: {url}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keep-alive\n\n"
+                except SignedOut:
+                    break
         finally:
+            _open.leave(conn)
             _push.unsubscribe(user, q)
     return StreamingResponse(gen(), media_type="text/event-stream")
 

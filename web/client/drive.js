@@ -28,7 +28,7 @@
 // says "not connected" — so state changes are reported and reconnection backs off rather
 // than hammering.
 
-import { authHeaders, httpError } from './auth.js';
+import { authHeaders, httpError, onLoginPause } from './auth.js';
 import { verbTopic } from './actions.js';
 import { ACTIVATION_TOPIC } from './input.js';
 import { asRemotePress, gatePermits, senderMeta, DEFAULT_REMOTE_ROLE } from './sender.js';
@@ -172,6 +172,28 @@ export function connectDrive({
   const lendWaits = new Map();      // session -> [{ resolve, timer }]: a lend waiting for the server's answer
   const pings = new Map();          // n -> { sent, resolve, timer }: pings waiting for their pong
   let pingSeq = 0;
+  // WHOEVER THIS PAGE WAS OPENED FOR HAS SIGNED OUT (auth.js): every call on this link is hung up, at the other end and here, and it
+  // stays closed. The site does the same (server/open_connections.py).
+  const calls = new Map();          // purpose and session -> { purpose, session }, from the signals as they pass
+  const CALLS_MAX = 20;             // more than a page has at once: a screen hears offers that another screen takes, and no end to those
+  const noteCall = ({ kind, purpose, session }) => {
+    if (typeof session !== 'string' || !session) return;
+    const key = JSON.stringify([purpose ?? null, session]);
+    calls.delete(key);
+    if (kind === 'offer' || kind === 'answer') calls.set(key, { ...(purpose == null ? {} : { purpose }), session });
+    if (calls.size > CALLS_MAX) calls.delete(calls.keys().next().value);
+  };
+  let left = false;
+  const offLogin = onLoginPause((what) => {
+    if (what === 'on' && left) { left = false; open(); return; }
+    if ((what !== 'left' && what !== 'over') || left) return;
+    const had = [...calls.values()]; calls.clear();
+    for (const c of had) sendSignal({ kind: 'bye', reason: 'hangup', ...c });
+    left = true;
+    for (const c of had) fanSignal({ kind: 'bye', reason: 'hangup', ...c });
+    clearTimer(timer);
+    try { sock?.close(); } catch { /* already gone */ }
+  });
   const fanSignal = (sig) => {
     for (const fn of [...signalSubs]) {
       try { fn(sig); } catch (err) { console.error('drive: signal subscriber', err); }
@@ -189,7 +211,7 @@ export function connectDrive({
   }
 
   function retry() {
-    if (closed) return;
+    if (closed || left) return;
     const wait = backoff[Math.min(attempt, backoff.length - 1)];
     attempt += 1;
     clearTimer(timer);
@@ -197,7 +219,7 @@ export function connectDrive({
   }
 
   async function open() {
-    if (closed) return;
+    if (closed || left) return;
     setState('connecting');
     let ticket;
     try {
@@ -209,7 +231,7 @@ export function connectDrive({
       retry();
       return;
     }
-    if (closed) return;
+    if (closed || left) return;
 
     try {
       sock = new SocketImpl(wsURL(base, personId, ticket, role, follow, !driving, device, deviceName, callAs));
@@ -295,6 +317,7 @@ export function connectDrive({
       // BOTH roles accept signals — a call is a conversation and the answer has to get
       // home. Handed to the caller's callback and never to the bus; see SIGNAL_KINDS.
       if (msg.type === 'signal' && msg.signal && SIGNAL_KINDS.includes(msg.signal.kind)) {
+        noteCall(msg.signal);
         fanSignal(msg.signal);
       }
       // THE SERVER'S PICK of which screen answers an offer (drive.py Answerers, row 2.44). It comes
@@ -392,6 +415,7 @@ export function connectDrive({
   // rules about who may originate them.
   function sendSignal(signal) {
     if (!signal || !SIGNAL_KINDS.includes(signal.kind)) return false;
+    if (!left) noteCall(signal);
     if (!sock || state !== 'connected') return false;
     try { sock.send(JSON.stringify({ type: 'signal', signal })); return true; } catch { return false; }
   }
@@ -563,6 +587,7 @@ export function connectDrive({
       for (const [, p] of pings) { clearTimer(p.timer); p.resolve(null); }
       pings.clear();
       clearTimer(timer);
+      offLogin();
       try { sock?.close(); } catch { /* already gone */ }
       sock = null;
       setState('offline');
