@@ -105,9 +105,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   const calm = () => warned?.dismiss();
   let speaking = null;
   const hush = () => { if (!speaking) return; const id = speaking; speaking = null; try { ctx.output?.cancel?.(id); } catch (err) { console.error('playing: hush', err); } };
-  /** Said here: shown, and read aloud when that is on. The next one takes the place of the last. `aloud` false: another panel with the same project is saying it. */
-  const say = (words, aloud = true) => {
-    show(words);
+  /** Said here: shown, and read aloud when that is on. The next one takes the place of the last. `aloud` false: another panel with the same project is saying it. `by`: whose words they are, for somebody who does not hear who it is. */
+  const say = (words, aloud = true, by = '') => {
+    show(by ? `${by}: ${words}` : words);
     if (!aloud || !words || !project.playing() || !speaks() || !ctx.output?.say) return;
     hush(); try { speaking = ctx.output.say(words, { source: 'made' }) || null; } catch (err) { console.error('playing: say', err); }
   };

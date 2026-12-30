@@ -5,8 +5,8 @@
 // history; motion_library.js moves a person's arms and legs. New here: a line of seconds, and on it, what a number is at which moment.
 //
 //   line   { long: seconds, again: true to go round, tracks: [{ to: { instance, port }, keys: [[second, number], …] }] }
-//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words }]
-//          views: where the picture is seen from (maker_camera.js) }
+//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words, who?: the address of who says it }]
+//          views: where the picture is seen from (maker_camera.js). people: who goes where, and what they do (maker_people.js) }
 //   Between two moments the number goes straight from one to the other, or eases in and out: [second, number, 'ease'] is how it gets to that one. Before the first and after the
 //   last it stays.
 //
@@ -26,6 +26,7 @@ import { minFlashPeriodMs, FRAME_MS, FLASH_LIMIT_WCAG } from './flash_limit.js';
 import { NAMES } from './maker_names.js';
 import { SAY_MOST } from './maker_puzzles.js';
 import { cleanViews, viewChanges } from './maker_camera.js';
+import { cleanPeople } from './maker_people.js';
 
 /** Where a thing that happens on the line comes from, among the wires' ends (maker_trace.js). */
 export const LINE = 'line';
@@ -51,14 +52,14 @@ function cleanMoments(raw) {
     if (out.length >= MOMENTS_MOST) break;
     if (!m || !Number.isFinite(m.at)) continue;
     const say = cleanSaying(m.say), at = moment(m.at);
-    if (say) out.push({ at, say }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
+    if (say) out.push({ at, say, ...(ADDRESS.test(m.who || '') ? { who: m.who } : {}) }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
   }
   return inOrder(out);
 }
 /** A line without its empty lists, or null when nothing at all is left on it. Pure. */
-function some({ moments, views, ...line }) {
-  const more = { ...(moments?.length ? { moments } : {}), ...(views?.length ? { views } : {}) };
-  return line.tracks.length || more.moments || more.views ? { ...line, ...more } : null;
+function some({ moments, views, people, ...line }) {
+  const more = { ...(moments?.length ? { moments } : {}), ...(views?.length ? { views } : {}), ...(people?.length ? { people } : {}) };
+  return line.tracks.length || more.moments || more.views || more.people ? { ...line, ...more } : null;
 }
 /** A line as kept, made safe, or null when there is nothing on it. Pure. */
 export function cleanLine(raw) {
@@ -69,7 +70,7 @@ export function cleanLine(raw) {
     const keys = new Map(); for (const k of t.keys) if (Array.isArray(k) && Number.isFinite(k[0]) && Number.isFinite(k[1]) && keys.size < KEYS_MOST) keys.set(moment(k[0]), k[2] === EASE ? [k[1], EASE] : [k[1]]);
     if (keys.size) tracks.push({ to: { instance: to.instance, port: to.port }, keys: [...keys].map(([s, k]) => [s, ...k]).sort((a, b) => a[0] - b[0]) });
   }
-  return some({ long, again: raw.again === true, tracks, moments: cleanMoments(raw.moments), views: cleanViews(raw.views) });
+  return some({ long, again: raw.again === true, tracks, moments: cleanMoments(raw.moments), views: cleanViews(raw.views), people: cleanPeople(raw.people) });
 }
 export const trackOf = (line, to) => line?.tracks.find((t) => same(t.to, to)) || null;
 /** Whether any number on it eases. A page from before that would play it straight, so the project says so (maker_project.js NEEDS). Pure. */
@@ -167,6 +168,10 @@ export const easeKey = (line, to, s, on) => ({ ...line, tracks: line.tracks.map(
 const withMoments = (line, moments) => some({ ...line, moments });
 /** The line with these views (maker_camera.js), or null when nothing is left on it. Pure. */
 export const withViews = (line, views) => some({ ...(line || newLine()), views });
+/** The same with what people do on it (maker_people.js). Pure. */
+export const withPeople = (line, people) => some({ ...(line || newLine()), people });
+/** Whether anybody walks, moves, or says something as themselves. Pure. */
+export const hasPeople = (line) => !!line?.people?.length || !!line?.moments?.some((m) => m.who);
 /** One more, `{ at, to }` or `{ at, say }`: { line, i: where it is in the list }, or null when there is no room or nothing in it. Pure. */
 export function addMoment(line, m) {
   const was = line || newLine(), [made] = cleanMoments([{ ...m, at: moment(m?.at, was.long) }]);
@@ -197,7 +202,7 @@ export function momentsIn(line, from, to) {
 }
 /** One of them in words: "Turn on: Lamp in Hall". `ends`: as maker_project.js allEnds gives. Pure. */
 export function momentWords(m, ends) {
-  if (m.say) return `Say “${m.say}”`;
+  if (m.say) { const end = m.who && ends.find((e) => e.id === m.who); const by = end && (end.short || end.name); return by ? `${by} says “${m.say}”` : `Say “${m.say}”`; }
   const end = ends.find((e) => e.id === m.to.instance), port = end?.takes.find((p) => p.id === m.to.port);
   if (port) return end.id === NAMES ? `Call “${port.label}”` : `${port.label}: ${end.name}`;
   return end?.sends.some((p) => p.id === m.to.port) ? `Press: ${end.name}` : 'Something that is gone';

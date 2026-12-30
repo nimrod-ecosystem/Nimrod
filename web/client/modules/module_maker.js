@@ -120,7 +120,8 @@ function projectFor(ctx) {
   });
 }
 const thingOf = (project) => { const e = project.ends().find((x) => x.id === project.picked()); return e ? { e, t: e.part.thing ? thingIn(project.get().place, e.room, e.part.thing) : null } : null; };
-const boxFor = (project) => { const maker = createMaker({ row: () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } } }); return (t) => maker.get(t).size; };
+const makerFor = (project) => createMaker({ row: () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } } });
+const boxFor = (project) => { const maker = makerFor(project); return (t) => maker.get(t).size; };
 const STOP_FIRST = '<p>Press Stop to change things.</p>';
 
 // ---- An open module's settings, and what it sends and takes (maker_opened.js) ----
@@ -493,7 +494,7 @@ function mountProjects(el, project) {
   el.addEventListener('change', named); el.addEventListener('input', typed); el.addEventListener('keydown', enter);
   return { draw, act, takeFile, destroy() { calm(); saves.destroy(); el.removeEventListener('input', typed); el.removeEventListener('keydown', enter); try { gone = true; offOld?.(); offMade(); } catch { /* gone */ } el.removeEventListener('change', named); } };
 }
-const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project, root, light) => mountLine(el, project, { btn, stopFirst: STOP_FIRST, light }), projects: mountProjects };
+const PANES = { things: either(mountThings, mountParts), numbers: either(mountNumbers, mountSignals), wires: mountWires, time: (el, project, root, light) => mountLine(el, project, { btn, stopFirst: STOP_FIRST, light, maker: makerFor(project) }), projects: mountProjects };
 const NAMES = { things: 'Things', numbers: 'Numbers', wires: 'Wires', time: 'Time', projects: 'Projects' };
 const MODULE_NAMES = { things: 'Settings', numbers: 'Sends and takes', wires: 'Wires', projects: 'Projects' };
 

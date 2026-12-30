@@ -14,7 +14,9 @@ import { roomScene, poseOf, pointAt } from './world_room3d.js';
 import { attachHandles3d } from './handles3d.js';
 import { PRESS, middleOf, canOf, isSmall, askOf } from './world_handles.js';
 import { WALL, WALLS, TURN_STEP, doorsOf, sizeOf, keepIn, reach, thingIn, changeThing } from './world_place.js';
-import { isButton, labelOf } from './world_things.js';
+import { isButton, labelOf, paperOf } from './world_things.js';
+import { workOut, whereIs } from './maker_people.js';
+import { frameOf } from './cast_paper.js';
 import { createWalker, WALK } from './walker.js';
 import { locks } from './maker_puzzles.js';
 
@@ -92,10 +94,46 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   let size = [1, 1, 1], scene = null, light = null, dead = false, frame = null, last = 0, drag = null, stale = false, swing = 0, walker = null, padJump = false, padUse = false, opened = new Map(), wantRoom = false, resting = false;
   let handles = null, late = false;               // the arrows and knobs on the picked thing (Build only); `late`: something changed while one was held
   const held = new Set(), nudges = [];
+  // The people (cast_paper.js) in the picture: { name, it: the drawing's node, thing, p: what the line has for them, or none, show: what the room had them as, at }.
+  let figures = [], troupe = { place: null }, stood = new Map();
+  /** What the line has for whom, worked out once for a place and a line. */
+  const people = () => {
+    const { place: pl, line } = project.get();
+    if (troupe.place !== pl || troupe.line !== line) troupe = { place: pl, line, all: workOut(pl, line, maker) };
+    return troupe.all;
+  };
+  const walkOff = () => new Set([...people().values()].filter((p) => p.walks.length && here() === p.home.room).map((p) => p.thing.id));       // nobody who walks is in the way of whoever plays
+  /** Where somebody on the line is now, or null for one who is where the place has them. `t` a thing of the shown room. */
+  const whereNow = (t) => { const s = project.second?.() ?? null, p = s !== null && people().get(keyOf(t.id)); return p ? whereIs(p, s, { held: project.pace().held || still() }) : null; };
+  /** Those of a room just made, and whoever comes into it from another: out of sight until they do. */
+  function gather(made) {
+    const kids = made.root.kids, r = room(), inIt = (name, thing, p) => { const k = kids.find((q) => q.name === name), it = k && find(k, `${name}.it`); if (it) figures.push({ name, id: `${r}/${name}`, it, thing, p, show: k.show !== false, at: [...k.at] }); };
+    figures = [];
+    for (const p of people().values()) if (p.home.room !== r && p.walks.some((w) => w.track?.steps.some((x) => x.room === r))) { const n = maker.get(p.thing).node(`way.${p.who}`); kids.push(Object.assign(n, { scale: p.thing.size, show: false })); inIt(`way.${p.who}`, p.thing, p); }
+    for (const t of place().rooms[r].things) if (paperOf(t.of)) inIt(t.id, t, people().get(`${place().id}.${place().rooms[r].id}.${t.id}`) || null);
+  }
+  const find = (n, name) => (n.name === name ? n : (n.kids || []).reduce((got, k) => got || find(k, name), null));
+  /** Everybody where they are at this moment, turned to whoever looks. `fresh`: the room was just made, and is not drawn yet. True when somebody moved, or stands another way. */
+  function act(fresh = false) {
+    if (!figures.length || !scene && !fresh) return false;
+    const s = project.second?.() ?? null, held = project.pace().held || still(), turn = facing().turn; let any = false;
+    for (const f of figures) {
+      const w = f.p && s !== null ? whereIs(f.p, s, { held }) : null, how = w?.how || {}, key = JSON.stringify(how), paper = paperOf(f.thing.of);
+      // A drawing that is not made yet is waited for: until then they stand as they did. Building, the room is drawn again when it comes.
+      if (key !== stood.get(f.id) && (frameOf(paper, how) || !project.playing() || !stood.has(f.id))) { stood.set(f.id, key); if (!fresh) { for (const q of f.it.pictures) q.how = how; scene.repaint(`${f.name}.it`); any = true; } }
+      if (fresh) for (const q of f.it.pictures) q.how = JSON.parse(stood.get(f.id));
+      const n = fresh ? null : scene.node(f.name); if (!n) continue;
+      const show = w ? (f.show || f.name.startsWith('way.')) && w.room === room() : f.show, at = w ? [w.at[0], w.at[1], w.at[2]] : f.at;
+      if (n.show !== show || n.at.some((v, i) => v !== at[i])) any = true;
+      n.show = show; n.at = at; n.turn = [0, turn, 0];
+    }
+    return any;
+  }
   // The line of time may say where it is seen from (maker_project.js view), and that can be another room than the one somebody is in, `here`.
   const onLine = () => project.view?.() || null, here = () => project.room(), room = () => onLine()?.room || here(), elsewhere = () => project.playing() && room() !== here(), hereSize = () => sizeOf(place(), here());
   let shownRoom = '', lineEye = '', before = null, gliding = false;        // before: where the eye was before a moment on the line was looked at
   const place = () => project.get().place, back = () => (project.looking?.() ?? project.seen?.() ?? null) !== null, now = () => (project.playing() || back() ? project.nowIn(room()) : {});       // back: looking at how it was
+  const solidsHere = () => { const off = walkOff(); return solidsOf(place(), here(), project.nowIn(here()), boxOf).filter((b) => !off.has(b.id)); };
   const boxOf = (t) => maker.get(t).size, keyOf = (id) => (id[0] === 'd' ? `${place().id}.${id}` : `${place().id}.${place().rooms[room()].id}.${id}`);
   /** What it is called: by whoever built it, or by what it is. */
   const nameOf = (id, or) => project.does?.(keyOf(id))?.name || or;
@@ -129,20 +167,20 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   orbit.turnBy(0, 0);            // it lays the page, so not before the handles are there
   /** On the picked thing, while it is in sight and is not being slid. */
   function layHandles() {
-    const got = scene && !drag ? chosen() : null, r = got && scene.rectOf(got.t.id), at = r && middleOf(size, got.t, boxOf(got.t)), mid = at && scene.spotOf(at);
+    const got = scene && !drag ? chosen() : null, off = got && whereNow(got.t), r = got && scene.rectOf(got.t.id), at = r && middleOf(size, got.t, boxOf(got.t)), mid = at && scene.spotOf(at);
     const seen = mid && mid[0] >= 0 && mid[1] >= 0 && mid[0] <= el.clientWidth && mid[1] <= el.clientHeight;
-    handles.show(seen ? { id: got.key, at, name: nameOf(got.t.id, labelOf(got.t.of, row())), can: canOf(got.t, { small: isSmall(el.clientWidth, el.clientHeight) }) } : null);
+    handles.show(seen && !(off && (off.room !== room() || off.at[0] !== got.t.x || off.at[2] !== got.t.z)) ? { id: got.key, at, name: nameOf(got.t.id, labelOf(got.t.of, row())), can: canOf(got.t, { small: isSmall(el.clientWidth, el.clientHeight) }) } : null);
   }
   function show() {
     if (dead) return;
     // One is held: the picture is made again when it is let go. Unless what it is on is gone, or somebody pressed Play: then it is let go now.
     if (handles.busy()) { if (chosen()) late = true; else handles.cancel(); return; }
     const made = stageOf(place(), room(), maker, { now: now(), playing: project.playing() });
-    size = made.size; light = made.light;
+    size = made.size; light = made.light; gather(made); act(true);
     if (!scene) { try { scene = makeScene(canvas, { root: made.root, light, room: size, onReady: () => aim(), onLost: () => aim(), onFail: (e) => { console.error('module maker: the picture', e); scene = null; delete el.dataset.wait; el.dataset.plain = '1'; lay(); } }); } catch (e) { console.error('module maker: the picture', e); scene = null; } }
     else { scene.replace(made.root, size); scene.light(light); }
     el.dataset.plain = scene ? '0' : '1';
-    if (project.playing() && walker) walker.world({ size: hereSize(), solids: solidsOf(place(), here(), project.nowIn(here()), boxOf) });
+    if (project.playing() && walker) walker.world({ size: hereSize(), solids: solidsHere() });
     // What was held when the picture went to another room is let go: it is not somebody asking for it back.
     if (room() !== shownRoom && elsewhere()) { held.clear(); nudges.length = 0; }
     shownRoom = room(); follow(); pose(); aim();
@@ -174,7 +212,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (dead) return;
     if (scene) {
       const c = cam(), s = facing(), gone = nearWalls(s.turn, s.tilt), put = (n, on) => { const q = scene.node(n); if (q) q.show = on; };
-      scene.camera(c);
+      scene.camera(c); act();
       for (const w of WALLS) put(`wall.${w}`, !gone.includes(w));
       for (const t of place().rooms[room()].things) if (t.wall) put(t.id, !gone.includes(t.wall));
       for (const d of doorsOf(place(), room())) put(d.id, !gone.includes(d.wall));
@@ -210,7 +248,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     const b = e.target.closest?.('[data-spot]');
     if (!b || project.playing() || (e.button ?? 0) !== 0) return;
     const t = thingIn(place(), room(), b.dataset.name);
-    drag = t && !t.wall ? { id: e.pointerId, t, from: floorAt(e, t.y), x: e.clientX, y: e.clientY, going: false, to: null, b } : null;
+    drag = t && !t.wall && !whereNow(t) ? { id: e.pointerId, t, from: floorAt(e, t.y), x: e.clientX, y: e.clientY, going: false, to: null, b } : null;
     if (drag) { try { b.setPointerCapture(e.pointerId); } catch { /* a test's pointer */ } }
   }
   function move(e) {
@@ -256,8 +294,8 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   function press() {
     if (!project.playing() || !walker) return false;
     if (takeBack()) return true;
-    const p = walker.state().at, near = [...doorsOf(place(), room()).filter((d) => presses(d.id)).map((d) => { const q = inside(size, d).at; return { t: d, far: Math.hypot(q[0] - p[0], q[2] - p[2]) }; }), ...place().rooms[room()].things.filter((t) => presses(t.id, t.of) && now()[t.id]?.shown !== false).map((t) => {
-      const w = t.wall && WALL[t.wall], q = w ? [w.dx * size[0] / 2 - w.dz * t.along, w.dz * size[2] / 2 + w.dx * t.along] : [t.x, t.z];
+    const p = walker.state().at, near = [...doorsOf(place(), room()).filter((d) => presses(d.id)).map((d) => { const q = inside(size, d).at; return { t: d, far: Math.hypot(q[0] - p[0], q[2] - p[2]) }; }), ...place().rooms[room()].things.filter((t) => presses(t.id, t.of) && now()[t.id]?.shown !== false && (whereNow(t)?.room ?? room()) === room()).map((t) => {
+      const w = t.wall && WALL[t.wall], on = whereNow(t), q = on ? [on.at[0], on.at[2]] : w ? [w.dx * size[0] / 2 - w.dz * t.along, w.dz * size[2] / 2 + w.dx * t.along] : [t.x, t.z];
       const b = t.wall ? [0, 0, 0] : boxOf(t);
       return { t, far: Math.hypot(q[0] - p[0], q[1] - p[2]) - (Math.min(b[0], b[2]) * t.size) / 2 };
     })].filter((x) => x.far <= REACH_M).sort((a, b) => a.far - b.far)[0];
@@ -295,11 +333,11 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (stale) { stale = false; show(); }
     const v = onLine(), key = v ? JSON.stringify(v) : '', turned = key !== lineEye;
     if (turned) { lineEye = key; if (room() !== shownRoom) show(); }
-    const was = JSON.stringify(walker.state().at), s = walker.step(dt, asked(dt));
+    const moved = act(), was = JSON.stringify(walker.state().at), s = walker.step(dt, asked(dt));
     if (s.moving) swing += dt * 9;
     const d = s.bumped && doorAt(place(), here(), hereSize(), s.at, s.bumped);
-    if (d && !(resting || project.won?.())) { if (project.locked?.(keyOf(d.id))) { pressThing(d.id); pose(); aim(true); } else walkThrough(d); } else if (was !== JSON.stringify(s.at) || s.moving || wantRoom || turned) { wantRoom = false; pose(); aim(true); } else if (gliding) aim();        // the view has stopped: once more, sharp
-    gliding = turned;
+    if (d && !(resting || project.won?.())) { if (project.locked?.(keyOf(d.id))) { pressThing(d.id); pose(); aim(true); } else walkThrough(d); } else if (was !== JSON.stringify(s.at) || s.moving || wantRoom || turned || moved) { wantRoom = false; pose(); aim(true); } else if (gliding) aim();        // the view has stopped: once more, sharp
+    gliding = turned || moved;
     frame = raf(tick);
   }
   let shut = null;
@@ -318,7 +356,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   function begin() {
     // The first clear place on the floor, near the front.
     before = null; lineEye = ''; show();
-    const size = hereSize(), solids = solidsOf(place(), here(), project.nowIn(here()), boxOf), clear = ([x, z]) => solids.every((b) => Math.abs(x - b.x) > b.w / 2 + WALK.radius || Math.abs(z - b.z) > b.d / 2 + WALK.radius);
+    const size = hereSize(), solids = solidsHere(), clear = ([x, z]) => solids.every((b) => Math.abs(x - b.x) > b.w / 2 + WALK.radius || Math.abs(z - b.z) > b.d / 2 + WALK.radius);
     const tries = []; for (let z = size[2] / 2 - 0.6; z > -size[2] / 2; z -= 0.4) for (const x of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) if (Math.abs(x) < size[0] / 2 - 0.4) tries.push([x, z]);
     const [x, z] = tries.find(clear) || [0, 0];
     walker = createWalker({ size, solids, at: [x, 0, z], turn: 180 });
