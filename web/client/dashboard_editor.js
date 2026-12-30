@@ -161,6 +161,8 @@ export function openDashboardEditor(opts = {}) {
   function build(base, entryOf) {
     const ok = known();
     const placed = model.items().filter((it) => !it.fixed && ok.has(it.id)).map(entryOf);
+    // One this page does not know of (another device added it since) is not in the windows, so they have no say in it.
+    placed.push(...(Array.isArray(base.placed) ? base.placed : []).filter((e) => e && e.id && !ok.has(e.id)));
     const next = { ...base, placed };
     if (savable && !placed.length && !Array.isArray(base.placed)) delete next.placed;   // nothing added, nothing changed
     // Room objects' doors, onto the scene's recipe.

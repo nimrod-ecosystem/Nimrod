@@ -1868,17 +1868,20 @@ export function createArrangement({
     const before = to < rest.length ? rest[to] : rest[rest.length - 1].nextSibling;
     moveKeeping(stageEl, cell, before);
     const was = layout.slots.slice();
-    const order = cellsNow();
-    const slots = order.map((c) => was[Number(c.dataset.slot)] ?? null);
+    const order = cellsNow(), places = order.map((c) => Number(c.dataset.slot));
+    const slots = places.map((n) => was[n] ?? null);
     order.forEach((c, i) => c.setAttribute('data-slot', String(i)));
     layout = { ...layout, slots };
     const slotOf = (r) => Number(r.el?.closest?.('.k-cell')?.dataset.slot);
     slotRecs.sort((a, b) => slotOf(a) - slotOf(b));
     const base = savedBase();
     if (base) {
+      // A part this page does not know of (another device added it since) is saved where it is, not what stands in for it here.
+      const kept = Array.isArray(base.slots) ? base.slots : [];
+      const saved = places.map((n, i) => (kept[n] && !profile?.modules?.some((m) => m.id === kept[n]) ? kept[n] : slots[i]));
       // Ids a saved list keeps past the preset's count (withPreset: kept for a switch back to a bigger layout) stay.
-      const extra = (Array.isArray(base.slots) ? base.slots.slice(slots.length) : []).filter((s) => !s || !slots.includes(s));
-      saveLayout({ ...base, slots: [...slots, ...extra] }, base);
+      const extra = kept.slice(slots.length).filter((s) => !s || !saved.includes(s));
+      saveLayout({ ...base, slots: [...saved, ...extra] }, base);
     }
     afterMove(id);
     return true;
