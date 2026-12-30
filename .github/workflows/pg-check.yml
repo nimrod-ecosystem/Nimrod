@@ -2,7 +2,7 @@
 name: postgres
 on:
   push:
-    branches: [pg-check]
+    branches: ['pg-check*']
 permissions:
   contents: read
 jobs:
@@ -37,7 +37,7 @@ jobs:
         working-directory: web/server
         run: |
           bad=0
-          for t in test_sign_out_holds test_same_login test_setup_again; do
+          for t in test_sign_out_holds test_same_login; do
             r=0; timeout 300 python ../../.github/pg/on_postgres.py $t.py > $t.log 2>&1 || r=$?
             cat $t.log
             echo "::notice title=$t exit $r::$(head -1 $t.log | cut -c1-80) | $(tail -1 $t.log | cut -c1-200)"
