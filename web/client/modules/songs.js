@@ -19,7 +19,8 @@ import { createSongs, ROW } from '../songs_kept.js';
 import { createSongPlayer } from '../songs_play.js';
 import { PHRASE_PREFIX, COLUMN_WORDS, clipsIn, newPhraseId, normalizeOwn } from '../clips.js';
 import { createNoteEditor, emptyPhrase } from '../note_editor.js';
-import { SHARED_KEY, savedKits, savedSounds, instrumentFor } from '../sound_names.js';
+import { SHARED_KEY, savedKits, savedSounds } from '../sound_names.js';
+import { createSongPads, recordingsIn, missingWords } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createMusicOut, MUSIC_PORTS } from '../music_out.js';
@@ -106,6 +107,10 @@ registerModule(
     const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
     const raf = ctx.everyFrame || ((fn) => { let id = 0; const go = () => { id = requestAnimationFrame(go); fn(); }; id = requestAnimationFrame(go); return () => cancelAnimationFrame(id); });
     const pool = () => { try { return shared?.get?.() || {}; } catch { return {}; } };
+    const pads = createSongPads({ row: pool, sounds: ctx.padSounds || null }), soundsFor = ctx.instrumentFor || pads.instrumentFor;
+    let padsFor = '', padsGone = 0;
+    /** The recordings on its kits' pads are read as soon as a kit is in the song: Play does not wait. */
+    function readPads() { const files = recordingsIn(song(), pool()).join(); if (files !== padsFor) { padsFor = files; pads.ready(song()).then((n) => { if (padsFor === files) padsGone = n; }); } }
     const $ = (q) => root.querySelector(q);
     const song = () => kept.get(), bar = () => METERS[song().meter];
     const row = () => song().rows.find((r) => r.id === rowId) || song().rows[0] || null;
@@ -124,7 +129,7 @@ registerModule(
       if (editor) edit(null);
       clearTimer(ending);
       if (!player.play(from)) { tell('There is no sound to be had here.'); return false; }
-      tell(band.state().waiting ? 'Waiting for the speaker. It starts when the other sound stops.' : `Playing from ${placeWords(song(), from < S.longOf(song()) ? from : 0)}.`);
+      tell(band.state().waiting ? 'Waiting for the speaker. It starts when the other sound stops.' : `Playing from ${placeWords(song(), from < S.longOf(song()) ? from : 0)}.${padsGone ? ` ${missingWords(padsGone)}` : ''}`);
       ending = setTimer(() => stop('It stopped by itself after an hour. Press Play for more.'), STOP_AFTER_MIN * 60000);
       watch(); draw(); return true;
     }
@@ -281,11 +286,12 @@ registerModule(
     async function makeSound() {
       if (making) return;
       const mine = making = {}, one = song(); let quarter = 0; tell('Making the sound file.'); drawn = ''; draw();
-      const got = await soundOfSong(one, { instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, pool())), stopped: () => dead || making !== mine,
+      const missing = await pads.ready(one); if (dead || making !== mine) return;
+      const got = await soundOfSong(one, { instrumentFor: soundsFor, stopped: () => dead || making !== mine,
         onPart(x) { const q = Math.floor(x * 4); if (q > quarter && q < 4 && making === mine) { quarter = q; tell(`Making the sound file: ${q * 25}%.`); } } });
       if (dead || making !== mine) return;
       making = null; drawn = ''; draw(); if (got.why) { tell(got.why); return; }
-      (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(one.name)}.wav`, got.wav, 'audio/wav'); tell(`${one.name}.wav is saved.${one.again ? ' It goes round once in it.' : ''}`);
+      (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(one.name)}.wav`, got.wav, 'audio/wav'); tell(`${one.name}.wav is saved.${one.again ? ' It goes round once in it.' : ''}${missing ? ` ${missingWords(missing)}` : ''}`);
     }
     /** A MIDI file, taken apart into rows and clips. What could not come along is said. */
     async function takeMidi(file) {
@@ -395,7 +401,7 @@ registerModule(
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
         mount.innerHTML = `<div class="so" tabindex="0" role="group" aria-label="${TITLE}"><p class="so-say" data-say role="status" aria-live="polite"></p><div data-edit></div><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
-        band = createBand({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || TYPE}`, volume: 1, tempos: SONG_TEMPO, instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, pool())),
+        band = createBand({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || TYPE}`, volume: 1, tempos: SONG_TEMPO, instrumentFor: soundsFor,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         player = createSongPlayer({ band, song: () => kept.get(), onEnd: over, ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
         saves = createSaveView({ saved: ctx.saved || createSaved({ kind: 'song' }), doc, btn, redraw: () => { drawn = ''; draw(); }, others: () => kept.list().map((o) => o.name), now: () => ({ id: song().id, name: song().name, thing: song() }),
@@ -422,8 +428,9 @@ registerModule(
         hear(TOPICS.play, () => { if (!player.playing()) play(at); }); hear(TOPICS.start, () => play(0)); hear(TOPICS.stop, () => stop()); hear(TOPICS.ask, () => { told = ''; say(); });
         // An open list gets the presses: it lies over the page. Without this the light went on behind it, and a switch could not pick a clip.
         const walks = () => choosing || walk;
-        offs.push(bindWalk(bus, TYPE, { next: () => walks().next(), prev: () => walks().prev(), select: () => walks().select() }), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); draw(); say(); }));
-        for (const [s, fn] of [[shared, () => draw()], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        offs.push(bindWalk(bus, TYPE, { next: () => walks().next(), prev: () => walks().prev(), select: () => walks().select() }), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); readPads(); draw(); say(); }));
+        readPads();
+        for (const [s, fn] of [[shared, () => { readPads(); draw(); }], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         offs.push(() => { try { mine?.flush?.(); mine?.destroy?.(); } catch { /* fine */ } });
         own.set(state?.get?.() || {}); draw(); tell(kept.note() || (S.longOf(song()) ? 'Press Play.' : song().rows.length ? 'Put a clip in.' : 'Add a row, and put a clip in it.')); say();
       },

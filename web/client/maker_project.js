@@ -80,7 +80,7 @@ export const UNDO_MOST = 50;          // as the World Builder: each step is a fe
 export const WIRES_MAX = 200;         // five for each of the most things one room can have (world_place.js THINGS_MAX, 40). A guess
 export const DAY = 'day';
 const OURS = [DAY, NAMES, BAR, TALKS, SONGS];      // the ends every project has under the same words: one that plays beside others is given its own (`apart`)
-const DAY_PORTS = [
+export const DAY_PORTS = [
   { id: 'hour', direction: 'out', class: 'continuous', type: 'number', range: [0, 24], label: 'All day long' },
   { id: 'minute', direction: 'out', class: 'event', type: 'signal', label: 'A new minute' },
 ].map(normalizePort);

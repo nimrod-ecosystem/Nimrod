@@ -72,14 +72,17 @@ export function createModelsKept({ idb = null, dbName = DB, now = () => Date.now
     load() { return loading || (loading = run('readonly', (s) => s.getAll()).then((rows) => { for (const r of rows || []) if (!known.has(r.id)) known.set(r.id, about(r)); return api.list(); }).catch(() => { loading = null; return api.list(); })); },
     list: () => [...known.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
     about: (id) => known.get(id) || null,
+    /** The files of one, as they came, to be handed on by a person who asks for that (share_zip.js): { name, scale, files: [{ name, blob }] }, or null. */
+    async filesOf(id) { try { const r = await run('readonly', (s) => s.get(id)); return r ? { name: r.name, scale: r.scale || 1, files: r.files.map((f) => ({ name: f.name, blob: f.blob })) } : null; } catch { return null; } },
     /** Read the files a person chose and keep each model in them. Never throws: what went wrong is a sentence in `notes`. */
-    async add(files, { most = null } = {}) {
+    // `scale`: how big it was drawn where it came from, in place of `most`.
+    async add(files, { most = null, scale = null } = {}) {
       let got; try { got = await reader(); } catch { return { added: [], notes: ['The part that reads models could not be loaded. Try again when you are online.'] }; }
       const { readModels, partsOf, boxOf } = got, all = [...files], { models, notes } = await readModels(all), added = [], alone = new Set(models.map((m) => m.file));
       for (const m of models) {
         const its = all.filter((f) => f.name === m.file || !alone.has(f.name)), had = await already(its, m).catch(() => null);
         if (had) { const is = known.get(had.id) || about(had), now1 = is.moves ? is : { ...is, ...says(m) }; known.set(had.id, now1); if (!open.get(had.id)?.look) open.set(had.id, { look: lookOf({ scale: had.scale, partsOf }, m) }); added.push(now1); continue; }
-        const { lo, hi } = m.only ? { lo: [0, 0, 0], hi: [0, 0, 0] } : boxOf(m), k = most ? Math.min(1, ...most.map((v, a) => (hi[a] > lo[a] ? v / (hi[a] - lo[a]) : 1))) : 1, at = Number(now());
+        const { lo, hi } = m.only ? { lo: [0, 0, 0], hi: [0, 0, 0] } : boxOf(m), k = scale > 0 && scale <= 1 ? scale : most ? Math.min(1, ...most.map((v, a) => (hi[a] > lo[a] ? v / (hi[a] - lo[a]) : 1))) : 1, at = Number(now());
         if (k < 1) notes.push(`${m.name}: it was made smaller, to fit in here.`);
         const row = { id: `m-${Math.floor(at).toString(36)}-${Math.random().toString(36).slice(2, 8)}`, name: m.name, tags: m.tags, scale: k, ...says(m), file: m.file, at,
           files: its.map((f) => ({ name: f.name, blob: f })) };
