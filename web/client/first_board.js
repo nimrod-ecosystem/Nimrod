@@ -9,7 +9,8 @@
 // (input_runtime.js, from the same note). While it is up it takes the page's presses, so the dashboard being built under it does
 // not act on them too.
 //
-// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the ask is handed over with the rest and sent then. If the board goes with
+// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the ask is handed over with the rest and sent then. The press is answered at
+// once: nobody has been asked yet, and the page has to stay open for it (a page that is closed can tell nobody). If the board goes with
 // nothing to hand it to, it says that nobody was asked: silence could be taken for somebody on their way (come_ask.js).
 //
 // What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
@@ -41,6 +42,9 @@ const HELD_MS = 2000;
 // 0.14 s (2026-12-30), so three seconds is a site in trouble, and still sooner than the 5 to 8 a dashboard took. A guess.
 const ANSWER_MS = 3000;
 const LOOK_MS = 50;                    // how often it looks for that moment
+// How often it looks at whose browser this is now (auth.js whoseHere: a cookie, read on this device). A quarter of a second: a
+// word being said then stops before the next one, and four reads a second cost nothing that shows. A guess.
+const WHOSE_MS = 250;
 
 /**
  * WHOSE BOARD MAY BE DRAWN, AND WHEN (2026-12-30). `me`: a promise of auth.js whoIsHere, already on its way.
@@ -56,13 +60,15 @@ export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSW
   if (!note) return null;
   // A visitor's own board has no login: it is theirs while nobody is signed in.
   const same = () => (note.user ? !!note.whose && note.whose === whose() : !whose());
+  let said = '';                                // the mark the site gave with its answer
   if (!(whose().startsWith('key:') && same())) {
     const who = await Promise.race([Promise.resolve(me).catch(() => null), new Promise((res) => setTimeout(res, answerMs, null))]);
     if (who?.me?.user || who?.status === 401) {
       if ((who.me?.user || '') !== (note.user || '')) { forgetNote(key, storage); return null; }
+      said = who.whose || '';
     } else if (!same()) return null;            // the note stays, for its own person
   }
-  return openFirstBoard({ search, storage, ...rest });
+  return openFirstBoard({ search, storage, whose, said, ...rest });
 }
 
 /**
@@ -72,11 +78,17 @@ export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSW
  *   drop()      go, handing nothing over (another page is taking this one's place)
  */
 export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null,
-  makeGamepads = null, waitMs = WAIT_MS, say = speak } = {}) {
+  makeGamepads = null, waitMs = WAIT_MS, say = speak, whose = whoseHere, said = '' } = {}) {
   const key = pageKey(search);
   const note = readNote(key, storage);
   if (!note) return null;
 
+  // SOMEBODY ELSE HAS SIGNED IN, OR THIS PERSON OUT, on any page of this browser. The browser's own mark says so at once; the site
+  // only with its next answer to this page (pageIsOver), and words went on being said until then.
+  // A key's mark is made on this device and is not the site's, so those two are not compared.
+  const at = whose();
+  const other = () => whose() !== at || !!(at && said && !at.startsWith('key:') && at !== said) || pageIsOver(note.user || null);
+  if (other()) return null;
   const host = document.createElement('div');
   host.dataset.firstBoard = '';
   if (note.surface) host.dataset.panelSurface = note.surface;
@@ -87,6 +99,14 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   box.className = 'k-mod mod-host';
   box.style.cssText = 'position:absolute;inset:0';
   const line = document.createElement('div');
+  // About a "come here" press: over the board's own top row, off the cards. A press on it takes it away and presses nothing under it.
+  // It goes by itself after as long as the screen shows any note (output_channels.js holdMs notify): that row has buttons.
+  const notYet = document.createElement('div');
+  notYet.dataset.notYet = '';
+  notYet.setAttribute('role', 'status');
+  notYet.addEventListener('click', () => notYet.remove());
+  let notYetGoes = null;
+  notYet.style.cssText = 'position:absolute;z-index:1;left:0;right:0;top:0;padding:.6em .8em;font-size:1.1rem;line-height:1.35;background:var(--surface,#fff);color:var(--text,#111);border-bottom:2px solid var(--border,#888)';
   host.append(box, line);
   into.append(host);
 
@@ -102,11 +122,15 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   function go() {
     if (gone) return;
     gone = true;
+    clearInterval(watch);
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, onFinger, true);
     try { runtime?.destroy(); offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
     host.remove();
     if (asks.size) say('That page is not open now, so nobody was asked to come.');
   }
+  /** It is somebody else's browser now: nothing waiting is said, and the word being said stops. */
+  function hush() { waiting = null; output?.silence(); go(); }
+  const watch = setInterval(() => { if (other()) hush(); }, WHOSE_MS);
   // A QUIET MOMENT: nothing held, nothing being said, and the last press long enough ago that a shaky second one, or a scan's
   // pause after a choice, is over. All of that is this board's to finish.
   const fingers = new Set();
@@ -121,7 +145,9 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const quiet = () => !held() && !talking && performance.now() - lastPress >= restMs;
   /** `ch`, counting the words it is in the middle of. */
   const counted = (ch) => ({ ...ch, present(item, { done }) {
-    if (waiting) { waiting.push({ text: item.text, source: item.source, ...(item.data ? { data: item.data } : {}) }); done(); return null; }
+    if (other()) { Promise.resolve().then(hush); done(); return null; }
+    // "Not asked yet" is not handed over: the dashboard's board asks, and says how that went.
+    if (waiting) { if (item.source !== 'come-ask') waiting.push({ text: item.text, source: item.source, ...(item.data ? { data: item.data } : {}) }); done(); return null; }
     let on = true;
     const over = () => { if (on) { on = false; talking -= 1; } };
     talking += 1;
@@ -135,7 +161,14 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     // The panel's own id, so a switch set to one panel's one card finds it. Its bus is its own: the dashboard hears none of this.
     inst = mountModule('board', { mount: box, bus, state, output, instanceId: note.id, user: note.user || null,
       events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
-      askLater: (who) => { if (who?.id) asks.set(who.id, who); },
+      askLater: (who) => {
+        if (!who?.id) return;
+        asks.set(who.id, who);
+        const t = `${who.name || 'That person'} has not been asked yet. I will ask when this page is all the way open, so please keep it open.`;
+        notYet.textContent = t; host.append(notYet);
+        clearTimeout(notYetGoes); notYetGoes = setTimeout(() => notYet.remove(), 6000);
+        output.say(t, { source: 'come-ask' });
+      },
       keepFirst: (b) => { board = b; return () => {}; } });
     inst.init();
     const saved = note.inputs ? { [INPUTS_KEY]: note.inputs } : {};
@@ -161,12 +194,11 @@ export function openFirstBoard({ search = location.search, storage = null, into 
 
   return {
     el: host,
-    who(user) { if ((user || '') !== (note.user || '')) { go(); waiting = null; output.silence(); forgetNote(key, storage); return false; } return true; },
+    who(user) { if ((user || '') !== (note.user || '')) { hush(); forgetNote(key, storage); return false; } return true; },
     async finish(ready = null) {
       const until = performance.now() + waitMs;
       let isReady = !ready;
       Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
-      const other = () => pageIsOver(note.user || null);      // somebody else has signed in since (auth.js): nothing goes to their board
       const look = () => new Promise((res) => setTimeout(res, LOOK_MS));
       while (!gone && !other() && !(isReady && quiet()) && performance.now() < until) await look();
       if (!gone && !other() && !quiet()) {
@@ -174,7 +206,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
         while (!gone && !other() && (talking || (held() && performance.now() < until + HELD_MS))) await look();
       }
       if (gone) { sayHere(); return; }
-      if (other()) { go(); output.silence(); return; }
+      if (other()) { hush(); return; }              // nothing goes to their board
       // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
       const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], say: waiting || [], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };

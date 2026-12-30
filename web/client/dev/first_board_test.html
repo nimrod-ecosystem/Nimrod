@@ -258,14 +258,14 @@ try {
     await sleep(30);
     const want = [];
     const words = [...early.el.querySelectorAll('.ab-card')].map((c) => c.textContent.trim()).filter(Boolean).slice(0, 3);
-    let went = false;
-    const going = early.finish().then(() => { went = true; });
+    let went = false, going = null;
     // About eight words a second said, and ten pressed, until the change and a few past it.
     for (let i = 0, more = 3; more > 0 && i < 40; i++) {
       if (went) more -= 1;
       if (went && id !== 'b1') break;                              // no board to press after it
       const w = words[i % words.length];
       press(card(went ? place : early.el, w)); want.push(w);
+      going ||= early.finish().then(() => { went = true; });      // after the first press, or there is a quiet moment to leave in
       await sleep(100);
     }
     await going;
@@ -293,7 +293,8 @@ try {
   const openAsk = async () => { both.length = 0; early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, say: (t) => toldNobody.push(t) }); await sleep(30); press(card(early.el, 'Come here')); };
   await openAsk();
   press(card(early.el, 'Come here'));
-  check('a card that asks somebody to come: nothing is claimed on the early board', !asked.length && !both.length, both.join());
+  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep it open/.test(t)), both.join());
+  check('...and shows it', /Robin has not been asked yet/.test(early.el.querySelector('[data-not-yet]')?.textContent || ''));
   await early.finish();
   check('*** ...and the dashboard\'s board asks, once ***', asked.join() === 'Robin' && !toldNobody.length, `${asked} / ${toldNobody}`);
   await openAsk();
@@ -370,6 +371,30 @@ try {
     check('a copy that does not say whose it was: not drawn', it === null && await seen() === 0);
     mark = 'mark-a';
 
+    // SOMEBODY ELSE SIGNS IN WHILE WORDS ARE WAITING. A word takes a while here, so five presses leave four waiting.
+    for (const [name, next, ready] of [['somebody else signs in, before the dashboard is up', 'mark-b', null], ['...while the change is waited for', 'mark-b', 150],
+      ['...and the same after a sign-out', '', 150]]) {
+      const said = [];
+      let stopped = 0;
+      mark = 'mark-a';
+      it = await openAs(later({ status: 200, whose: 'mark-a', me: { user: 'login-a' } }), kept(), { waitMs: 100, channels: { speech: { name: 'speech', concurrency: 1, available: () => true,
+        present(item, { done }) { said.push(item.text); const t = setTimeout(done, 600); return () => { stopped += 1; clearTimeout(t); }; } } } });
+      await sleep(30);
+      const cards = [...it.el.querySelectorAll('.ab-card')].filter((c) => c.textContent.trim());
+      for (let i = 0; i < 5; i++) press(cards[i % cards.length]);
+      let end = ready ? it.finish() : null;
+      await sleep(ready || 60);
+      const before = said.length;
+      mark = next;
+      await sleep(900);
+      await end;
+      check(`*** ${name}: the word stops, the waiting ones are not said, and the board goes ***`, before === 1 && said.length === 1 && stopped === 1 && !it.el.isConnected, `${before}, then ${said}; stopped ${stopped}`);
+    }
+    mark = 'mark-b';
+    it = await openAs(later({ status: 200, whose: 'mark-a', me: { user: 'login-a' } }), kept());
+    check('*** somebody else signs in between the site\'s answer and the drawing: not drawn ***', it === null);
+    drawn = 0; mark = 'mark-a';
+
     // THIS BROWSER'S OWN MARK (auth.js), with what is really kept here put back after.
     const keep = ['nimrod:deviceKey', 'nimrod:lastUser', 'nimrod:lastWhose'].map((k) => [k, localStorage.getItem(k)]), cookie = whoseHere();
     const setMark = (v) => { document.cookie = `nimrod_login=${v}; path=/${v ? '' : '; Max-Age=0'}`; };
@@ -444,6 +469,7 @@ try {
         i.init();
         return i;
       };
+      mark = 'mark-login-a';                      // as the site's answers here say it
       const begin = async () => { it = await openAs(whoIsHere('login-a'), kept({ id: 'b9' })); await sleep(20); press(card(it.el, 'Tea')); return dashboard(); };
 
       let i = await begin();
@@ -462,9 +488,8 @@ try {
       i = dashboard(); await sleep(20);
       k.settled();
       check('a page that stays open after another sign-in keeps its own mark on the copy', readNote('kiosk', kBox)?.whose === 'mark-a');
-      press(card(it.el, 'Tea'));
-      await it.finish(new Promise(() => {})); await sleep(60);
-      check('*** once the page knows, the early board goes at once and hands over nothing ***', !anyBoard() && rows['login-b'].length === 0);
+      await sleep(60);
+      check('*** once the page knows, no early board is drawn ***', it === null && !anyBoard() && rows['login-b'].length === 0);
       i.destroy(); k.destroy(); spot.remove();
     } finally { window.fetch = realFetch; console.error = quiet; eye.disconnect(); }
   }
