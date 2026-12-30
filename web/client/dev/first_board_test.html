@@ -451,6 +451,15 @@ try {
       let gaveUp = false;
       await whoIsHere(null, 40).catch(() => { gaveUp = true; });
       check('*** a site that takes the question and gives no answer counts as no answer ***', gaveUp);
+      const waits = [];
+      const answer = (user) => new Response(JSON.stringify({ user }), { status: 200, headers: { 'X-Nimrod-Login': 'mark-ask' } });
+      window.fetch = (url, init = {}) => new Promise((yes, no) => { waits.push(yes); init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+      await whoIsHere('login-a', 40).catch(() => {});
+      waits[0](answer('login-a'));                   // later than it was waited for
+      const got = await whoIsHere('login-a', 40).catch((err) => err);
+      check('*** every answer takes longer than that: the late one is taken by whoever asks next ***', got?.me?.user === 'login-a', String(got));
+      const none = await whoIsHere('login-a', 40).catch((err) => err);
+      check('...once', none?.name === 'TimeoutError', JSON.stringify(none));
     } finally { window.fetch = realFetch; console.error = quietly; forgetLogins(); }
   }
 

@@ -145,6 +145,9 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     tellAsk(a, text);
     if (!asked) asks.delete(a.who.id);         // nobody was asked, or nobody can tell, so the next press tries again
   }
+  // Read when a board with such a card opens, not at the press: on a slow connection they came behind the whole dashboard's files.
+  const askFiles = () => Promise.all([import('./come_ask.js'), import('./panel_account.js')]);
+  if (/"act":"come"/.test(JSON.stringify(note.row))) askFiles().catch(() => {});       // (a press reads them again)
   /** The site has said who is signed in. */
   function known(user) {
     if (!user || user !== note.user) return;
@@ -164,7 +167,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     const soon = setTimeout(() => { if (!posted && !gone && !other()) tellNotYet(a); }, ASK_SOON_MS);
     try {
       const work = (async () => {
-        const [{ boardComeAsk }, { panelAccount }] = await Promise.all([import('./come_ask.js'), import('./panel_account.js')]);
+        const [{ boardComeAsk }, { panelAccount }] = await askFiles();
         const acc = panelAccount({ personHost: { personId: note.person, user: note.user } });
         const rows = await acc.profiles.list();
         if ((rows || []).find((p) => p.id === note.profile)?.person_id !== note.person) return null;     // the dashboard is somebody else's now
