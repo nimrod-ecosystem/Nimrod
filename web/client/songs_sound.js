@@ -18,6 +18,7 @@ import { changeSong, longOf, speedsOf } from './songs.js';
 
 export const RATE = 44100;             // what a CD has, so every program takes it
 export const MINUTES_MOST = 15;        // about 160 megabytes of memory while it is made, and 80 of file. A guess at what a small computer has to spare
+const BLOCK = 128;                     // how many samples a browser works out at a time
 const STEP_S = 0.1;                    // as songs_play.js looks
 const READY_S = 0.1;                   // band.js begins a tenth of a second after it is told: that is taken off the front
 const END_S = 0.6;                     // and what still rings at the end fades over about half a second
@@ -34,8 +35,8 @@ export async function soundOfSong(song, { instrumentFor = undefined, onPart = ()
   if (!longOf(song)) return { why: 'Nothing in this song is heard yet.' };
   const seconds = secondsOf(song), looks = new Set(), one = song.again ? changeSong(song, { again: false }) : song;
   if (seconds > MINUTES_MOST * 60) return { why: `This song is longer than ${MINUTES_MOST} minutes, which is the most a sound file can be here.` };
-  let ac = null, band = null, player = null;
-  try { ac = make(1, Math.ceil((READY_S + seconds) * RATE), RATE); } catch { return { why: 'There is not enough memory here for a sound file of this song.' }; }
+  const length = Math.ceil((READY_S + seconds) * RATE); let ac = null, band = null, player = null;
+  try { ac = make(1, length, RATE); } catch { return { why: 'There is not enough memory here for a sound file of this song.' }; }
   if (typeof ac.suspend !== 'function') return { why: 'This browser can’t make a sound file. Chrome and Edge can.' };
   const every = (fn) => { looks.add(fn); return () => looks.delete(fn); };
   try {
@@ -44,7 +45,7 @@ export async function soundOfSong(song, { instrumentFor = undefined, onPart = ()
     if (!player.play(0)) return { why: 'The sound file could not be made.' };
     const got = await new Promise((done, fail) => {
       const step = (s) => {
-        if (s >= READY_S + seconds) return;
+        if (Math.ceil((s * RATE) / BLOCK) * BLOCK >= length) return;       // a stop is moved on to the next block, and one at the very end is refused
         ac.suspend(s).then(() => {
           if (stopped()) { done(null); return; }           // left where it is: nothing holds on to it, so it goes by itself
           for (const f of [...looks]) f();
