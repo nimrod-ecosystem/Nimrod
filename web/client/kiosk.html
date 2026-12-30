@@ -221,7 +221,10 @@ async function whoami() {
         ownerWhy: typeof j.owner_why === 'string' ? j.owner_why : '' };
     }
     return { state: 'error' };
-  } catch {
+  } catch (err) {
+    // NO ANSWER IN TIME is not the same as no site: the lists after this would wait on it too, and an old copy of them could be shown
+    // to somebody whose connection is only slow. So it is asked again. With no site at all, the copies are used at once, as before.
+    if (err?.name === 'TimeoutError') return { state: 'error' };
     const last = lastHere();
     return last ? { state: 'in', ...last, cached: true } : { state: 'error' };
   }

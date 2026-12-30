@@ -152,7 +152,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     for (const a of unasked()) askNow(a);
   }
   /**
-   * Send one ask from here (come_ask.js, as the dashboard's board does). Every request names the note's login, so the site refuses it if
+   * Send one ask from here (come_ask.js, as the dashboard's board does). The letter names the note's login, so the site refuses it if
    * somebody else has signed in. ONCE: when nothing was sent, the dashboard's board may send it. When it was sent and no answer came, it
    * may have arrived, so it is not sent again unless the card is pressed again, and that is said.
    */

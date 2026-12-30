@@ -22,16 +22,12 @@ export function cacheSet(key, val) {
 }
 
 // Fetch through the cache: return + store fresh on success; fall back to the last
-// cached value when the fetch fails, or gives no answer in `waitMs`; only throw if there's nothing cached.
-// (2026-12-30) Ten seconds, as auth.js ME_MS: a site that takes a request and does not answer it held a whole page up. With
-// nothing cached it waits as long as the browser does. An answer that comes later is still kept, for the next time.
-export async function cachedFetch(key, fetchFn, waitMs = 10000) {
-  let timer = null;
+// cached value when the fetch fails; only throw if there's nothing cached.
+export async function cachedFetch(key, fetchFn) {
   try {
-    const got = Promise.resolve(fetchFn()).then((v) => { cacheSet(key, v); return v; });
-    if (cacheGet(key) == null) return await got;
-    got.catch(() => {});
-    return await Promise.race([got, new Promise((_, no) => { timer = setTimeout(no, waitMs, new Error(`no answer: ${key}`)); })]).finally(() => clearTimeout(timer));
+    const v = await fetchFn();
+    cacheSet(key, v);
+    return v;
   } catch (err) {
     const c = cacheGet(key);
     if (c != null) return c;
