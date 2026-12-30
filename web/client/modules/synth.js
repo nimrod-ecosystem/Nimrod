@@ -130,7 +130,7 @@ registerModule(
     function keepNow() { clearTimeout(keepTimer); keepTimer = 0; if (view) { try { state?.set?.({ bench: current() }); } catch { /* this place only */ } } }
     function soundsHtml(btn, esc) {
       const now = view ? current() : null; const list = mine(); const kept = now && list.find((s) => s.id === now.id);
-      const say = !now ? '' : kept ? (same(kept, now) ? '' : ' (changed since you saved it)') : ' (not saved)';
+      const say = !now ? '' : kept ? (same(kept, now) ? '' : ' (changed since it was saved)') : ' (not saved)';
       return `<div class="sy-row"><p class="sy-lab">Sound: ${esc(now?.name || '')}${say}</p>${btn('save', 'Save')}${kept ? btn('copy', 'Save as a new one') : ''}`
         + `${kept ? btn('rename', 'Rename') + btn('delete', 'Delete') : ''}</div>`
         + `<details data-walk-section><summary>Ready-made sounds</summary><div class="sy-row">${Object.entries(READY).map(([k, s]) => btn(`ready:${k}`, s.name)).join('')}</div></details>`
@@ -178,7 +178,7 @@ registerModule(
 
     return {
       async init() {
-        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; } catch { shared = null; }
+        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; } catch { shared = null; }
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
@@ -200,7 +200,9 @@ registerModule(
         offs.push(bus.subscribe(`${TYPE}/note`, () => { used(); view.press('note'); }));
         offs.push(bus.subscribe(`${TYPE}/tune`, () => { if (!tuneTimer) tune(true); }));
         offs.push(bus.subscribe(`${TYPE}/stop`, hush));
-        const off = shared?.subscribe?.(() => { if (!dead) view?.sounds(); });
+        // The rows only. What is on the bench is somebody's work: it stays, and Save keeps the one it takes the place of as a version.
+        try { shared?.startPolling?.(); } catch (err) { console.error('synth: hearing of new sounds', err); }      // only a handle that polls hears of another panel's changes, as in songs.js
+        const off = shared?.subscribe?.(showVersions);
         if (typeof off === 'function') offs.push(off);
       },
       onShow() { midi?.show(true); view?.render(); },

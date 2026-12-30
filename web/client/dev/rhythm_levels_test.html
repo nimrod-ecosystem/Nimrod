@@ -21,7 +21,7 @@ Songs are stood in for by a fake player whose clock this page moves; one song is
 <div id="summary">running…</div>
 <script type="module">
 import { createPart, openAfter, asAudio } from '../rhythm_part.js';
-import { createSampler, buttonOfPad, padOfButton, padByHeight, PAD_SOUNDS } from '../rhythm_sampler.js';
+import { createSampler, createPads, buttonOfPad, padOfButton, padByHeight, PAD_SOUNDS } from '../rhythm_sampler.js';
 import { readyKit } from '../drum_kits.js';
 import { createLiveSong } from '../live_song.js';
 import { createFollow, levelAfter, SLOWEST, FASTEST, LOOK_AT } from '../rhythm_follow.js';
@@ -1032,6 +1032,14 @@ try {
       check('a kit with nothing in it leaves the song its own notes', createSampler({ song: real, lead: 'bell', kit: readyKit('empty'), play: {} }) === null);
       check('the recordings are the Drum pads panel\'s own', (await (await fetch('../modules/drum_pads.js')).text()).includes(`'${PAD_SOUNDS}'`));
 
+      {
+        const opts = {}, asked = [], subs = new Set(), kitWith = (more, at) => ({ kit_k: { id: 'k', name: 'K', updated: at, pads: readyKit('drums').pads.map((p, i) => ({ ...p, ...(more[i] || {}) })) } }); let polled = 0, now = kitWith({ 2: { key: 'KeyQ' } }, 1), gone = 0; const tellAll = (v) => { now = v; subs.forEach((f) => f()); };
+        const pads = createPads({ makeState: (k, o) => { opts[k] = o; return { load: async () => {}, get: () => structuredClone(now), startPolling() { polled += 1; }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, destroy() { gone += 1; } }; }, padSounds: { blob: async (f) => { asked.push(f); return null; } } });
+        await pads.loaded; check('*** the kits: it asks to hear of one made in another panel ***', polled === 1 && opts.synth?.pollMs === 15000, J([polled, opts])); await pads.ready('kit:k'); let inst = null; const stub = { notes: [], instrument: (_, i) => { inst = i; } }, begin = () => pads.sampler('kit:k', { song: stub, lead: 'bell', buttons: 16 });
+        const before = begin(); tellAll({ ...kitWith({ 2: { key: 'KeyW' }, 5: { hit: undefined, file: 'new.webm' } }, 2), kit_n: { id: 'n', name: 'New', updated: 2, pads: [{ hit: 'kick' }] } });
+        check('*** changed while a song is on: the song keeps the kit it began with, its keys too ***', pads.padOfKey('kit:k', 'KeyQ') === 2 && pads.padOfKey('kit:k', 'KeyW') === -1 && before.has.length === 16); check('a new kit is in the list at once', pads.list().some(([k, v]) => k === 'kit:n' && v === 'New')); await sleep(20); check('a new recording is read before the next song', asked.includes('new.webm'), J(asked));
+        const after = begin(); check('*** the next song has the kit as it is now ***', pads.padOfKey('kit:k', 'KeyW') === 2 && after.has.length === 15, J([pads.padOfKey('kit:k', 'KeyW'), after.has.length])); pads.destroy(); check('and it stops listening with the panel', !subs.size && gone === 1);
+      }
       const mine = { id: 'k1abc', name: 'My kit 1', updated: 1, pads: readyKit('drums').pads.map((p, i) => (i === 3 ? { name: 'Recording', file: 'gone.webm' } : p)) };
       const shelf = { makeState: () => ({ load: async () => {}, get: () => ({ kit_k1abc: mine }), destroy() {} }), padSounds: { blob: async () => null } };
       let ear = null; const midi = { state: () => 'on', names: () => ['Pads'], turnOn: async () => 'on', resume: async () => 'on', listen: (e) => { ear = e; return () => { ear = null; }; } };

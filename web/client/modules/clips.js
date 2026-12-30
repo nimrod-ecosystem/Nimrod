@@ -279,15 +279,16 @@ registerModule(
       const c = clipOf(clips, id); const p = c?.mine && row()[`${PHRASE_PREFIX}${id}`];
       if (!p) return;
       if (verb === 'delete') {
-        if (!await confirmInPlace(el, { lines: [`Delete ${c.phrase.name}?`], yes: 'Delete it' }) || dead) return;
+        if (!await confirmInPlace(el, { lines: [`Delete ${c.phrase.name}?`], yes: 'Delete it' }) || dead) { draw(); return; }
         stopClip(c, 'now');
         if (editor?.id() === id) edit(null);
         put({ [`${PHRASE_PREFIX}${id}`]: null }); draw(); tell(`${c.phrase.name} is deleted.`);
         return;
       }
       const to = await promptInPlace(el, { label: 'What is it called?', value: c.phrase.name, maxLength: 40 });
-      if (dead || !to) return;
-      put({ [`${PHRASE_PREFIX}${id}`]: { ...p, name: to } }); editor?.renamed(id, to); draw(); tell(`It is called ${to}.`);
+      if (dead) return;
+      const now = row()[`${PHRASE_PREFIX}${id}`]; if (!to || !now) { draw(); return; }      // as it is now: another panel may have changed it meanwhile
+      put({ [`${PHRASE_PREFIX}${id}`]: { ...now, name: to } }); editor?.renamed(id, to); draw(); tell(`It is called ${to}.`);
     }
 
     function press(act, el = null) {
@@ -385,7 +386,7 @@ registerModule(
           band.on('loop', () => { for (const [c, x] of on) if (x.loop.state() === 'over') on.delete(c); paint(); rest(); }));
         // Drum pads and Synth have handles of their own on that row: only one that polls hears them, as in songs.js and made.js. 15 seconds is for when the push is down.
         try { shared?.startPolling?.(); } catch (err) { console.error('clips: hearing of new sounds', err); }
-        for (const [s, fn] of [[shared, () => { readPads(true); draw(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        for (const [s, fn] of [[shared, () => { readPads(true); if (!root.querySelector('.aip')) draw(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         apply(); tell('Press a clip.');
         midi.start(); send.start();
       },

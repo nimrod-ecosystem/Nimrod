@@ -161,7 +161,7 @@ registerModule(
 
     return {
       async init() {
-        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; } catch { shared = null; }
+        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; } catch { shared = null; }
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
@@ -187,6 +187,7 @@ registerModule(
         offs.push(bus.subscribe(`${TYPE}/note`, () => press('note')));
         offs.push(bus.subscribe(`${TYPE}/hear`, () => press('hear')));
         offs.push(bus.subscribe(`${TYPE}/stop`, hush));
+        try { shared?.startPolling?.(); } catch (err) { console.error('instruments: hearing of new sounds', err); }      // only a handle that polls hears of another panel's changes, as in songs.js
         const off = shared?.subscribe?.(() => {
           if (dead) return;
           // The one that is chosen was changed or deleted on the bench: the new one, or what is here until another is picked.

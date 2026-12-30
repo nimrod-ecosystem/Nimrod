@@ -22,7 +22,7 @@
 <script type="module">
 import * as K from '../drum_kits.js';
 import * as N from '../sound_names.js';
-import { READY } from '../synth.js';
+import { READY, normalizePatch, readySound } from '../synth.js';
 import { INSTRUMENTS } from '../instruments.js';
 import { CEILING } from '../synth_play.js';
 import { TRACK_RATE, VOICES, hitSamples } from '../rhythm_tracks.js';
@@ -197,6 +197,16 @@ try {
     check('*** on another device: the kit is there, and the pad says its sound is not ***', /Not on this device/.test(other.impl.root?.textContent || document.querySelector('#host .box:last-child').textContent) && other.impl.__press('pad:4') === false);
     other.impl.__press('delete'); await sleep(50); document.querySelector('[data-aip-yes]')?.click(); await sleep(50);
     check('Delete asks, then the kit is gone', !N.savedKits(shared.get()).length && other.impl.__probe().name === 'kit:drums'); other.destroy();
+    {
+      const opts = {}; let polled = 0; const shared = { ...memState(), startPolling() { polled += 1; } };
+      const h = box(), w = mountModule(TYPE, { ...ctx, mount: h, state: memState(), makeState: (k, o) => { opts[k] = o; return shared; } }); await w.init(); const press = (a) => w.impl.__press(a), now = () => w.impl.__probe(), sound = (from, updated) => shared.set({ sound_one: normalizePatch({ ...readySound(from), id: 'one', name: 'One', updated }) });
+      check('*** it asks to hear of what is made in another panel ***', polled === 1 && opts[N.SHARED_KEY]?.pollMs === 15000, J([polled, opts])); sound('keys', 1); press('kit:junk'); press('change'); press('pad:4'); check('*** a sound kept in Synth can be put on a pad ***', !!h.querySelector('[data-act="tone:mine:one"]') && press('tone:mine:one') && now().sounding > 0);
+      const id = now().kit.id, key = `kit_${id}`; press('pad:4'); const n = now().sounding; sound('bell', 2); check('*** changed in Synth: the pad has the new one ***', n > 0 && now().sounding === 0, J([n, now().sounding]));
+      press('hit:kick'); const other = K.withPad(shared.get()[key], 0, { hit: 'snare', tone: undefined, name: 'Snare' }); shared.set({ [key]: other }); check('*** the kit is changed there: it is so here, with what was done here still in it ***', now().kit.pads[0].hit === 'snare' && now().kit.pads[4].hit === 'kick');
+      press('undo'); check('*** Undo goes back over the other panel’s change first, and leaves ours ***', now().kit.pads[0].hit !== 'snare' && now().kit.pads[4].hit === 'kick' && shared.get()[key].pads[0]?.hit !== 'snare'); press('undo'); check('...then over ours', now().kit.pads[4].tone === 'mine:one', J(now().kit.pads[4]));
+      h.querySelector('[data-act="kitname"]').click(); shared.set({ [key]: K.withPad(shared.get()[key], 1, { hit: 'snare', tone: undefined, name: 'Snare' }) }); check('*** a question somebody is answering is not taken away ***', !!h.querySelector('.aip')); { const i = h.querySelector('.aip input'); i.value = 'Tins'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } await sleep(30);
+      check('*** and the new name goes on the kit as it is by then ***', shared.get()[key].name === 'Tins' && shared.get()[key].pads[1]?.hit === 'snare' && now().kit.name === 'Tins', J([shared.get()[key].name, shared.get()[key].pads[1]])); w.destroy(); h.remove();
+    }
     for (const d of [dbName, `${dbName}-other`]) indexedDB.deleteDatabase(d);
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
