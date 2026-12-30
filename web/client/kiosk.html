@@ -28,6 +28,8 @@
 <link rel="modulepreload" href="./first_board.js">
 <link rel="modulepreload" href="./bus.js">
 <link rel="modulepreload" href="./first_board_note.js">
+<link rel="modulepreload" href="./input_runtime.js">
+<link rel="modulepreload" href="./input_scan.js">
 <link rel="modulepreload" href="./memory_state.js">
 <link rel="modulepreload" href="./module.js">
 <link rel="modulepreload" href="./modules/board.js">
@@ -39,6 +41,8 @@
 <link rel="modulepreload" href="./aac_symbols.js">
 <link rel="modulepreload" href="./aac_themed.js">
 <link rel="modulepreload" href="./aac_vocab.js">
+<link rel="modulepreload" href="./actions.js">
+<link rel="modulepreload" href="./aim.js">
 <link rel="modulepreload" href="./audio_bus.js">
 <link rel="modulepreload" href="./board_draft.js">
 <link rel="modulepreload" href="./board_editor.js">
@@ -51,7 +55,11 @@
 <link rel="modulepreload" href="./fit_box.js">
 <link rel="modulepreload" href="./flash_limit.js">
 <link rel="modulepreload" href="./game_voice.js">
-<link rel="modulepreload" href="./input_scan.js">
+<link rel="modulepreload" href="./input.js">
+<link rel="modulepreload" href="./input_gamepad.js">
+<link rel="modulepreload" href="./input_keyboard.js">
+<link rel="modulepreload" href="./input_pointer.js">
+<link rel="modulepreload" href="./input_router.js">
 <link rel="modulepreload" href="./livescene.js">
 <link rel="modulepreload" href="./media_sources.js">
 <link rel="modulepreload" href="./modules_catalog.js">
@@ -74,9 +82,11 @@
 <link rel="modulepreload" href="./walk_light.js">
 <link rel="modulepreload" href="./aac_sets_data.js">
 <link rel="modulepreload" href="./auth.js">
+<link rel="modulepreload" href="./box_exit.js">
 <link rel="modulepreload" href="./cache.js">
 <link rel="modulepreload" href="./call_mix.js">
 <link rel="modulepreload" href="./choice_picker.js">
+<link rel="modulepreload" href="./clamp.js">
 <link rel="modulepreload" href="./color_picker.js">
 <link rel="modulepreload" href="./control_walk.js">
 <link rel="modulepreload" href="./device_pictures.js">
@@ -92,6 +102,8 @@
 <link rel="modulepreload" href="./profile.js">
 <link rel="modulepreload" href="./room_lod.js">
 <link rel="modulepreload" href="./seasons.js">
+<link rel="modulepreload" href="./sender.js">
+<link rel="modulepreload" href="./shell_verbs.js">
 <link rel="modulepreload" href="./starting_defaults.js">
 <link rel="modulepreload" href="./state.js">
 <link rel="modulepreload" href="./theme.js">
@@ -137,15 +149,11 @@
 <link rel="modulepreload" href="./mcq_scoring.js">
 <link rel="modulepreload" href="./packs.js">
 <link rel="modulepreload" href="./rng.js">
-<link rel="modulepreload" href="./actions.js">
 <link rel="modulepreload" href="./avatar.js">
 <link rel="modulepreload" href="./avatar_figure.js">
-<link rel="modulepreload" href="./input.js">
-<link rel="modulepreload" href="./sender.js">
 <link rel="modulepreload" href="./svg_sanitize.js">
 <link rel="modulepreload" href="./character_kit.js">
 <link rel="modulepreload" href="./props_kit.js">
-<link rel="modulepreload" href="./shell_verbs.js">
 <link rel="modulepreload" href="./wardrobe.js">
 <link rel="modulepreload" href="./motion_kit.js">
 <link rel="modulepreload" href="./motion_library.js">
@@ -275,7 +283,7 @@ async function bootLocal() {
     sources: createLocalMediaSources(),
   });
   boot.remove();
-  window.__firstBoard?.finish();
+  window.__firstBoard?.finish(kiosk.inputsReady);
   offerTour(kiosk);
 
   // THE ONLY PLACE THAT DECIDES A STRANGER IS LOOKING. `mountDemoStrip` renders when asked
@@ -447,7 +455,7 @@ function offerCat(kiosk) {
     const kiosk = await mountKiosk(root, { firstBoardKey: pageKey(location.search), user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
     ownerWhy: who.ownerWhy || '', screenKey: who.screen === true });   // row 2.172: a screen's own key has no Home page; its Home is its first dashboard
     boot.remove();
-    early?.finish();
+    early?.finish(kiosk.inputsReady);
     offerTour(kiosk);
     // The site's owner: a button to leave the team a comment on what is showing (talk_note.js, row 2.856).
     if (who.siteOwner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: who.user })).catch((err) => console.error('comment button', err));

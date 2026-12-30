@@ -5,8 +5,13 @@
 // message bar, the raised "I have something to say", a board picked meanwhile, and the record of what was said.
 //
 // IT IS THE BOARD MODULE ITSELF, not a picture of one, so high contrast, the light, and every setting are what they were.
+// THE PERSON'S OWN SWITCHES WORK ON IT: their keys, mouse buttons, and controllers, with their own hold times and lockouts
+// (input_runtime.js, from the same note). While it is up it takes the page's presses, so the dashboard being built under it does
+// not act on them too.
+//
 // What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), asking somebody
-// to come, and a person's own switch buttons. Space and Enter choose the lit card meanwhile.
+// to come, spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
+// the dashboard's own connection.
 
 import { mountModule } from './module.js';
 import { createBus } from './bus.js';
@@ -14,20 +19,25 @@ import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
+import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
+import { SCAN_DEFAULTS } from './input_scan.js';
 import { pageKey, readNote, forgetNote, handOver } from './first_board_note.js';
 import './modules/board.js';
 
-// A finger that never reports lifting (a touch screen that lost it) must not keep the early board up. Ten seconds is
-// longer than a held press on any setting the board has.
-const FINGER_MS = 10000;
+// The change to the dashboard's board waits for a quiet moment (`finish`), and this is the longest it waits: as long as the speech
+// channel lets one message run (output_channels.js maxMs), so a word is not cut off, and a finger the touch screen lost track of
+// does not keep the early board up for good. Until then the early board still works; the rest of the dashboard waits for its switches.
+const WAIT_MS = 30000;
+const LOOK_MS = 50;                    // how often it looks for that moment
 
 /**
  * Draw it, or return null when this device has no note for this page.
  *   who(user)   the server said who is here ('' for nobody signed in): somebody else's board goes at once
- *   finish()    the dashboard is up: hand over and go. Waits for a finger that is on a card.
+ *   finish(ready)  the dashboard is up: once `ready` (its switches are in force) and at a quiet moment, hand over and go
  *   drop()      go, handing nothing over (another page is taking this one's place)
  */
-export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null } = {}) {
+export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null,
+  makeGamepads = null, waitMs = WAIT_MS } = {}) {
   const key = pageKey(search);
   const note = readNote(key, storage);
   if (!note) return null;
@@ -47,57 +57,74 @@ export function openFirstBoard({ search = location.search, storage = null, into 
 
   const bus = createBus();
   const level = Number.isFinite(note.level) ? note.level : 1;
-  const output = createOutputBus({ bus, channels: channels || {
-    speech: createSpeechChannel({ audio: { channelLevel: () => level } }), screen: createScreenChannel({ mount: line }) } });
-  const state = memoryState({ ...note.row, scan: !!note.scan });
+  const row = { ...note.row, scan: !!note.scan };
+  const state = memoryState(row);
   const events = [];
-  let words = [], wants = false, inst = null, gone = false;
-  const gather = { id: `${note.id}--first`, el: box };
+  let board = null, wants = false, inst = null, runtime = null, gone = false;
   const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
 
   function go() {
     if (gone) return;
     gone = true;
-    window.removeEventListener('keydown', onKey, true);
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, onFinger, true);
-    try { offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
+    try { runtime?.destroy(); offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
     host.remove();
   }
-  const onKey = (e) => {
-    if (!note.scan || e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target?.closest?.('button, input, textarea')) return;
-    e.preventDefault();
-    bus.publish('board/select');
-  };
-  let fingers = 0, lifted = null;
+  // A QUIET MOMENT: nothing held, nothing being said, and the last press long enough ago that a shaky second one, or a scan's
+  // pause after a choice, is over. All of that is this board's to finish.
+  const fingers = new Set();
+  let lastPress = -Infinity, talking = 0;
   const onFinger = (e) => {
-    if (e.type === 'pointerdown') { if (host.contains(e.target)) fingers += 1; return; }
-    fingers = Math.max(0, fingers - 1);
-    // After this press's own click, which comes right behind the lift.
-    if (!fingers && lifted) setTimeout(lifted, 0);
+    if (e.type === 'pointerdown') { if (host.contains(e.target)) fingers.add(e.pointerId); } else fingers.delete(e.pointerId);
+    lastPress = performance.now();
   };
+  const times = [...(note.inputs?.bindings || []), ...(note.inputs?.devices || [])].flatMap((b) => [Number(b.lockoutMs) || 0, Number(b.debounceMs) || 0]);
+  const restMs = Math.max(Number(note.row.pauseMs) || SCAN_DEFAULTS.pauseMs, ...times);
+  const held = () => fingers.size > 0 || (runtime?.input.heldControls().length || 0) > 0;
+  const quiet = () => !held() && !talking && performance.now() - lastPress >= restMs;
+  /** `ch`, counting the words it is in the middle of. */
+  const counted = (ch) => ({ ...ch, present(item, { done }) {
+    let on = true;
+    const over = () => { if (on) { on = false; talking -= 1; } };
+    talking += 1;
+    const stop = ch.present(item, { done: () => { over(); done(); } });
+    return typeof stop === 'function' ? () => { over(); stop(); } : stop;
+  } });
 
   try {
-    inst = mountModule('board', { mount: box, bus, state, output, instanceId: gather.id, user: note.user || null,
+    const ch = channels || { speech: createSpeechChannel({ audio: { channelLevel: () => level } }), screen: createScreenChannel({ mount: line }) };
+    const output = createOutputBus({ bus, channels: { ...ch, speech: counted(ch.speech) } });
+    // The panel's own id, so a switch set to one panel's one card finds it. Its bus is its own: the dashboard hears none of this.
+    inst = mountModule('board', { mount: box, bus, state, output, instanceId: note.id, user: note.user || null,
       events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
-      keepFirst: (b) => { words = b.words; return () => {}; } });
+      keepFirst: (b) => { board = b; return () => {}; } });
     inst.init();
+    const saved = note.inputs ? { [INPUTS_KEY]: note.inputs } : {};
+    runtime = mountInputRuntime({ bus, modules: () => [{ id: note.id, type: 'board' }], moduleNow: () => 'board', stepping: () => !!note.steps,
+      ignore: (e) => !e.target.closest?.('.mod-host'),            // as on the dashboard (kiosk.js isKioskChrome)
+      onActivation: () => { lastPress = performance.now(); },
+      state: { get: () => saved, load: async () => saved, destroy() {} }, ...(makeGamepads ? { makeGamepads } : {}) });
+    runtime.input.takePage();
+    runtime.load().catch((err) => console.error('first board: switches', err));
   } catch (err) {
     console.error('first board', err);
     go(); forgetNote(key, storage);           // a note the board cannot draw would fail the same way every time
     return null;
   }
-  window.addEventListener('keydown', onKey, true);
   for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, onFinger, true);
 
   return {
     el: host,
     who(user) { if ((user || '') !== (note.user || '')) { go(); forgetNote(key, storage); return false; } return true; },
-    async finish() {
+    async finish(ready = null) {
+      const until = performance.now() + waitMs;
+      let isReady = !ready;
+      Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
+      while (!gone && !(isReady && quiet()) && performance.now() < until) await new Promise((res) => setTimeout(res, LOOK_MS));
       if (gone) return;
-      if (fingers) await new Promise((res) => { lifted = res; setTimeout(res, FINGER_MS); });
-      if (gone) return;
+      // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
-      const got = { words: words(), wants, events, ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      const got = { words: board.words(), lit: board.lit(), wants, events, ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
       go();                                    // first, so two boards never answer one press
       handOver(note.id, got);
     },

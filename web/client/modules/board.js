@@ -1216,12 +1216,18 @@ registerModule(
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
     /** (row 2.836) What was done on the early board, before this one was up. */
-    function takeEarly({ words = [], wants = false, boardId = null, events: said = [] } = {}) {
+    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, events: said = [] } = {}) {
       if (destroyed) return;
       for (const s of said) { try { events?.append?.(s.kind, s.data)?.catch?.((err) => console.error('board: log', err)); } catch (err) { console.error('board: log', err); } }
       if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
       if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }
       if (wants && !wantsOn) { wantsOn = true; bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: true, from: ctx.instanceId || null }); }
+      // The light stays on the card it was on, or somebody about to press would say another word. Only when that card is
+      // still the same word: on a board changed since from somewhere else, the light starts from the first.
+      if (was) {
+        followScan();
+        if (scan && (typeof was.at === 'string' || (board.cells[was.at]?.word || '') === was.word)) scan.jump(was.at);
+      }
     }
     function drawMessage() {
       const bar = mount.querySelector('[data-msg]');
@@ -2919,6 +2925,7 @@ registerModule(
         // (row 2.836) The dashboard keeps this board on the device, so it can be drawn first next time (first_board_note.js).
         // `take`: what was said on that early board, handed to this one.
         letGo = ctx.keepFirst?.({ id: ctx.instanceId, el: mount, row: () => state?.get?.() || {}, scans: scansNow, words: () => [...message],
+          lit: () => { const at = scan ? scan.current() : null; return at == null ? null : { at, word: board.cells[at]?.word || '' }; },
           onChange: (fn) => state?.subscribe?.(fn), take: takeEarly }) || null;
         Promise.resolve().then(packSource).then((r) => {
           if (destroyed) return;

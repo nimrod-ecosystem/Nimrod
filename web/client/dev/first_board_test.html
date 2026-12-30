@@ -22,6 +22,7 @@ import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { memoryState, noEvents } from '../memory_state.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';
+import { mountInputRuntime } from '../input_runtime.js';
 
 let passed = 0, failed = 0;
 const out = document.getElementById('results');
@@ -64,7 +65,7 @@ try {
   place.style.cssText = 'position:fixed;left:25%;top:50%;width:50%;height:50%';
   document.body.append(place);
   const own = { id: 'mine', name: 'Made up', tier: 1, cells: [{ id: 'tea', word: 'Tea' }, { id: 'music', word: 'Music' }, { id: 'later', word: 'Later' }] };
-  const row = memoryState({ board: own, boardId: 'custom', messageBar: true, scan: false, highContrast: true, boardDraft: { name: 'not finished' } });
+  const row = memoryState({ pauseMs: 60, stepMs: 60000, board: own, boardId: 'custom', messageBar: true, scan: false, highContrast: true, boardDraft: { name: 'not finished' } });
   const logged = [], bus = createBus();
   let here = true;
   const keeper = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', now: () => here, level: () => 0.8, storage: box });
@@ -132,14 +133,117 @@ try {
   check('a board picked on it stays picked', row.get().boardId === 'yesno' && !!card(place, 'Yes'), String(row.get().boardId));
   check('...and nothing is raised that nobody raised', up === null);
 
-  // THE LIGHT, BY SPACE BAR
-  writeNote('kiosk', { ...readNote('kiosk', box), scan: true }, box);
-  early = openFirstBoard({ search: '', storage: box, channels });
+  // THE PERSON'S OWN SWITCHES. Their keys here are made up: J is Next, K is Choose, and a second K within 80 ms is a shake.
+  row.set({ boardId: 'custom', scan: true, messageBar: false });
   await sleep(30);
-  spoken.length = 0;
-  const lit = early.el.querySelector('.ab-card.ab-lit')?.textContent.trim();
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
-  check('stepping through: the space bar says the lit card', !!lit && spoken.join() === lit, `${lit} / ${spoken}`);
+  const inputs = { v: 2, gate: 'both', bindings: [
+    { id: 'n', device: 'keyboard', control: 'key:j', actionId: 'verb/next', edge: 'press' },
+    { id: 's', device: 'keyboard', control: 'key:k', actionId: 'verb/select', edge: 'press', lockoutMs: 80 },
+    { id: 'r', device: 'keyboard', control: 'key:l', actionId: 'verb/select', edge: 'release' }], devices: [] };
+  const base = { ...readNote('kiosk', box), scan: true, row: { ...row.get() } };
+  const key = (type, k) => document.body.dispatchEvent(new KeyboardEvent(type, { key: k, code: `Key${k.toUpperCase()}`, bubbles: true, cancelable: true }));
+  const tap = (k) => { key('keydown', k); key('keyup', k); };
+  const litOn = (root) => root.querySelector('.ab-card.ab-lit')?.textContent.trim();
+  // The dashboard's own switches, listening at the same time, as they do while the early board is still up.
+  const both = [];                                     // every word said, by either board
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents() });
+  real.init();
+  const dash = mountInputRuntime({ bus, modules: () => [{ id: 'b1', type: 'board' }], moduleNow: () => 'board', makeGamepads: null, fallback: inputs.bindings });
+  await dash.load();
+  const start = async () => {
+    writeNote('kiosk', { ...base, inputs }, box);
+    both.length = 0;
+    early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null });
+    await sleep(30);
+  };
+  await start();
+  const was = litOn(early.el), under = litOn(place);
+  tap('j');
+  check('*** their Next moves the early board\'s light, and not the one under it ***', litOn(early.el) !== was && litOn(place) === under, `${was} > ${litOn(early.el)}; under ${under} > ${litOn(place)}`);
+  const want = litOn(early.el);
+  tap('k');
+  check('*** their Choose says the lit card once, from one board ***', both.join() === `early ${want}`, both.join());
+  tap('k');
+  check('a shaky second press is ignored, by their own setting', both.length === 1, both.join());
+  await early.finish();
+  tap('k');
+  check('...and the dashboard\'s board has the switches after that', both.length === 2 && both[1].startsWith('dashboard '), both.join());
+
+  // THE NOTE KEEPS THEM
+  let rec = null;
+  const swBox = shelf(), sw = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', inputs: () => rec, steps: () => true, storage: swBox });
+  const offSw = sw.keep({ id: 'b9', el: place, row: () => row.get(), scans: () => true, onChange: () => () => {} });
+  rec = { ...inputs, bindings: [...inputs.bindings, { id: 'say', device: 'speech', control: 'phrase:next', actionId: 'verb/next', edge: 'press' }] };
+  sw.settled();
+  check('the note has the person\'s switches, without spoken commands', readNote('kiosk', swBox)?.inputs?.bindings.map((b) => b.id).join() === 'n,s,r' && readNote('kiosk', swBox).steps === true);
+  rec = null; sw.settled();
+  check('*** leaving before their switches are known keeps the ones in the note ***', readNote('kiosk', swBox)?.inputs?.bindings.length === 3);
+  offSw(); sw.destroy();
+
+  // A PRESS AT THE MOMENT OF THE CHANGE
+  await start();
+  tap('j');
+  const kept = litOn(early.el);
+  await early.finish();
+  check('*** the light stays on its card through the change ***', !!kept && litOn(place) === kept, `${kept} > ${litOn(place)}`);
+  tap('k');
+  check('...so a press right after says that card', both.join() === `dashboard ${kept}`, both.join());
+
+  await start();
+  tap('j');
+  const holding = litOn(early.el);
+  key('keydown', 'l');
+  let left = false;
+  const change = early.finish().then(() => { left = true; });
+  await sleep(250);
+  check('*** a switch held down is waited for ***', !left && early.el.isConnected && !both.length);
+  key('keyup', 'l');
+  await change;
+  check('...and its word is said once, by the board it was pressed on', both.join() === `early ${holding}`, both.join());
+
+  // Every few milliseconds across the change: each press is one word, never two and never none.
+  let gone = false, pressed = 0;
+  inputs.bindings[1].lockoutMs = 0;
+  dash.input.setBindings(inputs.bindings);
+  await start();
+  const across = early.finish().then(() => { gone = true; });
+  const t0 = performance.now();
+  // Gaps shorter and longer than this board's 60 ms rest, so the change comes between two presses.
+  while (performance.now() - t0 < 1500) { tap('k'); pressed += 1; await sleep([20, 90, 150][pressed % 3]); }
+  await across;
+  check('*** presses all through the change: one word each ***', gone && both.length === pressed && both[0].startsWith('early') && both.at(-1).startsWith('dashboard'), `${pressed} presses, ${both.length} words, changed ${gone}`);
+
+  // A WORD BEING SAID
+  let endWord = null;
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); endWord = done; };
+  await start();
+  tap('k');
+  left = false;
+  const after = early.finish().then(() => { left = true; });
+  await sleep(300);
+  check('a word being said is let finish', !left && early.el.isConnected);
+  endWord();
+  await after;
+  check('...and then it goes', !early.el.isConnected);
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
+
+  // THE PERSON'S SWITCHES ARE NOT IN FORCE YET
+  await start();
+  let switchesIn;
+  left = false;
+  const waits = early.finish(new Promise((r) => { switchesIn = r; })).then(() => { left = true; });
+  await sleep(300);
+  check('it stays until the dashboard has the person\'s switches', !left && early.el.isConnected);
+  switchesIn(); await waits;
+  await start();
+  early.drop();
+  early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, waitMs: 200 });
+  await early.finish(new Promise(() => {}));
+  check('...but not for good', !early.el.isConnected);
+  dash.destroy();
+  await start();
 
   // WHOSE
   check('the same login keeps it up', early.who('login-a') === true && early.el.isConnected);
