@@ -7,14 +7,15 @@
 // WHAT IT IS NOT. Not the record: the server's (or this browser's) own row is, and the dashboard's board takes over as soon as
 // it is up. An unsaved draft of a board is left out: it is nobody's voice yet.
 //
-// WHOSE. `user` is the login it was drawn for ('' for a visitor with none), and `screen` is the mark of the screen's own key, when
-// it has one. first_board.js decides by them when it may be drawn. Signing out clears the note (`forgetAccount`), with this
+// WHOSE. `user` is the login it was drawn for ('' for a visitor with none), and `whose` is the mark of the sign-in or the
+// screen's key it was drawn with (auth.js whoseHere). first_board.js decides by them when it may be drawn. Signing out clears the note (`forgetAccount`), with this
 // device's other copies (cache.js), and so does somebody else signing in.
 //
 // No imports, so a page can clear the note without loading a board.
 
 const PREFIX = 'nimrod:first-board:';
-const LAST_USER = 'nimrod:lastUser';          // kiosk.html
+const LAST_USER = 'nimrod:lastUser';          // auth.js rememberHere
+const LAST_WHOSE = 'nimrod:lastWhose';        // the same
 const CACHE_PREFIX = 'nimrod:cache:';         // cache.js
 
 const store = (s) => { if (s) return s; try { return window.localStorage; } catch { return null; } };
@@ -28,14 +29,6 @@ export function pageKey(search = '') {
   const q = new URLSearchParams(search);
   for (const k of q.keys()) if (!PLAIN.has(k)) return '';
   return `kiosk${q.get('profile') ? `?profile=${q.get('profile')}` : ''}`;
-}
-
-/** A short mark of a screen's own key (FNV-1a, 32 bits), so the note knows the key again without holding a second copy of it. */
-export function keyMark(key) {
-  if (!key) return '';
-  let h = 0x811c9dc5;
-  for (let i = 0; i < key.length; i += 1) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
-  return h.toString(16);
 }
 
 export function readNote(key, storage = null) {
@@ -60,7 +53,7 @@ function accountKeys(s) {
   const out = [];
   for (let i = 0; i < s.length; i += 1) {
     const k = s.key(i);
-    if (k === LAST_USER || k?.startsWith(CACHE_PREFIX)) out.push(k);
+    if (k === LAST_USER || k === LAST_WHOSE || k?.startsWith(CACHE_PREFIX)) out.push(k);
     else if (k?.startsWith(PREFIX)) {
       let user = 'unreadable';
       try { user = JSON.parse(s.getItem(k))?.user; } catch { /* cleared with the rest */ }
@@ -94,10 +87,10 @@ const WRITE_MS = 1000;
  *   board = { id, el, row(), scans(), onChange(fn) -> off, take(got) }   ->  a function that lets it go
  * `settled()`, once the dashboard is up: with no board showing, the note goes, or the next opening would draw one that is
  * not there any more. `now()`: is the dashboard this page opens on the one showing? `level()`: how loud a board's words are.
- * `inputs()`: the person's switches and keys as in force (input_runtime.js `record`). `steps()`: do they step through choices? `screenKey()`: this screen's own key, if it has one.
+ * `inputs()`: the person's switches and keys as in force (input_runtime.js `record`). `steps()`: do they step through choices? `whose`: the mark this page was opened with, not the one of now.
  * `inputs()` is null until that is known: the ones already in the note stay, so leaving the page early does not lose a person's switches.
  */
-export function createFirstBoardKeeper({ key, user = '', now = () => true, level = () => 1, inputs = () => null, steps = () => false, screenKey = () => '', storage = null, win = window } = {}) {
+export function createFirstBoardKeeper({ key, user = '', now = () => true, level = () => 1, inputs = () => null, steps = () => false, whose = '', storage = null, win = window } = {}) {
   const boards = new Map();
   let timer = null;
   const rectOf = (b) => {
@@ -121,7 +114,7 @@ export function createFirstBoardKeeper({ key, user = '', now = () => true, level
     if (!s) return false;
     const { boardDraft: _draft, ...row } = s.b.row() || {};
     const W = win.innerWidth, H = win.innerHeight;
-    return writeNote(key, { user: user || '', screen: keyMark(screenKey()), id: s.b.id, scan: !!s.b.scans(), level: level(), ...switches(), row,
+    return writeNote(key, { user: user || '', whose, id: s.b.id, scan: !!s.b.scans(), level: level(), ...switches(), row,
       surface: s.b.el.closest('[data-panel-surface]')?.dataset.panelSurface || '',
       rect: { x: s.r.left / W, y: s.r.top / H, w: s.r.width / W, h: s.r.height / H } }, storage);
   }

@@ -21,17 +21,20 @@ import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { speak } from './voice.js';
-import { pageIsOver } from './auth.js';
+import { pageIsOver, whoseHere } from './auth.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
-import { pageKey, readNote, forgetNote, handOver, keyMark } from './first_board_note.js';
+import { pageKey, readNote, forgetNote, handOver } from './first_board_note.js';
 import './modules/board.js';
 
 // The change to the dashboard's board waits for a quiet moment (`finish`), and this is the longest it waits: as long as the speech
 // channel lets one message run (output_channels.js maxMs), so a word is not cut off, and a finger the touch screen lost track of
 // does not keep the early board up for good. Until then the early board still works; the rest of the dashboard waits for its switches.
 const WAIT_MS = 30000;
+// How long the site may take to say who is here before that counts as no answer. The live site answers a small question in about
+// 0.14 s (2026-12-30), so three seconds is a site in trouble, and still sooner than the 5 to 8 a dashboard took. A guess.
+const ANSWER_MS = 3000;
 const LOOK_MS = 50;                    // how often it looks for that moment
 
 /**
@@ -40,16 +43,19 @@ const LOOK_MS = 50;                    // how often it looks for that moment
  *     somebody whose voice this is should not wait for a site that is slow or starting again.
  *   ANY OTHER BROWSER: when the site has said who is signed in, and it is the note's login. Two people may share it, and nothing on
  *     it can say which of them opened the page. The question is one short answer, asked before the board's files, so it costs little.
- *   NO ANSWER THERE: not drawn, and the note stays. AGAINST: on a laptop only one person uses, the early board does not help while
- *     the site is starting again. Another person's words on the screen is worse, and pairing the screen is the way out.
+ *   NO ANSWER THERE (the site is starting again): drawn if nothing on this browser says the login has changed since the note was made
+ *     (auth.js whoseHere). Nothing new is given away: with the site up, that browser would show the same person's board.
  */
-export async function openFirstBoardFor({ me, deviceKey = '', search = location.search, storage = null, ...rest }) {
+export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSWER_MS, search = location.search, storage = null, ...rest }) {
   const key = pageKey(search), note = readNote(key, storage);
   if (!note) return null;
-  if (!(deviceKey && note.screen === keyMark(deviceKey))) {
-    const who = await Promise.resolve(me).catch(() => null);
-    if (!who || !(who.me?.user || who.status === 401)) return null;
-    if ((who.me?.user || '') !== (note.user || '')) { forgetNote(key, storage); return null; }
+  // A visitor's own board has no login: it is theirs while nobody is signed in.
+  const same = () => (note.user ? !!note.whose && note.whose === whose() : !whose());
+  if (!(whose().startsWith('key:') && same())) {
+    const who = await Promise.race([Promise.resolve(me).catch(() => null), new Promise((res) => setTimeout(res, answerMs, null))]);
+    if (who?.me?.user || who?.status === 401) {
+      if ((who.me?.user || '') !== (note.user || '')) { forgetNote(key, storage); return null; }
+    } else if (!same()) return null;            // the note stays, for its own person
   }
   return openFirstBoard({ search, storage, ...rest });
 }

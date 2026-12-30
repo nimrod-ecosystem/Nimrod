@@ -55,6 +55,25 @@ put = lambda url, data, v=0, h=None, c=one: c.put(url, json={"data": data, "base
 ROW = "/api/user-state/prefs"
 SHARED = (ROW, "/api/me/look", "/api/me/made", "/api/me/notify-groups", "/api/me/speech-checker")
 
+MARK = lambda c=one: c.cookies.get("nimrod_login")  # noqa: E731
+print("\n== the mark a page can read while the site does not answer (identity.py mark_browser) ==")
+tab = TestClient(appmod.app)
+get("/api/me", c=tab)
+check("nobody signed in: no mark", MARK(tab) is None)
+sign_in("ann", tab)
+check("*** signing in leaves it, with no page opened ***", MARK(tab) == login_tag("google:ann"))
+sign_out(tab)
+check("*** signing out takes it away ***", MARK(tab) is None)
+sign_in("ann", tab); sign_in("bob", tab)
+check("*** somebody else signing in changes it, with no page opened ***", MARK(tab) == login_tag("google:bob"))
+r = get("/api/me", c=tab)
+line = next(x for x in r.headers.get_list("set-cookie") if x.startswith("nimrod_login"))
+check("it runs out with the sign-in, and a page may read it", f"Max-Age={appmod.SESSION_S}" in line and "httponly" not in line.lower(), line)
+check("an ordinary answer does not send it again", not any("nimrod_login" in x for x in get(ROW, c=tab).headers.get_list("set-cookie")))
+tab.cookies.delete("session")
+get("/api/me", c=tab)
+check("*** a sign-in that ran out takes it away ***", MARK(tab) is None)
+
 print("\n== what an answer says ==")
 sign_in("ann")
 r = get(ROW)
@@ -118,6 +137,7 @@ check("on a browser where the login changed, it is still the key's", put(ROW, {"
 print("\n== the site's list of what it keeps ==")
 said = other.get("/api/what-we-store").json()["browser"]
 check("says what the sign-in's cookie holds, after signing out too", "id of your login" in said and "scrambled mark" in said, said)
+check("...and the cookie a page reads while the site does not answer", "A second cookie" in said and "goes when you sign out" in said, said)
 days = next(m for m in appmod.app.user_middleware if "Session" in m.cls.__name__).kwargs["max_age"] / 86400
 check("...and for as many days as it is really kept", f"{days:.0f} days" in said, days)
 

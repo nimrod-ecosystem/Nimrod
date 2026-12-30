@@ -46,7 +46,7 @@ from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
-from identity import COOKIE_WORDS, LOGIN_HEADER, named_or_same_login, signed_out, signing_in
+from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, set_device_key_lookup, set_device_key_touch, signed_in_here,
                       via_device_key)
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
@@ -126,12 +126,13 @@ app = FastAPI(title="Nimrod platform server", version="0.2.0")
 # A signed-cookie session carries the logged-in user (and holds the OAuth CSRF
 # state during the flow). SESSION_SECRET must be a long random string in prod.
 _PROD = os.environ.get("NIMROD_ENV", "dev") == "prod"
+SESSION_S = 60 * 60 * 24 * 30   # 30 days — a bedside kiosk stays signed in
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me"),
     same_site="lax",          # survives the round-trip back from Google
     https_only=_PROD,
-    max_age=60 * 60 * 24 * 30,  # 30 days — a bedside kiosk stays signed in
+    max_age=SESSION_S,
 )
 
 # Google is registered only when its credentials are present, so the app still
@@ -6010,6 +6011,7 @@ async def revalidate_code(request: Request, call_next):
     response = await call_next(request)
     if request.state.login:
         response.headers[LOGIN_HEADER] = request.state.login
+    mark_browser(request, response, SESSION_S, _PROD)
     path = request.url.path
     # (2026-10-07) The plain page addresses (/home, /modules) are pages too, without an .html to say so.
     if path.endswith(CODE_TYPES) or path.endswith('/') or path in PAGE_ALIASES:

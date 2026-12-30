@@ -299,7 +299,7 @@ import { createPlayAs, PLAY_AS_FIELDS } from './play_as.js';
 import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
-import { authHeaders, getDeviceKey, pageIsOver } from './auth.js';
+import { authHeaders, pageIsOver } from './auth.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -698,7 +698,7 @@ export async function mountKiosk(root, {
   // means "rebuild this embed", not "reload the page".
   embedded = false,
   // (row 2.836) Which note on this device keeps this page's talking board (first_board_note.js `pageKey`). '' : none kept.
-  firstBoardKey = '',
+  firstBoardKey = '', firstBoardWhose = '',
   // `embedLayout` -- ONLY read when `embedded` is true; ignored otherwise, so no real screen can be
   // handed an arrangement this way. An embed normally shows one panel on the stage with no layout.
   // The camera, the clock and ambient modules are not panels on a stage (`partition()` turns them
@@ -1317,7 +1317,7 @@ export async function mountKiosk(root, {
   let lastShownTheme;            // the theme id last applied (Stage 4: a swap re-applies only on a change)
   const bootProfileId = profileId;   // the screen this kiosk booted on (Stage 4: its doc is the one held open)
   let inputsKnown = false;            // are the switches in force the person's own yet?
-  const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '', screenKey: getDeviceKey,
+  const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '', whose: firstBoardWhose,
     now: () => profileId === bootProfileId && !pageIsOver(user),
     inputs: () => (inputsKnown ? runtime?.record?.() : null) || null, steps: () => { try { return chooseModeNow() === 'step'; } catch { return false; } },
     level: () => { try { return Number(audio.channelLevel('aac', { through: 'voice' })); } catch { return 1; } } }) : null;

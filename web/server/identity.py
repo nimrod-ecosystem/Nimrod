@@ -227,15 +227,33 @@ def current_user(request: Request) -> str:
     return user
 
 
+# WHO IS SIGNED IN, FOR A PAGE THE SITE CANNOT ANSWER (2026-12-30): the same mark, in a cookie the page can read (the sign-in's own
+# is hidden from it). It is put there and taken away with the sign-in, whichever page or tab that happened on, and runs out no later.
+# So while the site is starting again, a browser can tell that its copies are still the signed-in person's (client/auth.js).
+LOGIN_COOKIE = "nimrod_login"
+
+
+def mark_browser(request: Request, response, max_age: int, secure: bool) -> None:
+    """Keep the cookie as the session is. Sent only when it is wrong, or to run on with the session when a page opens (/api/me)."""
+    user = _session_user(request)
+    want, has = login_tag(user) if user else None, request.cookies.get(LOGIN_COOKIE)
+    if want and (want != has or request.url.path == "/api/me"):
+        response.set_cookie(LOGIN_COOKIE, want, max_age=max_age, path="/", secure=secure, samesite="lax")
+    elif has and not want:
+        response.delete_cookie(LOGIN_COOKIE, path="/", secure=secure, samesite="lax")
+
+
 # In the sign-in's own cookie: the mark of the login that signed out here last, and whether this one is a different one.
 LEFT_KEY = "left"
 SWITCHED_KEY = "switched"
-# What that cookie holds, for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
+# What those cookies hold (this one, and LOGIN_COOKIE), for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
 # this is in the browser, so it is said here. Change it with what is put in the session. The 30 days are app.py's `max_age`, and
 # every answer starts them again.
 COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login. After you sign out, it holds a scrambled mark of which "
                 "login that was, so that a page left open does not save into somebody else's. The next sign-in removes the mark, and "
-                "notes only that the login changed, if it did. The cookie goes 30 days after your last visit.")
+                "notes only that the login changed, if it did. The cookie goes 30 days after your last visit. A second cookie "
+                "holds the same kind of mark while you are signed in, so that if the site cannot answer, a page can tell that the "
+                "copies kept on this device are yours. It goes when you sign out.")
 
 
 def signed_out(session) -> None:
