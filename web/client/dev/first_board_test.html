@@ -65,10 +65,10 @@ try {
   const box = shelf();
   const place = document.createElement('div');
   place.className = 'k-mod mod-host';
-  place.style.cssText = 'position:fixed;left:25%;top:50%;width:50%;height:50%';
+  place.style.cssText = 'position:fixed;left:25%;top:10%;width:50%;height:90%';
   document.body.append(place);
   const own = { id: 'mine', name: 'Made up', tier: 1, cells: [{ id: 'tea', word: 'Tea' }, { id: 'music', word: 'Music' }, { id: 'later', word: 'Later' }] };
-  const row = memoryState({ pauseMs: 60, stepMs: 60000, board: own, boardId: 'custom', messageBar: true, scan: false, highContrast: true, boardDraft: { name: 'not finished' } });
+  const row = memoryState({ showBoards: true, pauseMs: 60, stepMs: 60000, board: own, boardId: 'custom', messageBar: true, scan: false, highContrast: true, boardDraft: { name: 'not finished' } });
   const logged = [], bus = createBus();
   let here = true;
   const keeper = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', now: () => here, level: () => 0.8, storage: box });
@@ -83,7 +83,7 @@ try {
   keeper.settled();
   const note = readNote('kiosk', box);
   check('the dashboard keeps the board, whose it is, and where it was', note?.user === 'login-a' && note.id === 'b1' && note.level === 0.8
-    && Math.abs(note.rect.x - 0.25) < 0.01 && Math.abs(note.rect.y - 0.5) < 0.01 && Math.abs(note.rect.w - 0.5) < 0.01, JSON.stringify(note));
+    && Math.abs(note.rect.x - 0.25) < 0.01 && Math.abs(note.rect.y - 0.1) < 0.01 && Math.abs(note.rect.w - 0.5) < 0.01, JSON.stringify(note));
   check('a board somebody is part way through making is not in it', !!note && !('boardDraft' in note.row) && row.get().boardDraft !== undefined);
   row.set({ highContrast: false });
   await sleep(1200);
@@ -129,7 +129,9 @@ try {
   await sleep(30);
   let up = null;
   bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { up = !!p.on; });
-  early.el.querySelector('[data-board="yesno"]')?.click();
+  const chip = early.el.querySelector('[data-board="yesno"]');
+  check('the row of boards is on the early board too', !!chip, `${early.el.querySelector('.aboard').clientHeight} high; ${early.el.querySelector('[data-boards]')?.outerHTML}`);
+  chip?.click();
   await sleep(30);
   await early.finish();
   await sleep(30);
@@ -211,12 +213,13 @@ try {
   inputs.bindings[1].lockoutMs = 0;
   dash.input.setBindings(inputs.bindings);
   await start();
+  tap('k'); pressed += 1;
   const across = early.finish().then(() => { gone = true; });
   const t0 = performance.now();
   // Gaps shorter and longer than this board's 60 ms rest, so the change comes between two presses.
   while (performance.now() - t0 < 1500) { tap('k'); pressed += 1; await sleep([20, 90, 150][pressed % 3]); }
   await across;
-  check('*** presses all through the change: one word each ***', gone && both.length === pressed && both[0].startsWith('early') && both.at(-1).startsWith('dashboard'), `${pressed} presses, ${both.length} words, changed ${gone}`);
+  check('*** presses all through the change: one word each ***', gone && both.length === pressed && both[0].startsWith('early') && both.at(-1).startsWith('dashboard'), `${pressed} presses, ${both.length} words, changed ${gone}: ${both.join()}`);
 
   // A WORD BEING SAID
   let endWord = null;

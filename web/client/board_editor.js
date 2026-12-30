@@ -107,7 +107,8 @@ const clampDim = (v, fallback) => {
   return Number.isFinite(n) && n >= 1 && n <= MAX_DIM ? n : fallback;
 };
 
-export { blankBoard } from './board_draft.js';
+import { blankBoard } from './board_draft.js';
+export { blankBoard };
 
 export function mountBoardEditor(root, {
   board = null,
