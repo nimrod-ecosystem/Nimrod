@@ -493,6 +493,12 @@ try {
       const spill = [...host.querySelectorAll('.ab-card')].filter((c) => c.querySelector('.ab-word') && !inside(c)).map((c) => c.getAttribute('aria-label'));
       check(`...${label}: no card's words spill`, spill.length === 0, spill.join());
     }
+    // A board over the kiosk's bar gives up the bottom of its panel, and its cards are wide and short.
+    sized(632, 561); inst.impl.onResize(); await sleep(20);
+    const under = (c) => c.querySelector('.ab-word').getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - c.clientTop);
+    const low = [...host.querySelectorAll('.ab-card')].filter((c) => c.querySelector('.ab-word') && under(c) > 0).map((c) => `${c.getAttribute('aria-label')} ${under(c).toFixed(1)}`);
+    check('*** short, wide cards: two words under a picture stay inside ("Thank you" keeps its tail) ***', low.length === 0, low.join());
+    check('...still large enough to read, and a short word keeps its size', fontOf(card('Thank you')) > 15 && fontOf(card('Yes')) > fontOf(card('Thank you')), `${fontOf(card('Thank you'))} / ${fontOf(card('Yes'))}`);
     inst.destroy();
     host.setAttribute('style', was);
   }

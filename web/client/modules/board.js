@@ -1004,7 +1004,7 @@ registerModule(
       drawReplies();
     }
 
-    // Row 2.161 (FIT_FLOOR_PX above): each card's words at the size that fits the card's width.
+    // Row 2.161 (FIT_FLOOR_PX above): each card's words at the size that fits the card.
     let measurer = null;
     function fitWords() {
       if (!measurer) {
@@ -1026,6 +1026,10 @@ registerModule(
         const widest = String(el.textContent || '').split(/\s+/).filter(Boolean)
           .reduce((m, x) => Math.max(m, measurer.measureText(x).width), 0);
         if (widest > room) el.style.fontSize = `${Math.max(FIT_FLOOR_PX, Math.floor(size * room / widest))}px`;
+        // And its height: on a card that is wide and short, two lines under a picture ran past the bottom, and "you" lost its tail.
+        const pic = b.querySelector('.ab-sym,.ab-img'), left = b.clientHeight - (parseFloat(bs.paddingTop) || 0) - (parseFloat(bs.paddingBottom) || 0)
+          - (pic?.offsetHeight ? pic.offsetHeight + (parseFloat(bs.rowGap) || 0) : 0), tall = el.offsetHeight;
+        if (left > 0 && tall > left) el.style.fontSize = `${Math.max(FIT_FLOOR_PX, Math.floor(parseFloat(getComputedStyle(el).fontSize) * left / tall))}px`;
       }
     }
 
