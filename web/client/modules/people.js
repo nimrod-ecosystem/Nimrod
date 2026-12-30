@@ -147,6 +147,7 @@ const INPUTS_KEY = PERSON_ROW_KEY;
 // "This is a kid" on each of your people's cards (2026-12-23, Mike: "you would put this is a kid on that user"): what it does
 // is word_filter.js's "AND PER PERSON". On their own row, as you hold it, so it counts on the screens of this login.
 import { KID_KEY } from '../word_filter.js';
+import { saveAccess, notSavedLine, SAVE_WORDS } from '../access_save.js';
 // "Games start at" on your card and each of your people's (row 2.762, Mike, 2026-12-24: "a setting, okay, like I'm an adult"):
 // person_start.js argues the choices. A press opens them on the card, rather than going round them: each change starts somebody
 // again in their games, so going past the wrong ones on the way to the right one would throw their levels away.
@@ -1139,6 +1140,9 @@ registerModule(
             if (count) count.textContent = EDIT_WORDS.aboutCount(ta.value.length);
           }
         }
+        // A bar whose words did not change is not drawn again, so a choice the site refused is put back here.
+        const seenEl = editEl.querySelector('[data-pp-seen]');
+        if (seenEl && seenEl.value !== seenByOf(s)) seenEl.value = seenByOf(s);
         if (isBox(s)) { paintBox(w, s); mountBox(s, w); continue; }
         const html = sectionHTML(s);
         const bodyEl = w.querySelector('[data-pp-sec-body]');
@@ -1325,12 +1329,29 @@ registerModule(
       if (!(t instanceof Element) || !root?.contains(t) || t.closest('[data-pp-sheet-body]')) return;
       if (t.matches('[data-pp-sec-field]')) setField(t.dataset.ppSecId, t.dataset.ppSecField, t);
       else if (t.matches('[data-pp-sec-size]')) writePage(updateSection(pageDoc, t.dataset.ppSecId, { size: BOX_SIZES[t.value] ? t.value : DEFAULT_BOX_SIZE }));
-      else if (t.matches('[data-pp-seen]')) writePage(updateSection(pageDoc, t.dataset.ppSecId, { [SEEN_KEY]: t.value === 'visitors' ? 'visitors' : 'me' }));
-      else if (t.matches('[data-pp-who]')) writeWho({ [WHO_KEY]: WHO_CHOICES.includes(t.value) ? t.value : 'me' });
+      else if (t.matches('[data-pp-seen]')) writeSeen(t.dataset.ppSecId, t.value === 'visitors' ? 'visitors' : 'me');
+      else if (t.matches('[data-pp-who]')) { const who = WHO_CHOICES.includes(t.value) ? t.value : 'me'; writeAccess(() => ({ [WHO_KEY]: who })); }
       else if (t.matches('[data-pp-older]')) writeWho({ [OLDER_KEY]: t.value !== '0' });
     }
-    // "Who can see my page" and the people picked, the page's colours and its older messages: keys of the page record
-    // beside its sections (page_sections.js).
+    // "Who can see my page", the people picked, and "Who sees this" on one part: nothing changes here until the site has
+    // saved it, and a no leaves it as it was, with why (access_save.js). In order with the page's other saves.
+    function writeAccess(change) {
+      if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return; }
+      why = new Map([['edit', SAVE_WORDS.saving]]);
+      render();
+      saving = saving.then(async () => {
+        if (!pageState) return;
+        const r = await saveAccess(pageState, change);
+        if (torn || !pageState) return;
+        pageDoc = pageState.get() || pageDoc;
+        why = r.ok ? new Map() : new Map([['edit', r.status === 403 ? EDIT_WORDS.refused : notSavedLine(r)]]);
+        render();
+      });
+    }
+    function writeSeen(id, seen) {
+      writeAccess((doc) => (viewSections(doc).some((s) => s.id === id) ? { sections: updateSection(doc, id, { [SEEN_KEY]: seen }) } : null));
+    }
+    // The page's colours and its older messages: keys of the page record beside its sections (page_sections.js).
     function writeWho(patch) {
       if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return; }
       why = new Map();
@@ -1483,7 +1504,13 @@ registerModule(
         case 'ai-open': openAi(key.slice(2)); return;
         case 'ai-new': openAi(''); return;
         case 'older': openOlder(); return;
-        case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
+        case 'pick': {
+          const id = el?.dataset.ppPick;
+          if (!id) return;
+          const on = !pickedOf(pageDoc).includes(id);     // what was pressed for, whatever another device did meanwhile
+          writeAccess((doc) => ({ [PICKED_KEY]: pickedOf(doc).includes(id) === on ? pickedOf(doc) : togglePicked(doc, id) }));
+          return;
+        }
         case 'nimrod': openNimrod(); return;
         case 'more': more(); return;
         case 'chat': el?.click(); return;        // chat.js answers its own presses

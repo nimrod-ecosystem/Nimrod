@@ -41,6 +41,13 @@ import { rebaseRow } from './kept_stats.js';
 // it, short enough that a screen that's genuinely been offline the whole visit says so
 // well before anyone watching would otherwise wonder. A setting with a sensible
 // default, not a claim that this number is the only right one.
+// How long `saveNow` waits for an answer. A weak phone signal is usually answered in a few seconds; past this, "Saving…"
+// tells nobody anything, and the row is read again to find out.
+export const ANSWER_MS = 15 * 1000;
+// The same value, whatever order its keys come back in (a database may keep its own order).
+const plain = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+
 export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRetries = 5,
                                cacheKey = null, staleAfterMs = 3 * 60 * 1000,
                                // A ceiling on how slow polling is allowed to get during a
@@ -78,7 +85,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
                                // On a dashboard shared with this login the site keeps some things and not others (seats.py).
                                // `onNotKept(names)`: a write went in, without these top-level keys of it. This handle then holds
                                // what the site has, so the next write does not send them again.
-                               onNotKept = null }) {
+                               onNotKept = null, answerMs = ANSWER_MS }) {
   let data = {};
   // The doc as the server last CONFIRMED it to this handle (a read, an accepted write, a refusal's truth):
   // the common ancestor a `merge` needs. Kept for every handle; read only when `merge` is given.
@@ -117,8 +124,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     }
   }
 
-  async function fetchServer() {
-    const res = await fetch(url, { headers: authHeaders(user) });
+  async function fetchServer(signal) {
+    const res = await fetch(url, { headers: authHeaders(user), ...(signal ? { signal } : {}) });
     if (!res.ok) throw httpError(res, `GET ${url} -> ${res.status}`);
     const body = await res.json();
     return { data: body.data || {}, version: body.version || 0 };
@@ -303,6 +310,84 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     }
   }
 
+  // *** A SAVE THAT SHOWS NOTHING UNTIL THE SERVER HAS ANSWERED (2026-12-30; access_save.js says why). *** `set` shows a
+  // change at once and sends it later; for who may see a screen, that said "done" before anybody knew. `change` is a patch,
+  // or a function from the row as the SERVER has it to a patch (null: nothing to do), asked again after a conflict.
+  // Resolves, never rejects: { ok: true }, or { ok: false, status, checked } with this handle's copy as it was. `status` 0:
+  // no answer; `checked`: the row was read afterwards, and the change is not in it.
+  async function saveNow(change) {
+    for (let tries = maxRetries; tries >= 0; tries--) {
+      const base = serverData;
+      const patch = typeof change === 'function' ? change(structuredClone(base)) : change;
+      if (!patch) return { ok: false, status: 0, checked: true };
+      const doc = { ...base, ...patch };
+      let res = null, body = null;
+      writing++;
+      try {
+        res = await fetch(url, { method: 'PUT', headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: doc, base_version: version }), signal: AbortSignal.timeout(answerMs) });
+        if (res.ok || res.status === 409) body = await res.json();
+      } catch { res = null; } finally { writing--; }
+      if (!res || res.status >= 500 || res.status === 408) return lostAnswer(patch);
+      if (res.ok) {
+        const left = Array.isArray(body.not_kept) ? body.not_kept : [];
+        if (left.length) {
+          try { const got = await fetchServer(); adopt(got.data, got.version); } catch { askAgain(); }
+          if (Object.keys(patch).some((k) => left.includes(k))) return { ok: false, status: 403, checked: true };
+        } else if ((body.version || 0) >= version) adopt(doc, body.version || 0);
+        return { ok: true };
+      }
+      if (res.status !== 409) return { ok: false, status: res.status, checked: true };
+      adopt(body.data || {}, body.version || 0);
+    }
+    return { ok: false, status: 409, checked: true };
+  }
+
+  // The write may have gone in and only its answer been lost: the row itself says which.
+  async function lostAnswer(patch) {
+    try {
+      const got = await fetchServer(AbortSignal.timeout(answerMs));
+      adopt(got.data, got.version);
+      if (Object.keys(patch).every((k) => plain(got.data[k]) === plain(patch[k]))) return { ok: true };
+      return { ok: false, status: 0, checked: true };
+    } catch { askAgain(); return { ok: false, status: 0, checked: false }; }
+  }
+
+  // The server's copy of the row, with whatever this handle has changed and not yet sent kept on top.
+  function adopt(theirs, v) {
+    const before = JSON.stringify(data);
+    let mine = null;
+    if (typeof merge === 'function') {
+      try { mine = merge(serverData, data, theirs); } catch (err) { console.error('state: merge', err); mine = null; }
+    }
+    if (mine?.data && typeof mine.data === 'object') {
+      data = mine.data;
+      if (mine.lost?.length && typeof onLost === 'function') { try { onLost(mine.lost); } catch (err) { console.error('state: onLost', err); } }
+    } else {
+      const local = Object.fromEntries(Object.keys(data).filter((k) => plain(data[k]) !== plain(serverData[k])).map((k) => [k, data[k]]));
+      data = Object.keys(local).length ? rebaseRow(theirs, local) : theirs;
+      if (pending.stats) pending.stats = data.stats;
+    }
+    serverData = theirs;
+    version = v;
+    loaded = true;
+    lastServerOkAt = Date.now();
+    if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
+    if (JSON.stringify(data) !== before) notify();
+  }
+
+  // Nobody could be asked: ask until somebody answers, then stop (a page may not be polling this row at all).
+  let askTimer = null;
+  function askAgain(failures = 1) {
+    clearTimeout(askTimer);
+    askTimer = setTimeout(async () => {
+      try {
+        const got = await fetchServer();
+        if (askTimer !== null && !writing) adopt(got.data, got.version);
+      } catch { if (askTimer !== null) askAgain(failures + 1); }
+    }, nextPollDelay(pollMs, failures, pollBackoffMaxMs));
+  }
+
   // Cross-device convergence. Never overwrites a dirty mirror; adopts the server's
   // data+version otherwise. Server push (SSE) — the `push` option above — makes this fast
   // when a caller has a shared connection to give it; without one (or while it's down) this
@@ -384,10 +469,11 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     pollStopped = true;                          // stops a tick already in flight from rescheduling
     clearTimeout(pollTimer); pollTimer = null;   // a setTimeout chain now, not an interval
     clearTimeout(putTimer);
+    clearTimeout(askTimer); askTimer = null;
     unsubscribePush?.(); unsubscribePush = null;
   }
 
-  return { load, get: snapshot, set, subscribe, flush, startPolling, destroy,
+  return { load, get: snapshot, set, saveNow, subscribe, flush, startPolling, destroy,
            getVersion: () => version, stale, staleSinceMs,
            // (row 2.164) see `answered` above. Never rejects; a handle never loaded never resolves (nothing asked).
            answered: () => answeredP };

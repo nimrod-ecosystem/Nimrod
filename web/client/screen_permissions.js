@@ -25,10 +25,12 @@
 
 import { isoWords } from './date_words.js';
 import { CHECKIN_FIELDS, checkInOptionsFrom } from './checkin_options.js';
+import { accessSaver } from './access_save.js';     // nothing is said to be done until the site has answered
 
 export const LIST_FIELD = 'screenPeople';
 // Said in place of the ticks and forms on a screen in a room, where the server refuses a change to these lists (app.py
 // _lists_checked). Without it a tick there said "Auto answer is on" while nothing had been saved.
+export const LISTS_NOT_READ = 'Who is on this list could not be read just now, so it is not shown. Open this page again in a little while.';
 export const LISTS_SIGNED_IN = 'To change this, open Remote on your own phone or computer, signed in.';
 export const INTERCOM_LIST_FIELD = 'intercomAllowed';
 export const MAX_PEOPLE = 50;
@@ -267,6 +269,7 @@ export function mountScreenPermissions(root, {
   grantDrive = null,
   grantCall = null,
   now = () => new Date().toISOString(),
+  known = () => true,           // false: the lists could not be read, so nothing is said about who is on them
   fixed = false,                // a screen in a room: the lists are shown, and changed somewhere else
 } = {}) {
   if (!root) throw new Error('mountScreenPermissions: a root element is required');
@@ -323,7 +326,7 @@ export function mountScreenPermissions(root, {
           hearing anything. The screen shows who it is the whole time, and either side can end it. Tick it for one
           person at a time. The guardian set is the other ticks at once, without Auto answer. Anyone you have added may
           call unless you untick it.</p>
-        ${cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
+        ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
           const p = permsFor(row, c.account, owner, { reach: c.reach });
           const ent = people.find((x) => x.account === c.account);
           const auto = autoAnswerOf(row, c.account, owner);
@@ -366,15 +369,14 @@ export function mountScreenPermissions(root, {
           do it here, signed in, where you can take it back.</p>
         <p class="r-msg" data-msg role="status"></p>
       </div>`;
+    saver.drawn();
   }
   const say = (t) => { const m = root.querySelector('[data-msg]'); if (m) m.textContent = t || ''; };
 
-  function write(patch, msg) {
-    try {
-      const r = state.set(patch);
-      Promise.resolve(r).then(() => { render(); say(msg); }, (err) => { console.error('screen permissions', err); say('Could not save that.'); });
-    } catch (err) { console.error('screen permissions', err); say('Could not save that.'); }
-  }
+  const saver = accessSaver({ root, state, render, say, gone: () => destroyed });
+  const { write } = saver;
+  // One person's line, changed from the list as the site has it.
+  const lineOf = (account, key, value, opts) => (row) => ({ [LIST_FIELD]: withSwitch(normalizePeople(row[LIST_FIELD]), account, key, value, opts) });
 
   async function reloadGrants() {
     try { grants = (await loadGrants()) || []; } catch { /* keep what we had */ }
@@ -399,13 +401,13 @@ export function mountScreenPermissions(root, {
     if (t.matches('[data-checkin]')) {
       const key = t.dataset.checkin;
       const v = t.type === 'checkbox' ? !!t.checked : (key === 'checkInMaxMs' ? Number(t.value) : t.value);
-      write({ [key]: v }, 'Saved.');
+      write(() => ({ [key]: v }));
       return;
     }
     if (t.matches('[data-choice]')) {
       const key = t.dataset.choice;
       const v = t.value;
-      write({ [key]: key === LENGTH_FIELD && v === 'call' ? 'call' : Number(v) }, 'Saved.');
+      write(() => ({ [key]: key === LENGTH_FIELD && v === 'call' ? 'call' : Number(v) }));
       return;
     }
     const li = t.closest('[data-account]');
@@ -414,26 +416,29 @@ export function mountScreenPermissions(root, {
     const cand = peopleCandidates({ owner, grants, list: list(), now: now() }).find((x) => x.account === account);
     const name = cand?.owner ? 'You' : (cand?.suggested || shortName(account));
     if (t.matches('[data-name]')) {
-      write({ [LIST_FIELD]: withSwitch(list(), account, 'name', t.value, { name }) }, 'Saved.');
+      write(lineOf(account, 'name', t.value, { name }));
       return;
     }
     if (!t.matches('[data-switch]')) return;
     const key = t.dataset.switch;
     const on = !!t.checked;
-    const next = withSwitch(list(), account, key, on, { name });
+    const next = lineOf(account, key, on, { name });
     if (key === 'guardian' && on) {
-      // The set's drive part is a real drive grant. Made only if there is no live one; one that exists is left alone.
-      let drove = liveDriveGrant(account);
-      if (!drove && typeof grantDrive === 'function') {
-        try { await grantDrive(account); drove = true; await reloadGrants(); } catch (err) { console.error('screen permissions: drive', err); }
-      }
-      write({ [LIST_FIELD]: next }, drove
-        ? 'Guardian set given. They can call, bring others in, see without asking, and drive. Auto answer is separate.'
-        : 'Guardian set given, except driving: their permission to drive could not be added. Add it under “Who may drive”.');
+      // The set's drive part is a real drive grant. Made only if there is no live one; one that exists is left alone. After
+      // the list is saved, not before: a list that was refused leaves nothing given.
+      write(next, async () => {
+        let drove = liveDriveGrant(account);
+        if (!drove && typeof grantDrive === 'function') {
+          try { await grantDrive(account); drove = true; await reloadGrants(); } catch (err) { console.error('screen permissions: drive', err); }
+        }
+        return drove
+          ? 'Guardian set given. They can call, bring others in, see without asking, and drive. Auto answer is separate.'
+          : 'Guardian set given, except driving: their permission to drive could not be added. Add it under “Who may drive”.';
+      });
       return;
     }
     if (key === 'guardian') {
-      write({ [LIST_FIELD]: next }, 'Guardian set taken away. Their permission to drive stays until you take it back above. Auto answer is separate, and has not changed.');
+      write(next, 'Guardian set taken away. Their permission to drive stays until you take it back above. Auto answer is separate, and has not changed.');
       return;
     }
     const words = {
@@ -444,7 +449,7 @@ export function mountScreenPermissions(root, {
         : AUTO_OFF_LINE,
       bringOthers: on ? 'They may bring others into a call with these screens.' : 'They can no longer bring others into a call.',
     };
-    write({ [LIST_FIELD]: next }, words[key] || 'Saved.');
+    write(next, words[key] || 'Saved.');
   }, { signal: ac.signal });
 
   // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks and the rule.
@@ -453,7 +458,7 @@ export function mountScreenPermissions(root, {
     const account = e.target.closest('[data-account]')?.dataset.account;
     if (!account) return;
     const cand = peopleCandidates({ owner, grants, list: list(), now: now() }).find((x) => x.account === account);
-    write({ [LIST_FIELD]: withSwitch(list(), account, 'autoAnswer', false, { name: cand?.owner ? 'You' : (cand?.suggested || '') }) }, AUTO_OFF_LINE);
+    write(lineOf(account, 'autoAnswer', false, { name: cand?.owner ? 'You' : (cand?.suggested || '') }), AUTO_OFF_LINE);
   }, { signal: ac.signal });
 
   const offSub = typeof state.subscribe === 'function' ? state.subscribe(() => render()) : null;
