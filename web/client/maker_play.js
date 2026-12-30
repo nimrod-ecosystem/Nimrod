@@ -106,8 +106,8 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   let speaking = null;
   const hush = () => { if (!speaking) return; const id = speaking; speaking = null; try { ctx.output?.cancel?.(id); } catch (err) { console.error('playing: hush', err); } };
   /** Said here: shown, and read aloud when that is on. The next one takes the place of the last. `aloud` false: another panel with the same project is saying it. `by`: whose words they are, for somebody who does not hear who it is. */
-  const say = (words, aloud = true, by = '') => {
-    show(by ? `${by}: ${words}` : words);
+  const say = (words, aloud = true, by = '', talk = false) => {
+    if (!talk) show(by ? `${by}: ${words}` : words);        // a talk's words are over its choices (talkBar)
     if (!aloud || !words || !project.playing() || !speaks() || !ctx.output?.say) return;
     hush(); try { speaking = ctx.output.say(words, { source: 'made' }) || null; } catch (err) { console.error('playing: say', err); }
   };
@@ -154,6 +154,23 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   function paintAsk() {
     if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
   const askBar = () => `<p role="status" data-said>${esc(askWords())}</p>${ask.dial ? `<div class="mk-dial">${dialPicture(ask.dial, ask.answer)}</div>` : ''}<div class="mk-row mk-wheels">${ask.dial ? dialButtons(ask.dial).map(([by, text, name]) => btn(`dial:${by}`, text, ` aria-label="${name}"`)).join('') : ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${ask.dial ? '' : btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
+  // ---- a talk (maker_talking.js): its words, what can be said back, and the way out, where a lock's buttons go ----
+  const talkBar = (t) => `<p role="status" data-said>${t.by ? `<b>${esc(t.by)}:</b> ` : ''}${esc(t.say).replace(/\n/g, '<br>')}</p><div class="mk-row" role="group" aria-label="What to say">${
+    t.choices.map((c, i) => btn(`tell:${i}`, c)).join('')}${btn('tellend', t.end ? 'Go on' : 'Stop talking', t.end ? ' is-go' : '')}</div>`;
+  /** After a press in a talk: to the first thing to say now, or back to the picture. A second press by mistake then says something, and does not press Stop. */
+  function afterTalk() {
+    if (!project.playing()) return;
+    if (!project.talk()) { el.querySelector('.mk-stage')?.focus({ preventScroll: true }); return; }
+    const b = el.querySelector('[data-act="tell:0"],[data-act="tellend"]'); b?.focus({ preventScroll: true }); if (b) light()?.lightOn(b);
+  }
+  acts.tell = (i) => { if (project.tellTalk(Number(i))) afterTalk(); };
+  acts.tellend = () => { if (project.leaveTalk()) afterTalk(); };
+  let inTalk = false;
+  /** Whoever is walking stands still while somebody talks to them. Said each time, because the picture starts afresh when it is played. */
+  function hushed() {
+    const on = !!project.talk(); if (on) view()?.rest(true); else if (inTalk && !ask) view()?.rest(false);
+    inTalk = on; return on;
+  }
   const wonBar = () => `<p role="status" data-said class="mk-won">${esc(project.won())}</p><div class="mk-row">${btn('again', 'Play again', ' is-go')}</div>`;
   // They go on the bar with its own buttons, behind one called Walk: the bar comes up when somebody touches the panel, and lay over the lowest of these. One press more, and then they stay open.
   const WALK = ' data-bar data-bar-fold="Walk"';
@@ -163,6 +180,12 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   function key(e, mine) {
     // Somebody stepping through with a switch that types keys: they stay Next and Press, as everywhere.
     if (scanningOn(ctx)) return;
+    const t = project.talk();
+    if (t) {                                             // its number says it, and Escape stops talking. Enter and Space press the button somebody is on
+      if (e.type !== 'keydown' || e.altKey || e.repeat) return;
+      if (/^[1-9]$/.test(e.key) && t.choices[e.key - 1]) { mine(); acts.tell(e.key - 1); } else if (e.key === 'Escape') { mine(); acts.tellend(); }
+      return;
+    }
     if (ask && !e.altKey && e.type === 'keydown') {
       const c = e.key?.length === 1 && !ask.d.kind ? e.key.toUpperCase() : '', w = ask.w;
       if (c && w.includes(c)) { mine(); if (ask.next >= ask.at.length) ask.next = 0; ask.at[ask.next] = c; ask.next += 1; ask.wrong = false; paintAsk(); return; }
@@ -228,13 +251,13 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     },
     end() { offWords(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
-    settle() { if (!project.playing() || project.won()) ask = null; return project.playing() && project.won() ? wonBar() : ask ? askBar() : ''; },
+    settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
     drop() { ask = null; },
     /** The question that is up, for the walk light's `within`: only its own buttons are walked. */
     asking: () => (warned?.el?.isConnected ? warned.el : null),
     /** A question about something that plays already, or that another project is in the place of, is put away. */
     fresh() { if (warned && (project.playing() || warned.of !== project.get().place.id)) calm(); },
-    back() { if (!ask) return false; acts.leave(); return true; },
+    back() { if (project.talk()) { acts.tellend(); return true; } if (!ask) return false; acts.leave(); return true; },
     unwarn() { if (!warned?.el?.isConnected) return false; calm(); return true; },
   };
 }

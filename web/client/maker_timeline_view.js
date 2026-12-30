@@ -13,6 +13,8 @@ import { atDoor } from './place_ways.js';
 import { openChoiceDialog } from './choice_picker.js';
 import { MOTIONS } from './motion_kit.js';
 import { SAY_MOST } from './maker_puzzles.js';
+import { withTalk, TALKS_MOST } from './maker_talking.js';
+import { loadTownTalks } from './town_talks.js';
 import { NAMES } from './maker_names.js';
 
 const STYLE_ID = 'maker-line-style';
@@ -89,10 +91,10 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     const can = (e?.takes || []).filter((p) => p.class === 'event'), press = e?.sends.some((p) => p.id === 'pressed'), names = Object.entries(project.get().names || {});
     let out = `<h3>Things that happen</h3>${all.length ? '' : '<p>At a moment you choose, something can turn on, open, or be said.</p>'}`;
     if (all.length) out += `<div class="ml-strip is-low" data-strip aria-hidden="true">${all.filter((o) => o.at <= long()).map((o) => `<i style="left:${x(o.at)}%"></i>`).join('')}<b style="left:${x(at)}%"></b></div><div class="mk-row">${
-      all.map((o, i) => btn(`moment:${i}`, `${secondsWords(o.at)}: ${momentWords(o, ends)}${o.at > long() ? ' (past the end)' : ''}`, ` aria-pressed="${o === m}"`)).join('')}</div>`;
+      all.map((o, i) => btn(`moment:${i}`, `${secondsWords(o.at)}: ${momentWords(o, ends, project.get().talks)}${o.at > long() ? ' (past the end)' : ''}`, ` aria-pressed="${o === m}"`)).join('')}</div>`;
     if (m) out += `<div class="mk-part">${number('when', 'When it happens, in seconds', m.at, TICK, 0, long(), 1)}<div class="mk-row">${btn(`when:${-TICK}`, 'A little earlier')}${btn(`when:${TICK}`, 'A little later')}</div>${
-      m.say ? `<label class="mk-word"><span>What is said</span><input type="text" data-line="say" maxlength="${SAY_MOST}" value="${esc(m.say)}" autocomplete="off"></label>` : ''}<div class="mk-row">${btn('drop', 'Take this one away')}</div></div>`;
-    out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
+      m.say ? `<label class="mk-word"><span>What is said</span><input type="text" data-line="say" maxlength="${SAY_MOST}" value="${esc(m.say)}" autocomplete="off"></label>` : m.talk ? '<p>The time waits while they talk. It comes up once each time this is played. This is a copy: if you change the talk where you made it, pick it here again.</p>' : ''}<div class="mk-row">${m.talk ? btn('talkswap', 'Pick another talk') : ''}${btn('drop', 'Take this one away')}</div></div>`;
+    out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${btn('talk', 'Have a talk')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
       press ? btn('happen:pressed', `Press: ${e.name}`) : ''}${can.map((p) => btn(`happen:${p.id}`, `${p.label}: ${e.name}`)).join('')}</div>${e ? '' : '<p>Pick a thing or a door for more to choose from.</p>'}`;
     return out;
   }
@@ -134,6 +136,21 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
   function pickMove(took, now = null) {
     const me = mover(), of = me && paperOf(thingOf(me).of), shut = () => { project.choosing = null; }; if (!of) return;
     project.choosing = openChoiceDialog({ title: `What ${me.short} does`, value: now, options: movesFor(of).map(({ id, name }) => ({ value: id, label: name })), onCancel: shut, onPick: (v) => { shut(); took(v, me.id); } });
+  }
+  /** A list of the talks there are, ours and somebody's own, to pick one. */
+  async function pickTalk(took) {
+    let ours = []; try { ours = [...(await loadTownTalks()).values()]; } catch { /* their own are still there */ }
+    if (project.playing() || !el.isConnected) return;
+    const mine = project.madeTalks(), all = [...mine.map((t) => t.talk), ...ours], shut = () => { project.choosing = null; };
+    if (!all.length) { project.tell('No talks could be found. Try again when the connection is back.'); return; }
+    project.choosing?.close?.();
+    project.choosing = openChoiceDialog({ title: 'Which talk?', options: [...mine.map((t) => `${t.name} (yours)`), ...ours.map((c) => c.title)].map((label, i) => ({ value: String(i), label })), onCancel: shut, onPick: (v) => { shut(); took(all[Number(v)]); } });
+  }
+  /** That talk is put in the project with the moment that has it, as one step to undo. `put(id)`: what addMoment or changeMoment gives. */
+  function keepTalk(talk, put) {
+    const got = withTalk(project.get().talks, talk), m = got && put(got.id);
+    if (!m) { project.tell(got ? FULL : `That talk can’t be put in. ${TALKS_MOST} talks is the most.`); return; }
+    which = m.i; project.change({ line: m.line, talks: got.talks }); see(at);
   }
   /** The part about the camera: which view from which second, the one being worked on, and the one the picture has now, to add. */
   function camera(l) {
@@ -193,6 +210,8 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     const toLeft = (kind, left, i, none) => toNew(left.length ? `${kind}:${left[Math.min(i, left.length - 1)]}` : none);
     const put1 = (what) => { const got = addMoment(l, { at, ...what }); keepMoment(got, FULL); if (got) toNew('when:1'); };
     if (a === 'saying') { put1({ say: HELLO }); return; }
+    if (a === 'talk') { pickTalk((talk) => { keepTalk(talk, (id) => addMoment(line(), { at, talk: id })); toNew('when:1'); }); return; }
+    if (a === 'talkswap') { const i = which; pickTalk((talk) => { keepTalk(talk, (id) => changeMoment(line(), i, { talk: id })); toNew('talkswap'); }); return; }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
     if (a === 'happen') { const id = project.picked(); if (id) put1({ to: { instance: id, port: arg } }); return; }
     if (a === 'body') { body = arg; doing = -1; draw(); return; }

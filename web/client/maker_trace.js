@@ -36,6 +36,6 @@ const plain = (v) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : Number.isFin
 export function stepWords(s, i, n, ends) {
   const secs = Math.round(s.at), took = s.steady ? plain(s.took) : '', gave = s.steady ? plain(s.gave) : '';
   return { when: `${i + 1} of ${n}, ${secs < 1 ? 'right after Play' : `${secs} second${secs === 1 ? '' : 's'} after Play`}`,
-    what: s.from.instance === LINE ? `On the line, at ${secondsWords(Number(s.from.port))}. ${momentWords(s.took?.say ? s.took : { to: s.to }, ends)}.`
+    what: s.from.instance === LINE ? `On the line, at ${secondsWords(Number(s.from.port))}. ${momentWords(s.took?.say || s.took?.talk ? s.took : { to: s.to }, ends)}.`
       : [wireSentence({ from: s.from, to: s.to }, ends), took && (gave && gave !== took ? `It was ${took}, and arrived as ${gave}.` : `It was ${took}.`), s.times > 1 && `That was the last of ${s.times} in a row.`].filter(Boolean).join(' ') };
 }

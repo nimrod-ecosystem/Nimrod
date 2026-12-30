@@ -5,7 +5,7 @@
 // history; motion_library.js moves a person's arms and legs. New here: a line of seconds, and on it, what a number is at which moment.
 //
 //   line   { long: seconds, again: true to go round, tracks: [{ to: { instance, port }, keys: [[second, number], …] }] }
-//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words, who?: the address of who says it }]
+//          moments: [{ at: second, to: { instance, port } } or { at: second, say: words, who?: the address of who says it } or { at: second, talk: which (maker_talking.js) }]
 //          views: where the picture is seen from (maker_camera.js). people: who goes where, and what they do (maker_people.js) }
 //   Between two moments the number goes straight from one to the other, or eases in and out: [second, number, 'ease'] is how it gets to that one. Before the first and after the
 //   last it stays.
@@ -25,6 +25,7 @@
 import { minFlashPeriodMs, FRAME_MS, FLASH_LIMIT_WCAG } from './flash_limit.js';
 import { NAMES } from './maker_names.js';
 import { SAY_MOST } from './maker_puzzles.js';
+import { TALK_ID } from './maker_talking.js';
 import { cleanViews, viewChanges } from './maker_camera.js';
 import { cleanPeople } from './maker_people.js';
 
@@ -52,7 +53,7 @@ function cleanMoments(raw) {
     if (out.length >= MOMENTS_MOST) break;
     if (!m || !Number.isFinite(m.at)) continue;
     const say = cleanSaying(m.say), at = moment(m.at);
-    if (say) out.push({ at, say, ...(ADDRESS.test(m.who || '') ? { who: m.who } : {}) }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
+    if (say) out.push({ at, say, ...(ADDRESS.test(m.who || '') ? { who: m.who } : {}) }); else if (TALK_ID.test(m.talk || '')) out.push({ at, talk: m.talk }); else if (goodEnd(m.to)) out.push({ at, to: { instance: m.to.instance, port: m.to.port } });
   }
   return inOrder(out);
 }
@@ -200,8 +201,9 @@ export function momentsIn(line, from, to) {
   for (let n = Math.max(0, Math.floor(since / long)); n * long <= to; n++) for (const m of all) { const t = n * long + m.at; if (t > since && t <= to) out.push([t, m]); }
   return out.sort((a, b) => a[0] - b[0]).map(([, m]) => m);
 }
-/** One of them in words: "Turn on: Lamp in Hall". `ends`: as maker_project.js allEnds gives. Pure. */
-export function momentWords(m, ends) {
+/** One of them in words: "Turn on: Lamp in Hall". `ends`: as maker_project.js allEnds gives. `talks`: the project's (maker_talking.js), or the moment has the `title` itself. Pure. */
+export function momentWords(m, ends, talks = null) {
+  if (m.talk) { const title = m.title || talks?.[m.talk]?.title; return title ? `A talk: “${title}”` : 'A talk that is gone'; }
   if (m.say) { const end = m.who && ends.find((e) => e.id === m.who); const by = end && (end.short || end.name); return by ? `${by} says “${m.say}”` : `Say “${m.say}”`; }
   const end = ends.find((e) => e.id === m.to.instance), port = end?.takes.find((p) => p.id === m.to.port);
   if (port) return end.id === NAMES ? `Call “${port.label}”` : `${port.label}: ${end.name}`;
