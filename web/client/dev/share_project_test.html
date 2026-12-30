@@ -40,6 +40,9 @@ const stage = document.getElementById('stage'), out = document.getElementById('r
 let passed = 0, failed = 0;
 function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+// For what comes when it is ready (a button, a file, a line of words), and not after a time: a busy machine is slower than any guess.
+// Eight seconds is far longer than any of it takes; then the check that follows says what is missing.
+const until = async (ready, most = 8000) => { const t0 = performance.now(); while (!ready() && performance.now() - t0 < most) await wait(10); };
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms)), copy = (x) => JSON.parse(J(x));
 const kept = (row = {}) => { const subs = new Set(); return { writes: 0, get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { this.writes += 1; row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
 
@@ -118,18 +121,19 @@ try {
     const open = async (rows, files = [], models = undefined) => {
       const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el); const bus = createBus();
       const m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: `t${stage.children.length}`, state: kept(), makeState: (k) => (rows[k] ||= kept()), makerIO: { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, screenPanels: () => [], panelRec: () => null, reducedMotion: false, chooseMode: () => 'point', models, handOver: (d, name, text) => files.push({ name, text }) });
-      m.init(); await wait(60); const side = el.querySelector('[data-act="side:projects"]'); if (!side) throw new Error(`no Projects: ${el.textContent.slice(0, 200)}`); side.click(); await wait(40);
-      const has = (a) => [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a);
-      return { el, bus, m, files, has: (a) => !!has(a), async press(a) { const b = has(a); if (!b) throw new Error(`no button ${a}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); await wait(40); }, said: () => el.querySelector('[data-filesaid]').textContent, end() { m.destroy(); el.remove(); } };
+      m.init(); const side0 = () => el.querySelector('[data-act="side:projects"]'); await until(side0); const side = side0(); if (!side) throw new Error(`no Projects: ${el.textContent.slice(0, 200)}`); side.click();
+      const has = (a) => [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a), said = () => el.querySelector('[data-filesaid]')?.textContent || '';
+      await until(() => has('give'));
+      return { el, bus, m, files, has: (a) => !!has(a), async press(a, done = null) { await until(() => has(a)); const b = has(a), was = said(); if (!b) throw new Error(`no button ${a}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); if (done === 'said') await until(() => said() !== was); else if (done) await until(() => has(done)); await wait(); }, said, end() { m.destroy(); el.remove(); } };
     };
     const one = await open({ module_maker: kept({ project }), brick_builder: kept(bricks), synth: kept(sounds) });
-    check('a file is not made by one press: what is in it comes first', one.has('give') && !one.has('givego')); await one.press('give');
+    check('a file is not made by one press: what is in it comes first', one.has('give') && !one.has('givego')); await one.press('give', 'givego');
     check('*** what is in it is on the page, before it is saved ***', /2 lock codes/.test(one.el.querySelector('[data-inside]')?.textContent || '') && !one.files.length && one.has('givego'), one.el.querySelector('[data-inside]')?.textContent);
     await one.press('givewords'); check('everything somebody typed can be read there', /You wake up in a study/.test(one.el.querySelector('[data-words]')?.textContent || ''));
     const nameBox = one.el.querySelector('[data-pname]'); nameBox.value = 'The study'; nameBox.dispatchEvent(new Event('change', { bubbles: true })); await wait();
-    const by = one.el.querySelector('[data-by]'); by.value = 'Ada'; by.dispatchEvent(new Event('input', { bubbles: true })); await one.press('givego'); if (!one.files.length) await one.press('givego');
+    const by = one.el.querySelector('[data-by]'); by.value = 'Ada'; by.dispatchEvent(new Event('input', { bubbles: true })); await one.press('givego', 'said'); if (!one.files.length) await one.press('givego', 'said');
     check('*** the file is handed over, with the name that was written ***', one.files[0]?.name === 'The study.nimrod.json' && JSON.parse(one.files[0].text).by === 'Ada' && one.has('give'), J([one.files.map((x) => x.name), one.said()]));
-    const rows = { brick_builder: kept(), synth: kept() }, two = await open(rows), give = async (text) => { const box = { files: [new File([text], 'a.json')], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await two.press('file'); } finally { document.createElement = was; } await wait(120); };
+    const rows = { brick_builder: kept(), synth: kept() }, two = await open(rows), give = async (text) => { const box = { files: [new File([text], 'a.json')], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await two.press('file', 'said'); } finally { document.createElement = was; } };
     await give(one.files[0].text); const now = rows.module_maker.get().project;
     check('*** somebody else has the same room open, as their own ***', now?.name === 'The study' && now.id !== id && J(now.songs) === J(project.songs) && Object.keys(now.does).length === Object.keys(project.does).length && /says Ada made it/.test(two.said()), J([now?.name, two.said()]));
     check('*** with the model and the sounds that came with it ***', !!rows.brick_builder.get().build_mychair && !!rows.synth.get().sound_myhum && !!rows.synth.get().kit_mykit, J([Object.keys(rows.brick_builder.get()), Object.keys(rows.synth.get())]));
@@ -140,12 +144,12 @@ try {
       const stl = 'solid s\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid s\n', names = ['share-test-a', 'share-test-b'];
       const [mine, theirs] = names.map((dbName) => createModelsKept({ dbName })), { added, notes } = await mine.add([new File([stl], 'little ramp.stl')]), m = added[0];
       check('a model is brought in, to give away', !!m, J(notes));
-      const got = addThing(project.place, 'a', `mine:${m.id}`), rows3 = {}, a = await open({ module_maker: kept({ project: { ...project, place: got.place } }) }, [], mine), b = await open(rows3, [], theirs); await a.press('give');
+      const got = addThing(project.place, 'a', `mine:${m.id}`), rows3 = {}, a = await open({ module_maker: kept({ project: { ...project, place: got.place } }) }, [], mine), b = await open(rows3, [], theirs); await a.press('give', 'givego');
       check('*** it is said that its file goes along ***', new RegExp(`1 model you brought in from a file: “${m.name}”`).test(a.el.querySelector('[data-inside]').textContent) && a.has('givemodels'), a.el.querySelector('[data-inside]').textContent);
-      await a.press('givego'); await wait(100); const z = a.files[0]; check('*** it is a zip, and whose device it was on is not in it ***', /\.nimrod\.zip$/.test(z?.name) && !new TextDecoder().decode(z.text).includes(m.id), z?.name);
-      const give2 = async (blob) => { const box = { files: [blob], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await b.press('file'); } finally { document.createElement = was; } await wait(400); };
+      await a.press('givego', 'said'); const z = a.files[0]; check('*** it is a zip, and whose device it was on is not in it ***', /\.nimrod\.zip$/.test(z?.name) && !new TextDecoder().decode(z.text).includes(m.id), z?.name);
+      const give2 = async (blob) => { const box = { files: [blob], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await b.press('file', 'said'); } finally { document.createElement = was; } };
       await give2(new File([z.text], z.name)); const have = theirs.list(), p3 = rows3.module_maker.get().project; check('*** and somebody else has the model, where it stood ***', have.length === 1 && have[0].id !== m.id && J(p3.place).includes(`mine:${have[0].id}`), J([have, b.said()]));
-      await a.press('give'); await a.press('givemodels'); check('*** it can be left out ***', /Not in it: 2 models you brought in/.test(a.el.querySelector('[data-inside]').textContent), a.el.querySelector('[data-inside]').textContent); await a.press('givego'); await wait(60); check('... and then it is a plain file', /\.json$/.test(a.files[1]?.name) && !a.files[1].text.includes('little ramp'), a.files[1]?.name);
+      await a.press('give', 'givego'); await a.press('givemodels'); check('*** it can be left out ***', /Not in it: 2 models you brought in/.test(a.el.querySelector('[data-inside]').textContent), a.el.querySelector('[data-inside]').textContent); await a.press('givego', 'said'); check('... and then it is a plain file', /\.json$/.test(a.files[1]?.name) && !a.files[1].text.includes('little ramp'), a.files[1]?.name);
       a.end(); b.end(); for (const n of names) indexedDB.deleteDatabase(n);
     }
     two.end();
