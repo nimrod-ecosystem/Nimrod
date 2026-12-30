@@ -10,7 +10,8 @@
 // again from what it is now, and nobody else's line is written over.
 //
 // NO ANSWER IS NOT A NO. The site may have saved it and the answer been lost, so state.js `saveNow` reads the row again
-// before this says anything; when that fails too it keeps asking, and the ticks put themselves right.
+// before this says anything; when that fails too it keeps asking, and the ticks put themselves right. A slow site may save it
+// after that read (`late`), so it does not say then that nothing changed, and goes on looking for a while.
 
 export const NOT_SAVED = 'Not saved, and nothing changed.';
 export const SAVE_WORDS = Object.freeze({
@@ -19,17 +20,19 @@ export const SAVE_WORDS = Object.freeze({
   screen: `${NOT_SAVED} To change this, use your own phone or computer, signed in.`,
   again: `${NOT_SAVED} Try again in a little while.`,
   noAnswer: 'Not saved: the site did not answer. This shows how it was before, and corrects itself if the site says otherwise.',
+  late: 'Not saved yet, as far as this page can tell: no answer came back, and the change was not there when it looked. If it still goes in, this will change to show it.',
 });
 
-/** What to say about a save that did not go in. PURE. `r`: { status, checked } from `saveAccess`. */
+/** What to say about a save that did not go in. PURE. `r`: { status, checked, late } from `saveAccess`. */
 export function notSavedLine(r) {
   if (r?.status === 401) return SAVE_WORDS.signIn;
   if (r?.status === 403) return SAVE_WORDS.screen;
   if (!r?.status && !r?.checked) return SAVE_WORDS.noAnswer;
+  if (r?.late) return SAVE_WORDS.late;
   return SAVE_WORDS.again;
 }
 
-/** Save `change(row) -> patch` on a row. Resolves { ok, status, checked } once the site has answered. Never rejects. */
+/** Save `change(row) -> patch` on a row. Resolves { ok, status, checked, late } once the site has answered. Never rejects. */
 export async function saveAccess(state, change) {
   try {
     if (typeof state?.saveNow === 'function') return await state.saveNow(change);

@@ -198,9 +198,9 @@ const FALSE_DONE = /They may see|can no longer|can leave a note now|Added|Remove
     };
     const slow = st.saveNow({ first: 1 });
     await until(() => hold);
-    await st.saveNow({ second: 2 });
+    const next = st.saveNow({ second: 2 });       // (2026-12-30: one at a time, so it goes once the first is settled)
     hold();
-    const no = await slow;
+    const no = await slow; await next;
     check('*** an older read that comes back last does not undo a newer save here ***',
       no.ok === false && st.get().second === 2 && st.getVersion() === s.version && s.data.second === 2, JSON.stringify([no, st.get(), st.getVersion(), s.version]));
 

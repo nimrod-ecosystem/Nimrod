@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>state.js: one save at a time for a row</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:20px;max-width:900px;background:#fff;color:#111}
+  h2{font-size:.95rem;margin:18px 0 6px}
+  .pass{color:#186a3b}.fail{color:#a32b2b;font-weight:600}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>One save at a time for a row</h1>
+<p>Quick changes, a slow site, and another device writing the same row. The site is made up, behind <code>fetch</code>, and
+answers when the test says. Needs no app server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createState } from '../state.js';
+import { notSavedLine, NOT_SAVED } from '../access_save.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 3000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(5); } return !!fn(); };
+const J = JSON.stringify;
+const json = (status, body) => new Response(J(body), { status });
+
+// The site. A PUT is taken in `there` ms after it is sent and its answer lands `back` ms later (`trip()` gives both), or, with
+// `hold`, waits in `held` for `take()` (the site takes it in) and `answer()`.
+function site() {
+  const s = { data: {}, version: 0, puts: 0, out: 0, most: 0, reads: 0, hold: false, held: [], down: false, readTrip: null, trip: () => [0, 0] };
+  const takeIn = (sent, was) => {
+    if (sent.base_version !== s.version) return () => json(409, was);
+    s.data = sent.data; s.version += 1;
+    const v = s.version;
+    return () => json(200, { version: v });
+  };
+  s.other = (patch) => { s.data = { ...s.data, ...patch }; s.version += 1; };
+  s.fetch = async (_url, init = {}) => {
+    if (s.down) throw new TypeError('Failed to fetch');
+    if ((init.method || 'GET') === 'GET') {
+      s.reads += 1;
+      const now = structuredClone({ data: s.data, version: s.version });
+      if (s.readTrip) await s.readTrip();
+      return json(200, now);
+    }
+    const sent = JSON.parse(init.body);
+    s.puts += 1; s.out += 1; s.most = Math.max(s.most, s.out);
+    const cut = new Promise((_, rej) => init.signal?.addEventListener('abort', () => rej(new DOMException('cut', 'AbortError'))));
+    cut.catch(() => {});
+    try {
+      const go = async () => {
+        if (s.hold) {
+          let make = null;
+          await new Promise((answer) => { s.held.push({ sent, take: () => { make = takeIn(sent, structuredClone({ data: s.data, version: s.version })); }, answer }); });
+          if (!make) throw new TypeError('Failed to fetch');
+          return make();
+        }
+        const [there, back] = s.trip();
+        await sleep(there);
+        const truth = structuredClone({ data: s.data, version: s.version });
+        const ok = sent.base_version === s.version;
+        if (ok) { s.data = sent.data; s.version += 1; }
+        const v = s.version;
+        await sleep(back);
+        return ok ? json(200, { version: v }) : json(409, truth);
+      };
+      return await Promise.race([go(), cut]);
+    } finally { s.out -= 1; }
+  };
+  return s;
+}
+const real = window.fetch;
+async function open(s, opts = {}) {
+  window.fetch = s.fetch;
+  const st = createState({ url: '/x', user: 'u', debounceMs: 20, ...opts });
+  await st.load();
+  return st;
+}
+
+(async () => {
+  section('*** two saves, and another device in between ***');
+  {
+    // Forty rounds with a fixed list of made-up numbers, so a round that fails fails again.
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    let lost = 0, most = 0, first = '';
+    for (let i = 0; i < 40; i += 1) {
+      const s = site(), st = await open(s);
+      s.trip = () => [rnd() * 12, rnd() * 25];
+      const all = [];
+      for (const k of ['a', 'b', 'c', 'd']) { st.set({ [k]: 1 }); all.push(st.flush()); if (rnd() < 0.6) await sleep(rnd() * 14); if (rnd() < 0.5) s.other({ [`x${k}`]: 1 }); }
+      await Promise.allSettled(all);
+      await until(() => s.out === 0); await sleep(30); await until(() => s.out === 0);
+      const missing = ['a', 'b', 'c', 'd'].filter((k) => s.data[k] !== 1 || st.get()[k] !== 1);
+      if (missing.length) { lost += 1; first = first || `round ${i}: ${missing}`; }
+      most = Math.max(most, s.most);
+      st.destroy();
+    }
+    check('*** forty rounds: every setting is kept, on the site and on the page ***', lost === 0, `${lost} rounds lost one. ${first}`);
+    check('...because one save is out at a time', most === 1, String(most));
+  }
+
+  section('*** a slider, and typing, with a slow site ***');
+  {
+    const s = site(), st = await open(s);
+    s.trip = () => [60, 60];
+    let seen = 0, late = 0;
+    st.subscribe((d) => { seen = d.size || 0; });
+    let finished = 0;
+    const waits = [];
+    for (let i = 1; i <= 60; i += 1) {
+      st.set({ size: i });
+      if (seen !== i || st.get().size !== i) late += 1;
+      waits.push(st.flush().then(() => { finished += 1; }));       // as a page that saves on every move does
+      await sleep(5);
+    }
+    check('*** sixty quick moves: each one is shown at the press ***', late === 0, String(late));
+    await Promise.all(waits);
+    check('*** they do not pile up: one out, and one waiting with the newest value ***', s.most === 1 && s.puts <= 12, `${s.puts} sent, ${s.most} at once`);
+    check('...the site ends on the last one, and everybody waiting was told', s.data.size === 60 && finished === 60, `${s.data.size} ${finished}`);
+    st.destroy();
+  }
+  {
+    const s = site(), st = await open(s);
+    s.hold = true;
+    st.set({ a: 1 }); const one = st.flush();
+    st.set({ b: 1 }); const two = st.flush();
+    await sleep(20);
+    check('the first goes at once, and the second waits for its answer', s.puts === 1 && s.held.length === 1 && J(s.held[0].sent.data) === '{"a":1}');
+    let told = false; two.then(() => { told = true; });
+    s.held[0].take(); s.held[0].answer(); await one;
+    await until(() => s.held.length === 2);
+    check('...and whoever saved the second is not told it is done before it is', !told && s.held.length === 2);
+    s.held[1].take(); s.held[1].answer(); await two;
+    check('...then both are on the site', s.data.a === 1 && s.data.b === 1);
+    st.destroy();
+  }
+
+  {
+    // A second page (a real one, its own handle on the row) changes something else all the while.
+    const s = site(), A = await open(s, { pollMs: 40 }), B = await open(s, { pollMs: 40 });
+    s.trip = () => [15 + (s.puts % 3) * 20, 25 + (s.puts % 4) * 15];
+    A.startPolling(); B.startPolling();
+    let at = 0, back = '';
+    A.subscribe((d) => { const n = d.size || 0; if (n < at) back = back || `${at} -> ${n}`; at = Math.max(at, n); });
+    let i = 0, tone = 0;
+    const other = setInterval(() => { tone += 1; B.set({ tone }); }, 70);
+    const t = Date.now();
+    while (Date.now() - t < 1200) { i += 1; A.set({ size: i }); await sleep(6); if (i % 9 === 0) await sleep(30); }
+    clearInterval(other);
+    await until(() => s.data.size === i && s.data.tone === tone && A.get().tone === tone && B.get().size === i, 6000);
+    check('*** a slider dragged fast while a second page changes another setting: both are saved, and both pages show both ***',
+      s.data.size === i && s.data.tone === tone && A.get().tone === tone && B.get().size === i, J([s.data, A.get(), B.get(), i, tone]));
+    check('*** ...and the slider does not jump back once ***', !back && at === i, back);
+    A.destroy(); B.destroy();
+  }
+
+  section('*** other devices keep getting in first ***');
+  for (const how of ['the ordinary way', 'with a finer merge (a screen’s row)']) {
+    const s = site(), st = await open(s, { pollMs: 40, pollBackoffMaxMs: 200, ...(how[0] === 'w' ? { merge: (base, mine, theirs) => ({ data: { ...theirs, ...Object.fromEntries(Object.entries(mine).filter(([k, v]) => v !== base[k])) }, lost: [] }) } : {}) });
+    st.startPolling();
+    let n = 0; const times = [];
+    s.trip = () => { times.push(performance.now()); if (s.crowd) { n += 1; s.other({ x: n }); } return [0, 0]; };
+    s.crowd = true;
+    let told = '';
+    st.set({ a: 1 }); st.flush().then(() => { told = 'saved'; }, () => { told = 'failed'; });
+    await until(() => s.puts >= 6); await sleep(500);
+    check(`*** ${how}: turned back over and over, it is not said to be saved, and stays on the page ***`, told === '' && s.data.a === undefined && st.get().a === 1, `${told} ${J(st.get())}`);
+    const gaps = times.slice(1).map((x, k) => x - times[k]).filter((g) => g > 30);
+    check('...and it is tried again, more slowly', gaps.length >= 1 && s.puts > 6 && gaps[0] >= 60, J(gaps.map(Math.round)));
+    s.crowd = false;
+    check('*** ...until it is in, and then it is said ***', await until(() => told === 'saved', 2000) && s.data.a === 1 && s.data.x === n, `${told} ${J(s.data)}`);
+    st.destroy();
+  }
+
+  section('*** the first one fails, or is never answered ***');
+  {
+    const s = site(), st = await open(s);
+    s.hold = true;
+    st.set({ a: 1 }); let said = ''; const one = st.flush().catch(() => { said = 'failed'; });
+    st.set({ b: 1 }); const two = st.flush();
+    s.hold = false; s.held[0].answer(); await one; await two;
+    check('the first fails: the next one carries both', said === 'failed' && s.data.a === 1 && s.data.b === 1, J(s.data));
+    st.destroy();
+  }
+  {
+    const s = site(), st = await open(s, { answerMs: 120 });
+    s.hold = true;
+    st.set({ a: 1 }); const one = st.flush();
+    await sleep(200);
+    check('nothing else to save: a slow save is left to finish', s.out === 1 && s.puts === 1);
+    s.hold = false;
+    st.set({ b: 1 }); const two = st.flush();
+    await Promise.race([Promise.all([one, two]), sleep(1500)]);
+    check('*** never answered, and something waiting: it is not held up for good, and both go ***', s.data.a === 1 && s.data.b === 1, J(s.data));
+    st.destroy();
+  }
+  {
+    const s = site(), st = await open(s, { answerMs: 80 });
+    s.hold = true;
+    st.set({ a: 1 }); const one = st.flush();
+    const who = st.saveNow({ who: 1 });
+    await until(() => s.held.length === 2, 1500);
+    check('a save that must be answered first waits its turn, and then goes', s.held.length === 2 && s.held[1].sent.data.who === 1 && s.most === 1, String(s.held.length));
+    s.hold = false;
+    if (s.held[1]) { s.held[1].take(); s.held[1].answer(); }
+    const r = await who; await Promise.race([one, sleep(1500)]);
+    check('...and the ordinary one it cut short is sent again after it', r.ok && s.data.who === 1 && s.data.a === 1, J([r, s.data]));
+    st.destroy();
+  }
+  {
+    // The page is closing: there is no later, so what is waiting goes at once.
+    const s = site(), st = await open(s);
+    s.hold = true;
+    st.set({ a: 1 }); st.flush().catch(() => {});
+    st.set({ b: 1 }); st.flush().catch(() => {});
+    window.dispatchEvent(new Event('pagehide'));
+    check('*** the page closing: the one that was waiting is sent then and there ***', s.puts === 2 && s.held[1]?.sent.data.b === 1, String(s.puts));
+    window.dispatchEvent(new Event('pageshow'));
+    s.held.forEach((h) => { h.take(); h.answer(); });
+    s.hold = false; await sleep(60);
+    check('...and if the page comes back, nothing is lost', s.data.a === 1 && s.data.b === 1, J(s.data));
+    st.destroy();
+  }
+
+  section('*** an old read that lands after a save ***');
+  {
+    const s = site(), st = await open(s, { pollMs: 30 });
+    let go = null; s.readTrip = () => new Promise((r) => { go = r; });
+    st.startPolling(); await until(() => !!go);
+    st.set({ a: 1 }); await st.flush();
+    let dropped = false; st.subscribe((d) => { if (d.a !== 1) dropped = true; });
+    const first = go; s.readTrip = null; first(); await sleep(80);
+    check('the page does not go back to how it was before the save', !dropped && st.get().a === 1, J(st.get()));
+    st.destroy();
+  }
+
+  {
+    // The same, for the read that goes on asking after nobody answered.
+    const s = site(), st = await open(s, { pollMs: 20 });
+    s.down = true; const r = await st.saveNow({ who: 1 }); s.down = false;
+    let go = null; s.readTrip = () => new Promise((ok) => { go = ok; });
+    await until(() => !!go); const first = go; s.readTrip = null;
+    const two = await st.saveNow({ a: 1 }); first(); await sleep(60);
+    check('...nor by one that was still asking about an earlier save', !r.ok && two.ok && st.get().a === 1 && st.getVersion() === s.version, J([r, two, st.get()]));
+    st.destroy();
+  }
+
+  section('*** the site saves it after the page has stopped waiting ***');
+  {
+    const s = site(), st = await open(s, { answerMs: 60, pollMs: 20 });
+    s.hold = true;
+    const r = await st.saveNow({ who: 1 });
+    const words = notSavedLine(r);
+    check('no answer, and the row read again without it: it is not said that nothing changed', !r.ok && !words.includes(NOT_SAVED) && /^Not saved/.test(words) && st.get().who === undefined, words);
+    s.held[0].take();
+    check('*** it goes in late: the page shows it, without a press ***', s.data.who === 1 && await until(() => st.get().who === 1, 2500), J(st.get()));
+    st.destroy();
+    const past = await (async () => { const s2 = site(), t = await open(s2, { answerMs: 60, pollMs: 10 }); s2.hold = true; const w = t.saveNow({ who: 1 }); await until(() => s2.held.length === 1); s2.other({ x: 1 }); const x = await w; const n = s2.reads; await sleep(150); t.destroy(); return [x, s2.reads - n]; })();
+    check('the row has moved on, so it can no longer go in: then nothing did change, and it stops looking', notSavedLine(past[0]).startsWith(NOT_SAVED) && past[1] === 0, J(past));
+    const no = await (async () => { const s2 = site(), t = await open(s2); window.fetch = async (u, o) => (o?.method === 'PUT' ? json(403, {}) : s2.fetch(u, o)); const x = await t.saveNow({ who: 1 }); t.destroy(); return x; })();
+    check('a plain no still says that nothing changed', notSavedLine(no).startsWith(NOT_SAVED), notSavedLine(no));
+  }
+  {
+    const s = site(), st = await open(s, { answerMs: 40, pollMs: 10, pollBackoffMaxMs: 80 });
+    s.hold = true;
+    await st.saveNow({ who: 1 });
+    await sleep(600); const n = s.reads; await sleep(300);
+    check('...and it stops looking after a while', n > 2 && s.reads === n, `${n} ${s.reads}`);
+    st.destroy();
+  }
+
+  window.fetch = real;
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+})().catch((e) => { document.getElementById('summary').textContent = `threw: ${e?.stack || e}`; });
+</script>
+</body>
+</html>
