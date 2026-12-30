@@ -27,7 +27,8 @@ import { ROW } from '../songs_kept.js';
 import { SHARED_KEY } from '../sound_names.js';
 import { savedPhrases } from '../clips.js';
 import { createBand, SONG_TEMPO } from '../band.js';
-import { msOf } from '../midi_file.js';
+import { msOf, readMidi } from '../midi_file.js';
+import { smallSong } from './midi_bytes.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { createAudioBus } from '../audio_bus.js';
 import { mountModule, getManifest } from '../module.js';
@@ -103,17 +104,17 @@ const heard = (r) => r.said.filter((n) => !n.stops.some((t) => t <= n.at)).sort(
     const mounted = [];
     const fakeSaved = () => ({ list: async () => ({ versions: [], where: 'here' }), save: async () => ({}), drop: async () => {}, file: () => null, back: async () => null });
     async function panel({ row = {}, songs = {}, clips = {}, width = 900 } = {}) {
-      const bus = createBus(), ac = createFakeAudioContext(), timers = [], t = looks(), e = ears(), frames = new Set();
+      const bus = createBus(), ac = createFakeAudioContext(), timers = [], files = [], t = looks(), e = ears(), frames = new Set();
       const box = document.createElement('div'); box.className = 'box'; box.style.width = `${width}px`; document.getElementById('host').append(box); applyTheme(box, 'default');
       const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
       const state = memoryState(row), rows = { [SHARED_KEY]: memoryState(clips), [ROW]: memoryState(songs) };
       const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('s1') : bus, rootBus: bus, state, makeState: (k) => rows[k], audio: createAudioBus(), instanceId: 's1', makeAudioContext: () => ac, instrumentFor: e.instrumentFor,
-        every: t.every, everyLook: t.every, everyFrame: (fn) => { frames.add(fn); return () => frames.delete(fn); }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
+        every: t.every, everyLook: t.every, handOver: (doc, name, bytes, type) => files.push({ name, bytes, type }), everyFrame: (fn) => { frames.add(fn); return () => frames.delete(fn); }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
       await mod.init(); mounted.push(mod);
       const inst = mod.impl, $ = (q) => box.querySelector(q), has = (a) => !!$(`[data-act="${a}"]`);
       const press = (a) => { const b = $(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} is off`); b.click(); };
       const pick = async (v) => { const b = document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`); if (!b) throw new Error(`no choice ${v}`); b.click(); await 0; };
-      return { bus, state, rows, box, $, has, press, pick, states, timers, frames, mod, inst, ...e, probe: () => inst.__probe(), song: () => inst.__probe().song, go: (s) => { for (let i = 0; i < Math.round(s * 20); i += 1) { ac.currentTime += 0.05; t.look(); for (const f of [...frames]) f(); } } };
+      return { bus, files, state, rows, box, $, has, press, pick, states, timers, frames, mod, inst, ...e, probe: () => inst.__probe(), song: () => inst.__probe().song, go: (s) => { for (let i = 0; i < Math.round(s * 20); i += 1) { ac.currentTime += 0.05; t.look(); for (const f of [...frames]) f(); } } };
     }
     const MINE = { ...four('my_low', 48, 'Low steps'), made: 1 }, clips = { phrase_my_low: MINE };
     {
@@ -163,6 +164,8 @@ const heard = (r) => r.said.filter((n) => !n.stops.some((t) => t <= n.at)).sort(
       const p = await panel({ clips }); p.press('addrow'); p.press('put'); await p.pick('my_low'); const first = p.song().id;
       p.press('new'); check('*** another song, and the first is kept ***', p.song().id !== first && p.song().rows.length === 0 && p.has(`open:${first}`)); p.press(`open:${first}`); check('...and opens again', p.song().id === first && p.song().rows.length === 1);
       const other = p.box.querySelector('[data-act^="drop:"]').dataset.act; p.press(other); p.$('[data-aip-yes]').click(); await new Promise((r) => setTimeout(r, 0)); check('one can be deleted, once it is asked', !p.has(other));
+      p.press('midi'); const f = p.files[0]; check('*** a MIDI file of it is handed over ***', f?.name.endsWith('.mid') && f.type === 'audio/midi' && readMidi(f.bytes).tracks[0].notes.length === 4, J([f?.name, f?.type]));
+      await p.inst.__file(new File([smallSong()], 'old_tune.mid')); check('*** and one is opened as another song ***', p.song().rows.length === 3 && p.song().name === 'A test' && /is open/.test(p.probe().said) && p.has(`open:${first}`), p.probe().said); await p.inst.__file(new File(['no'], 'broken.mid')); check('one that is not says so', /not a MIDI file/.test(p.probe().said) && p.song().rows.length === 3); p.press(`open:${first}`);
       const again = await panel({ clips, songs: p.rows[ROW].get() }); check('*** it is there the next time ***', J(again.song()) === J(p.song()));
       const wire = (port, value, edge) => p.bus.publish(linkTopic(p.bus, { instance: 's1', port }), wrapValue({ value, class: 'event', edge, seq: Math.random() * 1e9 | 0 }));
       wire('play', true); p.go(0.3); check('*** a wire from any button plays it ***', p.probe().playing); p.bus.publish(TOPICS.stop); check('any message can stop it', !p.probe().playing); p.bus.publish(TOPICS.start); p.go(0.2); check('...and start it', p.probe().playing); p.bus.publish(TOPICS.stop);

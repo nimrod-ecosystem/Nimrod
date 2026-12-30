@@ -25,7 +25,7 @@ const VOICE = ['bell', 'bell', 'pad', 'spoon', 'bass', 'pad', 'pad', 'saw', 'squ
 const SINGS = ['bell', 'square', 'saw'];
 const voiceFor = (t) => VOICE[t.program >> 3];
 // The General MIDI drums by number, as the hits there are here.
-const drumOf = (n) => (n <= 36 ? 'kick' : n <= 40 ? 'snare' : [41, 43, 45, 47, 48, 50, 60, 61, 62, 63, 64, 65, 66].includes(n) ? 'oil0' : n === 56 ? 'pipe0' : [75, 76, 77].includes(n) ? 'bottle0' : 'hat');
+export const drumOf = (n) => (n <= 36 ? 'kick' : n <= 40 ? 'snare' : [41, 43, 45, 47, 48, 50, 60, 61, 62, 63, 64, 65, 66].includes(n) ? 'oil0' : n === 56 ? 'pipe0' : [75, 76, 77].includes(n) ? 'bottle0' : 'hat');
 
 /** Of one track's notes, the ones its ear follows: those with nothing higher sounding. The rest is what goes under them. In ms, in order. PURE. */
 export function topLine(notes) {

@@ -29,7 +29,9 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { openChoiceDialog } from '../choice_picker.js';
-import { createSaved, readSaved, FILE_MOST } from '../save_as.js';
+import { createSaved, readSaved, fileWords, handOver, FILE_MOST } from '../save_as.js';
+import { isMidi, readMidi, MIDI_ACCEPT, MIDI_BYTES_MAX } from '../midi_file.js';
+import { midiOfSong, songOfMidi } from '../songs_midi.js';
 import { createSaveView } from '../save_as_view.js';
 import { freeName } from '../home_dashboard.js';
 import { esc } from '../esc.js';
@@ -199,7 +201,7 @@ registerModule(
         <details data-walk-section data-fold="numbers"><summary>What changes as it plays</summary>${numbersHtml()}</details>
         <details data-walk-section data-fold="song"><summary>The song: ${esc(s.name)}</summary>${part('The song', `${btn('songname', 'Rename')}${btn('slower', 'Slower')}${btn('faster', 'Faster')}<span>${Math.round(s.bpm)} beats a minute</span>${btn('key', `Its key: ${KEYS[s.key]}`, ' aria-haspopup="dialog"')}${btn('meter', `Counts ${s.meter}`, ' aria-haspopup="dialog"')}${btn('round', 'Goes round again', ` aria-pressed="${s.again}"`)}`)}</details>
         <details data-walk-section data-fold="save"><summary>Save, and your other songs</summary>${saves.html()}
-          <h3>Your songs</h3>${part('Another song', `${btn('new', 'Start a new song')}${btn('file', 'Open a file')}`)}<p role="status">${esc(fileSaid)}</p>${others.map((o) => part(o.name, `<span>${esc(o.name)}</span>${o.ok ? btn(`open:${o.id}`, 'Open', ` aria-label="Open ${esc(o.name)}"`) : ''}${btn(`drop:${o.id}`, 'Delete', ` aria-label="Delete ${esc(o.name)}"`)}`)).join('')}</details>`;
+          <h3>Your songs</h3>${part('Another song', `${btn('new', 'Start a new song')}${btn('file', 'Open a file')}${btn('midi', 'Make a MIDI file of this one')}`)}<p>A MIDI file is for other music programs. It has the notes, and not the sounds. Open a file takes one too.</p><p role="status">${esc(fileSaid)}</p>${others.map((o) => part(o.name, `<span>${esc(o.name)}</span>${o.ok ? btn(`open:${o.id}`, 'Open', ` aria-label="Open ${esc(o.name)}"`) : ''}${btn(`drop:${o.id}`, 'Delete', ` aria-label="Delete ${esc(o.name)}"`)}`)).join('')}</details>`;
       if (html !== drawn) {
         drawn = html;
         const page = $('[data-page]'), doc = root.ownerDocument, active = page.contains(doc.activeElement) ? doc.activeElement : null, had = active?.dataset.walkKey, typing = active?.matches('[data-svname]') ? [active.selectionStart, active.selectionEnd] : null;
@@ -268,15 +270,29 @@ registerModule(
     }
 
     // ---- files ----
+    const NOT_READY = 'Your other songs could not be checked, so nothing was opened. Try again when the connection is back.';
     function openFile() {
-      const pick = Object.assign(root.ownerDocument.createElement('input'), { type: 'file', accept: '.json,application/json' });
+      const pick = Object.assign(root.ownerDocument.createElement('input'), { type: 'file', accept: `.json,application/json,${MIDI_ACCEPT}` });
       pick.addEventListener('change', () => { if (pick.files[0]) takeFile(pick.files[0]).catch((err) => console.error('songs: a file', err)); }); pick.click(); return true;
     }
+    /** A MIDI file, taken apart into rows and clips. What could not come along is said. */
+    async function takeMidi(file) {
+      let midi = { problem: 'That MIDI file is too large to open here.' };
+      if (file.size <= MIDI_BYTES_MAX) { try { midi = readMidi(await file.arrayBuffer()); } catch { midi = { problem: 'That file could not be read.' }; } }
+      if (dead) return; if (midi.problem) { fileSaid = midi.problem; return; }
+      if (!await kept.ready) { fileSaid = NOT_READY; return; }
+      const got = songOfMidi(midi, file.name.replace(/\.[^.]*$/, '').replace(/_/g, ' '));
+      player.stop(); if (dead) return;
+      if (!got.song || !kept.takeIn({ ...got.song, name: freeName(got.song.name, [song().name, ...kept.list().map((o) => o.name)]) })) { fileSaid = kept.note() || 'That MIDI file could not be opened here.'; return; }
+      fresh();
+      fileSaid = [`“${song().name}” is open.`, got.left ? `It has more than ${S.ROWS_MOST} parts, so ${got.left} with the fewest notes ${got.left === 1 ? 'is' : 'are'} not here.` : '', got.cut ? 'It is longer than a song may be here, so its end is not here.' : '', got.slow ? `It goes past the speeds here, which are ${SONG_TEMPO.min} to ${SONG_TEMPO.max} beats a minute.` : ''].filter(Boolean).join(' ');
+    }
     async function takeFile(file) {
+      if (isMidi(file.name)) { await takeMidi(file); if (dead) return; drawn = ''; draw(); tell(fileSaid); return; }
       let text = ''; if (file.size <= FILE_MOST * 4) { try { text = await file.text(); } catch { text = ''; } }
       const got = readSaved(text); if (dead) return;
       if (got?.kind !== 'song') fileSaid = 'That is not a file of a saved song.';
-      else if (!await kept.ready) fileSaid = 'Your other songs could not be checked, so nothing was opened. Try again when the connection is back.';
+      else if (!await kept.ready) fileSaid = NOT_READY;
       else { player.stop(); fileSaid = kept.takeIn({ ...got.thing, name: freeName(got.name, [song().name, ...kept.list().map((o) => o.name)]) }) ? `“${song().name}” is open.` : kept.note(); fresh(); }
       drawn = ''; draw(); tell(fileSaid);
     }
@@ -327,6 +343,7 @@ registerModule(
       round: () => make(S.changeSong(song(), { again: !song().again }), song().again ? 'It ends at its end.' : 'It goes round again.'),
       new: () => { player.stop(); if (!kept.start(freeName('A new song', [song().name, ...kept.list().map((o) => o.name)]))) { tell(kept.note()); return false; } fresh(); draw(); tell('A new song. The other one is kept.'); return true; },
       file: () => openFile(),
+      midi() { const bytes = midiOfSong(song()); if (!bytes) { tell('Nothing in this song is heard yet.'); return false; } (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(song().name)}.mid`, bytes, 'audio/midi'); tell(`${song().name}.mid is saved. Rows that are off are not in it.`); return true; },
     };
     /** Loudness, or speed, where nothing changes it over the song. Where something does, the button would seem to do nothing, so it says where to look. */
     function level(sign) { const r = row(); if (song().tracks.some((t) => t.to.instance === r.id && t.to.port === 'level')) { tell('How loud this row is changes over the song. See “What changes as it plays”.'); return false; } const v = Math.round((r.level + sign * LEVEL_STEP) * 10) / 10; return make(S.changeRow(song(), r.id, { level: v }), `${r.name}: ${percent(Math.max(0, Math.min(1, v)))}.`, 'That is as far as it goes.'); }
@@ -406,7 +423,7 @@ registerModule(
         try { shared?.destroy?.(); } catch { /* fine */ }
         kept?.destroy(); walk?.destroy(); band?.destroy(); root = null; mount.innerHTML = '';
       },
-      __press: press, __band: () => band,
+      __press: press, __band: () => band, __file: takeFile,
       __probe: () => ({ said, at, row: rowId, spot: spotAt, step, song: kept?.get(), playing: player?.playing() || false, beat: player?.beat() ?? null, out: player?.__out() || [], editor: editor?.probe() || null }),
     };
   },
