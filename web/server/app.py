@@ -27,7 +27,6 @@ import asyncio
 from authlib.integrations.starlette_client import OAuth
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -87,6 +86,7 @@ import storage_line  # storage line (row 2.58): what the state and event routes 
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
 import site_owner  # the one editor, step 5 (row 2.145): who may save the site's own defaults (NIMROD_SITE_OWNERS)
 import site_defaults  # step 5c: the outbox an owner's "Save as the site default" queues into, for Code to commit
+from client_files import ClientFiles
 from version import deploy_commit, safe_code_version
 
 log = logging.getLogger("nimrod")
@@ -484,7 +484,8 @@ def healthz():
 
 # WHAT VERSION OF THE SITE THIS IS (2026-10-04, version.py says why it is a hash of the client code and
 # not the commit). Computed ONCE, at startup: a deploy is a new process, so a new deploy is a new value.
-SITE_VERSION = safe_code_version(CLIENT_DIR)
+CLIENT_MARKS: dict = {}          # each code file's own mark, from the same read (client_files.py)
+SITE_VERSION = safe_code_version(CLIENT_DIR, marks=CLIENT_MARKS)
 DEPLOY_COMMIT = deploy_commit()
 
 
@@ -6016,4 +6017,4 @@ async def revalidate_code(request: Request, call_next):
     return response
 
 
-app.mount("/", StaticFiles(directory=str(CLIENT_DIR), html=True), name="client")
+app.mount("/", ClientFiles(directory=str(CLIENT_DIR), html=True, marks=CLIENT_MARKS), name="client")   # an unchanged file stays unchanged after an update

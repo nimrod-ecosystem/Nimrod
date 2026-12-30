@@ -34,6 +34,7 @@ from pathlib import Path
 CODE_SUFFIXES = (".html", ".js", ".css", ".json")
 # Folder NAMES skipped at any depth. `dev` holds the test pages; the rest are never served code.
 SKIP_DIRS = frozenset({"dev", "__pycache__", "node_modules"})
+MARK_LEN = 32             # one file's own mark: 128 bits, the length Starlette's has
 VERSION_LEN = 16          # hex characters: 64 bits, far past any chance of two deploys colliding
 
 
@@ -49,21 +50,27 @@ def code_files(root: Path) -> list[Path]:
     return out
 
 
-def code_version(root: Path) -> str:
-    """A short hash of the served client code. Same files, same bytes -> same string, on any machine."""
+def code_version(root: Path, marks: dict | None = None) -> str:
+    """A short hash of the served client code. Same files, same bytes -> same string, on any machine.
+
+    `marks`, when given, is filled from the same read: { real path: (date, size, hash of the bytes) }, for client_files.py."""
     h = hashlib.sha256()
     for p in code_files(root):
         h.update(p.relative_to(root).as_posix().encode("utf-8"))
         h.update(b"\0")
-        h.update(p.read_bytes())
+        st = p.stat() if marks is not None else None       # before the read: a file changed in between is not marked as it was
+        body = p.read_bytes()
+        h.update(body)
+        if st is not None:
+            marks[os.path.realpath(p)] = (st.st_mtime_ns, st.st_size, hashlib.sha256(body).hexdigest()[:MARK_LEN])
         h.update(b"\0")
     return h.hexdigest()[:VERSION_LEN]
 
 
-def safe_code_version(root: Path, clock=time.time) -> str:
+def safe_code_version(root: Path, clock=time.time, marks: dict | None = None) -> str:
     """`code_version`, or `start-<seconds>` when the files cannot be read (see the header)."""
     try:
-        return code_version(root)
+        return code_version(root, marks) if marks is not None else code_version(root)
     except OSError:
         return f"start-{int(clock())}"
 
