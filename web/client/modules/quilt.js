@@ -124,7 +124,7 @@ const CSS = `
 .qlt .q-done{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:3 2}
 .qlt-swatches [data-fabric]{cursor:pointer}
 .qlt-swatches .q-edge,.qlt-swatches .q-hint,.qlt-swatches .q-lit{pointer-events:none}
-.qlt .q-lit{fill:none;stroke:var(--text-strong, var(--text));stroke-width:2.4}
+.qlt .q-lit{fill:none;stroke:var(--scan-ring, var(--focus, var(--link)));stroke-width:2.4}
 .qlt .q-hint{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1.5 1.5}
 .qlt .q-label{fill:var(--text);font:600 5px var(--font)}
 .qlt-btn{justify-self:center}

@@ -58,6 +58,7 @@ import { verbTarget, verbsFor, respondsToVerbs } from '../actions.js';
 import { mountModule, getManifest } from '../module.js';
 import { BOARD_TOPIC, SELECT_KIND } from '../modules/board.js';
 import '../modules/board.js';
+import { contrast, THEMES, applyTheme } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -1481,6 +1482,14 @@ try {
     check('...the replies join as it comes round, after the cards', JSON.stringify(p().scanItems) === '[0,1,2,"rep:0","rep:1","rep:2","rep:3"]' && p().lit === 0, JSON.stringify(p().scanItems));
     clock.advance(15000 * 3);
     check('the light reaches the first one', p().litMsg === 'rep:0' && btn(0).classList.contains('ab-lit') && p().litCount === 0, String(p().litMsg));
+    {
+      const board = host.querySelector('.aboard'), hex = (v) => `#${v.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+      board.classList.add('ab-hc');
+      const on = getComputedStyle(btn(0)), off = getComputedStyle(btn(1));
+      const stands = contrast(hex(on.backgroundColor), hex(off.backgroundColor)), reads = contrast(hex(on.color), hex(on.backgroundColor));
+      check('*** in high contrast the lit reply is turned around: 3 to 1 or more against the next one, and its words read ***', stands >= 3 && reads >= 4.5, `${stands.toFixed(2)} and ${reads.toFixed(2)}`);
+      board.classList.remove('ab-hc');
+    }
     said.length = 0;
     bus.publish('board/select');
     check('*** the switch says it ***', said.join() === 'Tea', said.join());
@@ -2645,6 +2654,137 @@ try {
     const toneRow = (getManifest('board').settings || []).find((f) => f.key === 'tone');
     check('the board’s row: five tones, plain by default, no "sarcastic"', toneRow?.default === 'plain'
       && toneRow.options.map((o) => o.value).join() === 'plain,happy,sad,urgent,whisper', JSON.stringify(toneRow));
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT AT THE EDGE OF THE BOARD: no scrollbar in the panel, and the whole ring inside it, at every stop of a
+  // one-switch scan. The sizes are a filled screen, a wide and short panel (cards grow widest there), and a small one.
+  for (const [w, h] of [[1280, 720], [1600, 420], [360, 260]]) for (const surface of ['solid', 'clear']) {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px`;
+    document.body.appendChild(host);
+    const clock = fakeClock(), bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), instanceId: `b-edge-${w}-${surface}`,
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, messageBar: true, surface }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    bus.publish('board/select');                 // a word in the line, so the scan stops on the message buttons too
+    clock.advance(1200);
+    const box = host.getBoundingClientRect(), bad = [], sides = new Set();
+    let stops = 0;
+    const stopsWanted = inst.impl.__probe().scanItems.length;
+    for (let k = 0; k < stopsWanted; k += 1) {
+      const el = host.querySelector('.ab-lit');
+      for (const x of host.querySelectorAll('.ab-card,.ab-msgb')) x.style.transition = 'none';
+      if (el) {
+        stops += 1;
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        // The widest ring: the spread is the fourth length of each shadow; an outline is its width and how far out it sits.
+        const spread = Math.max(0, ...[...cs.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => Number(m[4])));
+        const out = Math.max(spread, cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset));
+        const name = el.dataset.msgAct || el.textContent.trim();
+        if (!(out > 0)) bad.push(`${name}: no ring`);
+        const past = { left: box.left - (r.left - out), top: box.top - (r.top - out), right: r.right + out - box.right, bottom: r.bottom + out - box.bottom };
+        for (const [side, by] of Object.entries(past)) {
+          if (by > 0.5) bad.push(`${name}: ${side} cut by ${by.toFixed(1)}px`);
+          if (by > -12) sides.add(side);         // near enough to that edge to have been the one that failed
+        }
+        if (host.scrollWidth > host.clientWidth || host.scrollHeight > host.clientHeight) bad.push(`${name}: scrolls ${host.scrollWidth - host.clientWidth} by ${host.scrollHeight - host.clientHeight}`);
+      }
+      clock.advance(15000);
+    }
+    check(`*** ${w} by ${h}, ${surface}: the light shows whole at every stop, with no scrollbar ***`, stops === stopsWanted && sides.size === 4 && !bad.length,
+      `${stops} of ${stopsWanted} stops, edges ${[...sides].join(' ')}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT IN HIGH CONTRAST, measured against everything else on the board at every stop. 3 to 1 is the usual least
+  // for telling two parts of a screen apart, 4.5 to 1 for words (WCAG 1.4.11 and 1.4.3).
+  {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px';
+    document.body.appendChild(host);
+    const clock = fakeClock(), bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), instanceId: 'b-hc-light',
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, messageBar: true, highContrast: true }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    bus.publish('board/select');
+    clock.advance(1200);
+    const hex = (v) => `#${v.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+    const face = (el) => { const v = getComputedStyle(el).backgroundColor; return /^rgba.*, 0\)$/.test(v) ? '#ffffff' : hex(v); };   // clear: the white board shows
+    const bad = [], stopsWanted = inst.impl.__probe().scanItems.length;
+    let least = Infinity, pictures = 0, stops = 0;
+    for (let k = 0; k < stopsWanted; k += 1) {
+      const el = host.querySelector('.ab-lit');
+      if (el) {
+        stops += 1;
+        const name = el.dataset.msgAct || el.textContent.trim(), words = el.querySelector('.ab-word') || el;
+        for (const other of host.querySelectorAll('.ab-card,.ab-msgb')) if (other !== el) {
+          const by = contrast(face(el), face(other));
+          least = Math.min(least, by);
+          if (by < 3) bad.push(`${name} beside ${other.dataset.msgAct || other.textContent.trim()}: ${by.toFixed(2)}`);
+        }
+        const reads = contrast(hex(getComputedStyle(words).color), face(el));
+        if (reads < 4.5) bad.push(`${name}: its word reads at ${reads.toFixed(2)}`);
+        const pic = el.querySelector('.ab-sym');
+        if (pic) {
+          pictures += 1;
+          if (face(pic) !== '#ffffff' || hex(getComputedStyle(pic).color) !== '#000000') bad.push(`${name}: its picture is not black on white`);
+          if (getComputedStyle(pic).backgroundColor === 'rgba(0, 0, 0, 0)') bad.push(`${name}: its picture has no white behind it`);
+        }
+      }
+      clock.advance(15000);
+    }
+    check('*** high contrast: the lit card or button stands out from every other one, 3 to 1 or more, and its word and picture read ***',
+      stops === stopsWanted && pictures === 3 && !bad.length, `${stops} of ${stopsWanted} stops, ${pictures} pictures, least ${least.toFixed(2)}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT ON A BOARD THAT FOLLOWS THE THEME, in every theme: some part of the ring is 3 to 1 or more against each
+  // thing it has to be told from, which are the other cards' edges, the card, and the board behind them.
+  {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px';
+    document.body.appendChild(host);
+    const clock = fakeClock();
+    const inst = mountModule('board', { mount: host, bus: createBus(), events: fakeEvents(), instanceId: 'b-theme-light',
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, followTheme: true, surface: 'solid' }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    const seen = (...layers) => {              // what a color looks like over the ones before it, as #rrggbb
+      pen.clearRect(0, 0, 1, 1);
+      for (const c of layers) { pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); }
+      return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    const lit = host.querySelector('.ab-card.ab-lit'), other = host.querySelector('.ab-card:not(.ab-lit)');
+    const replies = host.querySelectorAll('.ab-reply');
+    replies[0].classList.add('ab-lit');
+    for (const b of host.querySelectorAll('.ab-card')) b.style.transition = 'none';   // the ring fades in, and this measures it at once
+    const bad = [];
+    let least = Infinity, where = '';
+    for (const id of Object.keys(THEMES)) {
+      applyTheme(host, id);
+      const board = seen('#fff', getComputedStyle(host.querySelector('.aboard')).backgroundColor);
+      for (const [name, on, off] of [['card', lit, other], ['reply', replies[0], replies[1]]]) {
+        const ring = (getComputedStyle(on).boxShadow.match(/(rgba?|color)\([^)]*\)/g) || []).map((c) => seen(board, c));
+        const face = seen(board, getComputedStyle(on).backgroundColor);
+        for (const [what, ref] of [['edge', seen(face, getComputedStyle(off).borderTopColor)], ['face', face], ['board', board]]) {
+          const best = Math.max(0, ...ring.map((c) => contrast(c, ref)));
+          if (best < least) { least = best; where = `${id} ${name} ${what}`; }
+          if (best < 3) bad.push(`${id} ${name} ${what} ${best.toFixed(2)}`);
+        }
+      }
+    }
+    check(`*** a board that follows the theme: the light stands out in all ${Object.keys(THEMES).length} themes ***`, Object.keys(THEMES).length > 10 && !bad.length,
+      `least ${least.toFixed(2)} (${where}); ${bad.join(', ')}`);
     inst.destroy(); host.remove();
   }
 

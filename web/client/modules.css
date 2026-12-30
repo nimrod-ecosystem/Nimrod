@@ -464,7 +464,11 @@
    board behind it (measured: 4.91 and 5.57), because an empty slot is drawn as the background
    showing through and "card" vs "hole" has to be unmistakable. */
 .aboard{
-  position:absolute;inset:0;padding:calc(var(--u,1px) * 3);box-sizing:border-box;
+  /* THE LIGHT'S OWN ROOM. The panel this fills scrolls whatever reaches past it and cuts off a shadow that does, so the
+     space round the cards is at least as wide as the ring drawn outside a lit one (--ab-ring). 5px is the ring round a
+     lit message button (3px, 2px out), which is the wider of the two on a small screen. */
+  --ab-ring:.8vmin;
+  position:absolute;inset:0;padding:max(5px,var(--ab-ring));box-sizing:border-box;
   --ab-bg:#12181c;      /* the board behind the cards, and what an empty slot shows */
   --ab-card:#1b2429;    /* the card face */
   --ab-ink:#e8eef0;     /* the word, and every neutral `currentColor` shape in a symbol */
@@ -721,10 +725,11 @@
 .ab-card.ab-empty.ab-slot{opacity:1;cursor:pointer}
 .ab-plus{font-size:clamp(18px,calc(var(--u,1px) * 34),96px);line-height:1;color:var(--ab-ink)}
 /* The scan highlight. Thick and bright rather than a subtle tint - it is the only thing telling
-   somebody which card their next press will choose. */
-.ab-card.ab-lit{border-color:var(--ab-lit);box-shadow:0 0 0 .8vmin rgba(143,174,99,.45);
-  transform:scale(1.02)}
-.ab-card.ab-press{transform:scale(.97);box-shadow:0 0 0 .8vmin rgba(143,174,99,.75)}
+   somebody which card their next press will choose. It does not grow the card: that was 1% of the card's own size past
+   each side, so on a big board a lit card at the right or bottom edge gave the panel a scrollbar. `z-index` keeps the
+   ring over the next card, which growing used to do. */
+.ab-card.ab-lit{border-color:var(--ab-lit);box-shadow:0 0 0 var(--ab-ring) rgba(143,174,99,.45);z-index:1}
+.ab-card.ab-press{transform:scale(.97);box-shadow:0 0 0 var(--ab-ring) rgba(143,174,99,.75)}
 /* 'one at a time': the others are gone, not dimmed. Half-visible cards are worse than none. */
 .ab-card.ab-away{visibility:hidden}
 
@@ -1668,8 +1673,8 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 
 /* THE SCAN HIGHLIGHT WITHOUT A FACE. On a clear card the border is the only surface left, so the
    lit ring is drawn outside it as well, rather than disappearing with the fill. Never animated. */
-.aboard.ab-clear .ab-card.ab-lit{box-shadow:0 0 0 max(2px,calc(var(--u,1px) * 2.5)) var(--ab-lit),
-  0 0 0 .8vmin rgba(143,174,99,.45)}
+.aboard.ab-clear .ab-card.ab-lit{box-shadow:0 0 0 min(var(--ab-ring),max(2px,calc(var(--u,1px) * 2.5))) var(--ab-lit),
+  0 0 0 var(--ab-ring) rgba(143,174,99,.45)}
 
 /* An empty slot on a see-through board is still DRAWN: dashed and faint, over the scene. */
 .aboard.ab-veil .ab-card.ab-empty,
@@ -1710,6 +1715,13 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    on a light page (Nimrod's cream) Help measured 1.73:1, and 12.48:1 in the theme's ink. The symbol above each keeps its colour, and the word is the word. */
 .aboard.ab-onpage .ab-card .ab-word{color:var(--ab-ink)}
 
+/* THE LIGHT ON A BOARD THAT FOLLOWS THE SCREEN'S THEME: the edge in the theme's own lit color, then a light line and a dark
+   one, half the ring each. The theme's color alone is under 3 to 1 against the other cards' edges in many themes (2.55 in
+   the default one), and the ring was the pinned board's green whatever the theme. One of these two lines is far from any
+   color a theme can have, so no theme needs its own. Pure white and black because that is what makes it so. */
+.aboard.ab-themed .ab-card.ab-lit{box-shadow:0 0 0 calc(var(--ab-ring) / 2) #ffffff,0 0 0 var(--ab-ring) #000000}
+.aboard.ab-themed .ab-reply.ab-lit{box-shadow:inset 0 0 0 2px #ffffff,inset 0 0 0 4px #000000}
+
 /* *** HIGH CONTRAST STILL WINS. *** Re-asserted after the modes above because they set
    `background` and several --ab-* keys at the same specificity. Somebody who asked for maximum
    legibility gets the solid black-on-white board whatever surface was chosen, and the scene in
@@ -1718,6 +1730,19 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
   --ab-line:#000000;--ab-lit:#000000}
 .aboard.ab-hc .ab-word{text-shadow:none}
 .aboard.ab-hc .ab-surface{display:none}
+/* THE LIGHT IN HIGH CONTRAST IS THE CARD TURNED AROUND: black, with a white word, and a black ring. Every edge is black
+   here, so a black edge marked nothing, and the pale green ring was 1.47 to 1 on white, where 3 to 1 is the usual least.
+   The message buttons and the replies turn around the same way. Turning the two colours over does the word as well. */
+.aboard.ab-hc :is(.ab-card,.ab-msgb,.ab-reply).ab-lit{--ab-card:#000000;--ab-ink:#ffffff;background:#000000;
+  color:#ffffff;border-color:#000000}
+.aboard.ab-hc .ab-card.ab-lit{box-shadow:0 0 0 var(--ab-ring) #000000}
+.aboard.ab-hc .ab-reply.ab-lit{box-shadow:none}
+/* Its picture stays on white, drawn as it was: the drawings and photos were picked for a white card. The white reaches 2
+   hundredths of a card past the picture, inside the 3 between it and the word. */
+.aboard.ab-hc .ab-card.ab-lit :is(.ab-sym,.ab-img){background:#ffffff;color:#000000;
+  border-radius:calc(var(--u,1px) * 3);box-shadow:0 0 0 calc(var(--u,1px) * 2) #ffffff}
+/* Say it is filled in on the other boards. Here that is how the light looks, so it waits white like the rest. */
+.aboard.ab-hc .ab-msg-say:not(.ab-lit){background:var(--ab-card);color:var(--ab-ink)}
 
 /* *** THE WHOLE-PAGE SCENE CAN ONLY SHOW WHERE NOTHING PAINTS OVER IT. ***
    livescene.js sets [data-live-scene] on <html> while a live theme is on. The page background
