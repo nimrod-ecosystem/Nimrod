@@ -250,7 +250,9 @@ function mountThings(el, project) {
       : `<h2>Things in ${esc(place.rooms[room].name)}</h2><div class="mk-row">${Object.entries(place.rooms).map(([k, r]) => btn(`room:${k}`, r.name, ` aria-pressed="${k === room}"`)).join('')}</div>
         <h3>Here</h3><div class="mk-row">${all.map((e) => btn(`pick:${e.id}`, e.name.replace(` in ${place.rooms[room].name}`, ''), ` aria-pressed="${project.picked() === e.id}"`)).join('')}${btn('add', 'Add something', ' is-go')}</div>`;
   }
-  function act(a, arg) {
+  // What is added can have a colon in its own name, `brick:<id>` or `cast:<id>` (world_things.js), and that came apart: every one of them went in as "Something that is gone".
+  function act(a, first, more) {
+    const arg = more === undefined ? first : `${first}:${more}`;
     if (a === 'list') adding = false; else if (a === 'room') { project.enter(arg); return; } else if (a === 'pick') { project.pick(arg); return; }
     else if (a === 'add' && !arg) adding = true;
     else if (a === 'add') {
@@ -513,7 +515,7 @@ function make(type, pane) {
     };
     const act = (b) => keepLight(() => {
       const [a, ...rest] = b.dataset.act.split(':'), home = b.closest('[data-pane]')?.dataset.pane;
-      // An address has no colon in it, and a step has its number after one: what is left goes on as it is.
+      // An address has no colon in it, and a step has its number after one. What can be added may have one in its name: mountThings puts that together again.
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
       (DO[a] || hand?.acts[a])?.(rest.join(':'));
     });
