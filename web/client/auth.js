@@ -51,3 +51,55 @@ export function httpError(res, message) {
 export function isAuthError(err) {
   return err?.status === 401 || err?.status === 403;
 }
+
+// *** A PAGE SAYS WHOSE ROWS IT READ (2026-12-30; web/server/identity.py). *** Somebody can sign out and somebody else sign in,
+// in another tab, while this page is open. The first answer says which login this page is (`sawLogin`); after that every read
+// and save of a row names it (`pageHeaders`), and the site refuses one that names another login than the one signed in. Then
+// this page is over: it sends nothing more and loads again, as the person who is signed in now.
+// Kept by the credential, because a page may ask with more than one (the suites do).
+const LOGIN_HEADER = 'X-Nimrod-Login', READ_AS_HEADER = 'X-Read-As';
+const OTHER_LOGIN = 412;
+const logins = new Map();            // credential -> { as, look: [url, user], over }
+const RELOADED_AT = 'nimrod:login-changed';
+const AGAIN_MS = 60 * 1000;          // not twice in a minute, so that a site that kept saying no could not keep a page loading
+const credential = (user) => JSON.stringify(authHeaders(user));
+let startOver = () => {
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(RELOADED_AT)) || 0; } catch { /* no storage: at once */ }
+  setTimeout(() => {
+    try { sessionStorage.setItem(RELOADED_AT, String(Date.now())); } catch { /* as above */ }
+    location.reload();
+  }, Math.max(0, Math.min(AGAIN_MS, last + AGAIN_MS - Date.now())));
+};
+/** What happens when somebody else is signed in, for a suite, which can't be loaded again. */
+export function onOtherLogin(fn) { startOver = fn; }
+
+/** authHeaders, and whose rows this page has read. */
+export function pageHeaders(user) {
+  const as = logins.get(credential(user))?.as;
+  return { ...authHeaders(user), ...(as ? { [READ_AS_HEADER]: as } : {}) };
+}
+/** Has somebody else signed in since this page was opened? Then nothing of it may be sent. */
+export function pageIsOver(user) { return !!logins.get(credential(user))?.over; }
+/** Every answer about a row comes past here. True when it is for somebody else than this page is. */
+export function sawLogin(user, res, url = null) {
+  const key = credential(user), is = logins.get(key), said = res.headers?.get?.(LOGIN_HEADER) || null;
+  if (is?.over) return true;
+  if (res.status === OTHER_LOGIN || (is && said && said !== is.as)) {
+    logins.set(key, { ...is, over: true });
+    startOver();
+    return true;
+  }
+  if (!is && said && res.ok) logins.set(key, { as: said, look: url && [url, user], over: false });
+  return false;
+}
+// Shown again after being away: ask first who is signed in, by reading a row this page has read before.
+function lookAgain() {
+  for (const { look, over } of [...logins.values()]) {
+    if (look && !over) fetch(look[0], { headers: pageHeaders(look[1]) }).then((res) => { sawLogin(look[1], res); }).catch(() => {});
+  }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lookAgain(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) lookAgain(); });
+}
