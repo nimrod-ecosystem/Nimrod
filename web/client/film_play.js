@@ -41,6 +41,8 @@ export function createFilmPlayer({ canvas, film, urlOf, sound = () => null, song
     els.set(key, one);
     if (kind === 'picture') el.onload = () => { one.ok = true; again(); };
     else {
+      // A browser can say the data is here, or that it has moved, a moment before that picture can be drawn: then nothing is, and it would stay black until the next press. So it is drawn again when the picture comes.
+      const seen = () => el.requestVideoFrameCallback?.(() => { again(); seen(); }); seen();
       el.preload = 'auto'; el.playsInline = true; el.muted = !way; el.onseeked = again;
       el.onloadeddata = () => { one.ok = true; if (Math.abs(el.currentTime - one.want) > 0.01) el.currentTime = one.want; again(); };
     }

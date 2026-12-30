@@ -82,6 +82,13 @@ const listen = new AudioContext(), awake = listen.state === 'running' || await P
     check('*** its first picture is seen, standing still ***', await until(() => p.color() === 'red'), p.color());
     p.press('step'); p.press('on'); p.press('step'); p.press('step'); for (let i = 0; i < 4; i += 1) p.press('on'); check('it moves by the step', Math.abs(p.probe().at - 1.4) < 0.11 || p.probe().at > 1, String(p.probe().at));
     await p.inst.__press(`go:${long - 0.4}`); check('*** another moment of it, the other color ***', await until(() => p.color() === 'blue'), p.color());
+    // The first picture of a video can be ready to draw a moment after the browser says the data is here. Until one has come, drawing one does nothing.
+    if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+      const V = HTMLVideoElement.prototype, C = CanvasRenderingContext2D.prototype, ask = V.requestVideoFrameCallback, paint = C.drawImage, came = new WeakSet();
+      V.requestVideoFrameCallback = function later(fn) { return ask.call(this, (...a) => { came.add(this); fn(...a); }); };
+      C.drawImage = function late(src, ...a) { if (src instanceof HTMLVideoElement && !came.has(src)) return undefined; return paint.call(this, src, ...a); };
+      try { const q = await panel({ picks: [A] }); q.press('bring'); check('*** a first picture that comes late is seen, with nothing pressed ***', await until(() => q.color() === 'red'), q.color()); } finally { V.requestVideoFrameCallback = ask; C.drawImage = paint; }
+    }
     section('*** played ***');
     p.press('go:0'); await until(() => p.color() === 'red'); p.press('play'); check('it plays', await until(() => p.probe().playing), p.said()); check('...and says so to the rest', p.states.at(-1)?.playing === true);
     check('*** the picture goes on by itself ***', await until(() => p.color() === 'blue', 4000), p.color()); check('*** it ends by itself ***', await until(() => !p.probe().playing, 4000) && /the end of the video/.test(p.said()), p.said()); check('...and the place somebody works at has not moved', p.probe().at === 0);
