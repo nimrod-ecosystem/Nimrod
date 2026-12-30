@@ -21,6 +21,7 @@ silently sharing one account).
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 
@@ -200,7 +201,70 @@ def signed_in_here(request: Request, user: str) -> bool:
     return bool(sess) and sess == user
 
 
+# *** A PAGE SAYS WHOSE ROWS IT READ (2026-12-30). *** A page can stay open for longer than a sign-in.
+# So every answer says which login it was for (LOGIN_HEADER, app.py), a page sends that back (READ_AS_HEADER,
+# client/state.js), and a request that names another login than its own is refused before anything is read or changed.
+# A page that names nobody (one opened before this) is let in as it was; `named_or_same_login` is for those.
+LOGIN_HEADER = "X-Nimrod-Login"
+READ_AS_HEADER = "X-Read-As"
+OTHER_LOGIN = "somebody else is signed in here now, so nothing was changed"
+
+
+def login_tag(user: str) -> str:
+    """A login's own mark: the same each time, and not the login's id. PURE. 16 of the 64 letters: enough that no two of one
+    browser's logins meet, and a header stays short."""
+    return hashlib.sha256(f"nimrod-login:{user}".encode()).hexdigest()[:16]
+
+
 def current_user(request: Request) -> str:
+    """The login this request is for (`_who`). 412 when the page says it read its rows as another one."""
+    user = _who(request)
+    if hasattr(request, "state"):               # not on a unit test's stand-in
+        request.state.login = login_tag(user)   # app.py puts it on the answer
+    said = request.headers.get(READ_AS_HEADER)
+    if said and said != login_tag(user):
+        raise HTTPException(status_code=412, detail=OTHER_LOGIN)
+    return user
+
+
+# In the sign-in's own cookie: the mark of the login that signed out here last, and whether this one is a different one.
+LEFT_KEY = "left"
+SWITCHED_KEY = "switched"
+
+
+def signed_out(session) -> None:
+    """Sign this browser out, and keep only the mark of who it was."""
+    user = session.get("user")
+    left = login_tag(user) if user else session.get(LEFT_KEY)
+    session.clear()
+    if left:
+        session[LEFT_KEY] = left
+
+
+def signing_in(session, user: str) -> None:
+    """Before `user` is put in the session: does this sign-in follow somebody else's, on this browser?"""
+    before = login_tag(session["user"]) if session.get("user") else session.get(LEFT_KEY)
+    if before and before != login_tag(user):
+        session[SWITCHED_KEY] = True
+    elif session.get("user") != user:
+        session.pop(SWITCHED_KEY, None)
+    session.pop(LEFT_KEY, None)
+
+
+def named_or_same_login(request: Request) -> None:
+    """For the rows whose address is the same for every login: a save that names nobody comes from a page opened before pages
+    said whose they were. On a browser where the login has changed since, 412."""
+    if request.headers.get(READ_AS_HEADER) or via_device_key(request):
+        return
+    try:
+        switched = request.session.get(SWITCHED_KEY)
+    except (AssertionError, AttributeError):
+        return
+    if switched:
+        raise HTTPException(status_code=412, detail=OTHER_LOGIN)
+
+
+def _who(request: Request) -> str:
     # A valid device secret (unattended kiosk) always wins — works in dev + prod.
     user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
     if user:

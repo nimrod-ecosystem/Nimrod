@@ -24,7 +24,7 @@
 // been since the server last actually answered, for a caller that wants to say so.
 
 import { cacheGet, cacheSet } from './cache.js';
-import { authHeaders, httpError } from './auth.js';
+import { httpError, pageHeaders, pageIsOver, sawLogin } from './auth.js';
 import { nextPollDelay } from './poll_backoff.js';
 import { rebaseRow } from './kept_stats.js';
 
@@ -138,8 +138,18 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     }
   }
 
+  // Somebody else is signed in now (auth.js): what has not been sent is not for their account, and what is here is not theirs.
+  let signedOut = false;            // the last save was answered "sign in"
+  function isOver() {
+    if (!pageIsOver(user)) return false;
+    clearTimeout(putTimer);
+    pending = {}; dirty = false;
+    return true;
+  }
+
   async function fetchServer(signal) {
-    const res = await fetch(url, { headers: authHeaders(user), ...(signal ? { signal } : {}) });
+    const res = await fetch(url, { headers: pageHeaders(user), ...(signal ? { signal } : {}) });
+    if (sawLogin(user, res, url)) { isOver(); throw httpError(res, `GET ${url} -> another login`); }
     if (!res.ok) throw httpError(res, `GET ${url} -> ${res.status}`);
     const body = await res.json();
     return { data: body.data || {}, version: body.version || 0 };
@@ -222,6 +232,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   }
 
   function set(patch) {
+    if (isOver()) return;
     data = { ...data, ...patch };
     Object.assign(pending, patch);
     dirty = true;
@@ -259,7 +270,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
   function flush() {
     clearTimeout(putTimer);
-    if (!Object.keys(pending).length) { dirty = false; return Promise.resolve(); }
+    if (isOver() || !Object.keys(pending).length) { dirty = false; return Promise.resolve(); }
     if (leaving) return send();
     if (waitingFlush) return waitingFlush;
     const waits = busy;
@@ -280,6 +291,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   }
 
   async function send(retries = maxRetries) {
+    if (isOver()) return;
     if (!Object.keys(pending).length) { dirty = false; return; }
 
     const sending = { ...pending };   // the keys this attempt is responsible for
@@ -295,7 +307,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     try {
       res = await fetch(url, {
         method: 'PUT',
-        headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
+        headers: { ...pageHeaders(user), 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: sent, base_version: version }),
         signal: mine.ctrl.signal,
       });
@@ -311,6 +323,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     }
 
     try {
+      signedOut = res.status === 401;
+      if (sawLogin(user, res)) { isOver(); return; }
       if (res.ok) {
         version = body.version;
         serverData = sent;
@@ -391,6 +405,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   function saveNow(change) { return inTurn(() => sendNow(change)); }
   async function sendNow(change) {
     for (let tries = maxRetries; tries >= 0; tries--) {
+      if (isOver()) return { ok: false, status: 0, checked: true };
       const base = serverData;
       const patch = typeof change === 'function' ? change(structuredClone(base)) : change;
       if (!patch) return { ok: false, status: 0, checked: true };
@@ -399,10 +414,11 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       let res = null, body = null;
       writing++;
       try {
-        res = await fetch(url, { method: 'PUT', headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
+        res = await fetch(url, { method: 'PUT', headers: { ...pageHeaders(user), 'Content-Type': 'application/json' },
           body: JSON.stringify({ data: doc, base_version: version }), signal: AbortSignal.timeout(answerMs) });
         if (res.ok || res.status === 409) body = await res.json();
       } catch { res = null; } finally { writing--; }
+      if (res && sawLogin(user, res)) { isOver(); return { ok: false, status: res.status, checked: true }; }
       if (!res || res.status >= 500 || res.status === 408) return lostAnswer(change, patch, on);
       if (res.ok) {
         const left = Array.isArray(body.not_kept) ? body.not_kept : [];
@@ -505,10 +521,20 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   // exactly what a poll tick would have done anyway: ask, and skip asking at all while a
   // local edit is still pending (the same `dirty` guard as before push existed).
   async function pollOnce() {
-    if (dirty || writing) return;
+    if (isOver() || writing) return;
+    // A change is waiting because nobody was signed in. It does not go again by itself: first a read, which names this page's
+    // login, has to be answered. (Somebody else's answer ends this page, and the change with it.)
+    if (dirty && signedOut) {
+      try { await fetchServer(); } catch { pollFailures++; return; }
+      pollFailures = 0; signedOut = false;
+      flush().catch((err) => console.error(err));
+      return;
+    }
+    if (dirty) return;
     const at = version;
     try {
-      const res = await fetch(url, { headers: authHeaders(user) });
+      const res = await fetch(url, { headers: pageHeaders(user) });
+      if (sawLogin(user, res, url)) { isOver(); return; }
       if (!res.ok) {
         pollFailures++;
       } else {

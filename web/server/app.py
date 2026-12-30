@@ -47,6 +47,7 @@ from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
+from identity import LOGIN_HEADER, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, set_device_key_lookup, set_device_key_touch, signed_in_here,
                       via_device_key)
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
@@ -1805,6 +1806,7 @@ def get_user_state(key: str, user: str = Depends(current_user)):
 
 @app.put("/api/user-state/{key}")
 def put_user_state(key: str, body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     _check(key, ID_RE, "state key")
     _storage_line_state(key, body.data)
     scope = person_scope(store.ensure_default_person(user))
@@ -1829,6 +1831,7 @@ def list_user_events(stream: str, limit: int = 50, user: str = Depends(current_u
 @app.post("/api/user-events/{stream}")
 def append_user_event(stream: str, body: EventPost, request: Request,
                       user: str = Depends(current_user)):
+    named_or_same_login(request)
     _check(stream, ID_RE, "event stream")
     _storage_line_event(stream, body.kind, body.data)
     scope = person_scope(store.ensure_default_person(user))
@@ -3233,6 +3236,7 @@ def get_notify_groups(user: str = Depends(current_user)):
 
 @app.put("/api/me/notify-groups")
 def put_notify_groups(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     try:
         row = notify_groups.clean_groups(body.data, _own_people_ids(user))
     except ValueError as e:
@@ -3346,6 +3350,7 @@ def get_speech_checker(user: str = Depends(current_user)):
 
 @app.put("/api/me/speech-checker")
 def put_speech_checker(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     if not _screen_may_change(request, user):
         raise HTTPException(status_code=403, detail=SPEECH_CHECKER_REFUSAL)
     try:
@@ -3369,6 +3374,7 @@ def get_account_look(user: str = Depends(current_user)):
 
 @app.put("/api/me/look")
 def put_account_look(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     try:
         row = account_look.clean_look(body.data)
     except ValueError as e:
@@ -3389,6 +3395,7 @@ def get_made_modules(user: str = Depends(current_user)):
 
 @app.put("/api/me/made")
 def put_made_modules(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     _signed_in_only(request, user)
     try:
         row = made_modules.clean_made(body.data)
@@ -5890,6 +5897,7 @@ async def auth_callback(request: Request):
     sub = info.get("sub")
     if not sub:
         return RedirectResponse(url="/?login=failed")
+    signing_in(request.session, f"google:{sub}")
     request.session["user"] = f"google:{sub}"   # stable per-Google-account id
     request.session["email"] = info.get("email")
     # Back to whatever they were doing, if they were doing something (see /auth/login).
@@ -5906,7 +5914,7 @@ async def auth_callback(request: Request):
 
 @app.get("/auth/logout")
 def auth_logout(request: Request):
-    request.session.clear()
+    signed_out(request.session)
     return RedirectResponse(url="/")
 
 
@@ -5997,7 +6005,10 @@ CODE_TYPES = ('.html', '.js', '.css', '.json')
 
 @app.middleware("http")
 async def revalidate_code(request: Request, call_next):
+    request.state.login = None                      # identity.current_user fills it in: which login this answer is for
     response = await call_next(request)
+    if request.state.login:
+        response.headers[LOGIN_HEADER] = request.state.login
     path = request.url.path
     # (2026-10-07) The plain page addresses (/home, /modules) are pages too, without an .html to say so.
     if path.endswith(CODE_TYPES) or path.endswith('/') or path in PAGE_ALIASES:
