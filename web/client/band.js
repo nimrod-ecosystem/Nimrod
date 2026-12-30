@@ -28,10 +28,17 @@
 // AND LOOPS (row 2.876, the Clips panel): `loop()` is a phrase that starts and stops when it is told, as many as LOOPS_MAX at once, each with
 // a handle of its own. The six places are for music that is arranged; a loop is for a button. Same clock, same sounds, same way out.
 //   A phrase with chords joins where the others are by then, so the chords agree. Any other starts from its own beginning. `step` says which.
+//
+// AND A SONG LAID OUT AHEAD OF TIME (the Module Maker's songs). play({ from: 64 }) begins at beat 64, and loop({ phrase, at: 64, until: 96 })
+// is there from beat 64 to beat 96, which can be told long before. Beats, not seconds, so a change of speed moves nothing out of place.
+// Begun partway through one, its notes are where they would be by then, and a held note that is already down is played for what is left of it.
+//   heardBeat() is the beat coming out of the speaker, for a line on the screen: beat() is ahead of the ear, most of all over Bluetooth.
+//   AHEAD OF TIME, SET_MAX 256 may wait: eight rows, each with a clip in every bar of a 32-bar song. LOOPS_MAX is for the ones a finger starts.
+//   REST_BEATS 0.25: less than a sixteenth note left of a held note is left out. It would be a blip.
 
 import { createGameTones } from './game_tones.js';
 import { MUSIC_GROUP, GAME_MUSIC_PRIORITY } from './audio_bus.js';
-import { kitOf, voiceOf, openHz, wire, WIDE } from './live_song.js';
+import { kitOf, voiceOf, openHz, wire, heardClock, WIDE } from './live_song.js';
 import { VOICES, hitSamples } from './rhythm_tracks.js';
 import { PHRASES, PLACES, COMMON, phraseBy } from './phrases.js';
 import { fits, moveTo } from './music_schema.js';
@@ -51,6 +58,8 @@ export const toneHz = (x) => ({ low: openHz(1 + Math.min(0, x)), high: THIN_HZ[0
 const THIN_HZ = [20, 3000];              // under all hearing, up to where only the ring of a sound is left
 const LOUD_DB = [-45, -8];               // from one soft bell ringing out to every part at once, measured here before the volume. A guess until it is listened to
 const LOOPS_MAX = 16;                    // two for each of the Clips panel's columns, one ending while the next begins; or a song's parts (stems.js) and a dozen more
+const SET_MAX = 256;                     // loops with a beat of their own to begin at: see the top
+const REST_BEATS = 0.25;
 const TAIL_S = 4;                        // how long a loop's way out stays after it ends: longer than any instrument here rings on
 
 const clamp = (v, lo, hi, d = lo) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -61,7 +70,7 @@ export const builtIn = (name) => ready.get(name) || null;
 
 export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = undefined, makeContext = undefined, instrumentFor = builtIn,
   every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); },
-  hidden = () => typeof document !== 'undefined' && document.hidden } = {}) {
+  hidden = () => typeof document !== 'undefined' && document.hidden, now = () => performance.now() } = {}) {
   const parts = Object.fromEntries(PLACES.map((p) => [p, { phrase: PHRASES[p][0], next: null, sound: null, level: 0, quietFrom: 0 }]));
   const cues = new Set();                // { phrase, sound, level, from }: played once
   const loops = new Set();               // { phrase, sound, level, from, base, until, out }: see loop()
@@ -72,7 +81,9 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
   let w = null, ac = null, stopLook = null;
   let wants = false, running = false, dead = false;
   let bpm = TEMPO.usual, door = 1, key = 0;
-  let at = 0;                            // the beat it stands at while it is not running
+  let at = 0;                            // the beat it stands at while it is not running, and began at while it is
+  let exact = false;                     // `at` was asked for: it is not moved back to the bar
+  const hears = heardClock(now); let shown = 0;
   let anchors = [], sent = 0, bar = -1, late = 0;
   let ear = null, heard = null;
 
@@ -85,7 +96,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
   const timeOf = (beat) => { let a = anchors[0]; for (const b of anchors) if (b.beat <= beat) a = b; return a.t + (beat - a.beat) * a.per; };
   const per = () => anchors[anchors.length - 1].per;
   const nextBar = () => Math.ceil(beatAt(sent) / BAR - 1e-6) * BAR;
-  const beatFor = (when) => (when === 'now' ? beatAt(sent) : when === 'beat' ? Math.ceil(beatAt(sent) - 1e-6) : nextBar());
+  const isBeat = (x) => typeof x === 'number' && Number.isFinite(x);
+  const beatFor = (when) => (isBeat(when) ? Math.max(when, beatAt(sent)) : when === 'now' ? beatAt(sent) : when === 'beat' ? Math.ceil(beatAt(sent) - 1e-6) : nextBar());
 
   function graph() {
     const n = speaker.node();
@@ -113,7 +125,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     const when = timeOf(beat);
     if (when < ac.currentTime - LATE_S) { late += 1; return; }
     const beats = n.long != null && of && beat + n.long > of.until ? of.until - beat : n.long;       // a loop's last note ends with it
-    const t = Math.max(when, ac.currentTime), long = beats == null ? null : beats * per();
+    const t = Math.max(when, ac.currentTime), long = beats == null ? null : beat < anchors[anchors.length - 1].beat ? timeOf(beat + beats) - when : beats * per();      // across a change of speed: to where it ends
     const midi = n.hit ? null : n.midi + moveTo(phrase, { key, mode: COMMON.mode });
     if (told.note.size) tell('note', { id, hit: n.hit || null, midi, level: n.level * level * (of ? of.level : parts[id] ? parts[id].level : 1), long, wait: t - ac.currentTime });
     try {
@@ -130,6 +142,20 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     for (let k = first; from + k * phrase.beats < b && !(once && k > 0); k += 1) {
       for (const n of phrase.notes) { const beat = from + k * phrase.beats + n.at; if (beat >= a && beat < b) fn(n, beat); }
     }
+  }
+  // The held notes of a loop that began before `beat` and are not over: for one that is come upon partway.
+  function already(l, beat) {
+    const p = l.phrase, long = Math.max(0, ...p.notes.map((n) => (n.hit ? 0 : n.long || 0)));
+    between(p, l.base, Math.max(l.from, beat - long), beat, false, (n, b) => {
+      const left = n.hit || n.long == null ? 0 : b + n.long - beat;
+      if (left >= REST_BEATS) hand({ ...n, long: left }, p, l.sound, outOf(l), 1, beat, l, l.name);
+    });
+  }
+  // A loop's held notes that were handed over to end later than the loop now does. True: there were some.
+  function cutTo(l) {
+    const end = timeOf(l.until); let any = false;
+    for (const n of live) if (n.of === l && n.held && n.until - 1 > end + 0.001) { any = true; n.until = end + 1; try { n.h?.stop?.(end); } catch { /* already over */ } }
+    return any;
   }
   function outOf(l) {
     if (l.out && l.ac === ac) return l.out;
@@ -165,7 +191,13 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
         if (c.from + c.phrase.beats <= b) cues.delete(c);
       }
       // One turned all the way down is not made, once it has faded, as with the parts.
-      for (const l of loops) if (l.level > 0 || t < l.quietFrom) between(l.phrase, l.base, Math.max(a, l.from), Math.min(b, l.until), false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l, l.name));
+      for (const l of loops) {
+        const from = Math.max(a, l.from), to = Math.min(b, l.until), first = !l.joined && to > from;
+        if (first) l.joined = true;
+        if (!(l.level > 0 || t < l.quietFrom)) continue;
+        if (first && l.set && from > l.from) already(l, from);
+        between(l.phrase, l.base, from, to, false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l, l.name));
+      }
     }
     const here = beatAt(t);
     for (const l of loops) { if (here >= l.until) over(l, t); else if (!l.begun && here >= l.from) { l.begun = true; tell('loop', l); } }
@@ -179,28 +211,42 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
     if (dead || running || !graph()) return false;
     try { Promise.resolve(ac.resume?.()).catch(() => {}); } catch { /* it was never asleep */ }
     const t = ac.currentTime + 0.1;                         // a tenth of a second to get the first notes ready
-    at = Math.floor(at / BAR) * BAR;                        // it takes up again from the start of a bar
-    anchors = [{ beat: at, t, per: 60 / bpm }]; sent = t; bar = at / BAR - 1; running = true;
+    if (!exact) at = Math.floor(at / BAR) * BAR;            // it takes up again from the start of a bar
+    exact = false; shown = at; hears.fresh();
+    for (const l of loops) l.joined = false;
+    anchors = [{ beat: at, t, per: 60 / bpm }]; sent = t; bar = Math.ceil(at / BAR) - 1; running = true;
     w.echo.delayTime.value = Math.min(4, (60 / bpm) * 1.5);
     w.all.gain.cancelScheduledValues(ac.currentTime); w.all.gain.setTargetAtTime(1 / WIDE, ac.currentTime, 0.02);
     stopLook = every(look, LOOK_MS);
     look(); tell('state', api.state());
     return true;
   }
-  function halt() {
+  function halt(jump = false) {              // a jump: gone sooner, as what comes next is a tenth of a second away
     if (!running) return;
     const t = ac.currentTime;
     at = Math.max(0, beatAt(t)); running = false;
     stopLook?.(); stopLook = null; cues.clear();
     w.all.gain.cancelScheduledValues(t); w.all.gain.setTargetAtTime(0, t, 0.1);       // a third of a second to be gone in
-    for (const n of live) { try { n.h?.stop?.(t + 0.4); } catch { /* already over */ } }
-    live.clear(); tell('note', { id: null, cut: true, wait: 0 }); tell('state', api.state());
+    for (const n of live) { try { n.h?.stop?.(t + (jump ? 0.05 : 0.4)); } catch { /* already over */ } }
+    live.clear(); tell('note', { id: null, cut: true, wait: 0 }); if (!jump) tell('state', api.state());
   }
 
   const api = {
-    /** Starts it, or waits its turn at the speaker. False: there is no sound to be had here. */
-    play() {
+    /**
+     * Starts it, or waits its turn at the speaker. False: there is no sound to be had here. `from`: the beat to begin at, 0 the first.
+     * Loops made before it are there when it begins. WHILE IT PLAYS, OR WAITS TO, play({ from }) IS A JUMP: every loop is over, as with
+     * stop(), so make again, after it, the ones the song still has to play. play() alone changes nothing then.
+     */
+    play({ from = null } = {}) {
       if (dead) return false;
+      if (isBeat(from)) {
+        if (wants) {
+          const t = ac ? ac.currentTime : 0;
+          for (const l of [...loops]) { l.out?.gain.setTargetAtTime(0, t, 0.02); over(l, t); }
+          halt(true);
+        }
+        at = Math.max(0, from); exact = true;
+      }
       wants = true; speaker.setActive(true);
       if (running) return true;
       if (speaker.level() === 0) { tell('state', api.state()); return true; }
@@ -208,7 +254,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
       wants = false; speaker.setActive(false);
       return false;
     },
-    stop() { const was = wants; wants = false; for (const l of [...loops]) over(l, ac ? ac.currentTime : 0); halt(); at = 0; speaker.setActive(false); if (was) tell('state', api.state()); },
+    stop() { const was = wants; wants = false; for (const l of [...loops]) over(l, ac ? ac.currentTime : 0); halt(); at = 0; exact = false; speaker.setActive(false); if (was) tell('state', api.state()); },
     /** Change a part, any of: its phrase (from the next bar), its instrument (from the next note), its level 0 to 1 (over `ms`). */
     part(name, { phrase, sound, level, ms = FADE_MS, anyway = false } = {}) {
       const p = parts[name];
@@ -241,27 +287,37 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
      * A phrase round and round until it is told to stop (or `once`), starting at the next 'bar' (usual), the next 'beat', or 'now'. One made
      * before play() starts with it. -> null, or its handle:
      *   state()      'waiting' for its moment, 'playing', 'ending', or 'over'
-     *   stop(when)   at the next 'bar', 'beat', or 'now'. One that has not begun is taken back
+     *   stop(when)   at the next 'bar', 'beat', or 'now', or at a beat by its number. One that has not begun is taken back
      *   level(x, ms), phrase(p), sound(name)   louder or quieter; other notes, or another instrument, from here on
      *   tone(x, ms)  its own filter, for one made with `tone`: see toneHz
+     *
+     * SET AHEAD: `at` a number is the beat it begins at, and `until` the beat it ends before. It goes round from `at`, whatever its chords
+     * (`step: true`: from beat 0, as the arranged places do). Told late, it comes in now, where it would be by now. null when it is all
+     * gone by already. Give each a name of its own if anything follows the notes (music_out.js, midi_out.js): a cut is told by name.
      */
-    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false, name = null } = {}) {
-      const ph = phraseBy(phrase);
-      if (dead || !ph || loops.size >= LOOPS_MAX || (!anyway && !fits(ph, COMMON).ok)) return null;
-      const from = running ? beatFor(when) : Math.floor(at / BAR) * BAR;
-      const l = { name: name || ph.id, phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: (step ?? !!ph.chords) ? 0 : from, until: once ? from + ph.beats : Infinity, once, begun: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
+    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false, name = null, until = null } = {}) {
+      const ph = phraseBy(phrase), set = isBeat(when);
+      if (dead || !ph || [...loops].filter((x) => x.set === set).length >= (set ? SET_MAX : LOOPS_MAX) || (!anyway && !fits(ph, COMMON).ok)) return null;
+      const from = set ? Math.max(0, when) : running ? beatFor(when) : Math.floor(at / BAR) * BAR;
+      const end = Math.min(once ? from + ph.beats : Infinity, isBeat(until) ? until : Infinity), here = running ? Math.max(at, beatAt(ac.currentTime + 0.01)) : 0;
+      if (end <= from || end <= here) return null;
+      const own = !(step ?? (!set && !!ph.chords));        // round from its own beginning, or from the band's
+      const l = { name: name || ph.id, phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: own ? from : 0, until: end, once, set, begun: false, joined: false, ending: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
       loops.add(l);
       if (running && when === 'now') {                     // a finger is waiting: what the last look has already gone past is handed over here
-        l.from = beatAt(ac.currentTime + 0.01); if (!(step ?? !!ph.chords)) l.base = l.from; if (once) l.until = l.from + ph.beats;
+        l.from = beatAt(ac.currentTime + 0.01); if (own) l.base = l.from; if (once) l.until = l.from + ph.beats; l.joined = true;
         between(ph, l.base, l.from, Math.min(beatAt(sent), l.until), false, (n, beat) => hand(n, ph, sound, outOf(l), 1, beat, l, l.name));
+      } else if (running && set && from < beatAt(sent)) {   // so is one that should have begun by the last look
+        const a = Math.max(from, here); l.joined = true;
+        if (l.level > 0) { if (a > from) already(l, a); between(ph, l.base, a, Math.min(beatAt(sent), l.until), false, (n, beat) => hand(n, ph, sound, outOf(l), 1, beat, l, l.name)); }
       }
       return {
-        state: () => (!loops.has(l) ? 'over' : !l.begun ? 'waiting' : l.until < Infinity && !l.once ? 'ending' : 'playing'),
+        state: () => (!loops.has(l) ? 'over' : !l.begun ? 'waiting' : l.ending ? 'ending' : 'playing'),
         stop(how = 'bar') {
           if (!loops.has(l)) return;
-          const t = running ? ac.currentTime : 0, u = running && how !== 'now' ? beatFor(how) : -1;
+          const t = running ? ac.currentTime : 0, u = running && how !== 'now' && !(isBeat(how) && how <= beatAt(t)) ? beatFor(how) : -1;
           if (!running || (!l.begun && l.from >= u)) l.until = -1; else l.until = Math.min(l.until, u);
-          l.once = false;
+          l.once = false; l.ending = true;
           if (l.until < 0) {                               // now: its way out closes in a moment, without a click
             if (l.out && running) l.out.gain.setTargetAtTime(0, t, 0.02);
             for (const n of live) if (n.of === l) { try { n.h?.stop?.(t + 0.1); } catch { /* already over */ } }
@@ -269,7 +325,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
             over(l, t);
           } else {
             const end = timeOf(l.until);                   // a hit rings on; a held note that was already handed over is cut to fit
-            for (const n of live) if (n.of === l && n.held && n.until - 1 > end) { try { n.h?.stop?.(end); } catch { /* already over */ } }
+            cutTo(l);
             tell('note', { id: l.name, cut: true, wait: Math.max(0, end - t) });
             tell('loop', l);
           }
@@ -295,6 +351,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
         const beat = beatAt(sent);
         anchors = anchors.filter((a) => a.t < sent); anchors.push({ beat, t: sent, per: 60 / bpm });
         w.echo.delayTime.setTargetAtTime(Math.min(4, (60 / bpm) * 1.5), sent, 0.3);
+        // Faster: a loop's end comes sooner than the note that was to last until it.
+        for (const l of loops) if (l.until < Infinity && l.joined && cutTo(l)) tell('note', { id: l.name, cut: true, wait: Math.max(0, timeOf(l.until) - ac.currentTime) });
       }
       return bpm;
     },
@@ -316,6 +374,8 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
       return clamp((db - LOUD_DB[0]) / (LOUD_DB[1] - LOUD_DB[0]), 0, 1);
     },
     beat: () => (running ? Math.max(at, beatAt(ac.currentTime)) : at),
+    /** The beat being HEARD now, for a line on the screen: ask in each frame. It holds still at the beginning until there is sound, and does not step back. */
+    heardBeat() { if (!running) return at; shown = Math.max(shown, beatAt(hears(ac))); return shown; },
     state: () => ({ playing: running, waiting: wants && !running, tempo: bpm, open: door, key, late, cues: cues.size, loops: loops.size,
       parts: Object.fromEntries(PLACES.map((p) => [p, { phrase: (parts[p].next?.phrase || parts[p].phrase).id, sound: parts[p].sound, level: parts[p].level }])) }),
     destroy() {
