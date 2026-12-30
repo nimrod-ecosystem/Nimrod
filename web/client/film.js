@@ -8,7 +8,7 @@
 //   film  { format, id, name, shape: 'wide' | 'tall' | 'square', last, files: { f1: file }, rows, song?: { id, level } }
 //   file  { of: its id in film_files.js, kind: 'video' | 'picture' | 'sound', long: seconds (0 for a picture), wide, high }
 //   row   { id: 'r2', name, level: 0 to 1, quiet?: not heard, hidden?: not seen, spots }
-//   spot  { file: 'f1', at, long, from: seconds into the file, in?, out?: seconds it takes to come and go, place?: { x, y, w }, fill?: true }
+//   spot  { file: 'f1', at, long, from: seconds into the file, in?, out?: seconds it takes to come and go, place?: { x, y, w, h? }, fill?: true }
 //
 //   *** NO NAME OF A FILE IS IN IT. *** A film is saved with somebody's account, and what their videos are called is theirs. film_files.js has the names, on their device.
 //
@@ -31,10 +31,11 @@ export const LEVEL = 1, SONG_LEVEL = 0.5;      // a video is heard as it was rec
 export const FADE_MOST = 10;
 /** How big the picture is that is made, in dots. The long side is 1280, which a small computer can keep up with and looks right on a television. */
 export const SHAPES = Object.freeze({ wide: Object.freeze([1280, 720]), tall: Object.freeze([720, 1280]), square: Object.freeze([960, 960]) });
-/** Where a piece can be put with one press. The small ones are a third of the picture, a little in from the edge. */
+/** Where a piece can be put with one press: the middle of a frame in the picture, and how much of its width and height the frame has (`h` is as `w` when it is not said). All of the piece is seen in it, so a
+ *  tall one is not cut off at the top. The small ones are a third of the picture, a little in from the edge. */
 export const PLACES = Object.freeze({
   topleft: Object.freeze({ x: 0.2, y: 0.2, w: 0.34 }), topright: Object.freeze({ x: 0.8, y: 0.2, w: 0.34 }), bottomleft: Object.freeze({ x: 0.2, y: 0.8, w: 0.34 }), bottomright: Object.freeze({ x: 0.8, y: 0.8, w: 0.34 }),
-  left: Object.freeze({ x: 0.25, y: 0.5, w: 0.5 }), right: Object.freeze({ x: 0.75, y: 0.5, w: 0.5 }),
+  left: Object.freeze({ x: 0.25, y: 0.5, w: 0.5, h: 1 }), right: Object.freeze({ x: 0.75, y: 0.5, w: 0.5, h: 1 }),
 });
 const SMALLEST = 0.05, BIGGEST = 3;   // of the picture's width: small enough for a badge, and big enough to look at one part of a video closely
 const KINDS = ['video', 'picture', 'sound'];
@@ -48,7 +49,7 @@ export const endOf = (s) => sum(s.at, s.long);
 const byPlace = (a, b) => a.at - b.at;
 export const rowOf = (film, id) => film.rows.find((r) => r.id === id) || null;
 const rowWith = ({ id, name, level, quiet, hidden, spots }) => ({ id, name, level, ...(quiet ? { quiet: true } : {}), ...(hidden ? { hidden: true } : {}), spots });
-const cleanPlace = (p) => (p && typeof p === 'object' ? { x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), w: num(p.w, SMALLEST, BIGGEST, 1) } : null);
+const cleanPlace = (p) => (p && typeof p === 'object' ? { x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), w: num(p.w, SMALLEST, BIGGEST, 1), ...(Number.isFinite(p.h) && p.h !== p.w ? { h: num(p.h, SMALLEST, BIGGEST, 1) } : {}) } : null);
 /** A spot, always written in the same order. It never goes past the end of its file, and its coming and going fit in it. Null when nothing is left of it. */
 function spotWith(files, { file, at, long, from = 0, in: come = 0, out: go = 0, place = null, fill = false }) {
   const f = files[file]; if (!f) return null;
@@ -128,7 +129,7 @@ export const comingAt = (film, t, ahead) => film.rows.flatMap((r) => r.spots.fil
 /** Where a piece is drawn, in a picture `wide` by `high`: { x, y, w, h }. The whole of it is seen, unless it is to fill the picture. */
 export function boxOf(spot, file, wide, high) {
   const its = file.wide && file.high ? file.wide / file.high : wide / high;
-  if (spot.place) { const w = spot.place.w * wide, h = w / its; return { x: spot.place.x * wide - w / 2, y: spot.place.y * high - h / 2, w, h }; }
+  if (spot.place) { const p = spot.place, w = Math.min(p.w * wide, (p.h ?? p.w) * high * its), h = w / its; return { x: spot.place.x * wide - w / 2, y: spot.place.y * high - h / 2, w, h }; }
   const w = spot.fill ? Math.max(wide, high * its) : Math.min(wide, high * its), h = w / its;
   return { x: (wide - w) / 2, y: (high - h) / 2, w, h };
 }

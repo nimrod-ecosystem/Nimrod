@@ -162,7 +162,7 @@ registerModule(
         f.rows.map((r) => `<div class="vm-line${r === row() ? ' is-row' : ''}${r.hidden || r.quiet ? ' is-off' : ''}" data-line="${r.id}"><span class="vm-name">${esc(r.name)}${r.hidden ? ' (not seen)' : ''}${r.quiet ? ' (quiet)' : ''}</span>${r.spots.map((x) => `<div class="vm-spot${r === row() && x.at === spotAt ? ' is-on' : ''}" data-spot="${x.at}" style="left:${pc(x.at)};width:${pc(x.long)}">${esc(spotName(x))}</div>`).join('')}</div>`).join('')
       }<div class="vm-at" style="left:${pc(at)}"></div><div class="vm-now" data-now hidden></div></div></div>`;
     }
-    const placeKey = (x) => (!x.place ? (x.fill ? 'fill' : 'whole') : Object.keys(F.PLACES).find((k) => ['x', 'y', 'w'].every((a) => F.PLACES[k][a] === x.place[a])) || '');
+    const placeKey = (x) => (!x.place ? (x.fill ? 'fill' : 'whole') : Object.keys(F.PLACES).find((k) => ['x', 'y', 'w', 'h'].every((a) => F.PLACES[k][a] === x.place[a])) || '');
     const placeWord = (x) => PLACE_WORDS[placeKey(x)] || 'Where you moved it';
     const fadeWord = (s) => (s ? `over ${timeWords(s)}` : 'at once');
     function goneHtml() {
@@ -291,6 +291,7 @@ registerModule(
       const now = F.rowOf(next, id).spots[row().spots.indexOf(x)]; return piece(next, `It lasts ${timeWords(now.long)}.`, now.at);
     }
     function place(change, words) { const x = spot(); return piece(F.changeSpot(film(), row().id, x.at, { place: { ...x.place, ...change } }), words); }
+    const size = (by1, words) => { const p = spot().place; return place({ w: p.w * by1, ...(p.h ? { h: p.h * by1 } : {}) }, words); };
     /** Another second to work at. */
     function go(t) { at = round(Math.max(0, Math.min(F.LONG_MOST, t))); if (!running()) player.go(at); draw(); tell(`At ${timeWords(at)}.`); return true; }
     /** Another film is open: the line is at its start, and nothing in it is picked. */
@@ -344,7 +345,7 @@ registerModule(
       out: () => { const x = spot(), name = spotName(x); return make(F.dropSpot(film(), row().id, x.at), `${name} is out. Undo brings it back.`); },
       outclose: () => { const x = spot(), name = spotName(x); return make(F.dropSpot(film(), row().id, x.at, { close: true }), `${name} is out, and what came after it moved up.`); },
       place: () => { const x = spot(), r = row(); return choose('Where in the picture?', placeKey(x), Object.entries(PLACE_WORDS), (k) => make(F.changeSpot(film(), r.id, x.at, { place: F.PLACES[k] || null, fill: k === 'fill' }), `${PLACE_WORDS[k]}.`)); },
-      'p:smaller': () => place({ w: spot().place.w / GROW }, 'Smaller.'), 'p:bigger': () => place({ w: spot().place.w * GROW }, 'Bigger.'),
+      'p:smaller': () => size(1 / GROW, 'Smaller.'), 'p:bigger': () => size(GROW, 'Bigger.'),
       'p:left': () => place({ x: spot().place.x - MOVE }, 'Left.'), 'p:right': () => place({ x: spot().place.x + MOVE }, 'Right.'), 'p:up': () => place({ y: spot().place.y - MOVE }, 'Up.'), 'p:down': () => place({ y: spot().place.y + MOVE }, 'Down.'),
       'fade:in': () => fade('in', 'How does it come in?'), 'fade:out': () => fade('out', 'How does it go?'),
       'r:louder': () => level(1), 'r:softer': () => level(-1),

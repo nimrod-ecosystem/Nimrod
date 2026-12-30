@@ -142,7 +142,7 @@ export function createFilmPlayer({ canvas, film, urlOf, sound = () => null, song
     missing: () => [...new Set([...els.values()].filter((x) => x.gone).map((x) => x.of))],
     /** For film_save.js: the full size, nothing drawn for what is missing, and its sound to one more place. Gives the way back. */
     record(tap) {
-      big = saving = true; if (tap) { taps.add(tap); master?.connect(tap); }
+      big = saving = true; draw(); if (tap) { taps.add(tap); master?.connect(tap); }
       return () => { big = saving = false; if (tap) { taps.delete(tap); try { master?.disconnect(tap); } catch { /* gone with its sound card */ } } if (!playing) draw(); };
     },
     wake, destroy() { if (dead) return; halt(); dead = true; for (const k of [...els.keys()]) drop(k); try { master?.disconnect(); } catch { /* gone */ } },
