@@ -8,7 +8,8 @@
 // the first press of somebody with a switch, and the answer they were about to press would move.
 
 /** The bar's box, by the measure of the page, or null: there is none on this page, or it is a row of its own. */
-const barOf = (el) => el.closest?.('.view')?.querySelector(':scope > .v-dock-bottom .tb-bar') || null;
+// Two bars: the one put on a page (transport_bar.js), and the plain one a dashboard has (kiosk.js). Tucked away, the plain one keeps its box and is not seen.
+const barOf = (el) => el.closest?.('.view')?.querySelector(':scope > .v-dock-bottom .tb-bar') || el.closest?.('.kiosk')?.querySelector(':scope > .k-controls') || null;
 /** How many pixels of the bottom of `el` are under the bar when it is up. 0 where it is a row of its own. */
 export function underBar(el) {
   const bar = barOf(el); if (!bar) return 0;
