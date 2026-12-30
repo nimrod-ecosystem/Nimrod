@@ -54,15 +54,15 @@ const mark = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i += 1) 
 export const choicePort = (id, page, label) => `${id}.c${mark(`${page}|${label}`)}`;
 export const overPort = (id) => `${id}.over`;
 const short = (s, n = 40) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
-/** Every choice in every talk, and that it is over, as one end that wires can start from. Null with no talks. Pure. */
+/** Every choice in every talk, and that it is over, as one end that wires can start from. `under` and `short` are for wires_panel.js: a long talk is asked a page at a time. Null with no talks. Pure. */
 export function endOfTalks(talks) {
-  const sends = new Map(), put = (id, label) => { if (!sends.has(id)) sends.set(id, normalizePort({ id, direction: 'out', class: 'event', type: 'signal', label })); };
+  const sends = new Map(), put = (id, label, under, words) => { if (sends.has(id)) return; const p = normalizePort({ id, direction: 'out', class: 'event', type: 'signal', label }); sends.set(id, p && { ...p, under, short: words }); };
   for (const [id, c] of Object.entries(talks || {})) {
     const all = Object.entries(c.nodes).flatMap(([page, n]) => n.choices.map((x) => ({ page, label: x.label, say: typeof n.say === 'string' ? n.say : n.say.at(-1)[1] })));
     const pages = (label) => new Set(all.filter((x) => x.label === label).map((x) => x.page)).size;
     // The same words on two pages: what was said before them tells which.
-    for (const x of all) put(choicePort(id, x.page, x.label), `${c.title}: “${x.label}” is picked${pages(x.label) > 1 ? `, after “${short(x.say.replace(/\s+/g, ' '))}”` : ''}`);
-    put(overPort(id), `${c.title}: it is over`);
+    for (const x of all) put(choicePort(id, x.page, x.label), `${c.title}: “${x.label}” is picked${pages(x.label) > 1 ? `, after “${short(x.say.replace(/\s+/g, ' '))}”` : ''}`, [c.title, `After “${short(x.say.replace(/\s+/g, ' '))}”`], `“${x.label}” is picked`);
+    put(overPort(id), `${c.title}: it is over`, [c.title], 'It is over');
   }
   return sends.size ? { id: TALKS, name: 'Talks', kind: TALKS, sends: [...sends.values()], takes: [] } : null;
 }

@@ -26,7 +26,7 @@ import { createLinkRunner, SIGNALS_A_SECOND } from '../link_runner.js';
 import { createScreenLinks } from '../screen_links.js';
 import { createAutomation, normalizeSource } from '../automation.js';
 import { allPortsOf, verbPortsFor, listWires, ruleFor, canWire, linkId, NO_WIRES_IN, ROUND_THE_DAY } from '../wires.js';
-import { mountWiresPanel } from '../wires_panel.js';
+import { mountWiresPanel, portGroups } from '../wires_panel.js';
 import { SCORE_NOW, SCORE_UP, SCORE_PORTS, givesScore, listenScores } from '../score_ports.js';
 import { createScoreSource, SCORE_TOPIC } from '../score_source.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
@@ -316,6 +316,20 @@ try {
     press('add'); press('who', 'b1'); press('says', 'pressed'); press('then', 'd1'); press('does', 'set:sayIt'); press('how', 'step');
     check('a yes/no can just go over each time, with no more to ask', eng.list().length === 2 && !root.querySelector('[data-wire-act="which"]'));
     w.destroy(); eng.destroy();
+  }
+  {
+    // A long talk: a page at a time, and the light is told where to go on.
+    const page = (n, k) => Array.from({ length: k }, (_, i) => ({ id: `p${n}c${i}`, direction: 'out', class: 'event', type: 'signal', label: `Tea: choice ${i} of ${n}`, short: `choice ${i}`, under: ['Tea', `After ${n}`] })), over = { id: 'over', direction: 'out', class: 'event', type: 'signal', label: 'Tea: it is over', short: 'It is over', under: ['Tea'] };
+    const sends = [...page(1, 4), ...page(2, 4), ...page(3, 1), over], top = portGroups(sends);
+    check('*** a long list is asked a group at a time, and nothing is lost ***', top.groups.join() === 'After 1,After 2' && top.ports.map((p) => p.words).join('|') === 'It is over|After 3: choice 0' && portGroups(sends, ['Tea', 'After 2']).ports.map((p) => p.words).join() === 'choice 0,choice 1,choice 2,choice 3', JSON.stringify(top));
+    check('a short one is as it was', portGroups(sends.slice(0, 3)).ports.map((p) => p.words).join('|') === 'Tea: choice 0 of 1|Tea: choice 1 of 1|Tea: choice 2 of 1' && !portGroups(sends.slice(0, 3)).groups.length);
+    check('one with no groups is as it was, however long', portGroups(Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, label: `X ${i}` }))).ports.length === 30);
+    const root = document.createElement('div'), lit = []; let made = null; stage.append(root);
+    const w = mountWiresPanel(root, { stepped: (b) => lit.push(`${b.dataset.wireAct}:${b.dataset.id}`), wiring: { bus: createBus(), ends: () => [{ id: 'talks', name: 'Talks', sends, takes: [] }, { id: 'lamp', name: 'Lamp', sends: [], takes: [{ id: 'off', direction: 'in', class: 'event', type: 'signal', label: 'Turn off' }] }], list: () => [], addWire: (l) => { made = l; return { ok: true }; }, dropWire() {} } });
+    const press = (act, id = '') => { const b = [...root.querySelectorAll(`[data-wire-act="${act}"]`)].find((x) => x.dataset.id === id); if (!b) throw new Error(`no ${act} ${id}: ${root.textContent}`); b.click(); };
+    press('add'); press('who', 'talks'); press('group', 'After 2'); check('Back goes back one list', w.back() && !!root.querySelector('[data-wire-act="group"]')); press('group', 'After 2'); press('says', 'p2c3'); check('... and from the next question to the same list', w.back() && !!root.querySelector('[data-id="p2c3"]')); press('says', 'p2c3'); press('then', 'lamp'); press('does', 'off');
+    check('*** it makes the wire that was picked ***', made?.from.port === 'p2c3' && made.to.port === 'off', JSON.stringify(made));
+    check('*** the light is told the first answer each time, and at the end where the next one is started ***', lit.join() === 'who:talks,says:over,says:p2c0,says:over,says:p2c0,then:lamp,says:p2c0,then:lamp,does:off,add:', lit.join()); w.destroy();
   }
   check('words do not go into a number setting, and it says why', canWire(P('w', 'out', 'text', 'continuous'), null, FIELDS[0]).why.length > 10);
   {

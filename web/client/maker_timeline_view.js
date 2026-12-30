@@ -144,7 +144,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     const mine = project.madeTalks(), all = [...mine.map((t) => t.talk), ...ours], shut = () => { project.choosing = null; };
     if (!all.length) { project.tell('No talks could be found. Try again when the connection is back.'); return; }
     project.choosing?.close?.();
-    project.choosing = openChoiceDialog({ title: 'Which talk?', options: [...mine.map((t) => `${t.name} (yours)`), ...ours.map((c) => c.title)].map((label, i) => ({ value: String(i), label })), onCancel: shut, onPick: (v) => { shut(); took(all[Number(v)]); } });
+    project.choosing = openChoiceDialog({ title: 'Which talk?', options: [...mine.map((t) => `${t.talk.title} (yours${t.name === t.talk.title ? '' : `, in ${t.name}`})`), ...ours.map((c) => c.title)].map((label, i) => ({ value: String(i), label })), onCancel: shut, onPick: (v) => { shut(); took(all[Number(v)]); } });
   }
   /** That talk is put in the project with the moment that has it, as one step to undo. `put(id)`: what addMoment or changeMoment gives. */
   function keepTalk(talk, put, inPlace = '') {
