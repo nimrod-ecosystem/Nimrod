@@ -2832,7 +2832,7 @@ export function createArrangement({
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
+      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: ed.pieceThumb, level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
       values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed && !bare ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
@@ -3273,7 +3273,7 @@ export function createArrangement({
     if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
     const tgt = e.target instanceof Element ? e.target : null;
     // (`.se`: the one editor's own box, whose keys walk its rows.)
-    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se')) return;
+    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se, .chp-dialog, .pp-dialog')) return;
     const dir = NUDGE_DIRS[e.key] || null;
     // The screen's own steps (edit_mode.js EDIT_STEP_FIELDS).
     let es = null;

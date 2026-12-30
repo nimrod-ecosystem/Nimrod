@@ -234,6 +234,28 @@ try {
     d3.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     check('a click outside it cancels and closes it', cancelled === 2 && !document.querySelector('.chp-dialog'));
     void d;
+    const inTwo = ['a1', 'a2', 'b1'].map((v) => ({ value: v, label: v, group: v[0] === 'a' ? 'First' : 'Second' }));
+    const g = openChoiceDialog({ options: inTwo, onPick: (v) => { got = v; } }), shows = () => [...g.element.querySelectorAll('[data-chp-pick]')].map((b) => b.dataset.chpPick).join();
+    check('options in groups get a chip for each, and Everything', J([...g.element.querySelectorAll('[data-chp-in]')].map((b) => b.textContent)) === J(['Everything', 'First', 'Second']) && shows() === 'a1,a2,b1');
+    g.next(); g.next(); g.select(); g.next(); g.next(); g.select();
+    check('*** one switch: a group leaves its options, and the light goes on to them ***', shows() === 'b1' && g.element.querySelector('[data-on]')?.dataset.chpGroup === 'grid', shows());
+    g.select();
+    check('...and the next press takes the only one', got === 'b1' && !document.querySelector('.chp-dialog'));
+    const one = openChoiceDialog({ options: opts(3).map((o) => ({ ...o, group: 'All one' })) });
+    check('one group is no groups', !one.element.querySelector('[data-chp-in]'));
+    one.close();
+  }
+  {
+    // A CHOICE THAT ADDS SOMETHING: taking an option does it, so nothing may step through them on the way.
+    const f = normalizeField({ key: 'add', label: 'Add', kind: 'choice', adds: true, default: '', options: [{ value: '', label: 'Choose' }, { value: 'x', label: 'X' }], thumbOf: (v) => `data:,${v}` });
+    const did = [], [it] = fieldItems([f], { values: () => ({ add: '' }), onStep: (k, v) => did.push(v) });
+    check('*** a row that adds: a list for everybody, stepping too, however short; without the empty choice ***', opensPicker(f, { mode: 'step' }) && opensPicker(f)
+      && J(it.choice.options) === J([{ value: 'x', label: 'X', thumb: 'data:,x' }]), J(it.choice.options));
+    it.run();
+    await new Promise((r) => { const t0 = performance.now(), look = () => (document.querySelector('.chp-dialog') || performance.now() - t0 > 3000 ? r() : setTimeout(look, 10)); look(); });
+    check('*** pressing it adds nothing ***', !did.length && !!document.querySelector('.chp-dialog'));
+    document.querySelector('.chp-dialog [data-chp-pick="x"]')?.click();
+    check('...and taking one adds that one, once', J(did) === J(['x']) && !document.querySelector('.chp-dialog'), J(did));
   }
 
   // ======================================================================================

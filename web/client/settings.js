@@ -1935,6 +1935,7 @@ export function mountSettings(root, {
       setOutright(n, want);
       return true;
     }
+    if (f.adds) return false;                      // nothing to nudge: each one adds something (settings_fields.js listOptions)
     if (f.kind === 'choice' || f.kind === 'color') {
       const opts = f.kind === 'color' ? (f.options || []) : choiceOpts(it);
       if (!opts.length) return false;

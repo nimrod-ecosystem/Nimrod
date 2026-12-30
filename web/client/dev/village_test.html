@@ -163,7 +163,23 @@ try {
   w.inst.impl.__edit.undoOnce();
   check('*** Undo steps back one change ***', !('rot' in st2.get().recipe.pieces[jessI]) && st2.get().recipe.pieces[jessI].x === x0 + 100);
   const sceneT = w.inst.impl.editTargets().find((t) => t.id === 'scene');
-  sceneT.set({ addPiece: 'cast:vince' });
+  {
+    // Pressed, not set: the row, its list, a person in it.
+    const { selectionFor, renderOptions } = await import('../edit_mode.js');
+    const oh = document.createElement('div'); document.body.append(oh);
+    const view = renderOptions(oh, selectionFor({ id: 'v', type: TYPE, state: st2, instance: w.inst }, sceneT)), n0 = w.probe().recipe.pieces.length;
+    const r = oh.querySelector('[data-em-row="addPiece"]');
+    check('*** "Add a piece or a person" opens a list, and stepping is not offered ***', !!r && !r.querySelector('[data-em-step]'));
+    r.querySelector('[data-em-list]').click();
+    const picks = [...document.querySelectorAll('.chp-dialog [data-chp-pick]')];
+    const bad = [], blank = picks.filter((b) => !b.querySelector('img')).map((b) => b.dataset.chpPick);
+    for (const b of picks) { const im = b.querySelector('img'); if (!im) continue; const p = new Image(); p.src = im.src; try { await p.decode(); } catch { bad.push(b.dataset.chpPick); } }
+    check('*** everything is in it, each with a picture that draws (the cat has none) ***', picks.length === addOptions().length - 1 && w.probe().recipe.pieces.length === n0 && !bad.length
+      && blank.every((v) => v === 'cast:nimrod'), `${picks.length} ${bad} ${blank}`);
+    document.querySelector('.chp-dialog [data-chp-pick="cast:vince"]').click();
+    check('taking one adds one', w.probe().recipe.pieces.length === n0 + 1 && !document.querySelector('.chp-dialog'));
+    view.destroy(); oh.remove();
+  }
   check('*** the scene: add a person (Prince Vince), said in words ***', st2.get().recipe.pieces.some((it) => it.cast === 'vince')
     && /Prince Vince/.test(w.q('[data-vg-said]').textContent));
   await sceneT.actions.find((a) => a.id === 'default').run();

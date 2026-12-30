@@ -25,7 +25,7 @@
 // per frame. (An <img> of the SVG moved: 10 fps - not that.)
 
 import { registerModule } from '../module.js';
-import { VILLAGE_SCENES, PIECES, PIECE_GROUPS, sceneSvg } from '../village_kit.js';
+import { VILLAGE_SCENES, PIECES, PIECE_GROUPS, sceneSvg, pieceAlone } from '../village_kit.js';
 import { CAST, CAST_IDS, castSvg } from '../cast.js';
 import { lightFor } from '../room_parts.js';
 import { NIMROD_DEFAULTS, defaultFor, defaultsEntry } from '../nimrod_defaults.js';
@@ -179,13 +179,20 @@ export function withNewPiece(recipe, what) {
     : { piece: key, x: 800, y: PIECES[key].sky ? 260 : 820 });
   return { recipe: r, index: r.pieces.length - 1 };
 }
+/** One of them as a picture, in the look on screen, whole in a tile's 16:10. '' for the cat: his picture is a file, and a picture inside a picture loads none. */
+export function thumbOf(value, look = 'crafted') {
+  const [kind, key] = String(value).split(':');
+  const art = kind === 'piece' ? pieceAlone(key, { look: look === 'toon' ? 'toon' : 'crafted' }) : CAST_IDS.includes(key) ? castSvg(key, { assetBase: ASSET_BASE, animated: false }) : '';
+  if (!art || art.includes('<image')) return '';
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><svg x="8" y="5" width="144" height="90">${art}</svg></svg>`)}`;
+}
 /** What "Add a piece or a person" offers: Design's groups of pieces, then the people. PURE. */
 export function addOptions() {
   const out = [{ value: '', label: 'Choose one' }];
   for (const g of PIECE_GROUPS) {
-    for (const [k, p] of Object.entries(PIECES)) if (p.group === g) out.push({ value: `piece:${k}`, label: `${g}: ${p.label}` });
+    for (const [k, p] of Object.entries(PIECES)) if (p.group === g) out.push({ value: `piece:${k}`, label: `${g}: ${p.label}`, group: g });
   }
-  for (const id of CAST_IDS) out.push({ value: `cast:${id}`, label: `People: ${CAST[id].name}` });
+  for (const id of CAST_IDS) out.push({ value: `cast:${id}`, label: `People: ${CAST[id].name}`, group: 'People' });
   return out;
 }
 /** The scene as the panel keeps it: its pieces and label (look, time and frame are the panel's settings). PURE. */
@@ -309,7 +316,7 @@ registerModule(
       return {
         id: 'scene', label: 'The scene', el: root, whole: true,
         help: 'The scene. Press a piece or a person to move it, or add one here.',
-        fields: [...SETTINGS, { key: 'addPiece', label: 'Add a piece or a person', kind: 'choice', level: 'essential', default: '',
+        fields: [...SETTINGS, { key: 'addPiece', label: 'Add a piece or a person', kind: 'choice', adds: true, thumbOf: (v) => thumbOf(v, cfg.look), level: 'essential', default: '',
           options: addOptions(), note: 'it goes in the middle, to move from there' }],
         values: () => ({ ...Object.fromEntries(SETTINGS.map((f) => [f.key, cfg[f.key] ?? f.default])), addPiece: '' }),
         set: (patch) => {

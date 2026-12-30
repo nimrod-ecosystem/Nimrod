@@ -163,8 +163,13 @@ export function mountChoicePicker(root, {
   const picked = { ...THEME_FACET_ANY };
   let sortId = THEME_SORTS.some((s) => s.id === sort) ? sort : THEME_GALLERY_DEFAULTS.sort;
   let showMore = false;
+  // GROUPS (2026-12-30): options that say which `group` they are in get one row of chips above them, a stop like the gallery's "Show". For a list of a
+  // hundred and more (the pieces for a room), where one switch would walk row after row: a group first, then its few rows.
+  const groupNames = isGallery ? [] : [...new Set(offered.map((o) => o.group).filter(Boolean))];
+  const grouped = groupNames.length > 1;
+  let groupOn = '';
   const stillsOf = isGallery ? createStills({ mode: stills, now: now ?? Date.now(), win: root.ownerDocument?.defaultView || null }) : null;
-  if (isGallery) ensureSortFilterCss(root.ownerDocument);
+  if (isGallery || grouped) ensureSortFilterCss(root.ownerDocument);
 
   function shown() {
     if (isGallery) {
@@ -174,7 +179,7 @@ export function mountChoicePicker(root, {
     // `filterByName` matches every word typed, any order, against a name and a path: the label is the
     // name, and the hint rides as the path so "dark" finds "Dusk (dark, calm)".
     const named = offered.map((o, n) => ({ n, name: o.label, path: o.hint || '' }));
-    return filterByName(named, query).map((x) => offered[x.n]);
+    return filterByName(named, query).map((x) => offered[x.n]).filter((o) => !groupOn || o.group === groupOn);
   }
 
   function tile(o) {
@@ -197,7 +202,7 @@ export function mountChoicePicker(root, {
 
   function resultsHTML() {
     const list = shown();
-    const none = `<p class="chp-note" data-chp-none>${query ? `Nothing here matches “${esc(query)}”.` : 'No theme matches these filters.'}${
+    const none = `<p class="chp-note" data-chp-none>${query ? `Nothing here matches “${esc(query)}”${groupOn ? ` in ${esc(groupOn)}` : ''}.` : 'No theme matches these filters.'}${
       isGallery ? ' <button type="button" class="sf-btn" data-chp-clear>Show everything</button>' : ''}</p>`;
     if (!list.length) return none;
     const rows = gridRows(list, cols).map((r) => `<div class="chp-row chp-tiles" data-chp-group="grid" style="--chp-cols:${cols}">${
@@ -247,6 +252,9 @@ export function mountChoicePicker(root, {
         <button type="button" class="chp-btn" data-chp-stop data-chp-act="cancel">${esc(keepText)}</button></div>` : ''}
       ${isGallery ? toolsHTML() : (offered.length > searchAt ? `<label class="chp-search">Search <input type="search" data-chp-search value="${esc(query)}"
         autocomplete="off" spellcheck="false" placeholder="Type part of a name"></label>` : '')}
+      ${grouped ? `<div class="chp-row sf-row chp-groups" data-chp-group="groups" role="toolbar" aria-label="Which kind">${
+        chipsHTML({ options: [{ id: '', label: 'Everything' }, ...groupNames.map((g) => ({ id: g, label: g }))], value: groupOn,
+          attrOf: (o) => `data-chp-stop data-chp-in="${esc(o.id)}"` })}</div>` : ''}
       <div class="chp-grid" data-chp-results>${resultsHTML()}</div>
     </div>`;
     if (hadFocus) {
@@ -262,6 +270,7 @@ export function mountChoicePicker(root, {
     const el = root.querySelector('[data-chp-results]');
     if (!el) { render(); return; }
     el.innerHTML = resultsHTML();
+    for (const c of root.querySelectorAll('[data-chp-in]')) c.setAttribute('aria-pressed', String(c.dataset.chpIn === groupOn));
     // The "Show" chips say which is chosen (they are not redrawn: the switch's light may be on one).
     for (const c of root.querySelectorAll('[data-chp-filter]')) {
       c.setAttribute('aria-pressed', String(String(picked[c.dataset.chpFilter]) === c.dataset.chpVal));
@@ -290,6 +299,13 @@ export function mountChoicePicker(root, {
     if (el.dataset.chpAct === 'cancel') { doCancel(); return; }
     // (themes) A "Show" chip narrows the tiles; the light stays on the chip, so the next press can try another.
     if (el.dataset.chpFilter) { picked[el.dataset.chpFilter] = el.dataset.chpVal; refilter(); return; }
+    if ('chpIn' in el.dataset) {
+      groupOn = el.dataset.chpIn;
+      refilter();
+      // A switch's light goes on to the first row of what is left: inside the chips, a person with no Back would have no way out.
+      if (lit.g >= 0 && lit.i >= 0) { lit = { g: Math.max(0, groups().findIndex((g) => g.dataset.chpGroup === 'grid')), i: -1 }; paintLit(); }
+      return;
+    }
     if ('chpPick' in el.dataset) pick(el.dataset.chpPick);
   }
   // (themes) Every filter back to "everything" and the search box emptied: the way out of "Nothing matches".
@@ -377,7 +393,7 @@ export function mountChoicePicker(root, {
     // panel listener closes the whole menu on Escape). In the search box it leaves the box first.
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
-      if (typing) { e.target.blur?.(); return; }
+      if (typing) { e.target.blur?.(); if (root.hasAttribute('tabindex')) root.focus?.(); return; }      // in a dialog the keys stay in it
       if (lit.g >= 0 && lit.i >= 0) { back(); return; }
       if (cancel) doCancel(); else back();
       return;
@@ -476,5 +492,6 @@ export function openChoiceDialog(opts = {}) {
   // A click on the dim area outside the box is a Cancel: a dialog nobody can click away reads as a crash.
   wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) { close(); opts.onCancel?.(); } });
   box.focus?.();
+  wrap.ppSwitch = api;      // next / prev / select / back, as the picture picker's dialog has it (editor.js)
   return { ...api, close, element: wrap };
 }

@@ -82,6 +82,7 @@ import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayVa
 import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
 import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
+import { openChoiceDialog } from './choice_picker.js';
 import { OWN_FLAG, SAVE_AS_KEY, SETUP_VERSION_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
 import { withFace, faceButtons } from './face.js';   // where each piece of a module's face is (row 2.878)
 import { wordsElementAt, recordChange, showWordsInPlace, norm, LINE_MAX } from './wording_edit.js';   // the site's words (note FC 2)
@@ -340,7 +341,7 @@ export function optionRows(sel, { level = EDIT_DEFAULTS.level } = {}) {
   }).map((f) => {
     const v = fieldValue(f, vals);
     return { key: f.key, label: f.label, value: v, shown: displayValue(f, v), field: f,
-      cycle: !!f.cycleable, text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
+      cycle: !!f.cycleable && !f.adds, adds: !!f.adds && !!f.cycleable, text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
   });
 }
 
@@ -414,6 +415,9 @@ export function parseTyped(field, raw) {
 const VIEWS = new Set();
 function keepTypingIn(panelId) { for (const v of [...VIEWS]) if (v.panelId === panelId) v.keep(); }
 
+/** On the host of the options, once something was added from a list there (the one editor's list of what is in the room follows). */
+export const ADDED_EVENT = 'em-added';
+
 /**
  * Draw `sel`'s options into `host` (replacing what is there). `onDone`: the Done button. `level`: which
  * rows. Returns { refresh, destroy }. Every press writes through `sel.set` and redraws.
@@ -428,7 +432,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   if (!host) return { refresh() {}, destroy() {} };
   const doc = host.ownerDocument || document;
   ensureEditCss(doc);
-  let torn = false;
+  let torn = false, list = null;
   // The choices under a text row, for what is in its box now (`suggest`, the contract above).
   function suggestions(text) {
     let list = [];
@@ -459,7 +463,9 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
-          <span class="em-c">${r.cycle
+          <span class="em-c">${r.adds
+            ? `<button type="button" class="n-btn is-soft em-btn" data-em-list="${esc(r.key)}" data-em-focus="${esc(r.key)}:p" aria-haspopup="dialog" aria-label="${esc(`${r.label}: see them all`)}">Choose…</button>`
+            : r.cycle
             ? `<button type="button" class="n-btn is-soft em-btn" data-em-step="-1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:-1" aria-label="${esc(`${r.label}: back one`)}">‹</button>`
               // (row 2.145 step 2) The typed box, between the two: only where asked, only on a number.
               + (typed && r.field.kind === 'number'
@@ -534,6 +540,19 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       box.type = show ? 'text' : 'password';
       b.textContent = show ? 'Hide' : 'Show';
       b.setAttribute('aria-pressed', show ? 'true' : 'false');
+      return;
+    }
+    // A row that ADDS something (settings_fields.js listOptions): the shared list, with a picture of each and a search. Taking one adds it.
+    if (ds.emList) {
+      const f = rowField(ds.emList);
+      if (!f || list) return;
+      const [item] = fieldItems([f], { values: () => sel.values(), level: 'advanced', onStep: (k, v) => { sel.set(k, v); } });
+      list = openChoiceDialog({ ...item.choice, onCancel: () => { list = null; }, onPick: (v) => {
+        list = null;
+        item.commit(v);
+        if (!torn) draw();
+        host.dispatchEvent(new CustomEvent(ADDED_EVENT, { bubbles: true }));
+      } });
       return;
     }
     if (ds.emPick) {
@@ -629,6 +648,8 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     destroy() {
       torn = true;
       VIEWS.delete(mine); offLater?.();
+      // Its list goes with it when the panel's editing has ended (the idle wait, another dashboard), and stays when these options are only being drawn again.
+      if (list) setTimeout(() => { if (list && ![...VIEWS].some((v) => v.panelId === mine.panelId)) { list.close(); list = null; } }, 0);
       host.removeEventListener('input', onInput);
       host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('focusout', onLeave);
       host.innerHTML = '';
@@ -912,6 +933,8 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     if (!active || e.key !== 'Escape') return;
     // (row 2.145 step 2) Escape in a typed number's box puts the box back (renderOptions, above); it does not leave.
     if (e.target instanceof Element && e.target.closest('[data-em-num]')) return;
+    // A list open over the page (a piece to add, a picture): Escape is the list's, and leaves only that.
+    if (e.target instanceof Element && e.target.closest('.chp-dialog, .pp-dialog')) return;
     // (row 2.145 step 3, 2026-10-31) A WORDS BOX WITH TYPING NOT YET KEPT: Escape puts the box back (renderOptions
     // `textTyped`), and does not leave -- it used to leave, and the typing went with the card. A box with nothing new in
     // it leaves as before.

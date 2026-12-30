@@ -48,6 +48,7 @@ import {
   MOVE_STEP, itemFields, itemValues, withItemEdit, copyItem,
 } from '../town_edits.js';
 import { sceneSvg } from '../town_scene.js';
+import { furniturePicture } from '../room_parts.js';
 import { talkTo, townTalkReady, onTownTalkChange } from '../town_talk.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
@@ -523,8 +524,8 @@ registerModule(
     function addOptions() {
       const seen = new Set();
       const out = [{ value: '', label: 'Choose a piece to add' }];
-      for (const [, parts] of piecesFor(deckNow())) {
-        for (const part of parts) { if (!seen.has(part)) { seen.add(part); out.push({ value: part, label: pieceName(part) }); } }
+      for (const [group, parts] of piecesFor(deckNow())) {
+        for (const part of parts) { if (!seen.has(part)) { seen.add(part); out.push({ value: part, label: pieceName(part), group }); } }
       }
       return out;
     }
@@ -538,7 +539,7 @@ registerModule(
         fields: [
           { key: 'openPlace', label: 'Open a place', kind: 'choice', level: 'essential', default: '',
             options: [{ value: '', label: 'The whole town' }, ...PLACE_IDS.map((id) => ({ value: id, label: placeInfo(id, deck).label }))] },
-          ...(open ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: addOptions(),
+          ...(open ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: furniturePicture, level: 'essential', default: '', options: addOptions(),
             note: 'it goes in the middle of the wall or the floor, to move from there' }] : []),
           ...SETTINGS,
         ],
