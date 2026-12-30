@@ -129,7 +129,7 @@ export const PIECES = {
     win(70, 132, 30, 38, t, P, false), win(150, 132, 30, 38, t, P, false), win(228, 132, 28, 38, t, P, false),
   ] },
   /* loaves on a counter or a shelf: their own piece, so any shop, table or stall can hold them */
-  breadLoaves: { is: ['food'], of: 'plain', label: 'Loaves of bread', group: 'Village', vb: [140, 22], draw: (P, t, it = {}) => Array.from({ length: Math.max(1, Math.min(8, it.count || 4)) }, (_, i, a) => { const x = 14 + i * (112 / Math.max(1, a.length - 1 || 1)); return [`M${x - 14} 20Q${x - 14} 4 ${x} 4Q${x + 14} 4 ${x + 14} 20Z`, '#d9a05a', { noShadow: true, thin: true, raw: `<path d="M${x - 6} 8l4 6M${x + 2} 6l4 6" stroke="#a8692e" stroke-width="2.5" stroke-linecap="round"/>` }]; }) },
+  breadLoaves: { is: ['food'], of: 'plain', label: 'Loaves of bread', group: 'Village', vb: [140, 22], draw: (P, t, it = {}) => Array.from({ length: Math.max(1, Math.min(8, it.count || 4)) }).map((_, i, a) => { const x = 14 + i * (112 / Math.max(1, a.length - 1 || 1)); return [`M${x - 14} 20Q${x - 14} 4 ${x} 4Q${x + 14} 4 ${x + 14} 20Z`, '#d9a05a', { noShadow: true, thin: true, raw: `<path d="M${x - 6} 8l4 6M${x + 2} 6l4 6" stroke="#a8692e" stroke-width="2.5" stroke-linecap="round"/>` }]; }) },
 
   /* THE HALL (answer 3): a throne room is a scene of these pieces, never one drawing. Each piece is
      its own thing and can furnish any hall, chapel or great room. */

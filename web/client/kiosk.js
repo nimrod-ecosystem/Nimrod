@@ -283,7 +283,7 @@ export const barSizeOf = (row) => { const n = Number(row && row.barSize); return
 import { LAYERS } from './layers.js';
 import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
 import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // shown once saved: voice recording, a person's word filter
-import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
+import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
 import { isOffered, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
@@ -3463,7 +3463,7 @@ export async function mountKiosk(root, {
     if (homeSceneLib) {
       try {
         const kinds = homeSceneLib.SCENE_KINDS || {};
-        slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true,
+        slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true, acts: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
           note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, or a video leaves them in front' };
@@ -9104,6 +9104,7 @@ export async function mountKiosk(root, {
     return chooseModeFrom(mine ?? (row === settings ? null : (settings.get?.() || {})[CHOOSE_MODE_KEY]), { switchSetUp: switchSetUpNow() });
   };
   const chooseModeNow = () => chooseModeOf(chooseModeInForce().mode);
+  if (!embedded) sayChooseMode(chooseModeNow);
   function chooseModeItems() {
     // (2026-10-02: and how a switch walks the transport bar, which follows it by default -- transport_bar.js.)
     // (row 2.159 step 2) The row shows the mode IN FORCE - the inferred one too, never a "Point and click" the menu is

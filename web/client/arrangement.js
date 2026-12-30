@@ -1221,7 +1221,7 @@ export function createArrangement({
     });
     return [{ value: '', label: 'Nothing' }, ...list];
   }
-  const spotField = (s, key = 'spot') => ({ key, label: `On ${s.label.charAt(0).toLowerCase()}${s.label.slice(1)}`, kind: 'choice',
+  const spotField = (s, key = 'spot') => ({ key, label: `On ${s.label.charAt(0).toLowerCase()}${s.label.slice(1)}`, kind: 'choice', acts: true,
     level: 'essential', default: '', options: spotChoices(), note: 'a panel that is somewhere else changes places with this one' });
   /** Put panel `id` ('' for nothing) in spot `spotId`. One at a time with every other placement (`placeTurn`). */
   function putInSpot(spotId, id) {
@@ -2794,7 +2794,7 @@ export function createArrangement({
           let s = base.scene;
           if ('opens' in patch) s = withDoor(s, o.id, patch.opens || null) || s;
           if (built && 'look' in patch) s = withLook(s, o.id, patch.look) || s;
-          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds', 'style'].some((k) => k in patch)) {
+          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds', 'style', 'color'].some((k) => k in patch)) {
             const r = ed.withPieceEdit(sceneRecipe(s), o.id, patch);
             if (r) s = { ...clone(s), recipe: r };
           }
@@ -2832,7 +2832,7 @@ export function createArrangement({
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
+      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: ed.pieceThumb, level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
       values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed && !bare ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
@@ -3273,7 +3273,7 @@ export function createArrangement({
     if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
     const tgt = e.target instanceof Element ? e.target : null;
     // (`.se`: the one editor's own box, whose keys walk its rows.)
-    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se')) return;
+    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se, .chp-dialog, .pp-dialog')) return;
     const dir = NUDGE_DIRS[e.key] || null;
     // The screen's own steps (edit_mode.js EDIT_STEP_FIELDS).
     let es = null;

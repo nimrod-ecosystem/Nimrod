@@ -28,7 +28,7 @@ menu opening it, and last every registered module's choice field, each still rea
 import { mountChoicePicker, openChoiceDialog, previewOf, CHOICE_PICKER_DEFAULTS } from '../choice_picker.js';
 import {
   normalizeField, fieldItems, fieldsFor, stepValue, fieldValue, opensPicker, chooseModeOf,
-  PICKER_OVER, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, CHOOSE_MODES, DEFAULT_CHOOSE_MODE,
+  PICKER_OVER, sayChooseMode, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, CHOOSE_MODES, DEFAULT_CHOOSE_MODE,
 } from '../settings_fields.js';
 import { mountSettings, levelFieldItems } from '../settings.js';
 import { THEMES, listThemes } from '../theme.js';
@@ -234,6 +234,45 @@ try {
     d3.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     check('a click outside it cancels and closes it', cancelled === 2 && !document.querySelector('.chp-dialog'));
     void d;
+    const inTwo = ['a1', 'a2', 'b1'].map((v) => ({ value: v, label: v, group: v[0] === 'a' ? 'First' : 'Second' }));
+    const g = openChoiceDialog({ options: inTwo, onPick: (v) => { got = v; } }), shows = () => [...g.element.querySelectorAll('[data-chp-pick]')].map((b) => b.dataset.chpPick).join();
+    check('options in groups get a chip for each, and Everything', J([...g.element.querySelectorAll('[data-chp-in]')].map((b) => b.textContent)) === J(['Everything', 'First', 'Second']) && shows() === 'a1,a2,b1');
+    g.next(); g.next(); g.select(); g.next(); g.next(); g.select();
+    check('*** one switch: a group leaves its options, and the light goes on to them ***', shows() === 'b1' && g.element.querySelector('[data-on]')?.dataset.chpGroup === 'grid', shows());
+    g.select();
+    check('...and the next press takes the only one', got === 'b1' && !document.querySelector('.chp-dialog'));
+    // The editors' rows (edit_mode.js) follow the same rule as the menu's.
+    const { renderOptions, selectionFor } = await import('../edit_mode.js');
+    const eh = stage(), wrote = [], vals = { long: 'o0', short: 'o0', act: 'o0' };
+    const rows = selectionFor({ id: 'x', type: 'none' }, { id: 't', label: 'T', values: () => vals, set: (p) => { wrote.push(p); Object.assign(vals, p); }, fields: [
+      { key: 'long', label: 'Long', kind: 'choice', level: 'essential', options: opts(PICKER_OVER + 1) }, { key: 'short', label: 'Short', kind: 'choice', level: 'essential', options: opts(PICKER_OVER) },
+      { key: 'act', label: 'Go to', kind: 'choice', level: 'essential', acts: true, options: opts(3) }] });
+    const v = renderOptions(eh, rows), has = () => ['long', 'short', 'act'].map((k) => `${eh.querySelectorAll(`[data-em-step][data-em-key="${k}"]`).length}${eh.querySelector(`[data-em-list="${k}"]`) ? '+list' : ''}`).join();
+    check('*** in the editors: a long choice has the list beside its arrows, a short one only arrows, one that acts only the list ***', has() === '2+list,2,0+list', has());
+    eh.querySelector('[data-em-list="act"]').click(); document.querySelector('.chp-dialog [data-chp-pick="o2"]').click();
+    check('*** taking the last of one that acts does that one and none on the way ***', J(wrote) === J([{ act: 'o2' }]), J(wrote));
+    eh.querySelector('[data-em-list="long"]').click(); document.querySelector('.chp-dialog [data-chp-pick="o4"]').click();
+    check('...and a long one is set from its list, and says so', vals.long === 'o4' && /Option 4/.test(eh.querySelector('[data-em-row="long"] [data-em-value]').textContent));
+    sayChooseMode(() => 'step'); v.refresh();
+    check('somebody who steps through has only the arrows, but for one that acts', has() === '2,2,0+list', has());
+    sayChooseMode(null); v.destroy();
+    const one = openChoiceDialog({ options: opts(3).map((o) => ({ ...o, group: 'All one' })) });
+    check('one group is no groups', !one.element.querySelector('[data-chp-in]'));
+    one.close();
+  }
+  {
+    // A CHOICE THAT ADDS SOMETHING: taking an option does it, so nothing may step through them on the way.
+    const f = normalizeField({ key: 'add', label: 'Add', kind: 'choice', adds: true, default: '', options: [{ value: '', label: 'Choose' }, { value: 'x', label: 'X' }], thumbOf: (v) => `data:,${v}` });
+    const did = [], [it] = fieldItems([f], { values: () => ({ add: '' }), onStep: (k, v) => did.push(v) });
+    check('*** a row that adds: a list for everybody, stepping too, however short; without the empty choice ***', opensPicker(f, { mode: 'step' }) && opensPicker(f)
+      && J(it.choice.options) === J([{ value: 'x', label: 'X', thumb: 'data:,x' }]), J(it.choice.options));
+    it.run();
+    await new Promise((r) => { const t0 = performance.now(), look = () => (document.querySelector('.chp-dialog') || performance.now() - t0 > 3000 ? r() : setTimeout(look, 10)); look(); });
+    check('*** pressing it adds nothing ***', !did.length && !!document.querySelector('.chp-dialog'));
+    document.querySelector('.chp-dialog [data-chp-pick="x"]')?.click();
+    const wall = normalizeField({ key: 'w', kind: 'choice', acts: true, options: opts(3), default: 'o0' });
+    check('*** a choice that acts is a list too, stepping or not, and keeps every option ***', opensPicker(wall, { mode: 'step' }) && opensPicker(wall) && fieldItems([wall], {})[0].choice.options.length === 3);
+    check('...and taking one adds that one, once', J(did) === J(['x']) && !document.querySelector('.chp-dialog'), J(did));
   }
 
   // ======================================================================================
@@ -417,7 +456,7 @@ try {
       let v = f.options[0].value;
       for (let i = 0; i < f.options.length; i += 1) { seen.add(String(v)); v = stepValue(f, v, 1); }
       if (seen.size !== f.options.length || String(v) !== String(f.options[0].value)) bad.push(`${type}.${f.key}: step lap`);
-      if (opensPicker(f, { mode: 'step' })) bad.push(`${type}.${f.key}: opens in step mode`);
+      if (opensPicker(f, { mode: 'step' }) !== f.acts) bad.push(`${type}.${f.key}: ${f.acts ? 'acts, and is stepped' : 'opens in step mode'}`);
       // POINT: past the threshold it opens, and the picker has every option as a tile a switch can reach.
       if (opensPicker(f)) {
         lists.push(`${type}.${f.key} (${f.options.length})`);

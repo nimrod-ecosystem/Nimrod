@@ -4658,7 +4658,10 @@ const toTab = (m, id) => {
     check('*** the menu has a row for what is on the big screen ***', !!spotRow() && /big screen/.test(spotRow().label) && /Photos/.test(spotRow().hint || ''), JSON.stringify(spotRow()));
     pk.menu.close();
     pk.menu.open(); spotRow()?.run?.();
-    check('*** pressing it puts the next panel there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
+    const inList = () => document.querySelector(`.chp-dialog [data-chp-pick="${sTrivia.id}"]`);      // its list: each panel on the way used to be put there
+    check('pressing it opens the list, and nothing has moved yet', await settled(() => !!inList(), 4000) && onScreen(sPhotos.id));
+    inList()?.click();
+    check('*** taking a panel puts it there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
     check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
     const signRow = () => pk.menu.items().find((r) => r.id === 'signs:shows');
     const rsNow = () => proot.querySelector('.rs-mount[data-spot="screen"]')?.closest('.rs');
