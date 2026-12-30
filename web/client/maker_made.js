@@ -10,6 +10,7 @@
 //   A PLACE ONLY, FOR NOW: a project that is an opened module, or a list taken apart, has its own way onto a dashboard ("Use mine", or the module itself).
 import { readProject, readdressed } from './maker_project.js';
 import { houseId } from './world_place.js';
+import { when } from './save_as_view.js';
 
 export const MADE = 'made_';
 export const MADE_FORMAT = 'nimrod.made.v1';
@@ -23,9 +24,18 @@ export function readMade(row, id) {
   const project = m?.format === MADE_FORMAT ? readProject(m.project) : null;
   return project && !project.module ? { id, name: project.name, at: Number(m.at) || 0, project } : null;
 }
-/** All of them, by name: [{ id, name, ok }]. One that can't be read is listed, so that it can be deleted. Pure. */
-export const listMade = (row) => Object.entries(row || {}).filter(([k, v]) => k.startsWith(MADE) && v && typeof v === 'object').map(([k, v]) => { const id = k.slice(MADE.length), got = readMade(row, id); return { id, name: got?.name || String(v.project?.name || 'A module').slice(0, 60), ok: !!got }; })
+/** All of them, by name: [{ id, name, at, ok }]. One that can't be read is listed, so that it can be deleted. Pure. */
+export const listMade = (row) => Object.entries(row || {}).filter(([k, v]) => k.startsWith(MADE) && v && typeof v === 'object').map(([k, v]) => { const id = k.slice(MADE.length), got = readMade(row, id); return { id, name: got?.name || String(v.project?.name || 'A module').slice(0, 60), at: Number(v.at) || 0, ok: !!got }; })
   .sort((a, b) => a.name.localeCompare(b.name));
+/** The same list with a `label` each: the name, and when it was saved too where two have the same one. Two saved in one minute have a number as well, the first saved first. Pure. */
+export function toldApart(list) {
+  const like = (m) => list.filter((x) => x.name.trim().toLowerCase() === m.name.trim().toLowerCase()), day = (m) => (m.at ? `saved ${when(m.at)}` : 'saved some time ago');
+  return list.map((m) => {
+    if (like(m).length < 2) return { ...m, label: m.name };
+    const same = like(m).filter((x) => day(x) === day(m)).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+    return { ...m, label: `${m.name} (${day(m)}${same.length > 1 ? `, number ${same.indexOf(m) + 1}` : ''})` };
+  });
+}
 /** It, for one panel: the same thing with addresses nothing else on the page has. Pure but for the id. */
 export const forPanel = (made, id = houseId()) => readdressed(made.project, id);
 /**
