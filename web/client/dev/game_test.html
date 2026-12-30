@@ -228,6 +228,44 @@ try {
     signId = r.id;
   }
 
+  section('*** hanging something up changes nothing else on the dashboard ***');
+  {
+    const p3 = await profiles.addPerson('Sam Game-Test');
+    try {
+      const g = (makeSettings = gameBackend.makeSettings) => createGame({ ...gameBackend, makeSettings, personId: p3.id, personName: p3.name });
+      const { profileId } = await g().makeProfile();
+      const extra = await profiles.addModule(profileId, 'photos');
+      const room = { kind: 'room', preset: 'theRoom' }, placed = [{ id: extra.id, place: 'scene', x: 30, y: 40 }];
+      const layout = { preset: 'side', slots: [null, null], placed, scene: room, sizes: { cols: [2, 1] } };
+      const put = async (L) => { const s = backend.makeSettings(profileId); await s.load(); s.set({ kiosk: { layout: L } }); await s.flush(); s.destroy(); };
+      const now = async () => (await settingsOf(profileId)).kiosk.layout;
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      await put(layout);
+      const pic = await g().hangPicture();
+      let L = await now();
+      check('(setup) the picture is hung, in its spot', L.slots[SLOT.picture] === pic.id, JSON.stringify(L));
+      check('*** the room is still there ***', same(L.scene, room), JSON.stringify(L));
+      check('*** ...and so is a panel placed freely, where it was, and the sizes ***', same(L.placed, placed) && same(L.sizes, layout.sizes), JSON.stringify(L));
+
+      // Only a room, and nothing arranged in it yet.
+      await put({ preset: 'full', slots: [], scene: room });
+      const sign = await g().putUpSign();
+      L = await now();
+      check('*** a dashboard that is only a room: the sign goes up and the room stays ***', L.slots.includes(sign.id) && same(L.scene, room), JSON.stringify(L));
+
+      // The arrangement cannot be read just then: it is not written over with an empty one.
+      await profiles.removeModule(profileId, sign.id);
+      await put(layout);
+      const wasRead = (pid) => { const s = backend.makeSettings(pid); return { ...s, load: async () => { throw new Error('no answer'); }, get: () => ({}) }; };
+      const again = await g(wasRead).putUpSign();
+      check('*** the arrangement could not be read: it is left as it is, and the sign is on the dashboard ***',
+        same(await now(), layout) && (await profiles.get(profileId)).modules.some((m) => m.id === again.id), JSON.stringify(await now()));
+    } finally {
+      for (const p of await profiles.list(p3.id)) await profiles.remove(p.id);
+      await profiles.removePerson(p3.id);
+    }
+  }
+
   section('a step pressed first makes the profile it needs, and still only one');
   {
     const other = await profiles.addPerson('Me');

@@ -72,6 +72,10 @@ export function mountComposer(root, {
   };
 
   function modules() { return (current && current.modules) || []; }
+  const idsOn = (l) => [...(l?.slots || []), ...(l?.placed || []).map((e) => e && e.id), ...(l?.tabs || []).flat()].filter(Boolean);
+  // The list of panels here is as old as this page, so an id on the layout that is not in it may be a panel another device has added:
+  // it keeps its place. (Or one that was removed: the page and the dashboard both show that place without it.)
+  const shaped = (l) => normalizeLayout(l, [...modules().map((m) => m.id), ...idsOn(l)]);
 
   function slotCell(id, i) {
     const mod = modules().find((m) => m.id === id);
@@ -137,7 +141,7 @@ export function mountComposer(root, {
         // rather than silently reshuffling everything the person just arranged.
         // `...layout`: the placed list and the scene ride along (Stage R) -- this line used to rebuild
         // the layout from preset + slots alone, which dropped them on the next autosave.
-        layout = normalizeLayout({ ...layout, preset: b.dataset.preset, slots: layout.slots }, modules().map((m) => m.id));
+        layout = shaped({ ...layout, preset: b.dataset.preset, slots: layout.slots });
         dirty = true; render(); queueSave();
       });
     }
@@ -151,7 +155,7 @@ export function mountComposer(root, {
         slots[i] = id;
         // A module put in a slot leaves the free placement (one place per instance: normalizeLayout's
         // rule, the slot wins); everything else placed freely rides along.
-        layout = normalizeLayout({ ...layout, slots }, modules().map((m) => m.id));
+        layout = shaped({ ...layout, slots });
         dirty = true; render(); queueSave();
       });
     }
@@ -180,8 +184,8 @@ export function mountComposer(root, {
     el('[data-clear]').addEventListener('click', () => {
       // Clear empties the GRID. What is placed freely stays: this composer does not show it as
       // something Clear would remove, and removing what a button does not show is a surprise. (Stage R;
-      // on Mike's list with the other side argued.) The ids are re-checked against the modules.
-      layout = normalizeLayout({ ...layout, slots: [] }, modules().map((m) => m.id));
+      // on Mike's list with the other side argued.)
+      layout = shaped({ ...layout, slots: [] });
       dirty = true; render(); queueSave();
     });
   }
@@ -203,16 +207,15 @@ export function mountComposer(root, {
       base = m.layout ?? null;
       // The copy becomes what was saved -- with anything changed HERE while the save was out laid back on top
       // (merged as this page's own, onto the save it was made against).
-      const ids = modules().map((x) => x.id);
       if (layout === mine) {
         // (Nothing merged in: the copy stays as it is -- a cleared grid keeps its shape although `null` was stored.)
-        if (m.merged) layout = normalizeLayout(m.layout, ids);
+        if (m.merged) layout = shaped(m.layout);
         dirty = false;
       } else if (!m.merged) {
         dirty = true;
         queueSave();
       } else {
-        layout = normalizeLayout(mergeLayoutSave(mine, layout, m.layout, { prefer: 'mine', byId: true }).layout, ids);
+        layout = shaped(mergeLayoutSave(mine, layout, m.layout, { prefer: 'mine', byId: true }).layout);
         dirty = true;
         queueSave();
       }
@@ -234,7 +237,13 @@ export function mountComposer(root, {
     settings = makeSettings(p.id);
     await settings.load().catch(() => {});
     base = ((settings.get() || {}).kiosk || {}).layout ?? null;
-    layout = normalizeLayout(base, modules().map((m) => m.id));
+    // One added since this page read its lists: read this list again, so the panel has its name here.
+    if (idsOn(base).some((id) => !modules().some((m) => m.id === id))) {
+      const now = await profiles.get(p.id).catch(() => null);
+      if (current !== p) return;                       // another dashboard was picked meanwhile
+      if (now) { current = now; list = list.map((x) => (x.id === p.id ? now : x)); }
+    }
+    layout = shaped(base);
     dirty = false;
     say('');
     render();
