@@ -47,7 +47,7 @@ const until = async (f, ms = 8000) => { const end = performance.now() + ms; whil
 /** A video made here: one color for its first half and another for its second, with a soft tone. */
 async function clip(name, first, second, ms = 2000) {
   const c = document.createElement('canvas'); c.width = 160; c.height = 90; const p = c.getContext('2d'), ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), d = ac.createMediaStreamDestination(); g.gain.value = 0.2; o.connect(g); g.connect(d); o.start();
-  const s = c.captureStream(30); for (const t of d.stream.getAudioTracks()) s.addTrack(t);
+  const s = c.captureStream(30); if (awake) for (const t of d.stream.getAudioTracks()) s.addTrack(t);       // a webm waits for the first of its sound. From a sound card that is asleep none comes, and the file would be empty
   const kind = fileKind(), r = new MediaRecorder(s, { mimeType: kind.type }), parts = []; r.ondataavailable = (e) => parts.push(e.data);
   const t0 = performance.now(); let n = 0; const paint = () => { p.fillStyle = performance.now() - t0 < ms / 2 ? first : second; p.fillRect(0, 0, 160, 90); p.fillStyle = '#fff'; p.fillRect((n += 1) % 160, 86, 2, 4); }; paint(); const timer = setInterval(paint, 30);
   r.start(); await wait(ms); const done = new Promise((yes) => { r.onstop = yes; }); r.stop(); await done; clearInterval(timer); o.stop(); ac.close(); return new File(parts, `${name}.${kind.ext}`, { type: kind.type.split(';')[0] });
