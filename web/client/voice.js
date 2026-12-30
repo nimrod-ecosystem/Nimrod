@@ -151,7 +151,7 @@ export function speak(text, pref = {}, opts = {}) {
   return u;
 }
 
-onLoginPause(() => cancel());
+onLoginPause((what) => { if (what !== 'on') cancel(); });
 export function cancel(synth = (typeof window !== 'undefined' ? window.speechSynthesis : null)) {
   dropDeferred();
   heldUtterance = null;

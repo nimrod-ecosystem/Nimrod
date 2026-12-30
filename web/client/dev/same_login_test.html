@@ -42,7 +42,7 @@ function site(first) {
   const row = (w) => (s.rows[w] ||= { data: {}, version: 0 });
   s.row = row;
   s.fetch = async (url, init = {}) => {
-    await sleep(1);
+    await sleep(s.slow || 1);
     const h = new Headers(init.headers || {}), method = init.method || 'GET';
     const who = h.get('X-Device-Key') ? s.screen : s.who;
     if (s.down) throw new TypeError('no answer');
@@ -175,7 +175,7 @@ try {
   localStorage.removeItem('nimrod:deviceKey');
   const talk = () => {                                          // a voice that takes a while over each word
     const t = { said: [], stopped: 0 };
-    t.out = createOutputBus({ channels: { speech: { present(item) { t.said.push(item.text); return () => { t.stopped += 1; }; } } }, routing: { say: ['speech'] } });
+    t.out = createOutputBus({ channels: { speech: { present(item, { done }) { t.said.push(item.text); if (t.quick) { done(); return null; } return () => { t.stopped += 1; }; } } }, routing: { say: ['speech'] } });
     return t;
   };
   const marked = async (opts = {}) => {
@@ -206,12 +206,29 @@ try {
   m = await marked(); m.t.out.say('one'); setMark('');          // gone, and they are still signed in: the site puts it back
   await until(() => auth.loginPaused()); const quietThen = auth.loginPaused();
   await until(() => !auth.loginPaused()); m.t.out.say('two');
-  check('*** the mark alone was lost: a moment\'s quiet, and it goes on ***', quietThen && !over && m.t.said.join() === 'one,two' && !cover(), J([quietThen, over, m.t.said]));
+  check('*** the mark alone was lost: a moment\'s quiet, and it goes on, with the word that was cut short ***', quietThen && !over && m.t.said.join() === 'one,one' && !cover(), J([quietThen, over, m.t.said]));
   m.t.out.destroy(); auth.forgetLogins();
-  m = await marked(); m.w.down = true; setMark('');
+  m = await marked(); m.t.quick = true; m.w.slow = 600; setMark('');
+  await until(() => auth.loginPaused()); m.t.out.say('water'); m.t.out.say('please');
+  const none = m.t.said.length; await until(() => m.t.said.length === 2);
+  check('*** words pressed in that moment are kept, and said in order once it is the same person ***', none === 0 && m.t.said.join() === 'water,please' && !over, J([none, m.t.said]));
+  m.t.out.destroy(); auth.forgetLogins();
+  m = await marked(); m.t.quick = true; m.w.slow = 600; m.w.who = 'bob'; setMark('mark-bob');
+  await until(() => auth.loginPaused()); m.t.out.say('water'); await until(() => over); await sleep(100);
+  check('*** ...and not said when it is somebody else ***', over === 1 && m.t.said.length === 0, J([over, m.t.said]));
+  m.t.out.destroy(); auth.forgetLogins();
+  m = await marked(); m.t.quick = true; m.w.down = true; setMark('');
+  await until(() => auth.loginPaused()); m.t.out.say('water');
+  await until(() => m.t.said.length, auth.QUIET_MS + 2000); m.t.out.say('more');
+  check('*** the mark only gone, and the site down: the board goes on talking after a moment, and is not covered ***', m.t.said.join() === 'water,more' && !cover() && !over, J([m.t.said, !!cover(), over]));
+  setMark('mark-bob'); await until(() => auth.loginPaused());
+  check('*** ...and stops if somebody else\'s mark then comes ***', auth.loginPaused());
+  m.w.down = false; await until(() => over || !auth.loginPaused(), 12000);
+  (await import('../login_notice.js')).uncover(); m.t.out.destroy(); auth.forgetLogins();
+  m = await marked(); m.w.down = true; document.cookie = 'nimrod_leave=mark-ann; path=/'; setMark('');
   await until(cover);
   check('*** signed out while the site is down: the page is covered, and quiet ***', !!cover() && auth.loginPaused() && !over);
-  m.w.down = false; m.w.who = null;
+  m.w.down = false; m.w.who = null; document.cookie = 'nimrod_leave=; path=/; Max-Age=0';
   await until(() => over, 6000);
   check('*** ...and loaded again once the site answers ***', over === 1);
   (await import('../login_notice.js')).uncover(); m.t.out.destroy(); auth.forgetLogins();

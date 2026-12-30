@@ -59,7 +59,7 @@ export function isAuthError(err) {
 // Kept by the credential, because a page may ask with more than one (the suites do).
 const LOGIN_HEADER = 'X-Nimrod-Login', READ_AS_HEADER = 'X-Read-As';
 const OTHER_LOGIN = 412;
-const logins = new Map();            // credential -> { as, look: [url, user], over, marked, asking }
+const logins = new Map();            // credential -> { as, look: [url, user], over, marked, asking, quiet, since }
 const RELOADED_AT = 'nimrod:login-changed';
 const AGAIN_MS = 60 * 1000;          // not twice in a minute, so that a site that kept saying no could not keep a page loading
 const credential = (user) => JSON.stringify(authHeaders(user));
@@ -88,11 +88,14 @@ export function pageHeaders(user) {
 /** Has somebody else signed in since this page was opened? Then nothing of it may be sent. */
 export function pageIsOver(user) { return !!logins.get(credential(user))?.over; }
 /** Says nothing more: this page is over, or the browser's mark says somebody signed out or in and the site has not said who yet. */
-export function loginPaused() { return [...logins.values()].some((l) => l.over || l.asking); }
+export function loginPaused() { return [...logins.values()].some((l) => l.over || l.quiet); }
+/** This page is over: nothing on it is to be said at all. */
+export function loginOver() { return [...logins.values()].some((l) => l.over); }
 const onPause = new Set();
-/** Called when that begins, so what is being said can stop. Returns the way to stop hearing it. */
+/** fn('quiet'): stop, and keep what is left to say. fn('on'): the same person, so say it. fn('over'): it is not to be said.
+ *  Returns the way to stop hearing it. */
 export function onLoginPause(fn) { onPause.add(fn); return () => onPause.delete(fn); }
-function pause() { for (const fn of [...onPause]) { try { fn(); } catch (err) { console.error('login pause', err); } } }
+function told(what) { for (const fn of [...onPause]) { try { fn(what); } catch (err) { console.error('login pause', err); } } }
 /** A change on this page could not go in because the login changed. Said once the page has loaded again (login_notice.js). */
 const NOT_SAVED = 'nimrod:not-saved';
 export function changeNotSaved() { try { sessionStorage.setItem(NOT_SAVED, '1'); } catch { /* no storage: nothing to say it from */ } }
@@ -102,7 +105,7 @@ export function sawLogin(user, res, url = null) {
   if (is?.over) return true;
   if (res.status === OTHER_LOGIN || (is && said && said !== is.as)) {
     logins.set(key, { ...is, over: true });
-    pause();
+    told('over');
     startOver();
     return true;
   }
@@ -112,7 +115,7 @@ export function sawLogin(user, res, url = null) {
 // WHOSE BROWSER THIS IS, WITHOUT ASKING THE SITE (2026-12-30): a paired screen's key, or the mark the site leaves beside a sign-in
 // (identity.py mark_browser), which goes with a sign-out, another sign-in, or a sign-in that ran out, on any page or tab. A copy
 // kept on this device is used while the site gives no answer only when it was made with the same one.
-const LOGIN_COOKIE = 'nimrod_login';
+const LOGIN_COOKIE = 'nimrod_login', LEAVE_COOKIE = 'nimrod_leave';
 const LAST_USER = 'nimrod:lastUser', LAST_WHOSE = 'nimrod:lastWhose';
 /** A key's own mark (FNV-1a, 32 bits), so a copy knows the key again without holding it. */
 function keyMark(key) {
@@ -126,34 +129,49 @@ export function whoseHere() {
   return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
 }
 // EVERY OPEN PAGE LOOKS AT THAT MARK, so that it does not wait for the site's next answer to learn that somebody signed out or in
-// (2026-12-30; first_board.js did it first). When the mark stops being this page's login, the page says nothing more and asks the
-// site. Another login, or nobody: it is over, and loads again. The same login: the site's answer puts the mark back, and it goes on.
+// (2026-12-30; first_board.js did it first). When the mark stops being this page's login, the page is quiet and asks the site.
+// Another login, or nobody: it is over, and loads again. The same login: the site's answer puts the mark back, and what was pressed
+// meanwhile is said then (output.js).
+//   ANOTHER LOGIN'S MARK, or word left by "Sign out" while the site was down: quiet until the site answers, and covered.
+//   THE MARK ONLY GONE (a browser that cleared its cookies): nothing says anybody left. With no answer in QUIET_MS the page goes on
+//     as it was, and goes on asking: a person's words are not taken away because a site is down.
 // A page the mark never named (a paired screen, or one opened before there were marks) is left to the site's answers.
 // How often: a quarter of a second, so a word being said stops before the next one, and four reads a second cost nothing that
 // shows. A guess.
 export const WHOSE_MS = 250;
+export const QUIET_MS = 3000;        // as first_board.js ANSWER_MS: the site answers in about 0.14 s, so this is a site in trouble
 const ASK_MS = 1000, ASK_MAX_MS = 30 * 1000;      // while the site gives no answer: a second, then twice as long each time, to half a minute
+const saysLeft = () => !!(cookieNow(LOGIN_COOKIE) || cookieNow(LEAVE_COOKIE));       // asked only when the mark is not this page's
 function lookAtMark() {
   if (!logins.size || getDeviceKey()) return;
   const now = cookieNow(LOGIN_COOKIE);
   for (const [key, is] of logins) {
     if (is.over) continue;
-    if (now === is.as) { is.marked = true; is.asking = false; } else if (is.marked && !is.asking) { is.asking = true; pause(); askWho(key, ASK_MS); }
+    if (now === is.as) {
+      is.marked = true; is.asking = false;
+      if (is.quiet) { is.quiet = false; notice((n) => n.uncover()); if (!loginPaused()) told('on'); }
+    } else if (is.marked) {
+      if (!is.quiet && (!is.asking || saysLeft())) { is.quiet = true; told('quiet'); }
+      if (!is.asking) { is.asking = true; is.since = Date.now(); askWho(key, ASK_MS); }
+      if (is.quiet && !saysLeft() && Date.now() - is.since >= QUIET_MS) { is.quiet = false; if (!loginPaused()) told('on'); }
+    }
   }
 }
 async function askWho(key, wait) {
-  const is = () => logins.get(key);
+  const is = () => logins.get(key) || {};
+  const as = is().as;
   let res = null;
-  try { res = await fetch('/api/me', { headers: { ...JSON.parse(key), [READ_AS_HEADER]: is().as } }); } catch { /* no answer */ }
+  try { res = await fetch('/api/me', { headers: { ...JSON.parse(key), [READ_AS_HEADER]: as }, signal: AbortSignal.timeout(ASK_MAX_MS) }); } catch { /* no answer */ }
   if (!is().asking || is().over) return;
-  if (res && (res.status === 401 || res.status === OTHER_LOGIN || (res.ok && res.headers.get(LOGIN_HEADER) !== is().as))) {
+  if (res && (res.status === 401 || res.status === OTHER_LOGIN || (res.ok && res.headers.get(LOGIN_HEADER) !== as))) {
     logins.set(key, { ...is(), over: true });
+    told('over');
     startOver();
     return;
   }
   lookAtMark();                                    // the same login: its mark came with the answer
-  if (!is().asking) { notice((n) => n.uncover()); return; }
-  if (!res?.ok) notice((n) => { if (is().asking && !is().over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
+  if (!is().asking) return;
+  if (!res?.ok && saysLeft()) notice((n) => { if (is().quiet && !is().over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
   setTimeout(() => { if (is().asking && !is().over) askWho(key, Math.min(ASK_MAX_MS, wait * 2)); }, wait);
 }
 /** The site said who is here: kept for the next time it cannot. */
@@ -170,7 +188,7 @@ export function lastHere() {
 }
 // SIGN OUT PRESSED WHILE THE SITE IS DOWN: the site cannot take the mark away, so the press does, and leaves word for the site to
 // finish signing out when it is back (identity.py LEAVE_COOKIE). When the site is up, the sign-out itself takes the word away.
-const LEAVE_COOKIE = 'nimrod_leave', LEAVE_S = 60 * 60 * 24 * 30;      // as long as a sign-in lasts (app.py SESSION_S)
+const LEAVE_S = 60 * 60 * 24 * 30;      // as long as a sign-in lasts (app.py SESSION_S)
 function leaveWord() {
   const mark = cookieNow(LOGIN_COOKIE);
   if (mark) document.cookie = `${LEAVE_COOKIE}=${mark}; Max-Age=${LEAVE_S}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
