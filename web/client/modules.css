@@ -1715,6 +1715,13 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
    on a light page (Nimrod's cream) Help measured 1.73:1, and 12.48:1 in the theme's ink. The symbol above each keeps its colour, and the word is the word. */
 .aboard.ab-onpage .ab-card .ab-word{color:var(--ab-ink)}
 
+/* THE LIGHT ON A BOARD THAT FOLLOWS THE SCREEN'S THEME: the edge in the theme's own lit color, then a light line and a dark
+   one, half the ring each. The theme's color alone is under 3 to 1 against the other cards' edges in many themes (2.55 in
+   the default one), and the ring was the pinned board's green whatever the theme. One of these two lines is far from any
+   color a theme can have, so no theme needs its own. Pure white and black because that is what makes it so. */
+.aboard.ab-themed .ab-card.ab-lit{box-shadow:0 0 0 calc(var(--ab-ring) / 2) #ffffff,0 0 0 var(--ab-ring) #000000}
+.aboard.ab-themed .ab-reply.ab-lit{box-shadow:inset 0 0 0 2px #ffffff,inset 0 0 0 4px #000000}
+
 /* *** HIGH CONTRAST STILL WINS. *** Re-asserted after the modes above because they set
    `background` and several --ab-* keys at the same specificity. Somebody who asked for maximum
    legibility gets the solid black-on-white board whatever surface was chosen, and the scene in
@@ -1729,6 +1736,7 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .aboard.ab-hc :is(.ab-card,.ab-msgb,.ab-reply).ab-lit{--ab-card:#000000;--ab-ink:#ffffff;background:#000000;
   color:#ffffff;border-color:#000000}
 .aboard.ab-hc .ab-card.ab-lit{box-shadow:0 0 0 var(--ab-ring) #000000}
+.aboard.ab-hc .ab-reply.ab-lit{box-shadow:none}
 /* Its picture stays on white, drawn as it was: the drawings and photos were picked for a white card. The white reaches 2
    hundredths of a card past the picture, inside the 3 between it and the word. */
 .aboard.ab-hc .ab-card.ab-lit :is(.ab-sym,.ab-img){background:#ffffff;color:#000000;

@@ -58,7 +58,7 @@ import { verbTarget, verbsFor, respondsToVerbs } from '../actions.js';
 import { mountModule, getManifest } from '../module.js';
 import { BOARD_TOPIC, SELECT_KIND } from '../modules/board.js';
 import '../modules/board.js';
-import { contrast } from '../theme.js';
+import { contrast, THEMES, applyTheme } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -2742,6 +2742,49 @@ try {
     }
     check('*** high contrast: the lit card or button stands out from every other one, 3 to 1 or more, and its word and picture read ***',
       stops === stopsWanted && pictures === 3 && !bad.length, `${stops} of ${stopsWanted} stops, ${pictures} pictures, least ${least.toFixed(2)}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT ON A BOARD THAT FOLLOWS THE THEME, in every theme: some part of the ring is 3 to 1 or more against each
+  // thing it has to be told from, which are the other cards' edges, the card, and the board behind them.
+  {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px';
+    document.body.appendChild(host);
+    const clock = fakeClock();
+    const inst = mountModule('board', { mount: host, bus: createBus(), events: fakeEvents(), instanceId: 'b-theme-light',
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, followTheme: true, surface: 'solid' }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    const seen = (...layers) => {              // what a color looks like over the ones before it, as #rrggbb
+      pen.clearRect(0, 0, 1, 1);
+      for (const c of layers) { pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); }
+      return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    const lit = host.querySelector('.ab-card.ab-lit'), other = host.querySelector('.ab-card:not(.ab-lit)');
+    const replies = host.querySelectorAll('.ab-reply');
+    replies[0].classList.add('ab-lit');
+    for (const b of host.querySelectorAll('.ab-card')) b.style.transition = 'none';   // the ring fades in, and this measures it at once
+    const bad = [];
+    let least = Infinity, where = '';
+    for (const id of Object.keys(THEMES)) {
+      applyTheme(host, id);
+      const board = seen('#fff', getComputedStyle(host.querySelector('.aboard')).backgroundColor);
+      for (const [name, on, off] of [['card', lit, other], ['reply', replies[0], replies[1]]]) {
+        const ring = (getComputedStyle(on).boxShadow.match(/(rgba?|color)\([^)]*\)/g) || []).map((c) => seen(board, c));
+        const face = seen(board, getComputedStyle(on).backgroundColor);
+        for (const [what, ref] of [['edge', seen(face, getComputedStyle(off).borderTopColor)], ['face', face], ['board', board]]) {
+          const best = Math.max(0, ...ring.map((c) => contrast(c, ref)));
+          if (best < least) { least = best; where = `${id} ${name} ${what}`; }
+          if (best < 3) bad.push(`${id} ${name} ${what} ${best.toFixed(2)}`);
+        }
+      }
+    }
+    check(`*** a board that follows the theme: the light stands out in all ${Object.keys(THEMES).length} themes ***`, Object.keys(THEMES).length > 10 && !bad.length,
+      `least ${least.toFixed(2)} (${where}); ${bad.join(', ')}`);
     inst.destroy(); host.remove();
   }
 
