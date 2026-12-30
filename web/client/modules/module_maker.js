@@ -38,7 +38,9 @@ import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject, openProject, readProject, fromFile } from '../maker_project.js';
 import { createSaved, readSaved, handOver, FILE_MOST } from '../save_as.js';
 import { BY_MOST, cleanBy, makeShare, readShareFile } from '../share_file.js';
-import { projectKind, packProject, unpackProject, insideOf, wordsIn } from '../share_project.js';
+import { projectKind, packProject, unpackProject, insideOf, wordsIn, broughtIn, rebrought } from '../share_project.js';
+import { makeShareZip, openShareZip, isZip } from '../share_zip.js';
+import { myModels } from '../models_kept.js';
 import { freeName } from '../home_dashboard.js';
 import { createSaveView } from '../save_as_view.js';
 import { STARTS, SAY_MOST, NAME_MOST, CODE_MOST, HINT_MOST, STORY_MOST, FACES, faceOf, locks } from '../maker_puzzles.js';
@@ -120,7 +122,7 @@ function projectFor(ctx) {
     // Asked each time: Songs may be a panel on another screen.
     p.songBook = async () => { const h = p.rowFor(SONG_BOOK); await h?.load?.(); if (h?.answered && !await h.answered()) throw new Error('not known'); return songsIn(h?.get?.()); };
     p.made = createMadeRows({ here: state, keepHere: p.keepBeside, openLogin: (o) => ctx.makeMadeRow?.(o) }); const end = p.destroy; p.destroy = () => { p.made.destroy(); end(); };
-    p.bricks = bricks; p.old = old; p.handOver = ctx.handOver; Promise.resolve(old?.load?.()).catch(() => {});
+    p.bricks = bricks; p.old = old; p.handOver = ctx.handOver; p.models = ctx.models; Promise.resolve(old?.load?.()).catch(() => {});
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
     p.settling = p.ready.then((sure) => { if (ask) begin(p, ask, sure); else if (!state?.get?.()?.project) firstWires(p); });
     return p;
@@ -416,12 +418,12 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
     if (key || box) ([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === key) || (/^sv:/.test(key || 'sv:') ? el.querySelector('[data-act="sv:save"]') : null))?.focus({ preventScroll: true });
   }
   function openFile() {
-    const pick = Object.assign(el.ownerDocument.createElement('input'), { type: 'file', accept: '.json,application/json' });
+    const pick = Object.assign(el.ownerDocument.createElement('input'), { type: 'file', accept: '.json,application/json,.zip,application/zip' });
     pick.addEventListener('change', () => { if (pick.files[0]) takeFile(pick.files[0]); });
     pick.click();
   }
   // ---- a file to give somebody (share_project.js) ----
-  let giving = null, by = '';           // giving: { sounds } while what is in the file is being looked at; `shown` what was last said of it
+  let giving = null, by = '';           // giving: { sounds, files, models } while what is in the file is being looked at; `shown` what was last said of it
   const kinds = { project: projectKind({ may: (type) => !!getManifest(type) && mayOpen(type, getManifest(type)) }) }, bricksNow = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
   /** The rows the things a project only names are kept in, once they are known to be all here. */
   async function rowsNow() {
@@ -429,9 +431,13 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
     for (const r of [project.bricks, sounds]) if (r?.answered && !await r.answered()) throw new Error('not known');
     return { bricks: bricksNow(), soundRow: sounds, sounds: sounds?.get?.() || {} };
   }
+  const modelsOf = () => project.models || myModels;
+  /** The models from files that go along: those that are used now, are on this device, and were not taken out. */
+  const goes = () => (giving.models ? broughtIn(project.get()).filter((id) => giving.files.get(id)).map((id) => ({ id, name: giving.files.get(id).name, scale: giving.files.get(id).scale })) : []);
+  async function filesNow() { const out = new Map(); for (const id of broughtIn(project.get())) out.set(id, await modelsOf().filesOf(id)); return out; }
   /** What the file would have in it now: { thing, left } or { why }. */
   function packed() {
-    const { raw, left } = packProject(readProject(project.get()) || project.get(), { bricks: bricksNow(), sounds: giving.sounds }), r = kinds.project.read(raw);
+    const { raw, left } = packProject(readProject(project.get()) || project.get(), { bricks: bricksNow(), sounds: giving.sounds, brought: goes() }), r = kinds.project.read(raw);
     return r.thing ? { thing: r.thing, left } : { why: r.problems[0] };
   }
   function giveHtml() {
@@ -442,19 +448,24 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
     return `${top}<h4>What is in it</h4><ul data-inside>${insideOf(got.thing, got.left).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="mk-row">${btn('givewords', giving.words ? 'Hide what you typed' : 'Read everything you typed that is in it', ` aria-expanded="${giving.words}"`)}</div>
       ${giving.words ? `<ul data-words>${wordsIn(got.thing).map(([what, w]) => `<li>${esc(what)}: “${esc(w)}”</li>`).join('')}</ul>` : ''}
+      ${[...giving.files.values()].some(Boolean) ? `<div class="mk-row">${btn('givemodels', giving.models ? 'Leave out the models from files' : 'Put the models from files in')}</div>` : ''}
       <label class="mk-word"><span>Who made it. Leave it empty and the file does not say</span><input type="text" data-by maxlength="${BY_MOST}" value="${esc(by)}" autocomplete="off"></label>
       <div class="mk-row">${btn('givego', 'Save the file')}${btn('giveno', 'Cancel')}</div>`;
   }
-  function give() {
+  async function give() {
     const was = giving.shown, got = packed(); if (got.why) { fileSaid = got.why; draw(); return; }
     if (JSON.stringify(got) !== was) { fileSaid = 'It was changed since you looked. This is what is in it now.'; draw(); focusOn('givego'); return; }
     const f = makeShare('project', got.thing, { by: cleanBy(by), kinds });
-    if (f.text) { (project.handOver || handOver)(el.ownerDocument, f.filename, f.text); fileSaid = `“${f.filename}” is saved.${by.trim() && !cleanBy(by) ? ' It does not say who made it: a web address can’t go there.' : ''}`; giving = null; } else fileSaid = f.problems[0];
+    let text = f.text, name = f.filename, type; const its = goes();
+    if (text && its.length) { const files = its.map((m) => giving.files.get(m.id).files); text = await makeShareZip(text, files).catch(() => null); name = name.replace(/\.json$/, '.zip'); type = 'application/zip'; if (gone || !giving) return; if (!text) f.problems.push('The models from files are too big to go along. Leave them out, and try again.'); }
+    if (text) { (project.handOver || handOver)(el.ownerDocument, name, text, type); fileSaid = `“${name}” is saved.${by.trim() && !cleanBy(by) ? ' It does not say who made it: a web address can’t go there.' : ''}`; giving = null; } else fileSaid = f.problems[0];
     draw(); focusOn(giving ? 'givego' : 'give');
   }
   /** One that somebody gave them: what comes with it is kept beside their own first, so the project is not open with gaps in it. */
   async function takeShared(file) {
-    const r = await readShareFile(file, { kinds }); if (gone) return;
+    const zip = await isZip(file) ? await openShareZip(file) : null; if (gone) return;
+    if (zip?.why) { fileSaid = zip.why; draw(); return; }
+    const r = await readShareFile(zip ? zip.main : file, { kinds }); if (gone) return;
     if (!r.thing) { fileSaid = r.problems[0]; draw(); return; }
     let rows = null; try { rows = await rowsNow(); } catch { /* said below */ }
     if (gone) return;
@@ -462,8 +473,15 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
     const got = unpackProject(r.thing, rows), put = (row, patch) => { if (Object.keys(patch).length) { if (!row?.set) throw new Error('no row'); row.set(patch); } };
     if (!got.project) { fileSaid = got.why; draw(); return; }
     got.project.name = freeName(got.project.name, [project.get().name, ...project.list().map((p) => p.name)]);
+    // Kept on this device, as if they had been brought in here. One that can't be read leaves a plain box where it stood, and is said.
+    const to = new Map(), missed = [];
+    for (const [i, m] of r.thing.brought.entries()) {
+      let added = null; try { const files = zip ? await zip.group(i + 1) : []; added = files.length ? (await modelsOf().add(files, { scale: m.scale })).added[0] : null; } catch { /* said below */ }
+      if (added) to.set(m.id, added.id); else missed.push(m.name);
+    }
+    if (gone) return; got.project = rebrought(got.project, to);
     try { put(project.bricks, got.bricks); put(rows.soundRow, got.sounds); } catch (err) { console.error('module maker: what came with a file', err); fileSaid = 'What comes with it could not be kept, so it was not opened.'; draw(); return; }
-    fileSaid = project.takeIn(got.project) ? [`“${got.project.name}” is open.`, r.by ? `The file says ${r.by} made it.` : '', Object.keys(got.bricks).length ? 'The models that came with it are with yours in the Brick Builder.' : '', Object.keys(got.sounds).length ? 'The sounds that came with it are with yours.' : '',
+    fileSaid = project.takeIn(got.project) ? [`“${got.project.name}” is open.`, r.by ? `The file says ${r.by} made it.` : '', Object.keys(got.bricks).length ? 'The models that came with it are with yours in the Brick Builder.' : '', Object.keys(got.sounds).length ? 'The sounds that came with it are with yours.' : '', to.size ? 'The models from files are kept on this device only.' : '', missed.length ? `These models could not be read: ${missed.join(', ')}.` : '',
       r.advice.length ? `Left out, because a file can come from anybody: ${r.advice.join(' and ')}.` : ''].filter(Boolean).join(' ') : project.note();
     draw();
   }
@@ -520,9 +538,10 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
   }
   const calm = () => { clearTimeout(timer); timer = null; sure = ''; };
   function act(a, arg, arg2) {
-    if (a === 'give') { calm(); fileSaid = ''; rowsNow().then((r) => { giving = { sounds: r.sounds, shown: '', words: false }; }, () => { fileSaid = 'Your models and sounds could not be checked, so there is no file yet. Try again when the connection is back.'; }).then(() => { if (gone) return; draw(); focusOn(giving ? 'givego' : 'give'); }); return; }
+    if (a === 'give') { calm(); fileSaid = ''; Promise.all([rowsNow(), filesNow()]).then(([r, files]) => { giving = { sounds: r.sounds, files, models: true, shown: '', words: false }; }, () => { fileSaid = 'Your models and sounds could not be checked, so there is no file yet. Try again when the connection is back.'; }).then(() => { if (gone) return; draw(); focusOn(giving ? 'givego' : 'give'); }); return; }
     if (a === 'giveno') { calm(); giving = null; draw(); focusOn('give'); return; }
-    if (a === 'givego') { calm(); if (giving) give(); return; }
+    if (a === 'givego') { calm(); if (giving) give().catch((err) => { console.error('module maker: a file to give', err); fileSaid = 'That could not be saved as a file.'; if (!gone) draw(); }); return; }
+    if (a === 'givemodels') { calm(); if (giving) giving.models = !giving.models; draw(); focusOn('givemodels'); return; }
     if (a === 'givewords') { calm(); if (giving) giving.words = !giving.words; draw(); focusOn('givewords'); return; }
     if (a === 'made') { calm(); project.ready.then(async (ok) => { if (ok) await saveMade(); else madeSaid = NOT_MADE.unknown; if (gone) return; draw(); [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === 'made')?.focus({ preventScroll: true }); }); return; }
     if (a === 'unmake') {

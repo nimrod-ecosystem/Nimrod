@@ -5,10 +5,11 @@
 // CHECKED FIRST: share_file.js is the site's file for this, with a row for each kind of thing. This is the row for a project. maker_project.js fromFile already made a project from anybody
 // safe, and is used both ways: what is written has been through it too, so somebody's own panels and settings are left out before the file is made, not only when it is opened.
 //
-//   { project, models: [brick builds], sounds: [synth sounds], kits: [drum kits] }
+//   { project, models: [brick builds], sounds: [synth sounds], kits: [drum kits], brought: [{ id, name, scale }] }
 //
 //   WHAT A PROJECT ONLY NAMES GOES WITH IT: brick models and sounds somebody made are kept beside their projects, and without them whoever opens the file would see gaps, and hear another
-//   instrument. LEFT OUT, AND SAID: a model brought in from a file, and a recording. Those are files on one device, and would need a zip (share_file.js says so too).
+//   instrument. A MODEL BROUGHT IN FROM A FILE is that file, on one device: `brought` names them, and the files go beside this in a zip (share_zip.js), when somebody lets them.
+//   LEFT OUT, AND SAID: a recording on a drum pad. A song does not play those yet, so whoever opens it hears what the maker does.
 //
 //   *** IT IS SAID BEFORE IT IS SAVED. *** `insideOf` says in words what is in it, and `wordsIn` is every word somebody typed. A lock's code is in the file for anybody who looks.
 //
@@ -39,25 +40,40 @@ const listed = (all, most = 12) => { const some = all.slice(0, most).map((x) => 
 const eachWord = (v, f) => (typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map((x) => eachWord(x, f)) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, eachWord(x, f)])) : v);
 /** Every instrument named in the songs, changed. Only `sound` is one: a song called "mine:a" stays that. */
 const eachSound = (v, f) => (Array.isArray(v) ? v.map((x) => eachSound(x, f)) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'sound' && typeof x === 'string' ? f(x) : eachSound(x, f)])) : v);
+const MOVE = /^(m-[\w-]{1,60})\.(\d{1,4})$/;             // a movement of a model that was brought in (models_kept.js movesFor)
 const BRICK = /^brick:([\w-]{1,40})$/, MINE = /^mine:([\w-]{1,80})$/, KIT = /^kit:([\w-]{1,40})$/;
 const ofIn = (project) => { const out = []; eachWord(project.place, (s) => { out.push(s); return s; }); return out; };
 const soundsIn = (project) => { const out = new Set(); eachSound(project.songs || {}, (s) => { out.add(s); return s; }); return out; };
 const found = (list, re) => [...new Set([...list].map((s) => re.exec(s)?.[1]).filter(Boolean))];
 const noFiles = (kit) => ({ ...kit, pads: kit.pads.map((p) => (p?.file ? null : p)) });
 
-/** A project and what it names, ready for a file: { raw, left: what can't go with it, in words }. `bricks` and `sounds`: the rows somebody's own are kept in. Pure. */
-export function packProject(project, { bricks = {}, sounds = {} } = {}) {
+/** The models brought in from files that a project shows, or takes a movement from: their ids. Pure. */
+export const broughtIn = (project) => [...new Set([...found(ofIn(project), MINE), ...found([...ofIn(project), ...(project.line?.people || []).map((d) => d.move || '')], MOVE)])];
+/** With the ids of those changed. Pure. */
+export function rebrought(project, to) {
+  const id = (x) => to.get(x) || x, line = project.line, moved = (w) => { const m = MOVE.exec(w); return m ? `${id(m[1])}.${m[2]}` : w; };
+  return { ...project, place: eachWord(project.place, (w) => { const m = MINE.exec(w)?.[1]; return m ? `mine:${id(m)}` : moved(w); }),
+    ...(line?.people ? { line: { ...line, people: line.people.map((d) => (d.move ? { ...d, move: moved(d.move) } : d)) } } : {}) };
+}
+
+/**
+ * A project and what it names, ready for a file: { raw, left: what can't go with it, in words }. `bricks` and `sounds`: the rows somebody's own are kept in. `brought`: the models from
+ * files that go along, [{ id, name, scale }], in the order their files are in the zip. In the file each has a number for a name: its own id says whose device it was on. Pure.
+ */
+export function packProject(all, { bricks = {}, sounds = {}, brought = [] } = {}) {
+  const goes = new Map(brought.map((m, i) => [m.id, `m-${i + 1}`])), stays = broughtIn(all).filter((id) => !goes.has(id)), project = rebrought(all, new Map([...goes, ...stays.map((id, i) => [id, `m-out${i + 1}`])]));
   const left = [], models = found(ofIn(project), BRICK).map((id) => modelById(id, bricks)).filter((m) => m?.own).map((m) => m.build);
-  const files = found(ofIn(project), MINE).length; if (files) left.push(count(files, 'model you brought in from a file', 'models you brought in from files'));
+  const files = stays.length; if (files) left.push(count(files, 'model you brought in from a file', 'models you brought in from files'));
   const names = soundsIn(project), kits = found(names, KIT).map((id) => savedKits(sounds).find((k) => k.id === id)).filter(Boolean);
   const pads = kits.flatMap((k) => k.pads).filter((p) => p?.file).length; if (pads) left.push(count(pads, 'recording on a drum pad', 'recordings on drum pads'));
   for (const k of kits) for (const p of k.pads) if (p?.tone) names.add(p.tone);
   const patches = found(names, MINE).map((id) => savedSounds(sounds).find((s) => s.id === id)).filter(Boolean);
   if ([models, kits, patches].some((l) => l.length > PARTS_MOST)) left.push(`any models or sounds past the first ${PARTS_MOST}`);
   const got = fromFile(project, { id: IN_FILE }); if (got.project) left.push(...got.left);
-  return { raw: { project, models, sounds: patches, kits: kits.map(noFiles) }, left };
+  return { raw: { project, models, sounds: patches, kits: kits.map(noFiles), brought: brought.map((m, i) => ({ id: `m-${i + 1}`, name: m.name, scale: m.scale })) }, left };
 }
 
+const cleanBrought = (list) => (Array.isArray(list) ? list : []).slice(0, PARTS_MOST).filter((m) => plain(m)).map((m, i) => ({ id: `m-${i + 1}`, name: String(m.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'A model', scale: m.scale > 0 && m.scale <= 1 ? m.scale : 1 }));
 const cleaned = (list, clean) => { const out = [], seen = new Set(); for (const x of (Array.isArray(list) ? list : []).slice(0, PARTS_MOST)) { const c = clean(x); if (c && !seen.has(c.id)) { seen.add(c.id); out.push({ ...c, updated: 0 }); } } return out; };
 /** The row for share_file.js. `may(type)`: whether a module may be opened here from a file. */
 export const projectKind = ({ may = () => true } = {}) => ({
@@ -68,7 +84,7 @@ export const projectKind = ({ may = () => true } = {}) => ({
   read(raw) {
     const got = fromFile(raw?.project, { id: IN_FILE, may });
     if (!got.project) return { thing: null, problems: [got.why], advice: [] };
-    return { thing: { project: got.project, models: cleaned(raw.models, normalizeBuild), sounds: cleaned(raw.sounds, normalizePatch), kits: cleaned(raw.kits, (k) => { const c = normalizeKit(k); return c && noFiles(c); }) }, problems: [], advice: got.left };
+    return { thing: { project: got.project, models: cleaned(raw.models, normalizeBuild), sounds: cleaned(raw.sounds, normalizePatch), kits: cleaned(raw.kits, (k) => { const c = normalizeKit(k); return c && noFiles(c); }), brought: cleanBrought(raw.brought) }, problems: [], advice: got.left };
   },
 });
 
@@ -118,7 +134,7 @@ export function wordsIn(thing) {
   for (const g of Object.values(p.groups || {})) put('A group', g.name);
   for (const w of p.place.routes || []) put('A route', w.name);
   for (const s of Object.values(p.songs || {})) { put('A song', s.name); put('A row in a song', ...s.rows.map((r) => r.name)); put('A clip', ...Object.values(s.clips).map((c) => c.name)); }
-  put('A model you built', ...thing.models.map((m) => m.name)); put('A sound you made', ...thing.sounds.map((s) => s.name)); put('A drum kit you made', ...thing.kits.map((k) => k.name));
+  put('A model from a file', ...thing.brought.map((m) => m.name)); put('A model you built', ...thing.models.map((m) => m.name)); put('A sound you made', ...thing.sounds.map((s) => s.name)); put('A drum kit you made', ...thing.kits.map((k) => k.name));
   for (const k of thing.kits) put('A drum pad', ...k.pads.map((q) => q?.name));
   // And whatever else reads like words, wherever it is: a game or a story that was taken apart, a group in a module that was looked into, who speaks in a talk. FOR naming each of those here too:
   // a better label. AGAINST, and it won: the next thing a project can hold would be left off this list until somebody remembered it, and this list is what a person goes by.
@@ -137,6 +153,7 @@ export function insideOf(thing, left = []) {
   const named = (o, one, many) => { if (o.length) out.push(`${count(o.length, one, many)}: ${listed(o)}.`); };
   named(Object.values(p.songs || {}).map((s) => s.name), 'song'); named(Object.values(p.talks || {}).map((t) => t.title), 'talk');
   named(thing.models.map((m) => m.name), 'model you built', 'models you built'); named(thing.sounds.map((s) => s.name), 'sound you made', 'sounds you made'); named(thing.kits.map((k) => k.name), 'drum kit you made', 'drum kits you made');
+  if (thing.brought.length) out.push(`${count(thing.brought.length, 'model you brought in from a file', 'models you brought in from files')}: ${listed(thing.brought.map((m) => m.name))}. The files go along as they are, with anything their maker wrote in them. If somebody else made them, check that you may pass them on.`);
   if (left.length) out.push(`Not in it: ${left.join(', ')}. Whoever opens it won’t have ${left.length === 1 && /^1 |^one /.test(left[0]) ? 'that' : 'those'}.`);
   out.push('Nothing else about you is in it: not your login, your other projects, or anything on your screens.');
   return out;

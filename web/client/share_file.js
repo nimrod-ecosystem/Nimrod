@@ -19,7 +19,7 @@
 //
 // WHO MADE IT is left out unless they write a name. It is only what the file says, so it is shown as words and proves nothing.
 //
-// NOT HERE YET: pictures, models, materials, and sounds of somebody's own. No kind can use one yet. They will need a zip (zip_store.js, zip_read.js).
+// FILES OF SOMEBODY'S OWN go beside it in a zip (share_zip.js): a project's models do. NOT HERE YET: pictures and recordings. No kind can use one yet.
 import { GAME_FORMAT, MAX, checkGame, readGame } from './game_file.js';
 
 export const SHARE_FORMAT = 'nimrod.share.v1';
