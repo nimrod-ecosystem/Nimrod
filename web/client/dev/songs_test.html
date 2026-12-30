@@ -20,7 +20,7 @@
 import * as S from '../songs.js';
 import { createSongs, SONGS_MOST, SONG_LETTERS, KEPT } from '../songs_kept.js';
 import { PHRASES, phraseBy } from '../phrases.js';
-import { createBand, TEMPO } from '../band.js';
+import { createBand, SONG_TEMPO as TEMPO } from '../band.js';
 import { msOf } from '../midi_file.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { memoryState } from '../memory_state.js';
@@ -114,8 +114,9 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       const back = S.changeSpot(own, 'r2', 8, { from: null }); check('...and back', J(back) === J(s));
       const plain = S.putClip(blank(), 'r1', FOUR, 5); check('one with no chords begins at its beginning, wherever it is', S.startsFrom(plain, plain.rows[0].spots[0]) === 0);
       const same = (song, beat, name) => { const cut = need(S.cutSpot(song, 'r1', beat), name); check(`cut in two: ${name}`, cut.rows[0].spots.length === 2 && J(S.notesIn(cut)) === J(S.notesIn(song)), J(cut.rows[0].spots)); return cut; };
-      same(s, 10, 'chords'); const c = same(S.putClip(blank(), 'r1', FOUR, 1, 10), 7, 'a tune that went round');
+      same(s, 12, 'chords, between two of them'); const c = same(S.putClip(blank(), 'r1', FOUR, 1, 10), 7, 'a tune that went round');
       check('the second half remembers where it was in its clip', c.rows[0].spots[1].from === 2);
+      const mid = S.notesIn(S.cutSpot(s, 'r1', 10)).filter((n) => n.row === 'r1'); check('through a long chord: it ends there, and is not struck again', mid.filter((n) => n.at === 8).every((n) => n.long === 2) && !mid.some((n) => n.at === 10) && mid.some((n) => n.at === 12));
       const moved = S.changeSpot(c, 'r1', 7, { to: 20 }); check('...also when it is moved', J(S.notesIn(moved, 20, 22).map((n) => n.midi)) === J([62, 63]));
       check('no cut at its edge, or where there is nothing', S.cutSpot(s, 'r1', 0) === null && S.cutSpot(s, 'r1', 40) === null);
     }

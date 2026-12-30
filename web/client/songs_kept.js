@@ -7,7 +7,7 @@
 //   row  { song: the open one, kept_<id>: another, aside?: one that could not be read }
 import { readSong, known, newSong, newId, changeSong, fromFile } from './songs.js';
 
-export const ROW = 'songs';
+export const ROW = 'song_book';      // not the panel's own name, which is the row its settings are in
 export const KEPT = 'kept_';
 export const SONGS_MOST = 30;         // as projects: a list longer than this is hard to use. A guess
 export const UNDO_MOST = 50;          // as projects. A step holds only what is different in it

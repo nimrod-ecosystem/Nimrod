@@ -28,14 +28,14 @@
 // Every change is a new song, and the one it was made from is as it was. Pure, all of it.
 import { normalizePhrase, COMMON } from './phrases.js';
 import { METERS, moveTo } from './music_schema.js';
-import { TEMPO } from './band.js';
+import { SONG_TEMPO as TEMPO } from './band.js';
 import { TICK, snap, cleanTracks, trackIn, valueAt, putIn, dropFrom, easeIn } from './time_keys.js';
 
 export const FORMAT = 'nimrod.song.v1';
 /** What a page has to know to open one, by name, when something is added later: maker_project.js's way, from the start. */
 const NEEDS = Object.freeze([]);
 export const ROWS_MOST = 16;          // MIDI has sixteen channels, so each row can go out on its own, and a MIDI file has as many
-// Not how long a song may be, which is nobody's business, but where a number stops being one: a thousand bars of four is 25 minutes at the fastest speed here. A page that draws or counts
+// Not how long a song may be, which is nobody's business, but where a number stops being one: a thousand bars of four is 25 minutes at the fastest speed the other music here has. A page that draws or counts
 // along a song would stand still over one with a mistake in it that ends at beat 999,999,999.
 export const LONG_MOST = 4000;
 export const LEVEL = 0.8;             // as a song's parts have it (stems.js): several at once add up to past full, and are rounded off
@@ -156,7 +156,7 @@ export function changeSpot(song, row, at, { to, row: other = row, long, from } =
   return withRow(without, other, { spots: [...rowOf(without, other).spots, made].sort(byPlace) });
 }
 export function dropSpot(song, row, at) { const r = rowOf(song, row); return r?.spots.some((s) => s.at === at) ? held(withRow(song, row, { spots: r.spots.filter((s) => s.at !== at) })) : null; }
-/** The spot there in two, at that beat. It sounds as it did: the second one goes on from where the first one stops. */
+/** The spot there in two, at that beat. The second one goes on from where the first one stops. A long note the cut goes through ends there, since the second one is placed by itself and may be moved. */
 export function cutSpot(song, row, beat) {
   const b = snap(beat, LONG_MOST), s = spotAt(song, row, b); if (!s || s.at === b) return null;
   const p = song.clips[s.clip], joins = s.from === undefined && p.chords;       // one that joins the others does so from anywhere
