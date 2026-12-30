@@ -498,6 +498,7 @@ export const SUITES = [
   'recommend',
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
+  'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
   'home_person',
   // 2026-10-02: AI characters as profiles (seeds, a person's own, rooms as dashboards) and the profile card.

@@ -170,6 +170,42 @@ const FALSE_DONE = /They may see|can no longer|can leave a note now|Added|Remove
     check('both changes stand', !seeOf(s.data, BEA) && seeOf(s.data, 'dee@x') && s.data.noteWriters.join() === [BEA, 'dee@x', CAL].join(), JSON.stringify(s.data));
     p.close();
   }
+  section('*** answers that come late, or out of order ***');
+  {
+    const s = site({ data: { noteWriters: [BEA] } });
+    const st = createState({ url: ROW, user: 'own', pollMs: 60000 });
+    await st.load();
+    const add = (a) => (row) => ({ noteWriters: [...(row.noteWriters || []).filter((x) => x !== a), a] });
+    // Saved, its answer lost, and another device adds somebody before the row is read again.
+    s.mode = 'lost';
+    const inner = window.fetch;
+    window.fetch = async (u, o = {}) => {
+      if (u === ROW && !o.method && !s.data.noteWriters.includes('dee@x')) { s.data = { ...s.data, noteWriters: [...s.data.noteWriters, 'dee@x'] }; s.version++; }
+      return inner(u, o);
+    };
+    const r = await st.saveNow(add(CAL));
+    check('*** saved, the answer lost, and the list longer by the time it is read: it is saved, and says so ***',
+      r.ok === true && st.get().noteWriters.join() === [BEA, CAL, 'dee@x'].join(), JSON.stringify([r, st.get()]));
+
+    // A read that set out first and comes back last.
+    let hold = null;
+    const old = { data: structuredClone(s.data), version: s.version };
+    window.fetch = async (u, o = {}) => {
+      if (u !== ROW) return inner(u, o);
+      if (!o.method) { await new Promise((ok) => { hold = ok; }); return new Response(JSON.stringify(old), { status: 200 }); }
+      if (JSON.parse(o.body).data.first) throw new TypeError('Failed to fetch');
+      return inner(u, o);
+    };
+    const slow = st.saveNow({ first: 1 });
+    await until(() => hold);
+    await st.saveNow({ second: 2 });
+    hold();
+    const no = await slow;
+    check('*** an older read that comes back last does not undo a newer save here ***',
+      no.ok === false && st.get().second === 2 && st.getVersion() === s.version && s.data.second === 2, JSON.stringify([no, st.get(), st.getVersion(), s.version]));
+    st.destroy();
+  }
+
   section('*** the guardian set: a list that was refused gives nobody the drive either ***');
   {
     const s = site({ data: START, grants: [{ ...GRANTS[0], role: 'caller' }] });

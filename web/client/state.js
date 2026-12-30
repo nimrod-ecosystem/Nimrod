@@ -47,6 +47,9 @@ export const ANSWER_MS = 15 * 1000;
 // The same value, whatever order its keys come back in (a database may keep its own order).
 const plain = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+// The same lines, in any order: putting somebody on a list again can move them to its end.
+const sameLines = (a, b) => (Array.isArray(a) && Array.isArray(b)
+  ? plain(a.map(plain).sort()) === plain(b.map(plain).sort()) : plain(a) === plain(b));
 
 export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRetries = 5,
                                cacheKey = null, staleAfterMs = 3 * 60 * 1000,
@@ -328,7 +331,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
           body: JSON.stringify({ data: doc, base_version: version }), signal: AbortSignal.timeout(answerMs) });
         if (res.ok || res.status === 409) body = await res.json();
       } catch { res = null; } finally { writing--; }
-      if (!res || res.status >= 500 || res.status === 408) return lostAnswer(patch);
+      if (!res || res.status >= 500 || res.status === 408) return lostAnswer(change, patch);
       if (res.ok) {
         const left = Array.isArray(body.not_kept) ? body.not_kept : [];
         if (left.length) {
@@ -343,18 +346,23 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     return { ok: false, status: 409, checked: true };
   }
 
-  // The write may have gone in and only its answer been lost: the row itself says which.
-  async function lostAnswer(patch) {
+  // The write may have gone in and only its answer been lost: the row itself says which. It is in when making the change
+  // again would change nothing. The list sent is not looked for as it was: another device may have added to it since.
+  async function lostAnswer(change, patch) {
     try {
       const got = await fetchServer(AbortSignal.timeout(answerMs));
       adopt(got.data, got.version);
-      if (Object.keys(patch).every((k) => plain(got.data[k]) === plain(patch[k]))) return { ok: true };
+      const again = typeof change === 'function' ? change(structuredClone(got.data)) : patch;
+      if (again && Object.keys(again).every((k) => sameLines(got.data[k], again[k]))) return { ok: true };
       return { ok: false, status: 0, checked: true };
     } catch { askAgain(); return { ok: false, status: 0, checked: false }; }
   }
 
   // The server's copy of the row, with whatever this handle has changed and not yet sent kept on top.
   function adopt(theirs, v) {
+    // An answer from before one already taken in. Its row would drop what came since, and a write whose own answer was still
+    // on its way could then send the row without it.
+    if (v < version) { lastServerOkAt = Date.now(); return; }
     const before = JSON.stringify(data);
     let mine = null;
     if (typeof merge === 'function') {
