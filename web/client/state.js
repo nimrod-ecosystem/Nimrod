@@ -139,6 +139,10 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
   const snapshot = () => structuredClone(data);
 
+  // After a merge, a key still to be sent is sent as merged. As it was before, it would take the other page's part out again
+  // wherever it goes by itself and not with the whole row (sendChanges).
+  function pendingAsMerged() { for (const k of Object.keys(pending)) pending[k] = data[k]; }
+
   function notify() {
     const snap = snapshot();
     for (const fn of [...subscribers]) {
@@ -205,9 +209,17 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       // Something was set before the first answer came (a game begun, a setting pressed): it is laid over the answer, not
       // replaced by it, and still goes out (row 2.767).
       if (dirty && Object.keys(pending).length) {
+        const base = serverData, mine = data;
         applyServer(server);
-        data = rebaseRow(server.data, pending);
-        if (pending.stats) pending.stats = data.stats;
+        let r = null;
+        if (typeof merge === 'function') { try { r = merge(base, mine, server.data); } catch (err) { console.error('state: merge', err); } }
+        if (r?.data && typeof r.data === 'object') {
+          data = r.data; pendingAsMerged();
+          if (r.lost?.length && typeof onLost === 'function') { try { onLost(r.lost); } catch (err) { console.error('state: onLost', err); } }
+        } else {
+          data = rebaseRow(server.data, pending);
+          if (pending.stats) pending.stats = data.stats;
+        }
         notify();
       } else applyServer(server, { forceNotify: true });
       answer(true);
@@ -281,7 +293,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
   function flush() {
     clearTimeout(putTimer);
-    if (isOver() || !Object.keys(pending).length) { dirty = false; return parting || Promise.resolve(); }
+    // Nothing waits, but a save may still be out, or going again after a refusal: it is done when that is.
+    if (isOver() || !Object.keys(pending).length) { dirty = false; return parting || (busy && lastFlush) || Promise.resolve(); }
     if (leaving) return leave();
     if (waitingFlush) return waitingFlush;
     const waits = busy;
@@ -450,6 +463,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
               return;
             }
             pending = { ...sending, ...pending };
+            pendingAsMerged();
             notify();
             if (retries > 0) return send(retries - 1);
             dirty = true;
@@ -544,6 +558,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     }
     if (mine?.data && typeof mine.data === 'object') {
       data = mine.data;
+      pendingAsMerged();
       if (mine.lost?.length && typeof onLost === 'function') { try { onLost(mine.lost); } catch (err) { console.error('state: onLost', err); } }
     } else {
       const local = Object.fromEntries(Object.keys(data).filter((k) => plain(data[k]) !== plain(serverData[k])).map((k) => [k, data[k]]));

@@ -355,13 +355,12 @@ try {
       const bank = Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, level: 1 + (i % 3) }));
       const a = createAdaptiveSession({ bankFor: () => bank, store: ha, rand: () => 0 });
       const b = createAdaptiveSession({ bankFor: () => bank, store: hb, rand: () => 0 });
-      await new Promise((r) => setTimeout(r, 20));        // both loaded the empty row
+      await Promise.all([ha.load(), hb.load()]);          // both loaded the empty row
       for (let i = 0; i < 4; i++) {
         const qa = a.deal('brain'); a.record({ item: qa, right: true });
         const qb = b.deal('think'); b.record({ item: qb, right: true });
-        await new Promise((r) => setTimeout(r, 30));      // each save goes out between answers
+        await Promise.all([ha.flush(), hb.flush()]);      // both at once, so one of them is refused, and both are in before the next
       }
-      await ha.flush(); await hb.flush();
       a.destroy(); b.destroy(); ha.destroy(); hb.destroy();
       return server.data.ladder?.players?.player?.games || {};
     };

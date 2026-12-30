@@ -51,7 +51,8 @@ async function page(url, opts = {}) {
       window.sent = [];
       const real = window.fetch.bind(window);
       window.fetch = (u, o = {}) => { const m = o.method || 'GET'; window.sent.push({ m, keep: !!o.keepalive, body: o.body ? JSON.parse(o.body) : null }); return window.slow && m === 'PUT' ? window.slow(real, u, o) : real(u, o); };
-      window.st = createState(Object.assign({ url: ${J(url)}, user: ${J(USER)} }, ${J(opts)}));
+      window.st = createState(Object.assign({ url: ${J(url)}, user: ${J(USER)} }, ${J(opts)}, ${!!opts.parts} ? { merge: (base, mine, theirs) => ({ lost: [], data: { ...theirs, l: { ...theirs.l,
+        ...Object.fromEntries(Object.entries(mine.l || {}).filter(([k, v]) => v !== base.l?.[k])) } } }) } : {}));
       await window.st.load(); window.ready = true;
     <\/script>`;
   });
@@ -106,6 +107,21 @@ async function page(url, opts = {}) {
     await until(async () => (await read(url)).data.tone === 2, 1500);
     const d = (await read(url)).data;
     check('*** a setting changed there meanwhile stays as they made it; the other one is kept ***', d.size === 50 && d.tone === 2, J(d));
+  }
+
+  section('*** two pages, each with its own part of one setting (a game each on a ladder) ***');
+  {
+    let kept = 0, last = '';
+    for (let i = 0; i < 5; i += 1) {
+      const url = rowURL(), p = await page(url, { parts: true });
+      await write(url, { l: { b: 1 } });
+      let puts = 0;
+      p.w.slow = (real, u, o) => { puts += 1; return puts === 1 ? real(u, o) : new Promise(() => {}); };      // refused, and then slow
+      p.st.set({ l: { a: 1 } }); p.st.flush().catch(() => {}); await until(() => puts === 2); await p.leave();
+      const good = async () => { const l = (await read(url)).data.l; last = J(l); return l?.a === 1 && l?.b === 1; };
+      if (await until(good, 1500)) kept += 1;
+    }
+    check('*** left while a refused save goes again: both parts kept, five times of five ***', kept === 5, `${kept} of 5, ${last}`);
   }
 
   section('*** a phone hides the page ***');
