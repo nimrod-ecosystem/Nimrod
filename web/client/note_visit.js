@@ -26,6 +26,7 @@ import { createEvents } from './events.js';
 import { authHeaders } from './auth.js';
 import { SOMEONE, MAX_NAME } from './modules/note.js';
 import { memoryState } from './memory_state.js';
+import { LISTS_SIGNED_IN } from './screen_permissions.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -71,6 +72,7 @@ export function mountNoteWriters(root, {
   state,                        // the person's row: { get(), set(patch), subscribe?(fn) }
   loadGrants = async () => [],
   now = () => new Date().toISOString(),
+  fixed = false,                // a screen in a room: shown, and changed somewhere else (screen_permissions.js LISTS_SIGNED_IN)
 } = {}) {
   if (!root) throw new Error('mountNoteWriters: a root element is required');
   if (!state) throw new Error('mountNoteWriters: the person’s row is required');
@@ -92,12 +94,13 @@ export function mountNoteWriters(root, {
         ${cands.length ? `<ul class="r-list nw-list">${cands.map((c) => {
           const on = list.includes(c.account);
           return `<li data-account="${esc(c.account)}">
-            <label><input type="checkbox" data-allow-note${on ? ' checked' : ''}${!c.current && !on ? ' disabled' : ''}>
+            <label><input type="checkbox" data-allow-note${on ? ' checked' : ''}${fixed || (!c.current && !on) ? ' disabled' : ''}>
               <b>${esc(c.account)}</b></label>
             <span class="h-hint">${c.label ? ` — ${esc(c.label)}` : ''} — ${esc(c.note)}</span>
           </li>`;
         }).join('')}</ul>`
         : '<p class="h-hint">Nobody may use these screens yet, so nobody can be added. Add them above first.</p>'}
+        ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : ''}
         <p class="r-msg" data-nw-msg role="status"></p>
       </div>`;
   }

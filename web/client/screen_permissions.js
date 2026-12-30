@@ -27,6 +27,9 @@ import { isoWords } from './date_words.js';
 import { CHECKIN_FIELDS, checkInOptionsFrom } from './checkin_options.js';
 
 export const LIST_FIELD = 'screenPeople';
+// Said in place of the ticks and forms on a screen in a room, where the server refuses a change to these lists (app.py
+// _lists_checked). Without it a tick there said "Auto answer is on" while nothing had been saved.
+export const LISTS_SIGNED_IN = 'To change this, open Remote on your own phone or computer, signed in.';
 export const INTERCOM_LIST_FIELD = 'intercomAllowed';
 export const MAX_PEOPLE = 50;
 const MAX_NAME = 60;
@@ -264,6 +267,7 @@ export function mountScreenPermissions(root, {
   grantDrive = null,
   grantCall = null,
   now = () => new Date().toISOString(),
+  fixed = false,                // a screen in a room: the lists are shown, and changed somewhere else
 } = {}) {
   if (!root) throw new Error('mountScreenPermissions: a root element is required');
   if (!state) throw new Error('mountScreenPermissions: the person’s row is required');
@@ -323,7 +327,7 @@ export function mountScreenPermissions(root, {
           const p = permsFor(row, c.account, owner, { reach: c.reach });
           const ent = people.find((x) => x.account === c.account);
           const auto = autoAnswerOf(row, c.account, owner);
-          const dis = !c.current && !ent ? ' disabled' : '';
+          const dis = fixed || (!c.current && !ent) ? ' disabled' : '';
           return `<li data-account="${esc(c.account)}"${c.owner ? ' data-owner' : ''}>
             <b>${esc(c.owner ? 'You' : (ent?.name || c.suggested))}</b> <span class="h-hint">(${esc(c.account)}) — ${esc(c.note)}</span>
             <div class="sp-ticks">
@@ -337,13 +341,13 @@ export function mountScreenPermissions(root, {
             ${auto.older ? `<p class="h-hint" data-older-auto>${auto.byRule
               ? `Without a tick, an older rule still allows: ${esc(auto.older)}. That rule is going away. To keep them, tick Auto answer.`
               : `Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.`}
-              <button type="button" class="h-btn p-small" data-older-off>Turn off now</button></p>` : ''}
-            ${ent && !c.owner ? `<label class="sp-name">The screen shows them as
+              ${fixed ? '' : '<button type="button" class="h-btn p-small" data-older-off>Turn off now</button>'}</p>` : ''}
+            ${ent && !c.owner && !fixed ? `<label class="sp-name">The screen shows them as
               <input type="text" data-name maxlength="60" value="${esc(ent.name)}"></label>` : ''}
           </li>`;
         }).join('')}</ul>`
         : '<p class="h-hint">Nobody may use these screens yet.</p>'}
-        ${typeof grantCall === 'function' ? `<form class="h-new sp-add" data-call-form>
+        ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : typeof grantCall === 'function' ? `<form class="h-new sp-add" data-call-form>
           <span class="r-lead">Add someone who may call, but not control these screens</span>
           <input type="email" data-call-subject placeholder="their sign-in email" aria-label="who may call" required>
           <select data-call-days aria-label="for how long">

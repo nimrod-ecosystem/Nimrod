@@ -266,6 +266,34 @@ try {
     check('somebody else’s person: no "who may" list (only an owner can tick)', !host.querySelector('[data-note-writers] .nw'));
     panel.destroy();
     check('destroying the tab destroys the note', mounted[mounted.length - 1] === 'destroyed');
+
+    // On a screen in a room the server refuses a change to any of these lists, so nothing there offers one.
+    for (const may of [false, true]) {
+      const h = scratch();
+      const st2 = row();
+      const before = JSON.stringify(st2.get());
+      const p = mountRemote(h, { personId: 'p1', personName: 'Robin', user: 'own', canChange: async () => may,
+        profiles: { driveGrants: async () => [{ id: 'g1', subject_id: 'bea@x', subject_kind: 'account', label: '', expires_at: null }],
+          grantDrive: async () => ({}), revokeDrive: async () => ({}), sharedWithMe: async () => [] },
+        makePersonState: () => st2, whoami: async () => 'own', connect: fakeSocket, noteVisit: stub });
+      await p.refresh();
+      await p.noteWriters()?.ready; await p.screenPeople()?.ready;
+      await tick();
+      const ticks = [...h.querySelectorAll('[data-switch], [data-allow-note]')];
+      const lists = ['[data-grants]', '[data-screen-people]', '[data-note-writers]'];
+      const forms = h.querySelectorAll('[data-grant-form], [data-call-form], [data-revoke]').length;
+      if (!may) {
+        check('*** on a screen in a room: every list still shows, says where it is changed, and offers no change ***',
+          ticks.length > 1 && ticks.every((b) => b.disabled) && forms === 0 && /bea@x/.test(h.textContent)
+          && lists.every((q) => /signed in/.test(h.querySelector(`${q} [data-signed-in-only]`)?.textContent || '')), `${ticks.length} ${forms}`);
+        ticks.forEach((b) => b.click());
+        await tick();
+        check('...and a press writes nothing and says nothing was done', JSON.stringify(st2.get()) === before
+          && ![...h.querySelectorAll('[data-screen-people] [role=status], [data-note-writers] [role=status]')].some((m) => m.textContent.trim()),
+          JSON.stringify([st2.sets, [...h.querySelectorAll('[role=status]')].map((m) => m.textContent)]));
+      } else check('anywhere else, as before', ticks.some((b) => !b.disabled) && forms === 3 && !h.querySelector('[data-signed-in-only]'), String(forms));
+      p.destroy();
+    }
     const bare = mountRemote(scratch(), { personId: 'p1', connect: fakeSocket, noteVisit: (r, o) => { mounted.push('bare'); return { destroy() {} }; } });
     check('a panel with no server behind it (no profiles) shows no note', !mounted.includes('bare'));
     bare.destroy();
