@@ -230,6 +230,12 @@ def current_user(request: Request) -> str:
 # In the sign-in's own cookie: the mark of the login that signed out here last, and whether this one is a different one.
 LEFT_KEY = "left"
 SWITCHED_KEY = "switched"
+# What that cookie holds, for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
+# this is in the browser, so it is said here. Change it with what is put in the session. The 30 days are app.py's `max_age`, and
+# every answer starts them again.
+COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login. After you sign out, it holds a scrambled mark of which "
+                "login that was, so that a page left open does not save into somebody else's. The next sign-in removes the mark, and "
+                "notes only that the login changed, if it did. The cookie goes 30 days after your last visit.")
 
 
 def signed_out(session) -> None:

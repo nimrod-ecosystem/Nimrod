@@ -951,6 +951,7 @@
         ? '<p class="undocnote"><b>Undescribed:</b> ' + esc(d.undocumented.join(', ')) +
           '. It exists, so it is listed. Read the code.</p>'
         : '') +
+      (d.browser ? '<p id="store-cookie"><b>In your browser:</b> ' + esc(d.browser) + '</p>' : '') +
       '<p class="never"><b>Never stored:</b> ' + esc(d.never.join('; ')) + '.</p>' +
       // HOW MUCH ONE LOGIN MAY KEEP (2026-10-14, server quota.py), and - only when signed in - how much this one does.
       (d.limit && d.limit.text ? '<p id="store-limit"><b>How much:</b> ' + esc(d.limit.text) + '</p>' : '');

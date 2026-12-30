@@ -47,7 +47,7 @@ from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
-from identity import LOGIN_HEADER, named_or_same_login, signed_out, signing_in
+from identity import COOKIE_WORDS, LOGIN_HEADER, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, set_device_key_lookup, set_device_key_touch, signed_in_here,
                       via_device_key)
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
@@ -865,7 +865,7 @@ def what_we_store():
     count is GET /api/me/storage.
     """
     lim = quota.limit_bytes()
-    return {**store.describe_storage(), "limit": {"bytes": lim, "text": quota.limit_sentence(lim)}}
+    return {**store.describe_storage(), "browser": COOKIE_WORDS, "limit": {"bytes": lim, "text": quota.limit_sentence(lim)}}
 
 
 # Five seconds: a count of a login near the limit takes about a quarter of a second (measured, 250,000 rows), so
