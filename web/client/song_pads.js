@@ -48,7 +48,27 @@ export function createSongPads({ row, sounds = null, decode = undefined } = {}) 
     changed() { turn += 1; },
   };
 }
-/** In words, or ''. */
-export const missingWords = (n) => (n ? `${n === 1 ? 'One recording on its pads is' : `${n} recordings on its pads are`} not on this device, so ${n === 1 ? 'that pad is' : 'those pads are'} silent.` : '');
-/** The same for what is played as drums, not as notes: band.js has a drum of its own for one a kit has not got. */
+/** What a song has its kits play: beats, tunes, or both. band.js has a drum of its own for a beat's note that a kit has not got, and nothing for a tune's. Pure. */
+export function playedOnKits(song) {
+  const notes = (song?.rows || []).flatMap((r) => (r.spots || []).map((x) => song.clips?.[x.clip]).filter((c) => c && String(r.sound || c.sound || '').startsWith('kit:'))).flatMap((c) => c.notes || []);
+  return { beats: notes.some((x) => x.hit), tunes: notes.some((x) => !x.hit) };
+}
+/** What is heard where a song's recordings are missing, in words, or ''. */
+export function missingWords(n, song) {
+  if (!n) return '';
+  const { beats, tunes } = playedOnKits(song), one = n === 1;
+  return `${one ? 'One recording on its pads is' : `${n} recordings on its pads are`} not on this device, so ${!beats ? `${one ? 'that pad is' : 'those pads are'} silent` : `the usual drum is heard in ${one ? 'its' : 'their'} place${tunes ? ' in a beat, and nothing in a tune' : ''}`}.`;
+}
+/** The same for a kit that is only ever played as drums (Clips, Song parts). */
 export const missingDrums = (n) => (n ? `${n === 1 ? 'One recording in this kit is' : `${n} recordings in this kit are`} not on this device, so the usual drum is heard in ${n === 1 ? 'its' : 'their'} place.` : '');
+/** The pads of a panel that has a sound chosen for each of its parts (Clips, Song parts). `sounds()`: { part: name }. `alive()`: the panel is still there. */
+export function createPanelPads({ row, store = null, sounds, tell, alive = () => true }) {
+  const pads = createSongPads({ row, sounds: store }); let read = '';
+  return {
+    instrumentFor: pads.instrumentFor,
+    /** The recordings of what is chosen are read before they are needed. `changed`: the kits themselves are not as they were. */
+    read(changed = false) { const all = sounds() || {}, now = JSON.stringify(all); if (!changed && now === read) return; read = now; pads.ready(all); },
+    /** One was picked. A recording is on the device it was made on: on another, that is said, while it is `still()` the one picked. */
+    lacks: (name, still) => pads.ready(name).then((n) => { if (n && alive() && still()) tell(missingDrums(n)); }),
+  };
+}

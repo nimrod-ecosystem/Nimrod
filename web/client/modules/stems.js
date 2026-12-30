@@ -18,7 +18,7 @@ import { registerModule } from '../module.js';
 import { createStems, SONG_PARTS, EXTRAS } from '../stems.js';
 import { TRACKS } from '../rhythm_tracks.js';
 import { SHARED_KEY, savedSounds, savedKits } from '../sound_names.js';
-import { createSongPads, missingDrums } from '../song_pads.js';
+import { createPanelPads } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createMidiSend, channelsFor } from '../midi_out.js';
@@ -94,10 +94,7 @@ registerModule(
     const here = () => { try { return state?.get?.() || {}; } catch { return {}; } };
     const row = () => { try { return shared?.get?.() || {}; } catch { return {}; } };
     // What it is played on, looked up again when a kit or a sound is made or changed in another panel, with the recordings on a kit's pads read before they are needed (song_pads.js, as Songs has it).
-    const pads = createSongPads({ row, sounds: ctx.padSounds || null }); let padsFor = '';
-    function readPads(changed = false) { const sounds = here().sounds || {}; const now = JSON.stringify(sounds); if (!changed && now === padsFor) return; padsFor = now; pads.ready(sounds); }
-    /** A recording is on the device it was made on. On another, that is said when its kit is picked. */
-    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingDrums(n)); });
+    const pads = createPanelPads({ row, store: ctx.padSounds || null, sounds: () => here().sounds, tell: (t) => tell(t), alive: () => !dead });
     const set = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('song parts: setting', err); } apply(); };
     const $ = (q) => root.querySelector(q);
     const tell = (t) => { if (root) $('[data-say]').textContent = t; };
@@ -109,7 +106,7 @@ registerModule(
     function turn() { if (!send?.on()) { for (const k of Object.keys(turned)) delete turned[k]; return; } for (const p of PARTS) for (const [what, v] of [['level', levelOf(p.id) / 100], ['tone', (toneOf(p.id) + 100) / 200]]) { const k = `${p.id}/${what}`; if (turned[k] !== v) { turned[k] = v; send.turn(p.id, what, v); } } }
     function apply(ms) {
       if (dead || !music) return;
-      cfg = configFrom(here()); own.set(here()); readPads();
+      cfg = configFrom(here()); own.set(here()); pads.read();
       music.song(cfg.song); music.pace(cfg.pace / 100); music.open(cfg.open / 100);
       const sounds = here().sounds || {};
       for (const p of PARTS) music.part(p.id, { level: levelOf(p.id) / 100, tone: toneOf(p.id) / 100, sound: typeof sounds[p.id] === 'string' ? sounds[p.id] || null : null, ...(ms ? { ms } : {}) });
@@ -187,7 +184,7 @@ registerModule(
       if (act === 'next_song') return press(`song:${TRACKS[(TRACKS.findIndex((t) => t.id === cfg.song) + 1) % TRACKS.length].id}`);
       if (verb === 'song') { const t = TRACKS.find((x) => x.id === arg); if (!t) return false; set({ song: t.id }); tell(`${t.title}. ${t.feel}.`); return true; }
       if (!p) return false;
-      if (verb === 'sound') return chooseFrom(`${p.name}: played on`, (here().sounds || {})[p.id] || '', soundsFor(p.id), (v) => { set({ sounds: { ...(here().sounds || {}), [p.id]: v } }); draw(); tell(`${p.name}: ${soundWord(p.id)}.`); lacks(v, () => (here().sounds || {})[p.id] === v); });
+      if (verb === 'sound') return chooseFrom(`${p.name}: played on`, (here().sounds || {})[p.id] || '', soundsFor(p.id), (v) => { set({ sounds: { ...(here().sounds || {}), [p.id]: v } }); draw(); tell(`${p.name}: ${soundWord(p.id)}.`); pads.lacks(v, () => (here().sounds || {})[p.id] === v); });
       if (verb === 'part') { const out = levelOf(p.id) > 0; mine(p, { [levelKey(p.id)]: out ? 0 : cfg[levelKey(p.id)] || p.start || 80 }); tell(`${p.name}: ${out ? 'out' : 'in'}.${on() ? '' : ' Press Play to hear it.'}`); return true; }
       const [, what, way] = /^(level|tone)(up|down)$/.exec(verb) || []; if (!what) return false;
       const was = what === 'level' ? levelOf(p.id) : toneOf(p.id); const to = Math.max(what === 'level' ? 0 : -100, Math.min(100, was + (way === 'up' ? STEP : -STEP)));
@@ -233,7 +230,7 @@ registerModule(
         offs.push(bindWalk(bus, TYPE, walk), followPanelSpeaker(state, () => [music]), music.on('state', paint));
         // Drum pads and Synth have handles of their own on that row: only one that polls hears them, as in songs.js and made.js. 15 seconds is for when the push is down.
         try { shared?.startPolling?.(); } catch (err) { console.error('song parts: hearing of new sounds', err); }
-        for (const [s, fn] of [[shared, () => { readPads(true); nameSounds(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        for (const [s, fn] of [[shared, () => { pads.read(true); nameSounds(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         draw(); apply(); send.start(); tell('Press Play, then bring parts in and out.');
       },
       onHide() { for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },

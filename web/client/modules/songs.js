@@ -129,7 +129,7 @@ registerModule(
       if (editor) edit(null);
       clearTimer(ending);
       if (!player.play(from)) { tell('There is no sound to be had here.'); return false; }
-      tell(band.state().waiting ? 'Waiting for the speaker. It starts when the other sound stops.' : `Playing from ${placeWords(song(), from < S.longOf(song()) ? from : 0)}.${padsGone ? ` ${missingWords(padsGone)}` : ''}`);
+      tell(band.state().waiting ? 'Waiting for the speaker. It starts when the other sound stops.' : `Playing from ${placeWords(song(), from < S.longOf(song()) ? from : 0)}.${padsGone ? ` ${missingWords(padsGone, song())}` : ''}`);
       ending = setTimer(() => stop('It stopped by itself after an hour. Press Play for more.'), STOP_AFTER_MIN * 60000);
       watch(); draw(); return true;
     }
@@ -291,7 +291,7 @@ registerModule(
         onPart(x) { const q = Math.floor(x * 4); if (q > quarter && q < 4 && making === mine) { quarter = q; tell(`Making the sound file: ${q * 25}%.`); } } });
       if (dead || making !== mine) return;
       making = null; drawn = ''; draw(); if (got.why) { tell(got.why); return; }
-      (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(one.name)}.wav`, got.wav, 'audio/wav'); tell(`${one.name}.wav is saved.${one.again ? ' It goes round once in it.' : ''}${missing ? ` ${missingWords(missing)}` : ''}`);
+      (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(one.name)}.wav`, got.wav, 'audio/wav'); tell(`${one.name}.wav is saved.${one.again ? ' It goes round once in it.' : ''}${missing ? ` ${missingWords(missing, one)}` : ''}`);
     }
     /** A MIDI file, taken apart into rows and clips. What could not come along is said. */
     async function takeMidi(file) {

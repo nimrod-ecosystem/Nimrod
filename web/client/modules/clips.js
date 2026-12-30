@@ -23,7 +23,7 @@ import { registerModule } from '../module.js';
 import { createBand, TEMPO } from '../band.js';
 import { COLUMNS, COLUMN_WORDS, PHRASE_PREFIX, CLIP_KEYS, clipsIn, clipOf, clipOfNote, clipOfKey, normalizeOwn, newPhraseId } from '../clips.js';
 import { SHARED_KEY, savedSounds, savedKits } from '../sound_names.js';
-import { createSongPads, missingDrums } from '../song_pads.js';
+import { createPanelPads } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createNoteEditor, emptyPhrase } from '../note_editor.js';
@@ -114,10 +114,7 @@ registerModule(
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
     const here = () => { try { return state?.get?.() || {}; } catch { return {}; } };
     // What it is played on, looked up again when a kit or a sound is made or changed in another panel, with the recordings on a kit's pads read before they are needed (song_pads.js, as Songs has it).
-    const pads = createSongPads({ row, sounds: ctx.padSounds || null }); let padsFor = '';
-    function readPads(changed = false) { const sounds = here().sounds || {}; const now = JSON.stringify(sounds); if (!changed && now === padsFor) return; padsFor = now; pads.ready(sounds); }
-    /** A recording is on the device it was made on. On another, that is said when its kit is picked. */
-    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingDrums(n)); });
+    const pads = createPanelPads({ row, store: ctx.padSounds || null, sounds: () => here().sounds, tell: (t) => tell(t), alive: () => !dead });
     const put = (patch) => { try { (shared || state)?.set?.(patch); return true; } catch (err) { console.error('clips: keep', err); tell('It could not be kept.'); return false; } };
     const set = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('clips: setting', err); } };
     const $ = (q) => root.querySelector(q);
@@ -299,7 +296,7 @@ registerModule(
       if (verb === 'sound' && COLUMNS.includes(arg)) return chooseFrom(`${COLUMN_WORDS[arg]}: played on`, soundOf(arg) || '', soundsFor(arg), (v) => {
         set({ sounds: { ...(here().sounds || {}), [arg]: v } }); draw(); tell(`${COLUMN_WORDS[arg]}: ${soundWord(arg)}.`);
         const x = on.get(arg); if (x && x.loop.state() !== 'over') start(x.clip);            // it carries on, on the new one
-        lacks(v, () => soundOf(arg) === v);
+        pads.lacks(v, () => soundOf(arg) === v);
       });
       if (act === 'stop') { stopAll(); tell('Stopped.'); return true; }
       if (act === 'press') { const all = Object.keys(PRESS_WORDS); set({ press: all[(all.indexOf(cfg.press) + 1) % all.length] }); apply(); tell({ loop: 'A press starts a clip, and it goes round until the next press.', hold: 'A clip plays while it is held.', once: 'A press plays a clip once.' }[cfg.press]); return true; }
@@ -312,7 +309,7 @@ registerModule(
       return editor?.press(act) || false;
     }
     function apply() {
-      cfg = configFrom(here()); own.set(here()); readPads();
+      cfg = configFrom(here()); own.set(here()); pads.read();
       band.tempo(cfg.tempo); band.open(cfg.open / 100); band.key(cfg.home);
       draw();
     }
@@ -386,7 +383,7 @@ registerModule(
           band.on('loop', () => { for (const [c, x] of on) if (x.loop.state() === 'over') on.delete(c); paint(); rest(); }));
         // Drum pads and Synth have handles of their own on that row: only one that polls hears them, as in songs.js and made.js. 15 seconds is for when the push is down.
         try { shared?.startPolling?.(); } catch (err) { console.error('clips: hearing of new sounds', err); }
-        for (const [s, fn] of [[shared, () => { readPads(true); if (!root.querySelector('.aip')) draw(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        for (const [s, fn] of [[shared, () => { pads.read(true); if (!root.querySelector('.aip')) draw(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         apply(); tell('Press a clip.');
         midi.start(); send.start();
       },

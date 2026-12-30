@@ -113,6 +113,6 @@ export const musicFor = (ctx, sounds, waiting = null) => (onOver, onLack = () =>
   const pads = createSongPads({ row: own, sounds: ctx.padSounds || null });
   // One with only ready-made sounds waits for nothing.
   const ready = (s) => { const t = JSON.stringify(s); return /"kit:/.test(t) || (!loaded && /"mine:/.test(t)) ? loading.then(() => pads.ready(s)) : null; };
-  const m = whenReady(createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: pads.instrumentFor, ...(ctx.musicIO || {}) }), ready, { onLack: (s, n) => onLack(n ? `“${s.name}”: ${missingWords(n)}` : '') });
+  const m = whenReady(createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: pads.instrumentFor, ...(ctx.musicIO || {}) }), ready, { onLack: (s, n) => onLack(n ? `“${s.name}”: ${missingWords(n, s)}` : '') });
   return waiting ? { ...m, play: (id, s) => waiting.hold(() => m.play(id, s)), stop() { waiting.drop(); m.stop(); }, destroy() { waiting.drop(); m.destroy(); } } : m;
 };

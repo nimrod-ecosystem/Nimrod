@@ -248,7 +248,15 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       check('its recordings are found by the kit on a row', recordingsIn(s, row).join() === 'hey.webm,gone.webm' && !recordingsIn(s, {}).length && !recordingsIn(blank(), row).length && !recordingsIn(null).length, J(recordingsIn(s, row)));
       const pads = createSongPads({ row: () => row, sounds: store }), before = await soundOfSong(s, { instrumentFor: pads.instrumentFor });
       check('before they are read, the pad is silent', /Turn a row on/.test(before.why || ''), J(before.why));
-      check('*** one that is not on this device is counted, and said ***', await pads.ready(s) === 1 && /^One recording .* that pad is silent/.test(missingWords(1)) && /^2 recordings .* those pads are/.test(missingWords(2)) && missingWords(0) === '');
+      check('*** one that is not on this device is counted, and said ***', await pads.ready(s) === 1 && /^One recording .* that pad is silent/.test(missingWords(1, s)) && /^2 recordings .* those pads are/.test(missingWords(2, s)) && missingWords(0, s) === '');
+      {
+        // What is said is what is heard: a beat has the usual drum where the recording is missing, and a tune has nothing.
+        const kits = { kit_g: normalizeKit({ id: 'g', name: 'G', pads: [{ name: 'Gone', file: 'gone.webm' }], updated: 1 }) }, gone = createSongPads({ row: () => kits, sounds: store }), of = (...notes) => { let x = S.addRow(S.changeSong(S.newSong('p2', 'G'), { bpm: 120 }), { sound: 'kit:g' }); notes.forEach((n, i) => { x = S.putClip(x, x.rows[0].id, { id: `g${i}`, name: 'G', beats: 4, role: n.hit ? 'beat' : 'keys', key: 60, notes: [{ at: 0, long: 0.5, level: 1, ...n }] }, i * 4, 4); }); return x; };
+        const beat = of({ hit: 'kick' }), tune = of({ midi: 36 }), both = of({ hit: 'kick' }, { midi: 36 }), heard = async (x) => { await gone.ready(x); return !!(await soundOfSong(x, { instrumentFor: gone.instrumentFor })).wav; };
+        check('*** a beat with a recording missing plays the usual drum, and that is what is said ***', await heard(beat) && /, so the usual drum is heard in its place\.$/.test(missingWords(1, beat)), missingWords(1, beat));
+        check('... a tune is silent there, and that is said', !(await heard(tune)) && /, so that pad is silent\.$/.test(missingWords(1, tune)), missingWords(1, tune));
+        check('... and both, of a song with both', /usual drum is heard in its place in a beat, and nothing in a tune\.$/.test(missingWords(1, both)), missingWords(1, both));
+      }
       const got = await soundOfSong(s, { instrumentFor: pads.instrumentFor }); check('*** once they are, it is in the sound file ***', got.wav?.byteLength > 1000, J(got.why));
       asked.length = 0; await pads.ready(s); check('one that is here is not read twice', asked.join() === 'gone.webm', asked.join());
       {
