@@ -87,7 +87,7 @@ export function openDashboardEditor(opts = {}) {
   const {
     arr, mountIn = null, host = null, baseLayout = () => arr.layout(), apply = (l) => arr.applyPlaced(l),
     save = null, windows = EDIT_WINDOWS_DEFAULT, listDashboards = null, createDashboard = null,
-    currentId = () => null, loadMap = null, onGo = null, hidePolicy = null, onClose = null, onChange = null,
+    currentId = () => null, loadMap = null, onGo = null, hidePolicy = null, onClose = null, onChange = null, watch = null,
     automation = null, chooseMode = 'point', topics = AUTOMATION_TOPICS,
   } = opts;
   if (!arr) throw new Error('openDashboardEditor: an arrangement is required');
@@ -135,11 +135,10 @@ export function openDashboardEditor(opts = {}) {
   // `save(next, synced)` merges that onto the doc as it is now (doc_merge.js `mergeLayoutSave`, the host's policy
   // and quiet line) and may return `{ layout }`, what was actually saved: that is what the screen is moved to, in
   // place (`apply`), so the other device's move stays on the screen too.
-  //   `synced` stays the model's view (`next`), NOT the merge: the windows still show the old place for a panel
-  //   moved elsewhere, so the next change must not read that old place as a move made here. (FOR re-filling the
-  //   model with the merge instead: the windows would show the new place. AGAINST, and it decides it: Undo restores
-  //   the model's earlier items, which hold the old place, and would then write it back over the other device's
-  //   move. This way Undo undoes only what was done here.)
+  //   (2026-12-30) THE WINDOWS SHOW WHERE A PANEL REALLY IS (`follow`). They used to go on showing the old place, or a move
+  //   of their own that was refused, and each press after that was a clash again and was not kept. The reason was Undo:
+  //   the model's earlier steps hold the old place, and would write it back over the other device's move. Now those steps
+  //   are told too (edit_model.js `given`), so Undo still undoes only what was done here.
   // A host that does not save (the modules page: memory only) is unchanged: the layout it holds now, plus the model.
   const savable = typeof save === 'function';
   const startLayout = () => baseLayout() || arr.layout() || { preset: 'full', slots: [] };
@@ -179,6 +178,25 @@ export function openDashboardEditor(opts = {}) {
     }
     return next;
   }
+  const asItem = (e) => normalizeItem(toItem(e));
+  const FOLLOWS = ['x', 'y', 'scale', 'rot', 'layer', 'place', 'surface', 'shown', 'locked', 'opens'];
+  let saving = false;
+  /** `now`, the layout as saved: each placed panel the windows hold is where it says. One added or taken out there is not theirs to show. */
+  function follow(now) {
+    if (closed || saving || !synced || !Array.isArray(now?.placed) || !Array.isArray(synced.placed)) return;
+    const there = new Map(now.placed.filter((e) => e && e.id).map((e) => [e.id, e]));
+    const changed = [];
+    synced = { ...synced, placed: synced.placed.map((e) => {
+      const to = e && there.get(e.id);
+      if (!to || !model.item(e.id) || J(to) === J(e)) return e;
+      const was = asItem(e), is = asItem(to), p = {};
+      for (const k of FOLLOWS) if (J(is[k]) !== J(was[k])) p[k] = is[k];
+      if (Object.keys(p).length) changed.push([e.id, p]);
+      return JSON.parse(JSON.stringify(to));
+    }) };
+    for (const [id, p] of changed) model.given(id, p);
+  }
+  const offWatch = savable && typeof watch === 'function' ? watch((now) => follow(now)) : null;
   const unsub = model.subscribe((evt) => {
     if (!evt || evt.type !== 'items' || syncing || closed) return;
     const items = model.items();
@@ -197,9 +215,10 @@ export function openDashboardEditor(opts = {}) {
       const stored = new Map((Array.isArray(synced?.placed) ? synced.placed : []).filter((e) => e && e.id).map((e) => [e.id, e]));
       next = build(synced || startLayout(), (it) => entryLike(stored.get(it.id), it));
       let r;
-      try { r = save(next, synced); } catch (err) { console.error('dashboard_editor: save', err); r = undefined; }
+      saving = true;                       // (the doc says this change back at once, and it is not from elsewhere)
+      try { r = save(next, synced); } catch (err) { console.error('dashboard_editor: save', err); r = undefined; } finally { saving = false; }
       synced = next;
-      if (r && typeof r === 'object' && r.layout) shown = r.layout;
+      if (r && typeof r === 'object' && r.layout) { shown = r.layout; follow(shown); }
     } else {
       const prev = new Map(arr.placed().map((e) => [e.id, e]));
       next = build(startLayout(), (it) => fromItem(it, prev.get(it.id)));
@@ -259,7 +278,7 @@ export function openDashboardEditor(opts = {}) {
     closed = true;
     for (const w of Object.values(opened)) { try { w.destroy(); } catch { /* gone */ } }
     for (const k of Object.keys(opened)) delete opened[k];
-    try { unsub(); } catch { /* gone */ }
+    try { unsub(); offWatch?.(); } catch { /* gone */ }
     if (!host) box.remove();
     try { onClose?.(); } catch (err) { console.error('dashboard_editor: onClose', err); }
     tell();

@@ -531,6 +531,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         /not kept/.test(q('[data-cmsg]').textContent) && /the layout/.test(q('[data-cmsg]').textContent) && /another device/.test(q('[data-cmsg]').textContent),
         q('[data-cmsg]').textContent);
       check('...the composer shows the other device\'s module there', c.layout().slots[1] === m.wordforge, JSON.stringify(c.layout().slots));
+      // A panel ADDED there since this page read its lists comes in with a save made here.
+      const slotName = (i) => host.querySelector(`[data-slot="${i}"] .c-slot-name`)?.textContent || '';
+      const added = async (type) => { const id = (await profiles.addModule(P.id, type)).id;
+        await remote((d) => ({ ...d, kiosk: { ...d.kiosk, layout: { ...d.kiosk.layout, slots: [d.kiosk.layout.slots[0], id] } } })); return id; };
+      const fresh = await added('clock');
+      const said = q('[data-cmsg]'); said.textContent = '';
+      assign(0, m.photos); await sleep(60); q('[data-save]').click();
+      await until(() => /saved/i.test(q('[data-cmsg]').textContent));
+      check('*** a place filled on another device with a new panel is shown with its name, not as empty ***',
+        c.layout().slots[1] === fresh && slotName(1) && !/empty/.test(slotName(1)), `${slotName(1)} ${JSON.stringify(c.layout().slots)}`);
+      const get = profiles.get;
+      const later = await added('wordforge');
+      profiles.get = async () => { throw new Error('offline'); };
+      try {
+        q('[data-cmsg]').textContent = '';
+        assign(0, m.clock); await sleep(60); q('[data-save]').click();
+        await until(() => /saved/i.test(q('[data-cmsg]').textContent));
+        check('...and when its name cannot be read, it is still not called empty', c.layout().slots[1] === later && /another device/.test(slotName(1)) && host.querySelector('[data-assign="1"]').value === later, slotName(1));
+      } finally { profiles.get = get; }
       c.destroy();
 
       // 3. The screen card's composer saves as you go (autosave): the same merge.

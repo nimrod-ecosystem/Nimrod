@@ -472,6 +472,27 @@ try {
     check('a panel moved in the edit windows: it is saved', kept?.placed?.find((e) => e.id === 't1')?.x === 45, J(kept));
     check('*** ...and one this page does not know of stays where it was put, as it was ***', J(kept?.placed?.find((e) => e.id === 'new1')) === J(newer), J(kept?.placed));
     ed.close?.();
+
+    // MOVED ON ANOTHER DEVICE WHILE THIS ONE HAD NO CONNECTION: the save is refused, and the screen puts the panel back. The windows say so too.
+    const off = await open({ preset: 'full', slots: ['p1'], placed: [at] });
+    let doc = off.now(), told = null, stopped = false;
+    const win = openDashboardEditor({ arr: off.t.arr, host: document.createElement('div'), windows: ['transform'], baseLayout: () => doc,
+      save: (next, base) => { const m = mergeLayoutSave(base, next, doc, { prefer: 'theirs', byId: true }); doc = m.layout; told?.(doc); return { layout: doc }; },
+      watch: (fn) => { told = fn; return () => { stopped = true; }; } });
+    const X = () => Number(win.windows.transform.el.querySelector('[data-ew="input:x"]').value);
+    win.model.set('y', 60, { id: 't1' });
+    win.model.set('x', 50, { id: 't1' });
+    check('(setup) moved here, and the window shows it', X() === 50 && doc.placed[0].x === 50, `${X()} ${J(doc.placed)}`);
+    doc = { ...doc, placed: [{ ...doc.placed[0], x: 25 }] }; told(doc);
+    check('*** a move that was refused: the Transform window shows where the panel is ***', X() === 25, String(X()));
+    win.model.step('x', 1, { id: 't1' });
+    check('*** ...and the next press moves it from there, and is saved ***', doc.placed[0].x > 25 && doc.placed[0].x === X(), `${X()} ${J(doc.placed)}`);
+    win.model.undo();
+    check('Undo takes back that press', doc.placed[0].x === 25 && doc.placed[0].y === 60, J(doc.placed));
+    win.model.undo();
+    check('*** ...and the one before it, and never the other device\'s move ***', doc.placed[0].x === 25 && doc.placed[0].y === 30 && !win.model.canUndo(), `${J(doc.placed)} ${win.model.canUndo()}`);
+    win.close?.();
+    check('closed: it follows no more', stopped);
   }
 
   section('one panel that will not start is one broken rectangle');
