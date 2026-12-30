@@ -1729,6 +1729,12 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 .aboard.ab-hc{background:var(--ab-bg);--ab-bg:#ffffff;--ab-card:#ffffff;--ab-ink:#000000;
   --ab-line:#000000;--ab-lit:#000000}
 .aboard.ab-hc .ab-word{text-shadow:none}
+/* The panel round it can put a dark shadow behind its words, for a scene (kiosk.css). On white it smudged every small word. */
+.aboard.ab-hc{text-shadow:none}
+/* The board that is open: white, with a thick edge and a line under it. Black here means one thing, that a press chooses it. */
+.aboard.ab-hc .ab-bchip{opacity:1}
+.aboard.ab-hc .ab-bchip[aria-pressed="true"]{background:var(--ab-card);color:var(--ab-ink);
+  box-shadow:inset 0 0 0 2px var(--ab-line);text-decoration:underline 2px;text-underline-offset:3px}
 .aboard.ab-hc .ab-surface{display:none}
 /* THE LIGHT IN HIGH CONTRAST IS THE CARD TURNED AROUND: black, with a white word, and a black ring. Every edge is black
    here, so a black edge marked nothing, and the pale green ring was 1.47 to 1 on white, where 3 to 1 is the usual least.

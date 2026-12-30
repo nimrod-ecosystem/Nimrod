@@ -2024,6 +2024,13 @@ try {
       const wc = getComputedStyle(word).color.match(/\d+/g).map(Number);
       check('...and every role collapses to the ink — colour was never the only cue',
         wc[0] < 5 && wc[1] < 5 && wc[2] < 5, `rgb(${wc.join(',')})`);
+      // Solid black means "a press chooses this" there, so the board that is open is marked another way.
+      host.style.textShadow = '0 0 6px #000'; st.set({ ...st.get(), showBoards: true }); await sleep(20);
+      const chip = host.querySelector('.ab-bchip[aria-pressed="true"]'), cs = chip && getComputedStyle(chip);
+      check('*** the open board in the row is not black like a lit button, and is still marked ***',
+        !!cs && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(0, 0, 0)' && /underline/.test(cs.textDecorationLine), cs && `${cs.backgroundColor} ${cs.color}`);
+      check("...and the panel's shadow is not behind its words", !!cs && cs.textShadow === 'none', cs && cs.textShadow);
+      host.style.textShadow = '';
     }
     // Both on at once: the accessible answer beats the decorative one rather than the two
     // fighting over the cascade.
