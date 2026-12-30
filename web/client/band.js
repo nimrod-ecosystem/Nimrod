@@ -33,7 +33,11 @@
 // is there from beat 64 to beat 96, which can be told long before. Beats, not seconds, so a change of speed moves nothing out of place.
 // Begun partway through one, its notes are where they would be by then, and a held note that is already down is played for what is left of it.
 //   heardBeat() is the beat coming out of the speaker, for a line on the screen: beat() is ahead of the ear, most of all over Bluetooth.
-//   AHEAD OF TIME, SET_MAX 256 may wait: eight rows, each with a clip in every bar of a 32-bar song. LOOPS_MAX is for the ones a finger starts.
+//   SET_MAX 1024 may be told ahead: sixteen rows with a clip in each bar of a 64-bar song. They are counted apart from LOOPS_MAX, which is for the
+//     ones a finger starts. FOR counting only what sounds: it is what a Pi feels. AGAINST, and it won: one refused halfway through a song is a
+//     hole in it. One that waits makes no sound card part and costs one comparison a look, and what sounds is as many rows as the song has.
+//   SONG_TEMPO goes to 240, where midi_song.js halves a faster file. It is asked for, createBand({ tempos: SONG_TEMPO }): TEMPO is the sliders of
+//     two panels, and holds back a mood or a song's parts when they are hurried, so it stays.
 //   REST_BEATS 0.25: less than a sixteenth note left of a held note is left out. It would be a blip.
 
 import { createGameTones } from './game_tones.js';
@@ -49,6 +53,7 @@ export const LOOK_MS = 100;
 export const FADE_MS = 1500;
 export const BAR = 4;                    // beats
 export const TEMPO = Object.freeze({ min: 40, max: 160, usual: 76 });
+export const SONG_TEMPO = Object.freeze({ ...TEMPO, max: 240 });
 const LATE_S = 0.05;                     // a note later than this is left out: a late one is worse than none
 const CUES_MAX = 8;                      // phrases played once, at the same time. More is a noise, and a stuck button should not pile them up
 
@@ -58,7 +63,7 @@ export const toneHz = (x) => ({ low: openHz(1 + Math.min(0, x)), high: THIN_HZ[0
 const THIN_HZ = [20, 3000];              // under all hearing, up to where only the ring of a sound is left
 const LOUD_DB = [-45, -8];               // from one soft bell ringing out to every part at once, measured here before the volume. A guess until it is listened to
 const LOOPS_MAX = 16;                    // two for each of the Clips panel's columns, one ending while the next begins; or a song's parts (stems.js) and a dozen more
-const SET_MAX = 256;                     // loops with a beat of their own to begin at: see the top
+const SET_MAX = 1024;                    // loops with a beat of their own to begin at: see the top
 const REST_BEATS = 0.25;
 const TAIL_S = 4;                        // how long a loop's way out stays after it ends: longer than any instrument here rings on
 
@@ -68,7 +73,7 @@ const kit = kitOf((hit, rate) => hitSamples(hit, rate));
 /** The built-in instruments by name. `instrumentFor`, where somebody's own can be looked up, is given to createBand in its place. */
 export const builtIn = (name) => ready.get(name) || null;
 
-export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = undefined, makeContext = undefined, instrumentFor = builtIn,
+export function createBand({ audio = null, audioId = 'band', volume = 0.5, tempos = TEMPO, fx = undefined, makeContext = undefined, instrumentFor = builtIn,
   every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); },
   hidden = () => typeof document !== 'undefined' && document.hidden, now = () => performance.now() } = {}) {
   const parts = Object.fromEntries(PLACES.map((p) => [p, { phrase: PHRASES[p][0], next: null, sound: null, level: 0, quietFrom: 0 }]));
@@ -194,7 +199,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
       for (const l of loops) {
         const from = Math.max(a, l.from), to = Math.min(b, l.until), first = !l.joined && to > from;
         if (first) l.joined = true;
-        if (!(l.level > 0 || t < l.quietFrom)) continue;
+        if (to <= from || !(l.level > 0 || t < l.quietFrom)) continue;
         if (first && l.set && from > l.from) already(l, from);
         between(l.phrase, l.base, from, to, false, (n, beat) => hand(n, l.phrase, l.sound, outOf(l), 1, beat, l, l.name));
       }
@@ -292,17 +297,17 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
      *   tone(x, ms)  its own filter, for one made with `tone`: see toneHz
      *
      * SET AHEAD: `at` a number is the beat it begins at, and `until` the beat it ends before. It goes round from `at`, whatever its chords
-     * (`step: true`: from beat 0, as the arranged places do). Told late, it comes in now, where it would be by now. null when it is all
+     * (`step: true`: from beat 0, as the arranged places do), or from `base`, the beat its clip would have begun at, for one cut in two. Told late, it comes in now, where it would be by now. null when it is all
      * gone by already. Give each a name of its own if anything follows the notes (music_out.js, midi_out.js): a cut is told by name.
      */
-    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false, name = null, until = null } = {}) {
+    loop({ phrase, sound = null, level = 1, at: when = 'bar', step = null, once = false, tone = null, anyway = false, name = null, until = null, base = null } = {}) {
       const ph = phraseBy(phrase), set = isBeat(when);
       if (dead || !ph || [...loops].filter((x) => x.set === set).length >= (set ? SET_MAX : LOOPS_MAX) || (!anyway && !fits(ph, COMMON).ok)) return null;
       const from = set ? Math.max(0, when) : running ? beatFor(when) : Math.floor(at / BAR) * BAR;
       const end = Math.min(once ? from + ph.beats : Infinity, isBeat(until) ? until : Infinity), here = running ? Math.max(at, beatAt(ac.currentTime + 0.01)) : 0;
       if (end <= from || end <= here) return null;
       const own = !(step ?? (!set && !!ph.chords));        // round from its own beginning, or from the band's
-      const l = { name: name || ph.id, phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: own ? from : 0, until: end, once, set, begun: false, joined: false, ending: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
+      const l = { name: name || ph.id, phrase: ph, sound, level: clamp(level, 0, 1, 1), from, base: set && isBeat(base) ? base : own ? from : 0, until: end, once, set, begun: false, joined: false, ending: false, out: null, ac: null, low: null, high: null, tone: tone === null ? null : clamp(tone, -1, 1, 0), quietFrom: 0 };
       loops.add(l);
       if (running && when === 'now') {                     // a finger is waiting: what the last look has already gone past is handed over here
         l.from = beatAt(ac.currentTime + 0.01); if (own) l.base = l.from; if (once) l.until = l.from + ph.beats; l.joined = true;
@@ -344,7 +349,7 @@ export function createBand({ audio = null, audioId = 'band', volume = 0.5, fx = 
       };
     },
     tempo(x) {
-      const n = clamp(x, TEMPO.min, TEMPO.max, bpm);
+      const n = clamp(x, tempos.min, tempos.max, bpm);
       if (n === bpm) return bpm;
       bpm = n;
       if (running) {

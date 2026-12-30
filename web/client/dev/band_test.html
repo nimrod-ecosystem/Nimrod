@@ -21,7 +21,7 @@ and with nothing coming out of a speaker.</p>
 <div id="summary">running…</div>
 
 <script type="module">
-import { createBand, TEMPO, builtIn } from '../band.js';
+import { createBand, TEMPO, SONG_TEMPO, builtIn } from '../band.js';
 import { PHRASES, PLACES, COMMON, normalizePhrase, phraseOf, phraseBy } from '../phrases.js';
 import { MUSIC_SCHEMA, SHARED_TAGS, describe, fits, moveTo } from '../music_schema.js';
 import { motifFor } from '../motif.js';
@@ -221,10 +221,26 @@ function rig(opts = {}) {
       }
       {
         const r = rig(); const set = Array.from({ length: 300 }, (_, i) => r.band.loop({ phrase: FOURS, at: i * 4, until: i * 4 + 4 })), hand = r.band.loop({ phrase: FOURS });
-        check('*** a whole song can be laid out ahead, and a finger can still start one ***', set.filter(Boolean).length === 256 && !!hand && !r.band.loop({ phrase: FOURS, at: 4, until: 4 })); r.band.destroy();
+        check('*** a whole song can be laid out ahead, and a finger can still start one ***', set.every(Boolean) && !!hand && !r.band.loop({ phrase: FOURS, at: 4, until: 4 })); r.band.destroy();
         const audio = createAudioBus(), v = rig({ audio, audioId: 'b' }); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
         v.band.tempo(60); v.band.loop({ phrase: FOURS, sound: 'a', at: 16 }); v.band.play({ from: 18 }); v.go(1); const quiet = v.said.length === 0; audio.setActive('video', false); v.go(0.5);
         check('a video has the speaker: it begins at the beat it was given, afterward', quiet && by(v, 'a')[0]?.midi === 62, J(by(v, 'a'))); v.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60);
+        r.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); r.band.loop({ phrase: FOURS, sound: 'later', at: 0, until: 8, base: 2 }); r.band.loop({ phrase: HELD, sound: 'h', at: 4, until: 12, base: 0 });
+        r.band.play(); r.go(12); const C = by(r, 'cut'), L = by(r, 'later'), H = by(r, 'h');
+        check('*** a clip cut in two goes on from where it was cut ***', J(C.map((n) => n.midi)) === '[63,60,61,62,63]' && C.every((n, i) => near1(n.at, 6.1 + i)), J(C.map((n) => [n.at, n.midi])));
+        check('...one whose beginning is still to come waits for it', L.length === 6 && near1(L[0].at, 2.1) && L[0].midi === 60, J(L.map((n) => [n.at, n.midi])));
+        check('...and a held note from before the cut is not struck again', H.length === 1 && near1(H[0].at, 8.1) && near1(H[0].long, 4), J(H)); r.band.destroy();
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); s.band.play({ from: 9 }); s.go(3);
+        check('...and the same begun partway', J(by(s, 'cut').map((n) => n.midi)) === '[62,63]' && near1(by(s, 'cut')[0].at, 0.1), J(by(s, 'cut'))); s.band.destroy();
+      }
+      {
+        const r = rig(), many = Array.from({ length: 32 }, (_, i) => r.band.loop({ phrase: FOURS, sound: `row${i % 16}`, at: i < 16 ? 0 : 4, until: i < 16 ? 4 : 8 })); r.band.tempo(60); r.band.play(); r.go(9);
+        check('*** sixteen rows, each clip ending as the next begins: not a note is missing ***', many.every(Boolean) && r.said.length === 128 && r.band.state().loops === 0, String(r.said.length)); r.band.destroy();
+        const f = rig({ tempos: SONG_TEMPO }); check('*** a song may be faster than the panels go, and they are as they were ***', f.band.tempo(200) === 200 && f.band.tempo(999) === 240 && TEMPO.max === 160);
+        f.band.tempo(240); f.band.loop({ phrase: FOURS, sound: 'a', at: 0 }); f.band.play(); f.go(10); const F = by(f, 'a'); check('...with every note in its place', F.length > 39 && F.every((n, i) => near1(n.at, 0.1 + i * 0.25)) && f.band.state().late === 0, String(F.length)); f.band.destroy();
       }
       {
         // A speaker 0.3 s behind, as over Bluetooth, on a browser that says which moment is being heard.
