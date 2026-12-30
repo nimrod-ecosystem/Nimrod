@@ -24,7 +24,7 @@ import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { speak } from './voice.js';
-import { pageIsOver, whoseHere } from './auth.js';
+import { pageIsOver, whoseHere, WHOSE_MS } from './auth.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
@@ -44,9 +44,6 @@ const HELD_MS = 2000;
 // 0.14 s (2026-12-30), so three seconds is a site in trouble, and still sooner than the 5 to 8 a dashboard took. A guess.
 const ANSWER_MS = 3000;
 const LOOK_MS = 50;                    // how often it looks for that moment
-// How often it looks at whose browser this is now (auth.js whoseHere: a cookie, read on this device). A quarter of a second: a
-// word being said then stops before the next one, and four reads a second cost nothing that shows. A guess.
-const WHOSE_MS = 250;
 
 /**
  * WHOSE BOARD MAY BE DRAWN, AND WHEN (2026-12-30). `me`: a promise of auth.js whoIsHere, already on its way.
