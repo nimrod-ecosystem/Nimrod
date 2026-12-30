@@ -254,7 +254,7 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       {
         // One that is changed while it plays. A pad with nothing on it plays nothing, so whether a note comes back says which kit it was.
         const at = (pads0) => ({ kit_k: normalizeKit({ id: 'k', name: 'K', pads: pads0, updated: 1 }) }); let now = at([{ name: 'Boom', hit: 'kick' }]); const live = createSongPads({ row: () => now }), one = live.instrumentFor('kit:k'), ac = createFakeAudioContext(), hit = () => !!one.play(ac, ac.destination, { midi: 36, at: 0 });
-        const first = hit(); now = at([{ name: 'Nothing' }]); live.changed(); const then = hit(); now = at([{ name: 'Clap', hit: 'clap' }]); live.changed(); check('*** a kit that is changed is heard as it is now, by who has it already ***', first && !then && hit(), J([first, then])); one.quiet();
+        const first = hit(); now = at([{ name: 'Nothing' }]); live.changed(); const then = hit(); now = at([{ name: 'Snare', hit: 'snare' }]); live.changed(); check('*** a kit that is changed is heard as it is now, by who has it already ***', first && !then && hit(), J([first, then])); one.quiet();
       }
       check('a store that fails is one that has none', await createSongPads({ row: () => row, sounds: { blob: async () => { throw new Error('no'); } } }).ready(s) === 2);
     }
