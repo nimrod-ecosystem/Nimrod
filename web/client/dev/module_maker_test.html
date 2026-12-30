@@ -69,8 +69,11 @@ import { handTurns } from '../props3d.js';
 import { allPortsOf } from '../wires.js';
 import '../modules/counter.js';
 import { verbTarget } from '../actions.js';
+import { createModelsKept } from '../models_kept.js';
 
 const out = document.getElementById('results'), stage = document.getElementById('stage');
+// Kept on this device before a panel is opened, by somebody else than the panel's own list of them: as one brought in with the World Builder on another day.
+const before = createModelsKept(), [ramp] = (await before.add([new File(['v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'], 'Maker ramp.obj')])).added;
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
   const ok = !!cond; ok ? passed++ : failed++;
@@ -830,6 +833,8 @@ try {
       t.press('add'); t.press(`add:${of}`); const got = project().place.rooms.a.things.at(-1).of;
       check(`*** ${of} from its button is what goes in the room ***`, got === of && !/is gone/.test(n.el.textContent), got); v.press('undo');
     }
+    t.press('add'); check('*** a model brought in from a file on another day is on the shelf ***', !!ramp && !!t.el.querySelector(`[data-act="add:mine:${ramp?.id}"]`), t.el.textContent.slice(-160));
+    t.press(`add:mine:${ramp.id}`); check('... and it is what goes in the room, by its name', project().place.rooms.a.things.at(-1).of === `mine:${ramp.id}` && /Maker ramp/.test(n.el.textContent), n.el.textContent.slice(0, 80)); v.press('undo'); await before.remove(ramp.id);
     check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
     v.press('play');
     check('*** Play: the ways to walk are buttons, and the rest says to press Stop ***', ['go:up', 'jump', 'use', 'stop'].every((a) => v.all(`[data-act="${a}"]`).length) && [t, n, w].every((x) => /Press Stop/.test(x.el.textContent)));

@@ -241,14 +241,14 @@ function mountSignals(el, project) {
   } };
 }
 /** A pane that is one thing for a place, and another for an open module. */
-const either = (place, module) => (el, project, root) => {
+const either = (place, module) => (el, project, root, light, keepLight) => {
   let now = null, kind = null;
-  const pick = () => { const k = !!project.get().module; if (k !== kind) { now?.destroy?.(); el.innerHTML = '<div></div>'; kind = k; now = (k ? module : place)(el.firstChild, project, root); } return now; };
+  const pick = () => { const k = !!project.get().module; if (k !== kind) { now?.destroy?.(); el.innerHTML = '<div></div>'; kind = k; now = (k ? module : place)(el.firstChild, project, root, light, keepLight); } return now; };
   return { draw: () => pick().draw(), act: (...a) => pick().act(...a), destroy() { now?.destroy?.(); now = null; kind = null; } };
 };
 
 // ---- Things ----
-function mountThings(el, project) {
+function mountThings(el, project, root, light, keepLight = (f) => f()) {
   let adding = false;
   const box = boxFor(project);
   function draw() {
@@ -270,6 +270,8 @@ function mountThings(el, project) {
     }
     draw();
   }
+  // The models somebody brought in are kept on this device, and it has to be asked for them once. Without this they were on the shelf in the World Builder and not here.
+  if (!myModels.list().length) myModels.load().then((all) => { if (all.length && el.isConnected) keepLight(draw); });
   return { draw, act };
 }
 
