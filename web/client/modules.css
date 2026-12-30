@@ -1723,6 +1723,18 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
   --ab-line:#000000;--ab-lit:#000000}
 .aboard.ab-hc .ab-word{text-shadow:none}
 .aboard.ab-hc .ab-surface{display:none}
+/* THE LIGHT IN HIGH CONTRAST IS THE CARD TURNED AROUND: black, with a white word, and a black ring. Every edge is black
+   here, so a black edge marked nothing, and the pale green ring was 1.47 to 1 on white, where 3 to 1 is the usual least.
+   The message buttons and the replies turn around the same way. Turning the two colours over does the word as well. */
+.aboard.ab-hc :is(.ab-card,.ab-msgb,.ab-reply).ab-lit{--ab-card:#000000;--ab-ink:#ffffff;background:#000000;
+  color:#ffffff;border-color:#000000}
+.aboard.ab-hc .ab-card.ab-lit{box-shadow:0 0 0 var(--ab-ring) #000000}
+/* Its picture stays on white, drawn as it was: the drawings and photos were picked for a white card. The white reaches 2
+   hundredths of a card past the picture, inside the 3 between it and the word. */
+.aboard.ab-hc .ab-card.ab-lit :is(.ab-sym,.ab-img){background:#ffffff;color:#000000;
+  border-radius:calc(var(--u,1px) * 3);box-shadow:0 0 0 calc(var(--u,1px) * 2) #ffffff}
+/* Say it is filled in on the other boards. Here that is how the light looks, so it waits white like the rest. */
+.aboard.ab-hc .ab-msg-say:not(.ab-lit){background:var(--ab-card);color:var(--ab-ink)}
 
 /* *** THE WHOLE-PAGE SCENE CAN ONLY SHOW WHERE NOTHING PAINTS OVER IT. ***
    livescene.js sets [data-live-scene] on <html> while a live theme is on. The page background
