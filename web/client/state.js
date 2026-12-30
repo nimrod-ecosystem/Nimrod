@@ -47,9 +47,10 @@ export const ANSWER_MS = 15 * 1000;
 // The same value, whatever order its keys come back in (a database may keep its own order).
 const plain = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
-// The same lines, in any order: putting somebody on a list again can move them to its end.
-const sameLines = (a, b) => (Array.isArray(a) && Array.isArray(b)
-  ? plain(a.map(plain).sort()) === plain(b.map(plain).sort()) : plain(a) === plain(b));
+// The same value, and for a plain list of names the same names in any order: putting somebody on such a list again can move
+// them to its end. Any other list keeps its order (the parts of a page): there a move is the change itself.
+const names = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const sameLines = (a, b) => (names(a) && names(b) ? plain([...a].sort()) === plain([...b].sort()) : plain(a) === plain(b));
 
 export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRetries = 5,
                                cacheKey = null, staleAfterMs = 3 * 60 * 1000,

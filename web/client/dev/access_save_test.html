@@ -203,6 +203,12 @@ const FALSE_DONE = /They may see|can no longer|can leave a note now|Added|Remove
     const no = await slow;
     check('*** an older read that comes back last does not undo a newer save here ***',
       no.ok === false && st.get().second === 2 && st.getVersion() === s.version && s.data.second === 2, JSON.stringify([no, st.get(), st.getVersion(), s.version]));
+
+    // A move that never went in: the same parts are there, in the old order.
+    s.data = { ...s.data, parts: [{ id: 'a' }, { id: 'b' }] }; s.version++;
+    window.fetch = async (u, o = {}) => { if (u === ROW && o.method) throw new TypeError('Failed to fetch'); return inner(u, o); };
+    const moved = await st.saveNow(() => ({ parts: [{ id: 'b' }, { id: 'a' }] }));
+    check('*** a move that did not go in is not called saved ***', moved.ok === false && st.get().parts[0].id === 'a', JSON.stringify([moved, st.get().parts]));
     st.destroy();
   }
 
