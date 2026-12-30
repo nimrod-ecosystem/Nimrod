@@ -246,7 +246,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
       const { songs, wires } = project.get(), { [arg]: _, ...left } = songs || {}, port = playPort(arg), none = !Object.keys(left).length;
       let next = l; for (let i = (l?.moments?.length || 0) - 1; i >= 0 && next; i -= 1) { const { to } = l.moments[i]; if (to?.instance === SONGS && (none || to.port === port)) next = dropMoment(next, i); }
       if (none && trackOf(next, { instance: SONGS, port: LOUD })) next = dropKey(next, { instance: SONGS, port: LOUD });
-      which = -1; const gone = wires.some((w) => [w.from, w.to].some((x) => x.instance === SONGS && (none || x.port.startsWith(`${arg}.`))));
+      which = -1; const gone = wires.some((w) => [w.from, w.to].some((x) => x.instance === SONGS && (none || x.port.startsWith(`${arg}-`))));
       project.change({ songs: left, line: next || undefined }, gone ? 'It is out. A wire that used it does nothing now.' : ''); toNew(none ? 'song' : `sing:${Object.keys(left)[0]}`); return;
     }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }

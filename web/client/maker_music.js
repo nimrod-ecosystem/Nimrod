@@ -47,8 +47,7 @@ export function withSong(songs, raw) {
   const id = same || `m${n}`; return { songs: { ...had, [id]: s }, id };
 }
 
-export const playPort = (id) => `${id}.play`;
-export const overPort = (id) => `${id}.over`;
+export const playPort = (id) => `${id}-play`, overPort = (id) => `${id}-over`;       // no dot: the line takes an end by its plain name (time_keys.js goodEnd)
 export const STOP = 'stop', LOUD = 'level';
 /** What plays each song, and that it is over, as one end for wires and the line. Null with no songs. Pure. */
 export function endOfSongs(songs) {

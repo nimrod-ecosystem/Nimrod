@@ -230,7 +230,11 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
    * bar takes a switch of its own. FOR there all the time: simpler. AGAINST, and it won: a screen that is only looked at stays clear, and the bar has them for a finger or a mouse.
    */
   let named = null, namedWas = '';
+  // The bar comes up with the first press of a switch, over the ways to go. Kept clear from then on, not only while the light is up: a finger puts that out, and what it is on would move under it.
+  let stepped = false;
+  const clear = (asked) => { stepped = project.playing() && (stepped || !!light()?.awake?.()); room.on(stepped || asked); };
   function names() {
+    if (stepped !== (project.playing() && (stepped || !!light()?.awake?.()))) clear(false);
     const has = Object.entries(ownVerbs() || {}).filter(([, v]) => !v.onBar), now = has.length ? JSON.stringify(has) : '';
     if (now !== namedWas) {
       namedWas = now; named?.remove(); named = null;
@@ -253,7 +257,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     },
     end() { offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
-    settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); room.on(talks || !!ask || !!(project.playing() && project.won())); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
+    settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); clear(talks || !!ask || !!(project.playing() && project.won())); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
     drop() { ask = null; },
     /** The question that is up, for the walk light's `within`: only its own buttons are walked. */
     asking: () => (warned?.el?.isConnected ? warned.el : null),
