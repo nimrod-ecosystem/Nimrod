@@ -362,6 +362,8 @@ try {
       const u = String(url), say = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'X-Nimrod-Login': 'mark-ask' } });
       asks.push(u);
       await sleep(1);
+      if (site.away) throw new TypeError('Failed to fetch');
+      if (/\/api\/me$/.test(u) && site.me) return say(200, { user: site.me });
       if (/\/api\/profiles$/.test(u)) { if (site.hang === 'reading') return new Promise(() => {}); return say(200, { profiles: [{ id: 'p1', person_id: site.whose }] }); }
       if (/\/api\/people\/r\/events\/notify/.test(u) && init.method === 'POST') {
         posts.push(JSON.parse(init.body));
@@ -372,9 +374,9 @@ try {
       return say(404, {});
     };
     console.error = () => {};
-    const robin = { id: 'r', name: 'Robin' };
+    const robin = { id: 'r', name: 'Robin' }, notMe = () => asks.filter((u) => !/\/api\/me$/.test(u));
     const from = async (more = {}, me = Promise.resolve({ status: 200, me: { user: 'login-a' } })) => {
-      Object.assign(site, { whose: 'me', people: [{ id: 'me', name: 'Sam' }, robin], status: 200, hang: '' }, more);
+      Object.assign(site, { whose: 'me', people: [{ id: 'me', name: 'Sam' }, robin], status: 200, hang: '', away: false, me: '' }, more);
       both.length = post.length = posts.length = asks.length = toldNobody.length = 0;
       forgetLogins();
       withMail();
@@ -399,16 +401,16 @@ try {
       let tell;
       c = await from({}, new Promise((res) => { tell = res; }));
       press(c); await sleep(80);
-      check('*** the site has not said who is signed in: nothing is asked of it, and the press is answered ***', !asks.length && notAsked() === 1, `${asks} ${both}`);
+      check('*** the site has not said who is signed in: nothing is asked of it, and the press is answered ***', !notMe().length && notAsked() === 1, `${asks} ${both}`);
       tell({ status: 200, me: { user: 'login-a' } }); await sleep(100);
       check('*** ...it says so: sent at once ***', posts.length === 1 && answers() === 1, `${posts.length} ${both}`);
       early.drop();
       c = await from({}, Promise.resolve({ status: 200, me: { user: 'login-b' } }));
       press(c); await sleep(80);
-      check('...somebody else is signed in: nothing is sent', !asks.length); early.drop();
+      check('...somebody else is signed in: nothing is sent', !notMe().length); early.drop();
       c = await from({}, Promise.reject(new Error('no answer')));
       early.who('login-a'); press(c); await sleep(80);
-      check('...only this device\'s own copy says so: nothing is sent', !asks.length);
+      check('...only this device\'s own copy says so: nothing is sent', !notMe().length);
       early.who('login-a', true); await sleep(80);
       check('...and once the site has, it is', posts.length === 1); early.drop();
 
@@ -424,6 +426,26 @@ try {
       check('the dashboard is another person\'s now: not sent from here', !posts.length && notAsked() === 1, both.join());
       await early.finish(); await sleep(60);
       check('...the dashboard\'s board sends it', !posts.length && post.length === 1, `${posts.length} ${post.length}`);
+
+      // THE SITE IS AWAY FOR A MOMENT, just as the card is pressed. The dashboard may never come up, so nothing here waits for it.
+      const sentWithin = async (ms) => { const t = performance.now(); while (!posts.length && performance.now() - t < ms) await sleep(50); return posts.length; };
+      c = await from({ away: true });
+      press(c); await sleep(1500);
+      const nothingYet = !posts.length && notAsked() === 1;
+      site.away = false;
+      check('*** the site is away at the press: the ask goes by itself within seconds of its coming back ***', nothingYet && await sentWithin(4000) === 1, `${posts.length} ${both}`);
+      await sleep(2600);
+      check('...once, and the wait was said once', posts.length === 1 && !post.length && notAsked() === 1 && answers() === 1, `${posts.length} ${both}`); early.drop();
+      c = await from({ away: true, me: 'login-a' }, Promise.reject(new Error('no answer')));
+      early.who('login-a');                          // the page goes on with this device's copies, and does not ask who is here again
+      press(c); await sleep(300);
+      site.away = false;
+      check('*** ...also when the page\'s own question who is here went unanswered ***', await sentWithin(7000) === 1, `${posts.length} ${asks}`); early.drop();
+      c = await from({ away: true });
+      press(c); await sleep(400);
+      site.away = false;
+      await early.quiet();
+      check('*** a page that has to load again asks first, now that the site answers ***', posts.length === 1 && !both.some((t) => /has to load again/.test(t)), `${posts.length} ${both}`); early.drop();
 
       c = await from({ hang: 'reading' });
       press(c);

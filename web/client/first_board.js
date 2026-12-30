@@ -11,7 +11,7 @@
 //
 // A CARD THAT ASKS SOMEBODY TO COME is sent from here, because waiting makes help come later (`askNow`): once the site itself has said
 // that the note's login is signed in, with the dashboard's person and the people who may be asked read fresh. Where that cannot be done,
-// the dashboard's board sends it, as soon as that is there. However often it is pressed here, one ask is sent, and one that may have
+// it is tried again every few seconds, or the dashboard's board sends it, as soon as that is there. However often it is pressed here, one ask is sent, and one that may have
 // arrived is not sent again by itself. A press not sent within a second is answered: nobody has been asked yet, and the page has to stay
 // open for it (a page that is closed can tell nobody). That is said once, not once for each press. If the board goes with
 // nothing to hand it to, it says that nobody was asked: silence could be taken for somebody on their way (come_ask.js).
@@ -25,7 +25,8 @@ import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { speak } from './voice.js';
-import { pageIsOver, whoseHere, WHOSE_MS, ME_MS } from './auth.js';
+import { pageIsOver, whoseHere, whoIsHere, pageHeaders, sawLogin, httpError, WHOSE_MS, ME_MS } from './auth.js';
+import { boardComeAsk } from './come_ask.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
@@ -46,8 +47,13 @@ const HELD_MS = 2000;
 const ANSWER_MS = 3000;
 // How long an ask may take before it counts as not answered: as long as the site has to say who is here (auth.js ME_MS).
 const ASK_ANSWER_MS = ME_MS;
-// An ask usually takes about half a second (three short questions of the site). After a second without an answer, the press is answered.
+// An ask is two questions of the site at once, and then the letter. The letter left 0.3 s after the press, over HTTP/2 with 40 and with
+// 150 ms there and back (2026-12-30); 3.5 to 4 s when the ask's files (40 of them) waited behind the dashboard's. They are 4 small ones now, and come with the board.
+// After a second without an answer, the press is answered.
 const ASK_SOON_MS = 1000;
+// THE SITE IS AWAY FOR A MOMENT, just as the card is pressed: how long until it is asked again. Two seconds: the ask goes within a few
+// seconds of the site being back. AGAINST sooner: a site that is starting again, asked by every screen at once.
+const AGAIN_MS = 2000;
 const LOOK_MS = 50;                    // how often it looks for that moment
 
 /**
@@ -145,57 +151,92 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     tellAsk(a, text);
     if (!asked) asks.delete(a.who.id);         // nobody was asked, or nobody can tell, so the next press tries again
   }
-  // Read when a board with such a card opens, not at the press: on a slow connection they came behind the whole dashboard's files.
-  const askFiles = () => Promise.all([import('./come_ask.js'), import('./panel_account.js')]);
-  if (/"act":"come"/.test(JSON.stringify(note.row))) askFiles().catch(() => {});       // (a press reads them again)
+  /** A question of the site, as the note's login: fresh, never this device's copy, since it decides who is asked. */
+  async function siteSays(path, more = {}) {
+    const user = note.user || null, { headers, ...rest } = more;
+    const res = await fetch(path, { ...rest, headers: { ...pageHeaders(user), ...headers } });
+    if (sawLogin(user, res) || !res.ok) throw httpError(res, `${path.split('?')[0]} -> ${res.status}`);
+    return res.json();
+  }
+  const saidNo = (err) => err?.status >= 400 && err.status < 500;         // an answer, and the same one next time
+  /** `read(signal)` until it is answered, asked again every AGAIN_MS, for `askMs` at most. Two at a time: a browser has few connections. */
+  function untilAnswered(read) {
+    const stop = new AbortController();
+    let open = 0, tick, over;
+    return new Promise((yes, no) => {
+      const once = () => {
+        if (open > 1) return;
+        open += 1;
+        read(stop.signal).then(yes, (err) => { if (saidNo(err)) no(err); }).finally(() => { open -= 1; });
+      };
+      tick = setInterval(once, AGAIN_MS);
+      over = setTimeout(() => no(new Error('first board: no answer yet')), askMs);
+      once();
+    }).finally(() => { clearInterval(tick); clearTimeout(over); stop.abort(); });
+  }
   /** The site has said who is signed in. */
   function known(user) {
     if (!user || user !== note.user) return;
     sure = true;
     for (const a of unasked()) askNow(a);
   }
+  // THE PAGE'S OWN QUESTION WENT UNANSWERED (the site was away for a moment), and the page may go on with its copies and never ask again.
+  // So while an ask waits for it, this board asks.
+  let looking = false, meOver = false;
+  async function lookWho() {
+    if (looking || !meOver) return;
+    looking = true;
+    while (!sure && !gone && !other() && unasked().length) {
+      const w = await whoIsHere(new URLSearchParams(search).get('user')).catch(() => null);
+      if (w?.me?.user) known(w.me.user);
+      if (w?.me?.user || w?.status === 401) break;
+      await new Promise((res) => setTimeout(res, AGAIN_MS));
+    }
+    looking = false;
+  }
   /**
    * Send one ask from here (come_ask.js, as the dashboard's board does). The letter names the note's login, so the site refuses it if
-   * somebody else has signed in. ONCE: when nothing was sent, the dashboard's board may send it. When it was sent and no answer came, it
-   * may have arrived, so it is not sent again unless the card is pressed again, and that is said.
+   * somebody else has signed in. ONCE: while nothing was sent, it is tried again until it can be, here or by the dashboard's board. When
+   * it was sent and no answer came, it may have arrived, so it is not sent again unless the card is pressed again, and that is said.
    */
   async function askNow(a) {
-    if (!sure || a.sent || a.tried || gone || other() || !note.person || !note.profile) return;
+    if (a.sent || a.tried || asks.get(a.who.id) !== a || gone || other() || !note.person || !note.profile) return;
+    if (!sure) { lookWho(); return; }
     a.sent = a.tried = true;
     asking += 1;
-    let people = null, posted = false, refused = false, late = false, r = null;
-    const soon = setTimeout(() => { if (!posted && !gone && !other()) tellNotYet(a); }, ASK_SOON_MS);
+    let posted = false, refused = false, late = false, r = null, again = true;
+    const soon = setTimeout(() => { if (!posted && !a.text && !gone && !other()) tellNotYet(a); }, ASK_SOON_MS);
     try {
-      const work = (async () => {
-        const [{ boardComeAsk }, { panelAccount }] = await askFiles();
-        const acc = panelAccount({ personHost: { personId: note.person, user: note.user } });
-        const rows = await acc.profiles.list();
-        if ((rows || []).find((p) => p.id === note.profile)?.person_id !== note.person) return null;     // the dashboard is somebody else's now
-        const press = boardComeAsk({ ...acc, profiles: { list: async () => rows }, people: async () => (people = await acc.people()),
-          makePersonEvents: (...x) => {
+      const [{ profiles }, { people }] = await untilAnswered((signal) => Promise.all([siteSays('/api/profiles', { signal }),
+        siteSays(`/api/people?viewer=${encodeURIComponent(note.person)}`, { signal })]));
+      if ((profiles || []).find((p) => p.id === note.profile)?.person_id !== note.person || !people?.length) again = false;     // the dashboard is somebody else's now
+      else {
+        const press = boardComeAsk({ signedIn: true, personId: () => note.person, personName: () => people.find((p) => p.id === note.person)?.name || '',
+          profiles: { list: async () => profiles }, people: async () => people,
+          makePersonEvents: (pid, stream) => ({ append: async (kind, data) => {
             if (late || gone || other()) throw new Error('first board: too late to ask from here');
-            const mail = acc.makePersonEvents(...x);
-            return { destroy: () => mail.destroy?.(), append: async (kind, data) => {
-              posted = true; a.at = Date.now();
-              try { return await mail.append(kind, data); } catch (err) { refused = err?.status >= 400 && err.status < 500; throw err; }
-            } };
-          } });
-        return press(a.who, { say() {} });
-      })();
-      r = await Promise.race([work, new Promise((res) => setTimeout(res, askMs, null))]);
-    } catch (err) { console.error('first board: asking from here', err); }
+            posted = true; a.at = Date.now();
+            try {
+              return await siteSays(`/api/people/${pid}/events/${stream}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, data }) });
+            } catch (err) { refused = saidNo(err); throw err; }
+          } }) });
+        r = await Promise.race([press(a.who, { say() {} }), new Promise((res) => setTimeout(res, askMs, null))]);
+      }
+    } catch (err) { console.error('first board: asking from here', err); if (saidNo(err)) again = false; }
     late = true;
     clearTimeout(soon);
     asking -= 1;
     if (other()) return;
     let text = r?.said || '';
     if (posted && !refused && !r?.reached.length) text = `I could not tell whether that reached ${a.who.name || 'them'}. Press the card again to ask again.`;
-    else if (!posted && !people?.length) text = '';                 // nothing was sent, and nothing is known: the dashboard's board asks
+    if (gone && !posted) text = '';
     if (text) { if (gone) say(text); else askWent(a, text, !!r?.reached.length); return; }
     a.sent = false;
     if (gone) { say('That page is not open now, so nobody was asked to come.'); return; }
     sendAsks();
-    if (!a.sent) tellNotYet(a);
+    if (a.sent) return;
+    if (!a.text) tellNotYet(a);
+    if (again) { a.tried = false; setTimeout(() => askNow(a), AGAIN_MS); }
   }
   /** Send what is not sent yet, through the dashboard's own board. This one stays up and says how it went. */
   function sendAsks() {
@@ -287,13 +328,15 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     for (const { text, ...how } of left) output.say(text, how);
   }
 
-  Promise.resolve(me).then((w) => known(w?.me?.user), () => {});      // the site's own answer, whenever it comes
+  // The site's own answer, whenever it comes. None: this board asks, once somebody is waiting for it.
+  Promise.resolve(me).then((w) => known(w?.me?.user), () => {}).finally(() => { meOver = true; if (unasked().length) setTimeout(lookWho, AGAIN_MS); });
 
   return {
     el: host,
     who(user, isSure = false) { if ((user || '') !== (note.user || '')) { hush(); forgetNote(key, storage); return false; } if (isSure) known(user); return true; },
     async quiet() {
       const look = () => new Promise((res) => setTimeout(res, LOOK_MS));
+      for (const a of unasked()) askNow(a);                        // the site has just answered: it can go now
       while (!gone && !quiet()) await look();
       if (gone || !unasked().length) return;
       for (const a of unasked()) askWent(a, `This page has to load again, and ${nameOf(a.who)} has not been asked. Please press the card again after that.`, false);

@@ -17,7 +17,7 @@
 // A CARD ON AN AAC BOARD does the same (`boardComeAsk`, modules/board.js; beta): the card holds WHO by id, so it asks that person
 // and nobody else with a name like theirs.
 import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM } from './notify.js';
-import { personByName } from './intercom_ask.js';
+import { personByName } from './person_by_name.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
 const EVERYBODY = ['everybody', 'everyone'];
