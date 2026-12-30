@@ -226,6 +226,7 @@ import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from gam
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
+import { createLightRoom } from './bar_room.js';
 import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
 import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
@@ -11645,6 +11646,13 @@ export async function mountKiosk(root, {
   };
   // bar toggle: the toggle's own key does not wake the bar on its way to toggling it.
   const pokeOnKey = (e) => { if (!isBarToggleKey(e)) autoPoke(); };
+  // The bar those presses bring up is not over the lit button (bar_room.js createLightRoom). A switch's press is told by EDGE_TOPIC, which has no keydown.
+  const lightRoom = createLightRoom(kioskEl, { comes: () => barShowing() || barMayPopUp(), restMs: BAR_HIDE_MS });
+  root.addEventListener('keydown', lightRoom.press, { passive: true });
+  root.addEventListener('pointerdown', lightRoom.touch, { passive: true, capture: true });
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down') lightRoom.press(); }), () => {
+    root.removeEventListener('keydown', lightRoom.press); root.removeEventListener('pointerdown', lightRoom.touch, { capture: true }); lightRoom.destroy();
+  });
   root.addEventListener('pointerdown', pokeOnPress, { passive: true });
   root.addEventListener('keydown', pokeOnKey, { passive: true });
   // Starts hidden, deliberately — it pops up on the first real interaction (a touch, a key)

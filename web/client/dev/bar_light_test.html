@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bar_light: the lit button is not under the bar</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stand,#root{position:relative;width:1000px;height:600px;margin-top:16px;overflow:hidden}
+  .stand .kiosk,#root .kiosk{position:absolute}
+  .long{position:absolute;inset:0;overflow:auto}
+  .long button,.low button{display:block;height:44px;width:300px;margin:4px auto}
+  .low{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end}
+</style>
+</head>
+<body>
+<h1>bar_light: the lit button is not under the bar</h1>
+<p>Walking a panel with one switch, the bar came up at each press and lay over the button about to be pressed. bar_room.js createLightRoom. The last section needs the server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<div id="root"></div>
+<script type="module">
+import { createLightRoom } from '../bar_room.js';
+import { createControlWalk } from '../control_walk.js';
+import { createBus } from '../bus.js';
+import { verbTopic } from '../actions.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+
+const out = document.getElementById('results'), root = document.getElementById('root');
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await wait(40); } return false; };
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const R = (el) => el.getBoundingClientRect();
+const over = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+const many = (n) => Array.from({ length: n }, (_, i) => `<button>Button ${i + 1}</button>`).join('');
+
+/** A dashboard with `cells` side by side and a bar that floats: the plain one, or one put on the page. */
+function rig(cells, { placed = false, ...opts } = {}) {
+  const stand = document.createElement('div'); stand.className = 'stand';
+  const bar = 'position:absolute;left:250px;right:250px;bottom:10px;height:120px;width:500px;transform:none;box-sizing:border-box';
+  const grid = `<div class="k-stage k-grid" style="display:grid;grid-template-columns:repeat(${cells.length},minmax(0,1fr))">${cells.map((h) => `<div class="k-cell"><div class="k-mod" style="position:relative">${h}</div></div>`).join('')}</div>`;
+  stand.innerHTML = placed
+    ? `<div class="kiosk"><div class="k-dash"><div class="view">${grid}<div class="v-dock-bottom" style="position:absolute;left:0;right:0;bottom:0"><div class="v-chrome" style="width:100%"><div class="tb-bar" style="${bar}"></div></div></div></div></div></div>`
+    : `<div class="kiosk">${grid}<div class="k-controls hidden" style="${bar}"></div></div>`;
+  document.getElementById('host').append(stand);
+  const room = createLightRoom(stand.querySelector('.kiosk'), opts), cell = [...stand.querySelectorAll('.k-cell')], barEl = stand.querySelector('.tb-bar, .k-controls');
+  return { stand, room, cell, bar: barEl, pad: (i = 0) => parseFloat(cell[i].style.paddingBottom) || 0, end() { room.destroy(); stand.remove(); } };
+}
+
+try {
+  for (const placed of [false, true]) {
+    section(placed ? 'a bar put on the page' : 'the plain bar, tucked away until a press');
+    const r = rig([`<div class="long">${many(30)}</div>`], { placed }), box = r.stand.querySelector('.long'), walk = createControlWalk(box);
+    walk.next(); await frames(); check('nobody has pressed: nothing moves', r.pad() === 0);
+    r.room.press(); await frames(); check('the light is at the top: the panel keeps all its room', r.pad() === 0);
+    let hid = 0, away = 0;
+    for (let i = 0; i < 29; i++) { walk.next(); await frames(); const l = R(walk.current()); if (over(l, R(r.bar))) hid += 1; if (l.bottom > R(box).bottom + 1 || l.top < R(box).top - 1) away += 1; }
+    check('*** all the way down a long panel, the lit one is never under the bar ***', hid === 0 && walk.current().textContent === 'Button 30', `${hid} hidden, at ${walk.current().textContent}`);
+    check('... and never out of sight', away === 0, away);
+    check('(the panel gave up what the bar covers, and no more)', Math.abs(r.pad() - (R(r.cell[0]).bottom - R(r.bar).top)) <= 1, r.pad());
+    walk.next(); await frames(); check('*** the light back at the top: the room stays, so nothing moves under a press ***', r.pad() > 0);
+    r.end(); check('closed, it leaves nothing on the panel', r.pad() === 0);
+  }
+
+  section('which panel, and when');
+  {
+    const r = rig([`<div class="low">${many(2)}</div>`, `<div class="low">${many(2)}</div>`]), lit = (i, on = true) => r.cell[i].querySelector('button:last-child').classList.toggle('is-scan', on);
+    r.room.press(); lit(0); await frames();
+    check('*** two panels: only the one with the light gives way ***', r.pad(0) > 0 && r.pad(1) === 0 && !over(R(r.cell[0].querySelector('.is-scan')), R(r.bar)), `${r.pad(0)} ${r.pad(1)}`);
+    const n = document.createElement('div'); n.className = 'low'; n.innerHTML = '<button>One</button><button class="is-scan">Two</button>'; r.cell[1].querySelector('.k-mod').replaceChildren(n); await frames();
+    check('*** a panel drawn again with its light on is seen too ***', r.pad(1) > 0);
+    r.end();
+  }
+  for (const [what, html, gives] of [
+    ['a game that marks its light data-on', '<div class="low"><button data-on="1">A</button></div>', true], ['... or data-lit', '<div class="low"><button data-lit="1">A</button></div>', true],
+    ['a board’s card', '<div class="low"><button class="ab-lit">A</button></div>', true], ['a word card', '<div class="low"><button class="cbx-lit">A</button></div>', true],
+    ['one switched off is not lit', '<div class="low"><button data-on="0">A</button></div>', false],
+    ['a whole panel that is marked: its top is what is looked at', '<div class="long" data-on="1"></div>', false],
+    ['a light beside the bar, not under it', '<div class="low"><button class="is-scan" style="margin:0;width:100px">A</button></div>', false],
+  ]) { const r = rig([html]); r.room.press(); await frames(); check(`${gives ? '*** ' : ''}${what}${gives ? ' ***' : ''}`, (r.pad() > 0) === gives, r.pad()); r.end(); }
+  {
+    const r = rig([`<div class="low">${many(1)}</div>`]); r.cell[0].querySelector('button').focus({ focusVisible: true }); r.room.press(); await frames();
+    if (r.cell[0].querySelector(':focus-visible')) check('*** what the keyboard is on is not under it either ***', r.pad() > 0); else check('(not looked at: this window is not the one in front, so nothing in it has the keyboard)', true); r.end();
+    const q = rig(['<div class="low"><button class="is-scan">A</button></div>'], { comes: () => false }); q.room.press(); await frames(); check('a bar that does not come up by itself takes nothing', q.pad() === 0); q.end();
+    const t = rig(['<div class="low"><button class="is-scan">A</button></div>'], { restMs: 120 }); t.room.press(); await frames(); const had = t.pad(); t.room.touch(); await frames();
+    check('a finger: not moved under it at once', had > 0 && t.pad() === had); check('*** ... and given back when it has been still ***', await until(() => t.pad() === 0, 2000));
+    t.room.press(); await frames(); check('*** a switch again: kept again ***', t.pad() === had); t.room.touch(); t.room.press(); await wait(200); check('a press right after a touch keeps it', t.pad() === had); t.end();
+  }
+
+  section('the light going from panel to panel, and a short screen');
+  {
+    const r = rig([`<div class="low">${many(1)}</div>`, `<div class="low">${many(1)}</div>`]), btn = r.cell.map((c) => c.querySelector('button')); let changes = 0;
+    const eye = new MutationObserver((l) => { changes += l.length; }); for (const c of r.cell) eye.observe(c, { attributes: true, attributeFilter: ['style'] });
+    r.room.press();
+    for (let i = 0; i < 12; i++) { btn[i % 2].classList.add('is-scan'); btn[1 - i % 2].classList.remove('is-scan'); await frames(); }
+    check('*** from one panel to the other and back, six times: each gives way once, and neither moves again ***', changes === 2 && r.pad(0) > 0 && r.pad(1) > 0, `${changes} changes`); eye.disconnect(); r.end();
+  }
+  // A page zoomed to 200% is a window half as wide and high, so these are both. The bar takes 40% of a short screen at most (kiosk.css).
+  for (const h of [360, 280, 200]) {
+    const r = rig([`<div class="long">${many(12)}</div>`]), box = r.stand.querySelector('.long'), walk = createControlWalk(box); r.stand.style.height = `${h}px`; r.bar.style.height = `${Math.min(120, h * 0.4)}px`; let least = 1;
+    r.room.press();
+    for (let i = 0; i < 12; i++) { walk.next(); await frames(); const a = R(walk.current()), top = Math.min(R(r.bar).top, R(box).bottom); least = Math.min(least, Math.max(0, Math.min(a.bottom, top) - Math.max(a.top, R(box).top)) / a.height); }
+    check(`*** a screen ${h} high: the panel keeps half its height or more, and the lit one can be read ***`, R(box).height >= h / 2 - 1 && least > 0.6, `${Math.round(R(box).height)} high, ${Math.round(least * 100)}% of the lit one seen at worst`); r.end();
+  }
+
+  section('a real screen: the Video maker, one press at a time');
+  {
+    const USER = `barlight-${Math.floor(Math.random() * 1e6)}`, profiles = createProfilesClient({ user: USER });
+    const p = await profiles.create('Bar light'); await profiles.addModule(p.id, 'video_maker');
+    const bus = createBus(), k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus, screenKey: true }), bar = () => root.querySelector('.k-controls');
+    check('(setup) it is up', await until(() => root.querySelector('.vm button')));
+    // The key brings the bar, as any key does; the verb is what a switch on it would send.
+    const press = async (v) => { root.querySelector('.kiosk').dispatchEvent(new KeyboardEvent('keydown', { key: 'F13', bubbles: true })); bus.publish(verbTopic(v)); await frames(); };
+    let hid = [], seen = 0, up = 0, low = 0;
+    // Down through it, going in at every fourth: 60 is twice round what is there when it is new.
+    for (let i = 0; i < 60; i++) {
+      await press(i % 4 === 3 ? 'select' : 'next'); const l = root.querySelector('.vm .is-scan'); if (!l) continue;
+      seen += 1; if (!bar().classList.contains('hidden')) up += 1; const a = R(l), b = R(bar()); if (a.bottom > b.top - 60) low += 1;
+      if (a.height <= R(root).height / 2 && over(a, b)) hid.push(l.textContent.trim().slice(0, 30));
+    }
+    check('(setup) the light went round it, with the bar up, down to where the bar is', seen > 40 && up === seen && low > 0, `${seen} lit, ${up} with the bar, ${low} low`);
+    check('*** the lit button was never under the bar ***', hid.length === 0, hid.join(' | '));
+    window.__ready = `${seen} lit, ${low} low, pad ${root.querySelector('.vm').closest('.k-mod').parentElement.style.paddingBottom}`;
+    if (!new URLSearchParams(location.search).has('keep')) { k.destroy(); root.innerHTML = ''; }
+  }
+} catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>
