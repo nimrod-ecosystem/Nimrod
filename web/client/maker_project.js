@@ -296,7 +296,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   function sing(port) {
     if (port === STOP) { music?.stop(); return; }
     const id = Object.keys(project.songs || {}).find((k) => playPort(k) === port); if (!id || !makeMusic) return;
-    try { music ||= makeMusic((was) => { if (!dead && playing) send(SONGS, songOver(was)); }, (words) => { if (dead || !playing || words === lacks) return; lacks = words; tell('all'); }); loud(); music.play(id, project.songs[id]); } catch (err) { console.error('module maker: a song', err); }
+    try { music ||= makeMusic((was) => { if (dead || !playing) return; if (lacks) { lacks = ''; tell('all'); } send(SONGS, songOver(was)); }, (words) => { if (dead || !playing || words === lacks) return; lacks = words; tell('all'); }); loud(); music.play(id, project.songs[id]); } catch (err) { console.error('module maker: a song', err); }
   }
   const startTalks = () => createTalking({ find: (id) => project.talks?.[id] || null,
     onTurn(t) { tell('all'); let first = true; for (const f of [...listeners]) { try { f(t.say, first, t.by, true); } catch (err) { console.error('module maker: a talk', err); } first = false; } },

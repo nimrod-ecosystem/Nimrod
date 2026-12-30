@@ -1890,6 +1890,19 @@ export const CATALOG = [
       + 'instrument, and it can get louder, softer, or more muffled as the song goes. The song can change speed too. Clips you make in Clips are here, and the '
       + 'ones you make here are there. Your songs are kept for you, and each one can be saved as a file.',
   },
+  // Row 2.878 (2026-12-30): somebody's own videos, cut and layered.
+  {
+    type: 'video_maker',
+    stage: 'beta',
+    title: 'Video maker',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Cut your own videos, and put them together with a song.',
+    needs: 'Videos, pictures, or sounds on this computer.',
+    why: 'Take off the parts you don’t want, put what is left in order, and put one video in the corner of another. A song you made in '
+      + 'Songs can play under it. Your videos stay on your computer: nothing is uploaded. When it is done, make one video file of it to '
+      + 'keep or send. That takes as long as the video does to play.',
+  },
   // Row 2.876 (2026-12-29): a real mixer or controller.
   {
     type: 'studio',

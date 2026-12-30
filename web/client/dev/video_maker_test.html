@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Video maker: the page, and real videos played and saved</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{height:700px;margin:12px 0;border:1px solid #888}
+</style>
+</head>
+<body>
+<h1>Video maker (row 2.878)</h1>
+<p>Two videos of about two seconds are made here, played, cut, layered, and saved. Nothing is kept, and nothing is loud.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import * as F from '../film.js';
+import * as S from '../songs.js';
+import { ROW } from '../film_kept.js';
+import { ROW as SONG_BOOK } from '../songs_kept.js';
+import { createFilmFiles } from '../film_files.js';
+import { fileKind } from '../film_save.js';
+import { TYPE, TOPICS, VIDEO_PORTS } from '../modules/video_maker.js';
+import { createAudioBus } from '../audio_bus.js';
+import { mountModule } from '../module.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import { MODULE_VERBS } from '../actions.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 8000) => { const end = performance.now() + ms; while (performance.now() < end) { if (await f()) return true; await wait(40); } return false; };
+
+/** A video made here: one color for its first half and another for its second, with a soft tone. */
+async function clip(name, first, second, ms = 2000) {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 90; const p = c.getContext('2d'), ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), d = ac.createMediaStreamDestination(); g.gain.value = 0.2; o.connect(g); g.connect(d); o.start();
+  const s = c.captureStream(30); for (const t of d.stream.getAudioTracks()) s.addTrack(t);
+  const kind = fileKind(), r = new MediaRecorder(s, { mimeType: kind.type }), parts = []; r.ondataavailable = (e) => parts.push(e.data);
+  const t0 = performance.now(); let n = 0; const paint = () => { p.fillStyle = performance.now() - t0 < ms / 2 ? first : second; p.fillRect(0, 0, 160, 90); p.fillStyle = '#fff'; p.fillRect((n += 1) % 160, 86, 2, 4); }; paint(); const timer = setInterval(paint, 30);
+  r.start(); await wait(ms); const done = new Promise((yes) => { r.onstop = yes; }); r.stop(); await done; clearInterval(timer); o.stop(); ac.close(); return new File(parts, `${name}.${kind.ext}`, { type: kind.type.split(';')[0] });
+}
+async function picture(name, color) { const c = document.createElement('canvas'); c.width = c.height = 40; const p = c.getContext('2d'); p.fillStyle = color; p.fillRect(0, 0, 40, 40); return new File([await new Promise((y) => c.toBlob(y))], name, { type: 'image/png' }); }
+const mounted = [];
+async function panel({ films = {}, songs = {}, files = null, picks = [], more = {} } = {}) {
+  const bus = createBus(), states = [], saved = [], box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default'); bus.subscribe(TOPICS.state, (s) => states.push(s));
+  const rows = { [ROW]: memoryState(films), [SONG_BOOK]: memoryState(songs) }, film = files || createFilmFiles({ dbName: `video-maker-test-${Date.now()}-${Math.random()}`, folder: async () => ({ source: 'none' }) }), state = memoryState({ buttonsAt: 'panel' });
+  const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('v1') : bus, rootBus: bus, state, makeState: (k) => rows[k] || memoryState({}), audio: createAudioBus({ master: 0.1 }), instanceId: 'v1', filmFiles: film,
+    pickFiles: async () => picks.splice(0).map((file) => ({ file })), handOver: (doc, name, blob) => saved.push({ name, blob }), saved: { list: async () => ({ versions: [], where: 'here' }), save: async () => ({}), drop: async () => {}, file: () => null, back: async () => null }, ...more });
+  await mod.init(); mounted.push(mod);
+  const $ = (q) => box.querySelector(q), has = (a) => !!$(`[data-act="${a}"]`), press = (a) => { const b = $(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} is off`); b.click(); };
+  const pick = async (v) => { if (!await until(() => document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`), 2000)) throw new Error(`no choice ${v}`); document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`).click(); await 0; };
+  const inst = mod.impl, probe = () => inst.__probe();
+  /** The color in the picture, there: 'red', 'green', 'blue', 'dark', or 'other'. */
+  const color = (x = 0.5, y = 0.5) => { const c = $('[data-see]'), [r, g, b] = c.getContext('2d').getImageData(Math.floor(c.width * x), Math.floor(c.height * y), 1, 1).data; return r > 150 && g < 110 && b < 110 ? 'red' : g > 90 && r < 110 && b < 110 ? 'green' : b > 150 && r < 110 && g < 110 ? 'blue' : r + g + b < 60 ? 'dark' : `other ${r},${g},${b}`; };
+  return { bus, box, $, has, press, pick, picks, states, saved, rows, files: film, inst, mod, probe, color, film: () => probe().film, said: () => probe().said };
+}
+
+// A browser keeps the sound off until somebody presses something, and nobody does here. With SUITE_CHROME_ARGS=--autoplay-policy=no-user-gesture-required it is on, and then the file is made as well.
+const listen = new AudioContext(), awake = listen.state === 'running' || await Promise.race([listen.resume().then(() => true), wait(700).then(() => false)]); listen.close(); let skipped = 0;
+(async () => {
+  try {
+    const late = setTimeout(() => { check(`it did not get past: ${out.lastChild?.textContent}`, false); document.getElementById('summary').textContent = `${failed} FAILED / ${passed} passed`; }, 110000);       // what never comes is said, with what came before it
+    const A = await clip('one', '#f00', '#00f'), B = await clip('two', '#080', '#080'), P = await picture('dot.png', '#f00');
+    section('*** bringing in, and looking ***');
+    const p = await panel({ picks: [A] });
+    check('it says videos stay here', /stays on this computer/.test(p.said()), p.said()); check('nothing to play yet', (p.press('play'), await wait(50), /Put a video in/.test(p.said())));
+    p.press('bring'); check('*** a video is in, in a row of its own ***', await until(() => p.film().rows[0]?.spots.length === 1), p.said()); const id = p.film().rows[0].id, long = F.longOf(p.film()); check('...as long as it is', long > 1.4 && long < 3, String(long));
+    check('no name of it is kept with the account', !J(p.rows[ROW].get()).includes('one.')); check('...and the page has it', p.box.textContent.includes('One.') || p.box.textContent.includes('one.'));
+    check('*** its first picture is seen, standing still ***', await until(() => p.color() === 'red'), p.color());
+    p.press('step'); p.press('on'); p.press('step'); p.press('step'); for (let i = 0; i < 4; i += 1) p.press('on'); check('it moves by the step', Math.abs(p.probe().at - 1.4) < 0.11 || p.probe().at > 1, String(p.probe().at));
+    await p.inst.__press(`go:${long - 0.4}`); check('*** another moment of it, the other color ***', await until(() => p.color() === 'blue'), p.color());
+    section('*** played ***');
+    p.press('go:0'); await until(() => p.color() === 'red'); p.press('play'); check('it plays', await until(() => p.probe().playing), p.said()); check('...and says so to the rest', p.states.at(-1)?.playing === true);
+    check('*** the picture goes on by itself ***', await until(() => p.color() === 'blue', 4000), p.color()); check('*** it ends by itself ***', await until(() => !p.probe().playing, 4000) && /the end of the video/.test(p.said()), p.said()); check('...and the place somebody works at has not moved', p.probe().at === 0);
+    p.press('begin'); await until(() => p.probe().playing); await wait(300); p.press('here'); check('*** stop here, and work here ***', !p.probe().playing && p.probe().at > 0.1 && p.probe().at < long, String(p.probe().at));
+    p.press('begin'); p.press('play'); await wait(400); check('stopped before it began, it stays stopped', !p.probe().playing, p.said());
+    section('*** cut, and moved ***');
+    p.inst.__press(`go:${(long / 2 + 0.3).toFixed(2)}`); p.press(`spot:0`); p.inst.__press(`go:${(long / 2 + 0.3).toFixed(2)}`); p.press('cutbefore'); check('*** all before here is off ***', await until(() => p.film().rows[0].spots[0].from > 1), J(p.film().rows)); check('...and it can be let out again', !p.$('[data-act="x:more1"]').disabled);
+    const s0 = p.film().rows[0].spots[0].at; p.inst.__press('undo'); check('undone', p.film().rows[0].spots[0].from === 0 && s0 > 0); p.inst.__press('go:1'); p.press('spot:0'); p.inst.__press('go:1'); p.press('cut'); check('*** in two ***', p.film().rows[0].spots.length === 2 && p.probe().spot === 1, J(p.film().rows)); p.press('spot:0'); p.press('outclose'); check('the first out, and the gap closed', p.film().rows[0].spots.length === 1 && p.film().rows[0].spots[0].at === 0 && p.film().rows[0].spots[0].from === 1); p.inst.__press('undo');
+    p.inst.__press('begin'); await until(() => p.probe().playing); await wait(700); const els = p.inst.__player().__els().filter((e) => !e.paused); check('*** over a cut with nothing taken out, one video goes on ***', els.length === 1, J(els)); p.inst.__press('play'); p.inst.__press('undo');
+    section('*** one over another ***');
+    p.press('addrow'); p.inst.__press('go:0'); p.picks.push(B); p.press('bring'); check('the second one is in front', await until(() => p.film().rows[0].spots.length === 1) && await until(() => p.color() === 'green'), p.color());
+    p.press('place'); await p.pick('topright'); check('*** put in a corner, the one behind is seen again ***', await until(() => p.color(0.4, 0.6) === 'red' && p.color(0.8, 0.2) === 'green'), `${p.color(0.4, 0.6)} ${p.color(0.8, 0.2)}`); p.press('p:left'); check('...and moved', p.film().rows[0].spots[0].place.x === 0.75);
+    p.press('hidden'); check('not seen', await until(() => p.color(0.75, 0.2) === 'red')); p.press('hidden'); p.press('behind'); check('*** behind, it is covered ***', await until(() => p.color(0.75, 0.2) === 'red')); p.press('front');
+    p.press('begin'); await until(() => p.probe().playing); await wait(500); check('both play at once, both joined to the speaker', p.inst.__player().__els().filter((e) => !e.paused && e.routed === awake).length === 2, J(p.inst.__player().__els())); p.inst.__press('play');
+    section('*** the finished file ***');
+    if (!awake) { skipped = 9; p.press('makefile'); check('*** with the sound held back by the browser, it says what to press ***', await until(() => /Press it once with a mouse/.test(p.said()), 4000) && !p.probe().saving && p.has('makefile'), p.said()); } else {
+    p.press('makefile'); check('it says it is being made', p.probe().saving && p.has('makestop')); p.inst.__press('addrow'); check('*** nothing is changed under it ***', p.film().rows.length === 2 && /being made/.test(p.said()));
+    check('*** a file comes out ***', await until(() => p.saved.length === 1, 15000), p.said()); const got = p.saved[0];
+    if (got) {
+      check('...named after it', /^My first video\.(mp4|webm)$/.test(got.name) && /is saved/.test(p.said()), `${got.name} ${p.said()}`); const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(got.blob); await new Promise((r) => { v.onloadeddata = v.onerror = r; }); check('*** it is a real video, full size ***', v.videoWidth === 1280 && v.videoHeight === 720, `${v.videoWidth}x${v.videoHeight} ${got.blob.size}`);
+      if (!Number.isFinite(v.duration)) { v.currentTime = 1e7; await until(() => Number.isFinite(v.duration), 3000); } check('...as long as the film', Math.abs(v.duration - F.longOf(p.film())) < 0.6, `${v.duration} ${F.longOf(p.film())}`);
+      const look = async (t) => { v.currentTime = t; await new Promise((r) => { v.onseeked = r; }); const c = document.createElement('canvas'); c.width = 128; c.height = 72; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 128, 72); return [...x.getImageData(40, 50, 1, 1).data, ...x.getImageData(96, 14, 1, 1).data]; }; const at3 = await look(0.4); check('*** with both in it, one over the other ***', at3[0] > 150 && at3[2] < 110 && at3[5] > 80 && at3[4] < 110, J(at3));
+      const ac = new AudioContext(), buf = await ac.decodeAudioData(await got.blob.arrayBuffer()).catch(() => null), top = buf ? buf.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0) : -1; check('*** and it is heard, at its own loudness, with the panel turned down ***', top > 0.1, String(top)); ac.close(); URL.revokeObjectURL(v.src);
+    }
+    p.press('makefile'); await wait(500); p.press('makestop'); await wait(300); check('stopped: no file, and it can be asked for again', p.saved.length === 1 && !p.probe().saving && p.has('makefile') && !p.probe().playing);
+    }
+    section('*** a song under it ***');
+    {
+      const four = { id: 'low', name: 'low', beats: 4, role: 'keys', key: 60, mode: 'major', sound: 'ready:bell', notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) }; let song = S.addRow(S.newSong('s1', 'Walking')); song = S.putClip(song, song.rows[0].id, four, 0);
+      const q = await panel({ films: { film: p.film() }, songs: { song }, files: p.files }); q.press('song'); await q.pick('s1'); check('a song of theirs is under it, named', q.film().song.id === 's1' && q.box.textContent.includes('The song: Walking')); q.inst.__press('begin'); check('*** it plays with it ***', await until(() => q.probe().playing, 15000) && !/left out/.test(q.said()), q.said()); q.inst.__press('play');
+      check('no song that is gone is hidden', (q.rows[SONG_BOOK].set({ song: null }), await wait(50), q.box.textContent.includes('one that is gone')));
+    }
+    section('*** pictures, and what is not here ***');
+    {
+      const q = await panel({ picks: [P] }); q.press('bring'); await until(() => q.film().rows[0]?.spots.length); check('a picture shows, whole', await until(() => q.color() === 'red') && q.color(0.05) === 'dark' && F.longOf(q.film()) === F.PICTURE_LONG, q.color()); q.press('place'); await q.pick('fill'); check('...or fills it', await until(() => q.color(0.05) === 'red'));
+      q.press('fade:in'); await q.pick(2); q.inst.__press('go:0'); check('it comes in from nothing', await until(() => q.color() === 'dark'), q.color());
+      const r = await panel({ films: { film: p.film() } }); check('*** on another device it says what is missing, and where to press ***', await until(() => /2 files are not on this device/.test(r.box.textContent)), r.box.textContent.slice(0, 300)); check('...and a gray box holds the place', await until(() => r.color(0.4, 0.6).startsWith('other 85')), r.color(0.4, 0.6));
+      const of = Object.values(r.film().files)[0].of; r.picks.push(A); r.press(`again:${of}`); check('*** found again ***', await until(() => /1|One file is/.test(r.box.textContent) && r.files.where(of) === 'here' && r.color(0.4, 0.6) === 'red'), `${r.said()} ${r.color(0.4, 0.6)}`);
+    }
+    section('*** for a switch, a wire, and the bar ***');
+    {
+      const q = await panel(); q.bus.publish(MODULE_VERBS[TYPE].next, {}); check('a press moves the light', !!q.$('.is-scan')); check('the picture of the rows is not a stop', q.$('[data-map]').getAttribute('aria-hidden') === 'true' && ![...q.$('[data-map]').querySelectorAll('button')].length); check('its wires', VIDEO_PORTS.map((x) => x.id).join() === 'play,start,ended');
+      const small = [...q.box.querySelectorAll('.n-btn')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40); check('every button is big enough to press', !small.length, small.map((b) => b.textContent).join()); q.box.style.width = '360px'; await wait(50); check('on a phone nothing goes off the side', q.$('.vm').scrollWidth <= q.$('.vm').clientWidth + 1, `${q.$('.vm').scrollWidth}`);
+    }
+    for (const m of mounted) m.destroy(); clearTimeout(late); check('gone is gone', !document.querySelector('.vm'));
+  } catch (err) { check(`it ran to the end: ${err.stack || err}`, false); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : skipped ? `PASS WITH SKIPS — ${passed} checks, ${skipped} SKIPPED` : `ALL PASS — ${passed} checks`;
+})();
+</script>
+</body>
+</html>
