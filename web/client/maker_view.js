@@ -116,9 +116,11 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   /** Everybody where they are at this moment, turned to whoever looks. `fresh`: the room was just made, and is not drawn yet. True when somebody moved, or stands another way. */
   function act(fresh = false) {
     if (!figures.length || !scene && !fresh) return false;
-    const s = project.second?.() ?? null, held = project.pace().held || still(), turn = facing().turn; let any = false;
+    const s = project.second?.() ?? null, held = project.pace().held || still(), turn = facing().turn, line = project.get().line; let any = false;
     for (const f of figures) {
       const w = f.p && s !== null ? whereIs(f.p, s, { held }) : null, how = w?.how || {}, key = JSON.stringify(how), paper = paperOf(f.thing.of);
+      // The next half second's drawings are begun now: making one takes longer than a step does.
+      if (w && project.playing() && !held) for (const ahead of [0.1, 0.2, 0.3, 0.4, 0.5]) if (s + ahead <= line.long) frameOf(paper, whereIs(f.p, s + ahead).how);
       // A drawing that is not made yet is waited for: until then they stand as they did. Building, the room is drawn again when it comes.
       if (key !== stood.get(f.id) && (frameOf(paper, how) || !project.playing() || !stood.has(f.id))) { stood.set(f.id, key); if (!fresh) { for (const q of f.it.pictures) q.how = how; scene.repaint(`${f.name}.it`); any = true; } }
       if (fresh) for (const q of f.it.pictures) q.how = JSON.parse(stood.get(f.id));

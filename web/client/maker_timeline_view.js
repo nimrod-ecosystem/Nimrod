@@ -189,6 +189,8 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     if (a === 'add') { const e = project.ends().find((x) => x.id === project.picked()), p = e?.takes.find((x) => x.id === arg); if (p) put(plainly(project.get().place, e, p), { instance: e.id, port: p.id }); return; }
     // What was just added has its buttons before the one that added it: a whole time round, one step at a time. The keyboard stays, so a second Enter does what the first did.
     const toNew = (q) => { const b = el.querySelector(`[data-act="${q}"]`); if (b) light()?.lightOn(b); };
+    // One was taken away: the nearest that is left, or what adds the first.
+    const toLeft = (kind, left, i, none) => toNew(left.length ? `${kind}:${left[Math.min(i, left.length - 1)]}` : none);
     const put1 = (what) => { const got = addMoment(l, { at, ...what }); keepMoment(got, FULL); if (got) toNew('when:1'); };
     if (a === 'saying') { put1({ say: HELLO }); return; }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
@@ -212,14 +214,14 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     else if (a === 'doat') { const d = l.people?.[doing]; if (d) moveDoing(d.at + Number(arg)); }
     else if (a === 'goal') { const d = l.people?.[doing]; if (d?.go) { const { by: _, ...go } = d.go; keepDoing(changeDoing(l.people, doing, { go: { ...go, [arg]: go[arg] + Number(more) } }), TAKEN); } }
     else if (a === 'domove') { const i = doing, d = l.people?.[i]; if (d && !d.go) pickMove((move) => { if (line()?.people?.[i]?.who === d.who) keepDoing(changeDoing(line().people, i, { move }), TAKEN); }, d.move); }
-    else if (a === 'undo1') { const i = doing; doing = -1; if (l.people?.[i]) keep(withPeople(l, l.people.filter((_, n) => n !== i))); }
+    else if (a === 'undo1') { const i = doing; doing = -1; if (l.people?.[i]) { const { who } = l.people[i], before = l.people.slice(0, i).filter((d) => d.who === who).length; keep(withPeople(l, l.people.filter((_, n) => n !== i))); toLeft('doing', (line()?.people || []).flatMap((d, n) => (d.who === who ? [n] : [])), before, 'move'); } }
     else if (a === 'shot') { shot = Number(arg); const v = l.views?.[shot]; if (v) see(v.at); }
     else if (a === 'shotat') { const v = l.views?.[shot]; if (v) moveShot(v.at + Number(arg)); }
     else if (a === 'glide') { if (canGlide(l.views, shot)) keep(withViews(l, glideView(l.views, shot, !glides(l.views, shot)))); }
-    else if (a === 'unshoot') { const i = shot; shot = -1; if (l.views?.[i]) keep(withViews(l, l.views.filter((_, n) => n !== i))); }
+    else if (a === 'unshoot') { const i = shot; shot = -1; if (l.views?.[i]) { keep(withViews(l, l.views.filter((_, n) => n !== i))); toLeft('shot', (line()?.views || []).map((_, n) => n), i, 'shoot'); } }
     else if (a === 'moment') { which = Number(arg); const m = happens(); if (m) see(m.at); }
     else if (a === 'when') { const m = happens(); if (m) { keepMoment(changeMoment(l, which, { at: m.at + Number(arg) })); see(happens().at); } }
-    else if (a === 'drop') { const i = which; which = -1; if (l.moments?.[i]) keep(dropMoment(l, i)); }
+    else if (a === 'drop') { const i = which; which = -1; if (l.moments?.[i]) { keep(dropMoment(l, i)); toLeft('moment', (line()?.moments || []).map((_, n) => n), i, 'saying'); } }
     else if (a === 'at') see(at + Number(arg));
     else if (a === 'unsee') project.seeAt(null);
     else if (a === 'track') { chosen = l.tracks[arg]?.to || null; draw(); }

@@ -246,7 +246,7 @@ function mountThings(el, project) {
     const place = project.get().place, room = project.room(), all = project.ends().filter((e) => e.room === room && e.kind !== 'room');
     if (project.playing()) { el.innerHTML = `<h2>Things</h2>${STOP_FIRST}`; return; }
     el.innerHTML = adding
-      ? `<h2>Add something</h2><div class="mk-row">${btn('list', '◀ Back', ' is-go')}</div>${shelf(project.bricks?.get?.() || {}).map((g) => `<h3>${esc(g.group)}</h3><div class="mk-row">${g.items.map((i) => btn(`add:${i.of}`, i.label)).join('')}</div>`).join('')}`
+      ? `<h2>Add something</h2><div class="mk-row">${btn('list', '◀ Back', ' is-go')}</div>${shelf(project.bricks?.get?.() || {}, { people: true }).map((g) => `<h3>${esc(g.group)}</h3><div class="mk-row">${g.items.map((i) => btn(`add:${i.of}`, i.label)).join('')}</div>`).join('')}`
       : `<h2>Things in ${esc(place.rooms[room].name)}</h2><div class="mk-row">${Object.entries(place.rooms).map(([k, r]) => btn(`room:${k}`, r.name, ` aria-pressed="${k === room}"`)).join('')}</div>
         <h3>Here</h3><div class="mk-row">${all.map((e) => btn(`pick:${e.id}`, e.name.replace(` in ${place.rooms[room].name}`, ''), ` aria-pressed="${project.picked() === e.id}"`)).join('')}${btn('add', 'Add something', ' is-go')}</div>`;
   }
@@ -371,7 +371,7 @@ function mountWires(el, project, root) {
 }
 // ---- Projects ----
 const DELETE_MS = 5000;              // Delete asks twice within this, as the Escape room maker does
-function mountProjects(el, project) {
+function mountProjects(el, project, root, light, keepLight = (f) => f()) {
   let sure = '', timer = null, fileSaid = '', madeSaid = '', gone = false, dropped = null;        // dropped: { id, name, raw, versions, said }, the project deleted last, so it can be brought back
   const NOT_MADE = { unknown: 'Your other modules could not be checked, so nothing was changed. Try again when the connection is back.', full: 'There is no room for it on your login. Delete a module you do not need first.', no: 'That could not be saved. Try again in a moment.',
     screen: 'A screen in a room can play these, and can’t change them. Do this on your own phone or computer, signed in. Your project is still here.' };
@@ -402,7 +402,7 @@ function mountProjects(el, project) {
   /** What somebody was on stays where they were, when the buttons are made again. */
   function draw() {
     const at = el.contains(el.ownerDocument.activeElement) ? el.ownerDocument.activeElement : null, key = at?.dataset.act, box = at?.matches('[data-svname]') ? [at.selectionStart, at.selectionEnd] : null;
-    paint();
+    keepLight(paint);        // also when it is drawn later, once a save is kept
     if (box) { const b = el.querySelector('[data-svname]'); if (b) { b.focus({ preventScroll: true }); b.setSelectionRange(...box); return; } }
     if (key || box) ([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === key) || (/^sv:/.test(key || 'sv:') ? el.querySelector('[data-act="sv:save"]') : null))?.focus({ preventScroll: true });
   }
@@ -545,10 +545,10 @@ function make(type, pane) {
         : `<div class="mk-row">${btn('play', '▶ Play', ' is-go')}${btn('undo', 'Undo', gone(!project.canUndo()))}${btn('redo', 'Redo', gone(!project.canRedo()))}${Object.entries(names).map(([k, v]) => btn(`side:${k}`, v, ` aria-pressed="${sideName === k}"`)).join('')}${open ? '' : btn('looks', 'View', ` aria-pressed="${more}"`)}${beside() ? '' : btn('board', 'Open it big')}</div>`
           + (more && !open ? `<div class="mk-row">${[...Object.entries(VIEWS).map(([k, v]) => [k, v.label]), ...Object.entries(MOVES)].map(([k, v]) => btn(`look:${k}`, v)).join('')}</div>` : '');
       el.querySelector('.mk-bottom').innerHTML = asking || (playing && !open ? hand.moves() : '')
-        + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
+        + `<p role="status" data-said>${esc(project.note() || said || (open ? (playing ? 'The wires are running. Press Stop to change things.' : project.opened.taken()?.problems.length ? 'It can’t be played yet. The reasons are in Parts and settings.' : `${project.opened.title()} is running here. ${project.opened.isCopy() ? 'This is your copy.' : 'Its settings are the real ones, from your dashboard.'}`) : playing ? (project.get().story ? `${project.get().story} ` : '') + 'W A S D or the arrows walk, Space jumps, and E presses a button. Drag with the right mouse button, or two fingers, to look around.' : (project.room() !== project.firstRoom() ? `Play starts here, in ${project.get().place.rooms[project.room()].name}. Saved as a module, it starts in ${project.get().place.rooms[project.firstRoom()].name}. ` : '') + 'Press a thing to pick it, and drag it to move it. The right mouse button, or two fingers, turns the view.'))}</p>`;
       hand.bar();
       const box = el.querySelector('.mk-side'); box.hidden = !sideName || playing; box.classList.toggle('has-parts', sideName === 'things' && !!open && !!project.opened.lists());
-      if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root, () => light); side.draw(); }
+      if (sideName && !side && !playing) { box.dataset.pane = sideName; box.innerHTML = '<div></div>'; side = PANES[sideName](box.firstChild, project, root, () => light, keepLight); side.draw(); }
       guide?.draw();
       if (key) (el.querySelector(`[data-act="${key}"]`) || el.querySelector('.mk-top button'))?.focus({ preventScroll: true });
     }
@@ -601,7 +601,7 @@ function make(type, pane) {
         const on = () => project.choosing || light;
         offs.push(bindWalk(bus, type, { next: () => on().next(), prev: () => on().prev(), select: () => on().select() }));
         if (pane) {
-          only = PANES[pane](el.firstChild, project, root);
+          only = PANES[pane](el.firstChild, project, root, () => light, keepLight);
           only.draw(); offs.push(project.subscribe((what) => { if (what !== 'now') keepLight(() => only.draw()); }));
           if (only.back) offs.push(bus.subscribe(`${type}/back`, () => only.back()));
           return;

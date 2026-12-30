@@ -38,6 +38,8 @@ const frames = new Map(), latest = new Map(), keyOf = (who, h = {}) => [who, h.w
 function cut(img) {
   const canvas = () => Object.assign(document.createElement('canvas'), { width: PX[0], height: PX[1] }), white = canvas(), out = canvas(), w = white.getContext('2d'), g = out.getContext('2d');
   w.drawImage(img, 0, 0, ...PX); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#fbf7ee'; w.fillRect(0, 0, ...PX);
+  // What is not there is white too, as good as clear (scene3d.js leaves out all under a fiftieth): with black behind it, a small copy of the picture had a dark line round everybody.
+  g.fillStyle = 'rgba(255,255,255,.012)'; g.fillRect(0, 0, ...PX);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.drawImage(white, Math.cos(a) * EDGE, Math.sin(a) * EDGE); }
   g.drawImage(img, 0, 0, ...PX); return out;
 }

@@ -233,6 +233,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     if (!slowed || slowed.line !== line || slowed.wires !== wires || slowed.held !== held || slowed.limit !== limit) slowed = { line, wires, held, limit, lit, slow: slowFor(line, limit, { held, lit }) };
     return slowed;
   }
+  /** Where one that was saved as a module begins, whichever room was being worked on when it was. Play here begins in that room: to try it, somebody should not have to walk there first. */
+  const firstRoom = () => Object.keys(project.place.rooms)[0];
   /** Seconds along the line while it plays, between two beats too, or what goes by it would move in twenty steps a second. */
   const soFar = () => along + Math.max(0, +clock() - beatAt) / 1000 / pace().slow;
   /** The second of the line everybody is at (maker_people.js): now, or the moment being looked at. Null when nobody plays or looks: they are where the place has them. */
@@ -362,7 +364,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   function play() {
     if (playing || dead) return;
     lookOff(); began = beatAt = +clock(); along = 0; upTo = -1; tookBack = false; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
-    playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = project.room;
+    playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = apart ? firstRoom() : project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
     for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
@@ -485,7 +487,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     guide: () => (state ? read().guide || null : guide), setGuide, wasOffered, noGuide, keepBeside, kept: read,
     change, notes, setNotes, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
-    play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, view, second, takeView() { tookBack = true; }, setEye(f) { eye = f; }, eye: () => eye?.() || null, onWords(f) { listeners.add(f); return () => listeners.delete(f); }, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
+    play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, view, second, firstRoom, takeView() { tookBack = true; }, setEye(f) { eye = f; }, eye: () => eye?.() || null, onWords(f) { listeners.add(f); return () => listeners.delete(f); }, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */

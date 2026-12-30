@@ -96,11 +96,13 @@ export function tagsOf(t, row = null) {
   const worn = t.mat && !wearsFrame(t.of) && material(t.mat)?.family !== 'plain' ? t.mat : null;
   return nearest(t.tags, { of: worn }, m, { of: m?.came });
 }
-/** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
-export function shelf(row = null) {
+/** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row.
+ * `people`: the paper people too, for a page that turns them to whoever looks. Left out otherwise: on a route in the World Builder one faces the way it walks, and
+ * a flat one seen from its edge is as good as gone (seen in a browser 2026-12-29). One that is in a place already is drawn all the same. */
+export function shelf(row = null, { people = false } = {}) {
   const groups = new Map(), put = (g, it) => groups.set(g, [...(groups.get(g) || []), it]);
   for (const m of myModels.list()) if (!m.only) put('Models you brought in', { of: mineOf(m.id), label: m.name });
-  for (const [of, t] of Object.entries(THINGS)) put(t.group, { of, label: t.label });
+  for (const [of, t] of Object.entries(THINGS)) if (people || !t.paper) put(t.group, { of, label: t.label });
   for (const m of modelsFor({ row })) put(m.own ? 'Models you built' : 'Brick models', { of: BRICK + m.id, label: m.name });
   return [...groups].map(([group, items]) => ({ group, items }));
 }
