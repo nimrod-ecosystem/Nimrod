@@ -168,7 +168,8 @@ export function openFirstBoard({ search = location.search, storage = null, into 
         const acc = panelAccount({ personHost: { personId: note.person, user: note.user } });
         const rows = await acc.profiles.list();
         if ((rows || []).find((p) => p.id === note.profile)?.person_id !== note.person) return null;     // the dashboard is somebody else's now
-        const press = boardComeAsk({ ...acc, profiles: { list: async () => rows }, people: async () => (people = await acc.people()),
+        people = await acc.people();           // before the letter is written: it is where the name of who is asking comes from
+        const press = boardComeAsk({ ...acc, profiles: { list: async () => rows }, people: async () => people,
           makePersonEvents: (...x) => {
             if (late || gone || other()) throw new Error('first board: too late to ask from here');
             const mail = acc.makePersonEvents(...x);

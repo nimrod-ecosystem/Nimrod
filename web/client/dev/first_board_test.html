@@ -384,6 +384,7 @@ try {
       return card(early.el, 'Come here');
     };
     try {
+      await sleep(700);                        // the sentences of the check before this are still being said
       let c = await from();
       for (let i = 0; i < 3; i++) { press(c); await sleep(30); }
       await sleep(150);
@@ -437,8 +438,8 @@ try {
       c = await from({ status: 403 });
       press(c); await sleep(80);
       check('the site says no: it did not reach them', posts.length === 1 && both.some((t) => /did not reach Robin/.test(t)), both.join());
-      site.status = 200; press(c); await sleep(80);
-      check('...and the next press tries again', posts.length === 2 && answers() === 1); early.drop();
+      site.status = 200; press(c); await sleep(700);      // (said after the sentence before it)
+      check('...and the next press tries again', posts.length === 2 && answers() === 1, `${posts.length} ${both}`); early.drop();
 
       c = await from({}, null);
       press(c); await sleep(40);
