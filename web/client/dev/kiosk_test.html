@@ -4994,13 +4994,31 @@ const toTab = (m, id) => {
       await remote(S.id, moveIn(a.id, { x: 85 }));
       check(`(setup, ${c.tag}) the screen heard the clashing move`, await pollAsync(() => placedOf(docNow())[a.id]?.x === 85 && shownX(a.id) === 85),
         JSON.stringify(placedOf(docNow())[a.id]));
+      // (2026-12-30) The windows show that move, so a move made from there is a new one, and it is kept.
+      check(`*** ...(${c.tag}) and the edit windows show A where it was put there ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       ed.model.select(a.id);
-      ed.model.set('x', 10);
-      await sleep(900);                                     // the write's debounce and its PUT
+      ed.model.set('x', 60);
+      check(`*** ${c.name}: a move of A made after that is saved ***`, await pollAsync(async () => (await savedPlaced())[a.id]?.x === 60) && !k.note(), `${JSON.stringify(await savedPlaced())} ${k.note()}`);
+      await sleep(400);
+      // The clash: the other device's move is saved while this screen's own is on its way, so neither has heard of the other.
+      const realFetch = window.fetch;
+      let letGo, holding = false;
+      const go = new Promise((r) => { letGo = r; });
+      window.fetch = async (url, init = {}) => {
+        if (!holding && init.method === 'PUT' && String(url).includes(urlOf(S.id))) { holding = true; await go; }
+        return realFetch(url, init);
+      };
+      try {
+        ed.model.set('x', 10);
+        check(`(setup, ${c.tag}) this screen's move is on its way`, await pollAsync(() => holding));
+        await remote(S.id, moveIn(a.id, { x: 85 }));
+      } finally { window.fetch = realFetch; letGo(); }
+      await sleep(900);                                     // the refused PUT, and the merged one
       const after = await savedPlaced();
       check(`*** ${c.name}: a clash keeps the other device's place for A on the server (B's stays) ***`,
         after[a.id]?.x === 85 && after[b.id]?.x === 20, JSON.stringify(after));
       check(`...(${c.tag}) the screen shows A there`, await pollAsync(() => shownX(a.id) === 85), String(shownX(a.id)));
+      check(`*** ...(${c.tag}) and so do the edit windows ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       check(`*** ...(${c.tag}) and the quiet line says the move made here was not kept ***`,
         await pollAsync(() => /not kept/.test(k.note() || '') && /the layout/.test(k.note() || '') && /another device/.test(k.note() || ''), 4000),
         String(k.note()));

@@ -627,6 +627,7 @@ function dashboardFactory(ctx) {
           try { return { layout: saveMerged(next, base).layout }; }
           catch (err) { console.error('view: saving the placement', err); return undefined; }
         },
+        watch: (fn) => settingsHandle?.subscribe?.((s) => fn(((s || {}).kiosk || {}).layout || null)) || null,
         listDashboards: typeof profiles?.list === 'function' ? () => profiles.list() : null,
         createDashboard: typeof profiles?.create === 'function'
           ? (name) => profiles.create(name, (() => { try { return arrangement?.person_id || ctx.personId || ''; } catch { return ''; } })())

@@ -4957,6 +4957,7 @@ export async function mountKiosk(root, {
         if (m.lost.length) sayLostEdit(edId, m.lost);
         return { layout: m.layout };
       } : null,
+      watch: (fn) => doc.subscribe?.((s) => fn(((s || {}).kiosk || {}).layout || null)) || null,
       listDashboards: async () => (await listDashboards()) || [],
       createDashboard: !embedded && typeof profiles?.create === 'function'
         ? (name) => profiles.create(name, personId || arr.profile()?.person_id || '') : null,
