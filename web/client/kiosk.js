@@ -355,6 +355,7 @@ import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, hol
   SCENE_WEATHER_KEYS, sceneWeatherFields, sceneWeatherFrom } from './sky.js';
 import { sceneTakesSky, seasonsWhy, seasonContext, timeOfDay } from './seasons.js';
 import { cachedFetch } from './cache.js';
+import { createFirstBoardKeeper } from './first_board_note.js';   // row 2.836: the talking board, drawn first next time
 import { createPersonKnown, PERSON_KNOWN, PERSON_WAIT_MS } from './person_known.js';
 import './modules/clock.js';
 import './modules/keyboard.js';
@@ -696,6 +697,8 @@ export async function mountKiosk(root, {
   // The caller supplies `navigate`/`reloadPage`/`storage`/`session` seams; `reloadPage` here
   // means "rebuild this embed", not "reload the page".
   embedded = false,
+  // (row 2.836) Which note on this device keeps this page's talking board (first_board_note.js `pageKey`). '' : none kept.
+  firstBoardKey = '',
   // `embedLayout` -- ONLY read when `embedded` is true; ignored otherwise, so no real screen can be
   // handed an arrangement this way. An embed normally shows one panel on the stage with no layout.
   // The camera, the clock and ambient modules are not panels on a stage (`partition()` turns them
@@ -1313,6 +1316,9 @@ export async function mountKiosk(root, {
   let soundScene = null;         // the theme's live scene id, which "sounds like: match the scene" follows
   let lastShownTheme;            // the theme id last applied (Stage 4: a swap re-applies only on a change)
   const bootProfileId = profileId;   // the screen this kiosk booted on (Stage 4: its doc is the one held open)
+  const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '',
+    now: () => profileId === bootProfileId,
+    level: () => { try { return Number(audio.channelLevel('aac', { through: 'voice' })); } catch { return 1; } } }) : null;
   // Row 2.89 (screen_switch.js): a person's switch that RELOADED carried the trail and Home here. HOME is the dashboard
   // the screen started on before any switch - not the one this page happened to load - else Home after one switch would
   // be "where you are". Read once; only on a page that switches by reload (kiosk.html).
@@ -2733,6 +2739,7 @@ export async function mountKiosk(root, {
   const gameVoice = createGameVoice({ read: () => (embedded ? embedPerson?.get?.() || personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
     bus, user, profileId, gameVoice,
+    ...(firstBoard ? { keepFirst: firstBoard.keep } : {}),
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
     history: historyHost,
     // *** THE SETTINGS PANEL (modules/settings.js) MOUNTS THIS SCREEN'S OWN MENU (2026-10-03). *** Mike: "The
@@ -12814,6 +12821,7 @@ export async function mountKiosk(root, {
     offLinks = settings.subscribe(() => { if (!torn) screenLinks.sync(); });
   }
 
+  firstBoard?.settled();
   return {
     // The speaker arbiter, so a test (and a future call handler) can reach hush and the
     // call mode without going through a module.
@@ -13112,6 +13120,7 @@ export async function mountKiosk(root, {
     destroy() {
       moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
+      firstBoard?.destroy();
       try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90

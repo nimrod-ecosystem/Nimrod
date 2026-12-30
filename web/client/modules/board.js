@@ -805,6 +805,7 @@ registerModule(
     let destroyed = false;
     // (row 2.290) Whether "I have something to say" is up on this screen, as the bus says (any board may have raised it).
     let wantsOn = false;
+    let letGo = null;        // (row 2.836) this device's copy of the board: see `init`
     const offWants = bus && typeof bus.subscribe === 'function'
       ? bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wantsOn = !!(p && p.on); }) : () => {};
     // *** EVERY LISTENER ON `mount` IS TIED TO ONE SIGNAL, AND `destroy` ABORTS IT. ***
@@ -1214,6 +1215,14 @@ registerModule(
     // THE MESSAGE BAR (row 2.190; the setting argues it)
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
+    /** (row 2.836) What was done on the early board, before this one was up. */
+    function takeEarly({ words = [], wants = false, boardId = null, events: said = [] } = {}) {
+      if (destroyed) return;
+      for (const s of said) { try { events?.append?.(s.kind, s.data)?.catch?.((err) => console.error('board: log', err)); } catch (err) { console.error('board: log', err); } }
+      if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
+      if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }
+      if (wants && !wantsOn) { wantsOn = true; bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: true, from: ctx.instanceId || null }); }
+    }
     function drawMessage() {
       const bar = mount.querySelector('[data-msg]');
       if (!bar) return;
@@ -2907,6 +2916,10 @@ registerModule(
         // (row 2.204) The person's own symbol sets on this device: read once per page, never prompting. A board set to one
         // draws Nimrod's own drawings until the reading arrives, then its pictures.
         lookAgain();      // is "Step through" on? (`followScan`)
+        // (row 2.836) The dashboard keeps this board on the device, so it can be drawn first next time (first_board_note.js).
+        // `take`: what was said on that early board, handed to this one.
+        letGo = ctx.keepFirst?.({ id: ctx.instanceId, el: mount, row: () => state?.get?.() || {}, scans: scansNow, words: () => [...message],
+          onChange: (fn) => state?.subscribe?.(fn), take: takeEarly }) || null;
         Promise.resolve().then(packSource).then((r) => {
           if (destroyed) return;
           packs = r && Array.isArray(r.packs) ? r : { packs: [], skipped: [], where: '' };
@@ -3180,7 +3193,7 @@ registerModule(
         destroyed = true;
         drafting = null;
         lookAgain();      // takes its timer away
-        try { offWants(); saidWatch?.destroy(); replyWords?.destroy(); } catch { /* gone */ }
+        try { offWants(); letGo?.(); saidWatch?.destroy(); replyWords?.destroy(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
         closeSpell({ quiet: true });
