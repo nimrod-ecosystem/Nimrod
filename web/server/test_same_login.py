@@ -120,6 +120,8 @@ for url in SHARED:
     r = put(url, before["data"] | {"size": 9}, before["version"], {READ_AS: ANN})
     check(f"*** {url}: a save from the first one's page is refused, and nothing changes ***",
           r.status_code == 412 and r.json()["detail"] == OTHER_LOGIN and r.headers.get(LOGIN) == BOB and get(url).json() == before, f"{r.status_code} {r.text[:120]}")
+    r = one.patch(url, json={"changes": {"size": 9}, "was": {"size": [None]}}, headers={READ_AS: ANN})
+    check("*** ...and so are the last changes of a page that closes ***", r.status_code == 412 and get(url).json() == before, r.status_code)
     check("...and so is a read", get(url, {READ_AS: ANN}).status_code == 412)
     r = put(url, before["data"] | {"size": 9}, before["version"])
     check("*** ...and so is a save from a page opened before pages said whose they were ***", r.status_code == 412 and get(url).json() == before, r.status_code)

@@ -148,6 +148,7 @@ try {
 
   section('*** editing on a panel: edit mode\'s targets, saved as the panel\'s own scene ***');
   const st2 = fakeRow({ time: 'day', scene: 'village' });
+  const kept2 = () => st2.get().scenes?.village;
   const clip = { text: '', writeText: async (t) => { clip.text = t; } };
   const w = mount(st2, { clipboard: clip });
   let targets = w.inst.impl.editTargets();
@@ -163,14 +164,14 @@ try {
   check('Design\'s grab cursor and its own handles are not drawn (the room\'s are the editor)', !/cursor:grab/.test(w.box.innerHTML) && !w.box.querySelector('[data-h]'));
   const x0 = pieceValues(VILLAGE_SCENES.village.recipe.pieces[jessI]).x;
   tJ.set({ x: x0 + 100 });
-  check('*** a row changed: the scene is now the panel\'s own, saved, and drawn moved ***', Array.isArray(st2.get().recipe?.pieces)
-    && st2.get().recipe.pieces[jessI].x === x0 + 100 && w.probe().recipe.pieces[jessI].x === x0 + 100 && !('look' in st2.get().recipe));
+  check('*** a row changed: the scene is now the panel\'s own, saved, and drawn moved ***', Array.isArray(kept2()?.pieces)
+    && kept2().pieces[jessI].x === x0 + 100 && w.probe().recipe.pieces[jessI].x === x0 + 100 && !('look' in kept2()));
   check('...Design\'s scene is untouched', VILLAGE_SCENES.village.recipe.pieces[jessI].x === x0);
   targets = w.inst.impl.editTargets();
   targets.find((t) => t.id === `piece-${jessI}`).handles.onCommit({ rotate: 30 });
-  check('a handle\'s commit is the same change (a turn of 30)', st2.get().recipe.pieces[jessI].rot === 30 && w.probe().undo === 2);
+  check('a handle\'s commit is the same change (a turn of 30)', kept2().pieces[jessI].rot === 30 && w.probe().undo === 2);
   w.inst.impl.__edit.undoOnce();
-  check('*** Undo steps back one change ***', !('rot' in st2.get().recipe.pieces[jessI]) && st2.get().recipe.pieces[jessI].x === x0 + 100);
+  check('*** Undo steps back one change ***', !('rot' in kept2().pieces[jessI]) && kept2().pieces[jessI].x === x0 + 100);
   const sceneT = w.inst.impl.editTargets().find((t) => t.id === 'scene');
   {
     // Pressed, not set: the row, its list, a person in it.
@@ -189,7 +190,7 @@ try {
     check('taking one adds one', w.probe().recipe.pieces.length === n0 + 1 && !document.querySelector('.chp-dialog'));
     view.destroy(); oh.remove();
   }
-  check('*** the scene: add a person (Prince Vince), said in words ***', st2.get().recipe.pieces.some((it) => it.cast === 'vince')
+  check('*** the scene: add a person (Prince Vince), said in words ***', kept2().pieces.some((it) => it.cast === 'vince')
     && /Prince Vince/.test(w.q('[data-vg-said]').textContent));
   await sceneT.actions.find((a) => a.id === 'default').run();
   await new Promise((r) => setTimeout(r, 0));
@@ -197,9 +198,56 @@ try {
   check('*** "Copy as the default": the defaults file\'s shape, under village / this scene ***', entry?.format === 'nimrod-defaults'
     && Array.isArray(entry?.village?.village?.pieces) && entry.village.village.pieces.some((it) => it.cast === 'vince'), clip.text.slice(0, 160));
   sceneT.actions.find((a) => a.id === 'putBack').run();
-  check('*** "Put the scene back": as it comes, Design\'s (or the designer\'s) ***', !st2.get().recipe && J(w.probe().recipe.pieces) === J(VILLAGE_SCENES.village.recipe.pieces));
+  check('*** "Put the scene back": as it comes, Design\'s (or the designer\'s) ***', !kept2() && J(w.probe().recipe.pieces) === J(VILLAGE_SCENES.village.recipe.pieces));
   sceneT.set({ look: 'toon' });
   check('the scene\'s settings are on it too (the look)', st2.get().look === 'toon' && w.q('[data-village]').dataset.look === 'toon');
+
+  section('*** another scene chosen after a change: the picture follows, and the change is kept (2026-12-30) ***');
+  {
+    const castle = VILLAGE_SCENES.castle.recipe.pieces, village = VILLAGE_SCENES.village.recipe.pieces;
+    const row = fakeRow({ time: 'day', scene: 'village' }), v = mount(row);
+    const scene = () => v.inst.impl.editTargets().find((t) => t.id === 'scene');
+    const shown = () => J(v.probe().recipe.pieces), hasVince = () => v.probe().recipe.pieces.length === village.length + 1;
+    const people = () => v.box.querySelectorAll('[data-i]').length;
+    scene().set({ addPiece: 'cast:vince' });
+    const withVince = people();
+    scene().set({ scene: 'castle' });
+    check('*** a piece added, then the castle chosen: the castle is drawn ***', shown() === J(castle) && v.q('[data-village]').dataset.village === 'castle' && people() !== withVince);
+    check('...and it says the village is kept', /Your changes to .* are kept/.test(v.q('[data-vg-said]').textContent) && !v.q('[data-vg-said]').hidden, v.q('[data-vg-said]').textContent);
+    scene().set({ addPiece: 'cast:jess' });
+    scene().set({ scene: 'village' });
+    check('*** the village again: the piece added is still there ***', hasVince() && people() === withVince);
+    scene().set({ scene: 'castle' });
+    check('...and the castle has its own', v.probe().recipe.pieces.length === castle.length + 1);
+    scene().actions.find((a) => a.id === 'putBack').run();
+    check('"Put the scene back" is this scene only', shown() === J(castle) && row.get().scenes.village.pieces.length === village.length + 1);
+    v.inst.impl.__edit.undoOnce();
+    check('...and Undo brings it back', v.probe().recipe.pieces.length === castle.length + 1);
+    v.inst.impl.__edit.undoOnce();
+    check('Undo goes back over a choice of scene too', v.probe().recipe.pieces.length === village.length + 1 && row.get().scene === 'village');
+    row.set({ scene: 'castle' });
+    check('*** chosen in the settings menu, or on another device: the same ***', v.probe().recipe.pieces.length === castle.length + 1);
+    row.set({ scene: 'village' });
+    check('...and back', hasVince());
+    v.done();
+
+    // A row from before: one `recipe`, for whatever the scene said.
+    const mine = { label: 'x', pieces: [{ cast: 'jess', x: 400, y: 800 }] };
+    const old = fakeRow({ time: 'day', scene: 'village', recipe: mine }), o = mount(old);
+    check('a row from before is drawn as it was, and opening it writes nothing', J(o.probe().recipe.pieces) === J(mine.pieces) && !!old.get().recipe && !old.get().scenes);
+    old.set({ scene: 'castle' });
+    check('*** its scene chosen in the settings menu: the castle ***', J(o.probe().recipe.pieces) === J(castle));
+    o.timers.fire();
+    check('...and what they had is kept under the village', !old.get().recipe && J(old.get().scenes.village) === J(mine) && J(o.probe().recipe.pieces) === J(castle));
+    old.set({ scene: 'village' });
+    check('...and is there when they go back', J(o.probe().recipe.pieces) === J(mine.pieces));
+    o.done();
+    const late = fakeRow({}), l = mount(late);
+    late.set({ scene: 'castle', recipe: mine });
+    l.timers.fire();
+    check('a row that is read late is not taken for a change of scene', J(l.probe().recipe.pieces) === J(mine.pieces) && !late.get().scenes);
+    l.done();
+  }
 
   section('*** the handles themselves, on the SVG stage (room_handles.js svgGeometry) ***');
   // A building, not a person: Design's people breathe and sway (CSS), so a figure's box moves between two measurements.
@@ -217,7 +265,7 @@ try {
   check(`*** dragging the body 40px moves it ${wantDx.toFixed(1)} stage units across, nothing down (one commit) ***`,
     commits.length === 1 && Math.abs(commits[0].x - (tH.handles.piece.x + wantDx)) < 0.2 && Math.abs(commits[0].y - tH.handles.piece.y) < 0.2, J(commits));
   check('...previewed by a transform in front of the piece\'s own, nothing saved by the handles themselves',
-    (tH.handles.el.getAttribute('transform') || '').startsWith('translate(') && !st2.get().recipe);
+    (tH.handles.el.getAttribute('transform') || '').startsWith('translate(') && !kept2());
   hd.destroy();
   const hd2 = attachHandles({ el: tH.handles.el, host: w.box, piece: tH.handles.piece, geometry: svgGeometry, onCommit: (p) => commits.push(p) });
   const knob = hd2.el.querySelector('.emh-rot');

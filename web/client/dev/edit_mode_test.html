@@ -789,7 +789,7 @@ try {
     const sel = () => d.arrangement().editSelection();
     const bI = VILLAGE_SCENES.village.recipe.pieces.findIndex((it) => it.piece && PIECES[it.piece]?.group === 'Village');
     const g = () => host.querySelector(`[data-village] [data-i="${bI}"]`);
-    const savedPieces = () => [...store.values()].find((v) => Array.isArray(v?.recipe?.pieces))?.recipe.pieces || null;
+    const savedPieces = () => [...store.values()].find((v) => v?.scenes?.village)?.scenes.village.pieces || null;
     check('(setup) the village is drawn on the dashboard', await until(() => !!g(), 6000));
     d.editPanel('vg', true);
     await until(() => sel()?.target?.id === 'scene', 3000);
@@ -820,6 +820,35 @@ try {
   // ============================================================================================
   // (note GS 2, 2026-11-26) Mike: "edit just looks like stuff from the settings menu. It's supposed to be so you can move
   // the objects around."
+  section('*** Town\'s own options, with a place opened from them (2026-12-30) ***');
+  {
+    await import('../modules/town.js');
+    const cell = document.createElement('div'), el = document.createElement('div');
+    cell.style.cssText = 'position:relative;width:880px;height:500px'; el.style.cssText = 'height:100%';
+    cell.append(el); document.getElementById('host').append(cell);
+    let v = {}; const subs = new Set();
+    const state = { load: async () => v, get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); return Promise.resolve(); },
+      subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, startPolling() {}, flush: async () => {}, destroy() {} };
+    const instance = mountModule('town', { mount: el, bus: createBus(), state, user: 'u', instanceId: 'tw-card', personId: null });
+    await instance.init();
+    const emt = createEditMode({ bus: createBus(), recs: () => [{ id: 'tw', type: 'town', title: 'Town', el, instance, state }], boxOf: () => cell });
+    emt.enter('tw');
+    const row = (key) => cell.querySelector(`.em-card [data-em-row="${key}"]`), words = () => cell.querySelector('.em-card')?.textContent?.slice(0, 200);
+    check('(setup) the whole town: a place to open, and nothing to add to', await until(() => !!row('openPlace'), 3000) && !row('addPiece'), words());
+    row('openPlace')?.querySelector('[data-em-list]')?.click();
+    document.querySelector('.chp-dialog [data-chp-pick="kingHall"]')?.click();
+    check('*** a place opened: "Add a piece" is there at once, with nothing else chosen first ***', await until(() => !!row('addPiece'), 1500), words());
+    check('...and so are its buttons', ['undo', 'reset'].every((id) => !!cell.querySelector(`.em-card [data-em-act="${id}"]`)));
+    const had = el.querySelectorAll('.tw-pic [data-tw-i]').length;
+    row('addPiece')?.querySelector('[data-em-list]')?.click();
+    document.querySelector('.chp-dialog [data-chp-pick="plant"]')?.click();
+    check('...a piece taken from it is in the place', await until(() => el.querySelectorAll('.tw-pic [data-tw-i]').length === had + 1, 1500), `${had} ${el.querySelectorAll('.tw-pic [data-tw-i]').length}`);
+    row('openPlace')?.querySelector('[data-em-list]')?.click();
+    document.querySelector('.chp-dialog [data-chp-pick=""]')?.click();
+    check('back to the whole town: nothing to add to again', await until(() => !!row('openPlace') && !row('addPiece'), 1500), words());
+    emt.destroy(); instance.destroy(); cell.remove();
+  }
+
   section('*** a PLACED panel, chosen as a whole: a Move grip, size and turn handles, saved as its place ***');
   {
     const store = new Map([['settings', { kiosk: { layout: { preset: 'full', slots: [null],
