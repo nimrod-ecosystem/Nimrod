@@ -18,7 +18,7 @@ import { registerModule } from '../module.js';
 import { createStems, SONG_PARTS, EXTRAS } from '../stems.js';
 import { TRACKS } from '../rhythm_tracks.js';
 import { SHARED_KEY, savedSounds, savedKits } from '../sound_names.js';
-import { createSongPads, missingWords } from '../song_pads.js';
+import { createSongPads, missingDrums } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createMidiSend, channelsFor } from '../midi_out.js';
@@ -97,7 +97,7 @@ registerModule(
     const pads = createSongPads({ row, sounds: ctx.padSounds || null }); let padsFor = '';
     function readPads(changed = false) { const sounds = here().sounds || {}; const now = JSON.stringify(sounds); if (!changed && now === padsFor) return; padsFor = now; pads.ready(sounds); }
     /** A recording is on the device it was made on. On another, that is said when its kit is picked. */
-    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingWords(n)); });
+    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingDrums(n)); });
     const set = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('song parts: setting', err); } apply(); };
     const $ = (q) => root.querySelector(q);
     const tell = (t) => { if (root) $('[data-say]').textContent = t; };

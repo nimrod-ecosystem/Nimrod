@@ -50,3 +50,5 @@ export function createSongPads({ row, sounds = null, decode = undefined } = {}) 
 }
 /** In words, or ''. */
 export const missingWords = (n) => (n ? `${n === 1 ? 'One recording on its pads is' : `${n} recordings on its pads are`} not on this device, so ${n === 1 ? 'that pad is' : 'those pads are'} silent.` : '');
+/** The same for what is played as drums, not as notes: band.js has a drum of its own for one a kit has not got. */
+export const missingDrums = (n) => (n ? `${n === 1 ? 'One recording in this kit is' : `${n} recordings in this kit are`} not on this device, so the usual drum is heard in ${n === 1 ? 'its' : 'their'} place.` : '');

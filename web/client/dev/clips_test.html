@@ -195,10 +195,11 @@ const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3]
         check('*** it asks to hear of what is made in another panel ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts]));
         const pick = () => { w.press('sound:beat'); const el = document.querySelector('.chp-dialog [data-chp-pick="kit:new"]'); const t = el?.textContent || ''; el?.click(); return t; }; shared.set(kit('Pots and pans', null, 1));
         check('*** a kit made meanwhile can be picked ***', /Pots and pans/.test(pick()) && w.state.get().sounds.beat === 'kit:new' && /Pots and pans/.test(w.$('[data-act="sound:beat"]').textContent));
-        const n = () => w.ac.made.sources.length; w.press('clip:box'); w.go(4); const none = n(); shared.set(kit('Pots, pans, and lids', { name: 'Boom', hit: 'kick' }, 2)); w.go(4);
-        check('*** one changed while it plays is heard, with no press ***', w.of('box') === 'playing' && none === 0 && n() > 0, J([none, n()])); check('...and its new name is on the button', /and lids/.test(w.$('[data-act="sound:beat"]').textContent));
+        const drums = (from) => new Set(w.ac.made.sources.slice(from).map((s) => s.buffer?.length)).size;      // each drum has a length of its own. A pad with nothing on it is the band's own drum (band.js)
+        w.press('clip:brushes'); w.go(4); const own = drums(0); shared.set(kit('Pots, pans, and lids', { name: 'Boom', hit: 'steam0' }, 2)); w.go(1); const from = w.ac.made.sources.length; w.go(4);
+        check('*** one changed while it plays is heard, with no press ***', w.of('brushes') === 'playing' && own === 3 && drums(from) === 1, J([own, drums(from)])); check('...and its new name is on the button', /and lids/.test(w.$('[data-act="sound:beat"]').textContent));
         shared.set(kit('Hey', { name: 'Hey', file: 'hey.webm' }, 3)); await new Promise((r) => setTimeout(r, 30)); check('*** a recording on it is read as soon as it is there ***', asked.includes('hey.webm'), J(asked));
-        pick(); await new Promise((r) => setTimeout(r, 30)); check('*** picked where the recording is not: that is said ***', /not on this device/.test(w.probe().said), w.probe().said); w.press('stop');
+        pick(); await new Promise((r) => setTimeout(r, 30)); check('*** picked where the recording is not: that is said ***', /not on this device.*usual drum/.test(w.probe().said), w.probe().said); w.press('stop');
       }
       for (const m of mounted) m.destroy(); check('gone: nothing left behind', document.getElementById('host').textContent.trim() === '');
       check('settings: rubbish is the usual', J(configFrom({ press: 9, at: 'x', tempo: 'y' })) === J(configFrom({})) && SETTINGS.every((f) => f.key in configFrom({})));

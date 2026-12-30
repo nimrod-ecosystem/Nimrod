@@ -23,7 +23,7 @@ import { registerModule } from '../module.js';
 import { createBand, TEMPO } from '../band.js';
 import { COLUMNS, COLUMN_WORDS, PHRASE_PREFIX, CLIP_KEYS, clipsIn, clipOf, clipOfNote, clipOfKey, normalizeOwn, newPhraseId } from '../clips.js';
 import { SHARED_KEY, savedSounds, savedKits } from '../sound_names.js';
-import { createSongPads, missingWords } from '../song_pads.js';
+import { createSongPads, missingDrums } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createNoteEditor, emptyPhrase } from '../note_editor.js';
@@ -117,7 +117,7 @@ registerModule(
     const pads = createSongPads({ row, sounds: ctx.padSounds || null }); let padsFor = '';
     function readPads(changed = false) { const sounds = here().sounds || {}; const now = JSON.stringify(sounds); if (!changed && now === padsFor) return; padsFor = now; pads.ready(sounds); }
     /** A recording is on the device it was made on. On another, that is said when its kit is picked. */
-    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingWords(n)); });
+    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingDrums(n)); });
     const put = (patch) => { try { (shared || state)?.set?.(patch); return true; } catch (err) { console.error('clips: keep', err); tell('It could not be kept.'); return false; } };
     const set = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('clips: setting', err); } };
     const $ = (q) => root.querySelector(q);
