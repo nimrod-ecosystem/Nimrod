@@ -31,7 +31,12 @@ import './modules/board.js';
 // The change to the dashboard's board waits for a quiet moment (`finish`), and this is the longest it waits: as long as the speech
 // channel lets one message run (output_channels.js maxMs), so a word is not cut off, and a finger the touch screen lost track of
 // does not keep the early board up for good. Until then the early board still works; the rest of the dashboard waits for its switches.
+// SOMEBODY WHO KEEPS PRESSING LEAVES NO QUIET MOMENT. Then the word being said is finished, and the words waiting behind it are
+// said by the dashboard's board, in order. Two voices at once would cut each other off: a device has one (voice.js speak).
 const WAIT_MS = 30000;
+// After that, how long a press that is still down is waited for, so its word is not lost. Two seconds: longer than most presses.
+// FOR longer: somebody who holds each press for a long time. AGAINST: a finger the screen lost track of holds the words back. A guess.
+const HELD_MS = 2000;
 // How long the site may take to say who is here before that counts as no answer. The live site answers a small question in about
 // 0.14 s (2026-12-30), so three seconds is a site in trouble, and still sooner than the 5 to 8 a dashboard took. A guess.
 const ANSWER_MS = 3000;
@@ -90,7 +95,8 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const row = { ...note.row, scan: !!note.scan };
   const state = memoryState(row);
   const events = [], asks = new Map();         // asks: person id -> who, so two presses ask once
-  let board = null, wants = false, inst = null, runtime = null, gone = false;
+  let board = null, wants = false, inst = null, runtime = null, gone = false, output = null;
+  let waiting = null;                          // the words left for the dashboard's board, once this one has stopped starting new ones
   const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
 
   function go() {
@@ -115,6 +121,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const quiet = () => !held() && !talking && performance.now() - lastPress >= restMs;
   /** `ch`, counting the words it is in the middle of. */
   const counted = (ch) => ({ ...ch, present(item, { done }) {
+    if (waiting) { waiting.push({ text: item.text, source: item.source, ...(item.data ? { data: item.data } : {}) }); done(); return null; }
     let on = true;
     const over = () => { if (on) { on = false; talking -= 1; } };
     talking += 1;
@@ -124,7 +131,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
 
   try {
     const ch = channels || { speech: createSpeechChannel({ audio: { channelLevel: () => level } }), screen: createScreenChannel({ mount: line }) };
-    const output = createOutputBus({ bus, channels: { ...ch, speech: counted(ch.speech) } });
+    output = createOutputBus({ bus, channels: { ...ch, speech: counted(ch.speech) } });
     // The panel's own id, so a switch set to one panel's one card finds it. Its bus is its own: the dashboard hears none of this.
     inst = mountModule('board', { mount: box, bus, state, output, instanceId: note.id, user: note.user || null,
       events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
@@ -145,23 +152,37 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   }
   for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, onFinger, true);
 
+  /** No board here to say the words that were waiting, so this voice does. */
+  function sayHere() {
+    const left = waiting || [];
+    waiting = null;
+    for (const { text, ...how } of left) output.say(text, how);
+  }
+
   return {
     el: host,
-    who(user) { if ((user || '') !== (note.user || '')) { go(); forgetNote(key, storage); return false; } return true; },
+    who(user) { if ((user || '') !== (note.user || '')) { go(); waiting = null; output.silence(); forgetNote(key, storage); return false; } return true; },
     async finish(ready = null) {
       const until = performance.now() + waitMs;
       let isReady = !ready;
       Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
       const other = () => pageIsOver(note.user || null);      // somebody else has signed in since (auth.js): nothing goes to their board
-      while (!gone && !other() && !(isReady && quiet()) && performance.now() < until) await new Promise((res) => setTimeout(res, LOOK_MS));
-      if (gone) return;
-      if (other()) { go(); return; }
+      const look = () => new Promise((res) => setTimeout(res, LOOK_MS));
+      while (!gone && !other() && !(isReady && quiet()) && performance.now() < until) await look();
+      if (!gone && !other() && !quiet()) {
+        waiting = [];                          // `counted` puts each next word here instead of starting it
+        while (!gone && !other() && (talking || (held() && performance.now() < until + HELD_MS))) await look();
+      }
+      if (gone) { sayHere(); return; }
+      if (other()) { go(); output.silence(); return; }
       // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
-      const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], say: waiting || [], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
       asks.clear();
       go();                                    // first, so two boards never answer one press
-      if (!handOver(note.id, got) && got.asks.length) say('The board is not on this page now, so nobody was asked to come.');
+      if (handOver(note.id, got)) return;
+      sayHere();
+      if (got.asks.length) say('The board is not on this page now, so nobody was asked to come.');
     },
     drop: go,
   };

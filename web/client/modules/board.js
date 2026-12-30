@@ -1217,8 +1217,10 @@ registerModule(
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
     /** (row 2.836) What was done on the early board, before this one was up. */
-    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [] } = {}) {
+    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [] } = {}) {
       if (destroyed) return;
+      // Pressed there and not said yet: first, so they come before anything pressed here.
+      for (const { text, ...how } of unsaid) { try { if (ctx.output?.say) ctx.output.say(text, how); else speak(text); } catch (err) { console.error('board: say', err); } }
       for (const s of said) { try { events?.append?.(s.kind, s.data)?.catch?.((err) => console.error('board: log', err)); } catch (err) { console.error('board: log', err); } }
       if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
       if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }

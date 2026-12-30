@@ -70,7 +70,7 @@ export function forgetAccount(storage = null) {
 
 // The boards on this page, by panel id: how an early board hands over what was said on it.
 const live = new Map();
-/** Give `got` ({ words, wants, boardId, lit, events }) to the dashboard's own board `id`. False when it is not here. */
+/** Give `got` ({ words, wants, boardId, lit, events, asks, say }) to the dashboard's own board `id`. False when it is not here. */
 export function handOver(id, got) {
   const b = live.get(String(id));
   if (!b) return false;

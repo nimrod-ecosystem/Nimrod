@@ -20,6 +20,7 @@ import { openFirstBoard, openFirstBoardFor } from '../first_board.js';
 import { pageKey, readNote, writeNote, createFirstBoardKeeper, forgetAccount, hasAccountCopies } from '../first_board_note.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
+import { createOutputBus } from '../output.js';
 import { memoryState, noEvents } from '../memory_state.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';
 import { mountInputRuntime } from '../input_runtime.js';
@@ -234,6 +235,51 @@ try {
   await after;
   check('...and then it goes', !early.el.isConnected);
   channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
+
+  // PRESSING FASTER THAN THE WORDS ARE SAID, PAST THE LONGEST WAIT. One voice for the page, as a browser has: a word started while
+  // another is being said cuts that one off (voice.js speak). Real output buses, and a word lasts longer than a press.
+  const heard = [], cutOff = [];
+  let mouth = null;
+  const voice = (from) => ({ speech: { name: 'speech', concurrency: 1, available: () => true, present(item, { done }) {
+    if (mouth) { const was = mouth; mouth = null; clearTimeout(was.t); cutOff.push(was.text); Promise.resolve().then(was.done); }
+    const me = { text: `${from} ${item.text}`, done };
+    me.t = setTimeout(() => { mouth = null; heard.push(me.text); done(); }, 120);
+    mouth = me;
+    return () => { if (mouth === me) { mouth = null; clearTimeout(me.t); cutOff.push(me.text); } };
+  } } });
+  const dashOut = createOutputBus({ channels: voice('dashboard') });
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: dashOut, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents() });
+  real.init();
+  const rush = async (id) => {
+    heard.length = cutOff.length = 0;
+    writeNote('kiosk', { ...base, id, inputs }, box);
+    early = openFirstBoard({ search: '', storage: box, channels: voice('early'), makeGamepads: () => null, waitMs: 400 });
+    await sleep(30);
+    const want = [];
+    const words = [...early.el.querySelectorAll('.ab-card')].map((c) => c.textContent.trim()).filter(Boolean).slice(0, 3);
+    let went = false;
+    const going = early.finish().then(() => { went = true; });
+    // About eight words a second said, and ten pressed, until the change and a few past it.
+    for (let i = 0, more = 3; more > 0 && i < 40; i++) {
+      if (went) more -= 1;
+      if (went && id !== 'b1') break;                              // no board to press after it
+      const w = words[i % words.length];
+      press(card(went ? place : early.el, w)); want.push(w);
+      await sleep(100);
+    }
+    await going;
+    for (let i = 0; i < 100 && heard.length + cutOff.length < want.length; i++) await sleep(50);
+    await sleep(300);
+    return { want, went, said: heard.map((t) => t.replace(/^\w+ /, '')) };
+  };
+  let ran = await rush('b1');
+  check('*** pressing faster than the words are said, all through the change: each is said once, in order ***',
+    ran.went && ran.said.join() === ran.want.join() && !cutOff.length, `pressed ${ran.want.length}: ${ran.want} / heard ${heard} / cut off ${cutOff}`);
+  check('...by the early board and then the dashboard\'s', heard[0]?.startsWith('early') && heard.at(-1)?.startsWith('dashboard'), heard.join());
+  ran = await rush('not-here');
+  check('...and with no board on the page to take them, they are still said', ran.went && ran.said.join() === ran.want.join() && !cutOff.length, `pressed ${ran.want.length}: ${ran.want} / heard ${heard} / cut off ${cutOff}`);
+  dashOut.destroy();
 
   // A CARD THAT ASKS SOMEBODY TO COME (made up): asked by the dashboard's board, which has the account, once.
   const wasRow = row.get().board;
