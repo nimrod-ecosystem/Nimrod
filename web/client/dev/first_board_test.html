@@ -26,7 +26,7 @@ import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';
 import { mountInputRuntime } from '../input_runtime.js';
 import { createEvents } from '../events.js';
 import { createState } from '../state.js';
-import { whoIsHere, onOtherLogin, whoseHere, rememberHere, lastHere } from '../auth.js';
+import { forgetLogins, whoIsHere, onOtherLogin, whoseHere, rememberHere, lastHere } from '../auth.js';
 
 let passed = 0, failed = 0;
 const out = document.getElementById('results');
@@ -293,7 +293,7 @@ try {
   const openAsk = async () => { both.length = 0; early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, say: (t) => toldNobody.push(t) }); await sleep(30); press(card(early.el, 'Come here')); };
   await openAsk();
   press(card(early.el, 'Come here'));
-  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep it open/.test(t)), both.join());      // each said in full before the next press
+  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep this page open/.test(t)), both.join());      // each said in full before the next press
   check('...and shows it', /Robin has not been asked yet/.test(early.el.querySelector('[data-not-yet]')?.textContent || ''));
   await early.finish();
   check('*** ...and the dashboard\'s board asks, once ***', asked.join() === 'Robin' && !toldNobody.length, `${asked} / ${toldNobody}`);
@@ -353,6 +353,115 @@ try {
   press(come); await sleep(120);
   check('*** an ask that did not arrive says so, and the next press tries again ***', lost && post.length === 1, `${post.length}; ${both}`);
   early.drop(); await leaving;
+
+  // SENT FROM THE EARLY BOARD ITSELF, once the site has said who is signed in. The site here is made up: `site` is what it answers.
+  {
+    const realFetch = window.fetch, quietly = console.error;
+    const site = {}, posts = [], asks = [];
+    window.fetch = async (url, init = {}) => {
+      const u = String(url), say = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'X-Nimrod-Login': 'mark-ask' } });
+      asks.push(u);
+      await sleep(1);
+      if (/\/api\/profiles$/.test(u)) { if (site.hang === 'reading') return new Promise(() => {}); return say(200, { profiles: [{ id: 'p1', person_id: site.whose }] }); }
+      if (/\/api\/people\/r\/events\/notify/.test(u) && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        if (site.hang === 'sending') return new Promise(() => {});
+        return say(site.status, { id: posts.length });
+      }
+      if (/\/api\/people\?/.test(u)) return say(200, { people: site.people });
+      return say(404, {});
+    };
+    console.error = () => {};
+    const robin = { id: 'r', name: 'Robin' };
+    const from = async (more = {}, me = Promise.resolve({ status: 200, me: { user: 'login-a' } })) => {
+      Object.assign(site, { whose: 'me', people: [{ id: 'me', name: 'Sam' }, robin], status: 200, hang: '' }, more);
+      both.length = post.length = posts.length = asks.length = toldNobody.length = 0;
+      forgetLogins();
+      withMail();
+      writeNote('kiosk', { ...base, inputs, user: 'login-a', person: 'me', profile: 'p1', row: { ...row.get() } }, box);
+      early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, askMs: 300, me, say: (t) => toldNobody.push(t) });
+      await sleep(30);
+      return card(early.el, 'Come here');
+    };
+    try {
+      await sleep(700);                        // the sentences of the check before this are still being said
+      let c = await from();
+      for (let i = 0; i < 3; i++) { press(c); await sleep(30); }
+      await sleep(150);
+      check('*** pressed three times, before the dashboard is up: one ask, from the early board, and nothing about waiting ***',
+        posts.length === 1 && posts[0].kind === 'come-here' && posts[0].data.fromName === 'Sam' && !post.length && notAsked() === 0 && answers() === 1, `${JSON.stringify(posts)} ${both}`);
+      await early.finish();
+      check('*** ...the dashboard\'s board does not ask as well ***', posts.length === 1 && !post.length && !early.el.isConnected, `${posts.length} ${post.length}`);
+      await sleep(30);
+      press(card(place, 'Come here')); await sleep(60);
+      check('...nor for a press on it right after', !post.length, String(post.length));
+
+      let tell;
+      c = await from({}, new Promise((res) => { tell = res; }));
+      press(c); await sleep(80);
+      check('*** the site has not said who is signed in: nothing is asked of it, and the press is answered ***', !asks.length && notAsked() === 1, `${asks} ${both}`);
+      tell({ status: 200, me: { user: 'login-a' } }); await sleep(100);
+      check('*** ...it says so: sent at once ***', posts.length === 1 && answers() === 1, `${posts.length} ${both}`);
+      early.drop();
+      c = await from({}, Promise.resolve({ status: 200, me: { user: 'login-b' } }));
+      press(c); await sleep(80);
+      check('...somebody else is signed in: nothing is sent', !asks.length); early.drop();
+      c = await from({}, Promise.reject(new Error('no answer')));
+      early.who('login-a'); press(c); await sleep(80);
+      check('...only this device\'s own copy says so: nothing is sent', !asks.length);
+      early.who('login-a', true); await sleep(80);
+      check('...and once the site has, it is', posts.length === 1); early.drop();
+
+      c = await from({ people: [{ id: 'me', name: 'Sam' }] });
+      press(c); await sleep(80);
+      check('*** no longer on the account: nobody is asked, and it says so ***', !posts.length && both.some((t) => /not on this account now, so nobody was asked/.test(t)), both.join()); early.drop();
+      c = await from({ people: [{ id: 'me', name: 'Sam' }, { ...robin, home: false }] });
+      press(c); await sleep(80);
+      check('...the same for somebody who has not said they may be asked', !posts.length && both.some((t) => /has not said you may ask/.test(t)), both.join()); early.drop();
+
+      c = await from({ whose: 'somebody-else' });
+      press(c); await sleep(80);
+      check('the dashboard is another person\'s now: not sent from here', !posts.length && notAsked() === 1, both.join());
+      await early.finish(); await sleep(60);
+      check('...the dashboard\'s board sends it', !posts.length && post.length === 1, `${posts.length} ${post.length}`);
+
+      c = await from({ hang: 'reading' });
+      press(c);
+      await early.finish(); await sleep(60);
+      check('*** the site stops answering before anything is sent: the dashboard\'s board sends it, once ***', !posts.length && post.length === 1, `${posts.length} ${post.length}`);
+
+      c = await from({ hang: 'sending' });
+      press(c);
+      await early.finish(); await sleep(60);
+      check('*** sent, and no answer: it may have arrived, so it is not sent again, and that is said ***', posts.length === 1 && !post.length && both.some((t) => /could not tell whether that reached Robin/.test(t)), `${posts.length} ${post.length} ${both}`);
+
+      c = await from({ status: 403 });
+      press(c); await sleep(80);
+      check('the site says no: it did not reach them', posts.length === 1 && both.some((t) => /did not reach Robin/.test(t)), both.join());
+      site.status = 200; press(c); await sleep(700);      // (said after the sentence before it)
+      check('...and the next press tries again', posts.length === 2 && answers() === 1, `${posts.length} ${both}`); early.drop();
+
+      c = await from({}, null);
+      press(c); await sleep(40);
+      await early.quiet();
+      check('a page that has to load again says so first, and that nobody was asked', both.some((t) => /has to load again, and Robin has not been asked/.test(t)) && !posts.length, both.join()); early.drop();
+      check('(and it says so once)', !toldNobody.length, toldNobody.join());
+
+      window.fetch = (url, init = {}) => new Promise((_, no) => { init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+      let gaveUp = false;
+      await whoIsHere(null, 40).catch(() => { gaveUp = true; });
+      check('*** a site that takes the question and gives no answer counts as no answer ***', gaveUp);
+      const waits = [];
+      const answer = (user) => new Response(JSON.stringify({ user }), { status: 200, headers: { 'X-Nimrod-Login': 'mark-ask' } });
+      window.fetch = (url, init = {}) => new Promise((yes, no) => { waits.push(yes); init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+      await whoIsHere('login-a', 40).catch(() => {});
+      waits[0](answer('login-a'));                   // later than it was waited for
+      const got = await whoIsHere('login-a', 40).catch((err) => err);
+      check('*** every answer takes longer than that: the late one is taken by whoever asks next ***', got?.me?.user === 'login-a', String(got));
+      const none = await whoIsHere('login-a', 40).catch((err) => err);
+      check('...once', none?.name === 'TimeoutError', JSON.stringify(none));
+    } finally { window.fetch = realFetch; console.error = quietly; forgetLogins(); }
+  }
 
   row.set({ board: wasRow });
   await sleep(30);
