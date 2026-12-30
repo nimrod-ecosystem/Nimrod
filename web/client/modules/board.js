@@ -87,15 +87,12 @@ import { TONES, TONE_LABELS, toneOf } from '../tone.js';     // (2026-11-28) how
 import { createMediaSourcesClient } from '../media_sources.js';
 import { personSources } from '../person_known.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
-import { mountBoardEditor, blankBoard } from '../board_editor.js';
-import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
 import { createSaved } from '../save_as.js';
 import { when } from '../save_as_view.js';
-import { boardThing, draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
+import { boardThing, blankBoard, draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
   removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM,
   emptySlots, ownBoards, putBoard, saveStep, sameName, freeName, boardNames, overWords, dropBoard, undropBoard } from '../board_draft.js';
 import { SYMBOL_NAMES, symbolLabel, suggestSymbols } from '../aac_symbols.js';
-import { openSoundDialog } from '../sound_dialog.js';
 import { speak as speakDefault } from '../voice.js';
 import { mountScene, listScenes, listOverlays } from '../livescene.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -106,8 +103,6 @@ import { symbolSvg as themedSvg, THEME_SET_IDS, THEMES as THEMED } from '../aac_
 import { readDeviceSignals } from '../theme_default.js';
 import { readSymbolPacks, isPackId, packPicture, packLabel } from '../symbol_packs.js';
 import { plateFor } from '../symbol_pack.js';
-import { boardComeAsk, comeCardPeople } from '../come_ask.js';      // (row 2.831, beta) a card that asks somebody to come
-import { panelAccount } from '../panel_account.js';
 
 // *** A PERSON'S OWN SYMBOL SETS (big idea 1; Mike 2026-11-03, row 2.204: option A plus a Symbols folder). ***
 // "Symbols" also offers each set found in this device's Symbols folder (symbol_packs.js argues where they live and how
@@ -115,6 +110,12 @@ import { panelAccount } from '../panel_account.js';
 // not walk the folder three times. A board set to a pack this device does not have (another computer's, or a folder
 // whose permission lapsed) draws Nimrod's own drawings, the same as a word the pack has no picture for: never blank.
 let packsOnPage = null;
+// READ WHEN THEY ARE FIRST USED (row 2.836), so the cards do not wait for them: changing a board, and asking somebody to come,
+// which brings the people, call, and lesson files with it (about a third of what this file needs). `now` is there once read, so
+// from the second time on nothing waits. On a dashboard kiosk.js has read them already. A read that failed is tried again.
+const readLater = (get) => { const it = { now: null, load: () => (it.now ? Promise.resolve(it.now) : get().then((m) => (it.now = Object.assign({}, ...m)))) }; return it; };
+const editing = readLater(() => Promise.all([import('../board_editor.js'), import('../board_print_handoff.js'), import('../sound_dialog.js')]));
+const asking = readLater(() => Promise.all([import('../come_ask.js'), import('../panel_account.js')]));   // (row 2.831, beta) a card that asks somebody to come
 const symbolPacksNow = () => (packsOnPage || (packsOnPage = readSymbolPacks().catch(() => ({ packs: [], skipped: [], where: '' }))));
 
 // *** THEMED PICTURES (Design, 2026-11-01; Mike's rulings of 2026-11-01 and 2026-11-02; row 2.146). ***
@@ -805,6 +806,7 @@ registerModule(
     let destroyed = false;
     // (row 2.290) Whether "I have something to say" is up on this screen, as the bus says (any board may have raised it).
     let wantsOn = false;
+    let letGo = null;        // (row 2.836) this device's copy of the board: see `init`
     const offWants = bus && typeof bus.subscribe === 'function'
       ? bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wantsOn = !!(p && p.on); }) : () => {};
     // *** EVERY LISTENER ON `mount` IS TIED TO ONE SIGNAL, AND `destroy` ABORTS IT. ***
@@ -1214,6 +1216,23 @@ registerModule(
     // THE MESSAGE BAR (row 2.190; the setting argues it)
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
+    /** (row 2.836) What was done on the early board, before this one was up. */
+    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [], back = null } = {}) {
+      if (destroyed) return;
+      // Pressed there and not said yet: first, so they come before anything pressed here.
+      for (const { text, ...how } of unsaid) { try { if (ctx.output?.say) ctx.output.say(text, how); else speak(text); } catch (err) { console.error('board: say', err); } }
+      for (const s of said) { try { events?.append?.(s.kind, s.data)?.catch?.((err) => console.error('board: log', err)); } catch (err) { console.error('board: log', err); } }
+      if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
+      if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }
+      if (wants && !wantsOn) { wantsOn = true; bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: true, from: ctx.instanceId || null }); }
+      for (const who of asks) askToCome(who, back);
+      // The light stays on the card it was on, or somebody about to press would say another word. Only when that card is
+      // still the same word: on a board changed since from somewhere else, the light starts from the first.
+      if (was) {
+        followScan();
+        if (scan && (typeof was.at === 'string' || (board.cells[was.at]?.word || '') === was.word)) scan.jump(was.at);
+      }
+    }
     function drawMessage() {
       const bar = mount.querySelector('[data-msg]');
       if (!bar) return;
@@ -1540,17 +1559,25 @@ registerModule(
     }
 
     let account = null, comePress = null, comePeople = null;   // made the first time a card or the editor needs them
-    const accountNow = () => (account ||= panelAccount(ctx));
-    function askToCome(who) {
-      const tell = (t) => { try { if (ctx.output?.say) ctx.output.say(t, { source: 'come-ask' }); else speak(t); } catch (err) { console.error('board: say', err); } };
-      try { comePress ||= boardComeAsk(accountNow(), { say: tell }); comePress(who).catch((err) => console.error('board: asking somebody to come', err)); }
+    const accountNow = () => (account ||= asking.now.panelAccount(ctx));
+    // `back(who, text, asked)`: the early board says how it went, in its own voice, while it is still up. False: it is gone.
+    async function askToCome(who, back = null) {
+      // The early board has no account to ask through (first_board.js): the dashboard's own board asks, as soon as it takes over.
+      if (ctx.askLater) { ctx.askLater(who); return; }
+      const tell = (t, asked = false) => { try { if (back?.(who, t, asked)) return; if (ctx.output?.say) ctx.output.say(t, { source: 'come-ask' }); else speak(t); } catch (err) { console.error('board: say', err); } };
+      try {
+        if (!asking.now) await asking.load();
+        comePress ||= asking.now.boardComeAsk(accountNow());
+        await comePress(who, { say: tell });
+      }
       catch (err) { console.error('board: asking somebody to come', err); tell('That did not work, so nobody was asked.'); }
     }
     /** Who a card may ask, read when a draft starts; the card's row fills in when they arrive. */
     async function readComePeople() {
       try {
+        if (!asking.now) await asking.load();
         const acc = accountNow();
-        comePeople = acc.signedIn ? comeCardPeople(await acc.people(), acc.personId()) : [];
+        comePeople = acc.signedIn ? asking.now.comeCardPeople(await acc.people(), acc.personId()) : [];
       } catch (err) { console.error('board: who a card may ask', err); comePeople = comePeople || []; }
       if (!destroyed && drafting) applyConfig();
     }
@@ -2099,10 +2126,11 @@ registerModule(
     /** Resolves when its window has closed, so the card's options are drawn again: Play and Remove are there as soon as a recording is kept. */
     function openSound(cellId, mode) {
       if (!drafting) return null;
+      if (!editing.now) return editing.load().then(() => (destroyed ? null : openSound(cellId, mode)), (err) => { console.error('board: the recorder', err); });
       const cell = (drafting.draft.cells || []).find((x) => x && x.id === cellId);
       if (!cell) return null;
       closeSoundDialog();
-      return new Promise((done) => { soundDlg = openSoundDialog({
+      return new Promise((done) => { soundDlg = editing.now.openSoundDialog({
         onClosed: done,
         word: cell.say || cell.word, mode, sounds: soundsNow(),
         recorder: ctx.wordRecorder || (() => createWordRecorder({ micOwner: ctx.micOwner || null })),
@@ -2283,6 +2311,7 @@ registerModule(
       if (drafting.fromBuiltIn) drafting.note = 'This board came with Nimrod and stays as it is. Your changes are saved as a board of your own.';
       applyConfig();
       readComePeople();
+      editing.load().catch((err) => console.error('board: the recorder', err));   // so Record opens at once
     }
     function endDraft() {
       if (!drafting) return;
@@ -2759,9 +2788,10 @@ registerModule(
      * afternoon). It is kept as `boardDraft` and offered back the next time this opens.
      */
     function openEditor(which) {
-      if (theirs()) return;
+      if (theirs() || cfg.locked || destroyed) return null;
+      if (!editing.now) return editing.load().then(() => openEditor(which), (err) => { console.error('board: the board maker', err); });
       const host = mount.querySelector('[data-editor]');
-      if (!host) return;
+      if (!host) return null;
       closeEditor();
       const row = state?.get?.() || {};
       const base = which === 'new'
@@ -2769,11 +2799,11 @@ registerModule(
         : (draftIsHere(row.boardDraft) ? row.boardDraft : board);
       const key = which === 'new' ? null : keyNow();      // the board this form saves over: a built-in one makes a new one
       host.hidden = false;
-      editor = mountBoardEditor(host, {
+      editor = editing.now.mountBoardEditor(host, {
         board: base,
         making: which === 'new',
         // (row 2.300) "Print this board": a copy for print_board.html in this browser, opened in a new tab.
-        onPrint: (b) => openPrint(b),
+        onPrint: (b) => editing.now.openPrint(b),
         // 0 means "stays open". `IDLE_MS` is the editor's own default and is only reached if a
         // stored row has no value at all, which is somebody who has never been asked.
         idleMs: cfg.editorIdleSec === 0 ? 0
@@ -2808,6 +2838,7 @@ registerModule(
           applyConfig();
         },
       });
+      return null;
     }
 
     function closeEditor() {
@@ -2907,6 +2938,11 @@ registerModule(
         // (row 2.204) The person's own symbol sets on this device: read once per page, never prompting. A board set to one
         // draws Nimrod's own drawings until the reading arrives, then its pictures.
         lookAgain();      // is "Step through" on? (`followScan`)
+        // (row 2.836) The dashboard keeps this board on the device, so it can be drawn first next time (first_board_note.js).
+        // `take`: what was said on that early board, handed to this one.
+        letGo = ctx.keepFirst?.({ id: ctx.instanceId, el: mount, row: () => state?.get?.() || {}, scans: scansNow, words: () => [...message],
+          lit: () => { const at = scan ? scan.current() : null; return at == null ? null : { at, word: board.cells[at]?.word || '' }; },
+          onChange: (fn) => state?.subscribe?.(fn), take: takeEarly }) || null;
         Promise.resolve().then(packSource).then((r) => {
           if (destroyed) return;
           packs = r && Array.isArray(r.packs) ? r : { packs: [], skipped: [], where: '' };
@@ -3180,7 +3216,7 @@ registerModule(
         destroyed = true;
         drafting = null;
         lookAgain();      // takes its timer away
-        try { offWants(); saidWatch?.destroy(); replyWords?.destroy(); } catch { /* gone */ }
+        try { offWants(); letGo?.(); saidWatch?.destroy(); replyWords?.destroy(); } catch { /* gone */ }
         scoped?.dispose();
         stopScan();
         closeSpell({ quiet: true });

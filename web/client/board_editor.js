@@ -107,11 +107,8 @@ const clampDim = (v, fallback) => {
   return Number.isFinite(n) && n >= 1 && n <= MAX_DIM ? n : fallback;
 };
 
-/** A blank board of the shape somebody asked for. Named, because an unnamed board is one more
- *  thing to work out later from a switcher that says "board". */
-export function blankBoard({ cols = 3, rows = 2, name = 'My board' } = {}) {
-  return normalizeBoard({ id: `own-${Date.now().toString(36)}`, name, cols, rows, cells: [] });
-}
+import { blankBoard } from './board_draft.js';
+export { blankBoard };
 
 export function mountBoardEditor(root, {
   board = null,

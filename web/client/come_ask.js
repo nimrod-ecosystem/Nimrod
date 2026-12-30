@@ -93,11 +93,11 @@ export const comeCardPeople = (rows, selfId = '') => comeReachable((rows || []).
 /**
  * An AAC board's card that asks somebody to come: press(who) sends the same letter the spoken words do, and says what
  * happened. `account`: panel_account.js panelAccount (the screen's, or that of whoever is only trying the board on a page).
- * A press that asks nobody SAYS so: silence could be taken for help on its way.
+ * A press that asks nobody SAYS so: silence could be taken for help on its way. `press(who, { say })`: said that way instead, with
+ * whether anybody was asked (an early board's own voice, first_board.js).
  */
 export function boardComeAsk(account, { say = () => {}, now = () => Date.now() } = {}) {
   const ask = createComeAsk({
-    say,
     self: () => ({ id: account.personId() || '', name: account.personName() || '' }),
     people: () => account.people(),
     screens: async () => {
@@ -114,12 +114,13 @@ export function boardComeAsk(account, { say = () => {}, now = () => Date.now() }
     },
   });
   const last = new Map();                                           // person id -> when a press last asked them
-  return async function press(who) {
-    if (!account.signedIn) { const said = 'Nobody is signed in here, so nobody was asked.'; say(said); return { reached: [], said }; }
+  return async function press(who, { say: tell = say } = {}) {
+    if (!account.signedIn) { const said = 'Nobody is signed in here, so nobody was asked.'; tell(said, false); return { reached: [], said }; }
     const t = now(), before = last.get(who.id);
     if (before != null && t - before < COME_CARD_AGAIN_MS) return { reached: [], said: '' };
     last.set(who.id, t);
     const r = await ask(who);
+    tell(r.said, r.reached.length > 0);
     if (!r.reached.length) last.delete(who.id);                     // nobody was asked: the next press may try at once
     return r;
   };

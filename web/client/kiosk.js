@@ -299,7 +299,7 @@ import { createPlayAs, PLAY_AS_FIELDS } from './play_as.js';
 import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
-import { authHeaders } from './auth.js';
+import { authHeaders, pageIsOver } from './auth.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -355,6 +355,7 @@ import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, hol
   SCENE_WEATHER_KEYS, sceneWeatherFields, sceneWeatherFrom } from './sky.js';
 import { sceneTakesSky, seasonsWhy, seasonContext, timeOfDay } from './seasons.js';
 import { cachedFetch } from './cache.js';
+import { createFirstBoardKeeper } from './first_board_note.js';   // row 2.836: the talking board, drawn first next time
 import { createPersonKnown, PERSON_KNOWN, PERSON_WAIT_MS } from './person_known.js';
 import './modules/clock.js';
 import './modules/keyboard.js';
@@ -696,6 +697,8 @@ export async function mountKiosk(root, {
   // The caller supplies `navigate`/`reloadPage`/`storage`/`session` seams; `reloadPage` here
   // means "rebuild this embed", not "reload the page".
   embedded = false,
+  // (row 2.836) Which note on this device keeps this page's talking board (first_board_note.js `pageKey`). '' : none kept.
+  firstBoardKey = '', firstBoardWhose = '',
   // `embedLayout` -- ONLY read when `embedded` is true; ignored otherwise, so no real screen can be
   // handed an arrangement this way. An embed normally shows one panel on the stage with no layout.
   // The camera, the clock and ambient modules are not panels on a stage (`partition()` turns them
@@ -1313,6 +1316,11 @@ export async function mountKiosk(root, {
   let soundScene = null;         // the theme's live scene id, which "sounds like: match the scene" follows
   let lastShownTheme;            // the theme id last applied (Stage 4: a swap re-applies only on a change)
   const bootProfileId = profileId;   // the screen this kiosk booted on (Stage 4: its doc is the one held open)
+  let inputsKnown = false;            // are the switches in force the person's own yet?
+  const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '', whose: firstBoardWhose,
+    now: () => profileId === bootProfileId && !pageIsOver(user),
+    inputs: () => (inputsKnown ? runtime?.record?.() : null) || null, steps: () => { try { return chooseModeNow() === 'step'; } catch { return false; } },
+    level: () => { try { return Number(audio.channelLevel('aac', { through: 'voice' })); } catch { return 1; } } }) : null;
   // Row 2.89 (screen_switch.js): a person's switch that RELOADED carried the trail and Home here. HOME is the dashboard
   // the screen started on before any switch - not the one this page happened to load - else Home after one switch would
   // be "where you are". Read once; only on a page that switches by reload (kiosk.html).
@@ -2733,6 +2741,7 @@ export async function mountKiosk(root, {
   const gameVoice = createGameVoice({ read: () => (embedded ? embedPerson?.get?.() || personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
     bus, user, profileId, gameVoice,
+    ...(firstBoard ? { keepFirst: firstBoard.keep } : {}),
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
     history: historyHost,
     // *** THE SETTINGS PANEL (modules/settings.js) MOUNTS THIS SCREEN'S OWN MENU (2026-10-03). *** Mike: "The
@@ -10522,6 +10531,8 @@ export async function mountKiosk(root, {
     } catch (err) { console.error('kiosk: do not disturb', err); }
   }
   let personOff = null;
+  let inputsIn = null;
+  const inputsReady = new Promise((res) => { inputsIn = res; });   // row 2.836: an early board waits for it before it goes
   // `drive` and `callTransport` are declared UP TOP with the rest of the early state, and
   // the reason is a bug this file has now had twice — see there.
   (async () => {
@@ -10535,6 +10546,7 @@ export async function mountKiosk(root, {
       if (!p?.person_id) {
         themeLayerIn('person');   // (row 2.164) nobody's screen: no person row will decide its theme
         startDnd('');   // (IA 1) nobody's screen still shows everybody's Do not disturb, and says why it is not asked
+        inputsKnown = true;   // the shipped keys are this screen's (row 2.836)
         whoState = false; menu.refresh(); paintWhoBar(); if (!torn) personKnown.settle(null, 'none'); return;
       }
       personId = p.person_id;
@@ -10847,6 +10859,7 @@ export async function mountKiosk(root, {
         push,
       });
       personOff = await runtime.useState(withSpeechBindings(personInputs));
+      inputsKnown = true; inputsIn();
       // `useState` guards itself too (see `input_runtime.js`), so this is belt and braces on
       // purpose: the unsubscribe it hands back is the thing `destroy()` would have called, and
       // `destroy()` is already past that line.
@@ -10881,7 +10894,7 @@ export async function mountKiosk(root, {
       // standing at an offline screen can act on.
       if (whoState === null) { whoState = false; menu.refresh(); paintWhoBar(); }
     }
-  })();
+  })().finally(() => inputsIn());
 
   // ---- THE INPUT BUS, at the bedside ---------------------------------------
   //
@@ -10932,7 +10945,7 @@ export async function mountKiosk(root, {
     });
   } catch (err) { console.error('kiosk: notices stop', err); notifyStop = null; }
   runtime = mountInputRuntime({
-    onBindings: () => barNumbers?.sync(),       // a number bound or let go: drawn on the bar, or taken off it
+    onBindings: () => { barNumbers?.sync(); firstBoard?.soon(); },       // a number bound or let go: drawn on the bar, or taken off it
     bus,
     // quiet hours: a switch (or any device the input bus hears) is a press too, and lifts the night for a while.
     onActivation: () => pokeQuiet(),
@@ -12815,7 +12828,11 @@ export async function mountKiosk(root, {
     offLinks = settings.subscribe(() => { if (!torn) screenLinks.sync(); });
   }
 
+  firstBoard?.settled();
+  inputsReady.then(() => { if (!torn) firstBoard?.soon(); });
   return {
+    /** (row 2.836) Resolves once the person's own switches are in force here, or it is known that none are coming. */
+    inputsReady,
     // The speaker arbiter, so a test (and a future call handler) can reach hush and the
     // call mode without going through a module.
     audio: () => audio,
@@ -13113,6 +13130,7 @@ export async function mountKiosk(root, {
     destroy() {
       moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
+      firstBoard?.destroy();
       try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90

@@ -974,6 +974,15 @@
 })();
 </script>
 <script type="module">
+// (row 2.836) SIGNING OUT LANDS HERE, so this is where this device's copies of that login's dashboards go
+// (first_board_note.js). Asked only when there is something to clear, and only on the site's own word that nobody is signed in.
+import { hasAccountCopies, forgetAccount } from './first_board_note.js';
+import { authHeaders, getDeviceKey } from './auth.js';
+if (hasAccountCopies() && !getDeviceKey()) {
+  fetch('/api/me', { headers: authHeaders() }).then((r) => { if (r.status === 401) forgetAccount(); }).catch(() => { /* no answer: not a sign-out */ });
+}
+</script>
+<script type="module">
 // 2026-10-04: a new version of the site shows a quiet "A new version is ready" chip here, never a reload by
 // itself (version_watch.js). Screens reload themselves; pages ask.
 import { mountVersionChip } from './version_watch.js';
