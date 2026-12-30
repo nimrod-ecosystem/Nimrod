@@ -59,13 +59,13 @@ function row(initial = {}) {
 
 // A fake server for the visitor side: /api/me, the screen list, the name PUT. Note rows go through a
 // fake events factory, so what the page asks for (which URL) is what is checked.
-function fakeServer({ screens = [{ id: 's1', name: 'Bedside', has_note: true }], screensStatus = 200, name = '' } = {}) {
+function fakeServer({ screens = [{ id: 's1', name: 'Bedside', has_note: true }], screensStatus = 200, name = '', me = {} } = {}) {
   const calls = [];
   const srv = { name, calls, puts: [] };
   srv.fetch = async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET' });
     const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
-    if (url === '/api/me') return res(200, { user: 'vis', display_name: srv.name });
+    if (url === '/api/me') return res(200, { user: 'vis', display_name: srv.name, ...me });
     if (url.endsWith('/notes/screens')) return res(screensStatus, screensStatus === 200 ? { screens } : { detail: 'no' });
     if (url === '/api/me/display-name') {
       const { name: n } = JSON.parse(init.body);
@@ -202,6 +202,21 @@ try {
     check('destroy empties it and lets go of the note', host.innerHTML === '' && v.note() === null);
   }
 
+  section('the visitor: a screen in a room does not change the name notes are signed with');
+  {
+    for (const [what, me, fixed] of [['a screen with nobody signed in on it', { screen: true, signed_in: false }, true],
+      ['a screen somebody signed in on', { screen: true, signed_in: true }, false], ['a phone or computer', { screen: false, signed_in: true }, false]]) {
+      const srv = fakeServer({ name: 'Aunt Dolly', me });
+      const host = scratch();
+      const v = mountNoteVisit(host, { personId: 'p9', user: 'vis', fetchImpl: srv.fetch, eventsFor: srv.eventsFor, output: null });
+      await v.ready; await tick();
+      check(`${what}: ${fixed ? 'says the name and where to change it, with no form' : 'the form is there'}`,
+        !!host.querySelector('[data-nv-name-fixed]') === fixed && !!host.querySelector('[data-nv-name-form]') === !fixed
+        && (!fixed || /Aunt Dolly/.test(host.querySelector('[data-nv-name-fixed]').textContent)) && !!host.querySelector('[data-note]'));
+      v.destroy();
+    }
+  }
+
   section('the visitor: nobody set a name, or there are no screens');
   {
     const srv = fakeServer({ name: '' });
@@ -251,6 +266,34 @@ try {
     check('somebody else’s person: no "who may" list (only an owner can tick)', !host.querySelector('[data-note-writers] .nw'));
     panel.destroy();
     check('destroying the tab destroys the note', mounted[mounted.length - 1] === 'destroyed');
+
+    // On a screen in a room the server refuses a change to any of these lists, so nothing there offers one.
+    for (const may of [false, true]) {
+      const h = scratch();
+      const st2 = row();
+      const before = JSON.stringify(st2.get());
+      const p = mountRemote(h, { personId: 'p1', personName: 'Robin', user: 'own', canChange: async () => may,
+        profiles: { driveGrants: async () => [{ id: 'g1', subject_id: 'bea@x', subject_kind: 'account', label: '', expires_at: null }],
+          grantDrive: async () => ({}), revokeDrive: async () => ({}), sharedWithMe: async () => [] },
+        makePersonState: () => st2, whoami: async () => 'own', connect: fakeSocket, noteVisit: stub });
+      await p.refresh();
+      await p.noteWriters()?.ready; await p.screenPeople()?.ready;
+      await tick();
+      const ticks = [...h.querySelectorAll('[data-switch], [data-allow-note]')];
+      const lists = ['[data-grants]', '[data-screen-people]', '[data-note-writers]'];
+      const forms = h.querySelectorAll('[data-grant-form], [data-call-form], [data-revoke]').length;
+      if (!may) {
+        check('*** on a screen in a room: every list still shows, says where it is changed, and offers no change ***',
+          ticks.length > 1 && ticks.every((b) => b.disabled) && forms === 0 && /bea@x/.test(h.textContent)
+          && lists.every((q) => /signed in/.test(h.querySelector(`${q} [data-signed-in-only]`)?.textContent || '')), `${ticks.length} ${forms}`);
+        ticks.forEach((b) => b.click());
+        await tick();
+        check('...and a press writes nothing and says nothing was done', JSON.stringify(st2.get()) === before
+          && ![...h.querySelectorAll('[data-screen-people] [role=status], [data-note-writers] [role=status]')].some((m) => m.textContent.trim()),
+          JSON.stringify([st2.sets, [...h.querySelectorAll('[role=status]')].map((m) => m.textContent)]));
+      } else check('anywhere else, as before', ticks.some((b) => !b.disabled) && forms === 3 && !h.querySelector('[data-signed-in-only]'), String(forms));
+      p.destroy();
+    }
     const bare = mountRemote(scratch(), { personId: 'p1', connect: fakeSocket, noteVisit: (r, o) => { mounted.push('bare'); return { destroy() {} }; } });
     check('a panel with no server behind it (no profiles) shows no note', !mounted.includes('bare'));
     bare.destroy();

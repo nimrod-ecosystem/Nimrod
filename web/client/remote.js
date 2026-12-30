@@ -47,7 +47,7 @@ import { VERBS, FOCUS_VERBS, verbTopic } from './actions.js';
 import { mountIntercomApprovals } from './intercom_approvals.js';
 import { mountNoteVisit, mountNoteWriters } from './note_visit.js';
 import { mountFollowView } from './follow_view.js';   // watch along (row 2.79): play what their screen plays, in step
-import { mountScreenPermissions } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
+import { mountScreenPermissions, LISTS_SIGNED_IN } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
 import { INPUTS_KEY } from './input_runtime.js';
 import { authHeaders } from './auth.js';
 
@@ -59,6 +59,16 @@ async function whoamiFromServer(user) {
     if (!r.ok) return null;
     return (await r.json())?.user || null;
   } catch { return null; }
+}
+
+// May the lists of who may do what be changed from here? No on a screen in a room with nobody signed in on it (app.py
+// _screen_may_change). Yes when the site could not say: a change it refuses is refused there.
+async function canChangeFromServer(user) {
+  try {
+    const r = await fetch('/api/me', { headers: authHeaders(user), credentials: 'same-origin' });
+    const me = r.ok ? await r.json() : null;
+    return !(me?.screen === true && me.signed_in !== true);
+  } catch { return true; }
 }
 
 // What this login may do on a person's screens (app.py /api/drive/may), or null when the site could not say.
@@ -139,10 +149,12 @@ export function mountRemote(root, {
   // "CHECK IN QUIETLY" (2026-10-14, checkin.js): what this login may do on a person's screens - the site's answer, or
   // null. Shown only on a plain yes. `mayFor: null` turns it off; a test hands in its own.
   mayFor = (id) => mayFromServer(id, user),
+  canChange = () => canChangeFromServer(user),
 } = {}) {
   let link = null;
   let padTimer = null;        // row 2.83: the hold after a button press
   let grants = [];
+  let fixed = false;          // the lists are shown here and changed somewhere else (canChange)
   let shared = [];
   let target = { id: personId, name: personName, mine: true };
   let state = 'offline';
@@ -209,14 +221,14 @@ export function mountRemote(root, {
         call without controlling anything, add them under “Who may call” below instead. A call waits for somebody at
         the screen to answer, unless you tick “Auto answer” for them. Whoever is at the screen sees when someone is controlling
         it.</p>
-      <form class="h-new" data-grant-form>
+      ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : `<form class="h-new" data-grant-form>
         <input type="email" data-subject placeholder="their sign-in email" aria-label="who" required>
         <input type="text" data-label placeholder="what for (optional)" aria-label="note" maxlength="120">
         <select data-days aria-label="for how long">
           ${DAY_CHOICES.map((c) => `<option value="${c.days}"${c.days === 30 ? ' selected' : ''}>for ${c.label}</option>`).join('')}
         </select>
         <button type="submit" class="h-btn h-primary">Allow</button>
-      </form>
+      </form>`}
       <p class="r-msg" data-grant-msg></p>
       ${grants.length ? `<ul class="r-list">${grants.map((g) => `
         <li>
@@ -224,7 +236,7 @@ export function mountRemote(root, {
           ${g.label ? `<span class="h-hint"> — ${esc(g.label)}</span>` : ''}
           <span class="h-hint"> ${g.expires_at ? `until ${esc(isoWords(g.expires_at))}` : 'until you take it back'}</span>
           ${String(g.role || '') === 'caller' ? '<span class="h-hint"> — may call only, not control</span>' : ''}
-          <button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>
+          ${fixed ? '' : `<button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>`}
         </li>`).join('')}</ul>`
         : '<p class="h-hint">Nobody yet. Only you can control these screens.</p>'}`;
   }
@@ -275,11 +287,11 @@ export function mountRemote(root, {
       personName, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
     });
     const nwHost = el('[data-note-writers]');
-    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, state: approvalsState, loadGrants: async () => grants });
+    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, fixed, state: approvalsState, loadGrants: async () => grants });
     const spHost = el('[data-screen-people]');
     if (spHost) {
       screenPeople = mountScreenPermissions(spHost, {
-        personName, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
+        personName, fixed, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
         // The guardian set's drive: a grant "as long as I allow it", made only when they have no live one.
         grantDrive: async (account) => {
           await profiles.grantDrive(personId, account, { label: 'guardian', days: 0 });
@@ -437,7 +449,10 @@ export function mountRemote(root, {
 
   async function loadGrants() {
     if (!profiles || !personId) return;
+    const may = Promise.resolve().then(canChange).catch(() => true);
     try { grants = await profiles.driveGrants(personId); } catch { grants = []; }
+    fixed = (await may) === false;
+    if (torn) return;
     renderGrants();
     await renderApprovals();
   }

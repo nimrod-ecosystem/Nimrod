@@ -755,6 +755,90 @@ check("*** adding a person: not from a screen's own key, as renaming and removin
       r.status_code == 403 and "phone or computer" in r.json()["detail"] and names() == n0, r.text)
 check("...and it works signed in on a computer that holds a screen's key",
       own.post("/api/people", json={"name": "Added"}, headers=ROOM).status_code == 200 and names() == n0 + ["Added"], names())
+# The person's page: who may visit it, and which parts are open to them, are on the one row. A screen shows it and never edits it.
+page_url = f"/api/people/{first}/state/page"
+page0 = {"visitors": "me", "sections": [{"kind": "about", "id": "a", "options": {"text": "hi", "seenBy": "me"}}]}
+c.put(page_url, json={"data": page0, "base_version": 0}, headers=H_("pat"))
+for name, url in (("the person's address", page_url), ("the older address", "/api/user-state/page")):
+    for what, data in (("who may visit", {**page0, "visitors": "connections"}),
+                       ("which parts are open", {**page0, "sections": [{"kind": "about", "id": "a", "options": {"text": "hi", "seenBy": "visitors"}}]})):
+        r = c.put(url, json={"data": data, "base_version": 1}, headers=ROOM)
+        check(f"*** {name}: a screen's own key cannot change {what} on a page ***",
+              r.status_code == 403 and "phone or computer" in r.json()["detail"] and c.get(page_url, headers=ROOM).json()["data"] == page0, r.text)
+r = own.put(page_url, json={"data": {**page0, "visitors": "connections"}, "base_version": 1}, headers=ROOM)
+check("...signed in on a computer that holds a screen's key: it works", r.status_code == 200, r.text)
+
+# Media folders: a screen adds one (the Media page, drawn on a screen). Changing one that is there needs a sign-in.
+SRC = "/api/media-sources"
+add = lambda who, url, hs, **kw: who.post(SRC, json={"label": "Folder", "base_url": url, **kw}, headers=hs)  # noqa: E731
+srcs = lambda: c.get(SRC, headers=H_("pat")).json()["sources"]  # noqa: E731
+hers = add(c, "http://192.168.1.9:8770", H_("pat"), person_id=first).json()
+r = add(c, "http://192.168.1.20:8770", ROOM)
+check("*** a screen still adds a folder ***", r.status_code == 200 and r.json()["on_remove"] == "keep", r.text)
+shared = r.json()
+check("...for one person too", add(c, "http://192.168.1.21:8770", ROOM, person_id=first).status_code == 200)
+held_ = srcs()
+for what, r in (("moving one person's folder to the whole account", lambda: c.patch(f"{SRC}/{hers['id']}", json={"person_id": None}, headers=ROOM)),
+                ("moving it with nothing sent, which means the account", lambda: c.patch(f"{SRC}/{hers['id']}", json={}, headers=ROOM)),
+                ("what removing a picture does", lambda: c.patch(f"{SRC}/{shared['id']}", json={"on_remove": "remove"}, headers=ROOM)),
+                ("adding one that removes pictures", lambda: add(c, "http://192.168.1.22:8770", ROOM, on_remove="remove")),
+                ("adding one person's folder again for everybody", lambda: add(c, "http://192.168.1.9:8770/", ROOM)),
+                ("adding one person's folder again for somebody else", lambda: add(c, "http://192.168.1.9:8770", ROOM, person_id=robin)),
+                ("removing a folder", lambda: c.delete(f"{SRC}/{hers['id']}", headers=ROOM))):
+    got = r()
+    check(f"*** media: {what} is not for a screen's own key, and it is told why ***",
+          got.status_code == 403 and "phone or computer" in got.json()["detail"] and srcs() == held_, got.text)
+check("a screen is told it may not change them, and a signed in page that it may",
+      c.get(SRC, headers=ROOM).json()["can_change"] is False and c.get(SRC, headers=H_("pat")).json()["can_change"] is True
+      and own.get(SRC, headers=ROOM).json()["can_change"] is True)
+check("signed in on a computer that holds a screen's key: moved, set, and removed",
+      own.patch(f"{SRC}/{hers['id']}", json={"person_id": None}, headers=ROOM).status_code == 200
+      and own.patch(f"{SRC}/{hers['id']}", json={"on_remove": "remove"}, headers=ROOM).status_code == 200
+      and own.delete(f"{SRC}/{hers['id']}", headers=ROOM).status_code == 200)
+
+# The name notes are signed with, and the relay for bigger calls.
+c.put("/api/me/display-name", json={"name": "Pat"}, headers=H_("pat"))
+r = c.put("/api/me/display-name", json={"name": "Somebody"}, headers=ROOM)
+check("*** the name notes are signed with: not changed by a screen's own key ***",
+      r.status_code == 403 and c.get("/api/me", headers=H_("pat")).json()["display_name"] == "Pat", r.text)
+check("...and it is by the owner signed in there", own.put("/api/me/display-name", json={"name": "Pat P"}, headers=ROOM).status_code == 200)
+relay = {"enabled": True, "url": "wss://relay.example.org", "token_from": "own-server", "token_url": "https://relay.example.org/token"}
+r = c.put("/api/me/call-relay", json=relay, headers=ROOM)
+got = c.get("/api/me/call-relay", headers=ROOM).json()
+check("*** the call relay: not changed by a screen's own key, which is told so when it reads it ***",
+      r.status_code == 403 and got["enabled"] is False and got["can_change"] is False, f"{r.text} {got}")
+check("...and it is by the owner signed in there", own.put("/api/me/call-relay", json=relay, headers=ROOM).status_code == 200
+      and own.get("/api/me/call-relay", headers=ROOM).json()["can_change"] is True)
+v = c.get("/api/me/notify-groups", headers=ROOM).json()["version"]
+r = c.put("/api/me/notify-groups", json={"data": {"groups": []}, "base_version": v}, headers=ROOM)
+check("notification groups are still a screen's to change (the Notifications page, drawn on a screen)", r.status_code == 200, r.text)
+
+# A key that answers when the request comes in and cannot be looked up a moment later: still a screen.
+import identity  # noqa: E402
+real_lookup, asked = identity._key_lookup, []
+
+
+def once(k, then):
+    asked.append(k)
+    if len(asked) > 1:
+        return then()
+    return real_lookup(k)
+
+
+def _down():
+    raise RuntimeError("the database did not answer")
+
+
+for what, then in (("cannot be looked up", _down), ("has just been removed", lambda: None)):
+    asked.clear()
+    identity._key_lookup = lambda k, then=then: once(k, then)
+    try:
+        r = c.post(grants_url, json={"subject_id": "sam"}, headers=ROOM)
+    finally:
+        identity._key_lookup = real_lookup
+    check(f"*** a screen's key that {what} later in the same request is still a screen's: refused ***",
+          r.status_code == 403 and held() == before, r.text)
+
 check("somebody else's sign-in on that screen does not count", theirs.post(grants_url, json={"subject_id": "sam"}, headers=ROOM).status_code == 403)
 check("the one who was given it hands it back from their own login", c.delete(f"{grants_url}/{kept}", headers=H_("zed")).status_code == 200)
 

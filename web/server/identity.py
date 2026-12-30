@@ -27,6 +27,7 @@ import os
 from fastapi import HTTPException, Request
 
 DEV_USER = "dev-user"
+KEY_NOT_CHECKED = "could not check this screen's key just now - try again"
 
 
 def _is_prod() -> bool:
@@ -174,8 +175,17 @@ def via_device_key(request: Request) -> bool:
     For the few things a screen may USE but not CHANGE - the account's stored Claude key above all
     (app.py, /api/ai/claude/*). A screen in a shared room can be pressed by anybody who walks past;
     pasting, replacing or removing a paid key is for the account owner's own signed-in device.
+
+    A request `current_user` let in on a screen's key stays a screen's to its end, whatever a second lookup would say. When the
+    lookup fails, a sign-in on the request is what let it in, so it is a person's; with none it cannot be told, and that is
+    a 503 and not a "no": "no" is the answer that lets more be changed.
     """
-    return _match_device_key(request.headers.get("X-Device-Key")) is not None
+    if getattr(getattr(request, "state", None), "by_screen_key", False):
+        return True
+    user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
+    if lookup_failed and not _session_user(request):
+        raise HTTPException(status_code=503, detail=KEY_NOT_CHECKED)
+    return user is not None
 
 
 def signed_in_here(request: Request, user: str) -> bool:
@@ -194,6 +204,8 @@ def current_user(request: Request) -> str:
     # A valid device secret (unattended kiosk) always wins — works in dev + prod.
     user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
     if user:
+        if hasattr(request, "state"):           # not on a unit test's stand-in
+            request.state.by_screen_key = True  # via_device_key reads it
         return user
 
     # A Google-login session (a regular signed-in user) — works in dev + prod.
@@ -209,7 +221,7 @@ def current_user(request: Request) -> str:
     # A screen's key could not be checked (the database did not answer): say so, rather than
     # telling the screen it is signed out. See `_resolve_device_key`. Still closed - nothing is served.
     if lookup_failed:
-        raise HTTPException(status_code=503, detail="could not check this screen's key just now - try again")
+        raise HTTPException(status_code=503, detail=KEY_NOT_CHECKED)
 
     # Prod with no key and no session: fail closed.
     raise HTTPException(status_code=401, detail="sign in, or provide a valid device key")

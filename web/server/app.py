@@ -916,7 +916,7 @@ SCREEN_CHANGE_REFUSAL = "Rename or remove a screen from your own phone or comput
 
 
 def _screen_may_change(request: Request, user: str) -> bool:
-    return not via_device_key(request) or signed_in_here(request, user)
+    return signed_in_here(request, user) or not via_device_key(request)
 
 
 def _signed_in_only(request: Request, user: str) -> None:
@@ -1094,7 +1094,7 @@ def revoke_screen(key_id: str, request: Request, user: str = Depends(current_use
 # server stores only the reference {label, base_url, kind}; the client resolver
 # fetches listings + bytes straight from base_url. The server never sees the bytes.
 @app.get("/api/media-sources")
-def list_sources(person_id: str | None = None, user: str = Depends(current_user)):
+def list_sources(request: Request, person_id: str | None = None, user: str = Depends(current_user)):
     """With `person_id`, what THAT PERSON'S screens may use: their own sources plus the
     account-wide ones. Without it, everything the account owns - the management view.
 
@@ -1102,15 +1102,20 @@ def list_sources(person_id: str | None = None, user: str = Depends(current_user)
     id and answer, which turns a media list into a way of asking whether a person id is
     real. `owned_person` raises the same 404 for "does not exist" and "not yours", which is
     what keeps the two indistinguishable from outside.
+
+    `can_change`: whether this request may move, set or remove one (a screen's own key may not), as in list_screens.
     """
     if person_id:
         _check(person_id, ID_RE, "person id")
         owned_person(user, person_id)
-    return {"sources": store.list_sources(user, person_id=person_id)}
+    return {"sources": store.list_sources(user, person_id=person_id), "can_change": _screen_may_change(request, user)}
 
 
 @app.post("/api/media-sources")
-def create_source(body: SourceCreate, user: str = Depends(current_user)):
+def create_source(body: SourceCreate, request: Request, user: str = Depends(current_user)):
+    """Add a folder. A screen may: the Media page is drawn on one, and a helper's pairing code is typed in there. What a screen
+    may not change (move_source) it may not get by adding, either: a folder that removes pictures, or one person's folder
+    again for everybody or for somebody else."""
     _check(body.label, NAME_RE, "source label")
     if body.kind not in SOURCE_KINDS:
         raise HTTPException(status_code=400, detail="invalid source kind")
@@ -1122,6 +1127,9 @@ def create_source(body: SourceCreate, user: str = Depends(current_user)):
         owned_person(user, pid)
     if body.on_remove is not None and body.on_remove not in SOURCE_ON_REMOVE:
         raise HTTPException(status_code=400, detail="on_remove is keep or remove")
+    if body.on_remove == "remove" or any(r["base_url"] == base_url and r["person_id"] and r["person_id"] != pid
+                                         for r in store.list_sources(user)):
+        _signed_in_only(request, user)
     adding = quota.row_size(body.label, base_url, body.kind, user, pid, body.on_remove, _now_iso()) + 32
     _room_for(user, adding, "media source")
     made = store.create_source(user, body.label, base_url, body.kind, person_id=pid or None, on_remove=body.on_remove)
@@ -1130,13 +1138,15 @@ def create_source(body: SourceCreate, user: str = Depends(current_user)):
 
 
 @app.patch("/api/media-sources/{sid}")
-def move_source(sid: str, body: SourceMove, user: str = Depends(current_user)):
+def move_source(sid: str, body: SourceMove, request: Request, user: str = Depends(current_user)):
     """Move a source between "the account's" and "one person's".
 
     BOTH DIRECTIONS MATTER. Narrowing is the privacy fix - a resident's albums stop being
     on everybody's screens. WIDENING is the commoner mistake: a family photo folder set up
     on one person's screen, which everybody then wants, and which without this is stuck.
+    Signed in, not from a screen in a room: it decides whose screens show whose pictures.
     """
+    _signed_in_only(request, user)
     _check(sid, ID_RE, "source id")
     # remove this picture (2026-10-10): a body carrying only `on_remove` changes only that. A body with `person_id`,
     # or with neither (what this route always took), moves the source as before.
@@ -1158,7 +1168,8 @@ def move_source(sid: str, body: SourceMove, user: str = Depends(current_user)):
 
 
 @app.delete("/api/media-sources/{sid}")
-def remove_source(sid: str, user: str = Depends(current_user)):
+def remove_source(sid: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(sid, ID_RE, "source id")
     if not store.remove_source(user, sid):
         raise HTTPException(status_code=404, detail="no such source")
@@ -1525,12 +1536,16 @@ def get_person_state(person_id: str, key: str, request: Request, user: str = Dep
 
 def _lists_checked(request: Request, user: str, key: str, body: StatePut, current) -> JSONResponse | None:
     """WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
-    One check for every route that saves this row: put_person_state and the older put_user_state.
+    One check for every route that saves a person's row: put_person_state and the older put_user_state. The person's page
+    (page_visits.PAGE_KEY: who may visit, and which parts are open to them) is a screen's to show and never to edit, so all of
+    that row needs a sign-in.
 
     The lists (screen_access.ACCESS_LISTS) share the row with settings a screen does save, so only a save that CHANGES a list
     is refused. A save whose version is not the row's own gets the same conflict put_state gives, from here: it hands back the
     current row instead of a no for its age, and the version checked is then the version written over. `current` reads the row
     as the asker sees it."""
+    if key == page_visits.PAGE_KEY:
+        _signed_in_only(request, user)
     if key != notes.PERSON_ROW_KEY or _screen_may_change(request, user):
         return None
     cur = current()
@@ -3170,8 +3185,9 @@ class DisplayNamePut(BaseModel):
 
 
 @app.put("/api/me/display-name")
-def put_display_name(body: DisplayNamePut, user: str = Depends(current_user)):
+def put_display_name(body: DisplayNamePut, request: Request, user: str = Depends(current_user)):
     """The name your notes are signed with. Empty clears it, and your notes say "Someone"."""
+    _signed_in_only(request, user)
     try:
         name = notes.clean_display_name(body.name)
     except ValueError as e:
@@ -3184,12 +3200,14 @@ def put_display_name(body: DisplayNamePut, user: str = Depends(current_user)):
 # group calls (2026-10-09): "use a relay server for bigger calls" - the account's setting only. call_relay.py has the
 # plan and the argument (no secret is kept here; nothing connects to the relay yet; off by default).
 @app.get("/api/me/call-relay")
-def get_call_relay(user: str = Depends(current_user)):
-    return call_relay.relay_view(store.get_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW).get("data"))
+def get_call_relay(request: Request, user: str = Depends(current_user)):
+    return {**call_relay.relay_view(store.get_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW).get("data")),
+            "can_change": _screen_may_change(request, user)}
 
 
 @app.put("/api/me/call-relay")
-def put_call_relay(body: dict = Body(...), user: str = Depends(current_user)):
+def put_call_relay(request: Request, body: dict = Body(...), user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     try:
         row = call_relay.clean_relay(body)
     except ValueError as e:
