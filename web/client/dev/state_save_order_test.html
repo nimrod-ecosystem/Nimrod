@@ -38,7 +38,7 @@ const json = (status, body) => new Response(J(body), { status });
 // The site. A PUT is taken in `there` ms after it is sent and its answer lands `back` ms later (`trip()` gives both), or, with
 // `hold`, waits in `held` for `take()` (the site takes it in) and `answer()`.
 function site() {
-  const s = { data: {}, version: 0, puts: 0, out: 0, most: 0, reads: 0, hold: false, held: [], down: false, readTrip: null, trip: () => [0, 0] };
+  const s = { patches: [], keep: false, data: {}, version: 0, puts: 0, out: 0, most: 0, reads: 0, hold: false, held: [], down: false, readTrip: null, trip: () => [0, 0] };
   const takeIn = (sent, was) => {
     if (sent.base_version !== s.version) return () => json(409, was);
     s.data = sent.data; s.version += 1;
@@ -55,6 +55,12 @@ function site() {
       return json(200, now);
     }
     const sent = JSON.parse(init.body);
+    if (init.method === 'PATCH') {         // last_changes.py, in short
+      s.patches.push(sent); s.keep = init.keepalive === true;
+      for (const [k, v] of Object.entries(sent.changes)) if ((sent.was[k] || []).some((x) => J(x) === J(s.data[k] ?? null))) s.data = { ...s.data, [k]: v };
+      s.version += 1;
+      return json(200, { data: s.data, version: s.version, left: [] });
+    }
     s.puts += 1; s.out += 1; s.most = Math.max(s.most, s.out);
     const cut = new Promise((_, rej) => init.signal?.addEventListener('abort', () => rej(new DOMException('cut', 'AbortError'))));
     cut.catch(() => {});
@@ -219,17 +225,19 @@ async function open(s, opts = {}) {
     st.destroy();
   }
   {
-    // The page is closing: there is no later, so what is waiting goes at once.
+    // The page is closing: there is no later. (dev/leaving_page_test.html leaves a real one, with the real server.)
     const s = site(), st = await open(s);
     s.hold = true;
-    st.set({ a: 1 }); st.flush().catch(() => {});
-    st.set({ b: 1 }); st.flush().catch(() => {});
+    st.set({ a: 1 }); const one = st.flush();
+    st.set({ b: 1 }); const two = st.flush();
     window.dispatchEvent(new Event('pagehide'));
-    check('*** the page closing: the one that was waiting is sent then and there ***', s.puts === 2 && s.held[1]?.sent.data.b === 1, String(s.puts));
+    check('*** the page closing: both go then and there, in one ***', s.puts === 1 && s.patches.length === 1 && J(s.patches[0].changes) === '{"a":1,"b":1}' && s.keep, J(s.patches));
+    st.set({ c: 1 });
+    check('...and one made while it closes goes too', s.patches.length === 2 && J(s.patches[1].changes) === '{"c":1}', J(s.patches));
     window.dispatchEvent(new Event('pageshow'));
-    s.held.forEach((h) => { h.take(); h.answer(); });
-    s.hold = false; await sleep(60);
-    check('...and if the page comes back, nothing is lost', s.data.a === 1 && s.data.b === 1, J(s.data));
+    await Promise.all([one, two]); s.hold = false;
+    st.set({ d: 1 }); await st.flush();
+    check('...and if the page comes back, nothing is lost', ['a', 'b', 'c', 'd'].every((k) => s.data[k] === 1 && st.get()[k] === 1), J([s.data, st.get()]));
     st.destroy();
   }
 
