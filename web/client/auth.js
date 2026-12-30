@@ -104,10 +104,10 @@ function keyMark(key) {
   for (let i = 0; i < key.length; i += 1) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
   return `key:${h.toString(16)}`;
 }
+const cookieNow = (name) => { try { return document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1] || ''; } catch { return ''; } };
 export function whoseHere() {
   const key = getDeviceKey();
-  if (key) return keyMark(key);
-  try { return document.cookie.match(new RegExp(`(?:^|; )${LOGIN_COOKIE}=([^;]*)`))?.[1] || ''; } catch { return ''; }
+  return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
 }
 /** The site said who is here: kept for the next time it cannot. */
 export function rememberHere(user, whose) {
@@ -121,9 +121,14 @@ export function lastHere() {
     return user && now && (whose === now || (whose === null && getDeviceKey())) ? { user, whose: now } : null;
   } catch { return null; }
 }
-// SIGN OUT PRESSED WHILE THE SITE IS DOWN: the site cannot take the mark away, so the press does.
+// SIGN OUT PRESSED WHILE THE SITE IS DOWN: the site cannot take the mark away, so the press does, and leaves word for the site to
+// finish signing out when it is back (identity.py LEAVE_COOKIE). When the site is up, the sign-out itself takes the word away.
+const LEAVE_COOKIE = 'nimrod_leave', LEAVE_S = 60 * 60 * 24 * 30;      // as long as a sign-in lasts (app.py SESSION_S)
 const signOutPressed = (e) => {
-  if (e.target?.closest?.('a[href^="/auth/logout"]')) document.cookie = `${LOGIN_COOKIE}=; Max-Age=0; path=/`;
+  if (!e.target?.closest?.('a[href^="/auth/logout"]')) return;
+  const mark = cookieNow(LOGIN_COOKIE);
+  if (mark) document.cookie = `${LEAVE_COOKIE}=${mark}; Max-Age=${LEAVE_S}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  document.cookie = `${LOGIN_COOKIE}=; Max-Age=0; path=/`;
 };
 if (typeof document !== 'undefined' && document.addEventListener) {
   for (const t of ['click', 'auxclick']) document.addEventListener(t, signOutPressed, true);

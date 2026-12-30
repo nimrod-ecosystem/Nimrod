@@ -336,6 +336,8 @@ try {
       a.addEventListener('click', (e) => e.preventDefault());       // the site is down: nothing is reached
       document.body.append(a); a.click(); a.remove();
       check('*** ...and not after Sign out was pressed while the site is down ***', whoseHere() === '' && lastHere() === null);
+      check('...and word is left for the site to finish it', /(?:^|; )nimrod_leave=aaaa/.test(document.cookie));
+      document.cookie = 'nimrod_leave=; Max-Age=0; path=/';
       localStorage.removeItem('nimrod:lastWhose'); setMark('aaaa');
       check('a sign-in with no mark kept: not used', lastHere() === null);
       localStorage.setItem('nimrod:deviceKey', 'made-up-key');

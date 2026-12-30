@@ -5900,6 +5900,7 @@ async def auth_callback(request: Request):
     if not sub:
         return RedirectResponse(url="/?login=failed")
     signing_in(request.session, f"google:{sub}")
+    request.state.signed_in_now = True          # an older press of Sign out is over (identity.py LEAVE_COOKIE)
     request.session["user"] = f"google:{sub}"   # stable per-Google-account id
     request.session["email"] = info.get("email")
     # Back to whatever they were doing, if they were doing something (see /auth/login).
