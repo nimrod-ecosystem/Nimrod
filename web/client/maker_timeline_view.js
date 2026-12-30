@@ -15,6 +15,7 @@ import { MOTIONS } from './motion_kit.js';
 import { SAY_MOST } from './maker_puzzles.js';
 import { withTalk, TALKS_MOST } from './maker_talking.js';
 import { loadTownTalks } from './town_talks.js';
+import { withSong, playPort, SONGS, STOP, LOUD } from './maker_music.js';
 import { NAMES } from './maker_names.js';
 
 const STYLE_ID = 'maker-line-style';
@@ -32,6 +33,7 @@ const stepOf = ([lo, hi]) => (hi - lo >= 100 ? 15 : hi - lo <= 1 ? 0.1 : hi - lo
 const within = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 /** What a number is without the line: as the place has it, or as it comes. Pure. */
 export function plainly(place, end, port) {
+  if (end.id === SONGS) return 1;        // the music is as loud as it was made
   const r = place.rooms[end.room], t = end.part.thing ? r.things.find((x) => x.id === end.part.thing) : r, v = t?.[port.id];
   return within(Number.isFinite(v) ? v : port.id === 'brightness' || port.id === 'size' ? 1 : 0, port.range);
 }
@@ -56,7 +58,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
   const same = (a, b) => !!a && !!b && a.instance === b.instance && a.port === b.port;
   /** What a track ends on now: { end, port, words }. No `port` when it is gone. */
   function about(to) {
-    const end = project.ends().find((e) => e.id === to.instance), port = end?.takes.find((p) => p.id === to.port && p.class === 'continuous');
+    const end = project.lineEnds().find((e) => e.id === to.instance), port = end?.takes.find((p) => p.id === to.port && p.class === 'continuous');
     return { end, port, words: port ? `${end.name}: ${port.label}` : 'Something that is gone' };
   }
   const mine = () => { const all = line()?.tracks || []; return all.find((t) => same(t.to, chosen)) || all[0] || null; };
@@ -97,6 +99,30 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${btn('talk', 'Have a talk')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
       press ? btn('happen:pressed', `Press: ${e.name}`) : ''}${can.map((p) => btn(`happen:${p.id}`, `${p.label}: ${e.name}`)).join('')}</div>${e ? '' : '<p>Pick a thing or a door for more to choose from.</p>'}`;
     return out;
+  }
+  // ---- music (maker_music.js) ----
+  /** The part about songs: the ones the project holds, what plays and stops them, and how loud. */
+  function singing(l) {
+    const all = Object.entries(project.get().songs || {}), when = secondsWords(at);
+    let out = `<h3>Music</h3>${all.length ? '' : '<p>A song you made in Songs can play here.</p>'}`;
+    for (const [id, s] of all) out += `<div class="mk-part"><b>${esc(s.name)}</b><div class="mk-row">${btn(`sing:${id}`, `Play “${s.name}” at ${when}`)}${btn(`songout:${id}`, `Take “${s.name}” out`)}</div></div>`;
+    out += `<div class="mk-row">${btn('song', all.length ? 'Bring in a song' : `Bring in a song, to play at ${when}`)}${all.length ? btn('hush', `Stop the music at ${when}`) + (trackOf(l, { instance: SONGS, port: LOUD }) ? '' : btn('loud', 'Change how loud it is over time')) : ''}</div>`;
+    if (all.length) out += '<p>This is a copy: if you change the song in Songs, bring it in again. A wire can play it too: end it at Music. It goes on while people talk, and until it is over or you press Stop.</p>';
+    return out;
+  }
+  /** A list of somebody's songs, to bring one in. The first one of all is put on the line at once. */
+  async function pickSong() {
+    let all = []; try { all = await project.songBook?.() || []; } catch { all = null; }
+    if (project.playing() || !el.isConnected) return;
+    if (!all?.length) { project.tell(all ? 'You have no songs yet. Make one in Songs first.' : 'Your songs could not be checked. Try again when the connection is back.'); return; }
+    const shut = () => { project.choosing = null; }; project.choosing?.close?.();
+    project.choosing = openChoiceDialog({ title: 'Which song?', options: all.map((s, i) => ({ value: String(i), label: s.name })), onCancel: shut, onPick: (v) => {
+      shut(); const { songs: had } = project.get(), got = withSong(had, all[Number(v)]); if (got.why) { project.tell(got.why); return; }
+      if (!project.fits({ songs: got.songs })) { project.tell('There is no room to keep that song. Delete a project you do not need first.'); return; }
+      const m = had?.[got.id] || had ? null : addMoment(line(), { at, to: { instance: SONGS, port: playPort(got.id) } });
+      if (m) which = m.i; project.change({ songs: got.songs, ...(m ? { line: m.line } : {}) }, had?.[got.id] ? `“${all[Number(v)].name}” is the newer one now.` : ''); if (m) see(at);
+      const b = el.querySelector(`[data-act="${m ? 'when:1' : `sing:${got.id}`}"]`); if (b) light()?.lightOn(b);
+    } });
   }
   // ---- people (maker_people.js) ----
   const thingOf = (e) => e?.part.thing && project.get().place.rooms[e.room]?.things.find((t) => t.id === e.part.thing);
@@ -180,7 +206,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
         + `<div class="mk-row">${t.keys.map(([s, v]) => btn(`goto:${s}`, `${secondsWords(s)}: ${round(v)}${s > long() ? ' (past the end)' : ''}`, ` aria-pressed="${s === at}"`)).join('')}</div>`
         + `<div class="mk-row">${a.port && !on ? btn('mark', `Hold it here at ${secondsWords(at)}`) : ''}${on && at > t.keys[0][0] ? btn('ease', 'Ease in and out on the way here', ` aria-pressed="${key[2] === EASE}"`) : ''}${on ? btn('unmark', `Take away ${secondsWords(at)}`) : ''}${btn('untrack', 'Take it off the line')}</div>`;
     }
-    out += happening(l, e) + persons(l, e) + camera(l);
+    out += happening(l, e) + singing(l) + persons(l, e) + camera(l);
     out += e && free.length ? `<h3>Numbers of ${esc(e.name)}</h3><div class="mk-row">${free.map((p) => btn(`add:${p.id}`, p.label)).join('')}</div>`
       : `<p>${e ? (e.takes.some((p) => p.class === 'continuous') ? 'Every number of what is picked is on the line.' : 'What is picked has no number to change.') : 'Pick something, in the picture or in the list of things, to add one of its numbers.'}</p>`;
     if (l) out += `<h3>The whole line</h3>${number('long', 'How long, in seconds', long(), TICK, 1, LONG_MOST, 1)}<div class="mk-row">${btn('again', l.again ? 'Goes round again' : 'Plays once', ` aria-pressed="${l.again}"`)}</div>${l.tracks.length ? '<p>When a wire sets the same number, the line wins for as long as it runs.</p>' : ''}${paceWords(l, project.pace()).map((w) => `<p data-pace>${esc(w)}</p>`).join('')}`;
@@ -212,6 +238,17 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     if (a === 'saying') { put1({ say: HELLO }); return; }
     if (a === 'talk') { pickTalk((talk) => { keepTalk(talk, (id) => addMoment(line(), { at, talk: id })); toNew('when:1'); }); return; }
     if (a === 'talkswap') { const i = which, id = l.moments?.[i]?.talk, swap = l.moments?.filter((m) => m.talk === id).length === 1 ? id : ''; pickTalk((talk) => { keepTalk(talk, (id) => changeMoment(line(), i, { talk: id }), swap); toNew('talkswap'); }); return; }
+    if (a === 'song') { pickSong(); return; }
+    if (a === 'sing') { put1({ to: { instance: SONGS, port: playPort(arg) } }); return; }
+    if (a === 'hush') { put1({ to: { instance: SONGS, port: STOP } }); return; }
+    if (a === 'loud') { const to = { instance: SONGS, port: LOUD }; put(1, to); toNew('value:-0.1'); return; }
+    if (a === 'songout') {
+      const { songs, wires } = project.get(), { [arg]: _, ...left } = songs || {}, port = playPort(arg), none = !Object.keys(left).length;
+      let next = l; for (let i = (l?.moments?.length || 0) - 1; i >= 0 && next; i -= 1) { const { to } = l.moments[i]; if (to?.instance === SONGS && (none || to.port === port)) next = dropMoment(next, i); }
+      if (none && trackOf(next, { instance: SONGS, port: LOUD })) next = dropKey(next, { instance: SONGS, port: LOUD });
+      which = -1; const gone = wires.some((w) => [w.from, w.to].some((x) => x.instance === SONGS && (none || x.port.startsWith(`${arg}.`))));
+      project.change({ songs: left, line: next || undefined }, gone ? 'It is out. A wire that used it does nothing now.' : ''); toNew(none ? 'song' : `sing:${Object.keys(left)[0]}`); return;
+    }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
     if (a === 'happen') { const id = project.picked(); if (id) put1({ to: { instance: id, port: arg } }); return; }
     if (a === 'body') { body = arg; doing = -1; draw(); return; }

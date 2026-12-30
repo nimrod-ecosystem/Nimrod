@@ -18,6 +18,9 @@ const TOO_LONG = 'That would make the song too big to keep. Take something out f
 const NEWER = 'A newer version of Songs saved the song that is open. Reload the page first.';
 const J = JSON.stringify;
 
+/** Every song in a row, the open one first, for somebody who only picks one: a scene. Pure. */
+export const songsIn = (row) => [row?.song, ...Object.entries(row || {}).filter(([k]) => k.startsWith(KEPT)).sort(([a], [b]) => (a < b ? 1 : -1)).map(([, v]) => v)].map((x) => (x ? readSong(x) : null)).filter(Boolean);
+
 export function createSongs({ state = null, now = () => Date.now() } = {}) {
   let song = newSong(newId(now())), undo = [], redo = [], mine = '', note = '', dead = false;
   const subs = new Set(), tell = () => { for (const f of [...subs]) { try { f(); } catch (err) { console.error('songs: a pane', err); } } };
