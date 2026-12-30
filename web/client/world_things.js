@@ -17,6 +17,7 @@ import { material, material3d, hued } from './materials.js';
 import { nearest } from './model_tags.js';
 import { myModels, isMine, mineOf, mineId } from './models_kept.js';
 import { drawOutside, skyOf } from './window_view.js';
+import { PAPER, paperNode } from './cast_paper.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
 
@@ -61,7 +62,11 @@ export const THINGS = Object.freeze({
   coat: { label: 'Coat on a hook', is: ['clothes'], group: 'For a wall', wall: true, up: 1.4, wears: 'cloth', came: 'bluecloth', make: P.coat },
   button: { label: 'Button', is: ['button'], of: 'plastic', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
   wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', tells: true, make: P.wallClock },
+  // The people we have, cut out of paper (cast_paper.js). `wide`: how much room one takes, across and deep; the drawing is wider, for an arm held out.
+  ...Object.fromEntries(PAPER.map((p) => [`cast:${p.id}`, { label: p.name, is: [p.cat ? 'animal' : 'person'], of: 'paper', group: 'People', paper: p.id, wide: [0.5, 0.4], make: (o) => paperNode({ ...o, paper: p.id }, o.later) }])),
 });
+/** Which of cast.js's people this is, or ''. */
+export const paperOf = (of) => known(of)?.paper || '';
 const BRICK = 'brick:';
 /** How big one 40 mm brick cell of a model is at full size, metres, by the kind of model: a chair of ours is 3 cells wide. A house or a
  *  boat in a room is a toy one. Bigger and Smaller change it from there. */
@@ -91,11 +96,13 @@ export function tagsOf(t, row = null) {
   const worn = t.mat && !wearsFrame(t.of) && material(t.mat)?.family !== 'plain' ? t.mat : null;
   return nearest(t.tags, { of: worn }, m, { of: m?.came });
 }
-/** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row. */
-export function shelf(row = null) {
+/** What can be added, in groups: [{ group, items: [{ of, label }] }]. `row` is the person's Brick builder row.
+ * `people`: the paper people too, for a page that turns them to whoever looks. Left out otherwise: on a route in the World Builder one faces the way it walks, and
+ * a flat one seen from its edge is as good as gone (seen in a browser 2026-12-29). One that is in a place already is drawn all the same. */
+export function shelf(row = null, { people = false } = {}) {
   const groups = new Map(), put = (g, it) => groups.set(g, [...(groups.get(g) || []), it]);
   for (const m of myModels.list()) if (!m.only) put('Models you brought in', { of: mineOf(m.id), label: m.name });
-  for (const [of, t] of Object.entries(THINGS)) put(t.group, { of, label: t.label });
+  for (const [of, t] of Object.entries(THINGS)) if (people || !t.paper) put(t.group, { of, label: t.label });
   for (const m of modelsFor({ row })) put(m.own ? 'Models you built' : 'Brick models', { of: BRICK + m.id, label: m.name });
   return [...groups].map(([group, items]) => ({ group, items }));
 }
@@ -189,7 +196,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     const k = known(t.of), look = isMine(t.of) ? myModels.look(mineId(t.of)) : null;
     if (look) return (name) => node(name, { parts: look.parts });
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted, or is still being read: a plain box
-    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.tells && Number.isFinite(t.time) ? { time: timeOf(t.time) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}) });
+    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.tells && Number.isFinite(t.time) ? { time: timeOf(t.time) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}), ...(k.paper ? { later } : {}) });
   }
   return {
     wear, row,
@@ -203,7 +210,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
         // A brick model on a wall has its back at 0. Whether it is on one is asked of the thing: a brick picture that was stood on a floor before they could hang stays there.
         const off = k?.wall ? [mid(0), mid(1), 0] : t.wall ? [mid(0), mid(1), -b.lo[2]] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
-        got = { off, size: b.hi.map((v, a) => v - b.lo[a]), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
+        got = { off, size: b.hi.map((v, a) => (k?.wide && a !== 1 ? k.wide[a / 2] : v - b.lo[a])), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }
       const make = raw(t, model), bright = Number.isFinite(t.brightness) ? Math.min(1, Math.max(0, t.brightness)) : 1, lit = got.light && !t.off && bright > 0;

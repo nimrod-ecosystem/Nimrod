@@ -4,8 +4,14 @@
 // screen reader. The moment being looked at is the project's (`seen`), so the picture beside this shows it.
 import { escapeHtml as esc } from './card_face.js';
 import { FLASH_LIMIT_WCAG } from './flash_limit.js';
-import { putKey, dropKey, easeKey, trackOf, valueAt, moment, makeLong, secondsWords, flashesFast, addMoment, changeMoment, dropMoment, momentWords, withViews, NEW_LONG, LONG_MOST, TICK, EASE } from './maker_timeline.js';
+import { putKey, dropKey, easeKey, trackOf, valueAt, moment, makeLong, secondsWords, flashesFast, addMoment, changeMoment, dropMoment, momentWords, withViews, withPeople, NEW_LONG, LONG_MOST, TICK, EASE } from './maker_timeline.js';
 import { putView, moveView, glideView, canGlide, glides } from './maker_camera.js';
+import { putDoing, changeDoing, workOut, movesFor, goalOf } from './maker_people.js';
+import { paperOf } from './world_things.js';
+import { sizeOf, doorsOf } from './world_place.js';
+import { atDoor } from './place_ways.js';
+import { openChoiceDialog } from './choice_picker.js';
+import { MOTIONS } from './motion_kit.js';
 import { SAY_MOST } from './maker_puzzles.js';
 import { NAMES } from './maker_names.js';
 
@@ -39,11 +45,11 @@ export function paceWords(line, { held, limit, slow, lit }) {
   return say;
 }
 
-/** `btn(act, label, more)` makes a button, as everywhere in the Module Maker. `light()`: the light of somebody stepping through with a switch (walk_light.js), or null. */
-export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
+/** `btn(act, label, more)` makes a button, as everywhere in the Module Maker. `light()`: the light of somebody stepping through with a switch (walk_light.js), or null. `maker`: world_things.js createMaker's, for the way round the furniture. */
+export function mountLine(el, project, { btn, stopFirst, light = () => null, maker = null }) {
   const doc = el.ownerDocument;
   if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
-  let at = 0, chosen = null, which = -1, shot = -1, was = '', held = null;
+  let at = 0, chosen = null, which = -1, shot = -1, doing = -1, body = '', worked = null, was = '', held = null;
   const line = () => project.get().line || null, long = () => line()?.long || NEW_LONG;
   const same = (a, b) => !!a && !!b && a.instance === b.instance && a.port === b.port;
   /** What a track ends on now: { end, port, words }. No `port` when it is gone. */
@@ -90,6 +96,45 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
       press ? btn('happen:pressed', `Press: ${e.name}`) : ''}${can.map((p) => btn(`happen:${p.id}`, `${p.label}: ${e.name}`)).join('')}</div>${e ? '' : '<p>Pick a thing or a door for more to choose from.</p>'}`;
     return out;
   }
+  // ---- people (maker_people.js) ----
+  const thingOf = (e) => e?.part.thing && project.get().place.rooms[e.room]?.things.find((t) => t.id === e.part.thing);
+  const bodies = () => project.ends().filter((e) => paperOf(thingOf(e)?.of || ''));
+  /** Whose part this is: the one chosen here, or picked in the picture, or the first there is. */
+  const mover = () => { const all = bodies(); return all.find((e) => e.id === body) || all.find((e) => e.id === project.picked()) || all[0] || null; };
+  const ways = (l) => { const { place } = project.get(); if (!worked || worked.place !== place || worked.line !== l) worked = { place, line: l, all: maker ? workOut(place, l, maker) : new Map() }; return worked.all; };
+  const moveName = (id) => (id ? MOTIONS[id]?.name || 'A movement that is gone' : 'Stand still');
+  function doingWords(d, l) {
+    if (!d.go) return moveName(d.move);
+    const to = project.ends().find((e) => e.id === d.go.by)?.short, room = project.get().place.rooms[d.go.room]?.name, w = ways(l).get(d.who)?.walks.find((x) => x.d === d);
+    return `Walk to ${to || (room ? `a spot in ${room}` : 'a room that is gone')}${w ? (w.lost ? ' (no way there)' : `, there at ${secondsWords(Math.round((d.at + w.long) * 10) / 10)}`) : ''}`;
+  }
+  /** The part about people: who, what they do and when, the one being worked on, and what can be added. `e`: what is picked. */
+  function persons(l, e) {
+    const all = bodies(), me = mover(), x = (s) => round((s / long()) * 100); let out = '<h3>People</h3>';
+    if (!me) return `${out}<p>Add somebody from Things, under People. Then they can walk, make a movement, or say something at a moment you choose.</p>`;
+    const mine = (l?.people || []).map((d, i) => [d, i]).filter(([d]) => d.who === me.id), d = l?.people?.[doing]?.who === me.id ? l.people[doing] : null;
+    if (all.length > 1) out += `<div class="mk-row">${all.map((b) => btn(`body:${b.id}`, b.short, ` aria-pressed="${b === me}"`)).join('')}</div>`;
+    if (mine.length) out += `<div class="ml-strip is-low" data-strip aria-hidden="true">${mine.filter(([o]) => o.at <= long()).map(([o]) => `<i style="left:${x(o.at)}%"></i>`).join('')}<b style="left:${x(at)}%"></b></div><div class="mk-row">${
+      mine.map(([o, i]) => btn(`doing:${i}`, `${secondsWords(o.at)}: ${doingWords(o, l)}${o.at > long() ? ' (past the end)' : ''}`, ` aria-pressed="${o === d}"`)).join('')}</div>`;
+    if (mine.some(([o]) => o.go && ways(l).get(me.id)?.walks.find((w) => w.d === o)?.lost)) out += '<p data-lost>There is no way to one of those places: something stands in front of it, or there is no door. They stay where they are.</p>';
+    if (d) out += `<div class="mk-part">${number('doat', d.go ? 'When they set off, in seconds' : 'When it starts, in seconds', d.at, TICK, 0, long(), 1)}<div class="mk-row">${btn(`doat:${-TICK}`, 'They start a little earlier')}${btn(`doat:${TICK}`, 'They start a little later')}${
+      d.go ? [['x', -0.25, '← A little left'], ['x', 0.25, '→ A little right'], ['z', -0.25, '↑ A little back'], ['z', 0.25, '↓ A little forward']].map(([k, by, w]) => btn(`goal:${k}:${by}`, w)).join('') : btn('domove', 'Another movement')}${btn('undo1', 'Take this away')}</div></div>`;
+    const to = e && e.id !== me.id && (e.part.thing || e.part.door || e.kind === 'room') ? e : null;
+    out += `<p>${esc(me.short)}, at ${secondsWords(at)}:</p><div class="mk-row">${to ? btn('walkto', `Walk to ${to.short}`) : ''}${btn('move', 'Make a movement')}${mine.some(([o]) => o.move) ? btn('stand', 'Stand still') : ''}${btn('speak', 'Say something')}</div>${
+      to ? '' : '<p>Pick a thing, a door, or a room for them to walk to.</p>'}`;
+    return out;
+  }
+  function keepDoing(got, full = FULL) {
+    if (!got) { project.tell(full); was = ''; draw(); return false; }
+    doing = got.i; if (!keep(withPeople(line(), got.people))) { was = ''; draw(); } return true;
+  }
+  const TAKEN = 'They start something like that at that moment already. Move or take away that one first.';
+  function moveDoing(s) { const to = moment(s, long()); if (keepDoing(changeDoing(line().people, doing, { at: to }), TAKEN)) see(to); }
+  /** A list of every movement they have, to pick one. */
+  function pickMove(took, now = null) {
+    const me = mover(), of = me && paperOf(thingOf(me).of), shut = () => { project.choosing = null; }; if (!of) return;
+    project.choosing = openChoiceDialog({ title: `What ${me.short} does`, value: now, options: movesFor(of).map(({ id, name }) => ({ value: id, label: name })), onCancel: shut, onPick: (v) => { shut(); took(v, me.id); } });
+  }
   /** The part about the camera: which view from which second, the one being worked on, and the one the picture has now, to add. */
   function camera(l) {
     const all = l?.views || [], v = all[shot], rooms = project.get().place.rooms, eye = project.eye(), x = (s) => round((s / long()) * 100);
@@ -118,7 +163,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
         + `<div class="mk-row">${t.keys.map(([s, v]) => btn(`goto:${s}`, `${secondsWords(s)}: ${round(v)}${s > long() ? ' (past the end)' : ''}`, ` aria-pressed="${s === at}"`)).join('')}</div>`
         + `<div class="mk-row">${a.port && !on ? btn('mark', `Hold it here at ${secondsWords(at)}`) : ''}${on && at > t.keys[0][0] ? btn('ease', 'Ease in and out on the way here', ` aria-pressed="${key[2] === EASE}"`) : ''}${on ? btn('unmark', `Take away ${secondsWords(at)}`) : ''}${btn('untrack', 'Take it off the line')}</div>`;
     }
-    out += happening(l, e) + camera(l);
+    out += happening(l, e) + persons(l, e) + camera(l);
     out += e && free.length ? `<h3>Numbers of ${esc(e.name)}</h3><div class="mk-row">${free.map((p) => btn(`add:${p.id}`, p.label)).join('')}</div>`
       : `<p>${e ? (e.takes.some((p) => p.class === 'continuous') ? 'Every number of what is picked is on the line.' : 'What is picked has no number to change.') : 'Pick something, in the picture or in the list of things, to add one of its numbers.'}</p>`;
     if (l) out += `<h3>The whole line</h3>${number('long', 'How long, in seconds', long(), TICK, 1, LONG_MOST, 1)}<div class="mk-row">${btn('again', l.again ? 'Goes round again' : 'Plays once', ` aria-pressed="${l.again}"`)}</div>${l.tracks.length ? '<p>When a wire sets the same number, the line wins for as long as it runs.</p>' : ''}${paceWords(l, project.pace()).map((w) => `<p data-pace>${esc(w)}</p>`).join('')}`;
@@ -128,10 +173,8 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
     if (project.playing()) { was = ''; el.innerHTML = `<h2>Over time</h2>${stopFirst}`; return; }
     at = moment(project.seen() ?? at, long());
     const next = html(); if (next === was) return;
-    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line, lit = light()?.current(), litAct = lit && el.contains(lit) ? lit.dataset.act : '';
+    const on = doc.activeElement, had = on && el.contains(on) ? on : null, act = had?.dataset.act, box = had?.dataset.line;
     was = next; el.innerHTML = next;
-    // By what it does: a button more or less above it would put the light on its neighbor.
-    if (litAct) light().lightOn([...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === litAct));
     // A button that went with what it did leaves somebody on the first one of its kind, not at the top of the page.
     if (had) (box ? el.querySelector(`[data-line="${box}"]`) : [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === act) || el.querySelector('[data-act^="track:"],[data-act]'))?.focus({ preventScroll: true });
   }
@@ -141,15 +184,25 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
     if (!next) { project.tell(FULL); return; }
     chosen = to; if (keep(next)) see(at); else { was = ''; draw(); }
   }
-  function act(a, arg) {
+  function act(a, arg, more) {
     const l = line(), t = mine();
     if (a === 'add') { const e = project.ends().find((x) => x.id === project.picked()), p = e?.takes.find((x) => x.id === arg); if (p) put(plainly(project.get().place, e, p), { instance: e.id, port: p.id }); return; }
     // What was just added has its buttons before the one that added it: a whole time round, one step at a time. The keyboard stays, so a second Enter does what the first did.
     const toNew = (q) => { const b = el.querySelector(`[data-act="${q}"]`); if (b) light()?.lightOn(b); };
+    // One was taken away: the nearest that is left, or what adds the first.
+    const toLeft = (kind, left, i, none) => toNew(left.length ? `${kind}:${left[Math.min(i, left.length - 1)]}` : none);
     const put1 = (what) => { const got = addMoment(l, { at, ...what }); keepMoment(got, FULL); if (got) toNew('when:1'); };
     if (a === 'saying') { put1({ say: HELLO }); return; }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
     if (a === 'happen') { const id = project.picked(); if (id) put1({ to: { instance: id, port: arg } }); return; }
+    if (a === 'body') { body = arg; doing = -1; draw(); return; }
+    if (a === 'speak') { const me = mover(); if (me) put1({ say: HELLO, who: me.id }); return; }
+    if (a === 'walkto') {
+      const { place } = project.get(), me = mover(), e = project.ends().find((x) => x.id === project.picked()), go = me && goalOf(place, e, (r) => sizeOf(place, r), (r, id) => { const d = doorsOf(place, r).find((x) => x.id === id); return d && atDoor(place, r, d); });
+      if (go) { body = me.id; if (keepDoing(putDoing(l?.people, { at, who: me.id, go }))) { see(at); toNew('doat:1'); } } return;
+    }
+    if (a === 'move') { pickMove((move, who) => { body = who; if (keepDoing(putDoing(line()?.people, { at, who, move }))) { see(at); toNew('doat:1'); } }); return; }
+    if (a === 'stand') { const me = mover(); if (me && keepDoing(putDoing(l?.people, { at, who: me.id, move: '' }))) { see(at); toNew('doat:1'); } return; }
     if (a === 'shoot' || a === 'shootback') {
       const { room, turn, tilt, at: to, span } = project.eye() || {}, got = putView(l?.views, a === 'shoot' ? { at, room, turn, tilt, to, span } : { at, back: true });
       if (!got) { project.tell(FULL); return; }
@@ -157,13 +210,18 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
       toNew('shotat:1'); return;
     }
     if (!l) return;
-    if (a === 'shot') { shot = Number(arg); const v = l.views?.[shot]; if (v) see(v.at); }
+    if (a === 'doing') { doing = Number(arg); const d = l.people?.[doing]; if (d) see(d.at); }
+    else if (a === 'doat') { const d = l.people?.[doing]; if (d) moveDoing(d.at + Number(arg)); }
+    else if (a === 'goal') { const d = l.people?.[doing]; if (d?.go) { const { by: _, ...go } = d.go; keepDoing(changeDoing(l.people, doing, { go: { ...go, [arg]: go[arg] + Number(more) } }), TAKEN); } }
+    else if (a === 'domove') { const i = doing, d = l.people?.[i]; if (d && !d.go) pickMove((move) => { if (line()?.people?.[i]?.who === d.who) keepDoing(changeDoing(line().people, i, { move }), TAKEN); }, d.move); }
+    else if (a === 'undo1') { const i = doing; doing = -1; if (l.people?.[i]) { const { who } = l.people[i], before = l.people.slice(0, i).filter((d) => d.who === who).length; keep(withPeople(l, l.people.filter((_, n) => n !== i))); toLeft('doing', (line()?.people || []).flatMap((d, n) => (d.who === who ? [n] : [])), before, 'move'); } }
+    else if (a === 'shot') { shot = Number(arg); const v = l.views?.[shot]; if (v) see(v.at); }
     else if (a === 'shotat') { const v = l.views?.[shot]; if (v) moveShot(v.at + Number(arg)); }
     else if (a === 'glide') { if (canGlide(l.views, shot)) keep(withViews(l, glideView(l.views, shot, !glides(l.views, shot)))); }
-    else if (a === 'unshoot') { const i = shot; shot = -1; if (l.views?.[i]) keep(withViews(l, l.views.filter((_, n) => n !== i))); }
+    else if (a === 'unshoot') { const i = shot; shot = -1; if (l.views?.[i]) { keep(withViews(l, l.views.filter((_, n) => n !== i))); toLeft('shot', (line()?.views || []).map((_, n) => n), i, 'shoot'); } }
     else if (a === 'moment') { which = Number(arg); const m = happens(); if (m) see(m.at); }
     else if (a === 'when') { const m = happens(); if (m) { keepMoment(changeMoment(l, which, { at: m.at + Number(arg) })); see(happens().at); } }
-    else if (a === 'drop') { const i = which; which = -1; if (l.moments?.[i]) keep(dropMoment(l, i)); }
+    else if (a === 'drop') { const i = which; which = -1; if (l.moments?.[i]) { keep(dropMoment(l, i)); toLeft('moment', (line()?.moments || []).map((_, n) => n), i, 'saying'); } }
     else if (a === 'at') see(at + Number(arg));
     else if (a === 'unsee') project.seeAt(null);
     else if (a === 'track') { chosen = l.tracks[arg]?.to || null; draw(); }
@@ -181,7 +239,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null }) {
     const key = ev.target.dataset?.line; if (key === 'say') { was = ''; keepMoment(changeMoment(line(), which, { say: ev.target.value })); return; }
     const v = ev.target.value.trim() === '' ? NaN : Number(ev.target.value); if (!key || !line()) return;
     was = '';                                           // what was typed may be what it is already: the box shows what is kept either way
-    if (!Number.isFinite(v)) draw(); else if (key === 'at') see(v); else if (key === 'shotat') { if (line().views?.[shot]) moveShot(v); }
+    if (!Number.isFinite(v)) draw(); else if (key === 'at') see(v); else if (key === 'doat') { if (line().people?.[doing]) moveDoing(v); } else if (key === 'shotat') { if (line().views?.[shot]) moveShot(v); }
     else if (key === 'when') { keepMoment(changeMoment(line(), which, { at: v })); if (happens()) see(happens().at); } else if (key === 'value') put(v); else if (!keep(makeLong(line(), v))) draw();
   }
   // A finger along the drawing: the picture goes with it. The drawing is made again at each move, so the pane holds the finger, and where the drawing was.
