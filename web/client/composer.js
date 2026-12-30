@@ -77,16 +77,31 @@ export function mountComposer(root, {
   // it keeps its place. (Or one that was removed: the page and the dashboard both show that place without it.)
   const shaped = (l) => normalizeLayout(l, [...modules().map((m) => m.id), ...idsOn(l)]);
 
+  // THE LIST OF PANELS, READ AGAIN when the layout holds one that is not in it. After that, one still not in the list was removed, and its
+  // place is empty; when the list could not be read, the place is not called empty (2026-12-30).
+  let unread = false;
+  const strangers = (l) => idsOn(l).some((id) => !modules().some((m) => m.id === id));
+  async function learn(l) {
+    const p = current;
+    if (!strangers(l)) { unread = false; return; }
+    const now = await profiles.get(p.id).catch(() => null);
+    if (current !== p) return;                         // another dashboard was picked meanwhile
+    unread = !now;
+    if (now) { current = now; list = list.map((x) => (x.id === p.id ? now : x)); }
+  }
+  const UNREAD = 'Added on another device';
+
   function slotCell(id, i) {
     const mod = modules().find((m) => m.id === id);
-    const options = [`<option value="">— empty —</option>`].concat(
+    const other = !mod && id && unread;
+    const options = [`<option value="">— empty —</option>`, ...(other ? [`<option value="${esc(id)}" selected>${UNREAD}</option>`] : [])].concat(
       modules().map((m) =>
         `<option value="${esc(m.id)}" ${m.id === id ? 'selected' : ''}>${esc(titleOf(m.type))}</option>`),
     ).join('');
     return `
       <div class="c-slot" style="${slotStyle(layout.preset, i)}" data-slot="${i}">
         <div class="c-slot-n">${i + 1}</div>
-        <div class="c-slot-name">${mod ? esc(titleOf(mod.type)) : '<span class="c-empty">empty</span>'}</div>
+        <div class="c-slot-name">${mod ? esc(titleOf(mod.type)) : `<span class="c-empty">${other ? UNREAD : 'empty'}</span>`}</div>
         <select class="c-pick" data-assign="${i}" aria-label="module for place ${i + 1}">${options}</select>
       </div>`;
   }
@@ -219,6 +234,9 @@ export function mountComposer(root, {
         dirty = true;
         queueSave();
       }
+      const at = current.id;
+      await learn(layout);                             // a place filled on another device came in with the save
+      if (current?.id !== at) return;
       const what = isArranged(m.layout) ? 'Layout saved.' : 'Layout cleared. The screen shows one module at a time.';
       if (m.lost.length) say(`${what} ${lostEditWords(m.lost, current.name || null)}`, true);
       else say(m.merged ? `${what} A change made on another device is kept too.` : what);
@@ -237,12 +255,9 @@ export function mountComposer(root, {
     settings = makeSettings(p.id);
     await settings.load().catch(() => {});
     base = ((settings.get() || {}).kiosk || {}).layout ?? null;
-    // One added since this page read its lists: read this list again, so the panel has its name here.
-    if (idsOn(base).some((id) => !modules().some((m) => m.id === id))) {
-      const now = await profiles.get(p.id).catch(() => null);
-      if (current !== p) return;                       // another dashboard was picked meanwhile
-      if (now) { current = now; list = list.map((x) => (x.id === p.id ? now : x)); }
-    }
+    // One added since this page read its lists has its name here.
+    await learn(base);
+    if (current?.id !== p.id) return;
     layout = shaped(base);
     dirty = false;
     say('');
