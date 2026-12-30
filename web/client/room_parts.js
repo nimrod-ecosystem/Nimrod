@@ -471,6 +471,18 @@ export function buildFurniture(doc, part, color, opts = {}) {
   return el;
 }
 
+/** A piece as a picture of itself, for a list to choose from (choice_picker.js thumb): the drawing the room makes, whole, in the middle of a 16:10
+ *  picture (the shape of a tile there, which would cut the top off a tall one). '' for a piece there is not. */
+export function furniturePicture(part) {
+  if (!Object.prototype.hasOwnProperty.call(FURNITURE, part)) return '';
+  const [w, h] = FURNITURE[part].box, H = Math.max(h, w / 1.6) * 1.1, W = H * 1.6, x = (W - w) / 2, y = (H - h) / 2;      // 1.1: a little air around it
+  const held = document.createElement('div');
+  held.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  held.append(buildFurniture(document, part));
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><foreignObject width="${W}" height="${H}">${
+    new XMLSerializer().serializeToString(held)}</foreignObject></svg>`)}`;
+}
+
 /* ---------- PICTURE FRAME (PictureFrame.jsx). The frame art has a transparent window, and the
    photo is seated EXACTLY in that window using these rects, so the frame never covers any of the
    picture. Crop centres on 50% 38% because faces sit above the middle. The same numbers

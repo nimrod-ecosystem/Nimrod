@@ -82,7 +82,7 @@
 
 import { mountWiresPanel } from './wires_panel.js';
 import { openDashboardEditor } from './dashboard_editor.js';
-import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC } from './edit_mode.js';
+import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC, ADDED_EVENT } from './edit_mode.js';
 import { displayValue, fieldValue } from './settings_fields.js';
 // (row 2.145 step 5) The site's default and a person's own: pure, no fetch.
 import { SITE_DEFAULT_WORDS, isChanged, changedFields, siteDefaultValue, putBackPatch, putBackAllPatch, undoPatchFor,
@@ -762,7 +762,7 @@ export function openSceneEditor(opts = {}) {
   }
   function addInto(panelId) {
     try { arr.editPanel(panelId, true); arr.editSelect(null); } catch (err) { console.error('editor: add', err); return; }
-    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:1"]');
+    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:p"]');
     if (!b) return;
     if (scanKey !== null) { scanKey = keyOf(b); paint(); }
     try { b.focus({ preventScroll: true }); } catch { /* not focusable */ }
@@ -1319,11 +1319,11 @@ export function openSceneEditor(opts = {}) {
     scanIdx = n;
     return paint();
   }
-  const picker = () => doc.querySelector('.pp-dialog')?.ppSwitch || null;
+  const picker = () => doc.querySelector('.pp-dialog, .chp-dialog')?.ppSwitch || null;
   const scan = {
     stops: () => stops(),
     current: () => current(),
-    // The picture picker over the page (picture_picker.js) takes the switch while it is open: nothing else can reach it.
+    // A picker over the page (picture_picker.js, choice_picker.js) takes the switch while it is open: nothing else can reach it.
     next: () => (picker() ? picker().next() : step(1)),
     prev: () => (picker() ? picker().prev() : step(-1)),
     select() {
@@ -1429,6 +1429,7 @@ export function openSceneEditor(opts = {}) {
     else if (b.dataset.seW === 'copy') copyWords();
     else if (b.dataset.seW === 'save') saveWordsAsDefault();
   });
+  insEl.addEventListener(ADDED_EVENT, () => laterFollow());
   insEl.addEventListener('keydown', (e) => {
     const ta = e.target instanceof Element && e.target.matches('[data-se-words]') ? e.target : null;
     if (!ta) return;

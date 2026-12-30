@@ -310,8 +310,20 @@ try {
   // cursor is what is checked.)
   ed.scan.reset(); ed.scan.next();
   bar(ed, 'add').click();
-  check('*** Add, with a piece of the room chosen: the room is chosen and the switch cursor is on its "Add a piece" › ***',
-    ed.selected() === nodeIdFor(ROOM_PANEL_ID) && ed.scan.current()?.dataset?.emFocus === 'addPiece:1', `${ed.selected()} ${ed.scan.current()?.outerHTML?.slice(0, 80)}`);
+  check('*** Add, with a piece of the room chosen: the room is chosen and the switch cursor is on its "Add a piece" button ***',
+    ed.selected() === nodeIdFor(ROOM_PANEL_ID) && ed.scan.current()?.dataset?.emFocus === 'addPiece:p', `${ed.selected()} ${ed.scan.current()?.outerHTML?.slice(0, 80)}`);
+  {
+    // The switch alone, from there: into the list, a group, a row, a piece.
+    const had = ed.tree().list.length, on = () => document.querySelector('.chp-dialog [data-on]');
+    const walk = (want) => { for (let i = 0; i < 80 && !want(on()); i += 1) ed.scan.next(); const ok = want(on()); if (ok) ed.scan.select(); return ok; };
+    ed.scan.select();
+    const got = !!document.querySelector('.chp-dialog') && walk((n) => n?.dataset.chpGroup === 'groups') && walk((n) => n?.dataset.chpIn === 'Soft things')
+      && walk((n) => n?.dataset.chpGroup === 'grid') && walk((n) => n?.dataset.chpPick === 'tree');
+    check('*** ...and the switch takes a Tree from the list: it is in the room and in the list of what is there ***', got && !document.querySelector('.chp-dialog')
+      && await until(() => ed.tree().list.length === had + 1 && ed.tree().list.some((n) => n.label.startsWith('Tree')), 3000), `${got} ${had} ${ed.tree().list.length}`);
+    bar(ed, 'undo').click();
+    await until(() => ed.tree().list.length === had, 3000);
+  }
   ed.scan.reset();
 
   // ============================================================================================
@@ -658,9 +670,11 @@ try {
     check('*** while it is being edited, the wait does not take the place away: it waits again ***', probe().view === 'place' && pending().length > 0, J(probe().view));
     // "Open a place" on Town's own row moves between them, and the list follows.
     row(e, 'panel:t1').click();
-    sec(e, 's').querySelector('[data-em-step="1"][data-em-key="openPlace"]').click();
     const next = PLACE_IDS[PLACE_IDS.indexOf('kingHall') + 1];
-    check('*** Town\'s row: › on "Open a place" opens the next place, and its things are the list now ***',
+    check('it opens from the list, and is not stepped: every place on the way would open', !sec(e, 's').querySelector('[data-em-step][data-em-key="openPlace"]'));
+    sec(e, 's').querySelector('[data-em-list="openPlace"]').click();
+    document.querySelector(`.chp-dialog [data-chp-pick="${next}"]`)?.click();
+    check('*** Town\'s row: "Open a place" opens the one taken, and its things are the list now ***',
       await until(() => probe().place === next && kids(e).length === (EDITABLE_PLACES.includes(next) ? recipeFor(next, probe().deck, {}).items.length : 0)),
       `${probe().place} ${kids(e).length}`);
     check('...and "Add a piece" is on Town\'s row while a place is open', !EDITABLE_PLACES.includes(next) || !!sec(e, 's')?.querySelector('[data-em-row="addPiece"]'));
