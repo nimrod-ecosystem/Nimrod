@@ -29,6 +29,16 @@ jobs:
         run: |
           mkdir ../was && git archive eac60c3b web | tar -x -C ../was
           cd ../was/web/server && python -c "import app; print(type(app.store).__name__, 'ended_sign_ins' in app.store._table_names())"
+      # Trying a cure, here only: the library closes its pool for good when `wait` runs out of time. Asking for a connection does not.
+      - name: Ask for a connection instead of waiting for the pool
+        working-directory: web/server
+        run: |
+          python - <<'P'
+          s = open('db.py', encoding='utf-8').read()
+          a = "            self._pool.wait(timeout=30.0)\n"
+          assert s.count(a) == 1
+          open('db.py', 'w', encoding='utf-8').write(s.replace(a, "            with self._pool.connection(timeout=30.0):\n                pass\n"))
+          P
       - name: The site started while the database is away
         working-directory: web/server
         run: python ../../.github/pg/away_at_start.py ${{ job.services.db.id }}
