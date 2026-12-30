@@ -32,6 +32,7 @@ import { openChoiceDialog } from '../choice_picker.js';
 import { createSaved, readSaved, fileWords, handOver, FILE_MOST } from '../save_as.js';
 import { isMidi, readMidi, MIDI_ACCEPT, MIDI_BYTES_MAX } from '../midi_file.js';
 import { midiOfSong, songOfMidi } from '../songs_midi.js';
+import { soundOfSong } from '../songs_sound.js';
 import { createSaveView } from '../save_as_view.js';
 import { freeName } from '../home_dashboard.js';
 import { esc } from '../esc.js';
@@ -100,7 +101,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let kept = null, shared = null, root = null, band = null, player = null, walk = null, follow = null, ports = null, editor = null, saves = null, choosing = null, frame = null, dead = false;
-    let ending = 0, at = 0, rowId = null, spotAt = null, step = 'bar', number = 'level', said = '', drawn = '', told = '', fileSaid = '';
+    let ending = 0, at = 0, rowId = null, spotAt = null, step = 'bar', number = 'level', said = '', drawn = '', told = '', fileSaid = '', making = null;
     const offs = [];
     const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
     const raf = ctx.everyFrame || ((fn) => { let id = 0; const go = () => { id = requestAnimationFrame(go); fn(); }; id = requestAnimationFrame(go); return () => cancelAnimationFrame(id); });
@@ -202,7 +203,7 @@ registerModule(
         <details data-walk-section data-fold="numbers"><summary>What changes as it plays</summary>${numbersHtml()}</details>
         <details data-walk-section data-fold="song"><summary>The song: ${esc(s.name)}</summary>${part('The song', `${btn('songname', 'Rename')}${btn('slower', 'Slower')}${btn('faster', 'Faster')}<span>${Math.round(s.bpm)} beats a minute</span>${btn('key', `Its key: ${KEYS[s.key]}`, ' aria-haspopup="dialog"')}${btn('meter', `Counts ${s.meter}`, ' aria-haspopup="dialog"')}${btn('round', 'Goes round again', ` aria-pressed="${s.again}"`)}`)}</details>
         <details data-walk-section data-fold="save"><summary>Save, and your other songs</summary>${saves.html()}
-          <h3>Your songs</h3>${part('Another song', `${btn('new', 'Start a new song')}${btn('file', 'Open a file')}${btn('midi', 'Make a MIDI file of this one')}`)}<p>A MIDI file is for other music programs. It has the notes, and not the sounds. Open a file takes one too.</p><p role="status">${esc(fileSaid)}</p>${others.map((o) => part(o.name, `<span>${esc(o.name)}</span>${o.ok ? btn(`open:${o.id}`, 'Open', ` aria-label="Open ${esc(o.name)}"`) : ''}${btn(`drop:${o.id}`, 'Delete', ` aria-label="Delete ${esc(o.name)}"`)}`)).join('')}</details>`;
+          <h3>Your songs</h3>${part('Another song', `${btn('new', 'Start a new song')}${btn('file', 'Open a file')}${making ? btn('wavstop', 'Stop making the sound file') : btn('wav', 'Make a sound file of this one')}${btn('midi', 'Make a MIDI file of this one')}`)}<p>A sound file (.wav) plays anywhere, just as it sounds here. A MIDI file is for other music programs: it has the notes, and not the sounds. Open a file takes a MIDI file too.</p><p role="status">${esc(fileSaid)}</p>${others.map((o) => part(o.name, `<span>${esc(o.name)}</span>${o.ok ? btn(`open:${o.id}`, 'Open', ` aria-label="Open ${esc(o.name)}"`) : ''}${btn(`drop:${o.id}`, 'Delete', ` aria-label="Delete ${esc(o.name)}"`)}`)).join('')}</details>`;
       if (html !== drawn) {
         drawn = html;
         const page = $('[data-page]'), doc = root.ownerDocument, active = page.contains(doc.activeElement) ? doc.activeElement : null, had = active?.dataset.walkKey, typing = active?.matches('[data-svname]') ? [active.selectionStart, active.selectionEnd] : null;
@@ -276,6 +277,16 @@ registerModule(
       const pick = Object.assign(root.ownerDocument.createElement('input'), { type: 'file', accept: `.json,application/json,${MIDI_ACCEPT}` });
       pick.addEventListener('change', () => { if (pick.files[0]) takeFile(pick.files[0]).catch((err) => console.error('songs: a file', err)); }); pick.click(); return true;
     }
+    /** The song as a sound file, made without playing it. Somebody can go on working: it is of the song as it was when they asked. */
+    async function makeSound() {
+      if (making) return;
+      const mine = making = {}, one = song(); let quarter = 0; tell('Making the sound file.'); drawn = ''; draw();
+      const got = await soundOfSong(one, { instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, pool())), stopped: () => dead || making !== mine,
+        onPart(x) { const q = Math.floor(x * 4); if (q > quarter && q < 4 && making === mine) { quarter = q; tell(`Making the sound file: ${q * 25}%.`); } } });
+      if (dead || making !== mine) return;
+      making = null; drawn = ''; draw(); if (got.why) { tell(got.why); return; }
+      (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(one.name)}.wav`, got.wav, 'audio/wav'); tell(`${one.name}.wav is saved.${one.again ? ' It goes round once in it.' : ''}`);
+    }
     /** A MIDI file, taken apart into rows and clips. What could not come along is said. */
     async function takeMidi(file) {
       let midi = { problem: 'That MIDI file is too large to open here.' };
@@ -344,6 +355,8 @@ registerModule(
       round: () => make(S.changeSong(song(), { again: !song().again }), song().again ? 'It ends at its end.' : 'It goes round again.'),
       new: () => { player.stop(); if (!kept.start(freeName('A new song', [song().name, ...kept.list().map((o) => o.name)]))) { tell(kept.note()); return false; } fresh(); draw(); tell('A new song. The other one is kept.'); return true; },
       file: () => openFile(),
+      wav: () => { makeSound(); return true; },
+      wavstop() { if (!making) return false; making = null; tell('Stopped. No sound file was made.'); return true; },
       midi() { const bytes = midiOfSong(song()); if (!bytes) { tell('Nothing in this song is heard yet.'); return false; } (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(song().name)}.mid`, bytes, 'audio/midi'); tell(`${song().name}.mid is saved. Rows that are off are not in it.`); return true; },
     };
     /** Loudness, or speed, where nothing changes it over the song. Where something does, the button would seem to do nothing, so it says where to look. */

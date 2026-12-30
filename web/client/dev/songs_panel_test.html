@@ -26,7 +26,7 @@ import { TYPE, TOPICS, SONG_PORTS, placeWords, longWords } from '../modules/song
 import { ROW } from '../songs_kept.js';
 import { SHARED_KEY } from '../sound_names.js';
 import { savedPhrases } from '../clips.js';
-import { createBand, SONG_TEMPO } from '../band.js';
+import { createBand, builtIn, SONG_TEMPO } from '../band.js';
 import { msOf, readMidi } from '../midi_file.js';
 import { smallSong } from './midi_bytes.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -103,13 +103,13 @@ const heard = (r) => r.said.filter((n) => !n.stops.some((t) => t <= n.at)).sort(
     section('*** the panel ***');
     const mounted = [];
     const fakeSaved = () => ({ list: async () => ({ versions: [], where: 'here' }), save: async () => ({}), drop: async () => {}, file: () => null, back: async () => null });
-    async function panel({ row = {}, songs = {}, clips = {}, width = 900 } = {}) {
+    async function panel({ row = {}, songs = {}, clips = {}, width = 900, more = {} } = {}) {
       const bus = createBus(), ac = createFakeAudioContext(), timers = [], files = [], t = looks(), e = ears(), frames = new Set();
       const box = document.createElement('div'); box.className = 'box'; box.style.width = `${width}px`; document.getElementById('host').append(box); applyTheme(box, 'default');
       const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
       const state = memoryState(row), rows = { [SHARED_KEY]: memoryState(clips), [ROW]: memoryState(songs) };
       const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('s1') : bus, rootBus: bus, state, makeState: (k) => rows[k], audio: createAudioBus(), instanceId: 's1', makeAudioContext: () => ac, instrumentFor: e.instrumentFor,
-        every: t.every, everyLook: t.every, handOver: (doc, name, bytes, type) => files.push({ name, bytes, type }), everyFrame: (fn) => { frames.add(fn); return () => frames.delete(fn); }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; } });
+        every: t.every, everyLook: t.every, handOver: (doc, name, bytes, type) => files.push({ name, bytes, type }), everyFrame: (fn) => { frames.add(fn); return () => frames.delete(fn); }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; }, ...more });
       await mod.init(); mounted.push(mod);
       const inst = mod.impl, $ = (q) => box.querySelector(q), has = (a) => !!$(`[data-act="${a}"]`);
       const press = (a) => { const b = $(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} is off`); b.click(); };
@@ -166,6 +166,9 @@ const heard = (r) => r.said.filter((n) => !n.stops.some((t) => t <= n.at)).sort(
       const other = p.box.querySelector('[data-act^="drop:"]').dataset.act; p.press(other); p.$('[data-aip-yes]').click(); await new Promise((r) => setTimeout(r, 0)); check('one can be deleted, once it is asked', !p.has(other));
       p.press('midi'); const f = p.files[0]; check('*** a MIDI file of it is handed over ***', f?.name.endsWith('.mid') && f.type === 'audio/midi' && readMidi(f.bytes).tracks[0].notes.length === 4, J([f?.name, f?.type]));
       await p.inst.__file(new File([smallSong()], 'old_tune.mid')); check('*** and one is opened as another song ***', p.song().rows.length === 3 && p.song().name === 'A test' && /is open/.test(p.probe().said) && p.has(`open:${first}`), p.probe().said); await p.inst.__file(new File(['no'], 'broken.mid')); check('one that is not says so', /not a MIDI file/.test(p.probe().said) && p.song().rows.length === 3); p.press(`open:${first}`);
+      { const w = await panel({ clips, songs: { song: made([[LOW, 0]], [[HIGH, 0, 4]]) }, more: { instrumentFor: (n) => builtIn(n) } }), file = async () => { for (let i = 0; i < 400 && !w.files.length; i += 1) await new Promise((r) => setTimeout(r, 25)); return w.files[0]; };
+        w.press('wav'); check('*** a sound file is being made, and there is a way to stop it ***', w.has('wavstop') && !w.has('wav') && /Making/.test(w.probe().said), w.probe().said); w.press('wavstop'); await new Promise((r) => setTimeout(r, 300)); check('stopped: none is handed over', !w.files.length && w.has('wav') && /Stopped/.test(w.probe().said), w.probe().said);
+        w.press('wav'); const f = await file(); check('*** it is handed over, and nothing was played ***', /\.wav$/.test(f?.name) && f.type === 'audio/wav' && f.bytes.byteLength > 80000 && !w.probe().playing && w.has('wav') && /is saved/.test(w.probe().said), J([f?.name, f?.type, f?.bytes?.byteLength, w.probe().said])); w.mod.destroy(); w.box.remove(); }
       const bare = await panel({ clips, songs: { song: S.addRow(S.newSong('sbare')) } }); check('*** opened again with a row and no clip, it does not say to press Play ***', bare.probe().said === 'Put a clip in.', bare.probe().said); bare.mod.destroy(); bare.box.remove();
       const again = await panel({ clips, songs: p.rows[ROW].get() }); check('*** it is there the next time ***', J(again.song()) === J(p.song()));
       const wire = (port, value, edge) => p.bus.publish(linkTopic(p.bus, { instance: 's1', port }), wrapValue({ value, class: 'event', edge, seq: Math.random() * 1e9 | 0 }));
