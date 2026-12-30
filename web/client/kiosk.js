@@ -282,6 +282,7 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
 import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
+import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // shown once saved: voice recording, a person's word filter
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
@@ -1454,6 +1455,19 @@ export async function mountKiosk(root, {
   let voiceStore = null;         // the pair store (this browser's IndexedDB; memory if there is none)
   let voiceRec = null;           // the recorder: follows the person's row and the running recogniser
   let recPill = null;            // "Recording voice for training"
+  // *** SHOWN ONCE IT IS SAVED (2026-12-30, access_save.js). *** Three rows about a person say what they are set to only when
+  // the site has it: voice recording, "This is a kid", and the words the games may use. The row's own hint says "Saving…"
+  // or why not. TURNING RECORDING OFF STOPS IT HERE AT THE PRESS, whatever the site answers: FOR going on until it is saved,
+  // the row still says On; AGAINST, and it decides it, somebody asked not to be recorded. So a refusal leaves the row On,
+  // since their other screens still record, and this one stopped, and says both.
+  const WAITED_ROWS = new Set(['voiceRecording', ...PERSON_WORD_FIELDS.map((f) => f.key)]);
+  const waitedSaid = new Map();
+  let waitedBusy = false;
+  const waitedField = (f) => (waitedSaid.has(f?.key) ? { ...f, status: waitedSaid.get(f.key) } : f);
+  function recordingPaused(on) {
+    if (!voiceRec || (voiceRec.state().held || []).includes('turned-off-here') === on) return;
+    try { voiceRec.hold('turned-off-here', on); } catch (err) { console.error('kiosk: voice recording hold', err); }
+  }
   let intercomRx = null;         // the room's half of the intercom, once the drive socket exists
   let intercomCaller = null;     // (note IB 2) this screen asking another person for the intercom, once its person is known
   let intercomNote = null;       // "Intercom opening / open: <name>", with End
@@ -2060,6 +2074,7 @@ export async function mountKiosk(root, {
     // Recording follows the row BEFORE speech (re)attaches, so a recogniser attached below is heard
     // with the row's own options. Its keys are not speech's: turning it on never restarts a recogniser.
     try { voiceRec?.update(r); } catch (err) { console.error('kiosk: voice recording', err); }
+    if (r.voiceRecording !== true) recordingPaused(false);      // off on the row itself: a stop made here is no longer needed
     // Somebody taken off the approved list while talking is cut off now, not at the next offer.
     try { intercomRx?.recheck(); } catch (err) { console.error('kiosk: intercom', err); }
     // ...and somebody unticked from "May check in quietly" while looking in.
@@ -7025,6 +7040,23 @@ export async function mountKiosk(root, {
     const status = set && ownNote ? [{ kind: 'item', id: 'speech-checker-own', disabled: true, label: 'For this person: their own choice', hint: ownNote }] : [];
     return [head, ...items, ...status];
   }
+  async function setWaited(key, value) {
+    if (waitedBusy) return;
+    const recording = key === 'voiceRecording';
+    const stopping = recording && value !== true;
+    waitedBusy = true;
+    waitedSaid.clear();
+    waitedSaid.set(key, SAVE_WORDS.saving);
+    if (stopping) recordingPaused(true);
+    menu.refresh();
+    const r = await saveAccess(menuPerson(), () => ({ [key]: value }));
+    waitedBusy = false;
+    if (torn) return;
+    waitedSaid.clear();
+    if (!r.ok) waitedSaid.set(key, `${notSavedLine(r)}${stopping ? ' This screen has stopped recording until this page is opened again.' : ''}`);
+    else if (recording) recordingPaused(false);
+    menu.refresh();
+  }
   function voiceItems() {
     const mine = menuPerson();
     if (!mine) return [];
@@ -7074,10 +7106,10 @@ export async function mountKiosk(root, {
       // screens, which is what the tab is for, beside who may talk in on the intercom.
       ...OTHERS_AVATAR_FIELDS,
     ];
-    const items = fieldItems(fields.map(normalizeField).filter(Boolean), {
+    const items = fieldItems(fields.map(normalizeField).filter(Boolean).map(waitedField), {
       values: () => menuPerson()?.get?.() || {},
       level: complexity(),
-      onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
+      onStep: (key, value) => { if (WAITED_ROWS.has(key)) { setWaited(key, value); return; } try { menuPerson()?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
     });
     if (!items.length) return [];
     const listensHere = !embedded || realRow;   // a module that is only tried does not listen, so nothing is said about how it is going
@@ -7130,10 +7162,10 @@ export async function mountKiosk(root, {
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
   // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
-  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems([GAMES_ALOUD_FIELD, ...PERSON_WORD_FIELDS].map(normalizeField).filter(Boolean), {
+  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems([GAMES_ALOUD_FIELD, ...PERSON_WORD_FIELDS].map(normalizeField).filter(Boolean).map(waitedField), {
     values: () => menuPerson()?.get?.() || {},
     level: complexity(),
-    onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
+    onStep: (key, value) => { if (WAITED_ROWS.has(key)) { setWaited(key, value || null); return; } try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
   }));
   const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);

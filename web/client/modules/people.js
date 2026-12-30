@@ -130,7 +130,7 @@ import {
   noteStatusFrom, scanModeOf, stepCursor, incomingFrom, FIND_WORDS, findMatches,
 } from '../people_page.js';
 import {
-  PAGE_KEY, EDIT_WORDS, BOX_SIZES, BOX_SIZE_LABELS, DEFAULT_BOX_SIZE, ABOUT_MAX, viewSections, hasKind, addSection, removeSection,
+  PAGE_KEY, EDIT_WORDS, BOX_SIZES, BOX_SIZE_LABELS, DEFAULT_BOX_SIZE, ABOUT_MAX, sectionsOf, viewSections, hasKind, addSection, removeSection,
   restoreSection, canMove, moveSection, updateSection, videoOf, aboutText, libraryEntry, addableEntries, mergePageDoc, boxHeight,
   WHO_KEY, PICKED_KEY, WHO_CHOICES, WHO_WORDS, SEEN_KEY, whoOf, pickedOf, togglePicked, canOpen, seenByOf,
   THEME_KEY, OLDER_KEY, ACCESS_THEMES, PAGE_LOOK_WORDS, themeOf, olderOf, pageColours,
@@ -160,7 +160,7 @@ export const START_CARD_WORDS = Object.freeze({
   again: 'Changing it starts those games again at the new level.',
 });
 export const KID_WORDS = Object.freeze({
-  on: 'This is a kid: Yes', off: 'This is a kid: No', failed: 'That could not be saved just now.',
+  on: 'This is a kid: Yes', off: 'This is a kid: No',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
   shortLinked: 'On your screens. On their own login it is set there',
 });
@@ -768,14 +768,21 @@ registerModule(
       for (const g of got) if (g) { if (torn || kidRows.has(g[0])) { try { g[1].destroy?.(); } catch { /* gone */ } } else kidRows.set(...g); }
       if (!torn && got.some(Boolean)) render();
     }
+    // Shown once it is saved, not before (access_save.js): it sets the words the games may use.
+    const kidSaving = new Set();
     async function toggleKid(pid) {
       const h = kidRows.get(pid);
-      if (!h) return;
-      const was = h.get?.()?.[KID_KEY] === true;
-      why.delete(`p:${pid}`);
-      h.set({ [KID_KEY]: was ? null : true });
+      if (!h || kidSaving.has(pid)) return;
+      const yes = h.get?.()?.[KID_KEY] !== true;
+      const key = `p:${pid}`;
+      kidSaving.add(pid);
+      why = new Map([[key, SAVE_WORDS.saving]]);
       render();
-      try { await h.flush?.(); } catch { why = new Map([[`p:${pid}`, KID_WORDS.failed]]); render(); }
+      const r = await saveAccess(h, () => ({ [KID_KEY]: yes ? true : null }));
+      kidSaving.delete(pid);
+      if (torn) return;
+      why = r.ok ? new Map() : new Map([[key, notSavedLine(r)]]);
+      render();
     }
 
     function screenFaces() {
@@ -1184,9 +1191,9 @@ registerModule(
       return pageOpening;
     }
     // One press, one write, in order (a second press before the first is saved waits for it).
-    function writePage(sections, say = '') {
+    function writePage(sections) {
       if (!pageState) { why = new Map([[editing ? 'edit' : 'self', EDIT_WORDS.failed]]); render(); return false; }
-      why = say ? new Map([['edit', say]]) : new Map();
+      why = new Map();
       pageState.set({ sections });
       pageDoc = pageState.get() || pageDoc;
       render();
@@ -1206,31 +1213,46 @@ registerModule(
       flushAbout();
       render();
     }
+    // Which parts are on the page, and in what order: drawn once it is saved (`writeAccess`), since a part taken off may
+    // be one other people can see. Each is worked out from the page as the site has it, and asked for again changes nothing
+    // more: that is how a save whose answer was lost is told from one that did not go in (state.js `lostAnswer`).
     function addKind(kind) {
       const entry = libraryEntry(kind);
-      const r = addSection(pageDoc, kind);
-      if (!r.id) return;
-      lastRemoved = null;
-      writePage(r.sections, EDIT_WORDS.added(entry.name));
-      try { wrappers.get(r.id)?.scrollIntoView?.({ block: 'nearest' }); } catch { /* not in a scrolling box */ }
+      const { id } = addSection(pageDoc, kind);
+      if (!id) return;
+      writeAccess((doc) => ({ sections: viewSections(doc).some((x) => x.id === id) ? sectionsOf(doc) : addSection(doc, kind, { id }).sections }), () => { lastRemoved = null; return EDIT_WORDS.added(entry.name); })
+        .then((ok) => { try { if (ok) wrappers.get(id)?.scrollIntoView?.({ block: 'nearest' }); } catch { /* not in a scrolling box */ } });
     }
     function removeSec(id) {
       const s = viewSections(pageDoc).find((x) => x.id === id);
-      const r = removeSection(pageDoc, id);
-      if (!r.removed) return;
-      lastRemoved = { ...r.removed, name: s ? sectionName(s) : 'it' };
-      writePage(r.sections, EDIT_WORDS.removed(lastRemoved.name));
+      let took = null;
+      writeAccess((doc) => {
+        const r = removeSection(doc, id);
+        took = r.removed || took;
+        return { sections: r.sections };
+      }, () => {
+        lastRemoved = took ? { ...took, name: s ? sectionName(s) : 'it' } : null;
+        return lastRemoved ? EDIT_WORDS.removed(lastRemoved.name) : '';
+      });
     }
     function putBack() {
       if (!lastRemoved) return;
-      const next = restoreSection(pageDoc, lastRemoved);
-      lastRemoved = null;
-      writePage(next);
+      const back = lastRemoved;
+      writeAccess((doc) => ({ sections: restoreSection(doc, back) }), () => { if (lastRemoved === back) lastRemoved = null; return ''; });
     }
     function moveSec(id, dir) {
-      writePage(moveSection(pageDoc, id, dir));
-      // The pressed button again (it is in the section's edit bar, which moved with it).
-      try { root.querySelector(`[data-pp-edit-for="${CSS.escape(id)}"] [data-pp-act="${dir < 0 ? 'sec-up' : 'sec-down'}"]:not([aria-disabled="true"])`)?.focus({ preventScroll: true }); } catch { /* gone */ }
+      const shown = viewSections(pageDoc).map((x) => x.id);
+      const passed = shown[shown.indexOf(id) + dir];             // what it is to end up above (up) or below (down)
+      const there = (doc) => { const l = viewSections(doc).map((x) => x.id); return !l.includes(passed) || !l.includes(id) || (l.indexOf(id) - l.indexOf(passed)) * dir > 0; };
+      writeAccess((doc) => {
+        let next = { ...doc, sections: sectionsOf(doc) };
+        for (let i = next.sections.length; i > 0 && !there(next); i -= 1) next = { ...next, sections: moveSection(next, id, dir) };
+        return { sections: next.sections };
+      }).then((ok) => {
+        if (!ok || torn) return;
+        // The pressed button again (it is in the section's edit bar, which moved with it).
+        try { root.querySelector(`[data-pp-edit-for="${CSS.escape(id)}"] [data-pp-act="${dir < 0 ? 'sec-up' : 'sec-down'}"]:not([aria-disabled="true"])`)?.focus({ preventScroll: true }); } catch { /* gone */ }
+      });
     }
     // A box's own setting, from its edit bar: stored in the section, and the thing in the box told.
     function setField(id, key, el) {
@@ -1335,8 +1357,9 @@ registerModule(
     }
     // "Who can see my page", the people picked, and "Who sees this" on one part: nothing changes here until the site has
     // saved it, and a no leaves it as it was, with why (access_save.js). In order with the page's other saves.
-    function writeAccess(change) {
-      if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return; }
+    // `done`: what to say and do once it is saved (words, or a function giving them).
+    function writeAccess(change, done = null) {
+      if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return Promise.resolve(false); }
       why = new Map([['edit', SAVE_WORDS.saving]]);
       render();
       saving = saving.then(async () => {
@@ -1344,9 +1367,14 @@ registerModule(
         const r = await saveAccess(pageState, change);
         if (torn || !pageState) return;
         pageDoc = pageState.get() || pageDoc;
-        why = r.ok ? new Map() : new Map([['edit', r.status === 403 ? EDIT_WORDS.refused : notSavedLine(r)]]);
+        const words = !r.ok ? (r.status === 403 ? EDIT_WORDS.refused : notSavedLine(r)) : typeof done === 'function' ? '' : done;
+        why = words ? new Map([['edit', words]]) : new Map();
+        const after = r.ok && typeof done === 'function' ? done() : '';
+        if (after) why = new Map([['edit', after]]);
         render();
+        return r.ok;
       });
+      return saving;
     }
     function writeSeen(id, seen) {
       writeAccess((doc) => (viewSections(doc).some((s) => s.id === id) ? { sections: updateSection(doc, id, { [SEEN_KEY]: seen }) } : null));

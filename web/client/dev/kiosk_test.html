@@ -4171,6 +4171,41 @@ const toTab = (m, id) => {
         && probeCtx?.personRow?.()?.voiceRecording === true, 4000));
       check('the recording rows are in the Voice section (and its retention row, since it is on)',
         !!item('set:voiceRecording') && !!item('set:voiceRecordingKeepDays'));
+      // ---- 1b. SAID ONCE IT IS SAVED (2026-12-30, access_save.js): off stops it here at the press; the row says Off when the site has it.
+      {
+        const real = window.fetch, mine = wProfiles.personStateURL(pid, INPUTS_KEY);
+        const hint = () => String(item('set:voiceRecording')?.hint || '');
+        const onSite = async () => (await (await real(mine, { headers: { 'X-Dev-User': wUser } })).json()).data.voiceRecording;
+        let answer = null, go = null;
+        window.fetch = (u, o) => (String(u) === mine && o?.method === 'PUT' && answer ? answer(u, o) : real(u, o));
+        try {
+          const was = hint();
+          answer = async () => { await new Promise((r) => { go = r; }); return new Response('{}', { status: 403 }); };
+          item('set:voiceRecording').run();
+          check('*** recording, turned off: it stops at the press, and the row says "Saving…", not Off ***',
+            await settled(() => !!go && vr.state().recording === false && /Saving/.test(hint()), 4000) && hint().startsWith(was) && pill().hidden, `${was} | ${hint()}`);
+          go();
+          check('*** the site says no: the row stays as it was and says so; this screen has still stopped, and says that ***',
+            await settled(() => /Not saved/.test(hint()), 4000) && hint().startsWith(was) && /has stopped recording/.test(hint())
+            && vr.state().recording === false && (await onSite()) === true, hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('*** saved: then it says off, on the row and on the site ***', await settled(() => !/Saving|Not saved/.test(hint()) && !hint().startsWith(was), 5000)
+            && (await onSite()) === false, hint());
+          answer = async () => { throw new TypeError('Failed to fetch'); };
+          item('set:voiceRecording').run();
+          check('*** turned on with no connection: nothing is recorded, and it says it is not saved ***', await settled(() => /Not saved/.test(hint()), 5000)
+            && vr.state().recording === false && !hint().startsWith(was), hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('...and turned on for real, it records again', await settled(() => hint() === was && vr.state().recording === true && !pill().hidden, 6000), `${hint()} ${JSON.stringify(vr.state())}`);
+          const kid = () => item('person:kid'), kidWas = String(kid()?.hint || '');
+          answer = async () => new Response('{}', { status: 403 });
+          kid().run();
+          check('*** "This is a kid" in the screen’s menu, refused: as it was, and says so ***', await settled(() => /Not saved/.test(kid()?.hint || ''), 5000)
+            && kid().hint.startsWith(kidWas) && kid().value === false, kid()?.hint);
+        } finally { window.fetch = real; }
+      }
       // ---- 1a. STATUS ICONS (2026-10-14, status_icons.js): the strip says what hears, the whole time.
       const glyph = (id) => wbox.querySelector(`.kiosk .live-notices > .status-icons [data-status="${id}"]`);
       check('*** status icons: the strip is the FIRST row of the notice column, and recording has its glyph ***',
