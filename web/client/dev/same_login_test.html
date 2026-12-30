@@ -184,6 +184,8 @@ try {
     await sleep(2 * auth.WHOSE_MS);                             // it has seen its own mark
     return { w, ...o, t: talk() };
   };
+  auth.forgetLogins();
+  await import('../login_notice.js');       // now: the real site takes a made-up mark away with any answer of its own, a file too
   let m = await marked(); const { st: first } = m;
   for (const x of ['one', 'two', 'three']) m.t.out.say(x);
   let asked = m.w.gets;
@@ -203,9 +205,9 @@ try {
   await until(() => over);
   check('*** signed out in another tab: the same ***', over === 1 && auth.loginPaused());
   m.t.out.destroy(); auth.forgetLogins();
-  m = await marked(); m.t.out.say('one'); setMark('');          // gone, and they are still signed in: the site puts it back
+  m = await marked(); m.w.slow = 100; m.t.out.say('one'); setMark('');          // gone, and they are still signed in: the site puts it back
   await until(() => auth.loginPaused()); const quietThen = auth.loginPaused();
-  await until(() => !auth.loginPaused()); m.t.out.say('two');
+  await until(() => !auth.loginPaused()); await sleep(3 * auth.WHOSE_MS); m.t.out.say('two');
   check('*** the mark alone was lost: a moment\'s quiet, and it goes on, with the word that was cut short ***', quietThen && !over && m.t.said.join() === 'one,one' && !cover(), J([quietThen, over, m.t.said]));
   m.t.out.destroy(); auth.forgetLogins();
   m = await marked(); m.t.quick = true; m.w.slow = 600; setMark('');
