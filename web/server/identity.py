@@ -24,6 +24,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import secrets
+import sys
 
 from fastapi import HTTPException, Request
 
@@ -136,13 +138,45 @@ def _resolve_device_key(provided: str | None) -> tuple[str | None, bool]:
     return (user, False)
 
 
-def _session_user(request: Request) -> str | None:
-    # request.session exists only when SessionMiddleware is installed (the app) —
+# *** A SIGN-IN THAT HAS ENDED IS NOBODY'S (2026-12-30). *** Every sign-in has an id in its cookie (sign_in_cookie.py), and the
+# database keeps the ids that ended. Two seams, as for the device keys above: "has this one ended", and "it ended now".
+SID_KEY = "sid"
+SIGN_IN_NOT_CHECKED = "could not check this sign-in just now - try again"
+_ended_lookup = None
+_end_it = None
+
+
+def set_ended_sign_ins(lookup, end) -> None:
+    """Install the database half of a sign-in's id."""
+    global _ended_lookup, _end_it
+    _ended_lookup, _end_it = lookup, end
+
+
+def sign_in_ended(sid: str | None) -> bool:
+    return bool(sid and _ended_lookup is not None and _ended_lookup(sid))
+
+
+def session_user(request: Request) -> str | None:
+    """The login signed in on this browser, or None. 503 when the ended list does not answer: "signed out" would be a guess, and
+    so would "signed in". Asked once a request."""
+    # request.session exists only when the session middleware is installed (the app) —
     # guard so unit tests / middleware-less contexts don't crash.
     try:
-        return request.session.get("user")
+        user, sid = request.session.get("user"), request.session.get(SID_KEY)
     except (AssertionError, AttributeError):
         return None
+    if not user or not sid:
+        return user
+    state = getattr(request, "state", None)
+    asked = getattr(state, "ended_sign_in", None)
+    if asked is None or asked[0] != sid:
+        try:
+            asked = (sid, sign_in_ended(sid))
+        except Exception:
+            raise HTTPException(status_code=503, detail=SIGN_IN_NOT_CHECKED)
+        if state is not None:
+            state.ended_sign_in = asked
+    return None if asked[1] else user
 
 
 def optional_user(request: Request) -> str | None:
@@ -160,7 +194,10 @@ def optional_user(request: Request) -> str | None:
     user = _match_device_key(request.headers.get("X-Device-Key"))
     if user:
         return user
-    sess = _session_user(request)
+    try:
+        sess = session_user(request)
+    except HTTPException:       # the ended list did not answer: a page shows the front page, and its next try asks again
+        return None
     if sess:
         return sess
     if not _is_prod():
@@ -184,7 +221,7 @@ def via_device_key(request: Request) -> bool:
     if getattr(getattr(request, "state", None), "by_screen_key", False):
         return True
     user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
-    if lookup_failed and not _session_user(request):
+    if lookup_failed and not session_user(request):
         raise HTTPException(status_code=503, detail=KEY_NOT_CHECKED)
     return user is not None
 
@@ -197,7 +234,7 @@ def signed_in_here(request: Request, user: str) -> bool:
     own computer showing a screen page. A sign-in can: somebody typed their way in on this browser. A session
     for a DIFFERENT account than the screen's is not the owner of this one, so it does not count.
     """
-    sess = _session_user(request)
+    sess = session_user(request)
     return bool(sess) and sess == user
 
 
@@ -233,13 +270,26 @@ SWITCHED_KEY = "switched"
 # What that cookie holds, for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
 # this is in the browser, so it is said here. Change it with what is put in the session. The 30 days are app.py's `max_age`, and
 # every answer starts them again.
-COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login. After you sign out, it holds a scrambled mark of which "
+COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login, and a random id for this sign-in. After you sign out, it holds a scrambled mark of which "
                 "login that was, so that a page left open does not save into somebody else's. The next sign-in removes the mark, and "
-                "notes only that the login changed, if it did. The cookie goes 30 days after your last visit.")
+                "notes only that the login changed, if it did. The cookie goes about 30 days after your last visit, or after you sign out.")
+
+
+def _end(session) -> None:
+    """This session's sign-in is over. If the database does not answer, the browser is still signed
+    out or signed in as asked, and the log says that this id could not be kept."""
+    sid = session.get(SID_KEY)
+    if not sid or _end_it is None:
+        return
+    try:
+        _end_it(sid)
+    except Exception as exc:
+        print(f"sign-in: an ended one could not be put on the list: {exc!r}", file=sys.stderr)
 
 
 def signed_out(session) -> None:
     """Sign this browser out, and keep only the mark of who it was."""
+    _end(session)
     user = session.get("user")
     left = login_tag(user) if user else session.get(LEFT_KEY)
     session.clear()
@@ -255,6 +305,8 @@ def signing_in(session, user: str) -> None:
     elif session.get("user") != user:
         session.pop(SWITCHED_KEY, None)
     session.pop(LEFT_KEY, None)
+    _end(session)
+    session[SID_KEY] = secrets.token_hex(16)    # 128 bits: not to be guessed, and no two alike
 
 
 def named_or_same_login(request: Request) -> None:
@@ -279,7 +331,7 @@ def _who(request: Request) -> str:
         return user
 
     # A Google-login session (a regular signed-in user) — works in dev + prod.
-    sess = _session_user(request)
+    sess = session_user(request)
     if sess:
         return sess
 

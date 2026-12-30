@@ -29,7 +29,7 @@ from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Quer
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from starlette.middleware.sessions import SessionMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
@@ -48,8 +48,9 @@ from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
 from identity import COOKIE_WORDS, LOGIN_HEADER, named_or_same_login, signed_out, signing_in
-from identity import (current_user, optional_user, set_device_key_lookup, set_device_key_touch, signed_in_here,
-                      via_device_key)
+from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
+                      set_ended_sign_ins, signed_in_here, via_device_key)
+from sign_in_cookie import SignInCookie
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
 import claude_ai
@@ -120,6 +121,7 @@ set_device_key_lookup(store.device_key_user)
 # `§uptime-monitoring` finding, the prerequisite for a screen list ever being able to say which
 # one has gone quiet.
 set_device_key_touch(store.touch_device_key)
+set_ended_sign_ins(store.sign_in_ended, store.end_sign_in)
 app = FastAPI(title="Nimrod platform server", version="0.2.0")
 
 # --- sessions + Google login (OAuth) ---------------------------------------
@@ -127,7 +129,7 @@ app = FastAPI(title="Nimrod platform server", version="0.2.0")
 # state during the flow). SESSION_SECRET must be a long random string in prod.
 _PROD = os.environ.get("NIMROD_ENV", "dev") == "prod"
 app.add_middleware(
-    SessionMiddleware,
+    SignInCookie,             # Starlette's session cookie, sent only when it changed (sign_in_cookie.py)
     secret_key=os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me"),
     same_site="lax",          # survives the round-trip back from Google
     https_only=_PROD,
@@ -5864,6 +5866,8 @@ async def auth_login(request: Request, next: str | None = None, switch: int = 0)
     # walk back and read it off the screen again.
     #
     # The session is the right place for it (not the OAuth `state`, which authlib owns).
+    if request.session.get("user") and not await run_in_threadpool(session_user, request):
+        await run_in_threadpool(signed_out, request.session)     # that sign-in is over: this one starts from a clean cookie
     dest = _safe_next(next)
     if dest:
         request.session["after_login"] = dest
@@ -5897,7 +5901,7 @@ async def auth_callback(request: Request):
     sub = info.get("sub")
     if not sub:
         return RedirectResponse(url="/?login=failed")
-    signing_in(request.session, f"google:{sub}")
+    await run_in_threadpool(signing_in, request.session, f"google:{sub}")
     request.session["user"] = f"google:{sub}"   # stable per-Google-account id
     request.session["email"] = info.get("email")
     # Back to whatever they were doing, if they were doing something (see /auth/login).
@@ -5958,7 +5962,11 @@ PAGE_ALIASES = {"/home": "modules.html", "/modules": "library.html", "/pair": "p
 
 @app.get("/")
 def root(request: Request):
-    if optional_user(request):
+    try:
+        there = session_user(request)
+    except HTTPException:       # the database did not answer: Home says it is connecting, and the front page would look signed out
+        there = True
+    if there or optional_user(request):
         return RedirectResponse(url=HOME_PAGE)
     return FileResponse(CLIENT_DIR / "landing.html")
 

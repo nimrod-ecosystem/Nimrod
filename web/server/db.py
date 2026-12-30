@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import contextlib
 import hmac
+import hashlib
 import json
 import logging
 import math
@@ -1712,6 +1713,10 @@ class _Store:
         "drive_grants":    ("Which other accounts you have allowed to control a screen, and "
                             "until when.", True,
                             "when you let somebody control a screen"),
+        "ended_sign_ins":  ("A scrambled code for each sign-in that was signed out, and when, so that it stays signed out. "
+                            "It does not say whose it was. Each is deleted once it is 31 days old, the next time anybody "
+                            "signs out.", False,
+                            "when you sign out, or sign in again on the same browser"),
         # 2026-10-09: the list of screens on My dashboards -> Devices shows the name, when it was added
         # and when it last checked in, so all three are said here. 2026-12-09: and what it shows / can show.
         "device_keys":     ("A credential for each unattended screen you set up, the name "
@@ -2030,6 +2035,27 @@ class _Store:
                 if r:
                     return r[0]
         return None
+
+    # ------------------------------------------------- sign-ins that are over (sign_in_cookie.py)
+    # A cookie is good for 30 days from when it was signed, so an ended one has to be remembered that long, and a day
+    # more for clocks that differ.
+    ENDED_KEEP_S = 31 * 24 * 60 * 60
+
+    @staticmethod
+    def _sign_in_mark(sid: str) -> str:
+        """What is kept of a sign-in's id: enough to know it again, and not the id."""
+        return hashlib.sha256(f"ended:{sid}".encode()).hexdigest()
+
+    def end_sign_in(self, sid: str) -> None:
+        with self._tx() as cur:
+            cur.execute(self._q("INSERT INTO ended_sign_ins(mark, ended_at) VALUES(?,?) ON CONFLICT DO NOTHING"),
+                        (self._sign_in_mark(sid), _now()))
+            cur.execute(self._q("DELETE FROM ended_sign_ins WHERE ended_at < ?"), (_later(-self.ENDED_KEEP_S),))
+
+    def sign_in_ended(self, sid: str) -> bool:
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT 1 FROM ended_sign_ins WHERE mark=?"), (self._sign_in_mark(sid),))
+            return cur.fetchone() is not None
 
     def list_device_keys(self, user_id: str, presented_key: str | None = None) -> list[dict]:
         """What screens this account has adopted. NEVER returns the secret - a list that
@@ -3676,6 +3702,10 @@ class SQLiteStore(_Store):
                 );
                 CREATE INDEX IF NOT EXISTS ix_device_keys_user ON device_keys(user_id);
 
+                -- Sign-ins that are over (sign_in_cookie.py): a mark of each one's id, and when. No login is in it.
+                CREATE TABLE IF NOT EXISTS ended_sign_ins (mark TEXT PRIMARY KEY, ended_at TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS ix_ended_sign_ins ON ended_sign_ins(ended_at);
+
                 -- `person_id` is NULLABLE and NULL means "the whole account's", never
                 -- "orphaned" - see create_source. That is what let the column be added
                 -- without rewriting a single existing row.
@@ -4094,6 +4124,8 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS device_keys (key TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT)",
             "CREATE INDEX IF NOT EXISTS ix_device_keys_user ON device_keys(user_id)",
+            "CREATE TABLE IF NOT EXISTS ended_sign_ins (mark TEXT PRIMARY KEY, ended_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_ended_sign_ins ON ended_sign_ins(ended_at)",
             # What a device shows (2026-12-09): see the SQLite migration.
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS shows TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",

@@ -115,7 +115,7 @@ check("on a browser where the login changed, it is still the key's", put(ROW, {"
 print("\n== the site's list of what it keeps ==")
 said = other.get("/api/what-we-store").json()["browser"]
 check("says what the sign-in's cookie holds, after signing out too", "id of your login" in said and "scrambled mark" in said, said)
-days = next(m for m in appmod.app.user_middleware if "Session" in m.cls.__name__).kwargs["max_age"] / 86400
+days = next(m for m in appmod.app.user_middleware if m.cls.__name__ == "SignInCookie").kwargs["max_age"] / 86400
 check("...and for as many days as it is really kept", f"{days:.0f} days" in said, days)
 
 print(f"\n{passed} passed, {failed} failed")

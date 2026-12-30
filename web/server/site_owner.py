@@ -33,7 +33,7 @@ from __future__ import annotations
 import os
 import re
 
-from identity import via_device_key
+from identity import session_user, via_device_key
 
 ENV = "NIMROD_SITE_OWNERS"
 ID_MAX = 300
@@ -92,8 +92,5 @@ def is_site_owner(request, user: str | None, environ=None) -> bool:
 
 def person_signed_in(request) -> str | None:
     """The account signed in on this browser (its session), whatever a screen's key says."""
-    try:
-        sess = request.session.get("user")
-    except (AssertionError, AttributeError):
-        return None
+    sess = session_user(request)
     return sess if isinstance(sess, str) and sess else None
