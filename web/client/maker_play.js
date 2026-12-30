@@ -60,6 +60,8 @@ ${waitCss('.mk-stage', '', { what: 'picture' })}
 `;
 /** Whether what it says is read aloud. With nothing chosen it goes by the person's own "Games read aloud" (game_voice.js), which is off until they turn it on. */
 export const SPEAK_FIELD = Object.freeze({ key: 'speak', label: 'Read what it says aloud', gameVoice: true, default: true, level: 'standard', kind: 'toggle', onLabel: 'On', offLabel: 'Off', note: 'What a thing says when it is pressed, and what is said over time. It is always shown, too.' });
+/** What the song that plays has that is not on this device: a line of its own, so it takes the place of nothing somebody wrote. */
+export const lackLine = (project) => (project.playing() && project.lacks() ? `<p role="note" data-lacks>${esc(project.lacks())}</p>` : '');
 export const btn = (act, label, more = '') => `<button type="button" class="n-btn${/is-go/.test(more) ? ' is-go' : ''}" data-act="${esc(act)}"${more.replace('is-go', '')}>${esc(label)}</button>`;
 export function putStyle(doc) { if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS })); }
 

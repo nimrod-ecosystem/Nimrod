@@ -390,8 +390,8 @@ registerModule(
     return {
       ...own.impl,
       async init() {
-        const store = (k) => { try { return typeof ctx.makeState === 'function' ? ctx.makeState(k) : null; } catch { return null; } };
-        shared = store(SHARED_KEY);
+        const store = (k, o) => { try { return typeof ctx.makeState === 'function' ? ctx.makeState(k, o) : null; } catch { return null; } };
+        shared = store(SHARED_KEY, { pollMs: 15000 });
         const mine = store(ROW); kept = createSongs({ state: mine });
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
@@ -429,8 +429,9 @@ registerModule(
         // An open list gets the presses: it lies over the page. Without this the light went on behind it, and a switch could not pick a clip.
         const walks = () => choosing || walk;
         offs.push(bindWalk(bus, TYPE, { next: () => walks().next(), prev: () => walks().prev(), select: () => walks().select() }), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); readPads(); draw(); say(); }));
-        readPads();
-        for (const [s, fn] of [[shared, () => { readPads(); draw(); }], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        // Drum pads and Synth have handles of their own on that row: only one that polls hears them, and it is what turns the push on (state.js). 15 seconds is for when the push is down, as in made.js.
+        readPads(); try { shared?.startPolling?.(); } catch (err) { console.error('songs: hearing of new sounds', err); }
+        for (const [s, fn] of [[shared, () => { pads.changed(); readPads(); draw(); }], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         offs.push(() => { try { mine?.flush?.(); mine?.destroy?.(); } catch { /* fine */ } });
         own.set(state?.get?.() || {}); draw(); tell(kept.note() || (S.longOf(song()) ? 'Press Play.' : song().rows.length ? 'Put a clip in.' : 'Add a row, and put a clip in it.')); say();
       },

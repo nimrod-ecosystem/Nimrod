@@ -14,7 +14,7 @@ import { normalizePort } from './links.js';
 import { readSong, longOf } from './songs.js';
 import { createSongPlayer } from './songs_play.js';
 import { createBand, SONG_TEMPO } from './band.js';
-import { createSongPads } from './song_pads.js';
+import { createSongPads, missingWords } from './song_pads.js';
 
 export const SONGS = 'songs';            // the instance its wires use, as maker_talking.js TALKS
 export const SONGS_MOST = 4;             // four of the longest are a fifth of a row, which holds all of somebody's projects. A guess
@@ -92,26 +92,27 @@ export function createWaiting(may) {
 }
 /** How long a song waits for somebody's own sounds, and the recordings on their pads, before it plays without them. They are on this device, or were read already, so it is nearly always at once. */
 export const OWN_WAIT_MS = 2000;
-/** A player whose song begins once its sounds are here. FOR beginning at once: it is on time to the beat. AGAINST, and it won: band.js looks a sound up once, so a ready-made one would play in its place to the end. */
-export function whenReady(m, ready, { setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
-  let want = null, timer = null;
+/** A player whose song begins once its sounds are here. FOR beginning at once: it is on time to the beat. AGAINST, and it won: band.js looks a sound up once, so a ready-made one would play in its place to the end.
+ * `onLack(song, n)`: it plays, and `n` of its recordings are not here. 0 is said too: what was said of the last one is over. */
+export function whenReady(m, ready, { onLack = () => {}, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  let want = null, last = null, timer = null;
   const drop = () => { want = null; clearTimer(timer); };
   return { ...m,
     play(id, s) {
       if (want?.id === id || m.now() === id) return true;
-      const soon = ready(s); if (!soon) { drop(); return m.play(id, s); }
+      const soon = ready(s); if (!soon) { drop(); const on = m.play(id, s); if (on) onLack(s, 0); return on; }
       drop(); m.stop(); const mine = want = { id }, go = () => { if (want === mine) { drop(); m.play(id, s); } };
-      timer = setTimer(go, OWN_WAIT_MS); soon.then(go, go); return true;
+      timer = setTimer(go, OWN_WAIT_MS); soon.then((n) => { go(); if (last === mine && m.now() === id) onLack(s, n || 0); }, go); last = mine; return true;
     },
-    stop() { drop(); m.stop(); }, now: () => want?.id || m.now(), destroy() { drop(); m.destroy(); } };
+    stop() { drop(); last = null; m.stop(); }, now: () => want?.id || m.now(), destroy() { drop(); m.destroy(); } };
 }
-/** `makeMusic` for a project of this module (maker_project.js). `sounds()`: the row somebody's own instruments are in, opened with the first song. A sound that is not there is played on a ready one. */
-export const musicFor = (ctx, sounds, waiting = null) => (onOver) => {
+/** `makeMusic` for a project of this module (maker_project.js). `sounds()`: the row somebody's own instruments are in, opened with the first song. A sound that is not there is played on a ready one. `onLack(words)`: a recording of the song that plays is not on this device, or '' when none is missing. */
+export const musicFor = (ctx, sounds, waiting = null) => (onOver, onLack = () => {}) => {
   let row = null, loaded = false, loading = Promise.resolve(); const own = () => { try { return row?.get?.() || {}; } catch { return {}; } };
   try { row = sounds(); loading = Promise.resolve(row?.load?.()).catch(() => {}).then(() => { loaded = true; }); } catch { loaded = true; /* the ready ones are there */ }
   const pads = createSongPads({ row: own, sounds: ctx.padSounds || null });
   // One with only ready-made sounds waits for nothing.
   const ready = (s) => { const t = JSON.stringify(s); return /"kit:/.test(t) || (!loaded && /"mine:/.test(t)) ? loading.then(() => pads.ready(s)) : null; };
-  const m = whenReady(createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: pads.instrumentFor, ...(ctx.musicIO || {}) }), ready);
+  const m = whenReady(createMusic({ audio: ctx.audio || null, audioId: `music:${ctx.instanceId || SONGS}`, onOver, instrumentFor: pads.instrumentFor, ...(ctx.musicIO || {}) }), ready, { onLack: (s, n) => onLack(n ? `“${s.name}”: ${missingWords(n)}` : '') });
   return waiting ? { ...m, play: (id, s) => waiting.hold(() => m.play(id, s)), stop() { waiting.drop(); m.stop(); }, destroy() { waiting.drop(); m.destroy(); } } : m;
 };

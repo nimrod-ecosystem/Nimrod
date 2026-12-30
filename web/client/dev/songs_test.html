@@ -251,6 +251,11 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       check('*** one that is not on this device is counted, and said ***', await pads.ready(s) === 1 && /^One recording .* that pad is silent/.test(missingWords(1)) && /^2 recordings .* those pads are/.test(missingWords(2)) && missingWords(0) === '');
       const got = await soundOfSong(s, { instrumentFor: pads.instrumentFor }); check('*** once they are, it is in the sound file ***', got.wav?.byteLength > 1000, J(got.why));
       asked.length = 0; await pads.ready(s); check('one that is here is not read twice', asked.join() === 'gone.webm', asked.join());
+      {
+        // One that is changed while it plays. A pad with nothing on it plays nothing, so whether a note comes back says which kit it was.
+        const at = (pads0) => ({ kit_k: normalizeKit({ id: 'k', name: 'K', pads: pads0, updated: 1 }) }); let now = at([{ name: 'Boom', hit: 'kick' }]); const live = createSongPads({ row: () => now }), one = live.instrumentFor('kit:k'), ac = createFakeAudioContext(), hit = () => !!one.play(ac, ac.destination, { midi: 36, at: 0 });
+        const first = hit(); now = at([{ name: 'Nothing' }]); live.changed(); const then = hit(); now = at([{ name: 'Clap', hit: 'clap' }]); live.changed(); check('*** a kit that is changed is heard as it is now, by who has it already ***', first && !then && hit(), J([first, then])); one.quiet();
+      }
       check('a store that fails is one that has none', await createSongPads({ row: () => row, sounds: { blob: async () => { throw new Error('no'); } } }).ready(s) === 2);
     }
     section('*** a sound file of it ***');
