@@ -1217,8 +1217,9 @@ registerModule(
     // ------------------------------------------------------------------------------------
     const messageText = () => message.join(' ');
     /** (row 2.836) What was done on the early board, before this one was up. */
-    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [], back = null } = {}) {
+    function takeEarly({ words = [], wants = false, boardId = null, lit: was = null, asks = [], events: said = [], say: unsaid = [], back = null, asked = [] } = {}) {
       if (destroyed) return;
+      if (asked.length) alreadyAsked(asked);
       // Pressed there and not said yet: first, so they come before anything pressed here.
       for (const { text, ...how } of unsaid) { try { if (ctx.output?.say) ctx.output.say(text, how); else speak(text); } catch (err) { console.error('board: say', err); } }
       for (const s of said) { try { events?.append?.(s.kind, s.data)?.catch?.((err) => console.error('board: log', err)); } catch (err) { console.error('board: log', err); } }
@@ -1560,6 +1561,13 @@ registerModule(
 
     let account = null, comePress = null, comePeople = null;   // made the first time a card or the editor needs them
     const accountNow = () => (account ||= asking.now.panelAccount(ctx));
+    async function alreadyAsked(list) {
+      try {
+        if (!asking.now) await asking.load();
+        comePress ||= asking.now.boardComeAsk(accountNow());
+        for (const { id, at } of list) comePress.asked(id, at);
+      } catch (err) { console.error('board: who was asked already', err); }
+    }
     // `back(who, text, asked)`: the early board says how it went, in its own voice, while it is still up. False: it is gone.
     async function askToCome(who, back = null) {
       // The early board has no account to ask through (first_board.js): the dashboard's own board asks, as soon as it takes over.

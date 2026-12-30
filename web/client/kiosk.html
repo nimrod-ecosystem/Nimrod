@@ -133,7 +133,9 @@
      (now `pressable.js`; web/tools/check_blocked_names.py guards the names). This runs regardless:
      still booting after 30 s, it says so plainly, then tries a fresh load every 2 minutes, so a
      screen nobody can touch recovers on its own once the cause clears. Every successful boot path
-     removes #boot, which stands it down. -->
+     removes #boot, which stands it down.
+     (2026-12-30) It loads again only when the site answers, or the browser's own error page would take this one's place and nothing
+     would try again; and only at a quiet moment of the early board, so no press or word is cut off. -->
 <script src="load_watch.js"></script>
 <script>
 (function () {
@@ -143,7 +145,12 @@
     if (!b) return;
     b.textContent = 'Nimrod is taking a long time to start. It will keep trying. If this '
       + 'browser blocks ads, turning that off for this site may fix it.';
-    setInterval(function () { if (document.getElementById('boot')) location.reload(); }, RETRY_EVERY_MS);
+    setInterval(function () {
+      if (!document.getElementById('boot')) return;
+      fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.ok ? window.__firstBoard : Promise.reject(r.status); })
+        .then(function (b) { return b && b.quiet(); })
+        .then(function () { if (document.getElementById('boot')) location.reload(); }, function () {});
+    }, RETRY_EVERY_MS);
   }, SAY_AFTER_MS);
 })();
 </script>
@@ -169,7 +176,7 @@ window.__firstBoard = openFirstBoardFor({ me: window.__me }).catch((err) => { co
 import { forgetAccount, pageKey } from './first_board_note.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
-import { getDeviceKey, whoIsHere, rememberHere, lastHere } from './auth.js';
+import { getDeviceKey, whoIsHere, rememberHere, lastHere, isAuthError } from './auth.js';
 import { mountKiosk } from './kiosk.js';
 import { loadAlpha } from './alpha.js';
 import {
@@ -185,6 +192,9 @@ const params = new URLSearchParams(location.search);
 const wantProfile = params.get('profile');
 const boot = document.getElementById('boot');
 const root = document.getElementById('root');
+const NOT_REACHED = 'Could not reach the site. It will try again when the connection is back.';
+const TRY_MS = 6000;          // between two tries: one small question each, so a site that is starting again is not flooded
+const nap = (ms) => new Promise((res) => { setTimeout(res, ms); });
 let early = null;            // the early board, once it is known whether there is one
 
 // Who am I? A Google-login session cookie (sent automatically, same-origin) or a
@@ -335,14 +345,14 @@ function offerCat(kiosk) {
   let who = await whoami();
   // The early board is one login's. No answer from the site at all leaves it: it is what this device last knew.
   early = await window.__firstBoard || null;
-  // The site is starting again and the early board is up: ask again under it. Loading the page again, as below, would take a voice
-  // away every few seconds.
-  while (who.state === 'error' && early) {
+  // The site is starting again: ask again from this page. Loading the page again would take the early board's voice away every few
+  // seconds, and with the site down it would leave the browser's own error page.
+  while (who.state === 'error' && params.get('demo') !== '1') {      // the sample dashboard needs no answer
     boot.textContent = 'Connecting…';
-    await new Promise((res) => setTimeout(res, 6000));
+    await nap(TRY_MS);
     who = await whoami();
   }
-  if (who.state !== 'error') early?.who(who.user || '');
+  if (who.state !== 'error') early?.who(who.user || '', !who.cached);
   // Signed out here, and no key of this screen's own that may only have met a blip: nothing of that login stays.
   if (who.state === 'anon' && !getDeviceKey()) forgetAccount();
   // A FAILED sign-in still gets the login screen — someone who just tried to sign in needs
@@ -422,10 +432,16 @@ function offerCat(kiosk) {
     }
     return;
   }
-  if (who.state === 'error') { boot.textContent = 'Connecting…'; setTimeout(() => location.reload(), 6000); return; }
   try {
     const profiles = createProfilesClient({ user: who.user });
-    const profileId = await ensureProfile(profiles, who.user, wantProfile);
+    let profileId = null;
+    while (!profileId) {
+      try { profileId = await ensureProfile(profiles, who.user, wantProfile); } catch (e) {
+        if (isAuthError(e)) throw e;               // an answer, and the same one next time
+        boot.textContent = NOT_REACHED;
+        await nap(TRY_MS);
+      }
+    }
     // reloadSwitch (row 2.89, screen_switch.js): a person changing dashboard gets the dashboards page's own load.
     const kiosk = await mountKiosk(root, { firstBoardKey: pageKey(location.search), firstBoardWhose: who.whose || '', user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
     ownerWhy: who.ownerWhy || '', screenKey: who.screen === true });   // row 2.172: a screen's own key has no Home page; its Home is its first dashboard
@@ -435,8 +451,15 @@ function offerCat(kiosk) {
     // The site's owner: a button to leave the team a comment on what is showing (talk_note.js, row 2.856).
     if (who.siteOwner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: who.user })).catch((err) => console.error('comment button', err));
   } catch (e) {
-    boot.textContent = 'Could not reach the site. It will try again when the connection is back.';
+    boot.textContent = NOT_REACHED;
     console.error('kiosk boot failed', e);
+    // Half built, so it is loaded again: when the site, silent now, answers, and at a quiet moment of the early board. If the site
+    // answers at once, it was not the reason, and the slower try at the top of this page is the one that counts.
+    for (let silent = false; ; await nap(TRY_MS)) {
+      const now = await whoIsHere(who.user).catch(() => null);
+      if (now && now.status < 500) { if (silent) { await early?.quiet(); location.reload(); } return; }
+      silent = true;
+    }
   }
 })();
 </script>

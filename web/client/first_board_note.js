@@ -70,7 +70,7 @@ export function forgetAccount(storage = null) {
 
 // The boards on this page, by panel id: how an early board hands over what was said on it.
 const live = new Map();
-/** Give `got` ({ words, wants, boardId, lit, events, asks, say, back }) to the dashboard's own board `id`. False when it is not here. */
+/** Give `got` ({ words, wants, boardId, lit, events, asks, asked, say, back }) to the dashboard's own board `id`. False when it is not here. */
 export function handOver(id, got) {
   const b = live.get(String(id));
   if (!b) return false;
@@ -88,9 +88,10 @@ const WRITE_MS = 1000;
  * `settled()`, once the dashboard is up: with no board showing, the note goes, or the next opening would draw one that is
  * not there any more. `now()`: is the dashboard this page opens on the one showing? `level()`: how loud a board's words are.
  * `inputs()`: the person's switches and keys as in force (input_runtime.js `record`). `steps()`: do they step through choices? `whose`: the mark this page was opened with, not the one of now.
+ * `person()`, `profile()`: whose dashboard this is and which one, for a "come here" press on the early board.
  * `inputs()` is null until that is known: the ones already in the note stay, so leaving the page early does not lose a person's switches.
  */
-export function createFirstBoardKeeper({ key, user = '', now = () => true, level = () => 1, inputs = () => null, steps = () => false, whose = '', storage = null, win = window } = {}) {
+export function createFirstBoardKeeper({ key, user = '', now = () => true, level = () => 1, inputs = () => null, steps = () => false, person = () => '', profile = () => '', whose = '', storage = null, win = window } = {}) {
   const boards = new Map();
   let timer = null;
   const rectOf = (b) => {
@@ -114,7 +115,7 @@ export function createFirstBoardKeeper({ key, user = '', now = () => true, level
     if (!s) return false;
     const { boardDraft: _draft, ...row } = s.b.row() || {};
     const W = win.innerWidth, H = win.innerHeight;
-    return writeNote(key, { user: user || '', whose, id: s.b.id, scan: !!s.b.scans(), level: level(), ...switches(), row,
+    return writeNote(key, { user: user || '', whose, person: person() || '', profile: profile() || '', id: s.b.id, scan: !!s.b.scans(), level: level(), ...switches(), row,
       surface: s.b.el.closest('[data-panel-surface]')?.dataset.panelSurface || '',
       rect: { x: s.r.left / W, y: s.r.top / H, w: s.r.width / W, h: s.r.height / H } }, storage);
   }

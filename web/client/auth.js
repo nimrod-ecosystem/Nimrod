@@ -249,9 +249,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   try { if (sessionStorage.getItem(NOT_SAVED)) { sessionStorage.removeItem(NOT_SAVED); notice((n) => n.say('The sign-in on this browser changed, so this page loaded again. A change made here just before that was not saved.')); } } catch { /* no storage */ }
 }
 
+// How long the site has to say so before that counts as no answer. Without an end, a page opened while the site took requests and
+// answered none waited for the browser to give up, minutes later. Ten seconds: about 70 times what the live site takes (0.14 s,
+// 2026-12-30). FOR longer: a very slow connection. AGAINST: a page that could open from its copies waits. A guess.
+export const ME_MS = 10000;
 /** Who is signed in here: { status, me, whose }. The page is that login's from this answer on, before it has read a row. Throws with no answer. */
-export async function whoIsHere(user = null) {
-  const res = await fetch('/api/me', { headers: authHeaders(user) });
+export async function whoIsHere(user = null, waitMs = ME_MS) {
+  const res = await fetch('/api/me', { headers: authHeaders(user), signal: AbortSignal.timeout(waitMs) });
   const me = res.ok ? await res.json() : null;
   if (me?.user) sawLogin(me.user, res, '/api/me');
   // `whose` from the answer, not from the cookie: another tab may have changed that since.

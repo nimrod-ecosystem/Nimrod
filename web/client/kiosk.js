@@ -1318,7 +1318,7 @@ export async function mountKiosk(root, {
   const bootProfileId = profileId;   // the screen this kiosk booted on (Stage 4: its doc is the one held open)
   let inputsKnown = false;            // are the switches in force the person's own yet?
   const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '', whose: firstBoardWhose,
-    now: () => profileId === bootProfileId && !pageIsOver(user),
+    now: () => profileId === bootProfileId && !pageIsOver(user), person: () => screenPersonNow(), profile: () => profileId,
     inputs: () => (inputsKnown ? runtime?.record?.() : null) || null, steps: () => { try { return chooseModeNow() === 'step'; } catch { return false; } },
     level: () => { try { return Number(audio.channelLevel('aac', { through: 'voice' })); } catch { return 1; } } }) : null;
   // Row 2.89 (screen_switch.js): a person's switch that RELOADED carried the trail and Home here. HOME is the dashboard

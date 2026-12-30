@@ -114,7 +114,9 @@ export function boardComeAsk(account, { say = () => {}, now = () => Date.now() }
     },
   });
   const last = new Map();                                           // person id -> when a press last asked them
-  return async function press(who, { say: tell = say } = {}) {
+  press.asked = (id, at) => { last.set(id, at); };                  // asked from the early board, so a press right after asks nobody again
+  return press;
+  async function press(who, { say: tell = say } = {}) {
     if (!account.signedIn) { const said = 'Nobody is signed in here, so nobody was asked.'; tell(said, false); return { reached: [], said }; }
     const t = now(), before = last.get(who.id);
     if (before != null && t - before < COME_CARD_AGAIN_MS) return { reached: [], said: '' };
@@ -123,5 +125,5 @@ export function boardComeAsk(account, { say = () => {}, now = () => Date.now() }
     tell(r.said, r.reached.length > 0);
     if (!r.reached.length) last.delete(who.id);                     // nobody was asked: the next press may try at once
     return r;
-  };
+  }
 }
