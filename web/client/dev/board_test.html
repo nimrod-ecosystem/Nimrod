@@ -1007,20 +1007,21 @@ try {
     check('*** nobody signed in: the same ***', r.sent === 0 && r.said === 'Nobody is signed in here, so nobody was asked.', JSON.stringify(r));
     offline = true;
     r = await once(card('r', 'Robin'));
-    check('*** the connection is down: it says it did not reach them ***', r.sent === 0 && /did not reach Robin/.test(r.said), JSON.stringify(r));
+    check('*** the letter got no answer: it may have arrived, so it says it could not tell ***', r.sent === 0
+      && r.said === 'I could not tell whether that reached Robin. Press the card again to ask again.', JSON.stringify(r));
     offline = false;
     // PRESSED WHILE THE SITE DOES NOT ANSWER: tried again until it does, one ask, and not for ever.
     r = await once(card('r', 'Robin'), { profiles: { people: async () => { throw new TypeError('Failed to fetch'); }, list: async () => [] } });
     check('*** the site is away, and then the board goes: it says nobody has been asked yet, and then that nobody was ***', r.sent === 0
       && /^Robin has not been asked yet\..*\|The board is not on this page now, so nobody was asked to come\.$/.test(r.said), JSON.stringify(r));
     {
-      const { boardComeAsk } = await import('../come_ask.js');
+      const { boardComeAsk, spokenComeAsk } = await import('../come_ask.js');
       const robin = { id: 'r', name: 'Robin' }, letters = [], heard = [];
       const site = { away: true, hang: false, status: 0, over: false, paused: false, clock: 0, reads: 0 };
-      const make = () => { letters.length = heard.length = 0; Object.assign(site, { away: true, hang: false, status: 0, over: false, paused: false, clock: 0, reads: 0 });
-        return boardComeAsk({ signedIn: true, personId: () => 'me', personName: () => 'Sam', profiles: {},
+      const make = (kind = boardComeAsk) => { site.me = 'me'; site.post = null; letters.length = heard.length = 0; Object.assign(site, { away: true, hang: false, status: 0, over: false, paused: false, clock: 0, reads: 0 });
+        return kind({ signedIn: true, personId: () => site.me, personName: () => 'Sam', profiles: {},
           people: async () => { site.reads += 1; if (site.hang) return new Promise(() => {}); if (site.away) { const e = new Error('no answer'); if (site.status) e.status = site.status; throw e; } return folk; },
-          makePersonEvents: (pid) => ({ append: async () => { letters.push(pid); } }) },
+          makePersonEvents: (pid) => ({ append: async () => { letters.push(pid); if (site.post) await site.post(); } }) },
         { say: (t) => heard.push(t), now: () => site.clock, over: () => site.over, paused: () => site.paused, againMs: 20, readMs: 40, soonMs: 15 }); };
       let ask = make();
       let going = ask(robin); ask(robin); await sleep(70);
@@ -1046,6 +1047,24 @@ try {
       const waited = !letters.length;
       site.over = true; await going;
       check('*** somebody else signs in: nothing is sent, and nothing more is said ***', waited && !letters.length && heard.length === 1, `${letters} ${heard}`);
+      const never = () => new Promise(() => {});
+      ask = make(); site.away = false; site.post = never; going = ask(robin); await sleep(5); ask(robin); await going; await sleep(60);
+      check('*** the letter left and no answer came: sent once, not again by itself, and it says it could not tell ***', letters.length === 1
+        && heard.join() === 'I could not tell whether that reached Robin. Press the card again to ask again.', `${letters} ${heard}`);
+      ask = make(); site.away = false; site.post = async () => { throw Object.assign(new Error('no'), { status: 403 }); }; await ask(robin);
+      check('...the site said no to it: it did not reach them', heard.join() === 'That did not reach Robin.', heard.join());
+      ask = make(); site.away = false; site.post = never; going = ask(robin); await sleep(5); ask.stop(); await going;
+      check('*** the board goes while the letter is on its way: it does not say that nobody was asked ***', heard.length === 1 && /could not tell/.test(heard[0]), heard.join());
+      ask = make(); going = ask(robin); await sleep(30); site.me = 'l'; site.away = false; await going;
+      check('*** the screen is another person\'s now: nobody is asked in their name, and that is said ***', !letters.length && /Somebody else is here now/.test(heard.at(-1)), `${letters} ${heard}`);
+      ask = make(spokenComeAsk); going = ask({ name: 'robin' }); ask({ name: 'Robin' }); await sleep(70);
+      const once1 = !letters.length && heard.length === 1 && /^Nobody has been asked yet/.test(heard[0]);
+      site.away = false; await going; await sleep(60);
+      check('*** spoken: tried until the site is back, and one goes ***', once1 && letters.join() === 'r' && /^Asked Robin to come/.test(heard[1]), `${letters} ${heard}`);
+      ask = make(spokenComeAsk); going = ask({ name: 'robin' }); await sleep(30); site.clock = 6 * 60000; await going;
+      check('...too long after: that is said, in words for something spoken', !letters.length && /nobody was asked\. Please ask again\.$/.test(heard.at(-1)), heard.join());
+      ask = make(spokenComeAsk); site.away = false; site.post = never; await ask({ name: 'everybody' });
+      check('...everybody, with no answer: each once, and how to ask again', letters.length === 2 && /could not tell whether that reached Robin and Lee\. You can ask again by name\.$/.test(heard.at(-1)), `${letters} ${heard}`);
       ask = make(); site.status = 403; await ask(robin);
       check('the site says no: not tried again', site.reads === 1 && /could not read who is on this account/.test(heard.join()), `${site.reads} ${heard}`);
     }

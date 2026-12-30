@@ -127,9 +127,9 @@ function rig() {
 
     const folk = [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin Smith' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }];
     const sent = [], said = [];
-    let broken = '';
+    let broken = '', status = 403;
     const ask = createComeAsk({ people: async () => folk, self: () => ({ id: 'a', name: 'Sam' }), say: (t) => said.push(t), screens: async () => new Map([['b', 1]]),
-      send: async (to, l) => { if (to === broken) throw new Error('offline'); sent.push([to, l.kind, l.data.fromName]); } });
+      send: async (to, l) => { if (to === broken) throw Object.assign(new Error('no'), { status }); sent.push([to, l.kind, l.data.fromName]); } });
     await ask('robin');
     check('*** the first name is enough: the ordinary kind, from the screen’s person, and said back ***', J(sent) === J([['b', 'come-here', 'Sam']])
       && said[0] === 'Asked Robin Smith to come here when they have a minute.', J([sent, said]));
@@ -142,6 +142,10 @@ function rig() {
     await ask('everybody');
     check('*** everybody: each of the others, with who was not reached and who has no screen ***', J(sent.slice(1)) === J([['c', 'come-here', 'Sam']])
       && /^Asked Lee to come/.test(said[3]) && /Lee has no screen yet/.test(said[3]) && /did not reach Robin Smith/.test(said[3]), said[3]);
+    status = 0;
+    await ask('robin');
+    check('*** no answer for the letter: it may have arrived, so it does not say it did not ***', said[4] === 'I could not tell whether that reached Robin Smith.', said[4]);
+    said.length = 4;
     folk[3].come_theirs = { on: true };
     await ask('pat');
     check('*** once they said yes: asked by name, and nothing said about a screen this login cannot see ***', sent.at(-1)[0] === 'x'

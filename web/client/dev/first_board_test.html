@@ -348,7 +348,7 @@ try {
   come = await asking();
   leaving = early.finish(new Promise(() => {}));
   press(come); await sleep(120);
-  const lost = both.some((t) => /did not reach Robin/.test(t));
+  const lost = both.some((t) => /could not tell whether that reached Robin/.test(t));
   mailDown = false; console.error = oops;
   press(come); await sleep(120);
   check('*** an ask that did not arrive says so, and the next press tries again ***', lost && post.length === 1, `${post.length}; ${both}`);
