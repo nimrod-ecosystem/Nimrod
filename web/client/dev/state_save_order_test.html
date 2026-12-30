@@ -288,6 +288,41 @@ async function open(s, opts = {}) {
     st.destroy();
   }
 
+  section('two pages on one row, each with its own part of one setting (a game each on a ladder)');
+  // As adaptive_play.js ladderDocMerge does, in short: `l` part by part, what was changed here on top of what is there.
+  const parts = { merge: (base, mine, theirs) => ({ lost: [], data: { ...theirs, l: { ...theirs.l,
+    ...Object.fromEntries(Object.entries(mine.l || {}).filter(([k, v]) => v !== base.l?.[k])) } } }) };
+  {
+    const s = site(), st = await open(s, parts); s.hold = true;
+    st.set({ l: { a: 1 } }); await until(() => s.held.length === 1);
+    let done = false; const p = st.flush().then(() => { done = true; });
+    await sleep(60);
+    check('*** "save it now", asked while the save is out: not said to be done before it is ***', !done);
+    s.other({ l: { b: 1 } });
+    s.held[0].take(); s.held[0].answer(); await until(() => s.held.length === 2); await sleep(30);
+    check('*** ...nor when it was refused, and goes again ***', !done && J(s.data) === '{"l":{"b":1}}', J([done, s.data]));
+    s.held[1].take(); s.held[1].answer(); await p;
+    check('...and then both parts are there', J(s.data.l) === '{"b":1,"a":1}', J(s.data));
+    st.destroy();
+  }
+  {
+    const s = site(), st = await open(s, parts); s.hold = true;
+    st.set({ l: { a: 1 } }); st.flush(); await until(() => s.held.length === 1);
+    s.other({ l: { b: 1 } });
+    s.held[0].take(); s.held[0].answer(); await until(() => s.held.length === 2);
+    window.dispatchEvent(new Event('pagehide')); await until(() => s.patches.length); await sleep(20);
+    check('*** the page closes while the refused save goes again: the other page keeps its part ***', J(s.data.l) === '{"b":1,"a":1}', J([s.data, s.patches]));
+    window.dispatchEvent(new Event('pageshow')); st.destroy();
+  }
+  {
+    const s = site(); s.data = { l: { b: 1 } }; s.version = 1; let go = null; s.readTrip = () => new Promise((r) => { go = r; });
+    window.fetch = s.fetch;
+    const st = createState({ url: '/row', user: 'u', debounceMs: 5000, ...parts }), reading = st.load();
+    await until(() => go); st.set({ l: { a: 1 } }); s.readTrip = null; go(); await reading; await st.flush();
+    check('*** a change made before the row was first read: the other page keeps its part ***', J(s.data.l) === '{"b":1,"a":1}', J(s.data));
+    st.destroy();
+  }
+
   window.fetch = real;
   document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 })().catch((e) => { document.getElementById('summary').textContent = `threw: ${e?.stack || e}`; });
