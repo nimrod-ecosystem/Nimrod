@@ -261,7 +261,11 @@ export function normalizeDevice(d = {}, fallbackDevice = '') {
 // A press already down when the capture began is not claimed; its release works as usual.
 let pressClaim = null;
 /** True while some input bus on this page is capturing (kiosk.js's own hotkeys read it as well). */
-export const pressesClaimed = () => pressClaim != null;
+export const pressesClaimed = () => pressClaim != null || pageOwner != null;
+// ONE BUS MAY TAKE THE PAGE FOR A WHILE (row 2.836): the talking board drawn before its dashboard is up (first_board.js). Until it
+// lets go, a press on any other bus here is held and otherwise ignored, as under a capture, so one press never speaks twice.
+// A press that began before it let go stays its own: the other bus ignores that one's release as well.
+let pageOwner = null;
 // THE PRESS THAT OPENED THE CAPTURE IS NOT THE ONE CAPTURED (found live 2026-12-03, Home's Devices panel): the
 // screen's Enter pressed "Press a control…", the capture began inside that keydown, and the binder's own keyboard
 // listener then heard the SAME keydown and bound Enter. A bus only knows its own held controls, so the page keeps
@@ -585,7 +589,7 @@ export function createInputBus({
     pageDown(key);
 
     // Another bus's capture claims it, or this bus hears only while capturing (the claim, above).
-    if (!capture && ((pressClaim && pressClaim !== me) || onlyWhileCapturing)) { h.claimed = true; return; }
+    if (!capture && ((pressClaim && pressClaim !== me) || (pageOwner && pageOwner !== me) || onlyWhileCapturing)) { h.claimed = true; return; }
     // Already down on some bus when this capture began: the press that opened it, heard late (above).
     if (capture && claimPreHeld.has(key)) { h.claimed = true; return; }
 
@@ -721,9 +725,16 @@ export function createInputBus({
   // bindable to a physical switch instead of only a keyboard.
   const offGate = bus.subscribe(ROLE_CYCLE_TOPIC, () => cycleGate());
 
+  /** Take the page's presses for this bus alone, or give them back (`pageOwner`, above). */
+  function takePage(on = true) {
+    if (on) pageOwner = me;
+    else if (pageOwner === me) pageOwner = null;
+  }
+
   function destroy() {
     cancelCapture();
     releaseAll();
+    takePage(false);
     offGate();
     bindings.clear();
     lastDown.clear();
@@ -750,7 +761,7 @@ export function createInputBus({
       lockoutMs: effective(b, 'lockoutMs'),
     }),
     beginCapture, cancelCapture, isCapturing: () => !!capture,
-    down, up, releaseAll,
+    down, up, releaseAll, takePage,
     setGate, cycleGate, getGate: () => currentGate, permitted,
     setMaxHold: (ms) => { const v = num(ms, 0); if (v > 0) hold = v; return hold; },
     getMaxHold: () => hold,
