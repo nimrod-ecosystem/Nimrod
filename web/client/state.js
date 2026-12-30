@@ -52,6 +52,16 @@ const plain = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'ob
 const names = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const sameLines = (a, b) => (names(a) && names(b) ? plain([...a].sort()) === plain([...b].sort()) : plain(a) === plain(b));
 
+// Is the page closing? Then a save waiting its turn (`inTurn`, below) has no later to wait for, and goes at once.
+let leaving = false;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pagehide', () => { leaving = true; for (const go of [...waitingToGo]) go(); });
+  window.addEventListener('pageshow', () => { leaving = false; });
+}
+const waitingToGo = new Set();
+const CUT = Symbol('cut short');   // an ordinary save that was given up on because another was waiting
+const TURNED_BACK = Symbol('turned back');   // refused `maxRetries` times and once more, other devices having written each time
+
 export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRetries = 5,
                                cacheKey = null, staleAfterMs = 3 * 60 * 1000,
                                // A ceiling on how slow polling is allowed to get during a
@@ -164,7 +174,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         // (2026-10-04: NOT over a local change made since -- that used to replace the mirror the
         // change was in, so the next write sent the server's copy without it. The handle keeps
         // the cache's version, so that write is refused and rebased like any other stale one.)
-        fetchServer().then((s) => { if (dirty || writing) lastServerOkAt = Date.now(); else applyServer(s); answer(true); })
+        const at = version;
+        fetchServer().then((s) => { if (dirty || writing || version !== at) lastServerOkAt = Date.now(); else applyServer(s); answer(true); })
           .catch(() => { answer(false); /* stays on the cache */ });
         return snapshot();
       }
@@ -219,8 +230,56 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     putTimer = setTimeout(() => { flush().catch((e) => console.error(e)); }, debounceMs);
   }
 
-  async function flush(retries = maxRetries) {
+  // *** ONE SAVE AT A TIME FOR A ROW (2026-12-30). *** Two could be out at once. When another device had written meanwhile,
+  // each was refused and put its own keys on the row it was told of, dropping the other's from this copy; the first one's
+  // yes then named a version that copy was not, and the next save sent it without the first one's setting, and was taken.
+  // So a save waits for the one before it. What is on the page never waits: `set` shows it at once, and all that is set
+  // while one is out goes in ONE save after it, so a slider dragged on a slow site has one out and one waiting, not forty.
+  let busy = false;
+  const line = [];
+  let waitingFlush = null;     // the one ordinary save that is waiting, which everybody who asks meanwhile shares
+  let lastFlush = null;        // the ordinary save last begun
+  let turnedBack = 0;          // how many times in a row a save was TURNED_BACK
+  let out = null;              // the ordinary save that is out: { ctrl, at, timer }
+  function inTurn(job) {
+    return new Promise((res, rej) => {
+      const next = () => { const go = line.shift(); if (go) go(); else busy = false; };
+      const go = () => { busy = true; job().then((v) => { next(); res(v); }, (err) => { next(); rej(err); }); };
+      if (busy) { line.push(go); hurry(); } else go();
+    });
+  }
+  // An ordinary save has no end of its own: on a slow site it is left to finish. With another one waiting it is given
+  // `answerMs`, then cut short, and what it carried goes with the next. (If the site had taken it in after all, the next
+  // one is refused as out of date and put on top of it, as ever.)
+  function hurry() {
+    if (!line.length || !out || out.timer) return;
+    const mine = out;
+    mine.timer = setTimeout(() => { mine.cut = true; mine.ctrl.abort(); }, Math.max(0, mine.at + answerMs - Date.now()));
+  }
+
+  function flush() {
     clearTimeout(putTimer);
+    if (!Object.keys(pending).length) { dirty = false; return Promise.resolve(); }
+    if (leaving) return send();
+    if (waitingFlush) return waitingFlush;
+    const waits = busy;
+    const go = () => { waitingToGo.delete(now); waitingFlush = null; lastFlush = mine; return send(); };
+    // (the page is closing: not in its turn. What is left for its turn is then nothing.)
+    const now = () => { waitingToGo.delete(now); send().catch((err) => console.error(err)); };
+    let mine = null;
+    mine = inTurn(go).then(async (r) => {
+      if (r !== CUT && r !== TURNED_BACK) { turnedBack = 0; return undefined; }
+      // Other devices keep getting in first: not saved, so nobody is told it is. The change stays on the page and is tried
+      // again more and more slowly, out of the line, so a save that comes meanwhile goes at once and takes it along.
+      if (r === TURNED_BACK) { turnedBack += 1; await new Promise((ok) => { setTimeout(ok, nextPollDelay(pollMs, turnedBack, pollBackoffMaxMs)); }); }
+      if (Object.keys(pending).length) return flush();
+      return lastFlush === mine ? undefined : lastFlush;     // its keys are still to go, or are in the one now out
+    });
+    if (waits) { waitingFlush = mine; waitingToGo.add(now); } else lastFlush = mine;
+    return mine;
+  }
+
+  async function send(retries = maxRetries) {
     if (!Object.keys(pending).length) { dirty = false; return; }
 
     const sending = { ...pending };   // the keys this attempt is responsible for
@@ -228,29 +287,38 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     pending = {};
     dirty = false;
 
-    let res;
+    let res, body = null;
+    const mine = { ctrl: new AbortController(), at: Date.now(), timer: null, cut: false };
     writing++;
+    out = mine;
+    hurry();
     try {
       res = await fetch(url, {
         method: 'PUT',
         headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: sent, base_version: version }),
+        signal: mine.ctrl.signal,
       });
+      if (res.ok || res.status === 409) body = await res.json();     // the version, or { data, version }: the server's truth
     } catch (err) {
       writing--;
-      pending = { ...sending, ...pending }; dirty = true; throw err;
+      pending = { ...sending, ...pending }; dirty = true;
+      if (mine.cut) return CUT;
+      throw err;
+    } finally {
+      clearTimeout(mine.timer);
+      if (out === mine) out = null;
     }
 
     try {
       if (res.ok) {
-        const body = await res.json();
         version = body.version;
         serverData = sent;
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
         if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
           try {
-            const got = await fetchServer();
+            const got = await fetchServer(AbortSignal.timeout(answerMs));      // (an end to it: the next save waits for this one)
             // Not over a change made while that read was out: still to send, being sent (`writing` counts this write too), or sent.
             if (!dirty && writing === 1 && got.version >= version) {
               data = got.data; serverData = data; version = got.version;
@@ -264,7 +332,6 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       }
 
       if (res.status === 409) {
-        const body = await res.json();               // { data, version } — server truth
         const theirs = body.data || {};
         lastServerOkAt = Date.now();          // a 409 still means the server answered
         if (typeof merge === 'function') {
@@ -287,9 +354,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
             }
             pending = { ...sending, ...pending };
             notify();
-            if (retries > 0) return flush(retries - 1);
-            console.error('state: gave up after repeated version conflicts');
-            return;
+            if (retries > 0) return send(retries - 1);
+            dirty = true;
+            return TURNED_BACK;
           }
           // A merge that failed falls through to the ordinary rebase rather than losing the write.
         }
@@ -299,9 +366,9 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         serverData = theirs;
         version = body.version || 0;
         notify();
-        if (retries > 0) return flush(retries - 1);
-        console.error('state: gave up after repeated version conflicts');
-        return;
+        if (retries > 0) return send(retries - 1);
+        dirty = true;
+        return TURNED_BACK;
       }
 
       pending = { ...sending, ...pending }; dirty = true;
@@ -319,12 +386,16 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   // or a function from the row as the SERVER has it to a patch (null: nothing to do), asked again after a conflict.
   // Resolves, never rejects: { ok: true }, or { ok: false, status, checked } with this handle's copy as it was. `status` 0:
   // no answer; `checked`: the row was read afterwards, and the change is not in it.
-  async function saveNow(change) {
+  // It takes its turn with the ordinary saves (`inTurn`), and has an end of its own, so nothing waits on it for good.
+  // `late`: no answer came, and the change was not in the row when it was read. It may still go in after that.
+  function saveNow(change) { return inTurn(() => sendNow(change)); }
+  async function sendNow(change) {
     for (let tries = maxRetries; tries >= 0; tries--) {
       const base = serverData;
       const patch = typeof change === 'function' ? change(structuredClone(base)) : change;
       if (!patch) return { ok: false, status: 0, checked: true };
       const doc = { ...base, ...patch };
+      const on = version;             // what this save is put on: the row it is taken into, or not at all
       let res = null, body = null;
       writing++;
       try {
@@ -332,11 +403,11 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
           body: JSON.stringify({ data: doc, base_version: version }), signal: AbortSignal.timeout(answerMs) });
         if (res.ok || res.status === 409) body = await res.json();
       } catch { res = null; } finally { writing--; }
-      if (!res || res.status >= 500 || res.status === 408) return lostAnswer(change, patch);
+      if (!res || res.status >= 500 || res.status === 408) return lostAnswer(change, patch, on);
       if (res.ok) {
         const left = Array.isArray(body.not_kept) ? body.not_kept : [];
         if (left.length) {
-          try { const got = await fetchServer(); adopt(got.data, got.version); } catch { askAgain(); }
+          try { const got = await fetchServer(AbortSignal.timeout(answerMs)); adopt(got.data, got.version); } catch { askAgain(); }
           if (Object.keys(patch).some((k) => left.includes(k))) return { ok: false, status: 403, checked: true };
         } else if ((body.version || 0) >= version) adopt(doc, body.version || 0);
         return { ok: true };
@@ -349,14 +420,17 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
   // The write may have gone in and only its answer been lost: the row itself says which. It is in when making the change
   // again would change nothing. The list sent is not looked for as it was: another device may have added to it since.
-  async function lostAnswer(change, patch) {
+  async function lostAnswer(change, patch, on) {
     try {
       const got = await fetchServer(AbortSignal.timeout(answerMs));
       adopt(got.data, got.version);
       const again = typeof change === 'function' ? change(structuredClone(got.data)) : patch;
       if (again && Object.keys(again).every((k) => sameLines(got.data[k], again[k]))) return { ok: true };
-      return { ok: false, status: 0, checked: true };
-    } catch { askAgain(); return { ok: false, status: 0, checked: false }; }
+      // The row has moved on since, so the server would now refuse it: it is not coming.
+      if (got.version > on) return { ok: false, status: 0, checked: true };
+      askAgain(1, on);
+      return { ok: false, status: 0, checked: true, late: true };
+    } catch { askAgain(1, on); return { ok: false, status: 0, checked: false }; }
   }
 
   // The server's copy of the row, with whatever this handle has changed and not yet sent kept on top.
@@ -385,16 +459,22 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     if (JSON.stringify(data) !== before) notify();
   }
 
-  // Nobody could be asked: ask until somebody answers, then stop (a page may not be polling this row at all).
+  // Nobody could be asked: ask until somebody answers, then stop (a page may not be polling this row at all). `late`: a
+  // change put on that version may still go in, so go on looking after an answer too, less and less often, until the row has
+  // moved past it (it is in, or can no longer be taken) or the looks are as far apart as a poll gets.
   let askTimer = null;
-  function askAgain(failures = 1) {
+  function askAgain(tries = 1, late = null) {
     clearTimeout(askTimer);
+    const wait = nextPollDelay(pollMs, tries, pollBackoffMaxMs);
     askTimer = setTimeout(async () => {
+      let settled = false;
       try {
-        const got = await fetchServer();
+        const got = await fetchServer(AbortSignal.timeout(answerMs));
+        settled = late === null || got.version > late || wait >= pollBackoffMaxMs;
         if (askTimer !== null && !writing) adopt(got.data, got.version);
-      } catch { if (askTimer !== null) askAgain(failures + 1); }
-    }, nextPollDelay(pollMs, failures, pollBackoffMaxMs));
+      } catch { /* asked again below */ }
+      if (askTimer !== null && !settled) askAgain(tries + 1, late);
+    }, wait);
   }
 
   // Cross-device convergence. Never overwrites a dirty mirror; adopts the server's
@@ -426,6 +506,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   // local edit is still pending (the same `dirty` guard as before push existed).
   async function pollOnce() {
     if (dirty || writing) return;
+    const at = version;
     try {
       const res = await fetch(url, { headers: authHeaders(user) });
       if (!res.ok) {
@@ -436,7 +517,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
         lastServerOkAt = Date.now();          // answered, whether or not anything changed
         // (2026-10-04: asked again AFTER the read -- a local change or a write made while it was out
         // must not be replaced by a copy from before it. The next tick asks again.)
-        if (dirty || writing) return;
+        // Nor by one from before a write that has been answered since (`version` moved while it was out).
+        if (dirty || writing || version !== at) return;
         if ((body.version || 0) !== version &&
             JSON.stringify(body.data || {}) !== JSON.stringify(data)) {
           data = body.data || {};
