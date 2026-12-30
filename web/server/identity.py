@@ -306,7 +306,7 @@ LEFT_KEY = "left"
 SWITCHED_KEY = "switched"
 # What those cookies hold (this one, LOGIN_COOKIE, and LEAVE_COOKIE), for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
 # this is in the browser, so it is said here. Change it with what is put in the session. The 30 days are app.py's `max_age`, and
-# every answer starts them again.
+# a visit starts them again (sign_in_cookie.py RENEW_S).
 COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login, and a random id for this sign-in. After you sign out, it holds a scrambled mark of which "
                 "login that was, so that a page left open does not save into somebody else's. The next sign-in removes the mark, and "
                 "notes only that the login changed, if it did. The cookie goes about 30 days after your last visit, or after you sign out. "
