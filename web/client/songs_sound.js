@@ -36,7 +36,8 @@ export async function soundOfSong(song, { instrumentFor = undefined, onPart = ()
   const seconds = secondsOf(song), looks = new Set(), one = song.again ? changeSong(song, { again: false }) : song;
   if (seconds > MINUTES_MOST * 60) return { why: `This song is longer than ${MINUTES_MOST} minutes, which is the most a sound file can be here.` };
   const length = Math.ceil((READY_S + seconds) * RATE); let ac = null, band = null, player = null;
-  try { ac = make(1, length, RATE); } catch { return { why: 'There is not enough memory here for a sound file of this song.' }; }
+  // It goes by itself when nobody holds on to it. Chrome has a close() on it that only says no, and what makes the sound closes what it was given.
+  try { ac = make(1, length, RATE); ac.close = undefined; } catch { return { why: 'There is not enough memory here for a sound file of this song.' }; }
   if (typeof ac.suspend !== 'function') return { why: 'This browser can’t make a sound file. Chrome and Edge can.' };
   const every = (fn) => { looks.add(fn); return () => looks.delete(fn); };
   try {

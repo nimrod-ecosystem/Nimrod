@@ -68,6 +68,8 @@ async function panel({ films = {}, songs = {}, files = null, picks = [], more = 
   return { bus, box, $, has, press, pick, picks, states, saved, rows, files: film, inst, mod, probe, color, film: () => probe().film, said: () => probe().said };
 }
 
+// A browser keeps the sound off until somebody presses something, and nobody does here. With SUITE_CHROME_ARGS=--autoplay-policy=no-user-gesture-required it is on, and then the file is made as well.
+const listen = new AudioContext(), awake = listen.state === 'running' || await Promise.race([listen.resume().then(() => true), wait(700).then(() => false)]); listen.close(); let skipped = 0;
 (async () => {
   try {
     const late = setTimeout(() => { check(`it did not get past: ${out.lastChild?.textContent}`, false); document.getElementById('summary').textContent = `${failed} FAILED / ${passed} passed`; }, 110000);       // what never comes is said, with what came before it
@@ -93,8 +95,9 @@ async function panel({ films = {}, songs = {}, files = null, picks = [], more = 
     p.press('addrow'); p.inst.__press('go:0'); p.picks.push(B); p.press('bring'); check('the second one is in front', await until(() => p.film().rows[0].spots.length === 1) && await until(() => p.color() === 'green'), p.color());
     p.press('place'); await p.pick('topright'); check('*** put in a corner, the one behind is seen again ***', await until(() => p.color(0.4, 0.6) === 'red' && p.color(0.8, 0.2) === 'green'), `${p.color(0.4, 0.6)} ${p.color(0.8, 0.2)}`); p.press('p:left'); check('...and moved', p.film().rows[0].spots[0].place.x === 0.75);
     p.press('hidden'); check('not seen', await until(() => p.color(0.75, 0.2) === 'red')); p.press('hidden'); p.press('behind'); check('*** behind, it is covered ***', await until(() => p.color(0.75, 0.2) === 'red')); p.press('front');
-    p.press('begin'); await until(() => p.probe().playing); await wait(500); check('both play at once, both joined to the speaker', p.inst.__player().__els().filter((e) => !e.paused && e.routed).length === 2, J(p.inst.__player().__els())); p.inst.__press('play');
+    p.press('begin'); await until(() => p.probe().playing); await wait(500); check('both play at once, both joined to the speaker', p.inst.__player().__els().filter((e) => !e.paused && e.routed === awake).length === 2, J(p.inst.__player().__els())); p.inst.__press('play');
     section('*** the finished file ***');
+    if (!awake) { skipped = 9; p.press('makefile'); check('*** with the sound held back by the browser, it says what to press ***', await until(() => /Press it once with a mouse/.test(p.said()), 4000) && !p.probe().saving && p.has('makefile'), p.said()); } else {
     p.press('makefile'); check('it says it is being made', p.probe().saving && p.has('makestop')); p.inst.__press('addrow'); check('*** nothing is changed under it ***', p.film().rows.length === 2 && /being made/.test(p.said()));
     check('*** a file comes out ***', await until(() => p.saved.length === 1, 15000), p.said()); const got = p.saved[0];
     if (got) {
@@ -104,6 +107,7 @@ async function panel({ films = {}, songs = {}, files = null, picks = [], more = 
       const ac = new AudioContext(), buf = await ac.decodeAudioData(await got.blob.arrayBuffer()).catch(() => null), top = buf ? buf.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0) : -1; check('*** and it is heard, at its own loudness, with the panel turned down ***', top > 0.1, String(top)); ac.close(); URL.revokeObjectURL(v.src);
     }
     p.press('makefile'); await wait(500); p.press('makestop'); await wait(300); check('stopped: no file, and it can be asked for again', p.saved.length === 1 && !p.probe().saving && p.has('makefile') && !p.probe().playing);
+    }
     section('*** a song under it ***');
     {
       const four = { id: 'low', name: 'low', beats: 4, role: 'keys', key: 60, mode: 'major', sound: 'ready:bell', notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) }; let song = S.addRow(S.newSong('s1', 'Walking')); song = S.putClip(song, song.rows[0].id, four, 0);
@@ -124,7 +128,7 @@ async function panel({ films = {}, songs = {}, files = null, picks = [], more = 
     }
     for (const m of mounted) m.destroy(); clearTimeout(late); check('gone is gone', !document.querySelector('.vm'));
   } catch (err) { check(`it ran to the end: ${err.stack || err}`, false); }
-  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : skipped ? `PASS WITH SKIPS — ${passed} checks, ${skipped} SKIPPED` : `ALL PASS — ${passed} checks`;
 })();
 </script>
 </body>

@@ -60,8 +60,10 @@ export function timeWords(t) {
 export const clockWords = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 const STYLE_ID = 'video-maker-style';
+// The picture and what is said stay at the top while the buttons under them are scrolled: somebody cutting a video has to see it. It takes a third of the screen's height at most, so there is room for the buttons,
+// and what the light goes to is scrolled to under it (scroll-padding).
 const CSS = `
-.vm{box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:.5rem;display:flex;flex-direction:column;gap:.6rem;color:var(--text);font-family:var(--font);outline:none}
+.vm{box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:0 .5rem .5rem;scroll-padding:calc(30vh + 3rem) 0 1rem;display:flex;flex-direction:column;gap:.6rem;color:var(--text);font-family:var(--font);outline:none}
 .vm *{box-sizing:border-box}
 .vm p,.vm h3,.vm h4{margin:0}
 .vm h3,.vm h4{font-size:1rem;color:var(--text-strong, var(--text))}
@@ -74,7 +76,8 @@ const CSS = `
 .vm summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
 .vm details>:not(summary)+*{margin-top:.5rem}
 .vm label{display:flex;flex-direction:column;gap:.15rem}
-.vm-see{display:block;align-self:center;max-width:100%;max-height:45vh;border-radius:.6rem;flex:none;background:#000}
+.vm-top{position:sticky;top:0;z-index:2;flex:none;display:flex;flex-direction:column;gap:.3rem;margin:0 -.5rem;padding:.5rem;background:var(--surface)}
+.vm-see{display:block;align-self:center;max-width:100%;max-height:30vh;border-radius:.6rem;flex:none;background:#000}
 .vm-map{overflow-x:auto;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.6rem;flex:none}
 .vm-in{position:relative;min-width:100%;cursor:pointer;touch-action:pan-x pan-y}
 .vm-ruler{position:relative;height:1.3rem;font-size:.75rem}
@@ -391,7 +394,7 @@ registerModule(
         if (dead) { kept.destroy(); for (const s of [...all, mine]) { try { s?.destroy?.(); } catch { /* fine */ } } return; }
         const doc = mount.ownerDocument;
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
-        mount.innerHTML = `<div class="vm" tabindex="0" role="group" aria-label="${TITLE}"><p class="vm-say" data-say role="status" aria-live="polite"></p><canvas class="vm-see" data-see role="img" aria-label="The video"></canvas><div data-page style="display:contents"></div></div>`;
+        mount.innerHTML = `<div class="vm" tabindex="0" role="group" aria-label="${TITLE}"><div class="vm-top"><canvas class="vm-see" data-see role="img" aria-label="The video"></canvas><p class="vm-say" data-say role="status" aria-live="polite"></p></div><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || TYPE}`, channel: 'media', tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY, volume: 1, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
         player = createFilmPlayer({ canvas: $('[data-see]'), film, urlOf: (of) => files.url(of), sound: () => tones.node(), song: songSound, onEnd: over, onLook: line });
