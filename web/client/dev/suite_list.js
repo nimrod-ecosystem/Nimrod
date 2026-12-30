@@ -314,7 +314,7 @@ export const SUITES = [
   'songs',
   'songs_panel',
   // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.
-  'maker_music',
+  'maker_music', 'share_project',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
   // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
