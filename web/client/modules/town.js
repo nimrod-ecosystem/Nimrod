@@ -534,6 +534,7 @@ registerModule(
       const deck = deckNow();
       return {
         id: 'town', label: 'The town', el: rootEl, whole: true,
+        redraws: true,      // its rows are read again on every change: "Add a piece" and Undo come with an open place (edit_mode.js)
         help: open ? 'This place: press a thing in it, or choose one in the list, to move it. Every change is kept.'
           : 'The town. Open a place to move what is in it.',
         fields: [
@@ -552,7 +553,7 @@ registerModule(
             else if (PLACES[id] && !(id === place && view !== 'map')) openPlace(id);
             return;
           }
-          if ('addPiece' in patch) { if (patch.addPiece && open) addThing(patch.addPiece); return; }
+          if ('addPiece' in patch) { if (patch.addPiece && editableOpen()) addThing(patch.addPiece); return; }
           try { state?.set?.(patch); } catch (err) { console.error('town: setting', err); }
         },
         actions: open ? [
