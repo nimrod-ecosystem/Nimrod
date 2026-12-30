@@ -32,6 +32,7 @@ import { cleanPeople, putDoing, changeDoing, workOut, whereIs, movesFor, goalOf 
 import { PAPER, STEPS, paperSvg, frameOf } from '../cast_paper.js';
 import { MOTIONS } from '../motion_kit.js';
 import { mountLine } from '../maker_timeline_view.js';
+import { createBarRoom, underBar } from '../bar_room.js';
 import { paperOf, shelf } from '../world_things.js';
 import { withPeople } from '../maker_timeline.js';
 import { loadTownTalks } from '../town_talks.js';
@@ -680,6 +681,8 @@ try {
     u.say('Don\'t play');
     // One switch: Next and Press, and nothing else.
     const lit = () => u.el.querySelector('.is-scan'), next = () => u.bus.publish(`${MAKER_TYPES.view}/next`, {}), press = () => u.bus.publish(`${MAKER_TYPES.view}/select`, {});
+    { const to1 = (w) => { for (let i = 0; i < 80 && !w(lit()); i++) next(); }; to1((b) => b?.dataset.act === 'side:wires'); press(); to1((b) => b?.dataset.wireAct === 'add'); press(); const seen = [lit()?.dataset.wireAct]; press(); seen.push(lit()?.dataset.wireAct); press(); seen.push(lit()?.dataset.wireAct);
+      check('*** adding a wire with one switch: the light is on the first answer of each question ***', seen.join() === 'who,says,then', seen.join()); u.bus.publish(`${MAKER_TYPES.view}/back`); u.press('side:wires'); next(); }
     for (let i = 0; i < 40 && lit()?.dataset.act !== 'play'; i++) next(); check('the light gets to Play', lit()?.dataset.act === 'play'); press();
     check('*** with a switch, the light goes to "Don\'t play" ***', !!u.note() && lit()?.textContent === 'Don\'t play', lit()?.textContent);
     const round = []; for (let i = 0; i < 4; i++) { round.push(lit()?.textContent); next(); } check('*** and only goes round the question\'s own buttons ***', round.join() === 'Don\'t play,Play anyway,Flash limit,Don\'t play', round.join());
@@ -695,6 +698,10 @@ try {
     check('the same as it was: not asked', await plays(slower));
     check('*** changed to flash faster than when it was played anyway: asked again ***', !(await plays(line)));
     first.change({ line });
+    { // The bar that floats over a panel that fills the window.
+      const v1 = document.createElement('div'); v1.className = 'view'; v1.style.cssText = 'position:relative;width:500px;height:300px'; v1.innerHTML = '<div class="p" style="box-sizing:border-box;height:300px"></div><div class="v-dock-bottom" style="position:absolute;left:0;right:0;bottom:0"><div class="tb-bar" style="height:60px;visibility:hidden"></div></div>'; stage.append(v1);
+      const p1 = v1.querySelector('.p'), r1 = createBarRoom(p1); check('*** the bar over a panel: its words are kept clear of it, also while the bar is tucked away ***', underBar(p1) === 60 && (r1.on(true), p1.style.paddingBottom === '60px'), p1.style.paddingBottom); r1.on(false); check('and the room is given back', !p1.style.paddingBottom);
+      p1.style.height = '240px'; r1.on(true); check('a bar that is a row under it takes nothing', !p1.style.paddingBottom); r1.destroy(); v1.remove(); }
     u = await open({ flashWarning: 'always' }); u.press('play'); check('a screen that warns every time asks again', !!u.note() && !u.playing()); u.end(); check('and it goes with the panel', !document.querySelector('[data-flash-warning]'));
     forgetFlashSeenForTest(); u = await open({ flashLimitPerSecond: 3 }); u.press('play'); check('*** with a flash limit it is played slower, and nothing is asked ***', u.playing() && !u.note()); u.press('stop'); u.end();
     first.change({ line: undefined }); u = await open(); u.press('play'); check('nothing in it flashes: nothing is asked', u.playing() && !u.note()); u.press('stop'); u.end();

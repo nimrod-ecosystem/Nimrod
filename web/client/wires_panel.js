@@ -10,6 +10,8 @@
 //
 //   mountWiresPanel(root, { wiring }) -> { refresh, back, destroy }
 //   Or, for something that keeps its own wires (maker_project.js): { ends(), list() -> [{ id, from, to, off }], addWire(w) -> { ok, why }, dropWire(id), bus }.
+//   `stepped(button)`: another question is up, and this is its first answer: where a switch's light goes on. A port may say `under: [words, ...]` and `short`: a list of more
+//   than FEW that says so is asked one group at a time.
 //   wiring  { panels() -> [{ id, type, name, manifest, instance }], read() -> { links, automations }, setLinks(list), automation, bus, status() }
 
 import { endsOf, listWires, canWire, ruleFor, wireSentence, linkId, SET, ROUND_THE_DAY } from './wires.js';
@@ -23,11 +25,23 @@ import { insideLayer } from './module_inside.js';
 const CLOCK = '*clock', WAVE = '*wave';     // the two sources that are not a panel, so nobody needs a Clock on the screen to follow the day
 const EXTRA = [{ id: CLOCK, name: 'The time of day', sends: [{ id: 'day', label: 'All day long', class: 'continuous', type: 'number', range: [0, 24] }], takes: [] },
   { id: WAVE, name: 'A slow wave', sends: [{ id: 'wave', label: 'Up and down', class: 'continuous', type: 'number', range: [0, 1] }], takes: [] }];
+const FEW = 8;       // with one switch a list of thirty is fifteen presses or so, and two short ones are six. A list that is seen at a glance is quicker as it is. A guess
 const HOWS = [['go', 'Go there, and stay'], ['step', 'Move on a step each time'], ['pulse', 'Go there, then come back'], ['value', 'Follow the number']];
 const WHY_NOT = { refused: 'It is not running.', 'already-bound': 'Something else changes that setting already. Remove that wire first.' };
 
-export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = () => `wire-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` } = {}) {
+/** What to show of a list of ports with `path` picked already: { path, ports, groups }. A group that is all there is gets opened, and one with one thing in it is that thing. Pure. */
+export function portGroups(ports, path = []) {
+  if (ports.length <= FEW) return { path: [], ports: ports.map((p) => ({ id: p.id, words: p.label })), groups: [] };
+  const here = ports.filter((p) => path.every((w, i) => p.under?.[i] === w)), leaves = here.filter((p) => !p.under?.[path.length]), by = new Map();
+  for (const p of here) { const w = p.under?.[path.length]; if (w) by.set(w, [...(by.get(w) || []), p]); }
+  if (by.size === 1 && !leaves.length) return portGroups(ports, [...path, [...by.keys()][0]]);
+  const words = (p) => (path.length && p.short) || p.label, ones = [...by].filter(([, l]) => l.length === 1);
+  return { path, ports: [...leaves.map((p) => ({ id: p.id, words: words(p) })), ...ones.map(([w, [p]]) => ({ id: p.id, words: path.length && p.short ? `${w}: ${p.short}` : p.label }))], groups: [...by].filter(([, l]) => l.length > 1).map(([w]) => w) };
+}
+
+export function mountWiresPanel(root, { wiring, onActivity = () => {}, stepped = () => {}, newId = () => `wire-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` } = {}) {
   let toPicture = false;        // the questions being asked were started from the picture
+  let path = [], opened = [];        // the groups picked on the way to a port, and what each Back goes to
   let graph = null, step = null, from = null, to = null, manner = null, said = '';
   const own = typeof wiring.ends === 'function', others = own ? [] : EXTRA;
   const ends = () => (own ? wiring.ends() : endsOf(wiring.panels(), {
@@ -60,7 +74,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
         }).join('')}</ul>` : '<p class="em-help">There are no wires here yet.</p>'}
         <div class="em-act">${btn('add', '', 'Add a wire')}${wiring.notes ? btn('picture', '', 'See it as a picture') : ''}</div>`;
     } else if (step === 'who') { title = 'When what?'; body = senders.map((e) => btn('who', e.id, e.name)).join(''); }
-    else if (step === 'says') { title = `${sender.name}: when it does what?`; body = sender.sends.map((p) => btn('says', p.id, p.label)).join(''); }
+    else if (step === 'says') { const g = portGroups(sender.sends, path); path = g.path; title = path.length && opened.length ? `${path.at(-1)}: which one?` : `${sender.name}: when it does what?`; body = g.ports.map((p) => btn('says', p.id, p.words)).join('') + g.groups.map((w) => btn('group', w, w)).join(''); }
     else if (step === 'then') {
       title = 'What should change?';
       const can = all.filter((e) => fitting(e.takes, port).length);
@@ -107,7 +121,12 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
   }
 
   const BACK = { who: null, says: 'who', then: 'says', does: 'then', how: 'does', which: 'how' };
-  function goBack() { if (graph) return graph.back(); if (!step) return false; step = BACK[step]; said = ''; draw(); return true; }
+  function goBack() { if (graph) return graph.back(); if (!step) return false; if (step === 'says' && opened.length) path = opened.pop(); else step = BACK[step]; said = ''; draw(); lit(); return true; }
+  /** Another question is up: on to its first answer, or, after the last one, to where the next wire is started. The keys go there too, if they were in here. */
+  function lit(had = false) {
+    if (graph) return; const b = root.querySelector(step ? '.se-wire-pick [data-wire-act], [data-wire-act="back"]' : '[data-wire-act="add"]'); if (!b) return;
+    if (had) b.focus({ preventScroll: true }); stepped(b);
+  }
 
   const drop = (w) => {
     if (own) wiring.dropWire(w.id);
@@ -134,12 +153,14 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       onClose() { graph = null; if (!root.isConnected) return; draw(); if (step) root.querySelector('[data-wire-act]')?.focus({ preventScroll: true }); } });
   }
   function act(what, id) {
+    const at = `${step}|${path.join('|')}`, had = root.contains(root.ownerDocument.activeElement);
     onActivity();
     said = '';
     if (what === 'add') { step = 'who'; toPicture = false; }
     else if (what === 'picture') { picture(); return; }
     else if (what === 'back') { goBack(); return; }
-    else if (what === 'who') { from = { instance: id, port: null }; step = 'says'; }
+    else if (what === 'who') { from = { instance: id, port: null }; path = []; opened = []; step = 'says'; }
+    else if (what === 'group') { opened.push(path); path = [...path, id]; }
     else if (what === 'says') { from.port = id; step = 'then'; }
     else if (what === 'then') { to = { instance: id, port: null }; step = 'does'; }
     else if (what === 'does') {
@@ -165,6 +186,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, newId = (
       }
     }
     draw();
+    if (at !== `${step}|${path.join('|')}`) lit(had);
     if (toPicture && !step) { toPicture = false; picture(); }
   }
   const onClick = (e) => { const b = e.target?.closest?.('[data-wire-act]'); if (b && root.contains(b)) act(b.dataset.wireAct, b.dataset.id); };

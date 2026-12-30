@@ -21,12 +21,13 @@ and with nothing coming out of a speaker.</p>
 <div id="summary">running…</div>
 
 <script type="module">
-import { createBand, TEMPO, builtIn } from '../band.js';
+import { createBand, TEMPO, SONG_TEMPO, builtIn } from '../band.js';
 import { PHRASES, PLACES, COMMON, normalizePhrase, phraseOf, phraseBy } from '../phrases.js';
 import { MUSIC_SCHEMA, SHARED_TAGS, describe, fits, moveTo } from '../music_schema.js';
 import { motifFor } from '../motif.js';
 import { hitSamples, VOICES } from '../rhythm_tracks.js';
 import { createFakeAudioContext } from '../game_tones.js';
+import { msOf } from '../midi_file.js';
 import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
@@ -49,7 +50,7 @@ const near = (a, b, by) => Math.abs(a - b) <= by;
 // An ear in place of every instrument: what was asked for, when.
 function ears() {
   const said = [], quiets = [];
-  return { said, quiets, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: 0 }; said.push(e); return { stop() { e.stops += 1; } }; }, quiet() { quiets.push(name); } }) };
+  return { said, quiets, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: 0, cuts: [] }; said.push(e); return { stop(t) { e.stops += 1; e.cuts.push(t); } }; }, quiet() { quiets.push(name); } }) };
 }
 function rig(opts = {}) {
   const ac = createFakeAudioContext(), e = ears(); let look = null;
@@ -158,6 +159,116 @@ function rig(opts = {}) {
       v.band.play(); const waits = v.band.state().waiting; audio.setActive('video', false);
       check('*** a video has the speaker: it waits, and starts when the video stops ***', waits && v.band.state().playing);
       v.band.destroy();
+    }
+
+    section('*** a song laid out ahead of time: from any beat, at exact beats ***');
+    {
+      const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) };
+      const HELD = { id: 'held', beats: 8, role: 'chords', key: 60, notes: [{ at: 0, long: 8, midi: 50 }, { at: 0, hit: 'kick' }] };
+      const by = (r, name) => r.said.filter((n) => n.name === name);
+      const near1 = (a, b) => near(a, b, 0.002);
+      {
+        const r = rig(); r.band.tempo(60); const bars = []; r.band.on('bar', (b) => bars.push(b));      // a beat is a second, and the first is at 0.1
+        const a = r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 6 }), b = r.band.loop({ phrase: FOURS, sound: 'b', at: 6, until: 11 });
+        const early = r.band.beat() === 0 && r.band.heardBeat() === 0; r.band.play(); r.go(14);
+        const A = by(r, 'a'), B = by(r, 'b');
+        check('*** told ahead: each begins on its beat, and ends before its beat ***', A.length === 6 && A.every((n, i) => near1(n.at, 0.1 + i) && n.midi === 60 + (i % 4)) && B.length === 5 && B.every((n, i) => near1(n.at, 6.1 + i) && n.midi === 60 + (i % 4)), J([A, B].map((x) => x.map((n) => [n.at, n.midi]))));
+        check('...over when they are, with nothing left waiting', early && a.state() === 'over' && b.state() === 'over' && r.band.state().loops === 0 && r.band.state().late === 0 && J(bars) === '[0,1,2,3]', J([bars, r.band.state().loops]));
+        r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); const bars = []; r.band.on('bar', (b) => bars.push(b));
+        const gone = r.band.loop({ phrase: FOURS, sound: 'gone', at: 0, until: 64 }), mid = r.band.loop({ phrase: FOURS, sound: 'mid', at: 61, until: 70 }), next = r.band.loop({ phrase: FOURS, sound: 'next', at: 70, until: 74 });
+        r.band.play({ from: 67 }); const at0 = r.band.beat(), h0 = r.band.heardBeat(); r.go(1.1);
+        const during = [gone.state(), mid.state(), next.state()]; r.go(8);
+        check('*** begun in the middle: the first note is that beat’s, partway through its loop ***', at0 === 67 && h0 === 67 && by(r, 'mid').length === 3 && by(r, 'mid').every((n, i) => near1(n.at, 0.1 + i) && n.midi === 60 + ((6 + i) % 4)), J(by(r, 'mid').map((n) => [n.at, n.midi])));
+        check('...what was over by then is not heard, and what is to come is on time', J(during) === '["over","playing","waiting"]' && by(r, 'gone').length === 0 && by(r, 'next').length === 4 && near1(by(r, 'next')[0].at, 3.1), J(during));
+        check('...and a bar is told at its beginning, not halfway', bars[0] === 17, J(bars)); r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.loop({ phrase: HELD, sound: 'h', at: 8, until: 24 }); r.band.loop({ phrase: HELD, sound: 'cut', at: 8, until: 14 }); r.band.play({ from: 11 }); r.go(6);
+        const [h] = by(r, 'h'), [c] = by(r, 'cut');
+        check('*** a held note that is already down plays for what is left of it, inside its loop ***', near1(h.at, 0.1) && near1(h.long, 5) && near1(c.long, 3) && near1(by(r, 'h')[1].at, 5.1) && r.ac.made.sources.length === 1, J([h, c, r.ac.made.sources.length]));      // its drum is not struck again: one, at beat 16
+        r.band.destroy();
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: HELD, sound: 'h', at: 0 }); s.band.play({ from: 7.9 }); s.go(0.05);
+        check('...but a scrap of one is left out', by(s, 'h').length === 1 && by(s, 'h')[0].long === 8, J(by(s, 'h'))); s.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.play(); r.go(5.1);                                    // it stands at beat 5
+        const l = r.band.loop({ phrase: FOURS, sound: 'l', at: 2, until: 12 }), past = r.band.loop({ phrase: FOURS, sound: 'p', at: 0, until: 4 }); r.go(3);
+        check('*** told late, while it plays: in at once, where it would be by now ***', J(by(r, 'l').map((n) => n.midi)) === '[63,60,61,62]' && near1(by(r, 'l')[0].at, 5.11) && near1(by(r, 'l')[1].at, 6.1) && past === null, J(by(r, 'l').map((n) => [n.at, n.midi])));
+        const soon = r.band.loop({ phrase: FOURS, sound: 's', at: 8.2 }); r.go(1); check('...one for a moment the last look has gone past is not missed', near1(by(r, 's')[0].at, 8.3) && by(r, 's')[0].midi === 60, J([soon?.state(), by(r, 's')[0]]));
+        soon.stop(11); const st = soon.state(); r.go(4); check('a beat to stop at can be told by its number', st === 'ending' && soon.state() === 'over' && by(r, 's').length === 3, J([st, by(r, 's').map((n) => n.at)]));
+        r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 16 }); r.band.loop({ phrase: FOURS, sound: 'b', at: 16, until: 20 }); r.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 8 });
+        r.band.play(); r.go(4.1); const b0 = r.band.beat(); r.band.tempo(120); r.go(3); r.band.tempo(80); r.go(12);
+        // Handed over up to beat 4.25 by then: 4.35 s. Twice as fast from there for 3 s less a look, then 80 a minute.
+        const A = by(r, 'a'), B = by(r, 'b'), gaps = A.slice(1).map((n, i) => n.at - A[i].at);
+        check('*** the speed changes twice: every beat still has its note, once, in order ***', near1(b0, 4) && A.length === 16 && A.every((n, i) => n.midi === 60 + (i % 4)) && B.length === 4 && near1(gaps[0], 1) && near1(gaps[6], 0.5) && near1(gaps[14], 0.75), J(gaps));
+        check('*** ...and the next one takes over exactly where the last ends ***', near1(B[0].at - A[15].at, 0.75), J([A[15].at, B[0].at]));
+        const h = by(r, 'h')[0], end = A[7].at + 0.5; check('*** faster: a note held to the end of its loop is cut to the new end ***', near1(h.long, 8) && near1(h.cuts[0], end), J([h, end])); r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); const states = [], cuts = []; r.band.loop({ phrase: HELD, sound: 'old', at: 0 }); r.band.play(); r.band.on('state', (s) => states.push(s.playing)); r.band.on('note', (n) => { if (n.cut) cuts.push(n.id); }); r.go(3);
+        const t = r.ac.currentTime; r.band.play({ from: 32 }); const l = r.band.loop({ phrase: FOURS, sound: 'new', at: 30, until: 40 }); r.go(3);
+        check('*** a jump while it plays: what was sounding is let go, the old loops are over, and it is there ***', by(r, 'old').length === 1 && by(r, 'old')[0].cuts[0] - t < 0.1 && near1(by(r, 'new')[0].at, t + 0.1) && by(r, 'new')[0].midi === 62 && near(r.band.beat(), 34.9, 0.01) && cuts.includes(null), J([by(r, 'new')[0], r.band.beat()]));
+        check('...and it never says that it stopped', states.length > 0 && states.every(Boolean), J(states));
+        r.band.play(); check('play() alone, while it plays, changes nothing', l.state() === 'playing' && near(r.band.beat(), 34.9, 0.01));
+        r.band.stop(); const n = r.said.length, down = r.said.filter((x) => x.at + (x.long || 0) > r.ac.currentTime && !x.stops); r.go(6);
+        check('*** Stop: nothing sounding, nothing waiting, and back at the beginning ***', r.said.length === n && down.length === 0 && r.band.state().loops === 0 && r.band.beat() === 0 && r.band.heardBeat() === 0, J(down));
+        r.band.play({ from: 'x' }); check('nonsense for a beat is the beginning', r.band.beat() === 0); r.band.destroy();
+      }
+      {
+        const r = rig(); const set = Array.from({ length: 300 }, (_, i) => r.band.loop({ phrase: FOURS, at: i * 4, until: i * 4 + 4 })), hand = r.band.loop({ phrase: FOURS });
+        check('*** a whole song can be laid out ahead, and a finger can still start one ***', set.every(Boolean) && !!hand && !r.band.loop({ phrase: FOURS, at: 4, until: 4 })); r.band.destroy();
+        const audio = createAudioBus(), v = rig({ audio, audioId: 'b' }); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
+        v.band.tempo(60); v.band.loop({ phrase: FOURS, sound: 'a', at: 16 }); v.band.play({ from: 18 }); v.go(1); const quiet = v.said.length === 0; audio.setActive('video', false); v.go(0.5);
+        check('a video has the speaker: it begins at the beat it was given, afterward', quiet && by(v, 'a')[0]?.midi === 62, J(by(v, 'a'))); v.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60);
+        r.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); r.band.loop({ phrase: FOURS, sound: 'later', at: 0, until: 8, base: 2 }); r.band.loop({ phrase: HELD, sound: 'h', at: 4, until: 12, base: 0 });
+        r.band.play(); r.go(12); const C = by(r, 'cut'), L = by(r, 'later'), H = by(r, 'h');
+        check('*** a clip cut in two goes on from where it was cut ***', J(C.map((n) => n.midi)) === '[63,60,61,62,63]' && C.every((n, i) => near1(n.at, 6.1 + i)), J(C.map((n) => [n.at, n.midi])));
+        check('...one whose beginning is still to come waits for it', L.length === 6 && near1(L[0].at, 2.1) && L[0].midi === 60, J(L.map((n) => [n.at, n.midi])));
+        check('...and a held note from before the cut is not struck again', H.length === 1 && near1(H[0].at, 8.1) && near1(H[0].long, 4), J(H)); r.band.destroy();
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); s.band.play({ from: 9 }); s.go(3);
+        check('...and the same begun partway', J(by(s, 'cut').map((n) => n.midi)) === '[62,63]' && near1(by(s, 'cut')[0].at, 0.1), J(by(s, 'cut'))); s.band.destroy();
+      }
+      {
+        const r = rig(), many = Array.from({ length: 32 }, (_, i) => r.band.loop({ phrase: FOURS, sound: `row${i % 16}`, at: i < 16 ? 0 : 4, until: i < 16 ? 4 : 8 })); r.band.tempo(60); r.band.play(); r.go(9);
+        check('*** sixteen rows, each clip ending as the next begins: not a note is missing ***', many.every(Boolean) && r.said.length === 128 && r.band.state().loops === 0, String(r.said.length)); r.band.destroy();
+        const f = rig({ tempos: SONG_TEMPO }); check('*** a song may be faster than the panels go, and they are as they were ***', f.band.tempo(200) === 200 && f.band.tempo(999) === 240 && TEMPO.max === 160);
+        f.band.tempo(240); f.band.loop({ phrase: FOURS, sound: 'a', at: 0 }); f.band.play(); f.go(10); const F = by(f, 'a'); check('...with every note in its place', F.length > 39 && F.every((n, i) => near1(n.at, 0.1 + i * 0.25)) && f.band.state().late === 0, String(F.length)); f.band.destroy();
+      }
+      {
+        // Faster in small steps from beat 4 to beat 12, then all at once slower: as songs.js writes one, a step to each sixteenth note.
+        const speeds = [{ beat: 0, bpm: 60 }, ...Array.from({ length: 32 }, (_, i) => ({ beat: 4 + i / 4, bpm: 60 + (i + 1) * 4 })), { beat: 16, bpm: 50 }], ms = msOf(speeds), sec = (beat, from = 0) => 0.1 + (ms(beat) - ms(from)) / 1000;
+        const song = (r) => { r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 20 }); r.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 24 }); };
+        const r = rig({ tempos: SONG_TEMPO }); const ok = r.band.speeds(speeds); song(r); r.band.play(); r.go(16);
+        const A = by(r, 'a'), H = by(r, 'h');
+        check('*** speeds told ahead: every note is when the MIDI file has it ***', ok && A.length === 20 && A.every((n, i) => near1(n.at, sec(i)) && n.midi === 60 + (i % 4)), J(A.map((n, i) => [n.at, sec(i)])));
+        check('*** ...and ends when the file has it, through every change ***', H.length === 3 && H.every((n, i) => near1(n.long, sec(i * 8 + 8) - sec(i * 8)) && n.stops === 0) && A.every((n, i) => near1(n.long, sec(i + 0.9) - sec(i))), J(H.map((n, i) => [n.long, sec(i * 8 + 8) - sec(i * 8)])));
+        check('...the place and the speed it says are right', near(ms(r.band.beat()) / 1000, r.ac.currentTime - 0.1, 0.002) && r.band.state().tempo === 50 && r.band.state().late === 0, J([r.band.beat(), r.band.state().tempo]));
+        r.band.play({ from: 10 }); const t = r.ac.currentTime; song(r); r.go(4);
+        const B = r.said.filter((n) => n.name === 'a' && n.at > t); check('*** a jump: the speeds go on from there ***', B.length > 4 && B.every((n) => { const beat = [...Array(20).keys()].find((k) => near1(n.at, t + sec(k, 10))); return beat !== undefined && n.midi === 60 + (beat % 4); }), J(B.map((n) => n.at - t)));
+        const b0 = r.band.beat(); r.band.tempo(120); r.go(1); const b1 = r.band.beat(); r.go(2); check('*** a hand on the speed ends the list ***', r.band.state().tempo === 120 && near(r.band.beat() - b1, 4, 0.01) && b1 > b0, J([b0, b1, r.band.beat()])); r.band.destroy();
+
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 8 }); s.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 8 }); s.band.play(); s.go(2.1);
+        s.band.speeds([{ beat: 0, bpm: 60 }, { beat: 4, bpm: 120 }]); s.go(6); const S = by(s, 'a');
+        check('*** told while it plays: from its beat, and a held note is cut to the new end ***', S.length === 8 && near1(S[4].at, 4.1) && near1(S[5].at, 4.6) && near1(S[7].at, 5.6) && near1(by(s, 'h')[0].cuts[0], 6.1), J([S.map((n) => n.at), by(s, 'h')[0]]));
+        check('nonsense is no list, and changes nothing', !s.band.speeds([]) && !s.band.speeds('x') && !s.band.speeds([null, { beat: 'a', bpm: 3 }]) && s.band.state().tempo === 120 && s.band.speeds([{ beat: 0, bpm: 999 }]) && (s.go(0.2), s.band.state().tempo === 160) && s.band.speeds(null) && s.band.state().tempo === 160, String(s.band.state().tempo)); s.band.destroy();
+      }
+      {
+        // A speaker 0.3 s behind, as over Bluetooth, on a browser that says which moment is being heard.
+        let clock = 5000; const ac = createFakeAudioContext(); ac.getOutputTimestamp = () => ({ contextTime: Math.max(0, ac.currentTime - 0.3), performanceTime: clock });
+        let look = null; const band = createBand({ fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => {}; }, hidden: () => false, instrumentFor: ears().instrumentFor, now: () => clock });
+        band.tempo(60); band.play({ from: 8 }); const seen = []; for (let i = 0; i < 80; i += 1) { ac.currentTime += 0.05; clock += 50; if (i === 40) band.tempo(120); look?.(); seen.push(band.heardBeat()); }
+        check('*** the beat being heard is behind the one being made, by what the speaker is ***', near(seen[30], 8 + 31 * 0.05 - 0.4, 0.01) && near(band.beat() - seen.at(-1), 0.6, 0.02), J([seen[30], band.beat(), seen.at(-1)]));
+        check('...holds still until there is sound, and never steps back', seen[0] === 8 && seen.every((x, i) => i === 0 || x >= seen[i - 1])); band.destroy();
+      }
     }
 
     section('*** the panel: a signal moves the music ***');

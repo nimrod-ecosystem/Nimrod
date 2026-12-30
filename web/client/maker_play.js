@@ -8,6 +8,7 @@ import { FLASH_ROW, shouldWarn, showFlashWarning, flashAgreed, agreeFlash } from
 import { flashLimit } from './flash_limit.js';
 import { flashesFast, flashRate } from './maker_timeline.js';
 import { waitCss } from './scene_wait.js';
+import { createBarRoom } from './bar_room.js';
 import { SYSTEM_TOPICS } from './actions.js';
 import { SHELL_GAME_BAR_CHANGED } from './shell_verbs.js';
 import { remotePressNow } from './sender.js';
@@ -103,6 +104,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   let ask = null;        // the lock somebody is working on: { key, id, label, d: the lock, at, hint: how many were asked for }
   let warned = null;        // the note that is asked before something that can flash is played
   const calm = () => warned?.dismiss();
+  const room = createBarRoom(el);        // a talk, a lock, and the end are read and answered at the bottom of the panel
   let speaking = null;
   const hush = () => { if (!speaking) return; const id = speaking; speaking = null; try { ctx.output?.cancel?.(id); } catch (err) { console.error('playing: hush', err); } };
   /** Said here: shown, and read aloud when that is on. The next one takes the place of the last. `aloud` false: another panel with the same project is saying it. `by`: whose words they are, for somebody who does not hear who it is. */
@@ -249,9 +251,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
       names();
     },
-    end() { offWords(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
+    end() { offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
-    settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
+    settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); room.on(talks || !!ask || !!(project.playing() && project.won())); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
     drop() { ask = null; },
     /** The question that is up, for the walk light's `within`: only its own buttons are walked. */
     asking: () => (warned?.el?.isConnected ? warned.el : null),

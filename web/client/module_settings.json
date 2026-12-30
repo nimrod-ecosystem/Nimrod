@@ -1384,6 +1384,9 @@
   {"key":"voices","label":"How many people a day","kind":"choice","default":4,"options":[{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"4"}]},
   {"key":"level","label":"How loud","kind":"choice","default":1,"options":[{"value":0.5,"label":"Quiet"},{"value":1,"label":"Usual"}]}
  ],
+ "songs": [
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "sortbricks": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"level","label":"Level","kind":"choice","default":1,"options":[{"value":1,"label":"One slot: any press puts the brick in"},{"value":2,"label":"Two slots"},{"value":3,"label":"Two colors"},{"value":4,"label":"Three colors"},{"value":5,"label":"Two sizes"},{"value":6,"label":"Three sizes"}]},

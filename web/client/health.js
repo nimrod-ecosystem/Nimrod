@@ -146,6 +146,7 @@ export const HEALTH_EXPECT = {
   drum_pads: { idle: true },   // row 2.876: the same
   clips: { idle: true },   // row 2.876: the same
   stems: { idle: true },   // row 2.876: the same
+  songs: { idle: true },   // row 2.878: the same
   studio: { idle: true },   // row 2.876: the same
   bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same

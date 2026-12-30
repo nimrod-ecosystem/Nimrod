@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>songs: clips placed at bars</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Songs (row 2.878)</h1>
+<p>A song as data. What it says will play is held beside what the site's own player plays, on a pretend sound card. Nothing comes out of a speaker, and nothing is kept.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as S from '../songs.js';
+import { createSongs, SONGS_MOST, SONG_LETTERS, KEPT } from '../songs_kept.js';
+import { PHRASES, phraseBy } from '../phrases.js';
+import { createBand, SONG_TEMPO as TEMPO } from '../band.js';
+import { msOf, readMidi } from '../midi_file.js';
+import { writeMidi } from '../midi_write.js';
+import { midiOfSong, songOfMidi, programOf, soundOf } from '../songs_midi.js';
+import { hitNote } from '../midi_out.js';
+import { INSTRUMENTS } from '../instruments.js';
+import { midiBytes, smallSong } from './midi_bytes.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { memoryState } from '../memory_state.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, near = (a, b, by = 1e-6) => Math.abs(a - b) <= by;
+const FOUR = { id: 'my_four', name: 'Four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) };
+const HELD = { id: 'my_held', name: 'Held', beats: 8, role: 'bass', key: 60, notes: [{ at: 0, long: 8, midi: 36 }] };
+const WARM = phraseBy('warm'), DRUMS = phraseBy('brushes'), STEPS = phraseBy('steps');
+const need = (x, what) => { if (!x) throw new Error(`the page could not go on: ${what}`); return x; };
+/** Two rows, r1 and r2, in a song with nothing else. */
+const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' }), { name: 'Beat', sound: 'kit:mine' });
+
+(async () => {
+  try {
+    section('*** clips at bars ***');
+    {
+      const s0 = blank(), before = J(s0);
+      check('two rows, each with a number of its own', J(s0.rows.map((r) => [r.id, r.name, r.sound || null])) === J([['r1', 'Tune', null], ['r2', 'Beat', 'kit:mine']]));
+      check('nothing in it: it has no length, and nothing plays', S.longOf(s0) === 0 && S.comingUp(s0, 0, 100).length === 0 && S.soundingAt(s0, 0).length === 0 && S.notesIn(s0).length === 0);
+      const s1 = need(S.putClip(s0, 'r1', FOUR, 16), 'a clip at bar 5');
+      check('*** a clip at bar 5 is as long as the clip ***', J(s1.rows[0].spots) === J([{ clip: 'c3', at: 16, long: 4 }]) && S.longOf(s1) === 20, J(s1.rows[0].spots));
+      check('the song has its own copy, with the clip’s id', s1.clips.c3.id === 'my_four' && s1.clips.c3.notes.length === 4 && s1.clips.c3.notes !== FOUR.notes);
+      check('the song it was made from is as it was', J(s0) === before);
+      const s2 = need(S.putClip(s1, 'r2', FOUR, 0, 10), 'the same clip in another row');
+      check('the same clip twice is kept once', Object.keys(s2.clips).length === 1 && s2.rows[1].spots[0].clip === 'c3');
+      const louder = { ...FOUR, notes: FOUR.notes.map((n) => ({ ...n, level: 0.5 })) }, s3 = need(S.putClip(s2, 'r1', louder, 0), 'the clip, changed');
+      check('*** one changed since is another: what was placed sounds as it did ***', Object.keys(s3.clips).length === 2 && s3.clips[s3.rows[0].spots[1].clip].notes[0].level === 1 && s3.clips[s3.rows[0].spots[0].clip].notes[0].level === 0.5);
+      check('in order in its row, whatever order they were put in', J(s3.rows[0].spots.map((x) => x.at)) === J([0, 16]));
+      check('it ends with the bar its last clip ends in', S.longOf(S.putClip(s0, 'r1', FOUR, 0, 5)) === 8 && S.longOf(S.changeSong(S.putClip(s0, 'r1', FOUR, 0, 5), { meter: '3/4' })) === 6);
+      check('a place between two sixteenths is the nearest one', S.putClip(s0, 'r1', FOUR, 1.1).rows[0].spots[0].at === 1);
+      check('what is not a clip, or a row, puts nothing', S.putClip(s0, 'r1', { notes: [] }, 0) === null && S.putClip(s0, 'r9', FOUR, 0) === null && S.putClip(s0, 'r1', null, 0) === null);
+    }
+
+    section('*** nothing lies over anything else ***');
+    {
+      const s = S.putClip(S.putClip(blank(), 'r1', FOUR, 4), 'r1', FOUR, 12);
+      check('*** over another, before it, or into it: not put ***', [4, 6, 2, 0.25].every((at) => S.putClip(s, 'r1', FOUR, at) === null));
+      check('right before and right after are fine', S.putClip(s, 'r1', FOUR, 0) && S.putClip(s, 'r1', FOUR, 8) && S.putClip(s, 'r2', FOUR, 4));
+      check('how much is free', S.freeAt(s, 'r1', 0) === 4 && S.freeAt(s, 'r1', 5) === 0 && S.freeAt(s, 'r1', 9) === 3 && S.freeAt(s, 'r1', 16) === S.LONG_MOST - 16 && S.freeAt(s, 'r7', 0) === 0);
+      check('*** the next place with room ***', S.nextFree(s, 'r1', 0, 4) === 0 && S.nextFree(s, 'r1', 1, 4) === 8 && S.nextFree(s, 'r1', 5, 8) === 16 && S.nextFree(s, 'r1', 0, S.LONG_MOST) === null);
+      check('a move onto another is not made', S.changeSpot(s, 'r1', 4, { to: 10 }) === null && S.changeSpot(s, 'r1', 4, { long: 9 }) === null);
+      const m = need(S.changeSpot(s, 'r1', 4, { to: 5 }), 'a move over where it was');
+      check('...but where it was itself is free', J(m.rows[0].spots.map((x) => x.at)) === J([5, 12]));
+      const o = need(S.changeSpot(s, 'r1', 4, { row: 'r2', to: 0, long: 8 }), 'into another row');
+      check('into another row, longer', o.rows[0].spots.length === 1 && J(o.rows[1].spots) === J([{ clip: 'c3', at: 0, long: 8 }]));
+      check('nothing different is no change', S.changeSpot(s, 'r1', 4, {}) === null && S.changeSpot(s, 'r1', 3, { to: 0 }) === null);
+      const d = S.dropSpot(S.dropSpot(s, 'r1', 4), 'r1', 12);
+      check('the last of a clip taken out: the song does not hold it any more', d.rows[0].spots.length === 0 && J(d.clips) === '{}' && S.dropSpot(d, 'r1', 4) === null);
+    }
+
+    section('*** what plays when, beside the site’s own player ***');
+    {
+      const at = (parts) => J(parts.map((p) => [p.row, p.at, p.until, p.base]));
+      let s = S.putClip(blank(), 'r1', FOUR, 4, 8); s = S.putClip(s, 'r2', DRUMS, 0, 12);
+      check('what begins in each piece of time, once each', at(S.comingUp(s, 0, 4)) === J([['r2', 0, 12, 0]]) && at(S.comingUp(s, 4, 8)) === J([['r1', 4, 12, 4]]) && S.comingUp(s, 8, 400).length === 0);
+      let got = []; for (let b = 0; b < 12; b += 0.37) got.push(...S.comingUp(s, b, b + 0.37)); check('...however the time is cut up', got.length === 2);
+      check('*** from the middle: what is sounding there ***', at(S.soundingAt(s, 7)) === J([['r1', 4, 12, 4], ['r2', 0, 12, 0]]) && S.soundingAt(s, 12).length === 0);
+      const r = S.changeSong(s, { again: true });
+      check('*** round again: the same, a song later ***', at(S.comingUp(r, 12, 24)) === J([['r2', 12, 24, 12], ['r1', 16, 24, 16]]) && at(S.soundingAt(r, 31)) === J([['r1', 28, 36, 28], ['r2', 24, 36, 24]]) && S.beatIn(r, 31) === 7 && S.beatIn(s, 31) === 31, at(S.soundingAt(r, 31)));
+      const notes = S.notesIn(S.dropRow(s, 'r2'));
+      check('*** a clip shorter than its place goes round ***', J(notes.map((n) => [n.at, n.midi])) === J([4, 5, 6, 7, 8, 9, 10, 11].map((b, i) => [b, 60 + (i % 4)])), J(notes));
+      const h = S.notesIn(S.putClip(blank(), 'r1', HELD, 0, 5)); check('a long note ends with its place', h.length === 1 && h[0].long === 5);
+      check('a piece of it', J(S.notesIn(s, 6, 8).filter((n) => n.midi).map((n) => n.at)) === J([6, 7]));
+      check('a quiet row: no notes, and it still says where it is', S.notesIn(S.changeRow(s, 'r1', { quiet: true })).every((n) => n.hit) && S.soundingAt(S.changeRow(s, 'r1', { quiet: true }), 7)[0].quiet === true);
+
+      // The same clip, in the same key, on band.js.
+      for (const [p, key] of [[STEPS, 0], [WARM, 5], [DRUMS, 3], [FOUR, 9]]) {
+        const ac = createFakeAudioContext(), told = []; let look = null;
+        const band = createBand({ fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => {}; }, hidden: () => false, instrumentFor: () => ({ play: () => ({ stop() {} }), quiet() {} }) });
+        band.tempo(60); band.key(key); band.on('note', (n) => { if (n.id) told.push([Math.round((ac.currentTime + n.wait - 0.1) * 100) / 100, n.midi ?? n.hit, n.level]); });
+        const song = S.changeSong(S.putClip(blank(), 'r1', p, 0, 20), { key }) || S.putClip(blank(), 'r1', p, 0, 20);
+        band.loop({ phrase: p, anyway: true }); band.play(); for (let t = 0; t < 21; t += 0.05) { ac.currentTime += 0.05; look?.(); } band.destroy();
+        const line = (x) => J([...x].sort((a, b) => a[0] - b[0] || (String(a[1]) < String(b[1]) ? -1 : 1))), mine = S.notesIn(song).map((n) => [Math.round(n.at * 100) / 100, n.midi ?? n.hit, n.level]), theirs = told.filter(([t]) => t < 19.995);
+        check(`*** “${phraseBy(p).name}” in key ${key}: every note the player plays, and no other ***`, mine.length > 4 && line(mine) === line(theirs), `${line(mine).slice(0, 300)} | ${line(theirs).slice(0, 300)}`);
+      }
+    }
+
+    section('*** clips with chords agree, and a cut is not heard ***');
+    {
+      const s = need(S.putClip(S.putClip(blank(), 'r1', WARM, 0, 32), 'r2', STEPS, 8), 'chords at bar 3');
+      check('*** put at bar 3, it begins with its own bar 3 ***', S.startsFrom(s, s.rows[1].spots[0]) === 8 && S.comingUp(s, 8, 9)[0].base === 0);
+      const own = S.changeSpot(s, 'r2', 8, { from: 0 }); check('...or from its own beginning, when somebody says so', S.startsFrom(own, own.rows[1].spots[0]) === 0 && S.comingUp(own, 8, 9)[0].base === 8);
+      const back = S.changeSpot(own, 'r2', 8, { from: null }); check('...and back', J(back) === J(s));
+      const plain = S.putClip(blank(), 'r1', FOUR, 5); check('one with no chords begins at its beginning, wherever it is', S.startsFrom(plain, plain.rows[0].spots[0]) === 0);
+      const same = (song, beat, name) => { const cut = need(S.cutSpot(song, 'r1', beat), name); check(`cut in two: ${name}`, cut.rows[0].spots.length === 2 && J(S.notesIn(cut)) === J(S.notesIn(song)), J(cut.rows[0].spots)); return cut; };
+      same(s, 12, 'chords, between two of them'); const c = same(S.putClip(blank(), 'r1', FOUR, 1, 10), 7, 'a tune that went round');
+      check('the second half remembers where it was in its clip', c.rows[0].spots[1].from === 2);
+      const mid = S.notesIn(S.cutSpot(s, 'r1', 10)).filter((n) => n.row === 'r1'); check('through a long chord: it ends there, and is not struck again', mid.filter((n) => n.at === 8).every((n) => n.long === 2) && !mid.some((n) => n.at === 10) && mid.some((n) => n.at === 12));
+      const moved = S.changeSpot(c, 'r1', 7, { to: 20 }); check('...also when it is moved', J(S.notesIn(moved, 20, 22).map((n) => n.midi)) === J([62, 63]));
+      check('no cut at its edge, or where there is nothing', S.cutSpot(s, 'r1', 0) === null && S.cutSpot(s, 'r1', 40) === null);
+    }
+
+    section('*** what changes over a song ***');
+    {
+      const s = S.putClip(blank(), 'r1', FOUR, 0, 32), lv = { instance: 'r1', port: 'level' }, sp = { instance: S.SONG, port: 'speed' };
+      check('with nothing changing, it is what it is', S.numberAt(s, lv, 9) === S.LEVEL && S.numberAt(s, sp, 9) === TEMPO.usual && S.numberAt(s, { instance: S.SONG, port: 'open' }, 0) === 1 && S.numberAt(s, { instance: 'r1', port: 'tone' }, 0) === 0);
+      const f = need(S.putNumber(s, lv, 16, 0), 'a fade');
+      check('*** a fade starts from how loud it was ***', S.numberAt(f, lv, 0) === S.LEVEL && near(S.numberAt(f, lv, 8), S.LEVEL / 2) && S.numberAt(f, lv, 20) === 0);
+      const e = S.easeNumber(f, lv, 16, true); check('eased: slow at first', S.numberAt(e, lv, 4) > S.numberAt(f, lv, 4) && S.easeNumber(e, lv, 16, true) === null && J(S.easeNumber(e, lv, 16, false)) === J(f));
+      check('taken out again', J(S.dropNumber(f, lv)) === J(s) && S.dropNumber(s, lv) === null);
+      check('no such number, or no such row', S.putNumber(s, { instance: 'r1', port: 'speed' }, 0, 1) === null && S.putNumber(s, { instance: 'r8', port: 'level' }, 0, 1) === null && S.numberAt(s, { instance: 'r8', port: 'level' }, 0) === null && S.putNumber(s, lv, 0, NaN) === null);
+      check('past the end of what it can be is the end', S.numberAt(S.putNumber(s, lv, 0, 7), lv, 0) === 1 && S.numberAt(S.putNumber(s, sp, 0, 9999), sp, 0) === TEMPO.max);
+      check('one speed all through', J(S.speedsOf(S.changeSong(s, { bpm: 60 }))) === J([{ beat: 0, bpm: 60 }]) && msOf(S.speedsOf(S.changeSong(s, { bpm: 60 })))(16) === 16000);
+      const fast = S.putNumber(S.changeSong(s, { bpm: 60 }), sp, 16, 120), list = S.speedsOf(fast);
+      check('*** getting faster: a step for each sixteenth, and no step after ***', list.length === 65 && list.at(-1).bpm === 120 && list.at(-1).beat === 16);
+      // Sixteen beats from 60 to 120 in a straight line are 16 * ln 2 seconds, if it slid.
+      check('*** ...and the time it takes is right to a tenth of a second ***', near(msOf(list)(16) / 1000, 16 * Math.LN2, 0.1), String(msOf(list)(16)));
+      const g = S.dropRow(f, 'r1'); check('a row taken out takes its changes with it', g.tracks.length === 0 && g.rows.length === 1 && J(g.clips) === '{}' && S.dropRow(g, 'r1') === null);
+    }
+
+    section('*** rows, and a clip somebody changed ***');
+    {
+      let s = S.newSong('s2'); for (let i = 0; i < S.ROWS_MOST; i += 1) s = need(S.addRow(s), 'a row');
+      check('sixteen rows, and no more', S.addRow(s) === null && new Set(s.rows.map((r) => r.id)).size === 16);
+      const r = S.changeRow(s, 'r2', { name: '  Bass  ', sound: 'bass', level: 0.5, quiet: true }).rows[1];
+      check('a row’s name, instrument, and loudness', J(r) === J({ id: 'r2', name: 'Bass', sound: 'bass', level: 0.5, quiet: true, spots: [] }), J(r));
+      check('nothing different is no change', S.changeRow(s, 'r2', { name: s.rows[1].name }) === null && S.changeRow(s, 'r99', { name: 'x' }) === null && S.changeSong(s, { bpm: s.bpm }) === null);
+      check('back to each clip’s own instrument', !('sound' in S.changeRow(S.changeRow(s, 'r2', { sound: 'bass' }), 'r2', { sound: '' }).rows[1]));
+      const p = S.putClip(S.putClip(blank(), 'r1', FOUR, 0), 'r2', WARM, 0), now = { ...FOUR, notes: FOUR.notes.slice(0, 2), made: 5 };
+      check('no clip was changed', S.newerClips(p, [FOUR, WARM, STEPS]).length === 0);
+      const n = S.newerClips(p, [now, WARM]); check('*** one was: it says which ***', n.length === 1 && n[0].clip === p.rows[0].spots[0].clip && n[0].phrase.notes.length === 2);
+      const t = S.renewClip(p, n[0].clip, n[0].phrase); check('...and takes the change, everywhere it is', S.notesIn(t).filter((x) => x.row === 'r1').length === 2 && S.newerClips(t, [now, WARM]).length === 0 && S.renewClip(t, n[0].clip, now) === null && S.renewClip(t, 'constructor', now) === null);
+    }
+
+    section('*** read, whoever it came from ***');
+    {
+      let s = S.putClip(S.putClip(blank(), 'r1', FOUR, 4, 6), 'r2', DRUMS, 0, 12); s = S.cutSpot(s, 'r1', 6); s = S.easeNumber(S.putNumber(s, { instance: 'r1', port: 'tone' }, 8, -1), { instance: 'r1', port: 'tone' }, 8, true); s = S.changeRow(s, 'r1', { sound: 'bell', quiet: true });
+      const again = S.readSong(JSON.parse(J(s))); check('*** kept and read again, it is the same to the letter ***', J(again) === J(s), `${J(again)} | ${J(s)}`.slice(0, 900));
+      check('what is not a song is none', [null, 5, 'x', [], {}, { format: 'nimrod.project.v1', id: 'a' }, { ...s, id: '../x' }, { ...s, format: 'nimrod.song.v2' }, { ...s, needs: ['something new'] }].every((x) => S.readSong(x) === null));
+      const bad = S.readSong({ ...s, bpm: 'fast', key: 99, meter: 'toString', again: 'yes', last: -4, rows: [...s.rows, s.rows[0], { id: 'r7', level: 1e9, spots: 'x' }, null, { id: '__proto__' }],
+        clips: { ...s.clips, zz: FOUR, c9: { beats: 1e9, notes: FOUR.notes }, c8: { notes: 3 } }, tracks: [...s.tracks, { to: { instance: 'r1', port: 'wobble' }, keys: [[0, 1]] }, { to: { instance: 'r1', port: 'level' }, keys: [[0, 50]] }, 7] });
+      check('*** a bad one is mended, and nothing in it is let through ***', bad.bpm === TEMPO.usual && bad.key === 11 && bad.meter === '4/4' && bad.again === false && J(bad.rows.map((r) => r.id)) === J(['r1', 'r2', 'r7']) && bad.rows[2].level === 1 && J(Object.keys(bad.clips)) === J(Object.keys(s.clips)) && bad.tracks.length === 2 && bad.tracks[1].keys[0][1] === 1 && bad.last >= 7, J(bad).slice(0, 600));
+      const [clip] = Object.keys(s.clips), over = S.readSong({ ...s, rows: [{ id: 'r1', spots: [{ clip, at: 4, long: 4 }, { clip, at: 0, long: 6 }, { clip: 'c77', at: 20, long: 4 }, { clip: 'toString', at: 24, long: 4 }, { clip, at: 1e12, long: 4 }, { clip, at: 30, long: -3 }, { clip, at: 40, long: 1e12 }] }] });
+      check('*** what lies over another, is nowhere, or never ends ***', J(over.rows[0].spots.map((x) => [x.at, x.long])) === J([[0, 6], [40, S.LONG_MOST - 40]]) && S.longOf(over) === S.LONG_MOST, J(over.rows[0].spots));
+      const f = S.fromFile({ ...s, id: 'theirs' }, 'mine1'); check('from a file: an id of its own', f.song.id === 'mine1' && f.song.name === s.name);
+      check('...and why not', /newer/.test(S.fromFile({ ...s, format: 'nimrod.song.v9' }).why) && /no song/.test(S.fromFile('hello').why) && /no song/.test(S.fromFile(null).why));
+      const long = { id: 'part', beats: 400, role: 'keys', key: 60, notes: Array.from({ length: 900 }, (_, i) => ({ at: i / 4, long: 0.2, midi: 60 })) };
+      check('a part as long as a whole song is one clip, with every note', S.notesIn(S.readSong(JSON.parse(J(S.putClip(blank(), 'r1', long, 0))))).length === 900);
+    }
+
+    section('*** kept ***');
+    {
+      let clock = 1000; const now = () => (clock += 1000), state = memoryState({}), k = createSongs({ state, now });
+      check('nothing is kept until something is made', !state.get().song && k.list().length === 0 && !k.canUndo());
+      k.change(S.addRow(k.get(), { name: 'Tune' }), 'A row.'); k.change(S.putClip(k.get(), 'r1', FOUR, 0), 'Put in.');
+      check('each change is kept', J(state.get().song) === J(k.get()) && k.note() === 'Put in.' && k.canUndo());
+      const made = J(k.get()); k.undo(); check('*** Undo, and Redo ***', k.get().rows[0].spots.length === 0 && J(state.get().song) === J(k.get()) && k.redo() && J(k.get()) === made && !k.canRedo());
+      k.undo(); k.undo(); k.change(S.addRow(k.get())); check('*** a row’s number is not used twice, so a wire to one that is gone finds nothing ***', !['r1', 'r2'].includes(k.get().rows[0].id) && !k.canRedo(), k.get().rows[0].id);
+      check('what can’t be done is no step', k.change(null) === false && k.change(k.get()) === false);
+      const first = k.get(); k.rename('Rain'); check('a name', k.get().name === 'Rain'); const v = JSON.parse(J(k.get()));
+      k.copyAs('Rain, faster'); check('*** Save as: another one is open, and the first is as it was ***', k.get().name === 'Rain, faster' && k.get().id !== first.id && J(k.list().map((x) => x.name)) === J(['Rain']) && !k.canUndo());
+      check('a version of another song does not go in this one', k.putBack(v, 'x') === false);
+      k.open(first.id); check('the first again', k.get().id === first.id && J(k.list().map((x) => x.name)) === J(['Rain, faster']) && !state.get()[KEPT + first.id]);
+      k.change(S.addRow(k.get())); check('*** an earlier version in its place, and Undo takes it back ***', k.putBack(v, 'Back.') && k.get().rows.length === 1 && k.undo() && k.get().rows.length === 2 && k.putBack(k.get(), 'x') === false);
+      const other = k.list()[0].id, raw = k.keptAs(other); check('found by its id, open or not', k.find(first.id) === k.get() && k.find(other).name === 'Rain, faster' && k.find('nothing') === null);
+      check('deleted, and brought back', k.remove(other) && k.list().length === 0 && k.bringBack(other, raw) && k.list().length === 1 && k.bringBack(other, raw) === false);
+      check('from a file, beside the rest', k.takeIn(JSON.parse(J(first))) && k.get().id !== first.id && k.list().length === 2 && k.takeIn({}) === false && /no song/.test(k.note()));
+      while (k.start()) { /* until it says there are enough */ } check('there is a most, and it says so', k.list().length === SONGS_MOST && /Delete one first/.test(k.note()), String(k.list().length));
+      const big = { id: 'big', beats: 3000, role: 'keys', key: 60, notes: Array.from({ length: 11990 }, (_, i) => ({ at: i / 4, long: 0.2, midi: 60 })) }, was = J(k.get()); k.change(S.addRow(k.get())); const row = k.get().rows[0].id, had = J(k.get());
+      check('*** too big to keep: it says so, and what was there still is ***', J(S.putClip(k.get(), row, big, 0)).length > SONG_LETTERS && k.change(S.putClip(k.get(), row, big, 0)) === false && /too big/.test(k.note()) && J(k.get()) === had && J(state.get().song) === had && was !== had);
+
+      const st = memoryState({}), a = createSongs({ state: st, now }), b = createSongs({ state: st, now }); let heard = 0; b.on(() => { heard += 1; });
+      a.change(S.addRow(a.get())); check('another panel has it too', heard === 1 && J(b.get()) === J(a.get()) && b.canUndo() === false);
+      b.destroy(); a.change(S.addRow(a.get())); check('gone: it does not listen any more', heard === 1 && b.get().rows.length === 1);
+      const newerRow = { song: { ...S.newSong('s9'), format: 'nimrod.song.v7' } }, ns = memoryState(newerRow), n = createSongs({ state: ns, now });
+      check('*** one from a newer page is not written over ***', /newer/.test(n.note()) && n.change(S.addRow(n.get())) === false && n.start() === false && J(ns.get()) === J(newerRow));
+      const os = memoryState({ song: { broken: 1 } }), o = createSongs({ state: os, now }); check('one that can’t be read is put aside, and not lost', o.change(S.addRow(o.get())) && J(os.get().aside) === J({ broken: 1 }));
+      const fs = { get: () => ({}), set() { throw new Error('full'); } }, e = console.error; console.error = () => {}; const x = createSongs({ state: fs, now }), kept = x.change(S.addRow(x.get())); console.error = e;
+      check('one that could not be saved says so', kept === false && /could not be saved/.test(x.note()) && x.get().rows.length === 0);
+      check('signed out, with nothing to keep it in, it still works', (() => { const z = createSongs(); return z.change(S.addRow(z.get())) && z.undo(); })() && (await k.ready) === true);
+    }
+    section('*** a MIDI file of it, and one opened ***');
+    {
+      const near = (a, b, by = 0.003) => Math.abs(a - b) <= by, line = (id, name, notes, beats = 4) => ({ id, name, beats, role: 'keys', key: 60, mode: 'major', notes }), tune = line('t', 'Tune', [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at, level: 0.5 })));
+      const plain = { name: 'Ça va', tempos: [{ beat: 0, bpm: 97 }, { beat: 300, bpm: 200 }], meters: [{ beat: 0, count: 6, of: 8 }], tracks: [{ name: 'One', channel: 3, program: 73, notes: [{ at: 0, long: 1, midi: 60, level: 0.5 }, { at: 299.5, long: 200, midi: 127, level: 1 }] }] };
+      const back = readMidi(writeMidi(plain)), n0 = back.tracks?.[0]?.notes || [];
+      check('*** what is written is read back the same ***', back.name === 'Ça va' && near(back.tempos[0].bpm, 97) && near(back.tempos[1].bpm, 200) && back.tempos[1].beat === 300 && back.meters[0].count === 6 && back.meters[0].of === 8 && back.tracks[0].program === 73 && back.tracks[0].channel === 3 && n0.length === 2 && near(n0[1].at, 299.5) && near(n0[1].long, 200) && n0[1].midi === 127 && near(n0[0].level, 0.5, 0.005), J([back.problem, back.tempos, back.meters, n0]));
+      const again = readMidi(writeMidi({ tracks: [{ channel: 0, notes: [{ at: 0, long: 4, midi: 60, level: 1 }, { at: 1, long: 1, midi: 60, level: 1 }, { at: 1, long: 2, midi: 60, level: 0.2 }] }] })).tracks[0].notes;
+      check('*** a key struck again while it is down: the first ends there, and does not cut the second ***', again.length === 2 && again[0].long === 1 && again[1].long === 2, J(again)); check('no notes: no crash', !!readMidi(writeMidi({ name: 'x' })).problem);
+
+      let s = S.addRow(S.changeSong(S.newSong('m1', 'A file'), { bpm: 120, meter: '3/4' })); const a = s.rows[0].id; s = S.changeRow(S.putClip(s, a, tune, 0, 12), a, { sound: 'ready:marimba' });
+      s = S.addRow(s); const b = s.rows[1].id; s = S.putClip(s, b, PHRASES.beat[0], 0, 12); s = S.addRow(s); const q = s.rows[2].id; s = S.changeRow(S.putClip(s, q, tune, 0), q, { quiet: true });
+      s = S.putNumber(S.putNumber(s, { instance: a, port: 'level' }, 0, 0.2), { instance: a, port: 'level' }, 8, 1); s = S.putNumber(S.putNumber(s, { instance: S.SONG, port: 'speed' }, 0, 100), { instance: S.SONG, port: 'speed' }, 8, 140);
+      const file = readMidi(midiOfSong(s)), want = S.notesIn(s), of = (id) => want.filter((n) => n.row === id), t1 = file.tracks.find((t) => t.program === 12), dr = file.tracks.find((t) => t.drums);
+      check('*** every note of a song is in its file, where it plays ***', t1?.notes.length === of(a).length && t1.notes.every((n, i) => near(n.at, of(a)[i].at) && n.midi === of(a)[i].midi) && dr?.notes.length === of(b).length && of(b).every((n) => dr.notes.some((x) => near(x.at, n.at) && x.midi === hitNote(n.hit))), J([t1?.notes.length, of(a).length, dr?.notes.length, of(b).length]));
+      const time = msOf(S.speedsOf(s)), theirs = msOf(file.tempos); check('*** and at the same time, through a change of speed ***', [0, 1, 5.25, 8, 11].every((x) => near(time(x), theirs(x), 1)) && file.meters[0].count === 3, J([0, 5.25, 11].map((x) => [time(x), theirs(x)])));
+      check('a row that is off is not in it', file.tracks.length === 2); check('a quieter start is a control, for the row alone', near(t1.volume, 0.2, 0.01), String(t1?.volume)); check('an empty song makes none', midiOfSong(S.newSong()) === null);
+      check('every sound here has a number there, and one back', INSTRUMENTS.every((k) => { const p = programOf(`ready:${k}`); return p >= 0 && p < 128; }) && Array.from({ length: 128 }, (_, i) => soundOf(i)).every((x) => INSTRUMENTS.includes(x.slice(6))), Array.from({ length: 128 }, (_, i) => soundOf(i)).filter((x) => !INSTRUMENTS.includes(x.slice(6))).join());
+
+      const small = songOfMidi(readMidi(smallSong())), sm = small.song, all = S.notesIn(sm);
+      check('*** a file becomes rows, each with its instrument ***', sm.name === 'A test' && sm.rows.map((r) => r.name).join() === 'Bass,Flute,Kit' && sm.rows[0].sound === 'ready:bass' && sm.rows[1].sound === 'ready:flute' && !sm.rows[2].sound && !small.left && !small.cut && !small.slow, J(sm.rows.map((r) => [r.name, r.sound])));
+      check('*** with every note where it was ***', all.filter((n) => n.row === sm.rows[1].id).map((n) => `${n.at}:${n.midi}`).join() === '4:60,5:62,6:64,7:65,8:67,9:69,10:71,11:72' && all.filter((n) => n.hit).length === 12 && all.find((n) => n.row === sm.rows[0].id).long === 4, J(all.slice(0, 6)));
+      const round = Array.from({ length: 128 }, (_, i) => [i / 2, 0.4, 40 + (i % 8)]), held = [[14, 6, 60], [30, 1, 62]];
+      const big = songOfMidi(readMidi(midiBytes([{ name: 'Round', channel: 0, program: 33, notes: round }, { name: 'Held', channel: 1, program: 48, notes: held }], { tempos: [[0, 120], [16, 90], [32, 300]] }))), r0 = big.song.rows[0], r1 = big.song.rows[1];
+      check('*** what goes round is one clip, many times ***', r0.spots.length === 4 && new Set(r0.spots.map((x) => x.clip)).size === 1, J(r0.spots)); check('*** a note held over the end of a clip is not cut ***', S.notesIn(big.song).filter((n) => n.row === r1.id).map((n) => [n.at, n.long]).join('|') === '14,6|30,1', J(r1.spots));
+      const sp = (x) => S.numberAt(big.song, { instance: S.SONG, port: 'speed' }, x); check('*** its changes of speed come along, and one that is too fast is said ***', near(sp(0), 120) && near(sp(15), 120) && near(sp(16), 90) && near(sp(31), 90) && sp(32) === TEMPO.max && big.slow === true, J(big.song.tracks));
+      const slide = Array.from({ length: 600 }, (_, i) => [i / 4, 60 + i / 10]), sl = songOfMidi(readMidi(midiBytes([{ name: 'x', channel: 0, notes: [[0, 1, 60], [149, 1, 60]] }], { tempos: slide }))).song; check('six hundred small steps are one slope', sl.tracks[0].keys.length <= 6 && near(S.numberAt(sl, { instance: S.SONG, port: 'speed' }, 100), 100, 0.5), J(sl.tracks[0].keys.length));
+      const lots = songOfMidi(readMidi(midiBytes(Array.from({ length: 20 }, (_, i) => ({ name: `T${i}`, channel: i % 9, notes: Array.from({ length: i + 1 }, (_, k) => [k, 0.5, 60]) }))))); check('more parts than rows: the ones with the most notes, and it says how many are left', lots.song.rows.length === S.ROWS_MOST && lots.left === 4 && lots.song.rows[0].name === 'T4', J([lots.left, lots.song.rows.map((r) => r.name)]));
+      const twice = songOfMidi(readMidi(midiOfSong(big.song))).song; check('*** out and in again, it is the same song ***', J(S.notesIn(twice).map((n) => [Math.round(n.at * 100), n.midi])) === J(S.notesIn(big.song).map((n) => [Math.round(n.at * 100), n.midi])) && twice.rows.map((r) => r.sound).join() === big.song.rows.map((r) => r.sound).join());
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

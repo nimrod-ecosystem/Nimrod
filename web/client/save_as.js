@@ -193,8 +193,8 @@ export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, 
 }
 
 /** Hand a file over. From a press. */
-export function handOver(doc, name, text) {
-  const a = doc.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function handOver(doc, name, text, type = 'application/json') {
+  const a = doc.createElement('a'), url = URL.createObjectURL(new Blob([text], { type }));
   a.href = url; a.download = name; a.hidden = true;
   doc.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
