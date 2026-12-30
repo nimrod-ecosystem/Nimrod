@@ -131,6 +131,7 @@ export const EDIT_WORDS = Object.freeze({
   removed: (name) => `Took ${name} off your page.`,
   lost: 'A change made here was not kept: your page was just changed on another device.',
   failed: 'Could not save that just now. Try again in a little while.',
+  refused: 'That was not saved. Change your page on your own phone or computer, signed in.',
   newer: 'This part of your page needs a newer version of the site to show.',
   aboutEmpty: 'Nothing here yet. Press Edit my page to write something about you.',
   aboutLabel: 'About me (people who see your page will read this)',

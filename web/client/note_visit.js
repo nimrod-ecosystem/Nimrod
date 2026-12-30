@@ -163,6 +163,7 @@ export function mountNoteVisit(root, {
   let note = null;
   let status = 'loading';       // 'loading' | 'ok' | 'refused' | 'error'
   let nameMsg = '';
+  let nameFixed = false;        // a screen in a room, with nobody signed in on it: the server keeps the name as it is
   const ac = new AbortController();
   const who = personName || 'them';
 
@@ -197,13 +198,14 @@ export function mountNoteVisit(root, {
         ${screens.length > 1 ? `<div class="r-chips" data-nv-screens>${screens.map((s) => `
           <button class="r-chip${s.id === cur.id ? ' on' : ''}" data-nv-screen="${esc(s.id)}" aria-pressed="${s.id === cur.id}">${esc(s.name)}</button>`).join('')}</div>` : ''}
         ${cur.has_note ? '' : `<p class="h-hint" data-nv-nopanel>${esc(cur.name)} does not show notes yet. A note you leave is kept, and shows as soon as it does.</p>`}
-        <form class="h-new nv-name" data-nv-name-form>
+        ${nameFixed ? `<p class="h-hint" data-nv-name-fixed>Your notes say “${esc(displayName || SOMEONE)}”. To change that name,
+          open Nimrod on your own phone or computer, signed in.</p>` : `<form class="h-new nv-name" data-nv-name-form>
           <label>You sign notes as
             <input type="text" data-nv-name maxlength="${MAX_NAME}" value="${esc(displayName)}" placeholder="${SOMEONE}" aria-label="Your name on notes"></label>
           <button type="submit" class="h-btn">Save name</button>
         </form>
         <p class="h-hint">Shown on every note you leave, on any screen. Leave it empty and your notes say “${SOMEONE}”.</p>
-        <p class="r-msg" data-nv-name-msg role="status">${esc(nameMsg)}</p>
+        <p class="r-msg" data-nv-name-msg role="status">${esc(nameMsg)}</p>`}
         <div class="nv-note" data-nv-note style="position:relative;min-height:320px"></div>
       </div>`;
     const host = root.querySelector('[data-nv-note]');
@@ -250,6 +252,7 @@ export function mountNoteVisit(root, {
     try {
       const me = await get('/api/me');
       displayName = (me.body && typeof me.body.display_name === 'string') ? me.body.display_name : '';
+      nameFixed = me.body?.screen === true && me.body?.signed_in !== true;
       const s = await get(screensURL(personId));
       if (s.status === 403 || s.status === 404) status = 'refused';
       else if (!s.body) status = 'error';

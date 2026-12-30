@@ -59,13 +59,13 @@ function row(initial = {}) {
 
 // A fake server for the visitor side: /api/me, the screen list, the name PUT. Note rows go through a
 // fake events factory, so what the page asks for (which URL) is what is checked.
-function fakeServer({ screens = [{ id: 's1', name: 'Bedside', has_note: true }], screensStatus = 200, name = '' } = {}) {
+function fakeServer({ screens = [{ id: 's1', name: 'Bedside', has_note: true }], screensStatus = 200, name = '', me = {} } = {}) {
   const calls = [];
   const srv = { name, calls, puts: [] };
   srv.fetch = async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET' });
     const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
-    if (url === '/api/me') return res(200, { user: 'vis', display_name: srv.name });
+    if (url === '/api/me') return res(200, { user: 'vis', display_name: srv.name, ...me });
     if (url.endsWith('/notes/screens')) return res(screensStatus, screensStatus === 200 ? { screens } : { detail: 'no' });
     if (url === '/api/me/display-name') {
       const { name: n } = JSON.parse(init.body);
@@ -200,6 +200,21 @@ try {
       && Object.keys(srv.streams).includes('/api/people/p9/notes/s0/note') && !!host.querySelector('[data-nv-nopanel]'));
     v.destroy();
     check('destroy empties it and lets go of the note', host.innerHTML === '' && v.note() === null);
+  }
+
+  section('the visitor: a screen in a room does not change the name notes are signed with');
+  {
+    for (const [what, me, fixed] of [['a screen with nobody signed in on it', { screen: true, signed_in: false }, true],
+      ['a screen somebody signed in on', { screen: true, signed_in: true }, false], ['a phone or computer', { screen: false, signed_in: true }, false]]) {
+      const srv = fakeServer({ name: 'Aunt Dolly', me });
+      const host = scratch();
+      const v = mountNoteVisit(host, { personId: 'p9', user: 'vis', fetchImpl: srv.fetch, eventsFor: srv.eventsFor, output: null });
+      await v.ready; await tick();
+      check(`${what}: ${fixed ? 'says the name and where to change it, with no form' : 'the form is there'}`,
+        !!host.querySelector('[data-nv-name-fixed]') === fixed && !!host.querySelector('[data-nv-name-form]') === !fixed
+        && (!fixed || /Aunt Dolly/.test(host.querySelector('[data-nv-name-fixed]').textContent)) && !!host.querySelector('[data-note]'));
+      v.destroy();
+    }
   }
 
   section('the visitor: nobody set a name, or there are no screens');

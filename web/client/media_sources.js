@@ -57,10 +57,13 @@ export function mediaUrl(baseUrl, path) {
 export function createMediaSourcesClient({ user, base = '', cache = false, personId = null,
   devicePhotos = devicePhotosOn, setDevicePhotos = setDevicePhotosOn } = {}) {
   const scope = personId ? `?person_id=${encodeURIComponent(personId)}` : '';
+  let mayChange = true;            // the server's `can_change` with the last list: false from a screen in a room
   async function fetchList() {
     const res = await fetch(`${base}/api/media-sources${scope}`, { headers: authHeaders(user) });
     if (!res.ok) throw httpError(res, `GET /api/media-sources -> ${res.status}`);
-    return (await res.json()).sources;
+    const got = await res.json();
+    mayChange = got.can_change !== false;
+    return got.sources;
   }
   // `cache:true` opts into offline resilience: the registry (which folder → which
   // base_url) survives a coordination-server outage, so photos/personal can still
@@ -151,7 +154,7 @@ export function createMediaSourcesClient({ user, base = '', cache = false, perso
     if (!res.ok) throw httpError(res, `PATCH /api/media-sources/${id} -> ${res.status}`);
     return res.json();
   }
-  return { list, add, remove, moveTo, setOnRemove, personId: () => personId || null };
+  return { list, add, remove, moveTo, setOnRemove, personId: () => personId || null, canChange: () => mayChange };
 }
 
 // ------------------------------------------------------------------------- REMOVE THIS PICTURE (2026-10-10)

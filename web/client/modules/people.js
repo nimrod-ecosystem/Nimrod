@@ -1186,7 +1186,7 @@ registerModule(
       pageState.set({ sections });
       pageDoc = pageState.get() || pageDoc;
       render();
-      saving = saving.then(() => pageState?.flush?.()).catch(() => { why = new Map([['edit', EDIT_WORDS.failed]]); render(); });
+      saving = saving.then(() => pageState?.flush?.()).catch((err) => { why = new Map([['edit', err?.status === 403 ? EDIT_WORDS.refused : EDIT_WORDS.failed]]); render(); });
       return true;
     }
     function startEditing() {
@@ -1337,7 +1337,7 @@ registerModule(
       pageState.set(patch);
       pageDoc = pageState.get() || pageDoc;
       render();
-      saving = saving.then(() => pageState?.flush?.()).catch(() => { why = new Map([['edit', EDIT_WORDS.failed]]); render(); });
+      saving = saving.then(() => pageState?.flush?.()).catch((err) => { why = new Map([['edit', err?.status === 403 ? EDIT_WORDS.refused : EDIT_WORDS.failed]]); render(); });
     }
 
     // ---- the switch -------------------------------------------------------------------------------------

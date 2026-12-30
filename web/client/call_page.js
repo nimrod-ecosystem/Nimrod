@@ -509,7 +509,7 @@ export async function mountCallPage(root, {
         ${MESH_MAX_OTHERS.video + 1} people on video (${MESH_MAX_OTHERS.audio + 1} with sound only). A relay server
         that you run or rent could carry bigger calls, with every call encrypted so the relay cannot see or hear it.
         <b>This is not built yet:</b> whatever is set here, calls stay direct.</p>
-      ${relay ? `
+      ${relay && r.can_change === false ? '<p class="cp-note" data-relay-signed-in>Change this on your own phone or computer, signed in.</p>' : relay ? `
       <label class="cp-check"><input type="checkbox" data-relay-on${r.enabled ? ' checked' : ''}> Use a relay server for bigger calls</label>
       <label class="cp-field"><span>Relay address (starts with wss://)</span>
         <input type="url" data-relay-url value="${esc(r.url || '')}" placeholder="wss://relay.example.org" autocomplete="off"></label>
