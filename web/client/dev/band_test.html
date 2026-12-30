@@ -27,6 +27,7 @@ import { MUSIC_SCHEMA, SHARED_TAGS, describe, fits, moveTo } from '../music_sche
 import { motifFor } from '../motif.js';
 import { hitSamples, VOICES } from '../rhythm_tracks.js';
 import { createFakeAudioContext } from '../game_tones.js';
+import { msOf } from '../midi_file.js';
 import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
@@ -241,6 +242,24 @@ function rig(opts = {}) {
         check('*** sixteen rows, each clip ending as the next begins: not a note is missing ***', many.every(Boolean) && r.said.length === 128 && r.band.state().loops === 0, String(r.said.length)); r.band.destroy();
         const f = rig({ tempos: SONG_TEMPO }); check('*** a song may be faster than the panels go, and they are as they were ***', f.band.tempo(200) === 200 && f.band.tempo(999) === 240 && TEMPO.max === 160);
         f.band.tempo(240); f.band.loop({ phrase: FOURS, sound: 'a', at: 0 }); f.band.play(); f.go(10); const F = by(f, 'a'); check('...with every note in its place', F.length > 39 && F.every((n, i) => near1(n.at, 0.1 + i * 0.25)) && f.band.state().late === 0, String(F.length)); f.band.destroy();
+      }
+      {
+        // Faster in small steps from beat 4 to beat 12, then all at once slower: as songs.js writes one, a step to each sixteenth note.
+        const speeds = [{ beat: 0, bpm: 60 }, ...Array.from({ length: 32 }, (_, i) => ({ beat: 4 + i / 4, bpm: 60 + (i + 1) * 4 })), { beat: 16, bpm: 50 }], ms = msOf(speeds), sec = (beat, from = 0) => 0.1 + (ms(beat) - ms(from)) / 1000;
+        const song = (r) => { r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 20 }); r.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 24 }); };
+        const r = rig({ tempos: SONG_TEMPO }); const ok = r.band.speeds(speeds); song(r); r.band.play(); r.go(16);
+        const A = by(r, 'a'), H = by(r, 'h');
+        check('*** speeds told ahead: every note is when the MIDI file has it ***', ok && A.length === 20 && A.every((n, i) => near1(n.at, sec(i)) && n.midi === 60 + (i % 4)), J(A.map((n, i) => [n.at, sec(i)])));
+        check('*** ...and ends when the file has it, through every change ***', H.length === 3 && H.every((n, i) => near1(n.long, sec(i * 8 + 8) - sec(i * 8)) && n.stops === 0) && A.every((n, i) => near1(n.long, sec(i + 0.9) - sec(i))), J(H.map((n, i) => [n.long, sec(i * 8 + 8) - sec(i * 8)])));
+        check('...the place and the speed it says are right', near(ms(r.band.beat()) / 1000, r.ac.currentTime - 0.1, 0.002) && r.band.state().tempo === 50 && r.band.state().late === 0, J([r.band.beat(), r.band.state().tempo]));
+        r.band.play({ from: 10 }); const t = r.ac.currentTime; song(r); r.go(4);
+        const B = r.said.filter((n) => n.name === 'a' && n.at > t); check('*** a jump: the speeds go on from there ***', B.length > 4 && B.every((n) => { const beat = [...Array(20).keys()].find((k) => near1(n.at, t + sec(k, 10))); return beat !== undefined && n.midi === 60 + (beat % 4); }), J(B.map((n) => n.at - t)));
+        const b0 = r.band.beat(); r.band.tempo(120); r.go(1); const b1 = r.band.beat(); r.go(2); check('*** a hand on the speed ends the list ***', r.band.state().tempo === 120 && near(r.band.beat() - b1, 4, 0.01) && b1 > b0, J([b0, b1, r.band.beat()])); r.band.destroy();
+
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 8 }); s.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 8 }); s.band.play(); s.go(2.1);
+        s.band.speeds([{ beat: 0, bpm: 60 }, { beat: 4, bpm: 120 }]); s.go(6); const S = by(s, 'a');
+        check('*** told while it plays: from its beat, and a held note is cut to the new end ***', S.length === 8 && near1(S[4].at, 4.1) && near1(S[5].at, 4.6) && near1(S[7].at, 5.6) && near1(by(s, 'h')[0].cuts[0], 6.1), J([S.map((n) => n.at), by(s, 'h')[0]]));
+        check('nonsense is no list, and changes nothing', !s.band.speeds([]) && !s.band.speeds('x') && !s.band.speeds([null, { beat: 'a', bpm: 3 }]) && s.band.state().tempo === 120 && s.band.speeds([{ beat: 0, bpm: 999 }]) && (s.go(0.2), s.band.state().tempo === 160) && s.band.speeds(null) && s.band.state().tempo === 160, String(s.band.state().tempo)); s.band.destroy();
       }
       {
         // A speaker 0.3 s behind, as over Bluetooth, on a browser that says which moment is being heard.
