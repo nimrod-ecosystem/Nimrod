@@ -144,7 +144,7 @@ export function setupFields(state, title = 'This module') {
       maxLength: SETUP_NAME_MAX }, { key: FOR_NEW_KEY, label: `Start new ${title} panels on this setup`, kind: 'toggle', level: 'advanced', default: false,
       note: 'For panels you add from now on. The ones you have stay as they are.' });
     const kept = cur && state.setupVersions?.();
-    if (kept?.list.length) fields.push({ key: SETUP_VERSION_KEY, label: `Versions of “${cur.name}”`, kind: 'choice', level: 'standard', default: 'now',
+    if (kept?.list.length) fields.push({ key: SETUP_VERSION_KEY, label: `Versions of “${cur.name}”`, kind: 'choice', acts: true, level: 'standard', default: 'now',
       options: [...(kept.now === null ? [{ value: 'now', label: 'As it is now' }] : []), ...kept.list.map((v) => ({ value: String(v.at), label: v.words }))],
       note: 'Going back changes every panel that uses this setup. How it is now is kept as a version first.' });
     return fields;

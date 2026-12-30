@@ -670,9 +670,11 @@ try {
     check('*** while it is being edited, the wait does not take the place away: it waits again ***', probe().view === 'place' && pending().length > 0, J(probe().view));
     // "Open a place" on Town's own row moves between them, and the list follows.
     row(e, 'panel:t1').click();
-    sec(e, 's').querySelector('[data-em-step="1"][data-em-key="openPlace"]').click();
     const next = PLACE_IDS[PLACE_IDS.indexOf('kingHall') + 1];
-    check('*** Town\'s row: › on "Open a place" opens the next place, and its things are the list now ***',
+    check('it opens from the list, and is not stepped: every place on the way would open', !sec(e, 's').querySelector('[data-em-step][data-em-key="openPlace"]'));
+    sec(e, 's').querySelector('[data-em-list="openPlace"]').click();
+    document.querySelector(`.chp-dialog [data-chp-pick="${next}"]`)?.click();
+    check('*** Town\'s row: "Open a place" opens the one taken, and its things are the list now ***',
       await until(() => probe().place === next && kids(e).length === (EDITABLE_PLACES.includes(next) ? recipeFor(next, probe().deck, {}).items.length : 0)),
       `${probe().place} ${kids(e).length}`);
     check('...and "Add a piece" is on Town\'s row while a place is open', !EDITABLE_PLACES.includes(next) || !!sec(e, 's')?.querySelector('[data-em-row="addPiece"]'));

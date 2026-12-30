@@ -1221,7 +1221,7 @@ export function createArrangement({
     });
     return [{ value: '', label: 'Nothing' }, ...list];
   }
-  const spotField = (s, key = 'spot') => ({ key, label: `On ${s.label.charAt(0).toLowerCase()}${s.label.slice(1)}`, kind: 'choice',
+  const spotField = (s, key = 'spot') => ({ key, label: `On ${s.label.charAt(0).toLowerCase()}${s.label.slice(1)}`, kind: 'choice', acts: true,
     level: 'essential', default: '', options: spotChoices(), note: 'a panel that is somewhere else changes places with this one' });
   /** Put panel `id` ('' for nothing) in spot `spotId`. One at a time with every other placement (`placeTurn`). */
   function putInSpot(spotId, id) {

@@ -537,7 +537,7 @@ registerModule(
         help: open ? 'This place: press a thing in it, or choose one in the list, to move it. Every change is kept.'
           : 'The town. Open a place to move what is in it.',
         fields: [
-          { key: 'openPlace', label: 'Open a place', kind: 'choice', level: 'essential', default: '',
+          { key: 'openPlace', label: 'Open a place', kind: 'choice', acts: true, level: 'essential', default: '',
             options: [{ value: '', label: 'The whole town' }, ...PLACE_IDS.map((id) => ({ value: id, label: placeInfo(id, deck).label }))] },
           ...(open ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: furniturePicture, level: 'essential', default: '', options: addOptions(),
             note: 'it goes in the middle of the wall or the floor, to move from there' }] : []),

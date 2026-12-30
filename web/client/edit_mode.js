@@ -78,7 +78,7 @@
 // argued at EDIT_DEFAULTS). Done is never hidden and never dimmed.
 
 import { getManifest } from './module.js';
-import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayValue, showsAtLevel } from './settings_fields.js';
+import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayValue, showsAtLevel, opensPicker, chooseModeHere } from './settings_fields.js';
 import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
 import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
@@ -341,7 +341,7 @@ export function optionRows(sel, { level = EDIT_DEFAULTS.level } = {}) {
   }).map((f) => {
     const v = fieldValue(f, vals);
     return { key: f.key, label: f.label, value: v, shown: displayValue(f, v), field: f,
-      cycle: !!f.cycleable && !f.adds, adds: !!f.adds && !!f.cycleable, text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
+      cycle: !!f.cycleable && !f.acts, list: opensPicker(f, { mode: chooseModeHere() }), text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
   });
 }
 
@@ -415,7 +415,11 @@ export function parseTyped(field, raw) {
 const VIEWS = new Set();
 function keepTypingIn(panelId) { for (const v of [...VIEWS]) if (v.panelId === panelId) v.keep(); }
 
-/** On the host of the options, once something was added from a list there (the one editor's list of what is in the room follows). */
+// THE LIST BUTTON (2026-12-30), where the settings menu's own rule says a choice opens a list (settings_fields.js `opensPicker`: more than PICKER_OVER, or one that
+// `acts`). Beside ‹ and ›, not instead of them: stepping a long list of fonts and watching the words change is a good way to choose. FOR taking them away: one stop
+// fewer for a switch. A person who steps through has no list button, so they pay nothing. Only a choice that acts loses its ‹ and ›.
+const listButton = (r) => `<button type="button" class="n-btn is-soft em-btn" data-em-list="${esc(r.key)}" data-em-focus="${esc(r.key)}:p" aria-haspopup="dialog" aria-label="${esc(`${r.label}: see them all`)}">Choose…</button>`;
+/** On the host of the options, once something was taken from a list there (the one editor's list of what is in the room follows). */
 export const ADDED_EVENT = 'em-added';
 
 /**
@@ -463,14 +467,13 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
-          <span class="em-c">${r.adds
-            ? `<button type="button" class="n-btn is-soft em-btn" data-em-list="${esc(r.key)}" data-em-focus="${esc(r.key)}:p" aria-haspopup="dialog" aria-label="${esc(`${r.label}: see them all`)}">Choose…</button>`
+          <span class="em-c">${r.list && !r.cycle ? listButton(r)
             : r.cycle
             ? `<button type="button" class="n-btn is-soft em-btn" data-em-step="-1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:-1" aria-label="${esc(`${r.label}: back one`)}">‹</button>`
               // (row 2.145 step 2) The typed box, between the two: only where asked, only on a number.
               + (typed && r.field.kind === 'number'
                 ? `<input class="em-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-em-num="${esc(r.key)}" data-em-focus="${esc(r.key)}:n" aria-label="${esc(`${r.label}, type a number${r.field.unit ? ` in ${r.field.unit === '%' ? 'percent' : r.field.unit === '°' ? 'degrees' : r.field.unit}` : ''}`)}" value="${esc(shownNumber(r.field, r.value))}">`
-                : '')
+                : '') + (r.list ? listButton(r) : '')
               + `<button type="button" class="n-btn is-soft em-btn" data-em-step="1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:1" aria-label="${esc(`${r.label}: next`)}">›</button>`
             : r.text
               // A secret (a key, a pass phrase; row 2.83) is a HIDDEN box with a Show button, opened empty as before.
@@ -542,7 +545,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       b.setAttribute('aria-pressed', show ? 'true' : 'false');
       return;
     }
-    // A row that ADDS something (settings_fields.js listOptions): the shared list, with a picture of each and a search. Taking one adds it.
+    // The shared list, with a picture of each where there is one, and a search. Taking one sets it (or adds it: settings_fields.js `adds`).
     if (ds.emList) {
       const f = rowField(ds.emList);
       if (!f || list) return;
