@@ -228,3 +228,9 @@ export function createUndo(max = DRAFT_UNDO_MAX) {
     clear() { stack.length = 0; },
   };
 }
+
+/** A blank board of the shape somebody asked for. Named, because an unnamed board is one more
+ *  thing to work out later from a switcher that says "board". */
+export function blankBoard({ cols = 3, rows = 2, name = 'My board' } = {}) {
+  return normalizeBoard({ id: `own-${Date.now().toString(36)}`, name, cols, rows, cells: [] });
+}

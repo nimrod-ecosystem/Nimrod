@@ -9,8 +9,10 @@
 // (input_runtime.js, from the same note). While it is up it takes the page's presses, so the dashboard being built under it does
 // not act on them too.
 //
-// What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), asking somebody
-// to come, spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
+// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the ask is handed over with the rest and sent then. If the board goes with
+// nothing to hand it to, it says that nobody was asked: silence could be taken for somebody on their way (come_ask.js).
+//
+// What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
 // the dashboard's own connection.
 
 import { mountModule } from './module.js';
@@ -18,6 +20,7 @@ import { createBus } from './bus.js';
 import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
+import { speak } from './voice.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
@@ -37,7 +40,7 @@ const LOOK_MS = 50;                    // how often it looks for that moment
  *   drop()      go, handing nothing over (another page is taking this one's place)
  */
 export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null,
-  makeGamepads = null, waitMs = WAIT_MS } = {}) {
+  makeGamepads = null, waitMs = WAIT_MS, say = speak } = {}) {
   const key = pageKey(search);
   const note = readNote(key, storage);
   if (!note) return null;
@@ -59,7 +62,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   const level = Number.isFinite(note.level) ? note.level : 1;
   const row = { ...note.row, scan: !!note.scan };
   const state = memoryState(row);
-  const events = [];
+  const events = [], asks = new Map();         // asks: person id -> who, so two presses ask once
   let board = null, wants = false, inst = null, runtime = null, gone = false;
   const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
 
@@ -69,6 +72,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, onFinger, true);
     try { runtime?.destroy(); offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
     host.remove();
+    if (asks.size) say('That page is not open now, so nobody was asked to come.');
   }
   // A QUIET MOMENT: nothing held, nothing being said, and the last press long enough ago that a shaky second one, or a scan's
   // pause after a choice, is over. All of that is this board's to finish.
@@ -97,6 +101,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
     // The panel's own id, so a switch set to one panel's one card finds it. Its bus is its own: the dashboard hears none of this.
     inst = mountModule('board', { mount: box, bus, state, output, instanceId: note.id, user: note.user || null,
       events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
+      askLater: (who) => { if (who?.id) asks.set(who.id, who); },
       keepFirst: (b) => { board = b; return () => {}; } });
     inst.init();
     const saved = note.inputs ? { [INPUTS_KEY]: note.inputs } : {};
@@ -124,9 +129,10 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       if (gone) return;
       // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
-      const got = { words: board.words(), lit: board.lit(), wants, events, ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      asks.clear();
       go();                                    // first, so two boards never answer one press
-      handOver(note.id, got);
+      if (!handOver(note.id, got) && got.asks.length) say('The board is not on this page now, so nobody was asked to come.');
     },
     drop: go,
   };

@@ -229,6 +229,27 @@ try {
   check('...and then it goes', !early.el.isConnected);
   channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
 
+  // A CARD THAT ASKS SOMEBODY TO COME (made up): asked by the dashboard's board, which has the account, once.
+  const wasRow = row.get().board;
+  row.set({ board: { ...own, cells: [{ id: 'come', word: 'Come here', act: 'come', come: { id: 'r', name: 'Robin' } }, ...own.cells] } });
+  const asked = [], toldNobody = [];
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents(),
+    askLater: (who) => asked.push(who.name) });
+  real.init();
+  writeNote('kiosk', { ...base, inputs, row: { ...row.get() } }, box);
+  const openAsk = async () => { both.length = 0; early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, say: (t) => toldNobody.push(t) }); await sleep(30); press(card(early.el, 'Come here')); };
+  await openAsk();
+  press(card(early.el, 'Come here'));
+  check('a card that asks somebody to come: nothing is claimed on the early board', !asked.length && !both.length, both.join());
+  await early.finish();
+  check('*** ...and the dashboard\'s board asks, once ***', asked.join() === 'Robin' && !toldNobody.length, `${asked} / ${toldNobody}`);
+  await openAsk();
+  early.drop();
+  check('*** a page that goes before it could ask says nobody was asked ***', asked.length === 1 && toldNobody.length === 1 && /nobody was asked/.test(toldNobody[0]), toldNobody.join());
+  row.set({ board: wasRow });
+  await sleep(30);
+
   // THE PERSON'S SWITCHES ARE NOT IN FORCE YET
   await start();
   let switchesIn;
@@ -276,7 +297,7 @@ try {
   }
   const extra = [...listed].filter((u) => !need.has(u)), missing = [...need].filter((u) => !listed.has(u));
   const names = (l) => l.map((u) => u.split('/').pop()).join(', ');
-  // A file missing from the list still loads, one round later, so a few are allowed: ten of about 120 costs little, and a
+  // A file missing from the list still loads, one round later, so a few are allowed: ten of about 90 costs little, and a
   // person adding one import should not have to come here. One the board no longer needs would only slow it down.
   check('kiosk.html asks first for the files the board needs', missing.length <= 10 && !extra.length, `add: ${names(missing)}; take out: ${names(extra)}`);
 } catch (e) { check('unexpected error', false, String((e && e.stack) || e)); }
