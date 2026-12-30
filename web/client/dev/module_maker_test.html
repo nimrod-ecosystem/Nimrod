@@ -774,6 +774,11 @@ try {
     }
     t.press(`pick:${id}`); n.press('take'); check('taken away', !sofa()); v.press('undo');
     t.press('add'); t.press('add:chest'); check('*** something added is in the room, and picked ***', project().place.rooms.a.things.at(-1).of === 'chest' && /Chest/i.test(n.el.querySelector('h2').textContent), n.el.textContent.slice(0, 60));
+    // Their names have a colon in them, as the button's own does: only "brick" and "cast" got through, and a box went in.
+    for (const of of ['brick:base-lighthouse', 'cast:kenny']) {
+      t.press('add'); t.press(`add:${of}`); const got = project().place.rooms.a.things.at(-1).of;
+      check(`*** ${of} from its button is what goes in the room ***`, got === of && !/is gone/.test(n.el.textContent), got); v.press('undo');
+    }
     check('Wires shows both', w.all('.se-wires li').length === 2, w.el.textContent.slice(0, 200));
     v.press('play');
     check('*** Play: the ways to walk are buttons, and the rest says to press Stop ***', ['go:up', 'jump', 'use', 'stop'].every((a) => v.all(`[data-act="${a}"]`).length) && [t, n, w].every((x) => /Press Stop/.test(x.el.textContent)));
