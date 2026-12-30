@@ -1232,7 +1232,8 @@ try {
     // ON A PHONE: the page here is as wide as it is, so the narrow layout is asked for by hand, over a board as tall as a phone.
     const cell = rec().el.closest('[data-editing]') || rec().el;
     const looks = document.createElement('style');
-    looks.textContent = '.kiosk{width:375px;height:760px}.se-main{flex-direction:column}.se-tree{width:auto;max-height:30%}.se-ins{width:auto;max-height:45%}.se[data-se-part] .se-tree{height:58px;max-height:none}';
+    looks.textContent = '.kiosk{width:375px;height:760px}.se-main{flex-direction:column}.se-tree{width:auto;max-height:30%}.se-ins{width:auto;max-height:45%}.se[data-se-part] .se-tree{height:58px;max-height:none}'
+      + '.se[data-se-asks] .se-tree{display:none}.se[data-se-asks] .se-ins{flex:0 1 auto;max-height:none}.se[data-se-asks] .se-why{max-height:2.8em;overflow:auto}';
     document.head.append(looks);
     const was = cell.getAttribute('style');
     cell.style.cssText = 'position:absolute;left:0;top:0;width:375px;height:760px';
@@ -1253,9 +1254,17 @@ try {
     await to((el) => el?.dataset.emRun === 'delete'); e.scan.select();
     const whole = () => { const b = ins.getBoundingClientRect(); return ['delete-yes', 'cancel'].every((id) => { const r = run(id)?.getBoundingClientRect(); return r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); };
     check('*** on a phone, Delete it and Cancel are in view under the question, without scrolling ***', await until(() => whole() && ins.scrollTop === 0),
-      J([ins.scrollTop, ins.clientHeight, ins.scrollHeight]));
+      J([ins.scrollTop, ins.clientHeight, ins.scrollHeight, e.el.querySelector('[data-se-bar]').offsetHeight, e.el.querySelector('.se-main').clientHeight, e.el.querySelector('[data-se-status]').textContent, e.el.querySelector('[data-se-help]').textContent]));
+    {
+      // Room to spare: twice the words (a board deleted before adds a sentence, and letters are wider on another computer) still fit.
+      const q = e.el.querySelector('[data-se-help]'), said = q.textContent;
+      q.textContent = `${said} ${said}`;
+      check('*** ...and with a question twice as long ***', whole() && ins.scrollHeight <= ins.clientHeight + 1, J([ins.scrollTop, ins.clientHeight, ins.scrollHeight]));
+      q.textContent = said;
+    }
     check('...the light on Cancel, and one press on is Delete it', e.scan.current()?.dataset.emRun === 'cancel' && (e.scan.next(), e.scan.current()?.dataset.emRun === 'delete-yes'));
     e.scan.next(); e.scan.select();
+    check('...answered, the list of things is there again', await until(() => !e.el.hasAttribute('data-se-asks') && e.el.querySelector('[data-se-tree]').getBoundingClientRect().height > 0));
     check('...Cancel: the light is on Delete this board again, and the rest is back', await until(() => e.scan.current()?.dataset.emRun === 'delete' && e.scan.stops().length > 10));
     check('...and the board goes back where it was when the board itself is chosen', await until(() => !cell.style.translate && !e.el.hasAttribute('data-se-part')), cell.style.translate);
     rec().el.querySelectorAll('.ab-card')[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));

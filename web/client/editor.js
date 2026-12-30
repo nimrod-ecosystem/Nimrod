@@ -853,6 +853,7 @@ export function openSceneEditor(opts = {}) {
     const top = !sameThing || (asks && !askingPrev) ? 0 : askingPrev && !asks ? topBefore : insTop;
     askingPrev = asks;
     insEl.toggleAttribute('data-se-asking', asks);
+    box.toggleAttribute('data-se-asks', asks);
     drawBar(node, editing);
     drawTree();
     drawInspector(node, editing);
@@ -1675,6 +1676,11 @@ html[data-se-words-shown] [data-wording-changed]{outline:3px double var(--focus,
   .se-main{flex-direction:column}
   .se-tree{width:auto;max-height:30%}
   .se-ins{width:auto;max-height:45%}
+  /* A question has the room it needs, so its answers are in view under it (2026-12-30: 22px too tall on GitHub, so the question had scrolled up to show
+     Cancel). The list of things makes way until it is answered: only the answers can be reached then. */
+  .se[data-se-asks] .se-tree{display:none}
+  .se[data-se-asks] .se-ins{flex:0 1 auto;max-height:none}
+  .se[data-se-asks] .se-why{max-height:2.8em;overflow:auto}
   .se[data-se-part] .se-tree{flex:none;height:58px;max-height:none}
   .se[data-se-part] .se-why{max-height:2.8em;overflow:auto}
 }`;
