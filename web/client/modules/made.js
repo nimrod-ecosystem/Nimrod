@@ -19,6 +19,8 @@ import { escapeHtml as esc } from '../card_face.js';
 import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { allPortsOf, SET } from '../wires.js';
+import { musicFor } from '../maker_music.js';
+import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject } from '../maker_project.js';
 import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
 import { btn, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
@@ -55,7 +57,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     project = createProject({ state: { get: () => ({ project: mine }) }, rootBus: root, apart: mine.id, brickRow: () => read(bricks),
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => x.id !== ctx.instanceId); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)), titleOf: (type) => getManifest(type)?.title || type,
-      clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx) });
+      clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => rowOf(SOUNDS)) });
     hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, say, speaks: () => cfg.speak, name: `made:${made.id}` });
     offPlay = project.subscribe((w) => { if (w !== 'now') bars(); });
   }

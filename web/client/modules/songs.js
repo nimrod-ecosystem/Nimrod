@@ -412,7 +412,7 @@ registerModule(
         offs.push(bindWalk(bus, TYPE, { next: () => walks().next(), prev: () => walks().prev(), select: () => walks().select() }), followPanelSpeaker(state, () => [band]), kept.on(() => { player.changed(); draw(); say(); }));
         for (const [s, fn] of [[shared, () => draw()], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         offs.push(() => { try { mine?.flush?.(); mine?.destroy?.(); } catch { /* fine */ } });
-        own.set(state?.get?.() || {}); draw(); tell(kept.note() || (song().rows.length ? 'Press Play.' : 'Add a row, and put a clip in it.')); say();
+        own.set(state?.get?.() || {}); draw(); tell(kept.note() || (S.longOf(song()) ? 'Press Play.' : song().rows.length ? 'Put a clip in.' : 'Add a row, and put a clip in it.')); say();
       },
       onShow() { draw(); },
       // A song goes on while another page is looked at, as music here does.

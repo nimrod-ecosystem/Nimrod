@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>maker_music: a song in a scene</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{width:1000px;height:640px;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>A song in a scene (row 2.878)</h1>
+<p>A project holds a song, and the line of time and the wires play it. The sound card is a pretend one, so nothing comes out of a speaker.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import * as S from '../songs.js';
+import { songsIn, ROW as SONG_BOOK } from '../songs_kept.js';
+import { cleanSongs, withSong, endOfSongs, createMusic, musicFor, playPort, overPort, SONGS, STOP, LOUD, SONGS_MOST, STOP_AFTER_MIN } from '../maker_music.js';
+import { createProject, readProject, readdressed, fromFile } from '../maker_project.js';
+import { cleanLine, momentWords } from '../maker_timeline.js';
+import { stepWords } from '../maker_trace.js';
+import { MAKER_TYPES } from '../modules/module_maker.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mountModule } from '../module.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+function ears() { const said = []; return { said, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: [] }; said.push(e); return { stop(t) { e.stops.push(t); } }; }, quiet() {} }) }; }
+function looks() { const all = new Set(); return { every: (fn) => { all.add(fn); return () => all.delete(fn); }, look: () => { for (const f of [...all]) f(); }, count: () => all.size }; }
+const clip = (midi) => ({ id: 'low', name: 'Low', beats: 4, role: 'keys', key: 60, mode: 'major', sound: 'ready:bell', notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: midi + at })) });
+/** A song of so many beats, at 120 a minute. */
+function made(id, name, midi = 60, long = 8) { const s = S.addRow(S.changeSong(S.newSong(id, name), { bpm: 120 })); return S.putClip(s, s.rows[0].id, clip(midi), 0, long); }
+const A = made('sa', 'Evening walk'), B = made('sb', 'Rain', 40);
+
+try {
+  section('which songs a project holds');
+  {
+    const one = withSong(null, A), two = withSong(one.songs, B);
+    check('*** a copy is held ***', one.id === 'm1' && two.id === 'm2' && one.songs.m1 !== A && one.songs.m1.name === 'Evening walk', J([one.id, two.id]));
+    const newer = withSong(two.songs, S.changeSong(A, { bpm: 90 })); check('*** the same song again takes its place ***', newer.id === 'm1' && Object.keys(newer.songs).length === 2 && newer.songs.m1.bpm === 90);
+    let many = null; for (let i = 0; i < SONGS_MOST; i += 1) many = withSong(many, made(`s${i}`, `Song ${i}`)).songs; check('no more than the most, and it says so', /the most/.test(withSong(many, B).why) && !withSong(many, { ...many.m2 }).why);
+    check('one with nothing in it is not', /nothing in/.test(withSong(null, S.newSong('sx')).why) && /could not/.test(withSong(null, { a: 1 }).why));
+    let big = S.addRow(S.newSong('sbig', 'Big')); big = S.putClip(big, big.rows[0].id, { ...clip(60), beats: 2000, notes: Array.from({ length: 4000 }, (_, i) => ({ at: i / 2, long: 0.4, midi: 60 })) }, 0); check('... nor one that is too long to keep', !!big && /too long/.test(withSong(null, big).why), J(withSong(null, big)).slice(0, 200));
+    check('nonsense is left out', J(cleanSongs({ m1: 5, x: A, m0: A, __proto__: A })) === '{}' && J(cleanSongs('no')) === '{}' && J(Object.keys(cleanSongs({ m3: A }))) === '["m3"]');
+    const e = endOfSongs(two.songs); check('*** it can be played, stopped, turned down, and waited for ***', J(e.takes.map((p) => p.id)) === J(['m1-play', 'm2-play', STOP, LOUD]) && J(e.sends.map((p) => p.id)) === '["m1-over","m2-over"]' && e.takes[0].label === 'Play “Evening walk”', J(e)); check('no songs, no end', endOfSongs({}) === null && endOfSongs(null) === null);
+    const row = { song: A, kept_s1: B, kept_s2: { broken: true } }; check('the songs in a row, the open one first', songsIn(row).map((s) => s.name).join() === 'Evening walk,Rain' && songsIn(null).length === 0);
+  }
+
+  section('what is heard');
+  {
+    const ac = createFakeAudioContext(), e = ears(), t = looks(), over = []; let timers = [];
+    const m = createMusic({ instrumentFor: e.instrumentFor, every: t.every, onOver: (id) => over.push(id), setTimer: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimer: () => {}, band: { fx: null, makeContext: () => ac, every: t.every, hidden: () => false } });
+    const run = (s) => { for (let i = 0; i < s * 20; i += 1) { ac.currentTime += 0.05; t.look(); } };
+    check('nothing is opened before a song', t.count() === 0); check('*** a song plays ***', m.play('m1', A) && m.now() === 'm1'); run(1); check('... and is heard', e.said.length > 0 && e.said[0].midi === 60, J(e.said[0]));
+    const n = () => e.said.filter((x) => x.midi === 60).length, was = n(); m.play('m1', A); run(0.3); check('*** asked for again, it goes on and does not begin again ***', n() === was, J([was, n()]));
+    m.play('m2', B); run(0.5); check('*** another takes its place ***', m.now() === 'm2' && e.said.some((x) => x.midi === 40) && !over.length); run(6); check('*** at its end it is over, and says so once ***', m.now() === null && over.join() === 'm2', J([m.now(), over]));
+    m.play('m1', A); m.level(0); run(0.5); check('*** turned all the way down it still goes on ***', m.now() === 'm1' && n() > was); m.level(1); m.stop(); check('stopped is not over', m.now() === null && over.length === 1);
+    const round = S.changeSong(A, { again: true }); m.play('m1', round); run(12); check('one that goes round goes on', m.now() === 'm1'); const [f, ms] = timers.at(-1); check('*** and stops by itself after an hour ***', ms === STOP_AFTER_MIN * 60000 && (f(), m.now() === null) && over.length === 2, J([ms, over]));
+    m.destroy(); check('gone: nothing plays, and nothing is left running', !m.play('m1', A) && t.count() === 0, String(t.count()));
+  }
+
+  section('in a project');
+  const base = createProject({ rootBus: createBus() }).get(), kept = (v = {}) => memoryState(structuredClone(v)), room = `${base.place.id}.${base.place.rooms.a.id}`, lamp = createProject({ rootBus: createBus() }).ends().find((e) => e.takes.some((p) => p.id === 'toggle') && e.room === 'a').id.split('.').slice(1).join('.');
+  const line = cleanLine({ long: 4, again: false, tracks: [{ to: { instance: SONGS, port: LOUD }, keys: [[0, 1], [2, 0]] }], moments: [{ at: 1, to: { instance: SONGS, port: playPort('m1') } }, { at: 3, to: { instance: SONGS, port: STOP } }] });
+  const scene = { ...base, line, songs: { m1: A }, format: 'nimrod.project.v8', needs: ['line', 'moments', 'songs'] };
+  {
+    const got = readProject(JSON.parse(J(scene))); check('*** a project says it needs them ***', got.needs.includes('songs') && got.songs.m1.name === 'Evening walk', J(got.needs)); check('one without does not', !(base.needs || []).includes('songs') && !('songs' in base));
+    check('*** a copy of it, and a file of it, have the song too ***', readdressed(got, 'other').songs.m1.name === 'Evening walk' && fromFile(JSON.parse(J(scene)), { id: 'other' }).project.songs.m1.name === 'Evening walk');
+    const ends = [endOfSongs(got.songs)]; check('in words', momentWords(line.moments[0], ends) === 'Play “Evening walk”: Music' && momentWords(line.moments[0], []) === 'Something that is gone', momentWords(line.moments[0], ends));
+    for (const apart of ['', 'm9']) {
+      let ms = 0, beats = [], tellOver = null; const said = [], bus = createBus();
+      const q = createProject({ state: kept({ project: { ...scene, wires: [{ from: { instance: SONGS, port: overPort('m1') }, to: { instance: `${base.place.id}.${lamp}`, port: 'toggle' } }] } }), rootBus: bus, apart, clock: () => new Date(2026, 5, 1, 12, 0, 0, ms), setTimer: (f, n) => { if (n < 1000) beats.push(f); return beats.length; }, clearTimer: () => {}, lessMotion: () => false, flashLimit: () => 1,
+        makeMusic: (f) => { tellOver = f; return { play: (id, s) => said.push(`play ${id} ${s.name}`), stop: () => said.push('stop'), level: (v) => said.push(v), now: () => 'm1', destroy: () => said.push('gone') }; } }); await q.ready;
+      const go = (s) => { ms = s * 1000; const f = beats.pop(); beats = []; f?.(); }, w = apart ? ' (as a panel)' : ''; check(`no wire is broken${w}`, q.broken().size === 0, J([...q.broken()])); q.play(); go(0.5); check(`nothing before it is time${w}`, !said.length, J(said));
+      go(1.02); check(`*** the line plays it at its second${w} ***`, said.includes('play m1 Evening walk'), J(said)); check(`*** and turns it down as it goes${w} ***`, Math.abs(said.at(-1) - 0.49) < 0.02, J(said)); check('... and is not slowed for it, as it is not seen', q.pace().slow === 1, String(q.pace().slow));
+      const before = J(q.nowIn('a')); tellOver('m1'); check(`*** when it is over, a wire can do something${w} ***`, J(q.nowIn('a')) !== before, J([before, q.nowIn('a')]));
+      go(3.02); check(`*** and stops it at another${w} ***`, said.includes('stop') && said.at(-1) === 0, J(said)); q.stop(); check('Stop stops it', said.at(-1) === 'stop'); check('*** looked back at, it is there by name ***', q.happened().some((s, i, all) => /Play “Evening walk”/.test(stepWords(s, i, all.length, q.allEnds()).what)), J(q.happened()[0])); q.destroy(); check('and it is let go', said.at(-1) === 'gone');
+    }
+    const bus = createBus(), said = [], q = createProject({ state: kept({ project: { ...base, songs: { m1: A, m2: B }, wires: [], format: 'nimrod.project.v8', needs: ['songs'] } }), rootBus: bus, setTimer: () => 0, clearTimer: () => {}, makeMusic: () => ({ play: (id) => said.push(id), stop: () => said.push('stop'), level() {}, now: () => null, destroy() {} }) }); await q.ready;
+    check('*** a wire can play it, with no line at all ***', q.addWire({ from: { instance: room, port: 'entered' }, to: { instance: SONGS, port: playPort('m2') } }).ok); q.play(); await wait(0); check('... as soon as somebody comes in', said.includes('m2'), J(said)); q.stop(); q.undo(); check('Undo', !q.get().wires.length); q.destroy();
+    const silent = createProject({ state: kept({ project: scene }), rootBus: createBus(), setTimer: () => 0, clearTimer: () => {} }); await silent.ready; silent.play(); silent.stop(); check('where nothing is heard, it plays without', silent.song() === null); silent.destroy();
+  }
+
+  section('with the buttons, in the Module Maker');
+  {
+    const row = kept(), book = kept({ song: A, kept_sb: B }), ac = createFakeAudioContext(), e = ears(), t = looks(), bus = createBus(), el = document.createElement('div'); el.className = 'box'; document.getElementById('host').append(el); applyTheme(el, 'default');
+    const makeScene = (c, o) => { queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => [400, 300, 4], rectOf: () => null, destroy() {} }; };
+    const rows = { module_maker: row, [SONG_BOOK]: book }, m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: 'f1', state: kept(), makeState: (k) => (rows[k] ||= kept()), makerIO: { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, musicIO: { instrumentFor: e.instrumentFor, every: t.every, band: { fx: null, makeContext: () => ac, every: t.every, hidden: () => false } }, screenPanels: () => [], panelRec: () => null, reducedMotion: false }); m.init(); await wait();
+    const has = (a) => el.querySelector(`[data-act="${a}"]`), press = (a) => { const b = has(a); if (!b || b.disabled) throw new Error(`${a} is off`); b.click(); }, project = () => row.get().project, moments = () => project().line?.moments || [], pane = () => el.querySelector('[data-pane="time"]') || el;
+    const pick = async (n) => { for (let i = 0; i < 100 && !document.querySelector('.chp-dialog'); i += 1) await wait(); const b = [...document.querySelectorAll('.chp-dialog button')].find((q) => q.textContent.trim() === n); check(`the songs have ${n}`, !!b, document.querySelector('.chp-dialog')?.textContent); b?.click(); await wait(40); };
+    press('side:time'); const start = J(project()); check('before there is one, only the way to bring one in', !!has('song') && !has('hush') && !has('loud'));
+    press('song'); await pick('Evening walk'); check('*** a song is in, and on the line at once ***', project().songs.m1.name === 'Evening walk' && J(moments()) === J([{ at: 0, to: { instance: SONGS, port: 'm1-play' } }]) && /Play “Evening walk”/.test(has('moment:0').textContent), J(moments()));
+    press('song'); await pick('Rain'); check('*** another is in, to be played by hand or by a wire ***', project().songs.m2.name === 'Rain' && moments().length === 1 && !!has('sing:m2'));
+    { const was = J(project()), T = MAKER_TYPES.view; press('songout:m2'); press('song'); for (let i = 0; i < 100 && !document.querySelector('.chp-dialog'); i += 1) await wait();
+      // The way out is the first row, the songs the second: into it, and on to the second song.
+      for (const v of ['next', 'next', 'select', 'next', 'select']) bus.publish(`${T}/${v}`, {}); await wait();
+      check('*** one switch can pick a song from the list ***', !document.querySelector('.chp-dialog') && J(project()) === was, document.querySelector('.chp-dialog')?.outerHTML.slice(0, 600)); }
+    press('at:1'); press('sing:m2'); press('at:1'); press('hush'); check('*** played and stopped at the moments shown ***', J(moments().map((x) => [x.at, x.to.port])) === '[[0,"m1-play"],[1,"m2-play"],[2,"stop"]]', J(moments()));
+    press('loud'); check('*** how loud it is, is on the line ***', project().line.tracks[0].to.instance === SONGS && !has('loud') && /Music: How loud/.test(pane().textContent), J(project().line.tracks)); press('value:-0.1'); check('... and a press makes it less', project().line.tracks[0].keys.at(-1)[1] === 0.9, J(project().line.tracks[0].keys));
+    book.set({ song: S.changeSong(A, { bpm: 90 }) }); press('song'); await pick('Evening walk'); check('*** the newer one in its place, and what plays it stays ***', project().songs.m1.bpm === 90 && moments().length === 3, String(project().songs.m1.bpm));
+    { // The bar over the panel, as on a page: once somebody steps with a switch, the ways to go are clear of it.
+      const v = document.createElement('div'); v.className = 'view'; v.style.cssText = 'position:relative;width:1000px;height:640px'; el.replaceWith(v); el.style.margin = '0'; v.append(el); v.insertAdjacentHTML('beforeend', '<div class="v-dock-bottom" style="position:absolute;left:0;right:0;bottom:0"><div class="tb-bar" style="height:60px;visibility:hidden"></div></div>');
+      const bar = v.querySelector('.tb-bar'), under = () => el.querySelector('.mk-bottom').getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+      press('play'); const before = under(); bus.publish(`${MAKER_TYPES.view}/next`, {}); check('*** the first press of a switch brings the ways to go up above the bar ***', before > 50 && under() < 1, J([before, under()]));
+      press('go:up'); check('... and they stay there when a finger puts the light out', under() < 1, String(under())); press('stop'); check('not when it is stopped', under() > 50, String(under())); v.lastElementChild.remove(); }
+    press('play'); for (let i = 0; i < 80 && !e.said.length; i += 1) { await wait(); ac.currentTime += 0.05; t.look(); } check('*** Play: it is heard ***', e.said.some((x) => x.midi === 60), J(e.said.slice(0, 2))); press('stop'); check('Stop: it is not', e.said.every((x) => x.stops.length || x.at + x.long < ac.currentTime + 1));
+    press('songout:m2'); check('*** taken out, with what played it ***', !project().songs.m2 && J(moments().map((x) => x.to.port)) === '["m1-play","stop"]' && project().line.tracks.length === 1, J(moments())); press('undo'); check('*** Undo brings all of it back ***', !!project().songs.m2 && moments().length === 3);
+    press('songout:m2'); press('songout:m1'); check('*** the last one out: nothing of music is left ***', !project().songs && !project().line && !(project().needs || []).includes('songs'), J([project().line, project().needs])); for (let i = 0; i < 20 && J(project()) !== start && !has('undo').disabled; i += 1) press('undo'); check('and Undo goes all the way', J(project()) === start);
+    book.set({ song: null, kept_sb: null }); press('song'); await wait(40); check('with no songs, it says where to make one', !document.querySelector('.chp-dialog') && /Make one in Songs/.test(el.textContent)); m.destroy(); el.remove();
+  }
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed === 0 ? 'pass' : 'fail';
+document.title = (failed === 0 ? '✓ ' : '✗ ') + 'maker_music';
+</script>
+</body>
+</html>

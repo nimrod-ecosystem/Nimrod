@@ -32,6 +32,9 @@ import { getManifest } from '../module.js';
 import { allPortsOf, SET } from '../wires.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
+import { musicFor } from '../maker_music.js';
+import { songsIn, ROW as SONG_BOOK } from '../songs_kept.js';
+import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject, openProject, readProject, fromFile } from '../maker_project.js';
 import { createSaved, readSaved, FILE_MOST } from '../save_as.js';
 import { freeName } from '../home_dashboard.js';
@@ -107,11 +110,13 @@ function projectFor(ctx) {
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
        titleOf: (type) => getManifest(type)?.title || type,
-       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: reducedMotionOf(ctx), flashLimit: () => flashLimit(ctx) });
+       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: reducedMotionOf(ctx), flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => p.rowFor(SOUNDS)) });
     p.opened = createOpened({ project: p, panelRec: (id) => ctx.panelRec?.(id) || null, manifestOf: getManifest });
     p.canOpen = () => { let here = []; try { here = (ctx.screenPanels?.() || []).filter((x) => mayOpen(x.type) && ctx.panelRec?.(x.id)?.state); } catch { here = []; }
       return [...here.map((x) => ({ value: `panel:${x.id}`, label: `${x.name} (on this dashboard)` })), ...offeredManifests().filter((m) => mayOpen(m.type, m)).map((m) => ({ value: `type:${m.type}`, label: m.title || m.type })).sort((a, b) => a.label.localeCompare(b.label))]; };
     const rows = new Map(); p.rowFor = (k) => { if (!rows.has(k)) rows.set(k, row(k)); return rows.get(k); };
+    // Asked each time: Songs may be a panel on another screen.
+    p.songBook = async () => { const h = p.rowFor(SONG_BOOK); await h?.load?.(); if (h?.answered && !await h.answered()) throw new Error('not known'); return songsIn(h?.get?.()); };
     p.made = createMadeRows({ here: state, keepHere: p.keepBeside, openLogin: (o) => ctx.makeMadeRow?.(o) }); const end = p.destroy; p.destroy = () => { p.made.destroy(); end(); };
     p.bricks = bricks; p.old = old; Promise.resolve(old?.load?.()).catch(() => {});
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
