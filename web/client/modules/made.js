@@ -23,7 +23,7 @@ import { musicFor, createWaiting } from '../maker_music.js';
 import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject } from '../maker_project.js';
 import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
-import { btn, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
+import { btn, lackLine, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { mountMakerView } from '../maker_view.js';
 import { createMaker } from '../world_things.js';
 
@@ -74,7 +74,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       view = mountMakerView(stage, { project, maker, row, still, onSay: (t) => hand.say(t), onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
     } else if (!playing && view) { view.destroy(); view = null; }
     top.innerHTML = playing ? '' : made ? `<h2>${esc(made.name)}</h2><div class="mk-row">${btn('play', '▶ Play', ' is-go')}</div>` : choose(); top.hidden = playing; top.style.maxHeight = playing ? '' : '100cqh';
-    el.querySelector('.mk-bottom').innerHTML = playing ? asking || `${hand.moves()}<p role="status" data-said>${esc(said || project.get().story || '')}</p>` : '';
+    el.querySelector('.mk-bottom').innerHTML = playing ? asking || `${hand.moves()}<p role="status" data-said>${esc(said || project.get().story || '')}</p>${lackLine(project)}` : '';
     hand?.bar();
     if (key) (el.querySelector(`[data-act="${CSS.escape(key)}"]`) || el.querySelector('[data-act]'))?.focus({ preventScroll: true });
     if (lit && !el.contains(light.current())) light.restart();

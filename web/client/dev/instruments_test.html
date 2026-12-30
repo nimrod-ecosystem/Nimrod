@@ -24,7 +24,7 @@ import * as I from '../instruments.js';
 import { READY, readySound, normalizePatch } from '../synth.js';
 import { instrumentOf, CEILING, MAX_NOTES } from '../synth_play.js';
 import { TYPE, GAP_MS } from '../modules/instruments.js';
-import { SHARED_KEY, savedSounds, DEFAULT_SOUND } from '../sound_names.js';
+import { SHARED_KEY, SOUND_PREFIX, savedSounds, DEFAULT_SOUND } from '../sound_names.js';
 import { SHARED_TAGS, ROLES } from '../music_schema.js';
 import { PRESS_MS } from '../piano_keys.js';
 import { mountModule, getManifest } from '../module.js';
@@ -194,6 +194,12 @@ try {
     act('pick:ready:brass'); act('less:bright'); inst.destroy(); check('destroy empties the place', host.innerHTML === '');
     const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
     check('*** opened again: the same sound, turned the same way ***', again.impl.__probe().now.name === 'Brass' && again.impl.__probe().feel.bright === -1);
+    {
+      const opts = {}; let polled = 0; const shared = { ...memState(), startPolling() { polled += 1; } };
+      const h = box(), w = mountModule(TYPE, { ...ctx, mount: h, state: memState(), makeState: (k, o) => { opts[k] = o; return shared; } }); await w.init(); const press = (a) => h.querySelector(`[data-act="${a}"]`).click();
+      check('*** it asks to hear of a sound kept in another panel ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts])); const one = (name, from, updated) => ({ [`${SOUND_PREFIX}one`]: normalizePatch({ ...readySound(from), id: 'one', name, updated }) });
+      shared.set(one('One', 'keys', 1)); press('pick:mine:one'); press('more:bright'); shared.set(one('Uno', 'bell', 2)); const x = w.impl.__probe(); check('*** it can be picked, and when it is changed there, what was turned here is kept ***', x.now.name === 'Uno' && x.feel.bright === 1 && x.pick === 'mine:one', J([x.now.name, x.feel])); w.destroy(); h.remove();
+    }
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;

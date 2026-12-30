@@ -328,6 +328,19 @@ try {
     const bench = J(p().patch.blocks); inst.destroy(); check('destroy empties the place', host.innerHTML === '');
     const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
     check('*** opened again: what was on the bench ***', J(again.impl.__probe().patch.blocks) === bench); again.destroy();
+
+    section('*** a sound kept in another panel ***');
+    {
+      const mine = S.normalizePatch({ ...S.readySound('keys'), id: 'one', name: 'One', updated: 1 }); const opts = {}; let polled = 0; const shared = { ...memState({ [`${SOUND_PREFIX}one`]: mine }), startPolling() { polled += 1; } };
+      const h = box(), w = mountModule(TYPE, { ...ctx, mount: h, state: memState({ bench: mine }), makeState: (k, o) => { opts[k] = o; return shared; }, soundVersions: createSaved({ kind: 'sound', dbName: `${vdb}-b`, folder: false, ask: false }) }); await w.init();
+      const press = (a) => h.querySelector(`[data-act="${a}"]`).click(), rows = () => h.querySelector('[data-sounds]').textContent, on = () => J(w.impl.__probe().patch.blocks), put = (id, name, more) => shared.set({ [`${SOUND_PREFIX}${id}`]: S.normalizePatch({ ...mine, id, name, updated: 2, ...more }) });
+      check('*** it asks to hear of them ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts]));
+      press('more:b3.cutoff'); const work = on(); h.querySelector('[data-sounds] details').open = true; h.querySelector('[data-act="save"]').focus(); put('two', 'Two');
+      check('*** it is in the list, and what is on the bench stays ***', /Two/.test(rows()) && on() === work); check('*** an open list stays open, and the focus stays where it was ***', h.querySelector('[data-sounds] details').open && document.activeElement?.dataset.act === 'save');
+      put('one', 'One', { blocks: S.readySound('bell').blocks, cables: S.readySound('bell').cables }); check('*** the sound on the bench is changed there: the work here is not replaced, and it says they differ ***', on() === work && /changed since/.test(rows()));
+      press('rename'); put('three', 'Three'); check('*** a question somebody is answering is not taken away ***', !!h.querySelector('.aip')); { const i = h.querySelector('.aip input'); i.value = 'Uno'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } await sleep(30);
+      check('...and the list catches up after it', /Three/.test(rows()) && /Uno/.test(rows()) && on() === work); w.destroy(); h.remove(); indexedDB.deleteDatabase(`${vdb}-b`);
+    }
   }
   {
     const t = createGameTones({ makeContext: () => new OfflineAudioContext(1, RATE, RATE), fx: null, volume: 0.5 });

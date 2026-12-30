@@ -68,13 +68,15 @@ registerModule(
     let name = DEFAULT_KIT; let kit = readyKit('drums');
     let changing = false; let chosen = 0; let learning = false; let last = 0;
     let said = ''; let drawn = ''; let allTimer = 0; let skipClick = false; let undo = [];
+    let putting = false; let later = false; let tones = '';      // our own change is being kept; another panel's waits for a question to be answered; the sounds on the pads, as they were when the speaker took them
     const glows = new Map(); const offs = [];
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
     const mine = () => savedKits(row());
     const $ = (q) => root.querySelector(q);
     const tell = (t) => { said = t; if (root) $('[data-say]').textContent = t; };
     const btn = (act, label, extra = '') => `<button type="button" class="n-btn is-tool" data-act="${act}" data-walk-key="${act}"${extra}>${label}</button>`;
-    const put = (patch) => { try { (shared || state)?.set?.(patch); return true; } catch (err) { console.error('drum pads: keep', err); tell('It could not be kept.'); return false; } };
+    const put = (patch) => { putting = true; try { (shared || state)?.set?.(patch); return true; } catch (err) { console.error('drum pads: keep', err); tell('It could not be kept.'); return false; } finally { putting = false; } };
+    const tonesNow = () => JSON.stringify(kit.pads.map((p) => (p?.tone ? soundNamed(p.tone, row()) : null)));
     const remember = () => { try { state?.set?.({ kit: name }); } catch { /* this place only */ } };
     const padSays = (i) => (isFull(kit.pads[i]) ? kit.pads[i].name : 'Empty');
     const missing = (p) => !!p?.file && !clips.get(p.file);
@@ -120,7 +122,7 @@ registerModule(
       if (!dead) draw();
     }
     function show(next, key) {
-      kit = next; name = `kit:${key}`;
+      kit = next; name = `kit:${key}`; tones = tonesNow();
       speaker?.rewire(); remember(); draw(); loadClips();
     }
     function glow(i) {
@@ -197,10 +199,21 @@ registerModule(
         } });
       return true;
     }
+    /** The row was changed in another panel. Every change made here is kept as it is made, so there is nothing unsaved to lose; Undo goes back to the kit as it was before the other panel's. */
+    function heard() {
+      if (dead || putting) return;                   // ours: whoever made it shows it
+      if (root.querySelector('.aip')) { later = true; return; }      // drawing now would take away the question somebody is answering
+      const now = kitNamed(name, row());             // one that was deleted there stays until another is picked
+      if (now && !Object.hasOwn(READY_KITS, name.slice(4)) && JSON.stringify(now) !== JSON.stringify(kit)) { undo = [...undo, { kit, name }].slice(-UNDO_MAX); show(now, now.id); return; }
+      const t = tonesNow(); if (t !== tones) { tones = t; speaker?.rewire(); }      // a sound of the Synth bench that is on a pad
+      draw();
+    }
+    const catchUp = () => { if (later && !dead) { later = false; heard(); } };
     async function ask(act, el) {
       const of = kit.id;
       if (act === 'delete') {
         const yes = await confirmInPlace(el, { lines: [`Delete ${kit.name}?`], yes: 'Delete it' });
+        catchUp();
         if (dead || !yes || kit.id !== of) return;
         const was = kit.name;
         put({ [`${KIT_PREFIX}${of}`]: null }); undo = [];
@@ -209,6 +222,7 @@ registerModule(
       }
       const isPad = act === 'padname'; const at = chosen;
       const to = await promptInPlace(el, { label: 'What is it called?', value: isPad ? kit.pads[at].name : kit.name, maxLength: isPad ? 24 : 40 });
+      catchUp();                                      // so a new name goes on the kit as it is now
       if (dead || !to || kit.id !== of) return;
       change(isPad ? withPad(kit, at, { name: to }) : { ...kit, name: to }, `It is called ${to}.`);
     }
@@ -264,7 +278,7 @@ registerModule(
 
     return {
       async init() {
-        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; } catch { shared = null; }
+        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; } catch { shared = null; }
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
@@ -274,6 +288,7 @@ registerModule(
         clips = createClips({ sounds });
         const was = kitNamed(state?.get?.()?.kit, row());
         if (was) { name = state.get().kit; kit = was; }
+        tones = tonesNow();
         mount.innerHTML = `<div class="dp" tabindex="0" role="group" aria-label="${TITLE}"><div class="dp-pads" data-pads data-walk-section role="group" aria-label="Pads"></div>`
           + '<p class="dp-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>';
         root = mount.firstElementChild;
@@ -300,11 +315,8 @@ registerModule(
         offs.push(bus.subscribe(`${TYPE}/note`, () => press('note')));
         offs.push(bus.subscribe(`${TYPE}/hear`, () => { if (!allTimer) press('hear'); }));
         offs.push(bus.subscribe(`${TYPE}/stop`, hush));
-        const off = shared?.subscribe?.(() => {
-          if (dead) return;
-          const now = kitNamed(name, row());             // changed in another panel; one that was deleted there stays until another is picked
-          if (now && !Object.hasOwn(READY_KITS, name.slice(4)) && JSON.stringify(now) !== JSON.stringify(kit)) show(now, now.id); else draw();
-        });
+        try { shared?.startPolling?.(); } catch (err) { console.error('drum pads: hearing of new sounds', err); }      // only a handle that polls hears of another panel's changes, as in songs.js
+        const off = shared?.subscribe?.(heard);
         if (typeof off === 'function') offs.push(off);
       },
       onShow() { midi?.show(true); draw(); },

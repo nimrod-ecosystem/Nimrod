@@ -17,7 +17,8 @@
 import { registerModule } from '../module.js';
 import { createStems, SONG_PARTS, EXTRAS } from '../stems.js';
 import { TRACKS } from '../rhythm_tracks.js';
-import { SHARED_KEY, instrumentFor, savedSounds, savedKits } from '../sound_names.js';
+import { SHARED_KEY, savedSounds, savedKits } from '../sound_names.js';
+import { createSongPads, missingDrums } from '../song_pads.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createMidiSend, channelsFor } from '../midi_out.js';
@@ -92,6 +93,11 @@ registerModule(
     const offs = [];
     const here = () => { try { return state?.get?.() || {}; } catch { return {}; } };
     const row = () => { try { return shared?.get?.() || {}; } catch { return {}; } };
+    // What it is played on, looked up again when a kit or a sound is made or changed in another panel, with the recordings on a kit's pads read before they are needed (song_pads.js, as Songs has it).
+    const pads = createSongPads({ row, sounds: ctx.padSounds || null }); let padsFor = '';
+    function readPads(changed = false) { const sounds = here().sounds || {}; const now = JSON.stringify(sounds); if (!changed && now === padsFor) return; padsFor = now; pads.ready(sounds); }
+    /** A recording is on the device it was made on. On another, that is said when its kit is picked. */
+    const lacks = (name, still) => pads.ready(name).then((n) => { if (n && !dead && still()) tell(missingDrums(n)); });
     const set = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('song parts: setting', err); } apply(); };
     const $ = (q) => root.querySelector(q);
     const tell = (t) => { if (root) $('[data-say]').textContent = t; };
@@ -103,7 +109,7 @@ registerModule(
     function turn() { if (!send?.on()) { for (const k of Object.keys(turned)) delete turned[k]; return; } for (const p of PARTS) for (const [what, v] of [['level', levelOf(p.id) / 100], ['tone', (toneOf(p.id) + 100) / 200]]) { const k = `${p.id}/${what}`; if (turned[k] !== v) { turned[k] = v; send.turn(p.id, what, v); } } }
     function apply(ms) {
       if (dead || !music) return;
-      cfg = configFrom(here()); own.set(here());
+      cfg = configFrom(here()); own.set(here()); readPads();
       music.song(cfg.song); music.pace(cfg.pace / 100); music.open(cfg.open / 100);
       const sounds = here().sounds || {};
       for (const p of PARTS) music.part(p.id, { level: levelOf(p.id) / 100, tone: toneOf(p.id) / 100, sound: typeof sounds[p.id] === 'string' ? sounds[p.id] || null : null, ...(ms ? { ms } : {}) });
@@ -140,9 +146,12 @@ registerModule(
       return [['', 'The usual one'], ...(id === 'drums' ? kits : tones)];
     }
     const soundWord = (id) => soundsFor(id).find(([v]) => v === ((here().sounds || {})[id] || ''))?.[1] || 'The usual one';
+    const soundLine = (p) => `${p.name}: ${soundWord(p.id)}`;
     function soundsHtml() {
-      return PARTS.map((p) => btn(`sound:${p.id}`, `${esc(p.name)}: ${esc(soundWord(p.id))}`, ' aria-haspopup="dialog"')).join('');
+      return PARTS.map((p) => btn(`sound:${p.id}`, esc(soundLine(p)), ' aria-haspopup="dialog"')).join('');
     }
+    // In place: that row changes with every knob turned in Synth, and somebody may be dragging a slider here.
+    function nameSounds() { for (const p of PARTS) { const el = $(`[data-act="sound:${p.id}"]`); const t = soundLine(p); if (el && el.textContent !== t) el.textContent = t; } }
     function draw() {
       if (dead || !root) return;
       const page = $('[data-page]'); const doc = root.ownerDocument; const had = page.contains(doc.activeElement) ? doc.activeElement.dataset.walkKey : null; const open = !!page.querySelector('details')?.open;
@@ -178,7 +187,7 @@ registerModule(
       if (act === 'next_song') return press(`song:${TRACKS[(TRACKS.findIndex((t) => t.id === cfg.song) + 1) % TRACKS.length].id}`);
       if (verb === 'song') { const t = TRACKS.find((x) => x.id === arg); if (!t) return false; set({ song: t.id }); tell(`${t.title}. ${t.feel}.`); return true; }
       if (!p) return false;
-      if (verb === 'sound') return chooseFrom(`${p.name}: played on`, (here().sounds || {})[p.id] || '', soundsFor(p.id), (v) => { set({ sounds: { ...(here().sounds || {}), [p.id]: v } }); draw(); tell(`${p.name}: ${soundWord(p.id)}.`); });
+      if (verb === 'sound') return chooseFrom(`${p.name}: played on`, (here().sounds || {})[p.id] || '', soundsFor(p.id), (v) => { set({ sounds: { ...(here().sounds || {}), [p.id]: v } }); draw(); tell(`${p.name}: ${soundWord(p.id)}.`); lacks(v, () => (here().sounds || {})[p.id] === v); });
       if (verb === 'part') { const out = levelOf(p.id) > 0; mine(p, { [levelKey(p.id)]: out ? 0 : cfg[levelKey(p.id)] || p.start || 80 }); tell(`${p.name}: ${out ? 'out' : 'in'}.${on() ? '' : ' Press Play to hear it.'}`); return true; }
       const [, what, way] = /^(level|tone)(up|down)$/.exec(verb) || []; if (!what) return false;
       const was = what === 'level' ? levelOf(p.id) : toneOf(p.id); const to = Math.max(what === 'level' ? 0 : -100, Math.min(100, was + (way === 'up' ? STEP : -STEP)));
@@ -190,14 +199,14 @@ registerModule(
     return {
       ...own.impl,
       async init() {
-        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; } catch { shared = null; }
+        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; } catch { shared = null; }
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
         const doc = mount.ownerDocument;
         if (!doc.getElementById(STYLE_ID)) { const el = doc.createElement('style'); el.id = STYLE_ID; el.textContent = CSS; doc.head.append(el); }
         cfg = configFrom(here());
-        music = createStems({ song: cfg.song, audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'stems'}`, instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, row())),
+        music = createStems({ song: cfg.song, audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'stems'}`, instrumentFor: ctx.instrumentFor || pads.instrumentFor,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         mount.innerHTML = `<div class="st" tabindex="0" role="group" aria-label="${TITLE}"><p class="st-say" data-say role="status" aria-live="polite"></p><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
@@ -222,7 +231,9 @@ registerModule(
         hear(TOPICS.play, () => { if (!on()) play(); }); hear(TOPICS.stop, () => { if (on()) stop(); }); hear(TOPICS.toggle, () => press('toggle'));
         hear(TOPICS.part, (m) => guest(m)); hear(TOPICS.song, (m) => { if (m.song) press(`song:${m.song}`); else press('next_song'); }); hear(TOPICS.ask, () => { told = ''; paint(); });
         offs.push(bindWalk(bus, TYPE, walk), followPanelSpeaker(state, () => [music]), music.on('state', paint));
-        for (const [s, fn] of [[shared, () => draw()], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
+        // Drum pads and Synth have handles of their own on that row: only one that polls hears them, as in songs.js and made.js. 15 seconds is for when the push is down.
+        try { shared?.startPolling?.(); } catch (err) { console.error('song parts: hearing of new sounds', err); }
+        for (const [s, fn] of [[shared, () => { readPads(true); nameSounds(); }], [state, () => apply()]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         draw(); apply(); send.start(); tell('Press Play, then bring parts in and out.');
       },
       onHide() { for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },

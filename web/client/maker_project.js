@@ -290,12 +290,13 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     if (project.line.again || along < project.line.long) beat = setTimer(runLine, BEAT_MS);
   }
   // ---- songs (maker_music.js) ----
+  let lacks = '';
   /** How loud the music is now: as the line or a wire last said, or all the way. */
   const loud = () => music?.level(now[SONGS]?.[LOUD] ?? 1);
   function sing(port) {
     if (port === STOP) { music?.stop(); return; }
     const id = Object.keys(project.songs || {}).find((k) => playPort(k) === port); if (!id || !makeMusic) return;
-    try { music ||= makeMusic((was) => { if (!dead && playing) send(SONGS, songOver(was)); }); loud(); music.play(id, project.songs[id]); } catch (err) { console.error('module maker: a song', err); }
+    try { music ||= makeMusic((was) => { if (!dead && playing) send(SONGS, songOver(was)); }, (words) => { if (dead || !playing || words === lacks) return; lacks = words; tell('all'); }); loud(); music.play(id, project.songs[id]); } catch (err) { console.error('module maker: a song', err); }
   }
   const startTalks = () => createTalking({ find: (id) => project.talks?.[id] || null,
     onTurn(t) { tell('all'); let first = true; for (const f of [...listeners]) { try { f(t.say, first, t.by, true); } catch (err) { console.error('module maker: a talk', err); } first = false; } },
@@ -409,7 +410,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function stop() {
     if (!playing) return;
-    playing = false; inside = null; won = ''; deal = {}; clearTimer(tick); tick = null; clearTimer(beat); beat = null; talking?.destroy(); talking = null; music?.stop();
+    playing = false; inside = null; won = ''; deal = {}; clearTimer(tick); tick = null; clearTimer(beat); beat = null; talking?.destroy(); talking = null; music?.stop(); lacks = '';
     runner?.destroy(); runner = null;
     for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
     // What a steady input was last told belongs to that play: the next one starts from the project, not from there.
@@ -520,7 +521,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     /** Talks that were taken apart here and kept as projects of their own: [{ name, talk }]. */
     madeTalks: () => list().map(({ id, name }) => ({ name, talk: cleanTalk(keptAs(id)?.module?.list) })).filter((t) => t.talk),
     /** Which of its songs plays, or null. Whether the project would still fit in its row with this in it. */
-    song: () => music?.now() || null, lineEnds, fits(more) { try { return JSON.stringify({ ...read(), project: { ...project, ...more } }).length < ROW_LETTERS; } catch { return false; } },
+    song: () => music?.now() || null, /** What the song that plays has that is not on this device, in words, or ''. */ lacks: () => lacks, lineEnds, fits(more) { try { return JSON.stringify({ ...read(), project: { ...project, ...more } }).length < ROW_LETTERS; } catch { return false; } },
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */
