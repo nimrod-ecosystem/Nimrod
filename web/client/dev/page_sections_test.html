@@ -298,6 +298,34 @@ try {
     && await until(async () => J(((await serverPage()).data.sections || []).map((s) => s.kind)) === J(['self', 'messages', 'people', 'recommended', 'connect', 'nimrod']), 5000));
   barBtn('people', 'sec-down').click();
   check('Move down puts it back', await until(() => J(qa('[data-pp-sec]').map((w) => w.dataset.ppSecKind)) === J(BUILT_IN_KINDS), 3000));
+  // SAVED FIRST, SAID SECOND (2026-12-30, access_save.js): a part taken off, moved or added is drawn once the site has it.
+  {
+    const real = window.fetch, on = () => J(qa('[data-pp-sec]').map((w) => w.dataset.ppSecKind));
+    const said = () => q('[data-pp-card="edit"] .pp-why')?.textContent || '';
+    const press = async (go) => { go(); await until(() => /not saved/i.test(said()), 5000); };
+    try {
+      for (const [what, answer] of [['refused', async () => new Response('{}', { status: 403 })], ['the connection down', async () => { throw new TypeError('Failed to fetch'); }]]) {
+        window.fetch = (u, o) => (String(u).endsWith(`/state/${PAGE_KEY}`) && (o?.method === 'PUT' || what !== 'refused') ? answer() : real(u, o));
+        await press(() => barBtn('messages', 'sec-remove').click());
+        check(`*** ${what}: the part is still on the page, it says so, and there is nothing to put back ***`, on() === J(BUILT_IN_KINDS) && /not saved/i.test(said())
+          && !/Took/.test(said()) && !q('[data-pp-act="put-back"]'), said());
+        await press(() => barBtn('people', 'sec-up').click());
+        check('...and a move is not drawn either', on() === J(BUILT_IN_KINDS) && /not saved/i.test(said()), said());
+      }
+      // Saved, and the answer lost: the page is read again, and says what is true.
+      let once = true;
+      window.fetch = async (u, o) => { const r = await real(u, o); if (once && o?.method === 'PUT' && String(u).endsWith(`/state/${PAGE_KEY}`)) { once = false; throw new TypeError('Failed to fetch'); } return r; };
+      barBtn('people', 'sec-up').click();
+      check('*** moved, and the answer lost: drawn, and no word that it failed ***', await until(() => on() !== J(BUILT_IN_KINDS) && !said(), 5000) && !once, `${on()} ${said()}`);
+      once = true;
+      barBtn('messages', 'sec-remove').click();
+      check('*** taken off, and the answer lost: gone, said so, and it can be put back ***', await until(() => /Took Messages/.test(said()) && !q('[data-pp-sec="messages"]'), 5000) && !once && !!q('[data-pp-act="put-back"]'), said());
+      window.fetch = real;
+      q('[data-pp-act="put-back"]')?.click(); await until(() => !!q('[data-pp-sec="messages"]'), 5000);
+      barBtn('people', 'sec-down').click(); await until(() => on() === J(BUILT_IN_KINDS), 5000);
+    } finally { window.fetch = real; }
+    check('...and nothing is sent later by itself', await (async () => { await new Promise((r) => setTimeout(r, 600)); return J(((await serverPage()).data.sections || []).map((s) => s.kind)) === J(BUILT_IN_KINDS); })());
+  }
 
   barBtn('messages', 'sec-remove').click();
   check('*** Remove: Messages for you is gone, and the card says so ***', await until(() => !q('[data-pp-sec="messages"]'), 3000)
