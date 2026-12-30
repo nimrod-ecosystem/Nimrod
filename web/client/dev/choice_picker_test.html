@@ -241,7 +241,6 @@ try {
     check('*** one switch: a group leaves its options, and the light goes on to them ***', shows() === 'b1' && g.element.querySelector('[data-on]')?.dataset.chpGroup === 'grid', shows());
     g.select();
     check('...and the next press takes the only one', got === 'b1' && !document.querySelector('.chp-dialog'));
-    const one = openChoiceDialog({ options: opts(3).map((o) => ({ ...o, group: 'All one' })) });
     // The editors' rows (edit_mode.js) follow the same rule as the menu's.
     const { renderOptions, selectionFor } = await import('../edit_mode.js');
     const eh = stage(), wrote = [], vals = { long: 'o0', short: 'o0', act: 'o0' };
@@ -257,6 +256,7 @@ try {
     sayChooseMode(() => 'step'); v.refresh();
     check('somebody who steps through has only the arrows, but for one that acts', has() === '2,2,0+list', has());
     sayChooseMode(null); v.destroy();
+    const one = openChoiceDialog({ options: opts(3).map((o) => ({ ...o, group: 'All one' })) });
     check('one group is no groups', !one.element.querySelector('[data-chp-in]'));
     one.close();
   }
@@ -456,7 +456,7 @@ try {
       let v = f.options[0].value;
       for (let i = 0; i < f.options.length; i += 1) { seen.add(String(v)); v = stepValue(f, v, 1); }
       if (seen.size !== f.options.length || String(v) !== String(f.options[0].value)) bad.push(`${type}.${f.key}: step lap`);
-      if (opensPicker(f, { mode: 'step' })) bad.push(`${type}.${f.key}: opens in step mode`);
+      if (opensPicker(f, { mode: 'step' }) !== f.acts) bad.push(`${type}.${f.key}: ${f.acts ? 'acts, and is stepped' : 'opens in step mode'}`);
       // POINT: past the threshold it opens, and the picker has every option as a tile a switch can reach.
       if (opensPicker(f)) {
         lists.push(`${type}.${f.key} (${f.options.length})`);

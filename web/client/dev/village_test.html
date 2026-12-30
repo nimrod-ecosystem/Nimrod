@@ -101,6 +101,15 @@ try {
   check('taken down: nothing left counting', v.timers.pending() === 0);
   check('names nobody', !/cici|her screen/i.test(JSON.stringify(SETTINGS) + getManifest(TYPE).description));
 
+  {
+    // Loaves of bread threw from the day they came (2026-11-01), and the whole baker's street with them: nothing here had drawn them.
+    const { pieceAlone, sceneSvg } = await import('../village_kit.js');
+    const threw = (list, draw) => list.filter((k) => { try { return !draw(k); } catch { return true; } });
+    check('*** every scene draws, in both looks ***', !threw(Object.keys(VILLAGE_SCENES), (k) => ['crafted', 'toon'].every((look) => sceneSvg({ ...VILLAGE_SCENES[k].recipe, look }, {}).includes('</svg>'))).length,
+      threw(Object.keys(VILLAGE_SCENES), (k) => sceneSvg(VILLAGE_SCENES[k].recipe, {})).join());
+    check('*** every piece draws by itself, in both looks ***', !threw(Object.keys(PIECES), (k) => ['crafted', 'toon'].every((look) => pieceAlone(k, { look }))).length, threw(Object.keys(PIECES), (k) => pieceAlone(k)).join());
+  }
+
   section('editing, pure: the same rows as a room piece');
   const base = { label: 'Test', pieces: [{ cast: 'jess', x: 400, y: 800, scale: 0.62 }, { piece: 'cloud', x: 300, y: 200 }] };
   check('*** a piece\'s rows: left or right, nearer or further, size, rotation, facing (room_edits.js\'s names) ***',
