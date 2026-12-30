@@ -1,0 +1,46 @@
+# The sign-out test on Postgres, the live site's kind of database. A side branch's own check.
+name: postgres
+on:
+  push:
+    branches: ['pg-check*']
+permissions:
+  contents: read
+jobs:
+  postgres:
+    name: on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: throwaway }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r web/server/requirements.txt
+      # First the code before the change makes the database, as on the live site; then the change is started on it.
+      - name: The database as it was before the change
+        run: |
+          mkdir ../was && git archive eac60c3b web | tar -x -C ../was
+          cd ../was/web/server && python -c "import app; print(type(app.store).__name__, 'ended_sign_ins' in app.store._table_names())"
+      - name: The site started while the database is away
+        working-directory: web/server
+        run: python ../../.github/pg/away_at_start.py ${{ job.services.db.id }}
+      - name: The sign-out and same-login tests on it
+        if: always()
+        working-directory: web/server
+        run: |
+          bad=0
+          for t in test_sign_out_holds test_same_login; do
+            r=0; timeout 300 python ../../.github/pg/on_postgres.py $t.py > $t.log 2>&1 || r=$?
+            cat $t.log
+            echo "::notice title=$t exit $r::$(head -1 $t.log | cut -c1-80) | $(tail -1 $t.log | cut -c1-200)"
+            [ $r = 0 ] || { bad=1; echo "::error title=$t::$(grep -E 'FAIL|Error' $t.log | head -12 | cut -c1-250 | tr '\n' '|')"; }
+          done
+          exit $bad
