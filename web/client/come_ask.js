@@ -18,6 +18,7 @@
 // and nobody else with a name like theirs.
 import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM } from './notify.js';
 import { personByName } from './person_by_name.js';
+import { loginOver, loginPaused } from './auth.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
 const EVERYBODY = ['everybody', 'everyone'];
@@ -42,7 +43,8 @@ export function comeAskFor(raw) {
  * Returns ask(who) -> { reached: [id], said }. `who`: a name as it was heard, or { id, name } for one person already chosen.
  */
 export function createComeAsk({ people, self = () => ({ id: '', name: '' }), send, screens = async () => null, say = () => {} }) {
-  return async function ask(who) {
+  // `still()`: may it still be sent, once the people are read? No: as if they had not been read.
+  return async function ask(who, still = () => true) {
     const id = who && typeof who === 'object' ? String(who.id || '') : '';
     const name = who && typeof who === 'object' ? String(who.name || '') : who;
     const find = (list) => (id ? list.find((p) => p.id === id) || null : personByName(name, list));
@@ -50,12 +52,14 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     let me, others, everyone;
     try {
       const rows = (await people()) || [];
+      if (!still()) throw new Error('come ask: not to be sent now');
       me = self() || {};                       // after the people: on a page that only tries a board, that is where the name comes from
       everyone = rows.filter((p) => p?.id && p.id !== me.id);
       others = comeReachable(everyone);
     } catch (err) {
       console.error('come ask: the people', err);
-      return done([], 'I could not read who is on this account just now, so nobody was asked.');
+      // `unread`: nothing was sent, and the site did not say no, so it may be tried again.
+      return { ...done([], 'I could not read who is on this account just now, so nobody was asked.'), unread: !(err?.status >= 400 && err.status < 500) };
     }
     if (id && id === me.id) return done([], `This asks ${name || 'you'}, and that is who is here now, so nobody was asked.`);
     const all = !id && EVERYBODY.includes(clean(name));
@@ -87,6 +91,19 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
 // double press or a tremor sends one letter, and somebody who means it can ask again as soon as they have heard it.
 export const COME_CARD_AGAIN_MS = 3000;
 
+// PRESSED WHILE THE SITE DOES NOT ANSWER (2026-12-30): asked again every two seconds, so it goes soon after the connection is back.
+const TRY_AGAIN_MS = 2000;
+// A question that has no answer in this time counts as unanswered, as for "who is here" (auth.js ME_MS).
+const READ_MS = 10000;
+// After this long with no answer, the person is told that nobody has been asked yet. It usually takes far less.
+const SOON_MS = 1000;
+// HOW LONG AFTER THE PRESS IT MAY STILL GO. "Come here" means now, and the letter says nothing of having waited. Five minutes. FOR longer: a
+// connection that is away for an hour, and somebody who cannot press again. AGAINST: by then they may have been helped, or need something
+// else, and somebody would come for a press nobody remembers. FOR shorter: the same. AGAINST: the site starting again, or a router, takes a
+// minute or two. When it runs out that is said, so they can press again. A guess, on Mike's list.
+export const COME_KEEP_TRYING_MS = 5 * 60 * 1000;
+export const comeRanOut = (name) => `The site could not be reached for a while, so ${name || 'that person'} was not asked. Please press the card again.`;
+
 /** The people a card may be set to ask: this login's own, and anybody else who has said yes. PURE. */
 export const comeCardPeople = (rows, selfId = '') => comeReachable((rows || []).filter((p) => p?.id && p.id !== selfId))
   .map((p) => ({ id: p.id, name: p.name || 'Somebody' }));
@@ -97,10 +114,18 @@ export const comeCardPeople = (rows, selfId = '') => comeReachable((rows || []).
  * A press that asks nobody SAYS so: silence could be taken for help on its way. `press(who, { say })`: said that way instead, with
  * whether anybody was asked (an early board's own voice, first_board.js).
  */
-export function boardComeAsk(account, { say = () => {}, now = () => Date.now() } = {}) {
+export function boardComeAsk(account, { say = () => {}, now = () => Date.now(), over = loginOver, paused = loginPaused,
+  againMs = TRY_AGAIN_MS, keepMs = COME_KEEP_TRYING_MS, readMs = READ_MS, soonMs = SOON_MS } = {}) {
+  const waiting = new Map();                                        // person id -> a press that could not be sent yet
+  let reading = null;
   const ask = createComeAsk({
     self: () => ({ id: account.personId() || '', name: account.personName() || '' }),
-    people: () => account.people(),
+    people: async () => {
+      let limit;
+      const p = reading, soon = setTimeout(() => notYet(p), soonMs);
+      try { return await Promise.race([account.people(), new Promise((_, no) => { limit = setTimeout(() => no(new Error('come ask: no answer in time')), readMs); })]); }
+      finally { clearTimeout(soon); clearTimeout(limit); }
+    },
     screens: async () => {
       const rows = typeof account.profiles?.list === 'function' ? await account.profiles.list() : null;
       if (!Array.isArray(rows) || !rows.length) return null;       // an empty list is a page's on purpose, not an answer
@@ -116,15 +141,47 @@ export function boardComeAsk(account, { say = () => {}, now = () => Date.now() }
   });
   const last = new Map();                                           // person id -> when a press last asked them
   press.asked = (id, at) => { last.set(id, at); };                  // asked from the early board, so a press right after asks nobody again
+  // The board is going: what waits is not sent, and that is said, unless this browser is somebody else's now.
+  press.stop = () => { for (const p of [...waiting.values()]) { p.on = false; if (!over()) p.tell('The board is not on this page now, so nobody was asked to come.', false); } waiting.clear(); };
   return press;
+  /** Said once for a press. Pressed again, it is said again, but not over itself. */
+  function notYet(p) {
+    if (!p?.on || p.told != null || over()) return;
+    p.told = now();
+    p.tell(`${p.who.name || 'That person'} has not been asked yet. I will ask as soon as I can, so please keep this page open.`, false);
+  }
+  /** Ask until the site can be reached: once it was, how it went. Null: the board went, or somebody else signed in, so nothing is sent or said. */
+  async function untilReached(p) {
+    for (;;) {
+      if (now() - p.at >= keepMs) return { reached: [], said: comeRanOut(p.who.name) };
+      reading = p;
+      const r = await ask(p.who, () => p.on && !over() && !paused());
+      if (!p.on || over()) return null;
+      if (!r.unread) return r;
+      notYet(p);
+      do { await new Promise((res) => setTimeout(res, againMs)); } while (p.on && !over() && paused());
+      if (!p.on || over()) return null;
+    }
+  }
+  /** `who.at`: when it was pressed, if that was earlier (on an early board). */
   async function press(who, { say: tell = say } = {}) {
     if (!account.signedIn) { const said = 'Nobody is signed in here, so nobody was asked.'; tell(said, false); return { reached: [], said }; }
-    const t = now(), before = last.get(who.id);
+    const t = now(), before = last.get(who.id), held = waiting.get(who.id);
+    if (held) {                                                     // still trying: one ask, and this press is the newest
+      held.at = t;
+      if (held.told != null && t - held.told >= COME_CARD_AGAIN_MS) { held.told = null; notYet(held); }
+      return { reached: [], said: '' };
+    }
     if (before != null && t - before < COME_CARD_AGAIN_MS) return { reached: [], said: '' };
     last.set(who.id, t);
-    const r = await ask(who);
+    const p = { who, tell, at: who.at || t, on: true, told: null };
+    waiting.set(who.id, p);
+    let r = null;
+    try { r = await untilReached(p); } finally { if (waiting.get(who.id) === p) waiting.delete(who.id); }
+    if (!r) { last.delete(who.id); return { reached: [], said: '' }; }
     tell(r.said, r.reached.length > 0);
-    if (!r.reached.length) last.delete(who.id);                     // nobody was asked: the next press may try at once
+    if (r.reached.length) last.set(who.id, now());
+    else last.delete(who.id);                     // nobody was asked: the next press may try at once
     return r;
   }
 }

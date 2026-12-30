@@ -1226,7 +1226,7 @@ registerModule(
       if (boardId && boardId !== keyNow()) saveSetting('boardId', boardId);
       if (words.length) { message = [...words, ...message]; drawMessage(); refreshScanItems(); }
       if (wants && !wantsOn) { wantsOn = true; bus?.publish?.(WANTS_TO_SAY_TOPIC, { on: true, from: ctx.instanceId || null }); }
-      for (const who of asks) askToCome(who, back);
+      for (const who of asks) askToCome(who, back);           // (`who.at`: when it was pressed)
       // The light stays on the card it was on, or somebody about to press would say another word. Only when that card is
       // still the same word: on a board changed since from somewhere else, the light starts from the first.
       if (was) {
@@ -3221,6 +3221,7 @@ registerModule(
       onShow() { away = false; startScan(); lookAgain(); },
 
       destroy() {
+        try { comePress?.stop(); } catch (err) { console.error('board: an ask still waiting', err); }
         destroyed = true;
         drafting = null;
         lookAgain();      // takes its timer away

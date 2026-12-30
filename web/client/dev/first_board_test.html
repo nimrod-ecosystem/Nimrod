@@ -375,13 +375,13 @@ try {
     };
     console.error = () => {};
     const robin = { id: 'r', name: 'Robin' }, notMe = () => asks.filter((u) => !/\/api\/me$/.test(u));
-    const from = async (more = {}, me = Promise.resolve({ status: 200, me: { user: 'login-a' } })) => {
+    const from = async (more = {}, me = Promise.resolve({ status: 200, me: { user: 'login-a' } }), keepMs = undefined) => {
       Object.assign(site, { whose: 'me', people: [{ id: 'me', name: 'Sam' }, robin], status: 200, hang: '', away: false, me: '' }, more);
       both.length = post.length = posts.length = asks.length = toldNobody.length = 0;
       forgetLogins();
       withMail();
       writeNote('kiosk', { ...base, inputs, user: 'login-a', person: 'me', profile: 'p1', row: { ...row.get() } }, box);
-      early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, askMs: 300, me, say: (t) => toldNobody.push(t) });
+      early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, askMs: 300, me, keepMs, say: (t) => toldNobody.push(t) });
       await sleep(30);
       return card(early.el, 'Come here');
     };
@@ -446,6 +446,11 @@ try {
       site.away = false;
       await early.quiet();
       check('*** a page that has to load again asks first, now that the site answers ***', posts.length === 1 && !both.some((t) => /has to load again/.test(t)), `${posts.length} ${both}`); early.drop();
+
+      c = await from({ away: true }, undefined, 1000);
+      press(c); await sleep(3500);
+      site.away = false; await sleep(2500);
+      check('*** the site was away too long: the ask does not go out late, and that is said ***', !posts.length && both.some((t) => /Robin was not asked\. Please press the card again/.test(t)), `${posts.length} ${both}`); early.drop();
 
       c = await from({ hang: 'reading' });
       press(c);

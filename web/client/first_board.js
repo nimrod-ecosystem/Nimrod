@@ -26,7 +26,7 @@ import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { speak } from './voice.js';
 import { pageIsOver, whoseHere, whoIsHere, pageHeaders, sawLogin, httpError, WHOSE_MS, ME_MS } from './auth.js';
-import { boardComeAsk } from './come_ask.js';
+import { boardComeAsk, comeRanOut, COME_KEEP_TRYING_MS } from './come_ask.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
@@ -92,7 +92,7 @@ export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSW
  *   drop()      go, handing nothing over (another page is taking this one's place)
  */
 export function openFirstBoard({ search = location.search, storage = null, tab = null, into = document.body, channels = null,
-  makeGamepads = null, waitMs = WAIT_MS, askMs = ASK_ANSWER_MS, say = speak, whose = whoseHere, said = '', me = null } = {}) {
+  makeGamepads = null, waitMs = WAIT_MS, askMs = ASK_ANSWER_MS, keepMs = COME_KEEP_TRYING_MS, say = speak, whose = whoseHere, said = '', me = null } = {}) {
   const key = pageKey(search);
   const note = readNote(key, storage);
   if (!note) return null;
@@ -136,6 +136,7 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
   let waiting = null;                          // the words left for the dashboard's board, once this one has stopped starting new ones
   const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
 
+  const toAsk = (a) => ({ ...a.who, at: a.pressed });
   const unasked = () => [...asks.values()].filter((a) => !a.sent);
   /** Show and say how an ask stands. `notYet`: nobody has been asked, which is not worth saying once somebody has. */
   function tellAsk(a, text, isNotYet = false) {
@@ -186,10 +187,16 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
   // THE PAGE'S OWN QUESTION WENT UNANSWERED (the site was away for a moment), and the page may go on with its copies and never ask again.
   // So while an ask waits for it, this board asks.
   let looking = false, meOver = false;
+  /** Pressed too long ago to go out as if it were new (come_ask.js says how long, and why). */
+  function ranOut(a) {
+    if (a.sent || Date.now() - a.pressed < keepMs) return false;
+    askWent(a, comeRanOut(a.who.name), false);
+    return true;
+  }
   async function lookWho() {
     if (looking || !meOver) return;
     looking = true;
-    while (!sure && !gone && !other() && unasked().length) {
+    while (!sure && !gone && !other() && unasked().filter((a) => !ranOut(a)).length) {
       const w = await whoIsHere(new URLSearchParams(search).get('user')).catch(() => null);
       if (w?.me?.user) known(w.me.user);
       if (w?.me?.user || w?.status === 401) break;
@@ -205,6 +212,7 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
   async function askNow(a) {
     if (a.sent || a.tried || asks.get(a.who.id) !== a || gone || other() || !note.person || !note.profile) return;
     if (!sure) { lookWho(); return; }
+    if (ranOut(a)) return;
     a.sent = a.tried = true;
     asking += 1;
     let posted = false, refused = false, late = false, r = null, again = true;
@@ -253,7 +261,7 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
       askWent(a, text, asked);
       return true;
     };
-    if (!handOver(note.id, { asks: list.map((a) => a.who), back })) for (const a of list) a.sent = false;
+    if (!handOver(note.id, { asks: list.map(toAsk), back })) for (const a of list) a.sent = false;
   }
 
   function go() {
@@ -301,8 +309,8 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
       askLater: (who) => {
         if (!who?.id) return;
         const a = asks.get(who.id);
-        if (a) { if (a.text) tellAsk(a, a.text, a.notYet); return; }
-        const first = { who, sent: false, tried: false, at: 0, text: '', id: null, saying: false };
+        if (a) { a.pressed = Date.now(); if (a.text) tellAsk(a, a.text, a.notYet); return; }
+        const first = { who, sent: false, tried: false, pressed: Date.now(), at: 0, text: '', id: null, saying: false };
         asks.set(who.id, first);
         sendAsks();
         askNow(first);
@@ -377,7 +385,7 @@ export function openFirstBoard({ search = location.search, storage = null, tab =
       if (gone) { sayHere(); return; }
       if (other()) { hush(); return; }              // nothing goes to their board
       // From here to the end nothing waits, so each press is one board's or the other's.
-      const got = { ...doneHere(), asks: unasked().map((a) => a.who), asked: [...asks.values()].filter((a) => a.at).map((a) => ({ id: a.who.id, at: a.at })), say: waiting || [] };
+      const got = { ...doneHere(), asks: unasked().map(toAsk), asked: [...asks.values()].filter((a) => a.at).map((a) => ({ id: a.who.id, at: a.at })), say: waiting || [] };
       asks.clear();
       go();                                    // first, so two boards never answer one press
       if (handOver(note.id, got)) return;
