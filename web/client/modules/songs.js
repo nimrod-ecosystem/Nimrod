@@ -362,7 +362,7 @@ registerModule(
       new: () => { player.stop(); if (!kept.start(freeName('A new song', [song().name, ...kept.list().map((o) => o.name)]))) { tell(kept.note()); return false; } fresh(); draw(); tell('A new song. The other one is kept.'); return true; },
       file: () => openFile(),
       wav: () => { makeSound(); return true; },
-      wavstop() { if (!making) return false; making = null; tell('Stopped. No sound file was made.'); return true; },
+      wavstop() { if (!making) return false; making = null; drawn = ''; draw(); tell('Stopped. No sound file was made.'); return true; },
       midi() { const bytes = midiOfSong(song()); if (!bytes) { tell('Nothing in this song is heard yet.'); return false; } (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(song().name)}.mid`, bytes, 'audio/midi'); tell(`${song().name}.mid is saved. Rows that are off are not in it.`); return true; },
     };
     /** Loudness, or speed, where nothing changes it over the song. Where something does, the button would seem to do nothing, so it says where to look. */
