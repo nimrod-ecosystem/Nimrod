@@ -59,7 +59,7 @@ export function isAuthError(err) {
 // Kept by the credential, because a page may ask with more than one (the suites do).
 const LOGIN_HEADER = 'X-Nimrod-Login', READ_AS_HEADER = 'X-Read-As';
 const OTHER_LOGIN = 412;
-const logins = new Map();            // credential -> { as, look: [url, user], over, marked, asking, quiet, since }
+const logins = new Map();            // credential -> { as, look: [url, user], over, marked, asking, quiet, since, covered }
 const RELOADED_AT = 'nimrod:login-changed';
 const AGAIN_MS = 60 * 1000;          // not twice in a minute, so that a site that kept saying no could not keep a page loading
 const credential = (user) => JSON.stringify(authHeaders(user));
@@ -74,7 +74,39 @@ let startOver = () => {
   if (wait) notice((n) => n.cover('The sign-in on this browser changed. This page will load again in a moment.', go));
   setTimeout(go, wait);
 };
-const notice = (fn) => { import('./login_notice.js').then(fn).catch((err) => console.error('login notice', err)); };
+// WHAT IT SAYS THEN (login_notice.js) IS FETCHED WHILE THE SITE STILL ANSWERS: once this page knows its login, when the page has
+// nothing better to do. It is needed most when the site is down. If it is not here by then, the same words go up without it, so that
+// a page that has gone quiet says why.
+let getNotice = () => import('./login_notice.js');
+let noticeHere = null, plainEl = null;
+const loadNotice = () => (noticeHere ||= getNotice().catch((err) => { noticeHere = null; throw err; }));
+const PRELOAD_BY_MS = 2000;           // on a page that is never idle. A guess: after the first screenful, and soon
+const preloadNotice = () => {
+  const go = () => loadNotice().catch(() => { /* asked again when it is needed */ });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: PRELOAD_BY_MS }); else setTimeout(go, PRELOAD_BY_MS);
+};
+const plainNotice = {
+  uncover() { plainEl?.remove(); plainEl = null; },
+  cover(text, now) {
+    plainNotice.uncover();
+    const b = plainEl = document.createElement('button');
+    b.type = 'button'; b.dataset.loginNotice = 'plain';
+    b.textContent = `${text} Press here to load it now.`;
+    b.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;padding:2em;border:0;background:#fff;color:#111;font:1.25rem/1.4 system-ui,sans-serif;cursor:pointer';
+    b.addEventListener('click', now);
+    const put = () => { if (plainEl === b) (document.fullscreenElement || document.body).append(b); };
+    if (document.body) put(); else document.addEventListener('DOMContentLoaded', put, { once: true });
+  },
+  say() { /* only ever said by a page that has just loaded: the site answers, and nothing has gone quiet */ },
+};
+const notice = (fn) => {
+  let late;
+  const wait = new Promise((_, no) => { late = setTimeout(() => no(new Error('no answer')), QUIET_MS); });
+  Promise.race([loadNotice(), wait]).then((n) => { plainNotice.uncover(); fn(n); }, (err) => { console.error('login notice', err); fn(plainNotice); })
+    .catch((err) => console.error('login notice', err)).finally(() => clearTimeout(late));
+};
+/** Where that comes from, for a suite. With nothing given, from the site again. */
+export function noticeFrom(fn) { getNotice = fn || (() => import('./login_notice.js')); noticeHere = null; }
 /** What happens when somebody else is signed in, for a suite, which can't be loaded again. */
 export function onOtherLogin(fn) { startOver = fn; }
 /** For a suite, which is many pages in one. */
@@ -109,7 +141,7 @@ export function sawLogin(user, res, url = null) {
     startOver();
     return true;
   }
-  if (!is && said && res.ok) logins.set(key, { as: said, look: url && [url, user], over: false });
+  if (!is && said && res.ok) { logins.set(key, { as: said, look: url && [url, user], over: false }); preloadNotice(); }
   return false;
 }
 // WHOSE BROWSER THIS IS, WITHOUT ASKING THE SITE (2026-12-30): a paired screen's key, or the mark the site leaves beside a sign-in
@@ -149,13 +181,21 @@ function lookAtMark() {
     if (is.over) continue;
     if (now === is.as) {
       is.marked = true; is.asking = false;
-      if (is.quiet) { is.quiet = false; notice((n) => n.uncover()); if (!loginPaused()) told('on'); }
+      if (is.quiet) { is.quiet = is.covered = false; notice((n) => n.uncover()); if (!loginPaused()) told('on'); }
     } else if (is.marked) {
       if (!is.quiet && (!is.asking || saysLeft())) { is.quiet = true; told('quiet'); }
       if (!is.asking) { is.asking = true; is.since = Date.now(); askWho(key, ASK_MS); }
-      if (is.quiet && !saysLeft() && Date.now() - is.since >= QUIET_MS) { is.quiet = false; if (!loginPaused()) told('on'); }
+      if (is.quiet && Date.now() - is.since >= QUIET_MS) {
+        if (saysLeft()) coverLeft(is); else { is.quiet = false; if (!loginPaused()) told('on'); }
+      }
     }
   }
+}
+/** Said once: also when the site neither answers nor refuses, and the question is still out. */
+function coverLeft(is) {
+  if (is.covered || is.over) return;
+  is.covered = true;
+  notice((n) => { if (is.covered && !is.over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
 }
 async function askWho(key, wait) {
   const is = () => logins.get(key) || {};
@@ -171,7 +211,7 @@ async function askWho(key, wait) {
   }
   lookAtMark();                                    // the same login: its mark came with the answer
   if (!is().asking) return;
-  if (!res?.ok && saysLeft()) notice((n) => { if (is().quiet && !is().over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
+  if (!res?.ok && is().quiet && saysLeft()) coverLeft(is());
   setTimeout(() => { if (is().asking && !is().over) askWho(key, Math.min(ASK_MAX_MS, wait * 2)); }, wait);
 }
 /** The site said who is here: kept for the next time it cannot. */

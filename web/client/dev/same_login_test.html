@@ -234,6 +234,22 @@ try {
   await until(() => over, 6000);
   check('*** ...and loaded again once the site answers ***', over === 1);
   (await import('../login_notice.js')).uncover(); m.t.out.destroy(); auth.forgetLogins();
+  // The words for that are a file of their own, and the site is down.
+  const plain = () => document.querySelector('[data-login-notice="plain"]');
+  for (const [how, from, ms] of [['cannot be fetched', () => import('../not_here_for_a_suite.js'), 2500], ['never comes', () => new Promise(() => {}), 2 * auth.QUIET_MS + 1500]]) {
+    m = await marked(); m.w.down = true; auth.noticeFrom(from);
+    document.cookie = 'nimrod_leave=mark-ann; path=/'; setMark('');
+    await until(plain, ms);
+    check(`*** the site is down and the words ${how}: the page still says why it is quiet ***`, plain()?.textContent.includes('signed out') && auth.loginPaused() && plain().getBoundingClientRect().height >= innerHeight - 1, String(plain()?.textContent));
+    document.cookie = 'nimrod_leave=; path=/; Max-Age=0'; m.w.down = false; setMark('mark-ann');
+    await until(() => !plain(), 2 * auth.QUIET_MS);
+    check('...and the words go when it is the same person after all', !plain() && !auth.loginPaused() && !over);
+    auth.noticeFrom(null); m.t.out.destroy(); auth.forgetLogins();
+  }
+  { let asked = 0; auth.noticeFrom(() => { asked += 1; return import('../login_notice.js'); });
+    m = await marked(); await until(() => asked, 3000);
+    check('*** they are fetched beforehand, while the site answers ***', asked === 1 && !cover() && !auth.loginPaused());
+    auth.noticeFrom(null); m.t.out.destroy(); auth.forgetLogins(); }
   localStorage.setItem('nimrod:deviceKey', 'nk_test_same_login');
   { const w = site(null); w.screen = 'hall'; await open(w); const t = talk(); setMark('mark-bob'); await sleep(3 * auth.WHOSE_MS); t.out.say('hello');
     check('*** a paired screen goes on, whoever signs in ***', !over && !auth.loginPaused() && t.said.length === 1); t.out.destroy(); }

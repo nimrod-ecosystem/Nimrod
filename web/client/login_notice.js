@@ -1,4 +1,4 @@
-// login_notice.js - WHAT A PAGE SAYS WHEN THE SIGN-IN ON THIS BROWSER CHANGED (auth.js decides when; fetched only then).
+// login_notice.js - WHAT A PAGE SAYS WHEN THE SIGN-IN ON THIS BROWSER CHANGED (auth.js decides when, and fetches this beforehand).
 //
 // `cover`: over the whole page, because what is under it is for the person who was signed in. With a button, so nobody has to wait.
 // `say`: one line on the page that loaded after it. Neither says who, or what: it may be somebody else reading.
