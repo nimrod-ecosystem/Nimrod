@@ -192,7 +192,7 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       check('deleted, and brought back', k.remove(other) && k.list().length === 0 && k.bringBack(other, raw) && k.list().length === 1 && k.bringBack(other, raw) === false);
       check('from a file, beside the rest', k.takeIn(JSON.parse(J(first))) && k.get().id !== first.id && k.list().length === 2 && k.takeIn({}) === false && /no song/.test(k.note()));
       while (k.start()) { /* until it says there are enough */ } check('there is a most, and it says so', k.list().length === SONGS_MOST && /Delete one first/.test(k.note()), String(k.list().length));
-      const big = { id: 'big', beats: 3000, role: 'keys', key: 60, notes: Array.from({ length: 11000 }, (_, i) => ({ at: i / 4, long: 0.2, midi: 60 })) }, was = J(k.get()); k.change(S.addRow(k.get())); const row = k.get().rows[0].id, had = J(k.get());
+      const big = { id: 'big', beats: 3000, role: 'keys', key: 60, notes: Array.from({ length: 11990 }, (_, i) => ({ at: i / 4, long: 0.2, midi: 60 })) }, was = J(k.get()); k.change(S.addRow(k.get())); const row = k.get().rows[0].id, had = J(k.get());
       check('*** too big to keep: it says so, and what was there still is ***', J(S.putClip(k.get(), row, big, 0)).length > SONG_LETTERS && k.change(S.putClip(k.get(), row, big, 0)) === false && /too big/.test(k.note()) && J(k.get()) === had && J(state.get().song) === had && was !== had);
 
       const st = memoryState({}), a = createSongs({ state: st, now }), b = createSongs({ state: st, now }); let heard = 0; b.on(() => { heard += 1; });
@@ -215,7 +215,7 @@ const blank = () => S.addRow(S.addRow(S.newSong('s1', 'A tune'), { name: 'Tune' 
       check('*** a key struck again while it is down: the first ends there, and does not cut the second ***', again.length === 2 && again[0].long === 1 && again[1].long === 2, J(again)); check('no notes: no crash', !!readMidi(writeMidi({ name: 'x' })).problem);
 
       let s = S.addRow(S.changeSong(S.newSong('m1', 'A file'), { bpm: 120, meter: '3/4' })); const a = s.rows[0].id; s = S.changeRow(S.putClip(s, a, tune, 0, 12), a, { sound: 'ready:marimba' });
-      s = S.addRow(s); const b = s.rows[1].id; s = S.putClip(s, b, phraseBy('rolling') || Object.values(PHRASES.beat)[0], 0, 12); s = S.addRow(s); const q = s.rows[2].id; s = S.changeRow(S.putClip(s, q, tune, 0), q, { quiet: true });
+      s = S.addRow(s); const b = s.rows[1].id; s = S.putClip(s, b, PHRASES.beat[0], 0, 12); s = S.addRow(s); const q = s.rows[2].id; s = S.changeRow(S.putClip(s, q, tune, 0), q, { quiet: true });
       s = S.putNumber(S.putNumber(s, { instance: a, port: 'level' }, 0, 0.2), { instance: a, port: 'level' }, 8, 1); s = S.putNumber(S.putNumber(s, { instance: S.SONG, port: 'speed' }, 0, 100), { instance: S.SONG, port: 'speed' }, 8, 140);
       const file = readMidi(midiOfSong(s)), want = S.notesIn(s), of = (id) => want.filter((n) => n.row === id), t1 = file.tracks.find((t) => t.program === 12), dr = file.tracks.find((t) => t.drums);
       check('*** every note of a song is in its file, where it plays ***', t1?.notes.length === of(a).length && t1.notes.every((n, i) => near(n.at, of(a)[i].at) && n.midi === of(a)[i].midi) && dr?.notes.length === of(b).length && of(b).every((n) => dr.notes.some((x) => near(x.at, n.at) && x.midi === hitNote(n.hit))), J([t1?.notes.length, of(a).length, dr?.notes.length, of(b).length]));

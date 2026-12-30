@@ -75,6 +75,7 @@ const CSS = `
 .so .cl-row h4{flex-basis:100%}
 .so-say{min-height:1.4em}
 .so summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
+.so details>:not(summary)+*{margin-top:.5rem}
 .so label{display:flex;flex-direction:column;gap:.15rem}
 .so-map{overflow-x:auto;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.6rem;flex:none}
 .so-in{position:relative;min-width:100%;cursor:pointer;touch-action:pan-x pan-y}
