@@ -993,6 +993,8 @@ try {
       inst.destroy();
       return { said: said.join('|'), sent: sent.length - n };
     };
+    await once({ act: 'come', come: { id: 'l', name: 'Lee' } }, { noteContext: () => null });
+    check('*** nothing here has said whose board it is yet: the letter still says who is asking ***', sent.at(-1).pid === 'l' && sent.at(-1).data.fromName === 'Sam', JSON.stringify(sent.at(-1)));
     const card = (id, name) => ({ act: 'come', come: { id, name } });
     let r = await once(card('gone', 'Robin'));
     check('*** somebody no longer on the account: nobody is asked, not even another person with that name, and it says so ***', r.sent === 0

@@ -47,10 +47,11 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const name = who && typeof who === 'object' ? String(who.name || '') : who;
     const find = (list) => (id ? list.find((p) => p.id === id) || null : personByName(name, list));
     const done = (reached, said) => { say(said); return { reached: reached.map((p) => p.id), said }; };
-    const me = self() || {};
-    let others, everyone;
+    let me, others, everyone;
     try {
-      everyone = ((await people()) || []).filter((p) => p?.id && p.id !== me.id);
+      const rows = (await people()) || [];
+      me = self() || {};                       // after the people: on a page that only tries a board, that is where the name comes from
+      everyone = rows.filter((p) => p?.id && p.id !== me.id);
       others = comeReachable(everyone);
     } catch (err) {
       console.error('come ask: the people', err);
