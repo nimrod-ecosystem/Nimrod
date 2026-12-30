@@ -93,6 +93,13 @@ export function sawLogin(user, res, url = null) {
   if (!is && said && res.ok) logins.set(key, { as: said, look: url && [url, user], over: false });
   return false;
 }
+/** Who is signed in here: { status, me }. The page is that login's from this answer on, before it has read a row. Throws with no answer. */
+export async function whoIsHere(user = null) {
+  const res = await fetch('/api/me', { headers: authHeaders(user) });
+  const me = res.ok ? await res.json() : null;
+  if (me?.user) sawLogin(me.user, res, '/api/me');
+  return { status: res.status, me };
+}
 // Shown again after being away: ask first who is signed in, by reading a row this page has read before.
 function lookAgain() {
   for (const { look, over } of [...logins.values()]) {

@@ -16,13 +16,16 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { openFirstBoard } from '../first_board.js';
-import { pageKey, readNote, writeNote, createFirstBoardKeeper, forgetAccount, hasAccountCopies } from '../first_board_note.js';
+import { openFirstBoard, openFirstBoardFor } from '../first_board.js';
+import { pageKey, readNote, writeNote, createFirstBoardKeeper, forgetAccount, hasAccountCopies, keyMark } from '../first_board_note.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { memoryState, noEvents } from '../memory_state.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';
 import { mountInputRuntime } from '../input_runtime.js';
+import { createEvents } from '../events.js';
+import { createState } from '../state.js';
+import { whoIsHere, onOtherLogin } from '../auth.js';
 
 let passed = 0, failed = 0;
 const out = document.getElementById('results');
@@ -276,6 +279,95 @@ try {
   forgetAccount(mix);
   check('*** signing out clears the login\'s copies, and leaves a visitor\'s own board and the page\'s colors ***',
     had && !hasAccountCopies(mix) && mix.keys().sort().join() === 'nimrod:first-board:kiosk?profile=p2,nimrod:other,nimrod:paint:kiosk', mix.keys().join());
+
+  // ONE BROWSER, TWO LOGINS. Made up: login-a's board is kept here, then nobody or login-b is signed in.
+  {
+    const anyBoard = () => document.querySelectorAll('[data-first-board]').length;
+    const kept = (more = {}) => { const s = shelf(); writeNote('kiosk', { ...note, user: 'login-a', ...more }, s); return s; };
+    const openAs = (me, s, more = {}) => openFirstBoardFor({ me, search: '', storage: s, channels, makeGamepads: () => null, ...more });
+    // Every time a board is put on the page is counted, so one shown for a moment is not missed.
+    let drawn = 0;
+    const eye = new MutationObserver((ms) => { for (const m of ms) for (const x of m.addedNodes) if (x.dataset && 'firstBoard' in x.dataset) drawn += 1; });
+    eye.observe(document.body, { childList: true });
+    const seen = async () => { await sleep(0); const k = drawn; drawn = 0; return k; };
+    const later = (v, ms = 60) => new Promise((res) => { setTimeout(() => res(v), ms); });
+
+    let s = kept(), it = openAs(later({ status: 200, me: { user: 'login-b' } }), s);
+    await sleep(20);
+    check('*** a shared browser: nothing is drawn until the site says who is here ***', !anyBoard());
+    it = await it;
+    check('*** ...and the next login never sees the last one\'s board, not for a moment ***', it === null && await seen() === 0 && readNote('kiosk', s) === null);
+    s = kept(); it = await openAs(later({ status: 401, me: null }), s);
+    check('*** the sign-in ran out: not drawn, and the copy goes ***', it === null && await seen() === 0 && readNote('kiosk', s) === null);
+    s = kept(); it = await openAs(Promise.reject(new Error('no answer')), s);
+    check('no answer: not drawn, and the copy stays for its own person', it === null && await seen() === 0 && !!readNote('kiosk', s));
+    s = kept(); it = await openAs(later({ status: 503, me: null }), s);
+    check('...the same when the site is starting again', it === null && await seen() === 0 && !!readNote('kiosk', s));
+    s = kept(); it = await openAs(later({ status: 200, me: { user: 'login-a' } }), s);
+    check('the same login: drawn', !!it && await seen() === 1); it?.drop();
+    s = kept({ user: '' }); it = await openAs(later({ status: 401, me: null }), s);
+    check('a visitor with no login gets the board this browser keeps', !!it && await seen() === 1); it?.drop();
+
+    s = kept({ screen: keyMark('made-up-key') });
+    it = await openAs(new Promise(() => {}), s, { deviceKey: 'made-up-key' });
+    check('*** a paired screen: drawn without waiting for the site ***', !!it && await seen() === 1);
+    check('...and it goes if the key turns out to be another login\'s', it.who('login-b') === false && !anyBoard() && readNote('kiosk', s) === null);
+    s = kept({ screen: keyMark('made-up-key') });
+    it = openAs(later({ status: 200, me: { user: 'login-b' } }), s, { deviceKey: 'another-key' });
+    check('a screen paired again, with another key: it waits', !anyBoard() && await it === null && await seen() === 0);
+    check('the note holds a mark of the key, not the key', !JSON.stringify(readNote('kiosk', kept({ screen: keyMark('made-up-key') }))).includes('made-up-key'));
+
+    // SOMEBODY ELSE SIGNS IN WHILE THE EARLY BOARD IS UP. The site, made up, answers as the real one does (same_login_test.html).
+    const realFetch = window.fetch, quiet = console.error;
+    let here = 'login-a', loadedAgain = 0;
+    const rows = { 'login-a': [], 'login-b': [] }, states = { 'login-a': {}, 'login-b': {} };
+    window.fetch = async (url, init = {}) => {
+      await sleep(1);
+      const as = new Headers(init.headers || {}).get('X-Read-As'), method = init.method || 'GET', on = here;
+      const say = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'X-Nimrod-Login': `mark-${on}` } });
+      if (as && as !== `mark-${on}`) return say(412, {});
+      if (url === '/api/me') return say(200, { user: on });
+      if (String(url).includes('events')) { if (method === 'POST') { rows[on].push(JSON.parse(init.body)); return say(200, { id: rows[on].length }); } return say(200, { events: [] }); }
+      if (method === 'PUT') { states[on] = JSON.parse(init.body).data; return say(200, { version: 1 }); }
+      return say(200, { data: states[on], version: 0 });
+    };
+    onOtherLogin(() => { loadedAgain += 1; });
+    console.error = () => {};
+    try {
+      const spot = document.createElement('div');
+      spot.className = 'k-mod mod-host';
+      spot.style.cssText = place.style.cssText;
+      document.body.append(spot);
+      const k = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', storage: shelf() });
+      const dashboard = () => {
+        const st = createState({ url: '/api/state/b9', user: 'login-a', debounceMs: 5 });
+        const ev = createEvents({ url: '/api/events/b9', user: 'login-a' });
+        const i = mountModule('board', { mount: spot, bus: createBus(), state: st, output: { say() {} }, instanceId: 'b9', keepFirst: k.keep, events: ev });
+        i.init();
+        return i;
+      };
+      const begin = async () => { it = await openAs(whoIsHere('login-a'), kept({ id: 'b9' })); await sleep(20); press(card(it.el, 'Tea')); return dashboard(); };
+
+      let i = await begin();
+      await it.finish(); await sleep(60);
+      check('(the same login all through: what was said is on their record)', rows['login-a'].map((x) => x.data.word).join() === 'Tea', JSON.stringify(rows));
+      i.destroy();
+      // B signs in before this page has read one row: only who-is-here has said whose page it is.
+      i = await begin();
+      here = 'login-b';
+      await it.finish(); await sleep(80);
+      check('*** what the first one said is not put on the next one\'s record ***', rows['login-b'].length === 0 && !Object.keys(states['login-b']).length, JSON.stringify([rows['login-b'], states['login-b']]));
+      check('...and the page loads again', loadedAgain === 1, String(loadedAgain));
+      i.destroy();
+      s = kept({ id: 'b9' });
+      it = openFirstBoard({ search: '', storage: s, channels, makeGamepads: () => null });
+      i = dashboard(); await sleep(20);
+      press(card(it.el, 'Tea'));
+      await it.finish(new Promise(() => {})); await sleep(60);
+      check('*** once the page knows, the early board goes at once and hands over nothing ***', !anyBoard() && rows['login-b'].length === 0);
+      i.destroy(); k.destroy(); spot.remove();
+    } finally { window.fetch = realFetch; console.error = quiet; eye.disconnect(); }
+  }
 
   // NO BOARD ON THE DASHBOARD ANY MORE
   keeper.settled();

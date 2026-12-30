@@ -71,6 +71,9 @@ check("signed out: 401, and it is nobody's answer", r.status_code == 401 and LOG
 sign_in("bob")
 BOB = get(ROW).headers.get(LOGIN)
 check("the next login is another", BOB and BOB != ANN)
+r = get("/api/me", {READ_AS: ANN})
+check("who is here (/api/me): the first one's page is told no, and a new page is told which login",
+      r.status_code == 412 and get("/api/me").headers.get(LOGIN) == BOB, r.status_code)
 for url in SHARED:
     before = get(url).json()
     r = put(url, before["data"] | {"size": 9}, before["version"], {READ_AS: ANN})

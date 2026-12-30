@@ -21,10 +21,11 @@ import { memoryState, noEvents } from './memory_state.js';
 import { createOutputBus } from './output.js';
 import { createSpeechChannel, createScreenChannel } from './output_channels.js';
 import { speak } from './voice.js';
+import { pageIsOver } from './auth.js';
 import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
 import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
 import { SCAN_DEFAULTS } from './input_scan.js';
-import { pageKey, readNote, forgetNote, handOver } from './first_board_note.js';
+import { pageKey, readNote, forgetNote, handOver, keyMark } from './first_board_note.js';
 import './modules/board.js';
 
 // The change to the dashboard's board waits for a quiet moment (`finish`), and this is the longest it waits: as long as the speech
@@ -32,6 +33,26 @@ import './modules/board.js';
 // does not keep the early board up for good. Until then the early board still works; the rest of the dashboard waits for its switches.
 const WAIT_MS = 30000;
 const LOOK_MS = 50;                    // how often it looks for that moment
+
+/**
+ * WHOSE BOARD MAY BE DRAWN, AND WHEN (2026-12-30). `me`: a promise of auth.js whoIsHere, already on its way.
+ *   A PAIRED SCREEN holding the key the note was made with: at once. The key says whose screen it is, whoever signs in on it, and
+ *     somebody whose voice this is should not wait for a site that is slow or starting again.
+ *   ANY OTHER BROWSER: when the site has said who is signed in, and it is the note's login. Two people may share it, and nothing on
+ *     it can say which of them opened the page. The question is one short answer, asked before the board's files, so it costs little.
+ *   NO ANSWER THERE: not drawn, and the note stays. AGAINST: on a laptop only one person uses, the early board does not help while
+ *     the site is starting again. Another person's words on the screen is worse, and pairing the screen is the way out.
+ */
+export async function openFirstBoardFor({ me, deviceKey = '', search = location.search, storage = null, ...rest }) {
+  const key = pageKey(search), note = readNote(key, storage);
+  if (!note) return null;
+  if (!(deviceKey && note.screen === keyMark(deviceKey))) {
+    const who = await Promise.resolve(me).catch(() => null);
+    if (!who || !(who.me?.user || who.status === 401)) return null;
+    if ((who.me?.user || '') !== (note.user || '')) { forgetNote(key, storage); return null; }
+  }
+  return openFirstBoard({ search, storage, ...rest });
+}
 
 /**
  * Draw it, or return null when this device has no note for this page.
@@ -125,8 +146,10 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       const until = performance.now() + waitMs;
       let isReady = !ready;
       Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
-      while (!gone && !(isReady && quiet()) && performance.now() < until) await new Promise((res) => setTimeout(res, LOOK_MS));
+      const other = () => pageIsOver(note.user || null);      // somebody else has signed in since (auth.js): nothing goes to their board
+      while (!gone && !other() && !(isReady && quiet()) && performance.now() < until) await new Promise((res) => setTimeout(res, LOOK_MS));
       if (gone) return;
+      if (other()) { go(); return; }
       // From here to the end nothing waits, so each press is one board's or the other's.
       const picked = state.get().boardId;
       const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };

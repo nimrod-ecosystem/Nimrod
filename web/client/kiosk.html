@@ -26,6 +26,7 @@
 <!-- (row 2.836) THE TALKING BOARD'S OWN FILES, ASKED FOR BEFORE THE OTHER 750, and all at once rather than nine rounds of one
      file naming the next (first_board.js). dev/first_board_test.html says when this list has fallen behind. -->
 <link rel="modulepreload" href="./first_board.js">
+<link rel="modulepreload" href="./auth.js">
 <link rel="modulepreload" href="./bus.js">
 <link rel="modulepreload" href="./first_board_note.js">
 <link rel="modulepreload" href="./input_runtime.js">
@@ -76,7 +77,6 @@
 <link rel="modulepreload" href="./tone.js">
 <link rel="modulepreload" href="./walk_light.js">
 <link rel="modulepreload" href="./aac_sets_data.js">
-<link rel="modulepreload" href="./auth.js">
 <link rel="modulepreload" href="./box_exit.js">
 <link rel="modulepreload" href="./cache.js">
 <link rel="modulepreload" href="./call_mix.js">
@@ -151,15 +151,26 @@
 <!-- (row 2.836, beta) THE TALKING BOARD FIRST: drawn from this device's own copy while everything below is still loading
      (first_board.js). Its own script, before the big one, so it runs as soon as the board's files are here. -->
 <script type="module">
-import { openFirstBoard } from './first_board.js';
-try { window.__firstBoard = openFirstBoard(); } catch (err) { console.error('first board', err); }
+// Who is here is asked first of all: the board waits for it on a browser two people may share (first_board.js openFirstBoardFor).
+import { whoIsHere, setDeviceKey } from './auth.js';
+const q = new URLSearchParams(location.search);
+// one-time device-key pairing (unattended-kiosk fallback): launch once with
+// ?key=<secret> and the device stores it. Regular users just sign in with Google.
+if (q.get('key')) setDeviceKey(q.get('key'));
+window.__me = whoIsHere(q.get('user'));
+window.__me.catch(() => {});        // whoami, below, answers for it
+</script>
+<script type="module">
+import { openFirstBoardFor } from './first_board.js';
+import { getDeviceKey } from './auth.js';
+window.__firstBoard = openFirstBoardFor({ me: window.__me, deviceKey: getDeviceKey() }).catch((err) => { console.error('first board', err); return null; });
 </script>
 
 <script type="module">
 import { forgetAccount, pageKey } from './first_board_note.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
-import { setDeviceKey, getDeviceKey, authHeaders } from './auth.js';
+import { getDeviceKey, whoIsHere } from './auth.js';
 import { mountKiosk } from './kiosk.js';
 import { loadAlpha } from './alpha.js';
 import {
@@ -172,13 +183,11 @@ import { screenLabelGuess } from './device_id.js';   // 2026-10-27: a new screen
 import { searchAfterPairing } from './restart.js';
 
 const params = new URLSearchParams(location.search);
-// one-time device-key pairing (unattended-kiosk fallback): launch once with
-// ?key=<secret> and the device stores it. Regular users just sign in with Google.
-if (params.get('key')) setDeviceKey(params.get('key'));
 const wantProfile = params.get('profile');
 const boot = document.getElementById('boot');
 const root = document.getElementById('root');
 const LAST_USER = 'nimrod:lastUser';
+let early = null;            // the early board, once it is known whether there is one
 
 // Who am I? A Google-login session cookie (sent automatically, same-origin) or a
 // stored device key satisfies /api/me. 401 => signed out; a network error => offline
@@ -186,11 +195,14 @@ const LAST_USER = 'nimrod:lastUser';
 async function whoami() {
   loadAlpha({ user: params.get('user') });     // which modules are in alpha: the lists read it, and nothing here waits for it
   try {
-    const r = await fetch('/api/me', { headers: authHeaders(params.get('user')) });
-    if (r.status === 401) return { state: 'anon' };
-    if (r.ok) {
-      const j = await r.json();
+    const asked = window.__me;
+    window.__me = null;                          // asked once already, above; a later look asks again
+    const { status, me: j } = await (asked || whoIsHere(params.get('user')));
+    if (status === 401) return { state: 'anon' };
+    if (j) {
       const u = j.user;
+      // Somebody else was here last: their copies on this device go (first_board_note.js).
+      try { const last = localStorage.getItem(LAST_USER); if (last && last !== u) forgetAccount(); } catch { /* private mode */ }
       try { localStorage.setItem(LAST_USER, u); } catch { /* private mode */ }
       // device key: `screen` = let in by this screen's own key, not a person's sign-in (`?pair=key`).
       // row 2.145 step 5c: `siteOwner` = one of the site's owners, signed in as a person (never a screen's key alone);
@@ -208,7 +220,7 @@ async function whoami() {
 
 function showLogin(failed) {
   boot.remove();
-  window.__firstBoard?.drop();
+  early?.drop();
   root.innerHTML =
     '<div id="login"><h1>Nimrod</h1><p>Sign in to open the dashboard.</p>' +
     '<button class="gbtn" id="gsi">Sign in with Google</button>' +
@@ -240,7 +252,7 @@ async function bootLocal() {
     sources: createLocalMediaSources(),
   });
   boot.remove();
-  window.__firstBoard?.finish(kiosk.inputsReady);
+  early?.finish(kiosk.inputsReady);
   offerTour(kiosk);
 
   // THE ONLY PLACE THAT DECIDES A STRANGER IS LOOKING. `mountDemoStrip` renders when asked
@@ -323,7 +335,7 @@ function offerCat(kiosk) {
 (async () => {
   const who = await whoami();
   // The early board is one login's. No answer from the site at all leaves it: it is what this device last knew.
-  const early = window.__firstBoard || null;
+  early = await window.__firstBoard || null;
   if (who.state !== 'error') early?.who(who.user || '');
   // Signed out here, and no key of this screen's own that may only have met a blip: nothing of that login stays.
   if (who.state === 'anon' && !getDeviceKey()) forgetAccount();
