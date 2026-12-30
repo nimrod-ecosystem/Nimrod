@@ -1877,6 +1877,19 @@ export const CATALOG = [
       + 'music box. Each part has its own loudness and its own filter, from muffled to thin. A game, a rule, or a wire from another '
       + 'panel can bring a part in too.',
   },
+  // Row 2.878 (2026-12-29): a song made of clips placed at bars.
+  {
+    type: 'songs',
+    stage: 'beta',
+    title: 'Songs',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Make a song out of clips, from a beginning to an end.',
+    needs: 'Nothing.',
+    why: 'Put clips one after another in a row, and rows under each other, and play it from anywhere. Each row can be played on another '
+      + 'instrument, and it can get louder, softer, or more muffled as the song goes. The song can change speed too. Clips you make in Clips are here, and the '
+      + 'ones you make here are there. Your songs are kept for you, and each one can be saved as a file.',
+  },
   // Row 2.876 (2026-12-29): a real mixer or controller.
   {
     type: 'studio',

@@ -7,17 +7,17 @@
 //   rest goes on without a break. So somebody can move a clip and hear it, with no Stop and Play in between.
 //
 // The clock is band.js's, and the sound card's under it. This looks ten times a second, only to hand over what is next and to turn what changes over the song.
-import { SONG, longOf, beatIn, comingUp, soundingAt, numberAt } from './songs.js';
+import { SONG, longOf, beatIn, comingUp, soundingAt, numberAt, speedsOf } from './songs.js';
 
 export const AHEAD = 16;              // beats handed over before they are due. A page that is out of sight is looked at once a second, which is four beats at the fastest: this is four times that
 const LOOK_MS = 100;                  // as music_out.js: a fade in steps of a tenth of a second, each one smoothed by band.js, is not heard as steps
 const TURN_MS = 120;                  // and each takes a little longer than the wait for the next, so they run together
-const OPEN = Object.freeze({ instance: SONG, port: 'open' }), SPEED = Object.freeze({ instance: SONG, port: 'speed' });
+const OPEN = Object.freeze({ instance: SONG, port: 'open' });
 
 /** `band`: createBand's. `song()`: as it is now. `onEnd()`: it came to its end by itself. */
 export function createSongPlayer({ band, song, onEnd = () => {}, every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); } }) {
   const out = new Map();              // what was handed over: its key -> { part, loop }
-  let wants = false, upTo = 0, stopLook = null, now = null, dead = false;
+  let paced = '', wants = false, upTo = 0, stopLook = null, now = null, dead = false;
   const level = (s, id, beat) => { const r = s.rows.find((x) => x.id === id); return !r || r.quiet ? 0 : numberAt(s, { instance: id, port: 'level' }, beat); };
   const turned = (s, id) => s.tracks.some((t) => t.to.instance === id && t.to.port === 'tone');       // a filter of its own costs a small computer something, so only a row that uses one has it
   const ids = new WeakMap(); let last = 0;
@@ -31,10 +31,16 @@ export function createSongPlayer({ band, song, onEnd = () => {}, every = (fn, ms
       ...(turned(s, p.row) ? { tone: numberAt(s, { instance: p.row, port: 'tone' }, here) } : {}) });
     if (loop) out.set(key, { part: p, loop });
   }
+  /** Its speeds, told ahead, so a note is where the song and a file of it say. One that goes round has them for this time round and the next, since band.js counts its beats on. */
+  function pace(s, beat, again = false) {
+    const list = speedsOf(s), long = longOf(s), n = s.again && list.length > 1 && long ? Math.floor(beat / long) : 0, key = `${n}|${JSON.stringify(list)}|${s.again && long}`;
+    if (key === paced && !again) return;
+    paced = key; band.speeds(s.again && list.length > 1 ? [n, n + 1].flatMap((k) => list.map((x) => ({ beat: k * long + x.beat, bpm: x.bpm }))) : list);
+  }
   /** What changes over the song, as it is at that beat of playing. */
   function turn(s, beat) {
     const here = beatIn(s, beat);
-    band.key(s.key); band.tempo(numberAt(s, SPEED, here)); band.open(numberAt(s, OPEN, here), TURN_MS);
+    band.key(s.key); pace(s, beat); band.open(numberAt(s, OPEN, here), TURN_MS);
     for (const { part, loop } of out.values()) {
       if (part.at > beat + 1) continue;                      // not begun, and what it begins at is for then
       loop.level(level(s, part.row, here), TURN_MS); if (turned(s, part.row)) loop.tone(numberAt(s, { instance: part.row, port: 'tone' }, here), TURN_MS);
@@ -44,7 +50,7 @@ export function createSongPlayer({ band, song, onEnd = () => {}, every = (fn, ms
   function begin(from) {
     const s = now = song(), long = longOf(s); if (!long) return false;
     const at = from >= 0 && from < long ? from : 0;
-    out.clear(); turn(s, at);
+    out.clear(); pace(s, at, true); turn(s, at);
     if (!band.play({ from: at })) { wants = false; return false; }
     wants = true; for (const p of soundingAt(s, at)) if (p.at < at) hand(s, p);
     upTo = at; handOver(s, at);

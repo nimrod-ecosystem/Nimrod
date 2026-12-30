@@ -435,6 +435,7 @@ import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play i
 import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
 import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
 import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/songs.js';   // row 2.878: a song made of clips placed at bars
 import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
 import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound

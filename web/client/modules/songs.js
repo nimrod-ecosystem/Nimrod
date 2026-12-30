@@ -6,7 +6,7 @@
 // ../save_as.js's. This is the page, and nothing here has a clock.
 //
 //   *** A BUTTON FOR EVERYTHING. *** The picture of the song is for a finger or a mouse, and is hidden from a switch's walk and from a screen reader: each thing it does has a button under it, in
-//   the order somebody would want them. "Put a clip in" goes where the line is, or in the next place with room, so one switch makes a song with nobody hunting for a gap.
+//   the order somebody would want them. "Put a clip in" goes where they are in the song, or in the next place with room, so one switch makes a song with nobody hunting for a gap.
 //
 //   *** WHAT IS MADE HERE GOES TO THE REST OF THE SITE. *** A clip made or changed here is kept with somebody's clips, so the Clips panel, a game, and another song have it too. The song keeps its
 //   own copy, and says so when that clip is changed somewhere else.
@@ -48,6 +48,7 @@ const KEYS = Object.freeze(['C', 'C sharp', 'D', 'E flat', 'E', 'F', 'F sharp', 
 const SPEED_STEP = 4, LEVEL_STEP = 0.1;
 const LOOK_ON = 4;                       // bars drawn after the end, so there is somewhere to press for more
 const EDIT_LEVEL = S.LEVEL;
+const STOP_AFTER_MIN = 60;               // as Clips: a song that goes round, left on by mistake, has a way to end by itself
 /** How far one press moves something. A bar is what somebody mostly wants, and a sixteenth is the least there is. */
 const STEPS = Object.freeze({ bar: 'a bar', beat: 'a beat', small: 'a sixteenth note' });
 
@@ -83,6 +84,7 @@ const CSS = `
 .so-spot{position:absolute;top:1rem;bottom:.15rem;overflow:hidden;padding:0 .3rem;border:2px solid var(--see-line,var(--border, currentColor));border-radius:.35rem;background:var(--see-btn,var(--surface));color:var(--text);font-size:.8rem;line-height:1.1rem;white-space:nowrap}
 .so-spot.is-on{border-width:4px;border-color:var(--text-strong, currentColor);line-height:.9rem}
 .so-line.is-quiet .so-spot{border-style:dashed}
+.so-at{position:absolute;top:0;bottom:0;margin-left:-1px;border-left:3px dashed var(--text-strong, currentColor);pointer-events:none}
 .so-now{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--text-strong, currentColor);pointer-events:none}
 .so-strip{height:48px;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.6rem;overflow:hidden}
 .so-strip svg{display:block;width:100%;height:100%}
@@ -95,8 +97,9 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let kept = null, shared = null, root = null, band = null, player = null, walk = null, follow = null, ports = null, editor = null, saves = null, choosing = null, frame = null, dead = false;
-    let at = 0, rowId = null, spotAt = null, step = 'bar', number = 'level', said = '', drawn = '', told = '', fileSaid = '';
+    let ending = 0, at = 0, rowId = null, spotAt = null, step = 'bar', number = 'level', said = '', drawn = '', told = '', fileSaid = '';
     const offs = [];
+    const setTimer = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearTimer = ctx.clearTimer || ((id) => clearTimeout(id));
     const raf = ctx.everyFrame || ((fn) => { let id = 0; const go = () => { id = requestAnimationFrame(go); fn(); }; id = requestAnimationFrame(go); return () => cancelAnimationFrame(id); });
     const pool = () => { try { return shared?.get?.() || {}; } catch { return {}; } };
     const $ = (q) => root.querySelector(q);
@@ -115,24 +118,29 @@ registerModule(
     function play(from) {
       if (!S.longOf(song())) { tell('Put a clip in first.'); return false; }
       if (editor) edit(null);
+      clearTimer(ending);
       if (!player.play(from)) { tell('There is no sound to be had here.'); return false; }
       tell(band.state().waiting ? 'Waiting for the speaker. It starts when the other sound stops.' : `Playing from ${placeWords(song(), from < S.longOf(song()) ? from : 0)}.`);
+      ending = setTimer(() => stop('It stopped by itself after an hour. Press Play for more.'), STOP_AFTER_MIN * 60000);
       watch(); draw(); return true;
     }
-    function stop(words = 'Stopped.') { const beat = player.beat(); if (!player.stop()) return false; if (beat !== null) at = Math.floor(beat / bar()) * bar(); watch(); draw(); tell(words); return true; }
-    function over() { at = 0; watch(); draw(); tell('That is the end of the song.'); ports?.emit('ended', true); }
+    function stop(words = 'Stopped.') { clearTimer(ending); if (!player.stop()) return false; watch(); draw(); tell(words); return true; }
+    function over() { clearTimer(ending); watch(); draw(); tell('That is the end of the song.'); ports?.emit('ended', true); }
+    // *** THE PLACE SOMEBODY WORKS AT IS NOT THE LINE THAT PLAYS. *** `at` is where a clip goes in and where Play begins, and it stays put while the song goes on. FOR one place for both: less to
+    // explain. AGAINST, and it won: somebody building with one switch would make the music jump with each step they take, and lose their place each time they listen.
     const toggle = () => (player.playing() ? stop() : play(at));
     /** The line on the picture is moved in place while it plays, so nothing under somebody's finger or light is made again. */
     function line() {
       const el = $('[data-now]'), beat = player.beat(); if (!el) return;
-      const map = $('[data-map]'), x = ((beat ?? at) / shown()) * 100; el.style.left = `${x}%`;
+      const map = $('[data-map]'), x = ((beat ?? 0) / shown()) * 100; el.style.left = `${x}%`;
+      el.hidden = beat === null;
       if (beat !== null) { const px = (x / 100) * map.scrollWidth; if (px < map.scrollLeft || px > map.scrollLeft + map.clientWidth) map.scrollLeft = Math.max(0, px - 40); }
     }
     function watch() { const on = player.playing(); if (on && !frame) frame = raf(line); if (!on && frame) { frame(); frame = null; } own.changed(); say(); }
     function say() { const now = JSON.stringify({ playing: player.playing(), song: song().name }); if (now !== told) { told = now; try { bus.publish(TOPICS.state, JSON.parse(now)); } catch { /* nobody listening */ } } }
 
     // ---- the page ----
-    const ownButtons = () => [{ key: 'play', label: player?.playing() ? 'Stop' : 'Play', title: player?.playing() ? 'stop the song' : 'play from where the line is' }, { key: 'begin', label: 'From the start', title: 'play the song from its start' },
+    const ownButtons = () => [{ key: 'play', label: player?.playing() ? 'Stop' : 'Play', title: player?.playing() ? 'stop the song' : 'play from where you are in it' }, { key: 'begin', label: 'From the start', title: 'play the song from its start' },
       { key: 'undo', label: 'Undo', title: 'take the last change back', off: !kept?.canUndo() }, { key: 'redo', label: 'Redo', title: 'make it again', off: !kept?.canRedo() }];
     const own = createPanelButtons(ctx, { items: ownButtons, press: (k) => press(k), redraw: () => draw() });
     /** Beats the picture shows. */
@@ -141,7 +149,7 @@ registerModule(
       const s = song(), all = shown(), pc = (b) => `${Math.round((b / all) * 1e5) / 1e3}%`, bars = all / bar(), every = bars > 64 ? 8 : 4;
       return `<div class="so-map" data-map aria-hidden="true"><div class="so-in" data-in style="width:${Math.round(bars * 2.4)}rem"><div class="so-bars">${Array.from({ length: Math.ceil(bars / every) }, (_, i) => `<span style="left:${pc(i * every * bar())}">${i * every + 1}</span>`).join('')}</div>${
         s.rows.map((r) => `<div class="so-line${r === row() ? ' is-row' : ''}${r.quiet ? ' is-quiet' : ''}" data-line="${r.id}"><span class="so-name">${esc(r.name)}${r.quiet ? ' (quiet)' : ''}</span>${r.spots.map((x) => `<div class="so-spot${r === row() && x.at === spotAt ? ' is-on' : ''}" data-spot="${x.at}" style="left:${pc(x.at)};width:${pc(x.long)}">${esc(clipName(x))}</div>`).join('')}</div>`).join('')
-      }<div class="so-now" data-now></div></div></div>`;
+      }<div class="so-at" style="left:${pc(at)}"></div><div class="so-now" data-now hidden></div></div></div>`;
     }
     const sounds = () => [['', 'Each clip’s own'], ...INSTRUMENTS.map((k) => [`ready:${k}`, readyName(k)]), ...savedSounds(pool()).map((x) => [`mine:${x.id}`, x.name]),
       ...Object.entries(READY_KITS).filter(([k]) => k !== 'empty').map(([k, v]) => [`kit:${k}`, v.name]), ...savedKits(pool()).map((k) => [`kit:${k.id}`, k.name])];
@@ -156,17 +164,17 @@ registerModule(
     };
     const trackNow = () => { const to = NUMBERS[number].to(); return song().tracks.find((t) => t.to.instance === to.instance && t.to.port === to.port) || null; };
     function rowHtml() {
-      const s = song(), r = row(), x = spot(), here = placeWords(s, at);
+      const s = song(), r = row(), x = spot(), here = placeWords(s, at), free = r && S.nextFree(s, r.id, at, bar());
       let out = part('Rows', `<h4>Rows</h4>${s.rows.map((q) => btn(`row:${q.id}`, esc(q.name), ` aria-pressed="${q === r}"`)).join('')}${btn('addrow', 'Add a row', s.rows.length >= S.ROWS_MOST ? ' disabled' : '')}`);
       if (!r) return `${out}<p>A row holds one clip after another. Rows play together. Add one to begin.</p>`;
-      out += part(`In ${r.name}`, `<h4>In ${esc(r.name)}</h4>${btn('put', `Put a clip in at ${here}`, ' aria-haspopup="dialog"')}${btn('make', 'Make a new clip')}${r.spots.map((q) => btn(`spot:${q.at}`, esc(upper(spotWords(q))), ` aria-pressed="${q === x}"`)).join('')}`);
+      out += part(`In ${r.name}`, `<h4>In ${esc(r.name)}</h4>${btn('put', `Put a clip in at ${placeWords(s, free ?? at)}`, ' aria-haspopup="dialog"')}${btn('make', 'Make a new clip')}${r.spots.map((q) => btn(`spot:${q.at}`, esc(upper(spotWords(q))), ` aria-pressed="${q === x}"`)).join('')}`);
       if (x) {
         const newer = S.newerClips(s, clipsIn(pool()).map((c) => c.phrase)).some((n) => n.clip === x.clip), others = s.rows.length > 1;
-        out += part(clipName(x), `<h4>${esc(upper(spotWords(x)))}, for ${longWords(s, x.long)}</h4>${btn('earlier', 'Earlier')}${btn('later', 'Later')}${btn('longer', 'Longer')}${btn('shorter', 'Shorter')}${btn('step', `Moves by ${STEPS[step]}`)}${btn('again', 'Again after it')}${
+        out += part(clipName(x), `<h4>${esc(upper(spotWords(x)))}, for ${longWords(s, x.long)}</h4>${btn('x:earlier', 'Earlier')}${btn('x:later', 'Later')}${btn('x:longer', 'Longer')}${btn('x:shorter', 'Shorter')}${btn('again', 'Again after it')}${
           at > x.at && at < x.at + x.long ? btn('cut', `Cut it at ${here}`) : ''}${others ? btn('other', 'Into another row', ' aria-haspopup="dialog"') : ''}${btn('notes', 'Change its notes')}${newer ? btn('newer', 'Use the newer one') : ''}${btn('out', 'Take it out')}${
           newer ? '<p>This clip was changed since it was put here. The song still has it as it was.</p>' : ''}`);
       }
-      out += part(`The row ${r.name}`, `<h4>The row ${esc(r.name)}</h4>${btn('sound', `Played on: ${esc(soundWord(r.sound))}`, ' aria-haspopup="dialog"')}${btn('softer', 'Quieter')}${btn('louder', 'Louder')}<span>${percent(r.level)}</span>${btn('quiet', r.quiet ? 'Let it be heard' : 'Turn it off')}${btn('rowname', 'Rename')}${btn('rowout', 'Take the row out')}`);
+      out += part(`The row ${r.name}`, `<h4>The row ${esc(r.name)}</h4>${btn('sound', `Played on: ${esc(soundWord(r.sound))}`, ' aria-haspopup="dialog"')}${btn('r:softer', 'Quieter')}${btn('r:louder', 'Louder')}<span>${percent(r.level)}</span>${btn('quiet', r.quiet ? 'Let it be heard' : 'Turn it off')}${btn('rowname', 'Rename')}${btn('rowout', 'Take the row out')}`);
       return out;
     }
     function numbersHtml() {
@@ -186,7 +194,7 @@ registerModule(
       const others = kept.list(), end = Math.ceil(long / bar());
       const html = `${own.here() ? part('The song', ownButtons().map((b) => btn(b.key, esc(b.label), b.off ? ' disabled' : '')).join('')) : ''}
         ${mapHtml()}
-        ${part('Where the line is', `<h4>The line is at ${placeWords(s, at)}${long ? `, and the song has ${end} bar${end === 1 ? '' : 's'}` : ''}</h4>${btn('back', `Back ${STEPS[step]}`, at > 0 ? '' : ' disabled')}${btn('on', `On ${STEPS[step]}`)}${btn('go:0', 'To the start', at > 0 ? '' : ' disabled')}${btn('toend', 'To the end', long ? '' : ' disabled')}${btn('step', `Moves by ${STEPS[step]}`)}`).replace('data-walk-key="step"', 'data-walk-key="step2"')}
+        ${part('Where you are', `<h4>You are at ${placeWords(s, at)}${long ? `, and the song has ${end} bar${end === 1 ? '' : 's'}` : ''}</h4>${btn('back', `Back ${STEPS[step]}`, at > 0 ? '' : ' disabled')}${btn('on', `On ${STEPS[step]}`)}${btn('go:0', 'To the start', at > 0 ? '' : ' disabled')}${btn('toend', 'To the end', long ? '' : ' disabled')}${btn('step', `Moves by ${STEPS[step]}`)}${player.playing() ? btn('here', 'Play from here') : ''}`)}
         ${rowHtml()}
         <details data-walk-section data-fold="numbers"><summary>What changes as it plays</summary>${numbersHtml()}</details>
         <details data-walk-section data-fold="song"><summary>The song: ${esc(s.name)}</summary>${part('The song', `${btn('songname', 'Rename')}${btn('slower', 'Slower')}${btn('faster', 'Faster')}<span>${Math.round(s.bpm)} beats a minute</span>${btn('key', `Its key: ${KEYS[s.key]}`, ' aria-haspopup="dialog"')}${btn('meter', `Counts ${s.meter}`, ' aria-haspopup="dialog"')}${btn('round', 'Goes round again', ` aria-pressed="${s.again}"`)}`)}</details>
@@ -231,11 +239,12 @@ registerModule(
     }
 
     // ---- notes ----
+    const clipAt = (s, r, b) => S.spotAt(s, r, b)?.clip || null;
     /** The notes of the clip of a spot, or of a new one that goes in with its first note. Kept with somebody's clips as well as in the song. */
     function edit(clip, phrase = null, into = null) {
       const box = $('[data-edit]'); editor?.destroy(); editor = null; box.innerHTML = '';
       if (!clip && !phrase) { drawn = ''; draw(); return true; }
-      player.stop(); watch();
+      player.stop(); band.tempo(song().bpm); watch();
       let here = clip;
       const first = phrase || song().clips[clip], taken = () => new Set(clipsIn(pool()).map((c) => c.phrase.name));
       box.innerHTML = `<div data-notes></div>${btn('notesdone', 'Done with the notes')}`;
@@ -245,13 +254,13 @@ registerModule(
           const own1 = pool()[`${PHRASE_PREFIX}${next.id}`], in1 = here && song().clips[here];
           // A ready-made one becomes a copy, and so does one that somebody has changed since: theirs is not written over.
           const same = /^my_/.test(next.id) && (!own1 || !in1 || in1.id !== next.id || !S.newerClips(song(), [own1]).some((n) => n.clip === here));
-          const id = same ? next.id : newPhraseId(), name = same || !taken().has(next.name) ? next.name : freeName(next.name, [...taken()]);
+          const id = same ? next.id : newPhraseId(), name = same && own1 ? own1.name : !taken().has(next.name) ? next.name : freeName(next.name, [...taken()]);
           const mine = normalizeOwn({ ...next, id, name, made: own1 && same ? own1.made : Date.now() });
           if (!mine) return { ...next, id };                                       // its last note was taken out: the song keeps it as it was until there is one again
           let made;
           if (here && song().clips[here]) made = S.renewClip(song(), here, mine);
-          else { const to = S.nextFree(song(), into.row, into.at, mine.beats); made = to === null ? null : S.putClip(song(), into.row, mine, to); if (made) { rowId = into.row; spotAt = to; } }
-          if (made) { if (!kept.change(made)) { tell(kept.note()); return null; } here = spot()?.clip || here; }
+          else if (into) { const to = S.nextFree(song(), into.row, into.at, mine.beats); made = to === null ? null : S.putClip(song(), into.row, mine, to); if (made) { rowId = into.row; spotAt = to; here = clipAt(made, into.row, to); } }
+          if (made && !kept.change(made)) { tell(kept.note()); return null; }
           try { shared?.set?.({ [`${PHRASE_PREFIX}${id}`]: mine }); } catch (err) { console.error('songs: keep a clip', err); }
           return mine;
         } });
@@ -286,26 +295,27 @@ registerModule(
     }
 
     const DO = {
-      play: () => toggle(), begin: () => play(0), undo: () => kept.undo() && (tell(kept.note()), true), redo: () => kept.redo() && (tell(kept.note()), true),
+      play: () => toggle(), begin: () => play(0), here: () => play(at), undo: () => kept.undo() && (tell(kept.note()), true), redo: () => kept.redo() && (tell(kept.note()), true),
       back: () => go(at - by()), on: () => go(at + by()), toend: () => go(S.longOf(song())),
       step() { const all = Object.keys(STEPS); step = all[(all.indexOf(step) + 1) % all.length]; draw(); tell(`A press moves by ${STEPS[step]}.`); return true; },
       addrow() { const next = S.addRow(song()); if (!next) return false; rowId = next.rows.at(-1).id; spotAt = null; return make(next, `${next.rows.at(-1).name}. Put a clip in.`); },
       put: () => { const all = clipsIn(pool()); return choose('Which clip?', '', all.map((c) => [c.id, `${c.phrase.name} (${COLUMN_WORDS[c.column]})`]), (id) => { const c = clipsIn(pool()).find((x) => x.id === id); if (c) put(c.phrase); }); },
       make() { const names = clipsIn(pool()).map((c) => c.phrase.name); let n = 1; while (names.includes(`My clip ${n}`)) n += 1; return edit(null, emptyPhrase('keys', `My clip ${n}`), { row: row().id, at }) && (tell('Put a note in. It goes in the song with its first note.'), true); },
-      earlier: () => move({ to: spot().at - by() }, (to) => `At ${placeWords(song(), to)}.`), later: () => move({ to: spot().at + by() }, (to) => `At ${placeWords(song(), to)}.`),
-      longer: () => { const l = spot().long + by(); return move({ long: l }, () => `It lasts ${longWords(song(), l)}.`); },
-      shorter: () => { const l = spot().long - by(); if (l < TICK) { tell('That is as short as it goes with this step.'); return false; } return move({ long: l }, () => `It lasts ${longWords(song(), l)}.`); },
+      'x:earlier': () => move({ to: spot().at - by() }, (to) => `At ${placeWords(song(), to)}.`), 'x:later': () => move({ to: spot().at + by() }, (to) => `At ${placeWords(song(), to)}.`),
+      'x:longer': () => { const l = spot().long + by(); return move({ long: l }, () => `It lasts ${longWords(song(), l)}.`); },
+      'x:shorter': () => { const l = spot().long - by(); if (l < TICK) { tell('That is as short as it goes with this step.'); return false; } return move({ long: l }, () => `It lasts ${longWords(song(), l)}.`); },
       again() {
         const x = spot(), r = row(), to = S.nextFree(song(), r.id, x.at + x.long, x.long); if (to === null) { tell('There is no room for it in this row.'); return false; }
         const next = S.putClip(song(), r.id, song().clips[x.clip], to, x.long); spotAt = to; return make(next && x.from !== undefined ? S.changeSpot(next, r.id, to, { from: x.from }) || next : next, `Again, at ${placeWords(song(), to)}.`);
       },
       cut: () => { const b = at; if (!make(S.cutSpot(song(), row().id, b), `Cut at ${placeWords(song(), b)}.`)) return false; spotAt = b; draw(); return true; },
       other: () => { const x = spot(), from = row(); return choose('Into which row?', '', song().rows.filter((r) => r !== from).map((r) => [r.id, r.name]), (id) => { const next = S.changeSpot(song(), from.id, x.at, { row: id }); if (next) { rowId = id; spotAt = x.at; } make(next, `It is in ${song().rows.find((r) => r.id === id)?.name}.`, FULL); }); },
-      notes: () => edit(spot().clip), notesdone: () => edit(null),
+      notes() { const c = spot().clip, n = song().rows.flatMap((r) => r.spots).filter((x) => x.clip === c).length; return edit(c) && (tell(n > 1 ? `This clip is in the song ${n} times. A change is in each of them.` : 'A press puts a note in, and another takes it out.'), true); },
+      notesdone: () => edit(null),
       newer: () => { const n = S.newerClips(song(), clipsIn(pool()).map((c) => c.phrase)).find((x) => x.clip === spot().clip); return !!n && make(S.renewClip(song(), n.clip, n.phrase), 'The song has the newer one now.'); },
       out: () => { const x = spot(), name = clipName(x); return make(S.dropSpot(song(), row().id, x.at), `${name} is out.`); },
       sound: () => { const r = row(); return choose(`${r.name}: played on`, r.sound || '', sounds(), (v) => make(S.changeRow(song(), r.id, { sound: v }), `${r.name}: ${soundWord(v)}.`)); },
-      louder: () => level(1), softer: () => level(-1),
+      'r:louder': () => level(1), 'r:softer': () => level(-1),
       quiet: () => { const r = row(); return make(S.changeRow(song(), r.id, { quiet: !r.quiet }), r.quiet ? `${r.name} is heard.` : `${r.name} is off. It stays in the song.`); },
       rowout: () => { const r = row(); rowId = null; return make(S.dropRow(song(), r.id), `${r.name} is out. Undo brings it back.`); },
       less: () => changeNumber(-1), more: () => changeNumber(1),
@@ -321,9 +331,10 @@ registerModule(
     /** Loudness, or speed, where nothing changes it over the song. Where something does, the button would seem to do nothing, so it says where to look. */
     function level(sign) { const r = row(); if (song().tracks.some((t) => t.to.instance === r.id && t.to.port === 'level')) { tell('How loud this row is changes over the song. See “What changes as it plays”.'); return false; } const v = Math.round((r.level + sign * LEVEL_STEP) * 10) / 10; return make(S.changeRow(song(), r.id, { level: v }), `${r.name}: ${percent(Math.max(0, Math.min(1, v)))}.`, 'That is as far as it goes.'); }
     function speed(x) { if (song().tracks.some((t) => t.to.instance === S.SONG && t.to.port === 'speed')) { tell('The speed changes over the song. See “What changes as it plays”.'); return false; } const v = song().bpm + x; return make(S.changeSong(song(), { bpm: v }), `${Math.round(Math.max(SONG_TEMPO.min, Math.min(SONG_TEMPO.max, v)))} beats a minute.`, 'That is as far as it goes.'); }
-    /** The line at a beat. While it plays, it plays on from there. */
-    function go(beat) { at = Math.max(0, Math.min(S.LONG_MOST - TICK, beat)); if (player.playing() && at < S.longOf(song())) player.play(at); draw(); tell(`${upper(placeWords(song(), at))}.`); return true; }
-    const NEEDS_SPOT = new Set(['earlier', 'later', 'longer', 'shorter', 'again', 'cut', 'other', 'notes', 'newer', 'out']), NEEDS_ROW = new Set(['put', 'make', 'sound', 'louder', 'softer', 'quiet', 'rowname', 'rowout']);
+    /** Another place in the song to work at, and to play from. */
+    function go(beat) { at = Math.max(0, Math.min(S.LONG_MOST - TICK, beat)); draw(); tell(`${upper(placeWords(song(), at))}.`); return true; }
+    // x: a clip in the song, r: a row. The note editor's own buttons are called longer, louder, and so on, and both can be on the page.
+    const NEEDS_SPOT = new Set(['x', 'again', 'cut', 'other', 'notes', 'newer', 'out']), NEEDS_ROW = new Set(['put', 'make', 'sound', 'r', 'quiet', 'rowname', 'rowout']);
     function press(act, el = null) {
       if (dead || !root) return false;
       const [verb, arg] = act.split(/:(.*)/);
@@ -344,15 +355,15 @@ registerModule(
       async init() {
         const store = (k) => { try { return typeof ctx.makeState === 'function' ? ctx.makeState(k) : null; } catch { return null; } };
         shared = store(SHARED_KEY);
-        const mine = store(ROW);
+        const mine = store(ROW); kept = createSongs({ state: mine });
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
-        if (dead) { for (const s of [shared, mine]) { try { s?.destroy?.(); } catch { /* fine */ } } return; }
+        await kept.ready;
+        if (dead) { kept.destroy(); for (const s of [shared, mine]) { try { s?.destroy?.(); } catch { /* fine */ } } return; }
         const doc = mount.ownerDocument;
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
         mount.innerHTML = `<div class="so" tabindex="0" role="group" aria-label="${TITLE}"><p class="so-say" data-say role="status" aria-live="polite"></p><div data-edit></div><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
-        kept = createSongs({ state: mine });
         band = createBand({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || TYPE}`, volume: 1, tempos: SONG_TEMPO, instrumentFor: ctx.instrumentFor || ((name) => instrumentFor(name, pool())),
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}), ...(ctx.every ? { every: ctx.every } : {}) });
         player = createSongPlayer({ band, song: () => kept.get(), onEnd: over, ...(ctx.everyLook ? { every: ctx.everyLook } : {}) });
@@ -388,7 +399,7 @@ registerModule(
       onHide() { for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } } },
       destroy() {
         if (dead) return;
-        editor?.destroy(); editor = null; dead = true; choosing?.close(); frame?.(); frame = null;
+        editor?.destroy(); editor = null; dead = true; clearTimer(ending); choosing?.close(); frame?.(); frame = null;
         player?.destroy(); follow?.destroy(); saves?.destroy();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         for (const s of [shared, state]) { try { s?.flush?.(); } catch { /* fine */ } }

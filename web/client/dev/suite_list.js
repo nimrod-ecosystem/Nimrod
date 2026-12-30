@@ -312,6 +312,7 @@ export const SUITES = [
   'clips',
   // Row 2.878 (2026-12-29): Songs - clips placed at bars, what changes over a song, what plays when, and how songs are kept. No page yet.
   'songs',
+  'songs_panel',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
   // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
