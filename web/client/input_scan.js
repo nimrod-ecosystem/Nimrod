@@ -222,6 +222,16 @@ export function createScan({
       return current();
     },
 
+    /** (row 2.836) Go straight to one item, with a full step on it: a board taking over from another keeps the light where it was. */
+    jump(item) {
+      const at = list.indexOf(item);
+      if (destroyed || at < 0) return false;
+      idx = at;
+      announce();
+      if (running) arm(cfg().stepMs);
+      return true;
+    },
+
     /**
      * Choose whatever is lit.
      *

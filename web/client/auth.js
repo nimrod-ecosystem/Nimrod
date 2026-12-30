@@ -93,6 +93,55 @@ export function sawLogin(user, res, url = null) {
   if (!is && said && res.ok) logins.set(key, { as: said, look: url && [url, user], over: false });
   return false;
 }
+// WHOSE BROWSER THIS IS, WITHOUT ASKING THE SITE (2026-12-30): a paired screen's key, or the mark the site leaves beside a sign-in
+// (identity.py mark_browser), which goes with a sign-out, another sign-in, or a sign-in that ran out, on any page or tab. A copy
+// kept on this device is used while the site gives no answer only when it was made with the same one.
+const LOGIN_COOKIE = 'nimrod_login';
+const LAST_USER = 'nimrod:lastUser', LAST_WHOSE = 'nimrod:lastWhose';
+/** A key's own mark (FNV-1a, 32 bits), so a copy knows the key again without holding it. */
+function keyMark(key) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i += 1) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+  return `key:${h.toString(16)}`;
+}
+const cookieNow = (name) => { try { return document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1] || ''; } catch { return ''; } };
+export function whoseHere() {
+  const key = getDeviceKey();
+  return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
+}
+/** The site said who is here: kept for the next time it cannot. */
+export function rememberHere(user, whose) {
+  try { localStorage.setItem(LAST_USER, user); localStorage.setItem(LAST_WHOSE, whose || ''); } catch { /* private mode */ }
+}
+/** Who the site last said was here, { user, whose }, if nothing on this browser says that has changed. Null otherwise. */
+export function lastHere() {
+  try {
+    const user = localStorage.getItem(LAST_USER), whose = localStorage.getItem(LAST_WHOSE), now = whoseHere();
+    // A paired screen that has not been open since this was added has no mark yet: its key is reason enough, as it was before.
+    return user && now && (whose === now || (whose === null && getDeviceKey())) ? { user, whose: now } : null;
+  } catch { return null; }
+}
+// SIGN OUT PRESSED WHILE THE SITE IS DOWN: the site cannot take the mark away, so the press does, and leaves word for the site to
+// finish signing out when it is back (identity.py LEAVE_COOKIE). When the site is up, the sign-out itself takes the word away.
+const LEAVE_COOKIE = 'nimrod_leave', LEAVE_S = 60 * 60 * 24 * 30;      // as long as a sign-in lasts (app.py SESSION_S)
+const signOutPressed = (e) => {
+  if (!e.target?.closest?.('a[href^="/auth/logout"]')) return;
+  const mark = cookieNow(LOGIN_COOKIE);
+  if (mark) document.cookie = `${LEAVE_COOKIE}=${mark}; Max-Age=${LEAVE_S}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  document.cookie = `${LOGIN_COOKIE}=; Max-Age=0; path=/`;
+};
+if (typeof document !== 'undefined' && document.addEventListener) {
+  for (const t of ['click', 'auxclick']) document.addEventListener(t, signOutPressed, true);
+}
+
+/** Who is signed in here: { status, me, whose }. The page is that login's from this answer on, before it has read a row. Throws with no answer. */
+export async function whoIsHere(user = null) {
+  const res = await fetch('/api/me', { headers: authHeaders(user) });
+  const me = res.ok ? await res.json() : null;
+  if (me?.user) sawLogin(me.user, res, '/api/me');
+  // `whose` from the answer, not from the cookie: another tab may have changed that since.
+  return { status: res.status, me, whose: me?.screen ? whoseHere() : res.headers.get(LOGIN_HEADER) || '' };
+}
 // Shown again after being away: ask first who is signed in, by reading a row this page has read before.
 function lookAgain() {
   for (const { look, over } of [...logins.values()]) {

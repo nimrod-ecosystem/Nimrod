@@ -1,0 +1,168 @@
+// first_board.js: THE TALKING BOARD, DRAWN BEFORE THE REST OF THE DASHBOARD (row 2.836, beta).
+//
+// From this device's note (first_board_note.js), kiosk.html draws the real board module where it was, and it speaks. It asks
+// the server nothing first. When the dashboard is up, its own board takes over in the same place, with the words in the
+// message bar, the raised "I have something to say", a board picked meanwhile, and the record of what was said.
+//
+// IT IS THE BOARD MODULE ITSELF, not a picture of one, so high contrast, the light, and every setting are what they were.
+// THE PERSON'S OWN SWITCHES WORK ON IT: their keys, mouse buttons, and controllers, with their own hold times and lockouts
+// (input_runtime.js, from the same note). While it is up it takes the page's presses, so the dashboard being built under it does
+// not act on them too.
+//
+// A CARD THAT ASKS SOMEBODY TO COME needs the account, so the ask is handed over with the rest and sent then. If the board goes with
+// nothing to hand it to, it says that nobody was asked: silence could be taken for somebody on their way (come_ask.js).
+//
+// What it does without until the dashboard is up: calls (a word goes into a live call, and there is none yet), spoken commands, and the Yes / No buttons that reach a screen through the site (buttons_host.js): those come over
+// the dashboard's own connection.
+
+import { mountModule } from './module.js';
+import { createBus } from './bus.js';
+import { memoryState, noEvents } from './memory_state.js';
+import { createOutputBus } from './output.js';
+import { createSpeechChannel, createScreenChannel } from './output_channels.js';
+import { speak } from './voice.js';
+import { pageIsOver, whoseHere } from './auth.js';
+import { WANTS_TO_SAY_TOPIC } from './wants_to_say.js';
+import { mountInputRuntime, INPUTS_KEY } from './input_runtime.js';
+import { SCAN_DEFAULTS } from './input_scan.js';
+import { pageKey, readNote, forgetNote, handOver } from './first_board_note.js';
+import './modules/board.js';
+
+// The change to the dashboard's board waits for a quiet moment (`finish`), and this is the longest it waits: as long as the speech
+// channel lets one message run (output_channels.js maxMs), so a word is not cut off, and a finger the touch screen lost track of
+// does not keep the early board up for good. Until then the early board still works; the rest of the dashboard waits for its switches.
+const WAIT_MS = 30000;
+// How long the site may take to say who is here before that counts as no answer. The live site answers a small question in about
+// 0.14 s (2026-12-30), so three seconds is a site in trouble, and still sooner than the 5 to 8 a dashboard took. A guess.
+const ANSWER_MS = 3000;
+const LOOK_MS = 50;                    // how often it looks for that moment
+
+/**
+ * WHOSE BOARD MAY BE DRAWN, AND WHEN (2026-12-30). `me`: a promise of auth.js whoIsHere, already on its way.
+ *   A PAIRED SCREEN holding the key the note was made with: at once. The key says whose screen it is, whoever signs in on it, and
+ *     somebody whose voice this is should not wait for a site that is slow or starting again.
+ *   ANY OTHER BROWSER: when the site has said who is signed in, and it is the note's login. Two people may share it, and nothing on
+ *     it can say which of them opened the page. The question is one short answer, asked before the board's files, so it costs little.
+ *   NO ANSWER THERE (the site is starting again): drawn if nothing on this browser says the login has changed since the note was made
+ *     (auth.js whoseHere). Nothing new is given away: with the site up, that browser would show the same person's board.
+ */
+export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSWER_MS, search = location.search, storage = null, ...rest }) {
+  const key = pageKey(search), note = readNote(key, storage);
+  if (!note) return null;
+  // A visitor's own board has no login: it is theirs while nobody is signed in.
+  const same = () => (note.user ? !!note.whose && note.whose === whose() : !whose());
+  if (!(whose().startsWith('key:') && same())) {
+    const who = await Promise.race([Promise.resolve(me).catch(() => null), new Promise((res) => setTimeout(res, answerMs, null))]);
+    if (who?.me?.user || who?.status === 401) {
+      if ((who.me?.user || '') !== (note.user || '')) { forgetNote(key, storage); return null; }
+    } else if (!same()) return null;            // the note stays, for its own person
+  }
+  return openFirstBoard({ search, storage, ...rest });
+}
+
+/**
+ * Draw it, or return null when this device has no note for this page.
+ *   who(user)   the server said who is here ('' for nobody signed in): somebody else's board goes at once
+ *   finish(ready)  the dashboard is up: once `ready` (its switches are in force) and at a quiet moment, hand over and go
+ *   drop()      go, handing nothing over (another page is taking this one's place)
+ */
+export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null,
+  makeGamepads = null, waitMs = WAIT_MS, say = speak } = {}) {
+  const key = pageKey(search);
+  const note = readNote(key, storage);
+  if (!note) return null;
+
+  const host = document.createElement('div');
+  host.dataset.firstBoard = '';
+  if (note.surface) host.dataset.panelSurface = note.surface;
+  const { x, y, w, h } = note.rect;
+  // Over the dashboard while that is being built under it (kiosk.html's "Starting" line and the panels set no z-index near this).
+  host.style.cssText = `position:fixed;z-index:9000;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
+  const box = document.createElement('div');
+  box.className = 'k-mod mod-host';
+  box.style.cssText = 'position:absolute;inset:0';
+  const line = document.createElement('div');
+  host.append(box, line);
+  into.append(host);
+
+  const bus = createBus();
+  const level = Number.isFinite(note.level) ? note.level : 1;
+  const row = { ...note.row, scan: !!note.scan };
+  const state = memoryState(row);
+  const events = [], asks = new Map();         // asks: person id -> who, so two presses ask once
+  let board = null, wants = false, inst = null, runtime = null, gone = false;
+  const offWants = bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { wants = !!(p && p.on); });
+
+  function go() {
+    if (gone) return;
+    gone = true;
+    for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(t, onFinger, true);
+    try { runtime?.destroy(); offWants?.(); inst?.destroy(); } catch (err) { console.error('first board: going', err); }
+    host.remove();
+    if (asks.size) say('That page is not open now, so nobody was asked to come.');
+  }
+  // A QUIET MOMENT: nothing held, nothing being said, and the last press long enough ago that a shaky second one, or a scan's
+  // pause after a choice, is over. All of that is this board's to finish.
+  const fingers = new Set();
+  let lastPress = -Infinity, talking = 0;
+  const onFinger = (e) => {
+    if (e.type === 'pointerdown') { if (host.contains(e.target)) fingers.add(e.pointerId); } else fingers.delete(e.pointerId);
+    lastPress = performance.now();
+  };
+  const times = [...(note.inputs?.bindings || []), ...(note.inputs?.devices || [])].flatMap((b) => [Number(b.lockoutMs) || 0, Number(b.debounceMs) || 0]);
+  const restMs = Math.max(Number(note.row.pauseMs) || SCAN_DEFAULTS.pauseMs, ...times);
+  const held = () => fingers.size > 0 || (runtime?.input.heldControls().length || 0) > 0;
+  const quiet = () => !held() && !talking && performance.now() - lastPress >= restMs;
+  /** `ch`, counting the words it is in the middle of. */
+  const counted = (ch) => ({ ...ch, present(item, { done }) {
+    let on = true;
+    const over = () => { if (on) { on = false; talking -= 1; } };
+    talking += 1;
+    const stop = ch.present(item, { done: () => { over(); done(); } });
+    return typeof stop === 'function' ? () => { over(); stop(); } : stop;
+  } });
+
+  try {
+    const ch = channels || { speech: createSpeechChannel({ audio: { channelLevel: () => level } }), screen: createScreenChannel({ mount: line }) };
+    const output = createOutputBus({ bus, channels: { ...ch, speech: counted(ch.speech) } });
+    // The panel's own id, so a switch set to one panel's one card finds it. Its bus is its own: the dashboard hears none of this.
+    inst = mountModule('board', { mount: box, bus, state, output, instanceId: note.id, user: note.user || null,
+      events: { ...noEvents(), append: async (kind, data) => { events.push({ kind, data }); return {}; } },
+      askLater: (who) => { if (who?.id) asks.set(who.id, who); },
+      keepFirst: (b) => { board = b; return () => {}; } });
+    inst.init();
+    const saved = note.inputs ? { [INPUTS_KEY]: note.inputs } : {};
+    runtime = mountInputRuntime({ bus, modules: () => [{ id: note.id, type: 'board' }], moduleNow: () => 'board', stepping: () => !!note.steps,
+      ignore: (e) => !e.target.closest?.('.mod-host'),            // as on the dashboard (kiosk.js isKioskChrome)
+      onActivation: () => { lastPress = performance.now(); },
+      state: { get: () => saved, load: async () => saved, destroy() {} }, ...(makeGamepads ? { makeGamepads } : {}) });
+    runtime.input.takePage();
+    runtime.load().catch((err) => console.error('first board: switches', err));
+  } catch (err) {
+    console.error('first board', err);
+    go(); forgetNote(key, storage);           // a note the board cannot draw would fail the same way every time
+    return null;
+  }
+  for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, onFinger, true);
+
+  return {
+    el: host,
+    who(user) { if ((user || '') !== (note.user || '')) { go(); forgetNote(key, storage); return false; } return true; },
+    async finish(ready = null) {
+      const until = performance.now() + waitMs;
+      let isReady = !ready;
+      Promise.resolve(ready).catch(() => {}).then(() => { isReady = true; });
+      const other = () => pageIsOver(note.user || null);      // somebody else has signed in since (auth.js): nothing goes to their board
+      while (!gone && !other() && !(isReady && quiet()) && performance.now() < until) await new Promise((res) => setTimeout(res, LOOK_MS));
+      if (gone) return;
+      if (other()) { go(); return; }
+      // From here to the end nothing waits, so each press is one board's or the other's.
+      const picked = state.get().boardId;
+      const got = { words: board.words(), lit: board.lit(), wants, events, asks: [...asks.values()], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      asks.clear();
+      go();                                    // first, so two boards never answer one press
+      if (!handOver(note.id, got) && got.asks.length) say('The board is not on this page now, so nobody was asked to come.');
+    },
+    drop: go,
+  };
+}
