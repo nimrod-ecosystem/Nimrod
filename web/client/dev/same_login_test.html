@@ -57,6 +57,7 @@ function site(first) {
     const is = row(who);
     if (method === 'GET') return say(200, structuredClone(is));
     const sent = JSON.parse(init.body);
+    if (method === 'PATCH') { is.data = { ...is.data, ...sent.changes }; is.version += 1; return say(200, { ...structuredClone(is), not_kept: [] }); }
     if (sent.base_version !== is.version) return say(409, structuredClone(is));
     is.data = sent.data; is.version += 1;
     return say(200, { version: is.version });
@@ -74,7 +75,11 @@ async function open(s, opts = {}) {
   await st.load();
   return { st, user };
 }
-const shown = () => document.dispatchEvent(new Event('visibilitychange'));
+let away = false;
+Object.defineProperty(document, 'hidden', { configurable: true, get: () => away });
+Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') });
+const shown = () => { away = false; document.dispatchEvent(new Event('visibilitychange')); };
+const hide = () => { away = true; document.dispatchEvent(new Event('visibilitychange')); };
 
 try {
   console.error = () => {};
@@ -124,6 +129,26 @@ try {
   check('*** two windows side by side: a page that waits finds out by itself, and sends nothing ***', over === 1 && J(s.row('bob').data) === '{}', J([over, s.row('bob').data]));
   st.destroy();
 
+  section('a page put out of sight, which sends its last changes at once');
+  const slow = { debounceMs: 5000 };                          // so that only the hiding sends it
+  s = site('ann'); ({ st } = await open(s, slow));
+  s.who = null; st.set({ secret: 'ann' }); hide(); await sleep(40);
+  check('signed out: it was tried once', s.puts === 1, String(s.puts));
+  hide(); await sleep(40);
+  check('*** ...and not again as the page is hidden again ***', s.puts === 1, String(s.puts));
+  s.who = 'bob'; shown(); await until(() => over); await sleep(60); hide(); await sleep(40); shown(); await sleep(40);
+  check('*** somebody else signed in, and the page is shown: nothing is sent, and it is loaded again ***', s.puts === 1 && over >= 1 && J(s.row('bob').data) === '{}', J([s.puts, over, s.row('bob').data]));   // (the earlier sections' pages look too)
+  s = site('ann'); ({ st } = await open(s, slow));
+  s.who = 'bob'; st.set({ secret: 'ann' }); hide(); await sleep(60);
+  check('*** somebody else already signed in as it is hidden: not in their row ***', J(s.row('bob').data) === '{}' && over === 1, J([s.row('bob').data, over]));
+  s = site('ann'); ({ st } = await open(s, slow));
+  s.who = null; st.set({ size: 8 }); hide(); await sleep(40);
+  s.who = 'ann'; shown(); await until(() => s.row('ann').data.size === 8);
+  check('*** the same person signed back in, and the page is shown: it is saved ***', s.row('ann').data.size === 8 && over === 0, J([s.row('ann').data, over]));
+  s = site('ann'); ({ st } = await open(s, slow));
+  st.set({ size: 9 }); hide(); await until(() => s.row('ann').data.size === 9); shown(); await sleep(40);
+  check('nothing out of the ordinary: saved once', s.row('ann').data.size === 9 && s.puts === 1 && over === 0, J([s.puts, over]));
+
   section('a paired screen: a key, and no sign-in');
   const key = localStorage.getItem('nimrod:deviceKey');
   try {
@@ -160,6 +185,7 @@ try {
   f.remove(); sessionStorage.removeItem('nimrod:login-changed'); window.removeEventListener('message', hear);
 } catch (err) { check('no error', false, String(err?.stack || err)); }
 console.error = quiet; window.fetch = real;
+delete document.hidden; delete document.visibilityState;
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
 </script>
 </body>

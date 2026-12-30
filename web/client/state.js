@@ -52,14 +52,22 @@ const plain = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'ob
 const names = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const sameLines = (a, b) => (names(a) && names(b) ? plain([...a].sort()) === plain([...b].sort()) : plain(a) === plain(b));
 
-// Is the page closing? Then a save waiting its turn (`inTurn`, below) has no later to wait for, and goes at once.
+// *** A PAGE BEING CLOSED, OR PUT OUT OF SIGHT, SENDS WHAT IT HAS NOT SAVED (2026-12-30). *** A change waits `debounceMs` to be
+// sent, and a page left before that lost it. Every row with something unsaved is in here, so a page with nothing unsaved
+// sends nothing, however often a phone hides it. `leaving`: the page is going, so nothing waits for its turn any more.
 let leaving = false;
+const unsaved = new Set();       // each: send it now (`leave`, below)
 if (typeof window !== 'undefined' && window.addEventListener) {
-  window.addEventListener('pagehide', () => { leaving = true; for (const go of [...waitingToGo]) go(); });
+  window.addEventListener('pagehide', () => { leaving = true; for (const go of [...unsaved]) go().catch(() => {}); });
   window.addEventListener('pageshow', () => { leaving = false; });
+  // A phone may never say more than "hidden" before it closes a page. Seen again: whatever did not go then goes now.
+  window.document?.addEventListener('visibilitychange', () => { for (const go of [...unsaved]) go(window.document.hidden).catch(() => {}); });
 }
-const waitingToGo = new Set();
+// The most a browser lets a page send as it closes is 64 KB, counted over everything it is sending (the fetch standard). A
+// row past this is sent the plain way, which a closing page may not finish.
+const PARTING_BYTES = 60 * 1024;
 const CUT = Symbol('cut short');   // an ordinary save that was given up on because another was waiting
+const LEFT = Symbol('sent by leave');   // an ordinary save that `leave` took over
 const TURNED_BACK = Symbol('turned back');   // refused `maxRetries` times and once more, other devices having written each time
 
 export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRetries = 5,
@@ -236,8 +244,10 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     data = { ...data, ...patch };
     Object.assign(pending, patch);
     dirty = true;
+    unsaved.add(leave);
     notify();
     clearTimeout(putTimer);
+    if (leaving) { leave().catch(() => {}); return; }
     putTimer = setTimeout(() => { flush().catch((e) => console.error(e)); }, debounceMs);
   }
 
@@ -251,7 +261,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   let waitingFlush = null;     // the one ordinary save that is waiting, which everybody who asks meanwhile shares
   let lastFlush = null;        // the ordinary save last begun
   let turnedBack = 0;          // how many times in a row a save was TURNED_BACK
-  let out = null;              // the ordinary save that is out: { ctrl, at, timer }
+  let out = null;              // the ordinary save that is out: { ctrl, at, timer, sending }
+  let tried = [];              // what was sent since the row was last known: any of it may be on the site
   function inTurn(job) {
     return new Promise((res, rej) => {
       const next = () => { const go = line.shift(); if (go) go(); else busy = false; };
@@ -270,29 +281,95 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
   function flush() {
     clearTimeout(putTimer);
-    if (isOver() || !Object.keys(pending).length) { dirty = false; return Promise.resolve(); }
-    if (leaving) return send();
+    if (isOver() || !Object.keys(pending).length) { dirty = false; return parting || Promise.resolve(); }
+    if (leaving) return leave();
     if (waitingFlush) return waitingFlush;
     const waits = busy;
-    const go = () => { waitingToGo.delete(now); waitingFlush = null; lastFlush = mine; return send(); };
-    // (the page is closing: not in its turn. What is left for its turn is then nothing.)
-    const now = () => { waitingToGo.delete(now); send().catch((err) => console.error(err)); };
+    const go = () => { waitingFlush = null; lastFlush = mine; return send(); };
     let mine = null;
     mine = inTurn(go).then(async (r) => {
-      if (r !== CUT && r !== TURNED_BACK) { turnedBack = 0; return undefined; }
+      if (r !== CUT && r !== TURNED_BACK) { turnedBack = 0; settled(); return undefined; }
       // Other devices keep getting in first: not saved, so nobody is told it is. The change stays on the page and is tried
       // again more and more slowly, out of the line, so a save that comes meanwhile goes at once and takes it along.
       if (r === TURNED_BACK) { turnedBack += 1; await new Promise((ok) => { setTimeout(ok, nextPollDelay(pollMs, turnedBack, pollBackoffMaxMs)); }); }
       if (Object.keys(pending).length) return flush();
       return lastFlush === mine ? undefined : lastFlush;     // its keys are still to go, or are in the one now out
     });
-    if (waits) { waitingFlush = mine; waitingToGo.add(now); } else lastFlush = mine;
+    if (waits) waitingFlush = mine; else lastFlush = mine;
     return mine;
   }
 
+  // *** THE LAST CHANGES OF A PAGE THAT IS GOING. *** Nobody will be here to put them on the row again if they are refused, and a
+  // save already out may get in first. So only what was changed goes, with what this page knew to be there: the row as last
+  // read, or what it had itself sent. The site puts it on the row as it then is, and leaves alone whatever another device has
+  // changed since (last_changes.py). Nothing is kept on the device: a copy there could go out later, over something newer or
+  // under somebody else's sign-in. What this does not save is a change made with no connection and the page closed on it.
+  // If the page stays after all (a phone hides one often), the answer is taken in like any other. If it did not go, the change
+  // is still here, and goes THIS way next time too: by then it may be hours old.
+  let parting = null;          // the last changes that are out, if any
+  let asks = false;            // some were sent and not answered, so the next save of them is one of these too
+  function leave(hidden = true) {
+    if (isOver()) { settled(); return Promise.resolve(); }
+    // It was answered "sign in": it does not go again by itself, only once a read has said that this is still the same person.
+    if (signedOut) return hidden ? Promise.resolve() : stillThem();
+    if (!hidden && !asks) return Promise.resolve();       // seen again, and nothing left over: the ordinary save sends it
+    clearTimeout(putTimer);
+    if (parting && !(leaving && Object.keys(pending).length)) return parting.then(() => (Object.keys(pending).length ? leave() : undefined));
+    if (out && !out.left) { out.left = true; pending = { ...out.sending, ...pending }; out.ctrl.abort(); }
+    if (!Object.keys(pending).length) { settled(); return Promise.resolve(); }
+    const mine = sendChanges().finally(() => { if (parting === mine) parting = null; settled(); });
+    parting = mine;
+    mine.catch(() => {});
+    return mine;
+  }
+  async function stillThem() {
+    try { await fetchServer(); } catch { pollFailures++; return; }
+    pollFailures = 0; signedOut = false;
+    flush().catch((err) => console.error(err));
+  }
+  function settled() { if (!Object.keys(pending).length && !out && !parting) unsaved.delete(leave); }
+
+  async function sendChanges() {
+    const mine = pending;
+    const was = Object.fromEntries(Object.keys(mine).map((k) => [k, [serverData[k] ?? null, ...tried.filter((t) => k in t).map((t) => t[k] ?? null)]]));
+    tried.push(mine);
+    pending = {};
+    dirty = false;
+    let res = null, body = null;
+    writing++;
+    try {
+      const text = JSON.stringify({ changes: mine, was }, (_k, v) => (v === undefined ? null : v));
+      res = await fetch(url, { method: 'PATCH', headers: { ...pageHeaders(user), 'Content-Type': 'application/json' },
+        body: text, ...(new Blob([text]).size <= PARTING_BYTES ? { keepalive: true } : {}) });
+      if (res.ok) body = await res.json();
+    } catch (err) {
+      pending = { ...mine, ...pending }; dirty = true; asks = true; throw err;
+    } finally { writing--; }
+    signedOut = res.status === 401;
+    if (sawLogin(user, res)) { isOver(); return; }
+    if (res.ok) {
+      asks = false;
+      const theirs = body.data || {};
+      const now = { ...data };
+      for (const k of Object.keys(mine)) if (!(k in pending)) { if (k in theirs) now[k] = theirs[k]; else delete now[k]; }
+      const moved = JSON.stringify(now) !== JSON.stringify(data);
+      data = now;
+      adopt(theirs, body.version || 0);
+      if (moved) notify();
+      if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') { try { onNotKept(body.not_kept); } catch (err) { console.error('state: onNotKept', err); } }
+      return;
+    }
+    pending = { ...mine, ...pending }; dirty = true;
+    asks = res.status >= 500 || [401, 408, 409, 429].includes(res.status);       // 409: others kept getting in first
+    if (!asks && res.status !== 405 && typeof onRefused === 'function') { try { onRefused(res.status); } catch (err) { console.error('state: onRefused', err); } }
+    throw httpError(res, `PATCH ${url} -> ${res.status}`);
+  }
+
   async function send(retries = maxRetries) {
+    if (parting) await parting;               // the page was hidden, and is still here: after what went then
     if (isOver()) return;
     if (!Object.keys(pending).length) { dirty = false; return; }
+    if (asks) { await leave(); return; }
 
     const sending = { ...pending };   // the keys this attempt is responsible for
     const sent = data;                // the doc this attempt sends (`data` is replaced, never mutated)
@@ -300,7 +377,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     dirty = false;
 
     let res, body = null;
-    const mine = { ctrl: new AbortController(), at: Date.now(), timer: null, cut: false };
+    const mine = { ctrl: new AbortController(), at: Date.now(), timer: null, cut: false, sending };
+    tried.push(sending);
     writing++;
     out = mine;
     hurry();
@@ -314,6 +392,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       if (res.ok || res.status === 409) body = await res.json();     // the version, or { data, version }: the server's truth
     } catch (err) {
       writing--;
+      if (mine.left) { await parting; return LEFT; }
       pending = { ...sending, ...pending }; dirty = true;
       if (mine.cut) return CUT;
       throw err;
@@ -321,6 +400,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       clearTimeout(mine.timer);
       if (out === mine) out = null;
     }
+    // `leave` has sent its settings, answered or not; whoever asked for this one hears when that is answered.
+    if (mine.left) { writing--; await parting; return LEFT; }
 
     try {
       signedOut = res.status === 401;
@@ -328,6 +409,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       if (res.ok) {
         version = body.version;
         serverData = sent;
+        tried = [];
         lastServerOkAt = Date.now();          // a write the server accepted is proof it's there
         if (cacheKey) cacheSet(`state:${cacheKey}`, { data, version });
         if (Array.isArray(body.not_kept) && body.not_kept.length && typeof onNotKept === 'function') {
@@ -347,6 +429,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
       if (res.status === 409) {
         const theirs = body.data || {};
+        tried = [];
         lastServerOkAt = Date.now();          // a 409 still means the server answered
         if (typeof merge === 'function') {
           // The finer rebase (see the option): base = what the server last confirmed to us.
@@ -468,6 +551,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       if (pending.stats) pending.stats = data.stats;
     }
     serverData = theirs;
+    tried = [];
     version = v;
     loaded = true;
     lastServerOkAt = Date.now();
@@ -524,12 +608,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     if (isOver() || writing) return;
     // A change is waiting because nobody was signed in. It does not go again by itself: first a read, which names this page's
     // login, has to be answered. (Somebody else's answer ends this page, and the change with it.)
-    if (dirty && signedOut) {
-      try { await fetchServer(); } catch { pollFailures++; return; }
-      pollFailures = 0; signedOut = false;
-      flush().catch((err) => console.error(err));
-      return;
-    }
+    if (dirty && signedOut) { await stillThem(); return; }
     if (dirty) return;
     const at = version;
     try {
@@ -586,6 +665,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     pollStopped = true;                          // stops a tick already in flight from rescheduling
     clearTimeout(pollTimer); pollTimer = null;   // a setTimeout chain now, not an interval
     clearTimeout(putTimer);
+    if (!busy && !parting) unsaved.delete(leave);
     clearTimeout(askTimer); askTimer = null;
     unsubscribePush?.(); unsubscribePush = null;
   }
