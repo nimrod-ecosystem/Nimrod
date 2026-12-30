@@ -686,8 +686,61 @@ try {
   check('a dashboard with no board leaves no note', readNote('kiosk', box) === null);
   keeper.destroy(); place.remove();
 
-  // THE LIST OF FILES kiosk.html ASKS FOR FIRST
+  // THE PAGE HAS TO LOAD AGAIN: what was done on this board is there again after it, for the same person only.
+  {
+    const kept = new Map(), tab = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+    const line = () => early?.el.querySelector('[data-msg-words]')?.textContent || '';
+    const again = async (user = 'carry-a') => {
+      writeNote('kiosk', { ...base, user, inputs, row: { ...base.row, messageBar: true } }, box);
+      early = openFirstBoard({ search: '', storage: box, tab, channels, makeGamepads: () => null }); await sleep(30);
+    };
+    forgetLogins(); await again();
+    const c = early.el.querySelector('.ab-card'), word = c.textContent.trim();
+    press(c);
+    const said = line();
+    await early.quiet(); early.drop();
+    forgetLogins(); await again();
+    check('*** the page had to load again: the words in the message bar are still there ***', !!said && line() === said, `${word}: ${said} / ${line()}`);
+    early.drop(); await again();
+    check('...once: not on the load after that', line() === '', line());
+    press(early.el.querySelector('.ab-card')); await early.quiet(); early.drop();
+    await again('carry-b');
+    check('*** ...and never for another login ***', !!early && line() === '', line()); early?.drop();
+  }
+
+  // THE SCRIPT IN kiosk.html THAT LOADS THE PAGE AGAIN, run here with a made-up page and clock.
   const html = await (await fetch('../kiosk.html')).text();
+  {
+    const code = html.match(/<script id="load-again">([\s\S]*?)<\/script>/)[1];
+    const page = ({ kept = {}, up = true, fails = 0, board = null } = {}) => {
+      let now = 0, tick = null;
+      const p = { loads: [], asks: 0, up, boot: { dataset: {}, textContent: '' }, kept, win: { __firstBoard: Promise.resolve(board) } };
+      const run = new Function('window', 'document', 'location', 'sessionStorage', 'fetch', 'setInterval', 'clearInterval', 'Date', code);
+      run(p.win, { getElementById: () => p.boot }, { reload: () => p.loads.push(now) },
+        { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } },
+        async () => { p.asks += 1; if (!p.up) throw new TypeError('Failed to fetch'); return { ok: true }; }, (f) => { tick = f; return 1; }, () => { tick = null; }, { now: () => now });
+      p.to = async (ms) => { while (now < ms) { now += 500; if (now >= fails && fails >= 0) p.win.__bootFailed = true; tick?.(); for (let i = 0; i < 6; i++) await null; } };
+      return p;
+    };
+    let p = page({ up: false });
+    await p.to(4000); p.up = true; await p.to(12000);
+    check('*** a file was lost while the site was away for 4 s: the page loads again within seconds of its being back, once ***', p.loads.length === 1 && p.loads[0] <= 8000, p.loads.join());
+    const kept = {}, waits = [];
+    for (let i = 0; i < 5; i++) { p = page({ kept }); await p.to(200000); waits.push(p.loads[0]); }
+    check('*** each load that fails again waits longer ***', waits.length === 5 && waits[0] <= 3000 && waits[1] > waits[0] && waits[2] > waits[1] && waits[3] >= 120000 && waits[4] === waits[3], waits.join());
+    p = page({ kept, fails: -1 }); await p.to(1000); p.boot = null; await p.to(2000);
+    check('...and a dashboard that comes up starts the waits over', !Object.keys(kept).length && !p.loads.length);
+    p = page({ fails: -1 }); await p.to(140000);
+    const early140 = p.loads.length; await p.to(160000);
+    check('nothing said it failed: it waits 2.5 minutes, as before, and says after 30 s that it is slow', !early140 && p.loads.length === 1 && /taking a long time/.test(p.boot.textContent), p.loads.join());
+    let calm; p = page({ board: { quiet: () => new Promise((r) => { calm = r; }) } });
+    await p.to(20000);
+    const held = p.loads.length === 0 && p.asks === 1;
+    calm(); await p.to(21000);
+    check('*** it waits for a quiet moment on the early board, however long ***', held && p.loads.length === 1, `${p.asks} ${p.loads}`);
+  }
+
+  // THE LIST OF FILES kiosk.html ASKS FOR FIRST
   const listed = new Set([...html.matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map((m) => new URL(`../${m[1]}`, location.href).href));
   const need = new Set(), todo = [new URL('../first_board.js', location.href).href];
   while (todo.length) {

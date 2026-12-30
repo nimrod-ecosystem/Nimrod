@@ -54,6 +54,9 @@ const ASK_SOON_MS = 1000;
 // THE SITE IS AWAY FOR A MOMENT, just as the card is pressed: how long until it is asked again. Two seconds: the ask goes within a few
 // seconds of the site being back. AGAINST sooner: a site that is starting again, asked by every screen at once.
 const AGAIN_MS = 2000;
+// WHAT WAS DONE ON THIS BOARD WHEN THE PAGE HAS TO LOAD AGAIN (`quiet`): the words in the message bar, the light, the board picked, and the
+// record go to the early board of the next load, in this tab only. A minute: a load that took longer is not the same sitting any more.
+const CARRY = 'nimrod:firstBoard:carry', CARRY_MS = 60000;
 const LOOK_MS = 50;                    // how often it looks for that moment
 
 /**
@@ -84,11 +87,11 @@ export async function openFirstBoardFor({ me, whose = whoseHere, answerMs = ANSW
 /**
  * Draw it, or return null when this device has no note for this page.
  *   who(user, sure)   who is here ('' for nobody signed in): somebody else's board goes at once. `sure`: the site said so just now
- *   quiet()     resolves at a quiet moment, for a page that has to load again
+ *   quiet()     resolves at a quiet moment, for a page that has to load again: what was done here is kept for that load
  *   finish(ready)  the dashboard is up: once `ready` (its switches are in force) and at a quiet moment, hand over and go
  *   drop()      go, handing nothing over (another page is taking this one's place)
  */
-export function openFirstBoard({ search = location.search, storage = null, into = document.body, channels = null,
+export function openFirstBoard({ search = location.search, storage = null, tab = null, into = document.body, channels = null,
   makeGamepads = null, waitMs = WAIT_MS, askMs = ASK_ANSWER_MS, say = speak, whose = whoseHere, said = '', me = null } = {}) {
   const key = pageKey(search);
   const note = readNote(key, storage);
@@ -321,6 +324,21 @@ export function openFirstBoard({ search = location.search, storage = null, into 
   }
   for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, onFinger, true);
 
+  const doneHere = () => {
+    const picked = state.get().boardId;
+    return { words: board.words(), lit: board.lit(), wants, events, ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+  };
+  const tabStore = () => tab || sessionStorage;
+  function carry() {
+    try { tabStore().setItem(CARRY, JSON.stringify({ at: Date.now(), key, user: note.user || '', id: note.id, got: doneHere() })); }
+    catch (err) { console.error('first board: keeping the words', err); }
+  }
+  try {
+    const was = JSON.parse(tabStore().getItem(CARRY) || 'null');
+    tabStore().removeItem(CARRY);
+    if (was && was.key === key && was.user === (note.user || '') && was.id === note.id && Date.now() - was.at < CARRY_MS) board?.take(was.got);
+  } catch (err) { console.error('first board: the words from before', err); }
+
   /** No board here to say the words that were waiting, so this voice does. */
   function sayHere() {
     const left = waiting || [];
@@ -338,9 +356,11 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       const look = () => new Promise((res) => setTimeout(res, LOOK_MS));
       for (const a of unasked()) askNow(a);                        // the site has just answered: it can go now
       while (!gone && !quiet()) await look();
-      if (gone || !unasked().length) return;
+      if (gone || other()) return;
+      if (!unasked().length) { carry(); return; }
       for (const a of unasked()) askWent(a, `This page has to load again, and ${nameOf(a.who)} has not been asked. Please press the card again after that.`, false);
       while (!gone && !quiet()) await look();
+      if (!gone && !other()) carry();
     },
     async finish(ready = null) {
       full = true;
@@ -357,8 +377,7 @@ export function openFirstBoard({ search = location.search, storage = null, into 
       if (gone) { sayHere(); return; }
       if (other()) { hush(); return; }              // nothing goes to their board
       // From here to the end nothing waits, so each press is one board's or the other's.
-      const picked = state.get().boardId;
-      const got = { words: board.words(), lit: board.lit(), wants, events, asks: unasked().map((a) => a.who), asked: [...asks.values()].filter((a) => a.at).map((a) => ({ id: a.who.id, at: a.at })), say: waiting || [], ...(picked !== note.row.boardId ? { boardId: picked } : {}) };
+      const got = { ...doneHere(), asks: unasked().map((a) => a.who), asked: [...asks.values()].filter((a) => a.at).map((a) => ({ id: a.who.id, at: a.at })), say: waiting || [] };
       asks.clear();
       go();                                    // first, so two boards never answer one press
       if (handOver(note.id, got)) return;

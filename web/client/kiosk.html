@@ -135,27 +135,42 @@
      fails to load, NONE of the module code runs -- no error on screen, nothing in the console, just
      "Starting Nimrod…" forever. That is what an ad blocker refusing `hitbox.js` did to the bench Pi
      (now `pressable.js`; web/tools/check_blocked_names.py guards the names). This runs regardless:
-     still booting after 30 s, it says so plainly, then tries a fresh load every 2 minutes, so a
+     still booting after 30 s, it says so plainly, and it tries a fresh load by itself, so a
      screen nobody can touch recovers on its own once the cause clears. Every successful boot path
      removes #boot, which stands it down.
      (2026-12-30) It loads again only when the site answers, or the browser's own error page would take this one's place and nothing
      would try again; and only at a quiet moment of the early board, so no press or word is cut off. -->
 <script src="load_watch.js"></script>
-<script>
+<script id="load-again">
 (function () {
-  var SAY_AFTER_MS = 30000, RETRY_EVERY_MS = 120000;
-  setTimeout(function () {
-    var b = document.getElementById('boot');
-    if (!b) return;
-    b.textContent = 'Nimrod is taking a long time to start. It will keep trying. If this '
-      + 'browser blocks ads, turning that off for this site may fix it.';
-    setInterval(function () {
-      if (!document.getElementById('boot')) return;
-      fetch('/api/version', { cache: 'no-store' }).then(function (r) { return r.ok ? window.__firstBoard : Promise.reject(r.status); })
-        .then(function (b) { return b && b.quiet(); })
-        .then(function () { if (document.getElementById('boot')) location.reload(); }, function () {});
-    }, RETRY_EVERY_MS);
-  }, SAY_AFTER_MS);
+  // SOONER, WHEN IT IS KNOWN TO HAVE FAILED (2026-12-30): a connection lost for a few seconds while a file was on its way left the
+  // page like this for the whole 2.5 minutes. Now it is loaded again as soon as the site answers. `__bootFailed`: a file of the page's
+  // own did not come, or the dashboard could not be built. Nothing said it failed, and it is still not up: the old wait.
+  // THE WAITS, one for each load in a row that failed, so a bad line or a blocked file is not loaded again and again: 2 s (it was a
+  // blip), 8 s, 30 s, and then the 2 minutes a page nobody can touch always had. A dashboard that comes up starts them over.
+  var SAY_AFTER_MS = 30000, STILL_NOT_UP_MS = 150000, WAITS_MS = [2000, 8000, 30000, 120000], ASK_EVERY_MS = 3000, GIVE_UP_MS = 10000, LOOK_MS = 500;
+  var KEY = 'nimrod:loadAgain', last = WAITS_MS.length - 1, failedLoads = last, start = Date.now(), failedAt = 0, asked = -Infinity, busy = false;
+  try { failedLoads = Math.min(last, Number(sessionStorage.getItem(KEY)) || 0); } catch (e) { /* it cannot count here, so the longest wait */ }
+  var timer = setInterval(function () {
+    var b = document.getElementById('boot'), now = Date.now();
+    if (!b) { clearInterval(timer); try { sessionStorage.removeItem(KEY); } catch (e) { /* nothing was kept */ } return; }
+    if (window.__bootFailed && !failedAt) failedAt = now;
+    if (now - start >= SAY_AFTER_MS && !b.dataset.said) {
+      b.dataset.said = '1';
+      b.textContent = 'Nimrod is taking a long time to start. It will keep trying. If this '
+        + 'browser blocks ads, turning that off for this site may fix it.';
+    }
+    if (busy || now - asked < ASK_EVERY_MS || !(failedAt && now - failedAt >= WAITS_MS[failedLoads]) && now - start < STILL_NOT_UP_MS) return;
+    busy = true; asked = now;
+    fetch('/api/version', { cache: 'no-store', signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(GIVE_UP_MS) : undefined }).then(function (r) { return r.ok ? window.__firstBoard : Promise.reject(r.status); })
+      .then(function (f) { return f && f.quiet(); })
+      .then(function () {
+        if (!document.getElementById('boot')) return;
+        clearInterval(timer);
+        try { sessionStorage.setItem(KEY, String(failedLoads + 1)); } catch (e) { /* as above */ }
+        location.reload();
+      }).catch(function () { busy = false; });
+  }, LOOK_MS);
 })();
 </script>
 
@@ -176,7 +191,7 @@ import { openFirstBoardFor } from './first_board.js';
 window.__firstBoard = openFirstBoardFor({ me: window.__me }).catch((err) => { console.error('first board', err); return null; });
 </script>
 
-<script type="module">
+<script type="module" onerror="window.__bootFailed = true">
 import { forgetAccount, pageKey } from './first_board_note.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
@@ -460,13 +475,7 @@ function offerCat(kiosk) {
   } catch (e) {
     boot.textContent = NOT_REACHED;
     console.error('kiosk boot failed', e);
-    // Half built, so it is loaded again: when the site, silent now, answers, and at a quiet moment of the early board. If the site
-    // answers at once, it was not the reason, and the slower try at the top of this page is the one that counts.
-    for (let silent = false; ; await nap(TRY_MS)) {
-      const now = await whoIsHere(who.user).catch(() => null);
-      if (now && now.status < 500) { if (silent) { await early?.quiet(); location.reload(); } return; }
-      silent = true;
-    }
+    window.__bootFailed = true;                  // half built, so the script at the top of this page loads it again
   }
 })();
 </script>
