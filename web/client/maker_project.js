@@ -23,7 +23,7 @@ import { createLinkRunner } from './link_runner.js';
 import { createTrace } from './maker_trace.js';
 import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, eases, momentsIn, changesLight, hasPeople, LINE, BEAT_MS } from './maker_timeline.js';
 import { viewAt } from './maker_camera.js';
-import { cleanTalk, cleanTalks, createTalking } from './maker_talking.js';
+import { cleanTalk, cleanTalks, createTalking, endOfTalks, TALKS } from './maker_talking.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
@@ -77,7 +77,7 @@ export const PROJECTS_MAX = 30;       // about ten kilobytes each, and a row hol
 export const UNDO_MOST = 50;          // as the World Builder: each step is a few kilobytes
 export const WIRES_MAX = 200;         // five for each of the most things one room can have (world_place.js THINGS_MAX, 40). A guess
 export const DAY = 'day';
-const OURS = [DAY, NAMES, BAR];      // the ends every project has under the same words: one that plays beside others is given its own (`apart`)
+const OURS = [DAY, NAMES, BAR, TALKS];      // the ends every project has under the same words: one that plays beside others is given its own (`apart`)
 const DAY_PORTS = [
   { id: 'hour', direction: 'out', class: 'continuous', type: 'number', range: [0, 24], label: 'All day long' },
   { id: 'minute', direction: 'out', class: 'event', type: 'signal', label: 'A new minute' },
@@ -179,8 +179,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   };
   const typeAt = (id) => (project.module && id === moduleAt() ? project.module.type : panelOf(id)?.type);
   const panelOf = (id) => panels().find((p) => p.id === id) || null;
-  /** Its names, and its buttons on the bar. */
-  const own = () => [endOfNames(project.names), endOfBar(project.bar)].filter(Boolean);
+  /** Its names, its buttons on the bar, and what can be picked in its talks. */
+  const own = () => [endOfNames(project.names), endOfBar(project.bar), endOfTalks(project.talks)].filter(Boolean);
   const allEnds = () => [{ id: DAY, name: 'The time of day', kind: DAY, sends: DAY_PORTS, takes: [] }, ...own(), ...ends(),
     ...panels().map((p) => { const all = portsOfPanel(p.type); return { id: p.id, name: p.name || p.type, kind: `panel:${p.type}`, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }; })
       .filter((p) => p.sends.length || p.takes.length)];
@@ -284,6 +284,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   const startTalks = () => createTalking({ find: (id) => project.talks?.[id] || null,
     onTurn(t) { tell('all'); let first = true; for (const f of [...listeners]) { try { f(t.say, first, t.by, true); } catch (err) { console.error('module maker: a talk', err); } first = false; } },
+    onEnd(port) { if (!dead && playing) send(TALKS, port); },
     // On from the second it came up at. Not while the line is in the middle of a beat: that one goes on by itself.
     onDone() { if (dead || !playing) return; beatAt = +clock(); tell('all'); if (beat === null) beat = setTimer(runLine, BEAT_MS); } });
   function change(next, say = '') {
@@ -376,9 +377,9 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     lookOff(); began = beatAt = +clock(); along = 0; upTo = -1; talking = startTalks(); tookBack = false; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = apart ? firstRoom() : project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
-    for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
+    for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...[endOfTalks(project.talks)].filter(Boolean), ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
-      const p = createPorts({ rootBus, instanceId: e.id === DAY ? dayAt : e.id, manifest: { ports: [...e.sends, ...e.takes] } });
+      const p = createPorts({ rootBus, instanceId: OURS.includes(e.id) ? placed(e.id) : e.id, manifest: { ports: [...e.sends, ...e.takes] } });
       ports.set(e.id, p);
       if (used.has(e.id)) for (const t of e.takes) offs.push(p.on(t.id, (v, env) => took(e, t.id, env)));
     }

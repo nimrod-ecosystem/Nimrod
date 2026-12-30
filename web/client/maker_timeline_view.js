@@ -93,7 +93,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     if (all.length) out += `<div class="ml-strip is-low" data-strip aria-hidden="true">${all.filter((o) => o.at <= long()).map((o) => `<i style="left:${x(o.at)}%"></i>`).join('')}<b style="left:${x(at)}%"></b></div><div class="mk-row">${
       all.map((o, i) => btn(`moment:${i}`, `${secondsWords(o.at)}: ${momentWords(o, ends, project.get().talks)}${o.at > long() ? ' (past the end)' : ''}`, ` aria-pressed="${o === m}"`)).join('')}</div>`;
     if (m) out += `<div class="mk-part">${number('when', 'When it happens, in seconds', m.at, TICK, 0, long(), 1)}<div class="mk-row">${btn(`when:${-TICK}`, 'A little earlier')}${btn(`when:${TICK}`, 'A little later')}</div>${
-      m.say ? `<label class="mk-word"><span>What is said</span><input type="text" data-line="say" maxlength="${SAY_MOST}" value="${esc(m.say)}" autocomplete="off"></label>` : m.talk ? '<p>The time waits while they talk. It comes up once each time this is played. This is a copy: if you change the talk where you made it, pick it here again.</p>' : ''}<div class="mk-row">${m.talk ? btn('talkswap', 'Pick another talk') : ''}${btn('drop', 'Take this one away')}</div></div>`;
+      m.say ? `<label class="mk-word"><span>What is said</span><input type="text" data-line="say" maxlength="${SAY_MOST}" value="${esc(m.say)}" autocomplete="off"></label>` : m.talk ? '<p>The time waits while they talk. It comes up once each time this is played. This is a copy: if you change the talk where you made it, pick it here again. What is picked in it can open a door or turn on a light: add a wire that starts at Talks.</p>' : ''}<div class="mk-row">${m.talk ? btn('talkswap', 'Pick another talk') : ''}${btn('drop', 'Take this one away')}</div></div>`;
     out += `<p>Add one at ${secondsWords(at)}:</p><div class="mk-row">${btn('saying', 'Say something')}${btn('talk', 'Have a talk')}${names.map(([id, n]) => btn(`call:${id}`, `Call “${n.label}”`)).join('')}${
       press ? btn('happen:pressed', `Press: ${e.name}`) : ''}${can.map((p) => btn(`happen:${p.id}`, `${p.label}: ${e.name}`)).join('')}</div>${e ? '' : '<p>Pick a thing or a door for more to choose from.</p>'}`;
     return out;
@@ -147,8 +147,8 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     project.choosing = openChoiceDialog({ title: 'Which talk?', options: [...mine.map((t) => `${t.name} (yours)`), ...ours.map((c) => c.title)].map((label, i) => ({ value: String(i), label })), onCancel: shut, onPick: (v) => { shut(); took(all[Number(v)]); } });
   }
   /** That talk is put in the project with the moment that has it, as one step to undo. `put(id)`: what addMoment or changeMoment gives. */
-  function keepTalk(talk, put) {
-    const got = withTalk(project.get().talks, talk), m = got && put(got.id);
+  function keepTalk(talk, put, inPlace = '') {
+    const got = withTalk(project.get().talks, talk, inPlace), m = got && put(got.id);
     if (!m) { project.tell(got ? FULL : `That talk can’t be put in. ${TALKS_MOST} talks is the most.`); return; }
     which = m.i; project.change({ line: m.line, talks: got.talks }); see(at);
   }
@@ -211,7 +211,7 @@ export function mountLine(el, project, { btn, stopFirst, light = () => null, mak
     const put1 = (what) => { const got = addMoment(l, { at, ...what }); keepMoment(got, FULL); if (got) toNew('when:1'); };
     if (a === 'saying') { put1({ say: HELLO }); return; }
     if (a === 'talk') { pickTalk((talk) => { keepTalk(talk, (id) => addMoment(line(), { at, talk: id })); toNew('when:1'); }); return; }
-    if (a === 'talkswap') { const i = which; pickTalk((talk) => { keepTalk(talk, (id) => changeMoment(line(), i, { talk: id })); toNew('talkswap'); }); return; }
+    if (a === 'talkswap') { const i = which, id = l.moments?.[i]?.talk, swap = l.moments?.filter((m) => m.talk === id).length === 1 ? id : ''; pickTalk((talk) => { keepTalk(talk, (id) => changeMoment(line(), i, { talk: id }), swap); toNew('talkswap'); }); return; }
     if (a === 'call') { put1({ to: { instance: NAMES, port: arg } }); return; }
     if (a === 'happen') { const id = project.picked(); if (id) put1({ to: { instance: id, port: arg } }); return; }
     if (a === 'body') { body = arg; doing = -1; draw(); return; }
