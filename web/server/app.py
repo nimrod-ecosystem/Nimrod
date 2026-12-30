@@ -482,7 +482,14 @@ def healthz():
         return JSONResponse(status_code=503,
                             content={"ok": False, "db": "down", "engine": engine,
                                      "error": type(e).__name__})
-    return {"ok": True, "db": "up", "engine": engine}
+    # Not in the status code: something outside may restart the site on that, and a restart is not what these need.
+    try:
+        store.sign_in_ended("healthz")          # a made-up id: whether the question can be asked, which every signed-in request does
+        sign_ins = "ok"
+    except Exception as e:                                  # noqa: BLE001 - as above
+        log.exception("healthz: the ended sign-ins could not be looked up")
+        sign_ins = type(e).__name__
+    return {"ok": True, "db": "up", "engine": engine, "sign_ins": sign_ins, "setup": "waiting" if store.setup_left else "done"}
 
 
 # WHAT VERSION OF THE SITE THIS IS (2026-10-04, version.py says why it is a hash of the client code and
