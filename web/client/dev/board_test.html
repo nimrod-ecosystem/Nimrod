@@ -2648,6 +2648,49 @@ try {
     inst.destroy(); host.remove();
   }
 
+  // THE LIGHT AT THE EDGE OF THE BOARD: no scrollbar in the panel, and the whole ring inside it, at every stop of a
+  // one-switch scan. The sizes are a filled screen, a wide and short panel (cards grow widest there), and a small one.
+  for (const [w, h] of [[1280, 720], [1600, 420], [360, 260]]) for (const surface of ['solid', 'clear']) {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px`;
+    document.body.appendChild(host);
+    const clock = fakeClock(), bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), instanceId: `b-edge-${w}-${surface}`,
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, messageBar: true, surface }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    bus.publish('board/select');                 // a word in the line, so the scan stops on the message buttons too
+    clock.advance(1200);
+    const box = host.getBoundingClientRect(), bad = [], sides = new Set();
+    let stops = 0;
+    const stopsWanted = inst.impl.__probe().scanItems.length;
+    for (let k = 0; k < stopsWanted; k += 1) {
+      const el = host.querySelector('.ab-lit');
+      for (const x of host.querySelectorAll('.ab-card,.ab-msgb')) x.style.transition = 'none';
+      if (el) {
+        stops += 1;
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        // The widest ring: the spread is the fourth length of each shadow; an outline is its width and how far out it sits.
+        const spread = Math.max(0, ...[...cs.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => Number(m[4])));
+        const out = Math.max(spread, cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset));
+        const name = el.dataset.msgAct || el.textContent.trim();
+        if (!(out > 0)) bad.push(`${name}: no ring`);
+        const past = { left: box.left - (r.left - out), top: box.top - (r.top - out), right: r.right + out - box.right, bottom: r.bottom + out - box.bottom };
+        for (const [side, by] of Object.entries(past)) {
+          if (by > 0.5) bad.push(`${name}: ${side} cut by ${by.toFixed(1)}px`);
+          if (by > -12) sides.add(side);         // near enough to that edge to have been the one that failed
+        }
+        if (host.scrollWidth > host.clientWidth || host.scrollHeight > host.clientHeight) bad.push(`${name}: scrolls ${host.scrollWidth - host.clientWidth} by ${host.scrollHeight - host.clientHeight}`);
+      }
+      clock.advance(15000);
+    }
+    check(`*** ${w} by ${h}, ${surface}: the light shows whole at every stop, with no scrollbar ***`, stops === stopsWanted && sides.size === 4 && !bad.length,
+      `${stops} of ${stopsWanted} stops, edges ${[...sides].join(' ')}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

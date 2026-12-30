@@ -464,7 +464,11 @@
    board behind it (measured: 4.91 and 5.57), because an empty slot is drawn as the background
    showing through and "card" vs "hole" has to be unmistakable. */
 .aboard{
-  position:absolute;inset:0;padding:calc(var(--u,1px) * 3);box-sizing:border-box;
+  /* THE LIGHT'S OWN ROOM. The panel this fills scrolls whatever reaches past it and cuts off a shadow that does, so the
+     space round the cards is at least as wide as the ring drawn outside a lit one (--ab-ring). 5px is the ring round a
+     lit message button (3px, 2px out), which is the wider of the two on a small screen. */
+  --ab-ring:.8vmin;
+  position:absolute;inset:0;padding:max(5px,var(--ab-ring));box-sizing:border-box;
   --ab-bg:#12181c;      /* the board behind the cards, and what an empty slot shows */
   --ab-card:#1b2429;    /* the card face */
   --ab-ink:#e8eef0;     /* the word, and every neutral `currentColor` shape in a symbol */
@@ -721,10 +725,11 @@
 .ab-card.ab-empty.ab-slot{opacity:1;cursor:pointer}
 .ab-plus{font-size:clamp(18px,calc(var(--u,1px) * 34),96px);line-height:1;color:var(--ab-ink)}
 /* The scan highlight. Thick and bright rather than a subtle tint - it is the only thing telling
-   somebody which card their next press will choose. */
-.ab-card.ab-lit{border-color:var(--ab-lit);box-shadow:0 0 0 .8vmin rgba(143,174,99,.45);
-  transform:scale(1.02)}
-.ab-card.ab-press{transform:scale(.97);box-shadow:0 0 0 .8vmin rgba(143,174,99,.75)}
+   somebody which card their next press will choose. It does not grow the card: that was 1% of the card's own size past
+   each side, so on a big board a lit card at the right or bottom edge gave the panel a scrollbar. `z-index` keeps the
+   ring over the next card, which growing used to do. */
+.ab-card.ab-lit{border-color:var(--ab-lit);box-shadow:0 0 0 var(--ab-ring) rgba(143,174,99,.45);z-index:1}
+.ab-card.ab-press{transform:scale(.97);box-shadow:0 0 0 var(--ab-ring) rgba(143,174,99,.75)}
 /* 'one at a time': the others are gone, not dimmed. Half-visible cards are worse than none. */
 .ab-card.ab-away{visibility:hidden}
 
@@ -1668,8 +1673,8 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 
 /* THE SCAN HIGHLIGHT WITHOUT A FACE. On a clear card the border is the only surface left, so the
    lit ring is drawn outside it as well, rather than disappearing with the fill. Never animated. */
-.aboard.ab-clear .ab-card.ab-lit{box-shadow:0 0 0 max(2px,calc(var(--u,1px) * 2.5)) var(--ab-lit),
-  0 0 0 .8vmin rgba(143,174,99,.45)}
+.aboard.ab-clear .ab-card.ab-lit{box-shadow:0 0 0 min(var(--ab-ring),max(2px,calc(var(--u,1px) * 2.5))) var(--ab-lit),
+  0 0 0 var(--ab-ring) rgba(143,174,99,.45)}
 
 /* An empty slot on a see-through board is still DRAWN: dashed and faint, over the scene. */
 .aboard.ab-veil .ab-card.ab-empty,
