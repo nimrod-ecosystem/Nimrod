@@ -24,7 +24,7 @@
 // been since the server last actually answered, for a caller that wants to say so.
 
 import { cacheGet, cacheSet } from './cache.js';
-import { httpError, pageHeaders, pageIsOver, sawLogin } from './auth.js';
+import { changeNotSaved, httpError, onSaveFirst, pageHeaders, pageIsOver, sawLogin } from './auth.js';
 import { nextPollDelay } from './poll_backoff.js';
 import { rebaseRow } from './kept_stats.js';
 
@@ -57,6 +57,7 @@ const sameLines = (a, b) => (names(a) && names(b) ? plain([...a].sort()) === pla
 // sends nothing, however often a phone hides it. `leaving`: the page is going, so nothing waits for its turn any more.
 let leaving = false;
 const unsaved = new Set();       // each: send it now (`leave`, below)
+onSaveFirst(() => (unsaved.size ? Promise.allSettled([...unsaved].map((go) => go())) : null));      // before somebody signs out
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('pagehide', () => { leaving = true; for (const go of [...unsaved]) go().catch(() => {}); });
   window.addEventListener('pageshow', () => { leaving = false; });
@@ -151,6 +152,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
   function isOver() {
     if (!pageIsOver(user)) return false;
     clearTimeout(putTimer);
+    if (Object.keys(pending).length) changeNotSaved();
     pending = {}; dirty = false;
     return true;
   }
@@ -346,7 +348,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       pending = { ...mine, ...pending }; dirty = true; asks = true; throw err;
     } finally { writing--; }
     signedOut = res.status === 401;
-    if (sawLogin(user, res)) { isOver(); return; }
+    if (sawLogin(user, res)) { changeNotSaved(); isOver(); return; }
     if (res.ok) {
       asks = false;
       const theirs = body.data || {};
@@ -405,7 +407,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
 
     try {
       signedOut = res.status === 401;
-      if (sawLogin(user, res)) { isOver(); return; }
+      if (sawLogin(user, res)) { changeNotSaved(); isOver(); return; }
       if (res.ok) {
         version = body.version;
         serverData = sent;

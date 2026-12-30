@@ -20,6 +20,7 @@ the real one does (web/server/test_same_login.py tries that one with real sign-i
 import * as auth from '../auth.js';
 import { createState } from '../state.js';
 import { createEvents } from '../events.js';
+import { createOutputBus } from '../output.js';
 
 const box = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -37,14 +38,16 @@ const J = JSON.stringify;
 
 // The site: one address, and a row for each login. `who` is signed in now (null: nobody). `screen`: a request with a key is that login's.
 function site(first) {
-  const s = { who: first, screen: null, rows: {}, posts: [], gets: 0, puts: 0, unnamed: 0, tells: true };
+  const s = { who: first, screen: null, rows: {}, posts: [], gets: 0, puts: 0, unnamed: 0, tells: true, marks: false, down: false };
   const row = (w) => (s.rows[w] ||= { data: {}, version: 0 });
   s.row = row;
   s.fetch = async (url, init = {}) => {
     await sleep(1);
     const h = new Headers(init.headers || {}), method = init.method || 'GET';
     const who = h.get('X-Device-Key') ? s.screen : s.who;
+    if (s.down) throw new TypeError('no answer');
     if (method === 'GET') s.gets += 1; else s.puts += 1;
+    if (s.marks) setMark(who ? `mark-${who}` : '');
     if (!who) return new Response('{"detail":"sign in"}', { status: 401 });
     const say = (status, body) => new Response(J(body), { status, headers: s.tells ? { 'X-Nimrod-Login': `mark-${who}` } : {} });
     const as = h.get('X-Read-As');
@@ -64,6 +67,9 @@ function site(first) {
   };
   return s;
 }
+// The mark the site leaves beside a sign-in, which a page can read (identity.py mark_browser).
+const setMark = (v) => { document.cookie = `nimrod_login=${v}; path=/${v ? '' : '; Max-Age=0'}`; };
+const markWas = auth.whoseHere();
 const real = window.fetch;
 const quiet = console.error;
 let over = 0, n = 0;
@@ -163,6 +169,83 @@ try {
   st.set({ size: 7 }); await st.flush();
   check('saves go on as before', s.row('ann').data.size === 7 && over === 0);
 
+  section('the browser\'s own mark changes, and the page asks the site nothing by itself');
+  const cover = () => [...document.querySelectorAll('[role="alert"]')].find((x) => x.textContent.includes('Load it now'));
+  const hadKey = localStorage.getItem('nimrod:deviceKey');
+  localStorage.removeItem('nimrod:deviceKey');
+  const talk = () => {                                          // a voice that takes a while over each word
+    const t = { said: [], stopped: 0 };
+    t.out = createOutputBus({ channels: { speech: { present(item) { t.said.push(item.text); return () => { t.stopped += 1; }; } } }, routing: { say: ['speech'] } });
+    return t;
+  };
+  const marked = async (opts = {}) => {
+    const w = site('ann'); w.marks = true;
+    const o = await open(w, { debounceMs: 5000, ...opts });
+    await sleep(2 * auth.WHOSE_MS);                             // it has seen its own mark
+    return { w, ...o, t: talk() };
+  };
+  let m = await marked(); const { st: first } = m;
+  for (const x of ['one', 'two', 'three']) m.t.out.say(x);
+  let asked = m.w.gets;
+  await sleep(3 * auth.WHOSE_MS);
+  check('nothing changes: nothing is asked, and it goes on talking', m.w.gets === asked && !over && !auth.loginPaused() && m.t.stopped === 0);
+  first.set({ secret: 'ann' }); sessionStorage.removeItem('nimrod:not-saved');
+  m.w.who = 'bob'; setMark('mark-bob');
+  await until(() => over); await sleep(60);
+  check('*** somebody else signed in: the word stops, the waiting ones are not said, and it is loaded again ***', over === 1 && m.t.said.length === 1 && m.t.stopped === 1, J([over, m.t.said, m.t.stopped]));
+  m.t.out.say('four');
+  check('*** ...and a press on it afterwards says nothing ***', m.t.said.length === 1);
+  await first.flush();
+  check('*** ...and its change is not in their row, and will be told of ***', J(m.w.row('bob').data) === '{}' && sessionStorage.getItem('nimrod:not-saved') === '1');
+  sessionStorage.removeItem('nimrod:not-saved'); m.t.out.destroy();
+  auth.forgetLogins();
+  m = await marked(); m.w.who = null; setMark('');
+  await until(() => over);
+  check('*** signed out in another tab: the same ***', over === 1 && auth.loginPaused());
+  m.t.out.destroy(); auth.forgetLogins();
+  m = await marked(); m.t.out.say('one'); setMark('');          // gone, and they are still signed in: the site puts it back
+  await until(() => auth.loginPaused()); const quietThen = auth.loginPaused();
+  await until(() => !auth.loginPaused()); m.t.out.say('two');
+  check('*** the mark alone was lost: a moment\'s quiet, and it goes on ***', quietThen && !over && m.t.said.join() === 'one,two' && !cover(), J([quietThen, over, m.t.said]));
+  m.t.out.destroy(); auth.forgetLogins();
+  m = await marked(); m.w.down = true; setMark('');
+  await until(cover);
+  check('*** signed out while the site is down: the page is covered, and quiet ***', !!cover() && auth.loginPaused() && !over);
+  m.w.down = false; m.w.who = null;
+  await until(() => over, 6000);
+  check('*** ...and loaded again once the site answers ***', over === 1);
+  (await import('../login_notice.js')).uncover(); m.t.out.destroy(); auth.forgetLogins();
+  localStorage.setItem('nimrod:deviceKey', 'nk_test_same_login');
+  { const w = site(null); w.screen = 'hall'; await open(w); const t = talk(); setMark('mark-bob'); await sleep(3 * auth.WHOSE_MS); t.out.say('hello');
+    check('*** a paired screen goes on, whoever signs in ***', !over && !auth.loginPaused() && t.said.length === 1); t.out.destroy(); }
+  if (hadKey === null) localStorage.removeItem('nimrod:deviceKey'); else localStorage.setItem('nimrod:deviceKey', hadKey);
+  auth.forgetLogins();
+
+  section('what is not saved is saved before a sign-out');
+  s = site('ann'); ({ st } = await open(s, { debounceMs: 5000 }));
+  st.set({ here: 1 });
+  const other = document.createElement('iframe');               // another page of this browser, with a change of its own
+  window.askSite = (url, init) => s.fetch(url, init);
+  let set = 0; const heard = (e) => { if (e.data?.otherPage) set += 1; };
+  window.addEventListener('message', heard);
+  other.srcdoc = `<script type="module">
+    import { createState } from '${new URL('../state.js', location.href)}';
+    window.fetch = (u, i) => parent.askSite(u, i);
+    const st = createState({ url: '/api/user-state/other', user: 'frame', debounceMs: 60000 });
+    await st.load(); st.set({ there: 2 });
+    parent.postMessage({ otherPage: true }, '*');
+  <\/script>`;
+  document.body.append(other);
+  await until(() => set, 8000);
+  check('neither has gone yet', J(s.row('ann').data) === '{}', J(s.row('ann').data));
+  let all = await auth.saveEverywhere();
+  check('*** this page\'s and the other page\'s are both in before it goes on ***', all && s.row('ann').data.here === 1 && s.row('ann').data.there === 2, J([all, s.row('ann').data]));
+  check('...and nothing is left behind on the device', localStorage.getItem('nimrod:save-first') === null);
+  st.set({ here: 3 }); const slowly = s.fetch; window.fetch = () => new Promise(() => {});
+  const at = Date.now(); all = await auth.saveEverywhere({ savesMs: 300 });
+  check('*** a site that does not answer holds nobody up for long ***', !all && Date.now() - at < 1500, String(Date.now() - at));
+  window.fetch = slowly; other.remove(); window.removeEventListener('message', heard); delete window.askSite;
+
   section('loading again, for real, in a frame');
   let loads = 0; const said = [];
   const hear = (e) => { if (e.data?.sameLogin) said.push(e.data.sameLogin); };
@@ -185,6 +268,7 @@ try {
   f.remove(); sessionStorage.removeItem('nimrod:login-changed'); window.removeEventListener('message', hear);
 } catch (err) { check('no error', false, String(err?.stack || err)); }
 console.error = quiet; window.fetch = real;
+setMark(markWas.startsWith('key:') ? '' : markWas); sessionStorage.removeItem('nimrod:not-saved');
 delete document.hidden; delete document.visibilityState;
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
 </script>

@@ -59,20 +59,26 @@ export function isAuthError(err) {
 // Kept by the credential, because a page may ask with more than one (the suites do).
 const LOGIN_HEADER = 'X-Nimrod-Login', READ_AS_HEADER = 'X-Read-As';
 const OTHER_LOGIN = 412;
-const logins = new Map();            // credential -> { as, look: [url, user], over }
+const logins = new Map();            // credential -> { as, look: [url, user], over, marked, asking }
 const RELOADED_AT = 'nimrod:login-changed';
 const AGAIN_MS = 60 * 1000;          // not twice in a minute, so that a site that kept saying no could not keep a page loading
 const credential = (user) => JSON.stringify(authHeaders(user));
 let startOver = () => {
   let last = 0;
   try { last = Number(sessionStorage.getItem(RELOADED_AT)) || 0; } catch { /* no storage: at once */ }
-  setTimeout(() => {
+  const wait = Math.max(0, Math.min(AGAIN_MS, last + AGAIN_MS - Date.now()));
+  const go = () => {
     try { sessionStorage.setItem(RELOADED_AT, String(Date.now())); } catch { /* as above */ }
     location.reload();
-  }, Math.max(0, Math.min(AGAIN_MS, last + AGAIN_MS - Date.now())));
+  };
+  if (wait) notice((n) => n.cover('The sign-in on this browser changed. This page will load again in a moment.', go));
+  setTimeout(go, wait);
 };
+const notice = (fn) => { import('./login_notice.js').then(fn).catch((err) => console.error('login notice', err)); };
 /** What happens when somebody else is signed in, for a suite, which can't be loaded again. */
 export function onOtherLogin(fn) { startOver = fn; }
+/** For a suite, which is many pages in one. */
+export function forgetLogins() { logins.clear(); }
 
 /** authHeaders, and whose rows this page has read. */
 export function pageHeaders(user) {
@@ -81,12 +87,22 @@ export function pageHeaders(user) {
 }
 /** Has somebody else signed in since this page was opened? Then nothing of it may be sent. */
 export function pageIsOver(user) { return !!logins.get(credential(user))?.over; }
+/** Says nothing more: this page is over, or the browser's mark says somebody signed out or in and the site has not said who yet. */
+export function loginPaused() { return [...logins.values()].some((l) => l.over || l.asking); }
+const onPause = new Set();
+/** Called when that begins, so what is being said can stop. Returns the way to stop hearing it. */
+export function onLoginPause(fn) { onPause.add(fn); return () => onPause.delete(fn); }
+function pause() { for (const fn of [...onPause]) { try { fn(); } catch (err) { console.error('login pause', err); } } }
+/** A change on this page could not go in because the login changed. Said once the page has loaded again (login_notice.js). */
+const NOT_SAVED = 'nimrod:not-saved';
+export function changeNotSaved() { try { sessionStorage.setItem(NOT_SAVED, '1'); } catch { /* no storage: nothing to say it from */ } }
 /** Every answer about a row comes past here. True when it is for somebody else than this page is. */
 export function sawLogin(user, res, url = null) {
   const key = credential(user), is = logins.get(key), said = res.headers?.get?.(LOGIN_HEADER) || null;
   if (is?.over) return true;
   if (res.status === OTHER_LOGIN || (is && said && said !== is.as)) {
     logins.set(key, { ...is, over: true });
+    pause();
     startOver();
     return true;
   }
@@ -109,6 +125,37 @@ export function whoseHere() {
   const key = getDeviceKey();
   return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
 }
+// EVERY OPEN PAGE LOOKS AT THAT MARK, so that it does not wait for the site's next answer to learn that somebody signed out or in
+// (2026-12-30; first_board.js did it first). When the mark stops being this page's login, the page says nothing more and asks the
+// site. Another login, or nobody: it is over, and loads again. The same login: the site's answer puts the mark back, and it goes on.
+// A page the mark never named (a paired screen, or one opened before there were marks) is left to the site's answers.
+// How often: a quarter of a second, so a word being said stops before the next one, and four reads a second cost nothing that
+// shows. A guess.
+export const WHOSE_MS = 250;
+const ASK_MS = 1000, ASK_MAX_MS = 30 * 1000;      // while the site gives no answer: a second, then twice as long each time, to half a minute
+function lookAtMark() {
+  if (!logins.size || getDeviceKey()) return;
+  const now = cookieNow(LOGIN_COOKIE);
+  for (const [key, is] of logins) {
+    if (is.over) continue;
+    if (now === is.as) { is.marked = true; is.asking = false; } else if (is.marked && !is.asking) { is.asking = true; pause(); askWho(key, ASK_MS); }
+  }
+}
+async function askWho(key, wait) {
+  const is = () => logins.get(key);
+  let res = null;
+  try { res = await fetch('/api/me', { headers: { ...JSON.parse(key), [READ_AS_HEADER]: is().as } }); } catch { /* no answer */ }
+  if (!is().asking || is().over) return;
+  if (res && (res.status === 401 || res.status === OTHER_LOGIN || (res.ok && res.headers.get(LOGIN_HEADER) !== is().as))) {
+    logins.set(key, { ...is(), over: true });
+    startOver();
+    return;
+  }
+  lookAtMark();                                    // the same login: its mark came with the answer
+  if (!is().asking) { notice((n) => n.uncover()); return; }
+  if (!res?.ok) notice((n) => { if (is().asking && !is().over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
+  setTimeout(() => { if (is().asking && !is().over) askWho(key, Math.min(ASK_MAX_MS, wait * 2)); }, wait);
+}
 /** The site said who is here: kept for the next time it cannot. */
 export function rememberHere(user, whose) {
   try { localStorage.setItem(LAST_USER, user); localStorage.setItem(LAST_WHOSE, whose || ''); } catch { /* private mode */ }
@@ -124,14 +171,64 @@ export function lastHere() {
 // SIGN OUT PRESSED WHILE THE SITE IS DOWN: the site cannot take the mark away, so the press does, and leaves word for the site to
 // finish signing out when it is back (identity.py LEAVE_COOKIE). When the site is up, the sign-out itself takes the word away.
 const LEAVE_COOKIE = 'nimrod_leave', LEAVE_S = 60 * 60 * 24 * 30;      // as long as a sign-in lasts (app.py SESSION_S)
-const signOutPressed = (e) => {
-  if (!e.target?.closest?.('a[href^="/auth/logout"]')) return;
+function leaveWord() {
   const mark = cookieNow(LOGIN_COOKIE);
   if (mark) document.cookie = `${LEAVE_COOKIE}=${mark}; Max-Age=${LEAVE_S}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   document.cookie = `${LOGIN_COOKIE}=; Max-Age=0; path=/`;
-};
+}
+// WHAT IS NOT SAVED YET IS SAVED FIRST (2026-12-30). Once somebody has signed out, nothing can be saved for them, and nothing of
+// theirs is kept on the device for later. So "Sign out" and "Switch account" first ask every open page of this browser, this one
+// too, to send what it has. They ask through localStorage: each write is heard by all the others.
+const SAVE_FIRST = 'nimrod:save-first';
+// How long another page has to say that it is saving (they answer in a few milliseconds), and how long the saves then have. Three
+// seconds: longer than a save takes on a slow phone, and still an answer to somebody who wants to be signed out. Guesses.
+const HEAR_MS = 120, SAVES_MS = 3000;
+let saveNow = () => null;
+/** state.js: what sends everything unsaved now. Returns a promise, or null when nothing is waiting. */
+export function onSaveFirst(fn) { saveNow = fn; }
+const tell = (text) => { try { localStorage.setItem(SAVE_FIRST, text); } catch { /* no storage: only this page is asked */ } };
+export async function saveEverywhere({ hearMs = HEAR_MS, savesMs = SAVES_MS } = {}) {
+  const id = Math.random().toString(36).slice(2), out = new Set();
+  const hear = (e) => {
+    const [of, what, page] = String(e.key === SAVE_FIRST ? e.newValue : '').split('|');
+    if (of === id && what === 'wait') out.add(page); else if (of === id && what === 'done') out.delete(page);
+  };
+  window.addEventListener('storage', hear);
+  const nap = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  let mine = true;
+  Promise.resolve(saveNow()).catch(() => {}).then(() => { mine = false; });
+  tell(`${id}|ask`);
+  await nap(hearMs);
+  for (const until = Date.now() + savesMs; (mine || out.size) && Date.now() < until;) await nap(20);
+  window.removeEventListener('storage', hear);
+  try { localStorage.removeItem(SAVE_FIRST); } catch { /* as above */ }
+  return !mine && !out.size;
+}
+function savesAsked(e) {
+  const [id, what] = String(e.key === SAVE_FIRST ? e.newValue || '' : '').split('|');
+  const saving = what === 'ask' ? saveNow() : null;
+  if (!saving) return;
+  const page = Math.random().toString(36).slice(2);
+  tell(`${id}|wait|${page}`);
+  saving.catch(() => {}).then(() => tell(`${id}|done|${page}`));
+}
+let going = false;
+function signOutPressed(e) {
+  const a = e.target?.closest?.('a[href^="/auth/logout"], a[href^="/auth/login?switch"]');
+  if (!a) return;
+  const out = a.getAttribute('href').startsWith('/auth/logout');
+  // Into another tab, or somebody else is dealing with the press: nothing to wait with.
+  if (e.defaultPrevented || e.type !== 'click' || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self')) { if (out) leaveWord(); return; }
+  e.preventDefault();
+  if (going) return;
+  going = true;
+  saveEverywhere().catch(() => {}).then(() => { going = false; if (out) leaveWord(); location.href = a.href; });
+}
 if (typeof document !== 'undefined' && document.addEventListener) {
-  for (const t of ['click', 'auxclick']) document.addEventListener(t, signOutPressed, true);
+  for (const t of ['click', 'auxclick']) window.addEventListener(t, signOutPressed);
+  window.addEventListener('storage', savesAsked);
+  setInterval(lookAtMark, WHOSE_MS);
+  try { if (sessionStorage.getItem(NOT_SAVED)) { sessionStorage.removeItem(NOT_SAVED); notice((n) => n.say('The sign-in on this browser changed, so this page loaded again. A change made here just before that was not saved.')); } } catch { /* no storage */ }
 }
 
 /** Who is signed in here: { status, me, whose }. The page is that login's from this answer on, before it has read a row. Throws with no answer. */

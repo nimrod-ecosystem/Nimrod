@@ -36,6 +36,8 @@
 //
 // Timers and the clock are injectable, so all of the above is tested as arithmetic.
 
+import { loginPaused, onLoginPause } from './auth.js';
+
 // Ascending urgency. The order IS the priority - index in this array.
 export const VERBS = ['status', 'say', 'notify', 'alert'];
 
@@ -245,7 +247,11 @@ export function createOutputBus({
     }
   }
 
+  // The page is no longer for the person it was opened for (auth.js): what is being said stops, and nothing new is.
+  const offLogin = onLoginPause(silence);
+
   function enqueue(name, item) {
+    if (loginPaused()) return report(item, name, { reason: 'muted' });
     if (!adapterFor(name)) return report(item, name, { reason: 'no-adapter' });
     if (muted.has(name) && !isOwnVoice(item)) return report(item, name, { reason: 'muted' });
 
@@ -389,6 +395,6 @@ export function createOutputBus({
     pending: (name) => queueOf(name).length,
     active: (name) => runningOf(name).length,
     channels: () => Object.keys(channels),
-    destroy() { silence(); queues.clear(); running.clear(); },
+    destroy() { offLogin(); silence(); queues.clear(); running.clear(); },
   };
 }
