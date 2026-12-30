@@ -78,6 +78,7 @@ import speech_checker  # (2026-12-10) one computer checks what every screen on t
 import game_jam  # the game jam's votes, added up across logins (row 2.767)
 import pack_reviews
 import page_visits
+import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
 import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
@@ -180,6 +181,11 @@ class ModuleAdd(BaseModel):
 class StatePut(BaseModel):
     data: dict
     base_version: int = 0
+
+
+class LastChanges(BaseModel):
+    changes: dict
+    was: dict = {}
 
 
 class SoundsAsked(BaseModel):
@@ -1177,6 +1183,25 @@ def remove_source(sid: str, request: Request, user: str = Depends(current_user))
     return {"ok": True}
 
 
+def _last_changes(body: LastChanges, read, save, allowed=None):
+    """A closing page's last changes, put on the row through the row's own two routes (last_changes.py). `read()` is its GET and
+    `save(StatePut)` its PUT, so who may read it and change it is asked there, as for any save.
+    `allowed(StatePut)`: a refusal that hangs on what the save would change. Asked of all that was sent, before any of it is left
+    alone, so a screen is told the same no here as there."""
+    for _ in range(last_changes.TRIES):
+        cur = read()
+        row = cur.get("data") or {}
+        if allowed:
+            allowed(StatePut(data={**row, **body.changes}, base_version=cur.get("version", 0)))
+        data, left = last_changes.laid_on(row, body.changes, body.was)
+        if data == row:
+            return {**cur, "left": left}
+        got = save(StatePut(data=data, base_version=cur.get("version", 0)))
+        if not isinstance(got, JSONResponse):
+            return {**got, "left": left}
+    return got
+
+
 # ------------------------------------------------- overwrite state (LWW + version)
 @app.get("/api/profiles/{pid}/state/{key}")
 def get_state(pid: str, key: str, user: str = Depends(current_user)):
@@ -1211,6 +1236,11 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
     _screen_changed(sc, request.url.path)
     left_out = sc.not_kept(key, body.data)          # somebody else's dashboard: the page can say so (state.js onNotKept)
     return {**result, "not_kept": left_out} if left_out else result
+
+
+@app.patch("/api/profiles/{pid}/state/{key}")
+def patch_state(pid: str, key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_state(pid, key, user), lambda b: put_state(pid, key, b, request, user))
 
 
 # A SOUND NAME ON ANOTHER DASHBOARD (2026-12-29). A copied dashboard's board names the same recordings as the one it came from, and
@@ -1597,6 +1627,16 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
     return result
 
 
+@app.patch("/api/people/{person_id}/state/{key}")
+def patch_person_state(person_id: str, key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    _check(person_id, ID_RE, "person id")
+    _check(key, ID_RE, "state key")
+    _person_state_target(user, person_id, key, write=True)      # may they change it at all, before anything is read
+    return _last_changes(body, lambda: get_person_state(person_id, key, request, user),
+                         lambda b: put_person_state(person_id, key, b, request, user),
+                         lambda b: _lists_checked(request, user, key, b, lambda: get_person_state(person_id, key, request, user)))
+
+
 def _seat_changed(home: dict, key: str) -> None:
     """Something kept on `home`'s login changed from somewhere else: tell that login, and every login that reads it."""
     _push.publish(home["account_id"], f"/api/people/{home['id']}/state/{key}")
@@ -1818,6 +1858,12 @@ def put_user_state(key: str, body: StatePut, request: Request, user: str = Depen
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _usage.added(user, adding)
     return result
+
+
+@app.patch("/api/user-state/{key}")
+def patch_user_state(key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_user_state(key, user), lambda b: put_user_state(key, b, request, user),
+                         lambda b: _lists_checked(request, user, key, b, lambda: get_user_state(key, user)))
 
 
 @app.get("/api/user-events/{stream}")
@@ -3244,6 +3290,11 @@ def put_notify_groups(body: StatePut, request: Request, user: str = Depends(curr
     return result
 
 
+@app.patch("/api/me/notify-groups")
+def patch_notify_groups(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_notify_groups(user), lambda b: put_notify_groups(b, request, user))
+
+
 # notices to a phone or tablet while Nimrod is not open (push step 2, 2026-12-11; Mike: "yes to pywebpush"). The device's
 # push address lives in the account's row; a letter in a person's `notify` mailbox is sent on to the devices that asked
 # for that person (append_person_event). Every rule and argument: webpush.py.
@@ -3359,6 +3410,13 @@ def put_speech_checker(body: StatePut, request: Request, user: str = Depends(cur
     return result
 
 
+@app.patch("/api/me/speech-checker")
+def patch_speech_checker(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SPEECH_CHECKER_REFUSAL)
+    return _last_changes(body, lambda: get_speech_checker(user), lambda b: put_speech_checker(b, request, user))
+
+
 # the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
 # change it; account_look.py says why. The rules: there too.
 @app.get("/api/me/look")
@@ -3378,6 +3436,11 @@ def put_account_look(body: StatePut, request: Request, user: str = Depends(curre
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)
     return result
+
+
+@app.patch("/api/me/look")
+def patch_account_look(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_account_look(user), lambda b: put_account_look(b, request, user))
 
 
 # (row 2.878) what somebody saved as a module in the Module Maker, for every dashboard on the login. Why the login's, and why a
@@ -3403,6 +3466,12 @@ def put_made_modules(body: StatePut, request: Request, user: str = Depends(curre
     _usage.added(user, adding)
     _push.publish(user, request.url.path)
     return result
+
+
+@app.patch("/api/me/made")
+def patch_made_modules(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
+    return _last_changes(body, lambda: get_made_modules(user), lambda b: put_made_modules(b, request, user))
 
 
 @app.get("/api/people/{person_id}/notes/screens")

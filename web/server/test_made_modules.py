@@ -107,7 +107,7 @@ check("she reads her own dashboard's", "Hidden words" in state(GRAN, "module_mak
 both = [state(MAK, k) for k in ("module_maker", panel, M.MADE_ROW)]
 check("the helper has the dashboard", req("GET", MAK, f"/api/profiles/{d}").status_code == 200)
 check("*** and nothing that was built in it, saved the old way or not ***", not any("Hidden words" in x.text for x in both), [x.text[:120] for x in both])
-check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL)})
+check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL), ("PATCH", URL)})
 
 os.environ["NIMROD_ENV"] = "prod"
 try:

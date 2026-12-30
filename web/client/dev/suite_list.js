@@ -500,6 +500,7 @@ export const SUITES = [
   'recommend',
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
+  'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
   'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
   'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
