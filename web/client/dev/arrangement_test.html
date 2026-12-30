@@ -35,6 +35,9 @@
 import { createArrangement, moveKeeping, ROOM_PANEL_ID, PLACE_REQUEST_TOPIC, BACKGROUND_PANEL_ID, BACKGROUND_KEY } from '../arrangement.js';
 import { createBus } from '../bus.js';
 import { readConfig } from '../restart.js';
+import { openDashboardEditor } from '../dashboard_editor.js';
+import { withPreset } from '../layout.js';
+import { mergeLayoutSave } from '../doc_merge.js';
 import '../modules/ambient_drift.js';     // a real `mount: 'ambient'` manifest for partition()
 import '../modules/overlays.js';          // the one that lets presses through
 import '../modules/clock.js';             // a registered type to switch a panel TO (switchPanel refuses unknown ones)
@@ -432,6 +435,43 @@ try {
     check('refused: a panel that is not a part, and a place that is not a number', t.arr.movePagePart('nope', 0) === false
       && t.arr.movePagePart('p1', 'top') === false && saves.length === n);
     check('*** after every move, still nothing restarted ***', restarted(t, before).length === 0, J(restarted(t, before)));
+  }
+
+  // A dashboard whose list of panels is older than its arrangement: opened from this device's copies with no connection, or left open while
+  // another device added a panel. `new1` is that panel. It cannot be drawn here, and what stands in for it here is not for saving.
+  section('*** a panel this page does not know of keeps its place in what is saved ***');
+  {
+    const old = [M.p1, M.t1, M.w1];
+    const open = async (saved) => {
+      const saves = [];
+      const t = make({ modules: old, layoutStore: { get: () => saved, save: (next, base) => { saves.push({ next, base }); saved = next; } } });
+      t.arr.resolve(saved); t.arr.partition();
+      await t.arr.mountLayout();
+      return { t, saves, now: () => saved };
+    };
+    const quad = await open({ preset: 'quad', slots: ['p1', 'new1', 't1', null] });
+    check('opened: another panel stands in for it, and nothing is saved', J(quad.t.arr.layout().slots) === J(['p1', 'w1', 't1', null]) && !quad.saves.length, J(quad.t.arr.layout().slots));
+
+    const from = { preset: 'quad', slots: ['p1', 'new1', 't1', null] };
+    const picked = withPreset(from, 'onethree', old);
+    check('*** another layout picked: it keeps its place ***', picked.preset === 'onethree' && picked.slots[1] === 'new1', J(picked));
+    const later = { ...from, sizes: { cols: [2, 1] } };
+    check('...also once that is saved over what another device has changed since', mergeLayoutSave(from, picked, later, { byId: true }).layout.slots.includes('new1'));
+
+    const page = await open({ preset: 'page', slots: ['p1', 'new1', 't1'] });
+    check('a part of a page moved: it moves', page.t.arr.movePagePart('t1', 0) === true && page.saves.length === 1 && page.now().slots[0] === 't1', J(page.now()));
+    check('*** ...and it keeps its place among the others ***', J(page.now().slots.filter(Boolean)) === J(['t1', 'p1', 'new1']), J(page.now().slots));
+
+    const at = { id: 't1', place: 'screen', x: 30, y: 30 }, newer = { id: 'new1', place: 'screen', x: 70, y: 70, scale: 80 };
+    const free = await open({ preset: 'full', slots: ['p1'], placed: [at, newer] });
+    const ed = openDashboardEditor({ arr: free.t.arr, host: document.createElement('div'), windows: [], baseLayout: () => free.now(),
+      save: (next, base) => { free.saves.push({ next, base }); return null; } });
+    ed.model.setMany({ x: 45 }, { id: 't1' });
+    await new Promise((res) => setTimeout(res, 30));
+    const kept = free.saves[free.saves.length - 1]?.next;
+    check('a panel moved in the edit windows: it is saved', kept?.placed?.find((e) => e.id === 't1')?.x === 45, J(kept));
+    check('*** ...and one this page does not know of stays where it was put, as it was ***', J(kept?.placed?.find((e) => e.id === 'new1')) === J(newer), J(kept?.placed));
+    ed.close?.();
   }
 
   section('one panel that will not start is one broken rectangle');
