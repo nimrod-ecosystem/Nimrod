@@ -202,6 +202,8 @@ export const SUITES = [
   'playing_cards', 'theme_surfaces', 'theme_missing',
   // row 2.830 (2026-12-27): Design's roadside, in every theme's own kind (roadside.js, roadside_art.js).
   'roadside',
+  // row 2.904 (2026-12-30): a thing asked for by name, in the theme's own kind (named_objects.js). Trees first.
+  'named_objects',
   // 2026-10-12: Design's characters handoff (character_kit.js, theme_kits.js, town.js): every theme draws, nothing in a
   // drawing reaches outside it, the avatar's full-body character, each world's furniture in the room builder.
   'characters',

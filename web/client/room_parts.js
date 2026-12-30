@@ -34,6 +34,7 @@
 
 import { MUSIC_BOXES, MAGNETS, letterMagnet, fridgeDoorSvg, jarSvg, boxSvg, boxFrontSvg, combSvg, drumSvg, crankSvg } from './jam_objects.js';
 import { ROADSIDE_PIECES, roadsideInner, roadsideKinds } from './roadside_art.js';
+import { TREE, namedInner, namedKinds, namedBox } from './named_objects.js';
 import { hourOptions } from './clock_hours.js';
 import { KIT, KIT_WORLDS, kitByWorld } from './theme_kits.js';
 
@@ -378,6 +379,12 @@ FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [95, 132], color: ROAD
   styles: [{ value: '', label: 'Match the theme' }, { value: 'own', label: 'The original' }, ...roadsideKinds('mailbox').map((k) => ({ value: k.id, label: k.label }))],
   svg: (c, { theme = 'default', style = '' } = {}) => drawnAs(roadsideInner('mailbox', { theme, look: style === 'own' ? 'own' : 'theme', kind: style,
     props: c && c !== ROADSIDE_PIECES.mailbox.props.box ? { box: c } : {} }), '-14 0 108 150') };      // room on each side for the flag, so the post stands in the middle
+// A tree, asked for by name (named_objects.js), so it is the theme's own unless a kind is picked. `seed` is the piece's id: where a theme has
+// several kinds, two trees in a room can differ, and each stays the tree it is. `-24`: kelp grows 22 above its box, and was cut off flat.
+FURNITURE.tree = { label: 'Tree', on: 'floor', box: [200, 322], color: ROADSIDE_PIECES.tree.props.crown, themed: true,
+  styles: [{ value: '', label: 'Match the theme' }, { value: 'own', label: 'The original' }, ...namedKinds(TREE).map((k) => ({ value: k.id, label: k.label }))],
+  svg: (c, { theme = 'default', style = '', seed = '' } = {}) => drawnAs(namedInner(TREE, { theme, seed, original: style === 'own', kind: style,
+    color: c && c !== ROADSIDE_PIECES.tree.props.crown ? c : '' }), `0 -24 ${namedBox(TREE)[0]} ${namedBox(TREE)[1] + 24}`) };
 export const HOLDING_PIECES = Object.freeze(['musicBox', 'musicBoxTin', 'musicBoxHouse', 'soundMachine', 'fridge', 'goodJar', 'billboard', 'weatherSign', 'wallScreen', 'popMachine', 'mailbox']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
@@ -386,7 +393,7 @@ export const FURNITURE_GROUPS = [
   ['Seating', ['sofa', 'armchair', 'bed']],
   ['Storage & tables', ['bookshelf', 'desk', 'sideTable', 'cabinet', 'wallShelf']],
   ['Light & warmth', ['window', 'tableLamp', 'floorLamp', 'fireplace']],
-  ['Soft things', ['plant', 'rug']],
+  ['Soft things', ['plant', 'tree', 'rug']],
   ['Doors & sound', ['door', 'speaker']],
   ['Things that open', HOLDING_PIECES],
   ...KIT_WORLDS.map(([w, label]) => [label, kitByWorld(w).filter((id) => KIT_PIECES.includes(id))]).filter(([, ids]) => ids.length),

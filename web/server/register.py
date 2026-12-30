@@ -198,6 +198,7 @@ PARTS = [
     ('Choosing a picture', 'photo image upload file picker', 'picture_picker.js', 'mountPicturePicker openPictureDialog', 'One picker, every place that asks for a picture.'),
     ('Fridge, magnets, jar and music box drawings', 'fridge magnet jar slip music box crank drum comb smudge drawing picture', 'jam_objects.js', 'MAGNETS letterMagnet fridgeDoorSvg noteSvg jarSvg MUSIC_BOXES boxSvg', 'Smudge\'s drawings, as strings. The rooms\' pieces of them are in room_parts.js.'),
     ('The site\'s own drawings', 'art artwork emoji emojis sticker stickers clip art icon picture', 'artwork.js', 'artSource artFor artUrl', 'Every drawing there is, by name, for the picture picker (builtIn). In a message one is written :cupcake: (art_words.js).'),
+    ('A thing by name, in the theme\'s own kind', 'object catalog tree scenery plant name kind look seed random theme', 'named_objects.js', 'namedInner namedSvg namedKinds NAMED', 'outdoor/plant/tree gives the theme\'s tree, and a seed picks among a theme\'s kinds. Trees only so far.'),
     ('A greeting card', 'card birthday occasion send postcard', 'greeting_cards.js', 'cardHtml faceOf dressCards', 'What a card is and how it is drawn, where it is made and in a message. What may be sent is server/cards.py.'),
     ('Choosing a color', 'colour palette swatch', 'color_picker.js', 'mountColorPicker', 'One reusable piece.'),
     ('Search, sort and filter', 'find box list table', 'sort_filter.js', 'sortFilter searchBoxHTML filterWith', 'For every long list.'),

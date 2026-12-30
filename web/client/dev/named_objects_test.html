@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>named_objects: a thing asked for by name, in the theme's own kind - test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #look{display:flex;flex-wrap:wrap;gap:12px}#look figure{margin:0;width:110px;font-size:12px;text-align:center}#look div{height:165px}
+</style>
+</head>
+<body>
+<h1>A thing asked for by name (row 2.904)</h1>
+<p>named_objects.js. Trees only so far. Every theme's own tree is below, then the village's in paper and cartoon.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="look"></div>
+<script type="module">
+import { THEMES } from '../theme.js';
+import { IS } from '../model_tags.js';
+import { isArt, namedObjects } from '../artwork.js';
+import { PIECES, sceneSvg } from '../village_kit.js';
+import { roadsideInner, roadsideKinds } from '../roadside_art.js';
+import { NAMED, NAMED_LOOKS, MORE_KINDS, TREE, seeded, namedKinds, namedKind, namedInner, namedSvg, namedBox } from '../named_objects.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const plain = (s) => s.replace(/rs\d+-/g, '');
+const wrong = (svg) => (new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') ? 'does not parse' : /undefined|NaN|null/.exec(svg)?.[0] || '');
+
+try {
+  const ids = Object.keys(THEMES), kinds = namedKinds(TREE).map((k) => k.id), seeds = Array.from({ length: 60 }, (_, i) => `t${i}`);
+  check('every name ends in a word model_tags.js has, and is not an id of a card\'s picture', Object.keys(NAMED).every((n) => Object.hasOwn(IS, n.split('/').at(-1)) && !isArt(n)) && (await namedObjects()).NAMED === NAMED);
+  check('eight flat trees, and two in paper and in cartoon', kinds.length === 8 && ['paper', 'cartoon'].every((look) => namedKinds(TREE, { look }).map((k) => k.id).join() === 'round,pine'), kinds.join());
+  check('what a name points at is there', Object.values(NAMED).every((n) => roadsideKinds(n.flat).length && Object.values(n.village).every((p) => Object.hasOwn(PIECES, p))));
+
+  check('*** every theme\'s tree is the one it had, whatever the seed ***', ids.every((id) => ['', 'a', 7].every((seed) => plain(namedInner(TREE, { theme: id, seed })) === plain(roadsideInner('tree', { theme: id })))));
+  check('no theme has more than one yet', !Object.keys(MORE_KINDS[TREE]).length);
+  const more = { [TREE]: { winter: ['bare', 'pine', 'nonsense'] } }, got = (theme, seed) => namedKind(TREE, { theme, seed, more });
+  check('*** a theme with several: the one it has today without a seed ***', got('winter') === 'pine' && got('winter', '') === 'pine' && got('ocean', 'x') === 'kelp');
+  check('*** and each of them with one, and nothing else ***', [...new Set(seeds.map((s) => got('winter', s)))].sort().join() === 'bare,pine');
+  check('*** the same seed gives the same tree ***', seeds.every((s) => got('winter', s) === got('winter', s)) && seeded(['a', 'b', 'c'], 5) === seeded(['a', 'b', 'c'], '5'));
+  const tally = [0, 0, 0]; for (let i = 0; i < 3000; i++) tally[seeded([0, 1, 2], i)]++; check('about as many of each', Math.min(...tally) > 800, tally.join());
+  check('a kind asked for is what comes, in any theme', kinds.every((kind) => namedKind(TREE, { theme: 'winter', kind, seed: 's', more }) === kind));
+  check('the original is the first drawing, whatever the theme and the seed', ids.every((theme) => plain(namedInner(TREE, { theme, seed: 'q', original: true })) === plain(roadsideInner('tree', { look: 'own' }))));
+  check('a look with no such kind has its first one', namedKind(TREE, { theme: 'ocean', look: 'paper' }) === 'round' && namedKind(TREE, { theme: 'winter', look: 'cartoon' }) === 'pine');
+  check('a theme somebody made has the one it was made from', namedKind(TREE, { theme: { from: 'winter' } }) === 'pine');
+
+  check('a color of one\'s own, on every kind it can be seen on', kinds.every((kind) => namedInner(TREE, { kind, color: '#123456' }).includes('#123456')), kinds.filter((kind) => !namedInner(TREE, { kind, color: '#123456' }).includes('#123456')).join());
+  const evil = '"/><img src=x onerror="bad()'; check('*** nothing but a color, a kind, and a theme gets into the drawing ***', plain(namedInner(TREE, { theme: evil, kind: evil, color: evil, seed: evil })) === plain(namedInner(TREE)));
+  check('no such name: nothing, and no error', namedInner('outdoor/plant/nonsense') === '' && namedInner('constructor') === '' && await namedSvg('x') === '' && namedBox('x') === null && !namedKinds(TREE, { look: 'nonsense' }).length);
+
+  const bad = [], look = document.getElementById('look');
+  const show = (svg, label) => { const f = document.createElement('figure'), d = document.createElement('div'), c = document.createElement('figcaption'); d.innerHTML = svg; c.textContent = label; f.append(d, c); look.append(f); return d; };
+  for (const id of ids) { const svg = await namedSvg(TREE, { theme: id }), w = wrong(svg); if (w) bad.push(`${id}: ${w}`); show(svg, id); }
+  for (const l of ['paper', 'cartoon']) for (const kind of ['round', 'pine']) { const svg = await namedSvg(TREE, { look: l, kind }), w = wrong(svg); if (w) bad.push(`${l} ${kind}: ${w}`);
+    const b = show(svg, `${NAMED_LOOKS[l]}, ${kind}`).querySelector('svg').getBBox(); if (!(b.width > 50 && b.height > 100)) bad.push(`${l} ${kind} is ${b.width} by ${b.height}`); }
+  check('*** every one is a whole picture ***', !bad.length, bad.join(' | '));
+  const [a, b] = [await namedSvg(TREE, { look: 'paper' }), await namedSvg(TREE, { look: 'paper' })], grain = (s) => /<pattern id="([^"]+)"/.exec(s)[1];
+  check('two in paper each have their own grain, and it is there', grain(a) !== grain(b) && a.includes(`url(#${grain(a)})`) && !/#vg-grain/.test(a));
+  // The village draws the tree itself; asked for by name it is the same shapes.
+  const scene = sceneSvg({ look: 'toon', pieces: [{ piece: 'tree', x: 800, y: 800 }] }), alone = await namedSvg(TREE, { look: 'cartoon', kind: 'round' });
+  check('*** the village\'s, by itself, is drawn as it is in the village ***', scene.includes(alone.slice(alone.indexOf('>') + 1, -6)));
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
