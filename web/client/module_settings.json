@@ -1679,6 +1679,9 @@
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]}
  ],
+ "video_maker": [
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "video_quiz": [
   {"key":"minWatchMs","label":"Wait before the unlock button works","kind":"choice","default":30000,"options":[{"value":0,"label":"No wait — trust them"},{"value":15000,"label":"15 seconds"},{"value":30000,"label":"30 seconds"},{"value":120000,"label":"Two minutes"}]},
   {"key":"contentSource","label":"Where topics come from","kind":"choice","default":"bank","options":[{"value":"bank","label":"Written topics"},{"value":"pack","label":"A built-in pack"}]},

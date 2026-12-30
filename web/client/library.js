@@ -163,6 +163,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   clips: ['learning', 'tools'],   // row 2.876: loops to start and stop
   stems: ['learning', 'tools'],   // row 2.876: a song taken apart, to mix while it plays
   songs: ['learning', 'tools'],   // row 2.878: a song made of clips placed at bars
+  video_maker: ['tools'],   // row 2.878: your own videos, cut and layered
   studio: ['tools'],   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
   bedtime: ['tools'],   // row 2.876: a lullaby, and a house whose windows go dark one by one
   mixing_board: ['tools'],   // row 2.876: how loud each panel is
