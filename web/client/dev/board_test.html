@@ -949,6 +949,7 @@ try {
     await sleep(20);
     host.dataset.editing = '1';
     inst.impl.editTargets();
+    await Promise.all([import('../come_ask.js'), import('../panel_account.js')]);     // read when a draft starts (row 2.836)
     await sleep(20);
     const at = (i) => inst.impl.editTargets().find((t) => t.id === `card-${inst.impl.__draft().draft.cells[i].id}`);
     const does = (i) => at(i).fields.find((f) => f.key === 'does');
