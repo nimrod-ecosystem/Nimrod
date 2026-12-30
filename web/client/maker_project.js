@@ -23,6 +23,7 @@ import { createLinkRunner } from './link_runner.js';
 import { createTrace } from './maker_trace.js';
 import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, eases, momentsIn, changesLight, hasPeople, LINE, BEAT_MS } from './maker_timeline.js';
 import { viewAt } from './maker_camera.js';
+import { cleanTalk, cleanTalks, createTalking, endOfTalks, TALKS } from './maker_talking.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
 import { starterHouse, houseId, readPlace, sizeOf, doorsOf, isNewer, lastOf } from './world_place.js';
@@ -51,12 +52,14 @@ export const FORMAT_7 = 'nimrod.project.v7';
 // And an eighth, the last number needed: it says by name what a page has to know to open it, so two things made at the same time do not both want number nine.
 export const FORMAT_8 = 'nimrod.project.v8';
 const ON_LINE = { moments: (line) => !!line?.moments?.length, ease: eases, views: (line) => !!line?.views?.length, people: hasPeople };       // what was added to the line later: maker_timeline.js
-const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph', ...Object.keys(ON_LINE)]), needsOf = (p) => NEEDS.filter((n) => (ON_LINE[n] ? ON_LINE[n](p.line) : p[n]));       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js
+const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph', 'talks', ...Object.keys(ON_LINE)]), needsOf = (p) => NEEDS.filter((n) => (ON_LINE[n] ? ON_LINE[n](p.line) : p[n]));       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js. talks: maker_talking.js
 const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, FORMAT_8];
 /** Whether this page knows everything in a project that says this. */
 const known = (p) => FORMATS.includes(p?.format) && (p.format !== FORMAT_8 || (Array.isArray(p.needs) && p.needs.length > 0 && p.needs.every((n) => NEEDS.includes(n))));
 const formatOf = (does, story, module) => (levelOf(does, story) === 7 ? FORMAT_7 : module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
-const stamped = ({ needs: _, names, bar, groups, graph, ...p1 }) => { const p = { ...p1, ...(groups ? { groups } : {}), ...(graph ? { graph } : {}), ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
+/** A talk no moment names any more is not held: Undo has the whole project from before. */
+const heldTalks = (talks, line) => Object.fromEntries(Object.entries(talks || {}).filter(([id]) => line?.moments?.some((m) => m.talk === id)));
+const stamped = ({ needs: _, names, bar, groups, graph, talks: all, ...p1 }) => { const talks = heldTalks(all, p1.line), p = { ...p1, ...(Object.keys(talks).length ? { talks } : {}), ...(groups ? { groups } : {}), ...(graph ? { graph } : {}), ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
 export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
 /** The module opened in a project, made safe: { type, panel, copy, set, list? }, or null. `list`: the game or story it plays, when that is being changed. What is in it is for
  *  maker_lists.js to check, each time it is used. Pure. */
@@ -74,7 +77,7 @@ export const PROJECTS_MAX = 30;       // about ten kilobytes each, and a row hol
 export const UNDO_MOST = 50;          // as the World Builder: each step is a few kilobytes
 export const WIRES_MAX = 200;         // five for each of the most things one room can have (world_place.js THINGS_MAX, 40). A guess
 export const DAY = 'day';
-const OURS = [DAY, NAMES, BAR];      // the ends every project has under the same words: one that plays beside others is given its own (`apart`)
+const OURS = [DAY, NAMES, BAR, TALKS];      // the ends every project has under the same words: one that plays beside others is given its own (`apart`)
 const DAY_PORTS = [
   { id: 'hour', direction: 'out', class: 'continuous', type: 'number', range: [0, 24], label: 'All day long' },
   { id: 'minute', direction: 'out', class: 'event', type: 'signal', label: 'A new minute' },
@@ -90,7 +93,7 @@ export function readProject(p) {
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
   const does = cleanDoes(p.does), story = cleanStory(p.story), module = cleanModule(p.module), line = cleanLine(p.line);
-  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line } : {}), names: cleanNames(p.names), bar: cleanBar(p.bar), ...keepNotes({ ...p.graph, groups: p.groups }) });
+  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line, talks: cleanTalks(p.talks, line) } : {}), names: cleanNames(p.names), bar: cleanBar(p.bar), ...keepNotes({ ...p.graph, groups: p.groups }) });
 }
 
 /** The same project with another id, so both can be kept: every address in it is written over again. Pure. */
@@ -161,6 +164,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   let along = 0, upTo = -1, beatAt = 0, slowed = null;        // the line of time while it plays: seconds along it, up to where what happens has happened, when that was last looked at, and how much slower it goes
   let tookBack = false, eye = null;        // tookBack: somebody took the camera back, until it is played again. eye: how the picture says where it is seen from
   const listeners = new Set();        // who shows and says what the line says
+  let talking = null;        // the talks of this play (maker_talking.js). While one is up the line stands still
   let guide = null, offered = false, project = newProject(+clock()), undo = [], redo = [], picked = null, playing = false, now = {}, runner = null, ports = new Map(), offs = [], tick = null, dead = false, mine = '', note = '', inside = null, won = '', deal = {}, trace = null, step = null, began = 0, seen = null, beat = null;       // seen: the moment on the line being looked at.       // deal: each lock's code for this time of playing.   inside: the room being played in, which is not a change to the project
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
@@ -175,8 +179,8 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   };
   const typeAt = (id) => (project.module && id === moduleAt() ? project.module.type : panelOf(id)?.type);
   const panelOf = (id) => panels().find((p) => p.id === id) || null;
-  /** Its names, and its buttons on the bar. */
-  const own = () => [endOfNames(project.names), endOfBar(project.bar)].filter(Boolean);
+  /** Its names, its buttons on the bar, and what can be picked in its talks. */
+  const own = () => [endOfNames(project.names), endOfBar(project.bar), endOfTalks(project.talks)].filter(Boolean);
   const allEnds = () => [{ id: DAY, name: 'The time of day', kind: DAY, sends: DAY_PORTS, takes: [] }, ...own(), ...ends(),
     ...panels().map((p) => { const all = portsOfPanel(p.type); return { id: p.id, name: p.name || p.type, kind: `panel:${p.type}`, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }; })
       .filter((p) => p.sends.length || p.takes.length)];
@@ -236,7 +240,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   /** Where one that was saved as a module begins, whichever room was being worked on when it was. Play here begins in that room: to try it, somebody should not have to walk there first. */
   const firstRoom = () => Object.keys(project.place.rooms)[0];
   /** Seconds along the line while it plays, between two beats too, or what goes by it would move in twenty steps a second. */
-  const soFar = () => along + Math.max(0, +clock() - beatAt) / 1000 / pace().slow;
+  const soFar = () => along + (talking?.now() ? 0 : Math.max(0, +clock() - beatAt) / 1000 / pace().slow);
   /** The second of the line everybody is at (maker_people.js): now, or the moment being looked at. Null when nobody plays or looks: they are where the place has them. */
   const second = () => (!project.line || project.module || dead ? null : playing ? placeOn(project.line, soFar()) : seen);
   /** Where the picture is seen from by the line, now or at the moment being looked at (maker_camera.js viewAt), or null: it is the picture's own. */
@@ -258,8 +262,9 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   /** Something on the line happens. It is written down with what goes along the wires, so somebody can look back at it. */
   function happen(m) {
-    const to = m.to || { instance: LINE, port: 'say' };
-    trace.carry({ link: { from: { instance: LINE, port: String(m.at) }, to }, took: m, gave: m }, () => {
+    const to = m.to || { instance: LINE, port: 'say' }, told = m.talk ? { ...m, title: project.talks?.[m.talk]?.title } : m;
+    trace.carry({ link: { from: { instance: LINE, port: String(m.at) }, to }, took: told, gave: told }, () => {
+      if (m.talk) { talking?.begin(m.talk); return; }
       if (m.say) { let first = true; const by = (m.who && ends().find((x) => x.id === m.who)?.short) || ''; for (const f of [...listeners]) { try { f(m.say, first, by); } catch (err) { console.error('module maker: saying', err); } first = false; } return; }
       if (to.instance === NAMES) { if (project.names?.[to.port]) callName(rootBus, to.port, { from: LINE, instance: placed(NAMES) }); return; }
       const e = ends().find((x) => x.id === to.instance);
@@ -268,14 +273,20 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   /** While it plays, once a beat. */
   function runLine() {
-    beat = null; if (dead || !playing || !project.line || project.module) return;
+    beat = null; if (dead || !playing || !project.line || project.module || talking?.now()) return;
     const t = +clock(), { held, slow } = pace(); along += Math.max(0, t - beatAt) / 1000 / slow; beatAt = t;
     // First what happens, then the numbers: the line has those for as long as it runs, whatever a wire set just now.
     const due = momentsIn(project.line, upTo, along); upTo = along;
     for (const m of due) { happen(m); if (dead || !playing) return; }
     now = onLine(placeOn(project.line, along), now, held ? heldAt : valueAt); if (project.line.tracks.length) tell('now');       // with none, nothing in the room is changed by the time alone
+    if (talking?.now()) return;        // it goes on when they have finished talking
     if (project.line.again || along < project.line.long) beat = setTimer(runLine, BEAT_MS);
   }
+  const startTalks = () => createTalking({ find: (id) => project.talks?.[id] || null,
+    onTurn(t) { tell('all'); let first = true; for (const f of [...listeners]) { try { f(t.say, first, t.by, true); } catch (err) { console.error('module maker: a talk', err); } first = false; } },
+    onEnd(port) { if (!dead && playing) send(TALKS, port); },
+    // On from the second it came up at. Not while the line is in the middle of a beat: that one goes on by itself.
+    onDone() { if (dead || !playing) return; beatAt = +clock(); tell('all'); if (beat === null) beat = setTimer(runLine, BEAT_MS); } });
   function change(next, say = '') {
     if (playing || !next) return false;
     const to = stamped({ ...project, ...next });
@@ -363,12 +374,12 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function play() {
     if (playing || dead) return;
-    lookOff(); began = beatAt = +clock(); along = 0; upTo = -1; tookBack = false; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
+    lookOff(); began = beatAt = +clock(); along = 0; upTo = -1; talking = startTalks(); tookBack = false; trace = createTrace({ state: () => ({ now, room: inside }), seconds: () => Math.max(0, (+clock() - began) / 1000) });
     playing = true; now = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.hidden).map(([k]) => [k, { shown: false }])); deal = Object.fromEntries(Object.entries(project.does || {}).filter(([, d]) => d.mixed).map(([k, d]) => [k, dealCode(d, rand)])); picked = null; note = ''; won = ''; inside = apart ? firstRoom() : project.room;
     const all = project.module ? [] : ends(), used = new Set(project.wires.flatMap((w) => [w.from.instance, w.to.instance])), bad = broken();
-    for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...all]) {
+    for (const e of [{ id: DAY, sends: DAY_PORTS, takes: [] }, ...[endOfTalks(project.talks)].filter(Boolean), ...all]) {
       // Everything can send, wired or not: a press costs nothing when nobody listens. It listens only where a wire ends.
-      const p = createPorts({ rootBus, instanceId: e.id === DAY ? dayAt : e.id, manifest: { ports: [...e.sends, ...e.takes] } });
+      const p = createPorts({ rootBus, instanceId: OURS.includes(e.id) ? placed(e.id) : e.id, manifest: { ports: [...e.sends, ...e.takes] } });
       ports.set(e.id, p);
       if (used.has(e.id)) for (const t of e.takes) offs.push(p.on(t.id, (v, env) => took(e, t.id, env)));
     }
@@ -382,7 +393,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   }
   function stop() {
     if (!playing) return;
-    playing = false; inside = null; won = ''; deal = {}; clearTimer(tick); tick = null; clearTimer(beat); beat = null;
+    playing = false; inside = null; won = ''; deal = {}; clearTimer(tick); tick = null; clearTimer(beat); beat = null; talking?.destroy(); talking = null;
     runner?.destroy(); runner = null;
     for (const off of offs) { try { off?.(); } catch { /* gone */ } } offs = [];
     // What a steady input was last told belongs to that play: the next one starts from the project, not from there.
@@ -488,6 +499,10 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     change, notes, setNotes, undo: () => go(undo, redo, 'Undone.'), redo: () => go(redo, undo, 'Done again.'), addWire,
     dropWire: (id) => change({ wires: project.wires.filter((w) => linkId(w) !== id) }, 'Removed.'),
     play, stop, look, looking: () => step, seeAt, seen: () => seen, pace, view, second, firstRoom, takeView() { tookBack = true; }, setEye(f) { eye = f; }, eye: () => eye?.() || null, onWords(f) { listeners.add(f); return () => listeners.delete(f); }, happened: () => trace?.steps() || null, send, door, does: doesOf, locked, unlock, tryCode, codeOf, wordsOf, hintsOf, won: () => won,
+    /** The talk that is up: { say, by, choices, end }, or null. What is picked in it, and out of it. */
+    talk: () => talking?.now() || null, tellTalk: (i) => !!talking?.choose(i), leaveTalk: () => !!talking?.leave(),
+    /** Talks that were taken apart here and kept as projects of their own: [{ name, talk }]. */
+    madeTalks: () => list().map(({ id, name }) => ({ name, talk: cleanTalk(keptAs(id)?.module?.list) })).filter((t) => t.talk),
     /** Out of the last door. It goes on being played, so Stop still puts everything back. */
     finish(words) { if (!playing || won) return; won = words || 'You got out!'; tell('all'); },
     /** What a thing says and what locks it, changed: `more` is { say?, later?, code?, locked?, hidden?, kind?, mixed?, about?, hints? }. */

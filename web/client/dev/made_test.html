@@ -20,7 +20,7 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { createProject, readProject, newProject } from '../maker_project.js';
-import { MADE, MADE_FORMAT, makeMade, readMade, listMade, forPanel, createMadeRows } from '../maker_made.js';
+import { MADE, MADE_FORMAT, makeMade, readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
 import { mountBar } from '../maker_bar.js';
 import { createSaved } from '../save_as.js';
 import { shareableKeys, withSharedLayer } from '../shared_settings.js';
@@ -161,6 +161,9 @@ try {
   section('which one is the panel\'s own');
   {
     const row = kept({ [`${MADE}${built.id}`]: makeMade(built) }), keys = shareableKeys(getManifest('made')), all = kept(), panel = () => withSharedLayer(kept(), all, { keys });
+    { const at = (id, name, t) => ({ id, name, at: t, ok: true }), noon = new Date(2026, 4, 3, 12, 0, 5).getTime(), l = toldApart([at('a', 'Lamp', noon), at('b', 'lamp ', noon + 86400000), at('c', 'Clock', noon), at('d', 'Twin', noon + 9000), at('e', 'Twin', noon), at('f', 'Old', 0), at('g', 'Old', noon)]).map((m) => m.label);
+      check('*** two of one name are told apart by when they were saved, and one alone is only its name ***', /^Lamp \(saved .*3.*12:00.*\)$/.test(l[0]) && /saved .*4/.test(l[1]) && l[0] !== l[1] && l[2] === 'Clock', J(l)); check('... in one minute, by a number too', /, number 2\)$/.test(l[3]) && /, number 1\)$/.test(l[4]), J(l)); check('... and with no time known', l[5] === 'Old (saved some time ago)' && l[6] !== l[5], J(l));
+      const p = { ...built, id: 'x' }, two = await open('made', kept({ [`${MADE}one`]: { ...makeMade(p, noon) }, [`${MADE}two`]: { ...makeMade(p, noon + 86400000) } }), { state: panel() }), words = [...two.el.querySelectorAll('[data-act^="pick:"]')].map((b) => b.textContent); check('*** and that is on their buttons, and in its settings ***', words.length === 2 && new Set(words).size === 2 && words.every((w) => /^My lamp \(saved /.test(w)) && J((two.inst.settingsChoices || two.m.settingsChoices)().what.map((c) => c.label)) === J(words), J(words)); two.m.destroy?.(); }
     const a = await open('made', row, { state: panel() }); check('nobody chose one yet: it asks which, and none is missing', /Which one\?/.test(a.el.textContent) && !/not here/.test(a.el.textContent) && !a.playing(), a.el.textContent.slice(0, 90));
     a.press(`pick:${built.id}`); await wait(); const b = await open('made', row, { state: panel() });
     check('*** picked on one panel, a new one still asks ***', a.playing() && !b.playing() && /Which one\?/.test(b.el.textContent) && !/not here/.test(b.el.textContent), b.el.textContent.slice(0, 90)); check('where its buttons go is still for all of them', keys.has('buttonsAt') && !keys.has('what')); a.end(); b.end();

@@ -20,7 +20,7 @@ import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { allPortsOf, SET } from '../wires.js';
 import { ROW, createProject } from '../maker_project.js';
-import { readMade, listMade, forPanel, createMadeRows } from '../maker_made.js';
+import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
 import { btn, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { mountMakerView } from '../maker_view.js';
 import { createMaker } from '../world_things.js';
@@ -39,7 +39,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   // 15 seconds is for when the push is down: the row can be two megabytes, so not every second and a half, and nobody waits half a minute. A guess.
   // Somebody a dashboard is shared with is not given what is on the owner's login, and theirs is not for this dashboard: a pick of theirs would be missing for the owner.
   const shared = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
-  const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : listMade(all.get()).filter((m) => m.ok)), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
+  const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : toldApart(listMade(all.get()).filter((m) => m.ok))), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
   let el = null, offs = [], light = null, cfg = { speak: true, ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false;        // asked: what is kept has come, or could not. sure: it came
 
   const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
@@ -79,7 +79,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (shared()) return `<h2>Something you made</h2><p role="status">${PLAIN}</p>`;
     const those = listed();
     if (!asked && !those.length) return '<p role="status">One moment.</p>';
-    return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.name)).join('')}</div>`;
+    return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.label)).join('')}</div>`;
   }
   /** What was chosen, or what is kept, has changed. The same one as before goes on as it is. */
   function look() {
@@ -115,7 +115,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), all.subscribe(look));
       Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
     },
-    settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.name })) }),
+    settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.label })) }),
     titleNow: () => made?.name || '',
     onResize() {},
     onHide() { away = true; light?.sleep(); project?.stop(); hand?.calm(); },      // nobody is there to see it, and a hidden picture would go on being drawn

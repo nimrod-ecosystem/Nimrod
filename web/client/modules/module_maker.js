@@ -22,7 +22,7 @@ import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_l
 import { flashLimit } from '../flash_limit.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { mountBarList } from '../maker_bar_view.js';
-import { MADE_MAX, makeMade, listMade, createMadeRows } from '../maker_made.js';
+import { MADE_MAX, makeMade, listMade, toldApart, createMadeRows } from '../maker_made.js';
 import { btn, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { escapeHtml as esc } from '../card_face.js';
@@ -449,7 +449,7 @@ function mountProjects(el, project, root, light, keepLight = (f) => f()) {
   function madeHtml() {
     const all = listMade(project.made.get()), open = project.get(), here = all.some((m) => m.id === open.id);
     return `<h3>As a module</h3>${open.module ? '<p>Only a place you built can be saved as a module so far. This project is a module you opened.</p>' : `<p>${here ? 'This is saved as a module. Your changes since then are not in it until you save it again.' : 'Put this on any dashboard, as a panel of its own. Add “Something you made” there, and choose it.'}</p><div class="mk-row">${btn('made', here ? 'Save it to the module again' : 'Save it as a module')}</div>`}<p role="status" data-madesaid>${esc(madeSaid)}</p>
-      ${all.map((m) => `<div class="mk-row mk-kept"><span>${esc(m.name)}</span>${btn(`unmake:${m.id}`, sure === `m:${m.id}` ? 'Delete it?' : 'Delete', ` aria-label="${sure === `m:${m.id}` ? 'Press again to delete' : 'Delete'} the module ${esc(m.name)}"`)}</div>`).join('')}`;
+      ${toldApart(all).map((m) => `<div class="mk-row mk-kept"><span>${esc(m.label)}</span>${btn(`unmake:${m.id}`, sure === `m:${m.id}` ? 'Delete it?' : 'Delete', ` aria-label="${sure === `m:${m.id}` ? 'Press again to delete' : 'Delete'} the module ${esc(m.label)}"`)}</div>`).join('')}`;
   }
   async function saveMade() {
     const open = project.get(), all = listMade(project.made.get()), here = all.some((m) => m.id === open.id), rec = makeMade(open);
