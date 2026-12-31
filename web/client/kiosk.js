@@ -104,6 +104,7 @@ import { CALL_ENDED, CALL_INCOMING } from './modules/call.js';
 import {
   createVersionWatch, fetchSiteVersion, pickUpVersionsOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS, RELOAD_CHIP_FIELD, mountReloadChip,
 } from './version_watch.js';
+import { barOver } from './ask_fit.js';
 // 2026-10-05: LOCK THIS SCREEN -- everything inside keeps working, setup included; the ways out to the computer and
 // in to the account go (screen_lock.js; narrowed the same day).
 import {
@@ -12752,7 +12753,7 @@ export async function mountKiosk(root, {
     if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
-    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen });
+    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
     offsScreen.push(() => reloadChip.destroy());

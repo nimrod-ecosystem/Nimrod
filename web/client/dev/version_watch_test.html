@@ -771,9 +771,10 @@ function makeWatch(over = {}) {
       s.done();
       const host = document.createElement('div'); document.body.append(host);
       const { mountReloadChip } = await import('../version_watch.js');
-      let n = 0; const c = mountReloadChip({ host, big: true, all: async () => { n += 1; return 'Each screen reloads soon'; } });
+      let n = 0; const c = mountReloadChip({ host, big: true, above: () => 90, all: async () => { n += 1; return 'Each screen reloads soon'; } });
       c.show('v2'); const b = host.querySelector('[data-version-all]');
       check('beside Reload, finger-sized', b.getBoundingClientRect().height >= 44); b.click(); await sleep(50);
+      check('it stays off the bar at the bottom', Math.round(innerHeight - host.querySelector('[data-version-chip]').getBoundingClientRect().bottom) === 90);
       check('pressed: it says what will happen', n === 1 && /soon/.test(host.textContent)); c.destroy(); host.remove();
     }
 
