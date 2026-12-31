@@ -243,6 +243,26 @@ if (!motionOn) {
     check('*** "make the sign say ..." gives the words as they were said ***', JSON.stringify(heard.map(G.signAskFor)) === JSON.stringify(['Welcome home', 'happy birthday', '5 more minutes', 'Go team!']), JSON.stringify(heard.map(G.signAskFor)));
     check('and other sentences do not', ['what does the sign say', 'put the weather on the sign', 'the sign says hello', 'make the sign say'].every((x) => G.signAskFor(x) === null));
     check('a message is one line, no longer than a sign takes', G.cleanWords(' a \n b ') === 'a b' && G.cleanWords('x'.repeat(500)).length === G.SIGN_SAYS_MAX && G.readSign({ words: 5, colors: 'x' }).words === null && G.readSign({ words: '' }).words === '');
+    // (2026-12-31) Both signs at once, or one of them.
+    let kept2 = {}; const rowsOf = G.signRows({ get: () => G.readSign(kept2), set: async (p) => { kept2 = { ...kept2, ...p }; return true; } }), J2 = JSON.stringify;
+    await rowsOf.set({ said: 'Hello' });
+    check('*** what is typed goes on both signs unless one is chosen ***', kept2.words === 'Hello' && !kept2.lights && rowsOf.values().which === '' && rowsOf.values().said === 'Hello', J2(kept2));
+    await rowsOf.set({ which: 'lights' });
+    check('choosing one sign changes nothing by itself', kept2.words === 'Hello' && !kept2.lights && rowsOf.values().said === 'Hello', J2(kept2));
+    await rowsOf.set({ said: 'Tiles' });
+    check('*** then what is typed is that sign’s ***', kept2.words === 'Hello' && kept2.lights.words === 'Tiles', J2(kept2));
+    await rowsOf.set({ which: 'stage' }); await rowsOf.set({ said: 'Stage', colors: 'still' });
+    check('...and the other’s stays', kept2.words === 'Stage' && kept2.colors === 'still' && kept2.lights.words === 'Tiles' && kept2.lights.colors === '', J2(kept2));
+    await rowsOf.set({ which: '' });
+    check('both chosen while they differ: neither’s words are shown as both’s, and none are lost', rowsOf.values().said === '' && kept2.lights.words === 'Tiles');
+    await rowsOf.set({ colors: 'against' });
+    check('colors for both leave words that differ', kept2.colors === 'against' && kept2.lights.colors === 'against' && kept2.lights.words === 'Tiles' && kept2.words === 'Stage', J2(kept2));
+    await rowsOf.set({ said: 'One' });
+    check('*** words for both make them one again ***', kept2.words === 'One' && kept2.lights === null && kept2.colors === 'against', J2(kept2));
+    check('one sign set apart before anything was chosen leaves the other as it was', J2(G.signChange({}, 'stage', { said: 'A' })) === J2({ words: 'A', lights: { words: null, colors: '' } }));
+    const w = document.createElement('div'); G.wearSign(w, { words: 'Hi', colors: 'still', lights: { words: 'No' } });
+    check('the stage in a theme wears the stage’s', w.dataset.signShows === 'words' && w.dataset.signWords === 'Hi' && w.dataset.signColors === 'still');
+    G.wearSign(w, null); check('and with none, nothing', !w.dataset.signShows && !w.dataset.signWords && !w.dataset.signColors);
     // Two pictures a moment apart: which dots are lit moves with the words; a dot lit in both keeps its color when the colors stay in their places.
     const cv = g.el.querySelector('.cs-sign'), W = cv.width / S.SIGN.cols;
     const dots = () => { const c = cv.getContext('2d'), out = {}; for (let x = 0; x < S.SIGN.cols; x++) for (let y = 0; y < S.SIGN.rows; y++) { const p = [...c.getImageData((x + 0.5) * W | 0, (y + 0.5) * W | 0, 1, 1).data]; if (Math.max(...p.slice(0, 3)) > 60) out[`${x},${y}`] = p.join(); } return out; };

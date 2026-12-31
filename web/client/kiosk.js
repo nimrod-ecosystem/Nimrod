@@ -238,7 +238,7 @@ import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPerio
 import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
-import { SIGN_KEY, SIGN_SAY_TOPIC, readSign } from './sign_words.js';
+import { SIGN_KEY, SIGN_SAY_TOPIC, readSign, signChange, signRows, wearSign } from './sign_words.js';
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
 import { MIC_KEY, micField, refreshMics, knownMics, openMicTester, micLadder, chosenMic, rememberMic, askForMics, micProblem } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
@@ -1131,6 +1131,7 @@ export async function mountKiosk(root, {
     // (2026-10-05: `paintedTheme`, not THEMES[resolved] -- the same theme, plus what "With the seasons"
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
+    try { themeHasSigns = paintedTheme(id)?.scene === 'concert'; wearThemeSign(); } catch { /* before the person's rows exist */ }
     panelThemes.repaint();
     try { arr.syncPlaceMotion?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
@@ -1307,7 +1308,7 @@ export async function mountKiosk(root, {
   function startSign() {
     if (signRow || !signWanted || !signPid || torn) return;
     signRow = createState({ url: profiles.personStateURL(signPid, SIGN_KEY), user, cacheKey: `person:${user}:${signPid}:${SIGN_KEY}`, push });
-    signRow.subscribe(() => { try { arr.syncSigns?.(); } catch { /* not up yet */ } });
+    signRow.subscribe(() => { wearThemeSign(); try { arr.syncSigns?.(); } catch { /* not up yet */ } });
     signReady = signRow.load().then(() => true, () => false).then((ok) => { if (!torn) signRow?.startPolling(); return ok; });
   }
   const personSign = makeState || !user || !profiles?.personStateURL ? null : {
@@ -1319,7 +1320,21 @@ export async function mountKiosk(root, {
       signRow.set(patch);
       return true;
     },
+    /** Is there a stage here to read it on? The theme's, or this dashboard's place. */
+    here: () => themeHasSigns || !!arr?.signs?.(),
   };
+  // THE THEME'S OWN STAGE SAYS THEM TOO (2026-12-31): only a stage that is a dashboard's place did, and with the theme picked and no place
+  // the signs said NIMROD whatever was typed. The rows that change them are where the theme is changed (Mike: "wherever you're editing the
+  // theme is where I would expect to go in and change the words on the sign").
+  const signEdit = personSign ? signRows(personSign) : null;
+  let themeHasSigns = (() => { try { return paintedTheme(paintedThemeId)?.scene === 'concert'; } catch { return false; } })();      // the first theme is painted above here
+  function wearThemeSign() {
+    if (!personSign) return;
+    try { wearSign(kioskEl, themeHasSigns ? personSign.get() : null); } catch (err) { console.error('kiosk: the theme’s signs', err); }
+  }
+  wearThemeSign();
+  const setSignEdit = (patch) => signEdit.set(patch).then((ok) => { if (!ok) output?.notify?.('The sign could not be changed just now', { source: 'sign' }); return ok; },
+    (err) => { console.error('kiosk: the sign', err); return false; });
   // *** SET FIRST IN `destroy()`, AND READ AFTER EVERY AWAIT THAT BUILDS SOMETHING. ***
   //
   // The kiosk resolves its person in the background so a name lookup cannot stop the screen
@@ -3572,6 +3587,7 @@ export async function mountKiosk(root, {
       ...sceneWeatherFields(scene, settings.get()?.[SKY_FOLLOW_KEY]),   // (row 2.781)
       ...(scene ? [SCENE_MOTION_FIELD] : []),
       ...(scene === 'medieval' ? [VILLAGE_LOOK_FIELD, VILLAGE_PEOPLE_FIELD] : []),
+      ...(scene === 'concert' && signEdit ? signEdit.fields().map((f) => ({ ...f, key: `sign:${f.key}` })) : []),
     ].map(copy);
     return {
       title: 'Background',
@@ -3584,10 +3600,14 @@ export async function mountKiosk(root, {
         try { v = { ...(settings.get() || {}) }; } catch { v = {}; }
         for (const k of SCENE_KEYS) v[k] = sceneSetting(k);   // the person's, as the theme is (2026-11-26)
         try { if (homeSceneLib) v[BACKGROUND_KEY] = homeSceneLib.currentScene(arr.layout?.() || null, shownTheme()); } catch { /* not said */ }
+        if (scene === 'concert' && signEdit) for (const [k, x] of Object.entries(signEdit.values())) v[`sign:${k}`] = x;
         return v;
       },
       set: (patch) => {
         const p = { ...(patch || {}) };
+        const onSign = Object.keys(p).filter((k) => k.startsWith('sign:'));
+        if (onSign.length && signEdit) { setSignEdit(Object.fromEntries(onSign.map((k) => [k.slice(5), p[k]]))).then(() => { try { if (arr.editing?.()?.id === BACKGROUND_PANEL_ID) arr.editSelect(null); } catch { /* closed */ } }); }
+        for (const k of onSign) delete p[k];
         if (BACKGROUND_KEY in p) {
           const id = p[BACKGROUND_KEY];
           delete p[BACKGROUND_KEY];
@@ -5605,6 +5625,15 @@ export async function mountKiosk(root, {
       values: () => arr.signs?.()?.values || {}, level: complexity(), idPrefix: 'signs:',
       onStep: (k, v) => { arr.setSigns({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
     }) : [];
+  }
+  // ...and the same words under Theme, where a person changes how the screen looks (sign_words.js signRows). Only while there is a stage to
+  // read them on: the theme's, or this dashboard's place.
+  function themeSignRows() {
+    if (!signEdit || embedded || !personSign.here()) return [];
+    return fieldItems(signEdit.fields().map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => signEdit.values(), level: complexity(), idPrefix: 'sign:',
+      onStep: (k, v) => { setSignEdit({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }).map((it) => ({ ...it, ...MENU_TAB.theme(0) }));
   }
   function allSoundRows() {
     const a = systemAudioNow;
@@ -8470,7 +8499,7 @@ export async function mountKiosk(root, {
     const wears = full ? pageTheme() : null;
     let sceneSettings;
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
-    try { syncScene(kioskEl, wears ? paintedTheme(wears) : null, { flashLimit: flashLimitNow, motion: sceneMotion(), sceneSettings }); }
+    try { syncScene(kioskEl, wears ? paintedTheme(wears) : null, { flashLimit: flashLimitNow, motion: sceneMotion(), sceneSettings }); themeHasSigns = !!wears && paintedTheme(wears)?.scene === 'concert'; wearThemeSign(); }
     catch (err) { console.error('kiosk: the scene in full screen', err); }
   }
   if (typeof document !== 'undefined') document.addEventListener('fullscreenchange', onFsChange);
@@ -9446,7 +9475,7 @@ export async function mountKiosk(root, {
         const fid = String(it.id || '').replace(/^set:/, '');
         const [tab, rank] = SCREEN_FIELD_TABS[fid] || (fid.startsWith(FOLLOW_PREFIX) || fid.startsWith(NOTICE_PREFIX) ? ['devices', 6] : ['screen', 0]);
         return { ...it, tab, rank };
-      }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank })), ...themeWhoRows()] : [it])),   // seasons; then who it is for (row 2.781)
+      }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank })), ...themeSignRows(), ...themeWhoRows()] : [it])),   // seasons; then who it is for (row 2.781)
       // MOVEMENT AND FLASHING (argued at MOTION_FIELDS): written to the screen's row, seen at once (the
       // settings subscribe applies zoom; the flash limit is read live by everything that repeats).
       ...(() => {
@@ -12152,7 +12181,7 @@ export async function mountKiosk(root, {
     // "Make the sign say welcome home" (sign_words.js), and the screen says what it did: the sign may be out of sight.
     offsShell.push(bus.subscribe(SIGN_SAY_TOPIC, (m) => {
       if (!personSign || !m?.words) return;
-      personSign.set({ words: m.words }).then((ok) => { output?.say?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
+      personSign.set(signChange(personSign.get(), '', { said: m.words })).then((ok) => { output?.say?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
         .catch((err) => console.error('kiosk: the sign', err));
     }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
