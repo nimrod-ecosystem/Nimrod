@@ -10,6 +10,11 @@
 //   0 not their thing   1 like anybody   2 good at it   3 very good at it
 // POINTS: one for each stat, and two more. So somebody is good at two things, or very good at one, or gives something up for more. FOR small numbers and not
 // 8 to 18: every point is one a person can feel, and there is nothing to work out. AGAINST: less to fiddle with, for somebody who likes to.
+//
+// A SPREAD IS WHO SOMEBODY IS, AND A LEVEL IS HOW MUCH OF IT THERE IS (Mike, 2026-12-31: "if it's like your base character stats, it could end up being more of
+// a percentage ... if they're a level 1 bad guy, then they get settings for that, as opposed to a level 10 bad guy"). `statsAt` takes anybody's six as shares of
+// a whole and deals out as many points as a game says, so one character is a small trouble in one game and a big one in the next, and still themselves.
+// The numbers kept are a player's own points, and the shares are worked out from them. AGAINST keeping percentages: moving one would move the other five.
 import { classOf } from './player_classes.js';
 import { esc } from './esc.js';
 
@@ -31,12 +36,28 @@ const BEST = Object.freeze({ knight: ['strong', 'tough'], bard: ['charming', 'qu
 export const total = (stats) => STAT_IDS.reduce((n, id) => n + stats[id], 0);
 /** What a class starts with. With no class, everything is as anybody's, and the two points are theirs to give. PURE. */
 export const spreadFor = (cls) => Object.fromEntries(STAT_IDS.map((id) => [id, LIKE_ANYBODY + (BEST[classOf(cls)?.id]?.includes(id) ? 1 : 0)]));
-/** Anything saved or handed over, as six numbers that fit in `points`, or null for none. Too many: one comes off the highest until it fits. PURE. */
+/** What part of the whole each is, adding up to 1. Nothing anywhere is the same of everything. PURE. */
+export function sharesOf(stats) {
+  const all = total(stats);
+  return Object.fromEntries(STAT_IDS.map((id) => [id, all ? stats[id] / all : 1 / STATS.length]));
+}
+/**
+ * The same character with this many points: `points` dealt out by their shares, none past `most`. What is left over after whole points goes to whoever was
+ * nearest to one more. A game with its own numbers (a level 10 bad guy) hands over its own `points` and `most`; nothing is kept. PURE.
+ */
+export function statsAt(stats, points, most = STAT_MOST) {
+  const share = sharesOf(stats), out = Object.fromEntries(STAT_IDS.map((id) => [id, Math.min(most, Math.floor(share[id] * points + 1e-9))]));
+  for (let left = Math.min(Math.floor(points), most * STATS.length) - total(out); left > 0; left -= 1) {
+    const id = STAT_IDS.filter((x) => out[x] < most).reduce((a, b) => (share[b] * points - out[b] > share[a] * points - out[a] + 1e-9 ? b : a));
+    out[id] += 1;
+  }
+  return out;
+}
+/** Anything saved or handed over, as six numbers that fit in `points`, or null for none. Too many: the same character with only that many. PURE. */
 export function cleanStats(raw, points = Infinity) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out = Object.fromEntries(STAT_IDS.map((id) => [id, Number.isFinite(raw[id]) ? Math.min(STAT_MOST, Math.max(0, Math.round(raw[id]))) : LIKE_ANYBODY]));
-  while (total(out) > points) { const id = STAT_IDS.reduce((a, b) => (out[b] >= out[a] ? b : a)); out[id] -= 1; }
-  return out;
+  return total(out) > points ? statsAt(out, points) : out;
 }
 export const sameStats = (a, b) => (!a || !b ? !a && !b : STAT_IDS.every((id) => a[id] === b[id]));
 /** One point more or less on one, or the same stats when there is none to give or no room. PURE. */

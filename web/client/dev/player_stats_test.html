@@ -13,7 +13,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { LIKE_ANYBODY, POINTS, STATS, STAT_IDS, STAT_MOST, STATS_KEY, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml, total } from '../player_stats.js';
+import { POINTS, STATS, STAT_IDS, STAT_MOST, STATS_KEY, bestWords, cleanStats, movePoint, sameStats, sharesOf, spreadFor, statsAt, statsHtml, total } from '../player_stats.js';
 import { CLASSES } from '../player_classes.js';
 import { createAvatarCache } from '../avatar_display.js';
 import { keepPlays } from '../person_class.js';
@@ -29,6 +29,10 @@ try {
   check('*** every class starts with every point given, and a different two best ***', CLASSES.every((c) => total(spreadFor(c.id)) === POINTS) && new Set(CLASSES.map((c) => J(spreadFor(c.id)))).size === CLASSES.length && total(spreadFor('')) === POINTS - 2);
   check('*** nothing, or nonsense, is no stats ***', [null, undefined, 'x', 7, []].every((x) => cleanStats(x) === null) && J(cleanStats({})) === J(like()) && cleanStats({ strong: 99, quick: -4, tough: 'x', zap: 2 }).strong === STAT_MOST && cleanStats({ quick: -4 }).quick === 0 && !('zap' in cleanStats({ zap: 2 })));
   const big = Object.fromEntries(STAT_IDS.map((id) => [id, STAT_MOST])); check('too many points come off until it fits', total(cleanStats(big, POINTS)) === POINTS && cleanStats(like(), POINTS) !== null);
+  check('*** the same character at any size: the points asked for, and never more of one thing than another they had more of ***', CLASSES.every((c) => { const s = spreadFor(c.id);
+    return [0, 1, 3, 8, 12, 18].every((n) => { const a = statsAt(s, n); return total(a) === n && STAT_IDS.every((x) => STAT_IDS.every((y) => s[x] <= s[y] || a[x] >= a[y])); }) && sameStats(statsAt(s, POINTS), s); }));
+  check('*** a level 10 bad guy is a level 1 one with ten times as much of it ***', J(statsAt(spreadFor('knight'), POINTS * 10, 99)) === J(Object.fromEntries(Object.entries(spreadFor('knight')).map(([id, n]) => [id, n * 10]))));
+  check('shares add up to one, for nothing at all too', Math.abs(Object.values(sharesOf(spreadFor('bard'))).reduce((a, b) => a + b, 0) - 1) < 1e-9 && total(statsAt(Object.fromEntries(STAT_IDS.map((id) => [id, 0])), 6)) === 6 && total(statsAt(like(), 999)) === STAT_MOST * 6);
   const k = spreadFor('knight'); check('*** a point has to come from somewhere ***', movePoint(k, 'charming', 1) === k && total(movePoint(movePoint(k, 'tough', -1), 'strong', 1)) === POINTS && movePoint(movePoint(k, 'tough', -1), 'strong', 1).strong === STAT_MOST);
   check('and nothing goes past the ends', movePoint(like({ strong: 0 }), 'strong', -1).strong === 0 && movePoint(like({ strong: STAT_MOST }), 'strong', 1, 99).strong === STAT_MOST && movePoint(k, 'zap', 1) === k);
   check('in words', bestWords(like({ strong: 3, quick: 2 })) === 'very strong, quick' && bestWords(like()) === '' && bestWords(null) === '' && sameStats(null, null) && !sameStats(null, k));
