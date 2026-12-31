@@ -36,7 +36,7 @@ const STYLE = `
 .dp-page [data-dt-device] > label,.dp-row{display:flex;flex-direction:column;gap:4px}
 .dp-page select{width:100%;min-height:44px;padding:6px 10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px}
 .dp-page summary{line-height:44px;cursor:pointer}
-.dp-page .on{outline:3px solid var(--scan-ring,var(--accent,currentColor));outline-offset:2px}
+.dp-page .on{outline:3px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
 `;
 
 /** Which device one row of GET /api/screens is: 'dial', 'buttons' or null. By the program it runs, as it reported it; one
