@@ -345,7 +345,7 @@ registerModule(
         mount.addEventListener('keydown', onKey);
 
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('lighthouse: no points ledger', err); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); } catch (err) { console.error('lighthouse: no points ledger', err); }
         }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         const id = ctx.instanceId || 'lh';

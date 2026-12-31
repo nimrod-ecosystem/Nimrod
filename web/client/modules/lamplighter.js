@@ -538,7 +538,7 @@ registerModule(
         mount.addEventListener('keydown', onKey);
 
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('lamplighter: no points ledger', err); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); } catch (err) { console.error('lamplighter: no points ledger', err); }
         }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};

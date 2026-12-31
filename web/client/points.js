@@ -31,6 +31,10 @@
 //     source  who awarded them ('sprint', 'quests', 'wordforge', …) — totals group by it
 //     tags    free labels (subject, quest, task)
 //     note    human note (the sprint's task label, the reward bought)
+//     own     optional — a game's own score for this, when `amount` is what that was worth in the pool (point_rates.js, 2026-12-31)
+//     well    optional — how well it went, 0 to 1, when not as well as it could; `of`: the game's own points had it (point_rates.js)
+//     played  optional — the minutes really played for it, to a hundredth; with `own`. Entries from before have neither, and count as they did
+//     slower  optional — how many times slower than usual this person plays this game, when they do (point_rates.js `slowerOf`)
 //     minutes optional — focused MINUTES this event represents. Only school-time events
 //             carry it, and it is what the weekly hours engine counts (see below).
 //     latencyMs optional — MIKE_CHANGE_LIST.md §0a item 6, quests fifth and last. Most
@@ -89,6 +93,9 @@
 // unchanged; never a client cache of the total (a cached total can drift from an immutable log; a derived one can't).
 // A DAILY OR WEEKLY FIGURE ONLY SEES EVENTS, NOT GROUPS (a group has no date). "WAS THIS ALREADY PAID" SEES BOTH (2026-11-12): a
 // group keeps every tag its events carried, so a tour step, a video's quiz or a review paid long ago is not paid again.
+
+import { takePlayed, whenPlayed } from './play_clock.js';
+import { isGamePay, rateOf, slowerOf, worthOf } from './point_rates.js';
 
 // The ledger's categories. The first four mirror the points-tracker spreadsheet's "Type"
 // column; `School` is focused school time (carries `minutes`); `Reward` is a purchase.
@@ -573,13 +580,23 @@ export function sumPointsOnBySource(events, key, source) {
 //
 // The caller owns the lifecycle: call destroy() in the module's destroy(), because
 // handles a module makes itself are not the ones the runtime disposes.
-export function createPointsLedger({ makeEvents, bus = null, limit = 1000, pollMs = 4000,
+export function createPointsLedger({ makeEvents, bus = null, instanceId = null, limit = 1000, pollMs = 4000,
                                      currencies = DEFAULT_CURRENCIES,
                                      exchanges = DEFAULT_EXCHANGES } = {}) {
   if (typeof makeEvents !== 'function') {
     throw new Error('createPointsLedger: ctx.makeEvents is required');
   }
   const stream = makeEvents(POINTS_STREAM, { limit, pollMs });
+  // The minutes played for a payment. A panel that does not say when it is played: the time since it last paid (or since it opened), and no
+  // more than five minutes of it, which is as long as a game waits before it takes somebody for having left (game_start.js GAME_IDLE_MS).
+  const UNTOLD_MS = 5 * 60 * 1000;
+  let paidAt = Date.now();
+  const paidHere = [];            // this sitting's, for the pace, until the stream has them
+  function minutesPlayed() {
+    const t = Date.now(), told = takePlayed(instanceId, t), ms = told ?? Math.min(UNTOLD_MS, Math.max(0, t - paidAt));
+    paidAt = t;
+    return Math.round(ms / 600) / 100;
+  }
 
   // ---- what the capped list leaves out (the header above) ----
   let older = [];                 // the groups, as events
@@ -618,10 +635,12 @@ export function createPointsLedger({ makeEvents, bus = null, limit = 1000, pollM
     return merged;
   }
   const view = () => ({ ...stream.get(), events: all() });
+  // Read once somebody plays, so the first payment already knows their pace.
+  const offPlayed = whenPlayed(instanceId, () => { Promise.resolve(stream.load?.()).catch((err) => console.error('points: the pace could not be read', err)); });
   const offOwn = stream.subscribe?.(() => { all(); });
 
   async function award({ amount, source, mult = 1, type = 'Bonus', tags = [], note = '',
-                         minutes = null, subject = null, latencyMs = null, currency = null } = {}) {
+                         minutes = null, subject = null, latencyMs = null, currency = null, well = 1, of = null } = {}) {
     const n = Number(amount);
     if (!Number.isFinite(n) || n === 0) return null;           // nothing earned, nothing recorded
     // An Exchange cannot be recorded honestly without from/to/rate, and award() has none of
@@ -637,6 +656,20 @@ export function createPointsLedger({ makeEvents, bus = null, limit = 1000, pollM
       note: String(note || ''),
     };
     if (Number.isFinite(Number(minutes)) && Number(minutes) > 0) data.minutes = Number(minutes);
+    if (isGamePay(data)) {
+      data.own = n;
+      data.played = minutesPlayed();
+      if (well < 1) data.well = Math.max(0, Number(well) || 0);
+      if (Number(of) > 0 && Number(of) !== n) data.of = Number(of);
+      const known = pointsEvents(all()).map((e) => e.data), slower = slowerOf(known.length ? known : paidHere, data.source);
+      const rate = { ...rateOf(data.source) };
+      rate.worth *= slower;
+      if (slower > 1) data.slower = slower;
+      const got = worthOf({ of: data.of ?? n, well: data.well ?? 1, minutes: data.played }, rate);
+      data.amount = got.points;
+      if (data.minutes) data.minutes = got.minutes;
+      paidHere.push(data);
+    }
     if (subject) data.subject = String(subject);
     if (Number.isFinite(latencyMs) && latencyMs >= 0) data.latencyMs = latencyMs;
     // Only a spend names its currency; an earning's currency is derived from its type.
@@ -697,6 +730,8 @@ export function createPointsLedger({ makeEvents, bus = null, limit = 1000, pollM
 
   return {
     award,
+    // A question that ended with nothing to pay (its answer was shown, or it was skipped): its time is not the next one's.
+    missed: () => { minutesPlayed(); },
     spend,
     spendFrom,
     exchange,
@@ -723,6 +758,7 @@ export function createPointsLedger({ makeEvents, bus = null, limit = 1000, pollM
     destroy: () => {
       dead = true;
       rolledListeners.clear();
+      offPlayed();
       try { if (typeof offOwn === 'function') offOwn(); } catch { /* gone */ }
       return stream.destroy();
     },

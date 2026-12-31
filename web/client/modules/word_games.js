@@ -81,6 +81,7 @@
 import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
+import { wellAfter } from '../point_rates.js';
 import { symbolSvg } from '../aac_symbols.js';
 import {
   OPPOSITES, RHYMING, YES_NO, YES_WORDS, NO_WORDS, PRONUNCIATIONS, RHYME_OFFER_POOL, WORD_LOGIC,
@@ -620,7 +621,7 @@ export function createEngine({
     if (paidSerial !== serial) {
       paidSerial = serial;
       rightCount += 1;
-      try { award({ amount: Number(c().correctPoints) || 0, game, item, answer }); }
+      try { award({ amount: Number(c().correctPoints) || 0, game, item, answer, misses }); }
       catch (err) { console.error('word_games: award', err); }
     }
     report({ right: true, answer });
@@ -1090,9 +1091,9 @@ registerModule(
       announceGrammar({ open: words.length > 0, words, phase: engine.snapshot().phase });
     }
 
-    function award({ amount, game, item, answer }) {
+    function award({ amount, game, item, answer, misses = 0 }) {
       if (!ledger || !(amount > 0)) return;
-      Promise.resolve(ledger.award({ amount, source: GAME, type: 'School', tags: [GAME, game],
+      Promise.resolve(ledger.award({ amount, well: wellAfter(misses), source: GAME, type: 'School', tags: [GAME, game],
         note: `${game}: ${item.word || item.q} -> ${answer}` }))
         .catch((err) => console.error('word_games: points', err));
     }
@@ -1133,7 +1134,7 @@ registerModule(
       ...(typeof ctx.now === 'function' ? { now: ctx.now } : {}),
       // Opposites deals through THE HAND-OVER (word logic above its easy levels), and records on the ladder it dealt from.
       deal: (g) => session.deal(dealLadderOf(session, g, session.currentPlayer().id)),
-      onResult: (r) => { try { recordWordResult(session, r); } catch (err) { console.error('word_games: ladder', err); } },
+      onResult: (r) => { if (!r.right) ledger?.missed(); try { recordWordResult(session, r); } catch (err) { console.error('word_games: ladder', err); } },
       prefix: () => session.askPrefix(),
     });
 
@@ -1313,7 +1314,7 @@ registerModule(
         const doc = mount.ownerDocument || (typeof document !== 'undefined' ? document : null);
         ensureQuizStyle(doc);
         ensureStartStyle(doc);
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('word_games: no points ledger', err); }
         bus.subscribe(`${GAME}/next`, () => { if (!gateInput()) engine.next(); });
         bus.subscribe(`${GAME}/prev`, () => { if (!gateInput()) engine.prev(); });

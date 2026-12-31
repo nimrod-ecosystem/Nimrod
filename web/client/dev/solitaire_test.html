@@ -661,7 +661,7 @@ try {
     finalKeys.forEach((k) => walkTo(b, k));
     await sleep(10);
     const ev = b.points.peek();
-    check('won with winPoints 5: one award of 5 Play points', ev.length === 1 && ev[0].data.amount === 5 && ev[0].data.type === 'Play'
+    check('won with winPoints 5: one award of 5 Play points', ev.length === 1 && ev[0].data.own === 5 && ev[0].data.type === 'Play'
       && ev[0].data.source === GAME, JSON.stringify(ev.map((e) => e.data)));
     walkTo(b, 'undo');
     finalKeys.forEach((k) => walkTo(b, k));

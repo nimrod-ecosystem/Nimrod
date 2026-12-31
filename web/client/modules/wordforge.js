@@ -47,6 +47,7 @@
 
 import { registerModule } from '../module.js';
 import { createPointsLedger, streakBonus } from '../points.js';
+import { wellAfter, WELL_TRIED } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { createAdaptiveSession, adaptiveSettings, openPersonLadder } from '../adaptive_play.js';
@@ -470,10 +471,10 @@ export function othersSaid(q) {
 // any first-guess-correct answer in 'multi' either way. That is why flipping the default to
 // 'multi' does not change what an UNMISSED correct answer pays.
 export function scoreFor({ correct, streak = 0, spent = 0, cfg = DEFAULTS }) {
-  if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
+  if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints, well: WELL_TRIED };
   const base = cfg.guessMode === 'multi' ? mcqWorth(spent, cfg.correctPoints) : cfg.correctPoints;
   const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
-  return { base, bonus, total: base + bonus };
+  return { base, bonus, total: base + bonus, well: wellAfter(spent) };
 }
 
 // The documented line formats, so a profile's bank can be edited as text.
@@ -877,6 +878,7 @@ registerModule(
       try {
         await ledger.award({
           amount: pay,
+          well: award.well, of: award.well < 1 ? Math.max(pay, cfg.correctPoints) : pay,
           mult: 1,
           // School credit, not a chore bonus: each point is also a MINUTE of this
           // subject. Understanding discharges the requirement; time alone does not.
@@ -1123,7 +1125,7 @@ registerModule(
         bus.subscribe(BANK_TOPIC, () => {
           sharedRow?.load?.().catch(() => {}).then(() => !dead && state?.get && applyState(state.get()));
         });
-        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus });
+        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus });
         tel = createTelemetry({ makeEvents: ctx.makeEvents, bus });
         lessons = createLessons({ makeEvents: ctx.makeEvents, bus });
         mode = ctx.makeState ? createQuestMode({ makeState: ctx.makeState }) : null;

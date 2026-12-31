@@ -125,10 +125,10 @@ const MIN = 60000;
     const led = createPointsLedger({ makeEvents, bus });
     await led.load();
     check('ledger starts empty', led.total() === 0);
-    await led.award({ amount: 10, source: 'probe', tags: ['t'], note: 'n' });
+    await led.award({ amount: 10, source: 'quests', tags: ['t'], note: 'n' });
     check('award appended to the stream', led.total() === 10, String(led.total()));
     check('award published the live nudge', nudges.length === 1 && nudges[0].value === 10);
-    await led.award({ amount: 0, source: 'probe' });
+    await led.award({ amount: 0, source: 'quests' });
     check('zero-point award is not recorded', led.total() === 10 && nudges.length === 1);
     // The stream is SHARED: a second, independent handle sees the same record.
     const led2 = createPointsLedger({ makeEvents });
