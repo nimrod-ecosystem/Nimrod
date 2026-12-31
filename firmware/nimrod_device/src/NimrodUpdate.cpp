@@ -266,8 +266,12 @@ extern "C" bool verifyRollbackLater() {
   const bool crash = why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;
   if (nimrod::crashMark != nimrod::CRASH_MARK || !crash) { nimrod::crashMark = nimrod::CRASH_MARK; nimrod::crashes = 0; }
   if (crash && ++nimrod::crashes >= nimrod::CRASHES_MAX) {
-    nimrod::crashes = 0;
-    esp_ota_mark_app_invalid_rollback_and_reboot();   // returns, having done nothing, when there is nothing good to go back to
+    const uint32_t count = nimrod::crashes;
+    nimrod::crashes = 0;   // for the program it goes back to
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+    // Still here: there is nothing good to go back to, as after an install over the cable. The count goes on, so the
+    // start's line says how bad it is (2026-12-31: 0.3.15's said 0 after every fifth crash).
+    nimrod::crashes = count;
   }
   return true;
 }
