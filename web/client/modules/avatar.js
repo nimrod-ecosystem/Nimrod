@@ -70,6 +70,7 @@ import { DEFAULT_CHARACTERS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
 import { followPerson } from '../person_known.js';
 import { newWords } from '../browser_translate.js';
+import { levelWords, openLevel, pointsAt } from '../player_level.js';
 import { PLAYS_AS, classIn, classOf, aClass } from '../player_classes.js';
 import { STATS_KEY, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml } from '../player_stats.js';
 import { classOptions } from '../person_class.js';
@@ -389,10 +390,17 @@ registerModule(
     }
     const statsNow = () => cleanStats(savedRow()[STATS_KEY]);
     // What they are good at, in games (player_stats.js). Kept as it is changed, as the movement choice is.
+    let level = null, levelFor = null;
+    function levelNow() {
+      const id = personIdNow();
+      if (levelFor !== id) { level?.destroy(); level = id ? openLevel(ctx, id, () => { if (!dead && view === 'stats') render(); }) : null; levelFor = id; }
+      return level?.now() || null;
+    }
+    const pointsNow = () => pointsAt(levelNow()?.level || 1);
     function statsPage() {
       const st = statsNow(), cls = classIn(savedRow());
-      return `<div class="av-own"><h3>Your stats, in games that know about them</h3><p>Nobody needs them. You can change them in a game without changing them here.</p>`
-        + `${st ? statsHtml((a, label, { arg, name }) => btn(a, label, ` data-stat="${arg}" aria-label="${esc(name)}"`), st) : ''}`
+      return `<div class="av-own"><h3>Your stats, in games that know about them</h3><p>Nobody needs them. You can change them in a game without changing them here.${levelNow() ? ` ${levelWords(levelNow())} A level is one more point.` : ''}</p>`
+        + `${st ? statsHtml((a, label, { arg, name }) => btn(a, label, ` data-stat="${arg}" aria-label="${esc(name)}"`), st, { points: pointsNow() }) : ''}`
         + `<div class="av-btns">${st ? '' : btn('stat-usual', 'Use stats')}${st && !sameStats(st, spreadFor(cls)) ? btn('stat-usual', cls ? `As ${aClass(cls)} usually is` : 'Start again') : ''}${st ? btn('stat-none', 'No stats') : ''}${btn('back', st ? 'Done' : 'Back')}</div></div>`;
     }
     function toClass() { view = 'class'; msg = ''; render(); }
@@ -466,7 +474,7 @@ registerModule(
         case 'stats': view = 'stats'; msg = ''; if (lit >= 0) lit = 0; render(); return;
         case 'stat-usual': writeRow({ [STATS_KEY]: spreadFor(classIn(savedRow())) }); render(); return;
         case 'stat-none': writeRow({ [STATS_KEY]: null }); toShow(); return;
-        case 'stat-less': case 'stat-more': writeRow({ [STATS_KEY]: movePoint(statsNow() || spreadFor(''), el.dataset.stat, a === 'stat-more' ? 1 : -1) }); render(); return;
+        case 'stat-less': case 'stat-more': writeRow({ [STATS_KEY]: movePoint(statsNow() || spreadFor(''), el.dataset.stat, a === 'stat-more' ? 1 : -1, pointsNow()) }); render(); return;
         case 'part': if (openPart === el.dataset.part) closePart(true); else { if (openPart) closePart(true); openPartRow(el.dataset.part); } return;
         case 'opt': {
           const key = el.dataset.part;
@@ -817,6 +825,7 @@ registerModule(
         images.releaseAll();
         try { offWho?.(); } catch { /* gone */ }
         closeStore();
+        level?.destroy(); level = null;
         try { gate?.destroy(); } catch { /* gone */ }
         gate = null;
         // The drawing goes with the panel, so its CSS movement stops with it.

@@ -19,7 +19,8 @@ import { avatarHtml } from './avatar_display.js';
 import { LOOKS } from './player_looks.js';
 import { CLASSES, aClass, classOf } from './player_classes.js';
 import { keepPlays } from './person_class.js';
-import { POINTS, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml } from './player_stats.js';
+import { POINTS, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml, total } from './player_stats.js';
+import { levelWords, openLevel, pointsAt } from './player_level.js';
 import { mountModule, extendCtx } from './module.js';
 import { memoryState } from './memory_state.js';
 import { createBus } from './bus.js';
@@ -54,10 +55,11 @@ const CSS = `
  *   allow(look)      may this ready-made one be picked here? (Not somebody they are about to meet)
  *   classes          the game does something with a class: a line for each, { knight: '...' }. Left out, a class is not asked about
  *   stats            the game does something with stats (player_stats.js): what each is good for here, { strong: '...' }. Left out, they are not asked about
+ *   even             () => true when everybody starts even here: the points a level gave are left out
  *   classWords       a line to say with the classes, or a function that gives it
  *   lock             true for a game being made: nothing is kept on anybody from there
  */
-export function createCharacterPick({ ctx, button, players, get, set, render, avatars = null, fallback = () => '', letter = null, allow = () => true, classes = null, stats = null, classWords = '', lock = false, idOf: whoIs = null }) {
+export function createCharacterPick({ ctx, button, players, get, set, render, avatars = null, fallback = () => '', letter = null, allow = () => true, classes = null, stats = null, even = () => false, classWords = '', lock = false, idOf: whoIs = null }) {
   let who = null, page = 'main', typed = '', note = '', dead = false;
   const kept = new Map(), cache = () => (typeof avatars === 'function' ? avatars() : avatars);
   /** The person a player is, or null for a guest. */
@@ -65,15 +67,25 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
   const viewOf = (p) => { try { return (idOf(p) && cache()?.get(idOf(p))) || null; } catch (err) { console.error('character pick: avatar', err); return null; } };
   const hasOwn = (p) => ['figure', 'drawn', 'picture'].includes(viewOf(p)?.show);
   const ownClass = (p) => viewOf(p)?.playsAs || '';
-  const pointsOf = () => POINTS;
-  const ownStats = (p) => cleanStats(viewOf(p)?.playsStats, pointsOf(p));
+  // Their level (player_level.js) says how many points there are to give. What they have already given is not taken back for not knowing the level yet.
+  const levels = new Map();
+  function levelOf(p) {
+    const id = stats && !lock && !even() ? idOf(p) : null;
+    if (!id) return null;
+    if (!levels.has(id)) levels.set(id, openLevel(ctx, id, () => { if (!dead && who) render(); }));
+    return levels.get(id).now();
+  }
+  const pointsOf = (p) => pointsAt(levelOf(p)?.level || 1), most = () => (even() ? POINTS : Infinity);
+  const ownStats = (p) => cleanStats(viewOf(p)?.playsStats, most());
+  /** Some of theirs are left out here, so what is here is not kept in place of them. */
+  const cutHere = (p) => { const st = even() && cleanStats(viewOf(p)?.playsStats); return !!st && total(st) > POINTS; };
   const mineOf = (p) => ({ look: hasOwn(p) ? 'own' : fallback(p), playsAs: ownClass(p), stats: ownStats(p), mine: true });
   const isMine = (p) => { const c = get()[p.id]; return !c || c === 'mine'; };
   /** Who this player is in this game. */
   function now(p) {
     if (isMine(p)) return mineOf(p);
     const c = cleanCharacter(get()[p.id]), mine = mineOf(p), ok = c.look && (c.look === 'own' ? hasOwn(p) : c.look === 'initial' ? !!letter : allow(c.look));
-    return { ...c, look: c.figure || ok ? c.look : mine.look, playsAs: c.playsAs ?? mine.playsAs, stats: c.stats === undefined ? mine.stats : cleanStats(c.stats, pointsOf(p)), mine: false };
+    return { ...c, look: c.figure || ok ? c.look : mine.look, playsAs: c.playsAs ?? mine.playsAs, stats: c.stats === undefined ? mine.stats : cleanStats(c.stats, most()), mine: false };
   }
   const markup = (p, c) => (c.figure || !['own', 'initial', ''].includes(c.look) ? characterFace(c) : c.look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: idOf(p) }) : '');
   /** Their face with nothing round it, or '' when the game draws a letter. */
@@ -104,7 +116,7 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
   const rowsHtml = () => players().map(rowHtml).join('');
   /** What "in every game" would keep, in words: '' when it is what they have already. */
   function alwaysWords(p, c) {
-    const cls = !!classes && c.playsAs !== ownClass(p), st = !!stats && !sameStats(c.stats, ownStats(p)), be = c.playsAs ? `Be ${aClass(c.playsAs)}` : 'Have no class';
+    const cls = !!classes && c.playsAs !== ownClass(p), st = !!stats && !cutHere(p) && !sameStats(c.stats, ownStats(p)), be = c.playsAs ? `Be ${aClass(c.playsAs)}` : 'Have no class';
     return cls && st ? `${be}, with ${c.stats ? 'these stats' : 'no stats'}, in every game` : cls ? `${be} in every game` : st ? `Have ${c.stats ? 'these stats' : 'no stats'} in every game` : '';
   }
   function pageHtml() {
@@ -125,7 +137,7 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
     }
     if (page === 'stats') {
       const cls = classOf(c.playsAs), usual = spreadFor(c.playsAs);
-      return `${title('What will', 'be good at?')}<p>For this game. Nobody needs stats.</p>${c.stats ? statsHtml(button, c.stats, { points: pointsOf(p), notes: stats }) : ''}<div class="cp-who">${button('cp-back', c.stats ? 'Done' : 'Back', { main: !!c.stats })}`
+      return `${title('What will', 'be good at?')}<p>For this game. Nobody needs stats.${even() ? ' Everybody starts even here, so points from levels are left out.' : levelOf(p) ? ` ${levelWords(levelOf(p))}` : ''}</p>${c.stats ? statsHtml(button, c.stats, { points: pointsOf(p), notes: stats }) : ''}<div class="cp-who">${button('cp-back', c.stats ? 'Done' : 'Back', { main: !!c.stats })}`
         + `${c.stats ? '' : button('cp-usual', 'Use stats', { main: true })}${c.stats && !sameStats(c.stats, usual) ? button('cp-usual', cls ? `As ${aClass(cls.id)} usually is` : 'Start again') : ''}${c.stats ? button('cp-nostats', 'No stats') : ''}</div>`;
     }
     const all = charactersOf(p), list = all?.list() || [], inUse = get()[p.id]?.kept, on = list.find((x) => x.id === inUse);
@@ -189,7 +201,7 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
       } else if (a === 'cp-forget') { charactersOf(p)?.forget(arg); const { kept: gone, ...c } = get()[p.id] || {}; set({ ...get(), [p.id]: c }); note = 'Forgotten. You are still that character in this game.'; }
       else if (a === 'cp-always' && isScreens(p)) {
         const c = now(p);
-        keepPlays(ctx, idOf(p), { ...(classes ? { playsAs: c.playsAs } : {}), ...(stats ? { stats: c.stats } : {}) }).then((ok) => {
+        keepPlays(ctx, idOf(p), { ...(classes ? { playsAs: c.playsAs } : {}), ...(stats && !cutHere(p) ? { stats: c.stats } : {}) }).then((ok) => {
           if (dead) return;
           if (ok && !c.figure && c.look === mineOf(p).look) set({ ...get(), [p.id]: 'mine' });      // that is who they are now, so the game follows it again
           note = !ok ? 'That could not be saved just now.' : `Kept. ${classes ? (c.playsAs ? `You are ${aClass(c.playsAs)} in every game that knows about classes.` : 'You have no class now.') : ''}`; render(); });
@@ -204,9 +216,11 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
     /** Is its page the one to draw? Somebody who has stopped playing has none. */
     open: () => { if (who && !player()) close(); return !!who; },
     page: () => page, close,
+    /** After a game: read everybody's level again. */
+    levelsAgain() { for (const l of levels.values()) l.read(); },
     back() { if (!who) return false; if (verb('back')) return true; if (page !== 'main') page = 'main'; else close(); render(); return true; },
     /** Hear what is typed for a name, so a page drawn again keeps it. */
     bind(root) { const f = (e) => { if (e.target?.matches?.('[data-cp-name]')) typed = e.target.value; }; root.addEventListener('input', f); return () => root.removeEventListener('input', f); },
-    destroy() { dead = true; stopMaking(); for (const k of kept.values()) k.destroy(); kept.clear(); },
+    destroy() { dead = true; stopMaking(); for (const k of [...kept.values(), ...levels.values()]) k.destroy(); kept.clear(); levels.clear(); },
   };
 }

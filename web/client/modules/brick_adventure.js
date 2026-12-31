@@ -47,6 +47,7 @@ import {
 } from '../brick_adventure.js';
 import { heartsHtml } from '../hearts.js';
 import { aClass } from '../player_classes.js';
+import { levelIn } from '../player_level.js';
 import { STATS } from '../player_stats.js';
 import { createBag } from '../inventory.js';
 import { turnWords } from '../turns.js';
@@ -54,7 +55,7 @@ import { turnWords } from '../turns.js';
 export const GAME = 'brick_adventure';
 export const STEP_MS = 170;           // one space of walking: quick, and the steps can still be seen
 const LAPS = 3;                       // times round with no press before the light stops: as modules/adventure.js
-export const DEFAULTS = Object.freeze({ adventure: ADVENTURES[0].id, players: '', mode: 'calm', luck: 'usual', speak: true, light: 'auto', lightMs: 4000, sounds: true, onBar: true });
+export const DEFAULTS = Object.freeze({ adventure: ADVENTURES[0].id, players: '', mode: 'calm', luck: 'usual', speak: true, light: 'auto', lightMs: 4000, sounds: true, onBar: true, even: false });
 const SETTINGS = [
   { key: 'adventure', label: 'The adventure', kind: 'choice', default: DEFAULTS.adventure, level: 'essential', options: ADVENTURES.map((a) => ({ value: a.id, label: a.title })), note: 'One that is part way through is kept.' },
   { key: 'mode', label: 'How to play', kind: 'choice', default: DEFAULTS.mode, level: 'essential',
@@ -70,6 +71,8 @@ const SETTINGS = [
     displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'standard', note: 'Longer is easier. Nothing is lost by waiting.' },
   { key: 'onBar', label: 'The game’s buttons', default: DEFAULTS.onBar, level: 'standard',
     onLabel: 'On the bar at the bottom, when the game fills the screen', offLabel: 'In the game', note: 'They come back into the game whenever the bar is put away.' },
+  { key: 'even', label: 'Points from levels', default: DEFAULTS.even, level: 'standard', onLabel: 'Left out, so everybody starts even', offLabel: 'Each brings their own',
+    note: 'A level is a point for stats, from finishing games. Everybody is on one side here, so each brings their own to begin with.' },
   { key: 'sounds', label: 'Sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 const TONES = { step: [392, 50, 'sine'], yes: [587, 240, 'triangle'], talk: [440, 90, 'sine'], miss: [220, 200, 'sine'], hit: [523, 160, 'square'],
@@ -194,7 +197,7 @@ registerModule(
       button: (a, label, o = {}) => button(a, label, { ...o, bar: ['cp-back', 'cp-done'].includes(a) }),
       get: () => characters, set: (c) => { characters = c; save({ characters }); },
       fallback: (p) => COURT_ROLES[(p.index || 0) % COURT_ROLES.length], allow: (look) => !isMet(look),
-      classes: CLASS_NOTES, stats: STAT_NOTES, classWords: () => (cfg.mode === 'story' ? 'In Just the story nothing is rolled, so it is only for fun.' : '') });
+      classes: CLASS_NOTES, stats: STAT_NOTES, even: () => !!cfg.even, classWords: () => (cfg.mode === 'story' ? 'In Just the story nothing is rolled, so it is only for fun.' : '') });
     /** Why it is easier, or harder, for them, for the small words on a choice. */
     const whyWords = (c, p) => (c.good ? `, easier for ${aClass(p.playsAs)}` : c.stat && c.ease ? `, ${c.ease > 0 ? 'easier' : 'harder'}: you are ${c.ease < 0 ? 'not so ' : c.ease > 1 ? 'very ' : ''}${STATS.find((s) => s.id === c.stat).name.toLowerCase()}` : '');
     const viewOf = (p) => { try { return (pick.idOf(p) && avatars?.get(pick.idOf(p))) || null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
@@ -272,9 +275,14 @@ registerModule(
         const fail = (err) => console.error(`${GAME}: unlocks`, err);
         try {
           gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState, personId: id });
-          gate.load().then(() => gate.played(GAME, { endings: 1 })).then((got) => {
-            if (dead || g !== of || !got?.length) return;
-            earned = `${earned} ${p.name || 'You'} earned: ${got.map((e) => e.label).join(', ')}.`.trim(); render();
+          let was = 0;
+          gate.load().then(() => { was = levelIn(gate.earnedRow()).level; return gate.played(GAME, { endings: 1 }); }).then((got) => {
+            if (dead) return;
+            pick.levelsAgain();
+            // A level is worth telling only somebody with stats: for anybody else there is nothing to do with it.
+            const level = levelIn(gate.earnedRow()).level, up = level > was && p.stats ? `${p.name ? `${p.name} is` : 'You are'} level ${level} now, with one more point for stats.` : '';
+            if (g !== of || !(got?.length || up)) return;
+            earned = [earned, got?.length ? `${p.name || 'You'} earned: ${got.map((e) => e.label).join(', ')}.` : '', up].filter(Boolean).join(' '); render();
           }).catch(fail).finally(() => gate.destroy());
         } catch (err) { fail(err); gate?.destroy(); }
       }

@@ -17,6 +17,8 @@ import { LIKE_ANYBODY, POINTS, STATS, STAT_IDS, STAT_MOST, STATS_KEY, bestWords,
 import { CLASSES } from '../player_classes.js';
 import { createAvatarCache } from '../avatar_display.js';
 import { keepPlays } from '../person_class.js';
+import { FINISHED, LEVEL_MOST, gamesFor, levelIn, levelWords, openLevel, pointsAt } from '../player_level.js';
+import { withPlayed } from '../unlockables.js';
 import * as R from '../brick_adventure.js';
 const out = document.getElementById('results'), J = JSON.stringify, sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -39,6 +41,13 @@ try {
   check('*** somebody who never touched them has none ***', !('playsStats' in faces.get('p')));
   await keepPlays({ makePersonState: open }, 'p', { stats: k }); check('*** kept: on them, beside the class, and every face on the page has it ***', J(rows.p[STATS_KEY]) === J(k) && rows.p.playsAs === 'bard' && J(faces.get('p').playsStats) === J(k), J(rows.p));
   await keepPlays({ makePersonState: open }, 'p', { stats: null }); check('and taken off', rows.p[STATS_KEY] === null && !('playsStats' in faces.get('p'))); faces.destroy();
+
+  const did = (n) => levelIn({ counts: { brick_adventure: { endings: n } } }).level;
+  check('*** a level: the first from the first game, each a game more than the last, up to a most ***', [0, 1, 2, 3, 6, 10, 999].map(did).join() === '1,2,2,3,4,5,5' && did(gamesFor(LEVEL_MOST)) === LEVEL_MOST && pointsAt(1) === POINTS && pointsAt(3) === POINTS + 2);
+  check('*** every kind of game counts, and what is on nobody\'s list does not ***', levelIn({ counts: { relay_run: { legs: 2 }, escape_room: { 'a.b': 1, 'a.c': 1 }, trivia: { right: 900 }, party_board: { stars: 50 } } }).games === 1 && Object.keys(FINISHED).length === 4);
+  check('nothing kept, or nonsense, is level 1', [null, {}, { counts: 4 }, { counts: { party_board: { games: 'x' } } }].every((r) => levelIn(r).level === 1) && levelWords(levelIn(null)) === 'Level 1. 1 more game to level 2.' && !levelWords(levelIn({ counts: { party_board: { games: 99 } } })).includes('more'));
+  { let row = {}, told = 0; const l = openLevel({ makePersonState: () => ({ get: () => row, load: async () => row, subscribe: () => () => {}, destroy() {} }) }, 'p', () => { told += 1; }); await l.ready();
+    row = withPlayed(row, 'party_board', { games: 1 }).row; await l.read(); check('read again after a game, it says so once', l.now().level === 2 && told === 1); await l.read(); check('... and not again', told === 1); l.destroy(); }
 
   // What they are worth in Brick Adventure.
   const ease = (p, kind) => R.easeFor(p, kind).ease;
