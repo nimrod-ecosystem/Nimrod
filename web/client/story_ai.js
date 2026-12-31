@@ -212,7 +212,7 @@ export function talkSystem({ character = characterInfo('king'), theme = 'nimrod'
 
 /** The system prompt for a free-form adventure. */
 /** `guests`: ready-made characters from character_pool.js who may turn up (row 2.754), so the storyteller need not invent one. */
-export function adventureSystem({ theme = 'nimrod', hero = '', maxChoices = STORY_DEFAULTS.maxChoices,
+export function adventureSystem({ theme = 'nimrod', hero = '', heroIs = '', maxChoices = STORY_DEFAULTS.maxChoices,
                                   summaryWords = STORY_DEFAULTS.summaryWords, guests = [] } = {}) {
   const t = townTheme(theme);
   const folk = CHARACTER_IDS.map((id) => { const c = characterInfo(id, t); return `- ${c.name}, at ${c.home}`; }).join('\n');
@@ -222,6 +222,7 @@ export function adventureSystem({ theme = 'nimrod', hero = '', maxChoices = STOR
       + 'sentences, then offer choices. The person may pick a choice or say anything else they want to do; go along '
       + 'with it whenever you can, and let their ideas change the story.',
     hero ? `The hero looks like this: ${hero}` : '',
+    heroIs,
     `The story happens in a small storybook town (${TOWN_DRESS[t].label}). Its places:\n${townLines(t)}`,
     `Its people:\n${folk}`,
     guests.length ? `Visitors in town today. If the story needs somebody else, use one of these before making one up:\n${guests.map((c) => `- ${poolWords(c)}`).join('\n')}` : '',
@@ -328,7 +329,7 @@ export async function warmStoryteller({ ai = null, kind = 'adventure', settings 
  * `ok: false` only with `fallback: true` (the storyteller did not answer; `say` is FALLBACK_LINE or NO_AI_LINE and
  * `choices` are the last ones), or `cancelled: true`.
  */
-export function createStory({ ai = null, kind = 'adventure', character = 'king', theme = 'nimrod', hero = '',
+export function createStory({ ai = null, kind = 'adventure', character = 'king', theme = 'nimrod', hero = '', heroIs = '',
                               settings = () => ({}), now = () => Date.now() } = {}) {
   const k = kind === 'talk' ? 'talk' : 'adventure';
   let turns = [];          // [{ role: 'user'|'assistant', text }]
@@ -356,7 +357,7 @@ export function createStory({ ai = null, kind = 'adventure', character = 'king',
   function system(cfg) {
     return k === 'talk'
       ? talkSystem({ character: who(), theme, hero, maxChoices: cfg.maxChoices, summaryWords: words(cfg) })
-      : adventureSystem({ theme, hero, maxChoices: cfg.maxChoices, summaryWords: words(cfg), guests });
+      : adventureSystem({ theme, hero, heroIs, maxChoices: cfg.maxChoices, summaryWords: words(cfg), guests });
   }
   function messagesFor(userText, cfg) {
     const msgs = [{ role: 'system', content: system(cfg) }];
@@ -545,6 +546,20 @@ export function loadStoryLocal(key, storage = deviceStorage()) {
 }
 export function forgetStoryLocal(key, storage = deviceStorage()) {
   try { storage?.removeItem?.(STORY_SAVE_PREFIX + key); } catch { /* read-only */ }
+}
+
+// WHO THE HERO IS IN THIS PANEL'S STORIES (row 2.917): a look, a name, a class. Beside the story and by the same rule, so the Adventure module still puts
+// nothing on the server. A character somebody keeps for every game is on their own row (characters.js), and that is a press of its own.
+export const STORY_HERO_PREFIX = 'nimrod.story_hero.';
+export function saveHeroLocal(key, hero, storage = deviceStorage()) {
+  if (!key) return false;
+  try { storage?.setItem(STORY_HERO_PREFIX + key, JSON.stringify(hero || {})); return true; } catch { return false; }
+}
+export function loadHeroLocal(key, storage = deviceStorage()) {
+  try { const v = key ? JSON.parse(storage?.getItem(STORY_HERO_PREFIX + key) || 'null') : null; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+export function forgetHeroLocal(key, storage = deviceStorage()) {
+  try { storage?.removeItem?.(STORY_HERO_PREFIX + key); } catch { /* read-only */ }
 }
 
 // HAS THE STORYTELLER ANSWERED ON THIS DEVICE? (2026-10-14) The warm-up's guard: a panel loads the model ahead only on a

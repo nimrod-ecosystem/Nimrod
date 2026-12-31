@@ -9,6 +9,7 @@ import { AVATAR_KEY } from './avatar.js';
 import { AVATAR_CHANGED_EVENT } from './avatar_display.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { forWhoever, personOf } from './person_known.js';
+import { STATS_KEY, cleanStats } from './player_stats.js';
 import { CLASSES, PLAYS_AS, classIn, classOf } from './player_classes.js';
 
 export const CLASS_PAGE = 'your-class';      // its row and page in the settings menu
@@ -33,13 +34,15 @@ export function watchClass(ctx, onChange = () => {}) {
 }
 
 /** Keep a class on somebody ('' for none). Only that one key is written, so their face and clothes stay as they are. True when it was kept. */
-export async function keepClass(ctx, personId, id) {
+export const keepClass = (ctx, personId, id) => keepPlays(ctx, personId, { playsAs: id });
+/** The same for a class, stats (player_stats.js; null for none), or both: only what is handed over is written. */
+export async function keepPlays(ctx, personId, { playsAs, stats } = {}) {
   let h = null;
   try {
     h = rowFor(ctx, personId);
     if (!h) return false;
     await h.load?.();
-    h.set({ [PLAYS_AS]: classOf(id)?.id || null });      // null and not left out: a person's row is merged when it is written (state.js)
+    h.set({ ...(playsAs === undefined ? {} : { [PLAYS_AS]: classOf(playsAs)?.id || null }), ...(stats === undefined ? {} : { [STATS_KEY]: cleanStats(stats) }) });      // null and not left out: a person's row is merged when it is written (state.js)
     await h.flush?.();
     tellPage(personId, h.get());
     return true;

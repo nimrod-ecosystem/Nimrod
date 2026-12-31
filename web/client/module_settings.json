@@ -251,6 +251,7 @@
   {"key":"light","label":"The light, when you step through things","kind":"choice","default":"auto","options":[{"value":"auto","label":"Moves by itself. A press takes the lit one"},{"value":"hand","label":"Moves with next and previous, for two buttons"}]},
   {"key":"lightMs","label":"The light stays on each one for","kind":"number","default":4000,"min":1000,"max":15000},
   {"key":"onBar","label":"The game’s buttons","kind":"toggle","default":true,"on":"On the bar at the bottom, when the game fills the screen","off":"In the game"},
+  {"key":"even","label":"Points from levels","kind":"toggle","default":false,"on":"Left out, so everybody starts even","off":"Each brings their own"},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"}
  ],
  "brickbreaker": [
