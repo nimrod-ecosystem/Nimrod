@@ -223,6 +223,41 @@ try {
       e.destroy();
     }
 
+    section('2b3. (2026-12-31) a twin, an artist, and Liked Songs');
+    {
+      const f = fakeIframeApi(); const p = createMusicPicker({ everyFirst: () => true }); const T = heldTimers(); const asked = [];
+      let answer = { ok: true, tracks: POOL };
+      const e = createEmbedPlayer({ host: () => stage, loadApi: f.load, picker: p, setTimer: T.setTimer, clearTimer: T.clearTimer,
+        tracksFor: async (u) => { asked.push(u); return answer; } });
+      const loads = () => f.ctl.log.filter((l) => l[0] === 'loadUri').map((l) => l[1]);
+      const ARTIST = 'spotify:artist:4aawyAB9vmqN3uQ7FjRGTy';
+      const r = await e.play({ uri: ARTIST });
+      await settle();
+      check('*** an artist: listed, and OUR picker chooses ***', r.order === 'ours' && asked[0] === ARTIST && e.state().shuffled === true, J(r));
+      const first = loads().at(-1);
+      const twin = 'spotify:track:7twinTwinTwinTwinTwin1';
+      f.ctl.emit('playback_update', upd(twin));
+      check('*** Spotify plays it under another address: it counts as the song asked for, and is not started over ***',
+        ![...T.live.values()].some((t) => t.ms === START_WAIT_MS) && p.state().recent.at(-1) === first && loads().length === 1, J(p.state().recent));
+      f.ctl.emit('playback_update', upd(twin, { pos: 200000 }));
+      const second = loads().at(-1);
+      f.ctl.emit('playback_update', upd(twin, { pos: 200000 }));
+      check('...its late reports are not taken for the next song', loads().length === 2 && second !== first && p.state().recent.length === 1, J(loads()));
+      f.ctl.emit('playback_update', upd(second));
+      check('...and the next one is counted when it starts', p.state().recent.at(-1) === second);
+      answer = { ok: false, reason: 'not-listable' };
+      check('*** a playlist Spotify refuses to list says so, not "connect the app" ***', (await e.play({ uri: PL })).note === SPOTIFY_MESSAGES['not-listable']);
+      answer = { ok: false, reason: 'busy' };
+      check('...and one it did not give just now says that', (await e.play({ uri: PL })).note === EMBED_WORDS['list-failed']);
+      const n = loads().length;
+      answer = null;
+      const lk = await e.play({ uri: 'spotify:collection:tracks' });
+      check('*** Liked Songs with no app: says the app is needed, and the frame is not asked for it ***', !lk.ok && lk.reason === 'liked-needs-app' && loads().length === n, J(lk));
+      answer = { ok: true, tracks: POOL };
+      check('...and with it, ours', (await e.play({ uri: 'spotify:collection:tracks' })).order === 'ours');
+      e.destroy();
+    }
+
     section('2c. without the app: Spotify\'s own order, still counted, and the end of the list ends the run');
     const fi2 = fakeIframeApi();
     const p2 = createMusicPicker();
