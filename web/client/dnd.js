@@ -30,6 +30,8 @@
 //                 limit: the warning comes again when it runs out, then it starts (built first, kept as the option).
 //   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
 
+import { personByName } from './person_by_name.js';
+
 export const DND_KEY = 'dnd';
 export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
 export const DND_STATE_TOPIC = 'dnd/state';          // the screen says: { active, people: [{ id, name, phase }] } (the Dial)
@@ -276,6 +278,17 @@ export const isAskWord = (v) => v === ASK_EVERYBODY || v === ASK_ALL || v === AS
  *  people ('connected', 'shared': their screens are on their own login). PURE. */
 export const askablePeople = (people) => (Array.isArray(people) ? people : [])
   .filter((p) => p && p.id && !['connected', 'shared'].includes(p.kind));
+/**
+ * Whom "ask <name> about do not disturb" asks: `{ id }`, or `{ why }`, the words said back when nobody is. A name nobody here has
+ * asks NOBODY, not everybody: the person said whom they meant. PURE.
+ */
+export function whomToAsk(name, { owner = '', people = [] } = {}) {
+  const p = personByName(name, askablePeople(people));
+  if (p && p.id === owner) return { why: `This screen is ${p.name || name}’s own, so nobody was asked.` };
+  if (p) return { id: p.id };
+  const theirs = personByName(name, people);
+  return { why: theirs ? `${theirs.name} has their own login, so this screen cannot ask them about do not disturb.` : `I do not know who ${name} is, so nobody was asked.` };
+}
 /** Whether a card is somebody who signs in themselves (so asked by default). PURE. */
 export const signsInThemselves = (p) => !!p && (p.kind == null || p.kind === 'you' || p.kind === 'joined');
 /**
@@ -379,12 +392,20 @@ function minutesFrom(words) {
 //   start "ask about do not disturb"  "ask (everybody|them) about do not disturb"  "do not disturb" alone
 //   no    "respond no"  "answer no"  "respond no thanks"      yes  "respond yes"  "answer yes"
 //   done  "respond done"  "I am done"  (only with respond/answer)
+//   one   "ask <name> about do not disturb" (Mike, 2026-12-30: he said it, and nothing happened): the same question, to that
+//         person only, this once: { act: 'start', to: <the name as heard> }. "notify", "tell" and "let <name> know" too, and
+//         without "about", a small word a recogniser drops. The screen looks the name up (`whomToAsk`).
 export function dndFor(raw) {
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
   let r = t.match(/^(?:respond|answer|reply)(?: with)? (yes|yeah|yep|no|nope|no thanks|no thank you|done|i am done|i m done)$/);
   if (r) return { act: /^(yes|yeah|yep)$/.test(r[1]) ? 'yes' : /done/.test(r[1]) ? 'done' : 'no' };
   if (!t.includes(DND)) return null;
   if (/^(ask|asking) (?:(?:everybody|everyone|them|people) )?(about|for) (the )?do not disturb$/.test(t)) return { act: 'start' };
+  const one = t.match(/^ask (.+?) if (?:i|we) can (?:start|turn on|go on|go into|have|use|be on) (?:the )?do not disturb$/)
+    || t.match(/^(?:ask|notify|tell|let) (.+?)(?: know)?(?: (?:about|for))?(?: the| my)? do not disturb$/);
+  if (one && one[1].split(' ').length <= 4 && !/^(?:me|us|him|her|it)$/.test(one[1])) {
+    return /^(?:everybody|everyone|them|people)$/.test(one[1]) ? { act: 'start' } : { act: 'start', to: one[1] };
+  }
   if (/^(end|stop|cancel|turn off|switch off|no more) (the )?do not disturb$/.test(t) || /^do not disturb off$/.test(t)) return { act: 'off' };
   if (/^(resume (the )?do not disturb|do not disturb back on|back to do not disturb)$/.test(t)) return { act: 'done' };
   if (/^(start |turn on |begin )?(the )?do not disturb (now|right now|straight away)$/.test(t)) return { act: 'now' };
