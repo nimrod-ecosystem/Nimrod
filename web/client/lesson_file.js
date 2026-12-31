@@ -19,10 +19,11 @@
 //     notes:     ['topic', ...]                                          ([[topic]] names, for a notes folder)
 //     questions: [question]                                             (review, in the trivia shape)
 //   }
-//   beat = { say?, show?, cite?, move?, ask? }          at least one of say / show / ask
+//   beat = { say?, show?, cite?, links?, move?, ask? }  at least one of say / show / ask
 //     say:  'words'  or  { text, who? }                 who: 'teacher' | 'a' | 'b' (the two-voice form)
 //     show: { kind, ... }                               SHOW_KINDS below; the screen draws it
 //     cite: ['s1', ...]                                 source ids; every one must be in `sources`
+//     links: [{ words, url }]                           pages to open from the beat (https only, LIMITS.links)
 //     move: 'title-rise'                                one of MOVES; unknown names are a problem, not code
 //     ask:  question
 //   question = { question, answer, wrong: [3 strings], why? }           (trivia's bank shape)
@@ -87,7 +88,7 @@ function debateWho(x) {
 export const CHART_KINDS = Object.freeze(['bar', 'line', 'pie', 'stacked']);
 // Bounds, so a runaway answer cannot fill a screen's memory. Argued, not settings: a "one hour" course is a few
 // hundred beats at most; these are an order of magnitude past that.
-export const LIMITS = Object.freeze({ classes: 60, beats: 600, sources: 300, text: 2000, count: 20 });
+export const LIMITS = Object.freeze({ classes: 60, beats: 600, sources: 300, text: 2000, count: 20, links: 3 });   // links: a line of them has to fit under a step
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max = LIMITS.text) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -598,6 +599,18 @@ function checkBeat(b, at, { ids, chartIds, problems }) {
     const ok = b.cite.map(String).filter((id) => ids.has(id));
     for (const id of b.cite.map(String).filter((x) => !ids.has(x))) problems.push(`${at} cites "${id}", which is not in the sources.`);
     if (ok.length) out.cite = [...new Set(ok)];
+  }
+  // Pages to open from this beat: an official first-aid page beside the step it shows (Mike, 2026-12-31).
+  if (Array.isArray(b.links) && b.links.length) {
+    const ok = [];
+    for (const l of b.links) {
+      const words = str(l?.words, 120), url = str(l?.url, 600);
+      let good = false;
+      try { good = new URL(url).protocol === 'https:'; } catch { /* not an address */ }
+      if (words && good) ok.push({ words, url }); else problems.push(`${at} has a link without words or an https address.`);
+    }
+    if (ok.length > LIMITS.links) problems.push(`${at} has more than ${LIMITS.links} links: the rest are left out.`);
+    if (ok.length) out.links = ok.slice(0, LIMITS.links);
   }
   if (!out.say && !out.show && !out.ask) { problems.push(`${at} has nothing to show, say or ask.`); return null; }
   return out;

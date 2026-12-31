@@ -144,7 +144,9 @@ def ring(screen, caller, extra_sig=None, purpose="call"):
 
 
 with ws_for(OWN, "screen") as S:
-    drain(S)
+    hello = [m for m in drain(S) if m.get("type") == "presence"]
+    check("*** a screen is told this server marks every call offer (marksCalls), from its first presence ***",
+          bool(hello) and all(m.get("marksCalls") is True for m in hello), J(hello))
 
     section("*** the owner calling their own screen: their own card, by the name on it ***")
     g = ring(S, OWN)
@@ -185,6 +187,10 @@ with ws_for(OWN, "screen") as S:
           g.get("byName") == "Nurse Casey" and g.get("byPerson") == "" and g.get("byOwner") is False, J(g))
     g = ring(S, CALLONLY, {"byName": "Pat"}, purpose=None)
     check("a purpose-less offer (an older caller page) is a call, and stamped the same way", g.get("byName") == "Nurse Casey", J(g))
+    # 2026-12-29: the screen's own second check on a call (client/call_transport.js mayRing).
+    for kind in ("call", None):
+        g = ring(S, CALLONLY, {"byMayCall": False}, purpose=kind)
+        check(f"*** a call ({kind}) says the sender may call, whatever the page wrote ***", g.get("byMayCall") is True, J(g))
 
     # row 2.167 (2026-11-02; Mike: "good"): a call placed FROM A SCREEN always rings and waits, so the screen being called
     # is told so by the server. A screen is the one whose ticket was bought with its device key; the sign-in that bought
@@ -228,6 +234,9 @@ with ws_for(OWN, "screen") as S:
     # 2026-11-01: the intercom and the silent check-in named the caller the older way (the owner's list name, else the
     # display name) and carried no card, so one person read "Dad" on a call and "Pat" on the intercom, with no picture.
     section("*** the intercom and the silent check-in name the caller exactly as a call does ***")
+    cur = c.get(f"/api/people/{robin}/state/input-bindings", headers=H(OWN)).json()    # nobody has these by default (2026-12-29)
+    c.put(f"/api/people/{robin}/state/input-bindings", headers=H(OWN), json={"data": {"screenPeople": [
+        {"account": OWN, "name": "You", "autoAnswer": True}]}, "base_version": cur.get("version", 0)})
     for kind in ("intercom", "checkin"):
         g = ring(S, OWN, purpose=kind)
         check(f"*** {kind}: the owner, by Robin's own name for them, with their card ***",

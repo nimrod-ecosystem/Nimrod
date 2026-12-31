@@ -23,6 +23,7 @@ import { mountCatHelp, selectionFrom } from './cat_help.js';
 import { panelVolumeFrom, toggleMutePatch } from './panel_sound.js';
 import { verbTopic, BAR_SCAN_TOPIC } from './actions.js';
 import { SHUFFLE_KEEPS } from './shell_verbs.js';
+import { newWords } from './browser_translate.js';
 
 export const HELP_ACT = 'help';
 
@@ -178,7 +179,7 @@ export function paintWho(btn, s) {
   if (!btn) return;
   btn.hidden = !s;
   if (!s) return;
-  if (btn.textContent !== s.label) btn.textContent = s.label;
+  if (newWords(btn, s.label)) btn.textContent = s.label;
   btn.title = s.title || '';
 }
 
@@ -500,13 +501,15 @@ function drawSoundToggle(modsEl, rec, audio) {
   b.type = 'button';
   b.className = 'k-dot-sound';
   b.dataset.soundFor = rec.id;
+  let on = !!muted;
   b.textContent = muted ? 'Muted' : 'Sound';
   b.setAttribute('aria-pressed', muted ? 'true' : 'false');
   b.setAttribute('aria-label', `${rec.title || rec.type}: ${muted ? 'muted, press for sound' : 'sound on, press to mute'}`);
   b.title = muted ? 'sound off on this panel — press for sound' : 'press to mute this panel';
   b.addEventListener('click', () => {
     try { rec.state.set(toggleMutePatch(rec.state.get?.() || {})); } catch (err) { console.error('transport bar: sound', err); }
-    b.textContent = b.textContent === 'Muted' ? 'Sound' : 'Muted';
+    on = !on;                     // kept here, not read off the button: the browser may have translated its word
+    b.textContent = on ? 'Muted' : 'Sound';
   });
   modsEl.append(b);
 }
@@ -823,7 +826,7 @@ export function paintPickedBar(actionsEl, s, send) {
   el.querySelector('[data-picked-name]').textContent = s.name || '';
   items.forEach((it) => {
     const b = [...el.querySelectorAll('[data-picked]')].find((x) => x.dataset.picked === it.key);
-    if (b.textContent !== it.label) b.textContent = it.label;
+    if (newWords(b, it.label)) b.textContent = it.label;
     b.title = it.title || it.label;
     b.disabled = !!it.off;
     if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));

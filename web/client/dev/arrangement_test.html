@@ -1073,6 +1073,9 @@ try {
       check('other words for this place alone leave the person’s as they are', d().signWords === 'Only here' && own.words === 'From the Dial' && place.scene.signs.words === 'Only here', J([own, place.scene.signs]));
       await u.arr.setSigns({ shows: '' });
       check('and back', d().signWords === 'From the Dial');
+      await u.arr.setSigns({ which: 'stage' }); await u.arr.setSigns({ said: 'Stage only' });
+      check('*** the stage alone: its words change, and the light tiles keep theirs ***', d().signWords === 'Stage only' && own.lights?.words === 'From the Dial' && u.arr.signs().values.which === 'stage', J(own));
+      await u.arr.setSigns({ which: '' });
       own = { words: '' }; u.arr.syncSigns();
       check('set to nothing, the stage’s own words again', !d().signShows && !d().signColors, J({ ...d() }));
       refused = true;

@@ -53,6 +53,14 @@ import asyncio
 import os
 import sys
 
+# *** A THIRD OF A GIGABYTE, NOT THREE (2026-12-31; it was stopped by a night with no memory left). *** Measured on this desktop with
+# small.en: 2,829 MB reserved from Windows as it was, 369 MB with these two and backends.py's `without_torch`; 48 computer-voice clips
+# (clean, and with noise 10 and 3 dB down) gave the same words, 3.7 s a clip against 4.2 with other work going on, and 3.8 against
+# 3.6 alone. CTranslate2 then uses its other math library, and numpy keeps one thread's buffers instead of twelve (it only
+# copies sound here). Set before either loads. A value already in the environment wins, so `CT2_USE_MKL=1` puts it back.
+os.environ.setdefault('CT2_USE_MKL', '0')
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+
 from .backends import (MY_VOICE_DIR, MY_VOICE_PORT, NIMROD_FOLDER_FILE, VOICE_MODEL_SUBFOLDER, WAKE_REFRACTORY_S,
                        WAKE_THRESHOLD, WHISPER_FOLDER_FILES, ModelFolderError, check_whisper_folder, default_threads,
                        is_model_folder, make_backend, make_wake)

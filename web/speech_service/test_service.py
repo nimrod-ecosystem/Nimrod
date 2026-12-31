@@ -228,6 +228,22 @@ async def queue_tests():
     await s.drain()
     check('caught up: the next one is worked out as before', finals(sent)[-1] == ('u5', 'words', None), finals(sent)[-1])
 
+    # 1b. A screen that only wants commands: the longest goes, never the newest, and the order stays.
+    b, s, sent = await screen()
+    await s.on_text(json.dumps({'type': 'mode', 'mode': 'open', 'commands': True}))
+    await first(b, s)
+    for uid, ms in (('tv1', 9000), ('wake', 900), ('command', 2500), ('tv2', 8000), ('tv3', 12000)):
+        await s.on_text(json.dumps({'type': 'begin', 'utteranceId': uid}))
+        await s.on_bytes(pcm(ms))
+        await s.on_text(json.dumps({'type': 'end', 'utteranceId': uid}))
+    held = [w['id'] for w in s.waiting if w['utt'] is not None]
+    check('*** only commands wanted: a wake phrase and its command are kept while longer talk is let go ***',
+          held == ['wake', 'command', 'tv3'], held)
+    await s.on_text(json.dumps({'type': 'mode', 'mode': 'open'}))
+    check('...a screen that wants every word (subtitles) is as before', s.commands is False)
+    b.go.release(20)
+    await s.drain()
+
     # 2. Too old to matter.
     b, s, sent = await screen(max_wait_s=5)
     await first(b, s)
@@ -380,6 +396,49 @@ async def threaded_feed_tests():
 
 
 # ------------------------------------------------------------------ subtitle learning: hints ----
+def short_window_tests():
+    print('\n-- a short sentence: a short window, and an end --')
+    import types
+    from contextlib import nullcontext
+    try:
+        import numpy as np
+    except ImportError:         # GitHub has no speech model and no numpy: the rest of this file runs there without them
+        print('  skipped: numpy is not here')
+        return
+    from speech_service import backends
+    seen = []
+
+    class Model:
+        def __init__(self, *a, **k):
+            pass
+
+        def encode(self, features):
+            seen.append(features.shape[-1])
+
+        def transcribe(self, audio, **k):
+            seen.append(k)
+            self.encode(np.zeros((80, 3000), np.float32))
+            return iter([]), None
+
+    was, sys.modules['faster_whisper'] = sys.modules.get('faster_whisper'), types.SimpleNamespace(WhisperModel=Model)
+    keep, backends.without_torch = backends.without_torch, nullcontext
+    try:
+        b = backends.WhisperBackend(short_window=12)
+        b.transcribe(b'\0\0' * 16000 * 3)
+        check('*** three seconds of sound: the model listens to 12 s, not 30 ***', seen[1] == 1200, seen)
+        check('...and cannot write for a minute', seen[0].get('max_new_tokens') == 50, seen)
+        b.transcribe(b'\0\0' * 16000 * 11)
+        check('eleven seconds: the whole window, and no end set', seen[3] == 3000 and 'max_new_tokens' not in seen[2], seen)
+        backends.WhisperBackend(short_window=0).transcribe(b'\0\0' * 16000)
+        check('short_window=0: as before', seen[5] == 3000 and 'max_new_tokens' not in seen[4], seen)
+    finally:
+        backends.without_torch = keep
+        if was is None:
+            sys.modules.pop('faster_whisper', None)
+        else:
+            sys.modules['faster_whisper'] = was
+
+
 async def hints_tests():
     print('\n-- subtitle learning: the learned words reach the engine --')
     from speech_service.backends import hint_text
@@ -1246,6 +1305,7 @@ if __name__ == '__main__':
     thread_tests()
     asyncio.run(queue_tests())
     asyncio.run(threaded_feed_tests())
+    short_window_tests()
     asyncio.run(hints_tests())
     asyncio.run(wake_tests())
     wake_model_tests()

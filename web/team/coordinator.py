@@ -16,7 +16,8 @@ PING_S is passed over and the next one is pinged.
 Endpoints (JSON in, JSON out):
   GET  /office                     (HD 2) the AI office's numbers; the ONE answer without the key: this computer only,
                                    counts only, and readable in a browser only by the site's own pages (--origin). With
-                                   --threads, also the AI sessions open here: a state and a kind each (threads.py)
+                                   --threads, also the AI sessions open here: a state and a kind each (threads.py), and the
+                                   site is told the same for the account's other screens (report.py)
   GET  /status                     the cards, the jobs by status, the batons (no payloads)
   POST /device   {name, kind}      join (or re-join) as X-Team-Device; a new device is allowed no kinds
   POST /report   {facts}           what this device is like now; also its heartbeat
@@ -45,6 +46,8 @@ from urllib.parse import parse_qs, urlparse
 from team.store import TeamStore
 from team.flows import Flows
 from team.office import office_view
+from team.report import Reporter
+from team.local_ai import LocalAIs
 from team.threads import Threads
 
 # 8799: free beside the ports already used here (8790 the helper, 8794 the voice, 8796 own voice model, 8797 speech,
@@ -68,9 +71,10 @@ OFFICE_ORIGINS = ('https://nimrodecosystem.com', 'https://www.nimrodecosystem.co
 class Coordinator:
     """The store, its lock, and the ping. HTTP-free, so the suite drives it directly too."""
 
-    def __init__(self, store: TeamStore, *, now=time.time, ping_s: float = PING_S, threads=None):
+    def __init__(self, store: TeamStore, *, now=time.time, ping_s: float = PING_S, threads=None, locals_=None):
         self.store = store
         self.threads = threads                    # a callable (threads.Threads), or None: not shown
+        self.locals_ = locals_                    # the same for this computer's own AIs (local_ai.LocalAIs)
         self.now = now
         self.ping_s = ping_s
         self.lock = threading.RLock()
@@ -199,7 +203,7 @@ class Coordinator:
             batons = [dict(r) for r in self.store.db.execute('SELECT name, holder_job FROM batons WHERE holder_job IS NOT NULL')]
             in_line = [r['job'] for r in self.store.db.execute('SELECT job FROM baton_wait')]
         view = office_view(jobs, batons, in_line)
-        return {**view, 'threads': self.threads(names)} if self.threads else view
+        return {**view, 'threads': [*self.threads(names), *(self.locals_(names) if self.locals_ else ())]} if self.threads else view
 
     def status(self) -> dict:
         with self.lock:
@@ -397,12 +401,17 @@ def main(argv=None):
                     help='a page allowed to read GET /office from a browser (repeatable; replaces the built-in list)')
     ap.add_argument('--threads', action='store_true',
                     help='also tell the AI office which AI sessions are open here: a state and a kind of work, no titles')
+    ap.add_argument('--no-report', action='store_true',
+                    help='keep that on this computer: without it, a helper paired with an account tells the site, for its other screens (report.py)')
     a = ap.parse_args(argv)
     data = Path(a.data)
     key = load_key(data)
     store = TeamStore(str(data / 'team.sqlite3'))
-    srv = serve(Coordinator(store, threads=Threads() if a.threads else None), key, '0.0.0.0' if a.lan else '127.0.0.1', a.port, origins=a.origin or OFFICE_ORIGINS)
+    co = Coordinator(store, threads=Threads() if a.threads else None, locals_=LocalAIs() if a.threads else None)
+    srv = serve(co, key, '0.0.0.0' if a.lan else '127.0.0.1', a.port, origins=a.origin or OFFICE_ORIGINS)
     print(f'team coordinator on {"the house network" if a.lan else "this computer"}, port {a.port}; key in {data / "team_key.txt"}')
+    if a.threads and not a.no_report:
+        threading.Thread(target=Reporter(co.office).run, args=(srv.stop_sweeper,), daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

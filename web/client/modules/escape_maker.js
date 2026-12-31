@@ -34,6 +34,7 @@ import { packOf, out } from '../rooms3d/made.js';
 import { SHARED_KEY, ROOM_PREFIX, savedRooms, roomToPlay } from '../escape_mine.js';
 import * as D from '../escape_design.js';
 import { buildYourOwn } from '../maker_ask.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'escape_maker';
 export const TITLE = 'Escape room maker';
@@ -322,7 +323,7 @@ registerModule(
       set(q('.em-tabs'), [['things', 'Things'], ['room', 'The room'], ['check', n ? `Check (${n})` : 'Check ✓'], ['rooms', 'My rooms']].map(([k, l]) => btn(`tab:${k}`, l, pressed(tab === k))).join(''));
       set(q('.em-bar'), btn('play', '▶ Try it', checked.ok ? '' : ' disabled') + btn('undo', 'Undo', undo.length ? '' : ' disabled') + btn('detail', all() ? 'Fewer choices' : 'Show every choice'));
       const words = line || (checked.ok ? d.name : checked.problems[0].say);
-      if (q('.em-news').textContent !== words) q('.em-news').textContent = words;
+      if (newWords(q('.em-news'), words)) q('.em-news').textContent = words;
       set(q('.em-look'), near !== 'wall' ? btn('near:wall', '◀ Step back') : btn('look:-1', '◀ Look left') + btn('look:1', 'Look right ▶') + btn('shown', shown ? 'Shut everything' : 'Open everything', pressed(shown))
         + (here && p.lock && p.lock.kind !== 'none' ? btn('near:lock', 'See its lock') : '') + (here && pack?.room.views[`v_${p.id}`] ? btn('near:in', D.opens(p.type) ? 'See inside it' : 'See it close') : ''));
     }

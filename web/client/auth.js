@@ -125,6 +125,7 @@ export function loginPaused() { return [...logins.values()].some((l) => l.over |
 export function loginOver() { return [...logins.values()].some((l) => l.over); }
 const onPause = new Set();
 /** fn('quiet'): stop, and keep what is left to say. fn('on'): the same person, so say it. fn('over'): it is not to be said.
+ *  fn('left'): still quiet, the site does not answer, and the browser itself says that this login left: a call is not kept up for it.
  *  Returns the way to stop hearing it. */
 export function onLoginPause(fn) { onPause.add(fn); return () => onPause.delete(fn); }
 function told(what) { for (const fn of [...onPause]) { try { fn(what); } catch (err) { console.error('login pause', err); } } }
@@ -160,6 +161,14 @@ export function whoseHere() {
   const key = getDeviceKey();
   return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
 }
+/**
+ * WHERE THIS BROWSER KEEPS SOMETHING (2026-12-31): `name` while somebody is signed in, and a visitor's own place beside it while
+ * nobody is. Signed out, a page can then neither open what was chosen or made by somebody signed in, nor write over it, and it is
+ * all there again when they sign in. What a person with no account keeps is kept in the visitor's place, and stays.
+ * What was kept before this was added has no word of who kept it, so it counts as a signed-in person's. AGAINST: somebody who
+ * has no account chooses their folder once more. FOR: the other way round, a family's own files stay open to whoever sits down.
+ */
+export const keptPlace = (name) => (whoseHere() ? name : `visitor:${name}`);
 // EVERY OPEN PAGE LOOKS AT THAT MARK, so that it does not wait for the site's next answer to learn that somebody signed out or in
 // (2026-12-30; first_board.js did it first). When the mark stops being this page's login, the page is quiet and asks the site.
 // Another login, or nobody: it is over, and loads again. The same login: the site's answer puts the mark back, and what was pressed
@@ -186,7 +195,7 @@ function lookAtMark() {
       if (!is.quiet && (!is.asking || saysLeft())) { is.quiet = true; told('quiet'); }
       if (!is.asking) { is.asking = true; is.since = Date.now(); askWho(key, ASK_MS); }
       if (is.quiet && Date.now() - is.since >= QUIET_MS) {
-        if (saysLeft()) coverLeft(is); else { is.quiet = false; if (!loginPaused()) told('on'); }
+        if (saysLeft()) coverLeft(is); else { is.quiet = is.covered = false; if (!loginPaused()) told('on'); }
       }
     }
   }
@@ -195,6 +204,7 @@ function lookAtMark() {
 function coverLeft(is) {
   if (is.covered || is.over) return;
   is.covered = true;
+  told('left');
   notice((n) => { if (is.covered && !is.over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
 }
 async function askWho(key, wait) {

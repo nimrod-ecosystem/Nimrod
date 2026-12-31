@@ -35,6 +35,7 @@ import {
   LEVELS, LEVEL_IDS, CONTROLS, LAMP_COUNTS, TUNES, LAY_MS, SLIP_MS, BACK_MS, NOTE_MS, levelOf, newTown, lampsOf, ahead, press as pressTown,
   step, walkerX, lookBack, lampComputer, laysItself, START_LEVEL,
 } from '../lamplighter.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'lamplighter';
 export const TITLE = 'The Lamplighter';
@@ -494,7 +495,7 @@ registerModule(
 
       el.controls.hidden = !started || cfg.button === false;
       const word = g.phase === 'done' ? 'Next town' : g.phase === 'grow' && !laysItself(g, control()) ? 'Lay it' : 'Plank';
-      if (el.btn.textContent !== word) el.btn.textContent = word;
+      if (newWords(el.btn, word)) el.btn.textContent = word;
       const line = !started ? (demo && !demoRested ? START_LINES.demo : START_LINES.still)
         : statusFor(g, { control: control(), idle, paused, who: cast[0], neighbor: cast[g.at], news, best: bestWas });
       if (line !== drawn.say) { el.say.textContent = line; drawn.say = line; }

@@ -210,6 +210,29 @@ try {
     check('isConnected stays false rather than throwing', p.isConnected() === false);
     p.destroy();
   }
+
+  // =====================================================================================
+  section('*** a refused ticket is tried again, more and more slowly, and comes back (2026-12-31) ***');
+  {
+    FakeEventSource.instances.length = 0;
+    const waits = []; let next = null, refuse = 6, t = 0, asked = 0;
+    const p = createPush({ user: 'u', EventSourceImpl: FakeEventSource, now: () => t,
+      setTimer: (fn, ms) => { waits.push(ms); next = fn; return 1; }, clearTimer: () => { next = null; },
+      fetchImpl: async () => { asked += 1; return asked <= refuse ? { ok: false } : { ok: true, json: async () => ({ ticket: 'back' }) }; } });
+    const turn = async () => { const f = next; next = null; t += waits.at(-1); f?.(); await flush(); await flush(); };
+    await flush(); await flush();
+    check('one refusal (a site being updated) is followed by another try', waits.length === 1 && waits[0] === 3000, waits.join());
+    for (let i = 0; i < 6; i += 1) await turn();
+    check('*** each wait is longer, to once a minute ***', waits.join() === '3000,6000,12000,24000,48000,60000', waits.join());
+    check('it says how long it has been down', p.downFor() === 153000, String(p.downFor()));
+    check('*** and when the site answers, the connection opens ***', FakeEventSource.instances.length === 1);
+    FakeEventSource.instances[0]?._open();
+    check('up: down for no time at all', p.isConnected() && p.downFor() === 0);
+    t += 5000; FakeEventSource.instances[0]?._error(); t += 1000;
+    check('dropped again: counted from the drop, and tried again after 3 s', p.downFor() === 1000 && waits.at(-1) === 3000, `${p.downFor()} ${waits.at(-1)}`);
+    p.destroy();
+    check('destroyed: no more tries', next === null);
+  }
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

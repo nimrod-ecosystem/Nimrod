@@ -79,6 +79,7 @@ export const SUITES = [
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
   'fit', 'fit_box',
+  'browser_translate',   // row 2.927: the site under the browser's own translation, with a made-up translator
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.
@@ -145,7 +146,7 @@ export const SUITES = [
   // Infrastructure: sign-in, the bus, server push, and the two polling back-offs.
   'auth', 'bus', 'push', 'poll_backoff', 'state_events_backoff',
   // 2026-10-04: two clients on one settings doc -- a refused write is merged, never laid over the other's.
-  'doc_merge',
+  'doc_merge', 'settings_row',
   // Input devices and the press primitives every control is built from.
   'keyboard', 'input_pointer', 'input_facegesture', 'button', 'pressable', 'choice_card', 'hide_sound', 'user_folders', 'color_picker',
   // Modules as things: the module contract, try-before-add, prefabs, presets, the editor windows,
@@ -194,7 +195,7 @@ export const SUITES = [
   'ai_settings_list',
   // Row 2.736 (message_keep): messages saved in the Nimrod folder, and the day each leaves the site. The folder is a pretend one.
   'message_keep',
-  'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
+  'solitaire', 'word_hands', 'two_houses', 'team_room', 'team_connections', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
   // 2026-10-02 late: games wait for Start (autostart a setting), the computer's demo and its players, card sort.
   'game_start', 'card_sort',
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:
@@ -250,6 +251,7 @@ export const SUITES = [
   'own_verbs',    // row 2.894: the bar's Rewind, and the word said, reach a name in one
   'stranded',     // row 2.881: Stranded in Time
   'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
+  'living_village',   // row 2.902: data on a drawing, what each drawing can show, and a to-do list as the castle village
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
@@ -472,7 +474,7 @@ export const SUITES = [
   // 2026-10-25 (row 2.123): change the site's words where they are, `?wording=1`; copied for --apply-page-edits.
   'wording_edit',
   // 2026-10-25 (row 2.125): Home controls, through the screen's Home Assistant bridge (sends nothing unless told where).
-  'home_controls',
+  'home_controls', 'setup_steps',
   // 2026-10-25 (row 2.124): "this game can flash", a note over the game that goes by itself (never a gate).
   'flash_warning',
   // 2026-10-26 (notes CW/CX): which microphone, by name, and "Test the microphones" with a live level.
@@ -501,9 +503,12 @@ export const SUITES = [
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
   'same_login',      // 2026-12-30: a page saves only as the login it was opened as (auth.js, state.js, events.js)
+  'signed_out_photos',      // 2026-12-31: signed out, the folders kept in this browser are not shown (folder_source.js, media_sources.js)
+  'signed_out_folders',     // 2026-12-31: signed out, the folders somebody chose are not opened (auth.js keptPlace, fs_sink.js)
   'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
   'first_board',     // 2026-12-30: the talking board drawn before the rest of the dashboard, and whose it may be (first_board.js)
   'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
+  'blurred_start',   // 2026-12-31: a call that answered by itself sends the room blurred at first (blurred_start.js, call.js, intercom.js)
   'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
   'home_person',
@@ -552,7 +557,7 @@ export const SUITES = [
   'notify',
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
-  'ask_by_name',
+  'ask_by_name', 'spoken_meaning', 'ask_fit',
   // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).
@@ -579,6 +584,7 @@ export const SUITES = [
   'bring_setup',   // (row 2.844) a setup made before signing in, into the account
   'show_on_device',
   'screen_sent',
+  'screen_person',   // (row 2.923) who a screen is for: picked, set from elsewhere, or kept
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.
   'page_notices',
   // 2026-12-10 (note IB 2, rows 2.482 / 2.487): asking for the intercom, screen to screen.

@@ -145,6 +145,13 @@ def check_packs(files, schema=None):
                                 ('verse', 'sources'), ('book', 'sources'), ('proverb', 'people'), ('proverb', 'note'), ('proverb', 'sources')):
                 if it.get('kind') == kind and not it.get(field):
                     report[name]['errors'].append(f'{it["id"]}: a {kind} with no {field}')
+            # (2026-12-31) A saying in a dialect says it in plain English too, and what it means, and who says that is what it means.
+            if it.get('kind') == 'proverb' and it.get('plain'):
+                for field, words in (('plain', 'plain English'), ('means', 'meaning')):
+                    if not (it.get(field) or {}).get('en'):
+                        report[name]['errors'].append(f'{it["id"]}: a saying in a dialect with no {words}')
+                if not (it.get('means_source') or {}).get('url'):
+                    report[name]['errors'].append(f'{it["id"]}: a meaning with no source')
     for name, pack in packs.items():
         no_level = 0
         for it in pack.get('items', []) if isinstance(pack.get('items'), list) else []:

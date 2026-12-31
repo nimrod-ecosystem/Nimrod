@@ -17,7 +17,7 @@
    "publisher": "American Red Cross",
    "date": "undated web page",
    "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s2",
@@ -25,7 +25,7 @@
    "publisher": "American Red Cross",
    "date": "undated web page",
    "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/chest-injury",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s3",
@@ -117,6 +117,28 @@
   }
  ],
  "beats": [
+  {
+   "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
   {
    "say": {
     "who": "A",
@@ -274,7 +296,13 @@
      "It stops vomiting."
     ],
     "why": "Both the Red Cross and the AHA describe bending the legs to stabilize the body once the person is on their side."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -289,7 +317,13 @@
     "s2",
     "s4"
    ],
-   "move": "fade"
+   "move": "fade",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -304,7 +338,13 @@
     "s1",
     "s13"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -329,19 +369,26 @@
      "Hang up so you can concentrate."
     ],
     "why": "The position is only one part of care. You keep checking for changes until help arrives."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
     "who": "B",
-    "text": "Now the limits. With a possible head, neck, or back injury, courses teach leaving the person as found, unless you must move them for safety, CPR, or bleeding. But a clear airway comes first. If vomit or fluid blocks their breathing, tell the call-taker at once."
+    "text": "Now the limits. With a possible head, neck, back, hip, or pelvis injury, courses teach leaving the person as found, unless you must move them for safety, CPR, or bleeding. But a clear airway comes first. If vomit or fluid blocks their breathing, tell the call-taker at once."
    },
    "show": {
     "kind": "list",
-    "text": "Possible head, neck, or back injury: leave as found | Vomit or fluid blocking their breathing? Tell the call-taker at once | They may need rolling onto their side, head and body together"
+    "text": "Possible head, neck, back, hip, or pelvis injury: leave as found | Vomit or fluid blocking their breathing? Tell the call-taker at once | They may need rolling onto their side, head and body together"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s3"
    ],
    "move": "fade",
    "ask": {
@@ -353,7 +400,13 @@
      "Roll Sam onto their stomach."
     ],
     "why": "The Red Cross teaches leaving a person in the position found when a head, neck or back injury is suspected."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -367,7 +420,13 @@
    "cite": [
     "s1"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {

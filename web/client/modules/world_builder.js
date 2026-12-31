@@ -46,6 +46,7 @@ import { IS } from '../model_tags.js';
 import { myModels, mineOf, mineId, isMine } from '../models_kept.js';
 import { GO, shapePoints, addRoute, changeRoute, removeRoute, changePoint, addPoint, dropPoint, trackOf, whereAt, walkerOf, ontoFloor } from '../place_routes.js';
 import { roomScene, lightFor, poseOf, viewsOf, waysIn, pointAt } from '../world_room3d.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'world_builder';
 export const TITLE = 'World Builder';
@@ -364,7 +365,7 @@ registerModule(
       list.forEach((t, i) => {
         let b = old.get(t.act); old.delete(t.act);
         if (!b) { b = Object.assign(doc.createElement('button'), { type: 'button', className: 'wb-spot' }); b.dataset.act = t.act; b.dataset[t.kind] = '1'; b.append(doc.createElement('span')); }
-        if (b.firstChild.textContent !== t.words) b.firstChild.textContent = t.words;
+        if (newWords(b, t.words, b.firstChild.textContent)) b.firstChild.textContent = t.words;
         b.setAttribute('aria-pressed', String(!!t.on));
         const least = t.kind === 'room' ? '0px' : `${SPOT_MIN}px`;      // a wall is thin on a phone, and still has to be held
         b.style.cssText = `left:${pc(t.x + t.w / 2 - f.x, f.w)};top:${pc(t.z + t.d / 2 - f.z, f.d)};width:max(${least},${pc(t.w, f.w)});height:max(${least},${pc(t.d, f.d)});z-index:${{ room: 1, wall: 10, door: 20, point: t.on ? 31 : 30 }[t.kind]}`;
@@ -552,7 +553,7 @@ registerModule(
         let b = old.get(t.q);
         if (!b) { b = Object.assign(doc.createElement('button'), { type: 'button', className: 'wb-spot' }); b.dataset.act = t.q; b.append(doc.createElement('span')); if (t.door) b.dataset.door = '1'; }
         old.delete(t.q);
-        if (b.firstChild.textContent !== t.words) b.firstChild.textContent = t.words;
+        if (newWords(b, t.words, b.firstChild.textContent)) b.firstChild.textContent = t.words;
         if (!t.door) b.setAttribute('aria-pressed', String(t.node === sel));
         if (on) {
           const w = Math.max(SPOT_MIN, r.w), h = Math.max(SPOT_MIN, r.h), x = Math.max(0, Math.min(W - w, r.x + r.w / 2 - w / 2)), y = Math.max(0, Math.min(H - h, r.y + r.h / 2 - h / 2));

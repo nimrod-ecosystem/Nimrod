@@ -94,6 +94,20 @@ try {
   check('who says a line (the two-voice form) is kept', ai.lesson.classes[0].beats[1].say.who === 'a');
   check('*** colours (or anything else the screen supplies) are not carried ***', !J(ai.lesson).includes('#f00'));
   check('notes: [[topic]] names, each once', J(ai.lesson.notes) === J(['repair', 'warranty']));
+  {
+    const r = checkLesson({ about: { title: 'T' }, sources: [], beats: [{ say: 'Step.', links: [{ words: 'The page', url: 'https://example.org/a' },
+      { words: 'Not safe', url: 'javascript:alert(1)' }, { words: '', url: 'https://example.org/b' }, { words: 'Plain', url: 'http://example.org' }] }] });
+    check('*** a beat\'s links: https with words is kept; anything else is said and dropped ***',
+      J(r.lesson.classes[0].beats[0].links) === J([{ words: 'The page', url: 'https://example.org/a' }]) && r.problems.filter((x) => /has a link without/.test(x)).length === 3, J(r.problems));
+    const base = '../lessons/courses/practical-emergency-preparedness/';
+    const got = await Promise.all(Array.from({ length: 15 }, (_, i) => fetch(`${base}class_${String(i + 1).padStart(3, '0')}.json`).then((x) => x.json())));
+    check('*** every emergency class opens by saying no medical person checked it, with a class to find ***',
+      got.every((c) => /no medical person has checked this class/.test(c.beats[0].say.text) && /call 911/.test(c.beats[0].say.text) && c.beats[0].links.length === 2));
+    check('every link in the emergency classes is one the player keeps', got.every((c) => !checkLesson(c).problems.some((x) => /link/.test(x))));
+    const said = got[6].beats.map((b) => b.say.text).join(' ');
+    check('*** choking: stand up straight before the thrusts; both hand positions for a baby, each by name ***',
+      /stand up straight, and move behind them/.test(said) && /The Red Cross says two fingers/.test(said) && /American Heart Association's October 2025 news release says the heel of one hand/.test(said));
+  }
   check('the cited sources, in words, for the line under a beat', citeWords(ai.lesson, ['s1']) === 'Someone, 2024');
   check('a question in the trivia shape', !!checkQuestion({ question: 'A?', answer: 'B', wrong: ['C', 'D', 'E', 'F'] }).q
     && checkQuestion({ question: 'A?', answer: 'B', wrong: ['C', 'D', 'E', 'F'] }).q.wrong.length === 3);

@@ -15,6 +15,7 @@ import { prefersStill } from './page_motion.js';
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import { createGameTones } from './game_tones.js';
 import { START_LINES, createPlayWatch, startOrWait, startOverlayHtml } from './game_start.js';
+import { newWords } from './browser_translate.js';
 
 /** { now, request, cancel }. No frames in this browser: a timer about 60 times a second, what a screen usually draws. */
 export function gameClock(ctx) {
@@ -120,7 +121,7 @@ export function createGameKit(ctx, { game, label, autostart = false, started, pa
       if (!on && !el.start.firstChild) el.start.innerHTML = startOverlayHtml({ note: false });
       else if (on && el.start.firstChild) el.start.innerHTML = '';
     }
-    const put = (e, txt) => { if (e && e.textContent !== txt) e.textContent = txt; };
+    const put = (e, txt) => { if (e && newWords(e, txt)) e.textContent = txt; };
     put(el.say, on ? line : START_LINES.still);
     const txt = on && showOwnScore(ownScoreMode({ ownScore }), !!kit.score?.shownElsewhere()) ? own : '';
     put(el.score, txt);

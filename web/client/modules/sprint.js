@@ -34,6 +34,7 @@ import { registerModule } from '../module.js';
 import { speak as speakDefault, cancel as cancelSpeak } from '../voice.js';
 import { createPointsLedger } from '../points.js';
 import { watchShown, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
+import { putWords } from '../browser_translate.js';
 
 export const SOURCE = 'sprint';
 // MIKE_CHANGE_LIST.md §0a item 6, sprint fourth in priority order.
@@ -422,24 +423,24 @@ registerModule(
       const rootEl = mount.querySelector('.sprint');
       if (!rootEl) return;
       rootEl.dataset.phase = run.phase;
-      el('[data-plabel]').textContent = phaseLabel(run.phase);
+      putWords(el('[data-plabel]'), phaseLabel(run.phase));
       renderClock();
-      el('[data-toggle]').textContent = isRunning() ? 'Pause' : (isPaused() ? 'Resume' : 'Start');
+      putWords(el('[data-toggle]'), isRunning() ? 'Pause' : (isPaused() ? 'Resume' : 'Start'));
       const inSet = run.cycle % cfg.cyclesBeforeLong + (run.phase === 'work' ? 1 : 0);
-      el('[data-cycle]').textContent = `sprint ${Math.min(inSet, cfg.cyclesBeforeLong)} of ${cfg.cyclesBeforeLong}`;
-      el('[data-notice]').textContent = notice;
+      putWords(el('[data-cycle]'), `sprint ${Math.min(inSet, cfg.cyclesBeforeLong)} of ${cfg.cyclesBeforeLong}`);
+      putWords(el('[data-notice]'), notice);
       const task = el('[data-task]');
       if (task && document.activeElement !== task && task.value !== cfg.task) task.value = cfg.task;
       const mult = el('[data-mult]');
       if (mult && Number(mult.value) !== cfg.mult) mult.value = String(cfg.mult);
-      el('[data-worth]').textContent = `worth +${Math.round(sprintPoints(cfg) * cfg.mult)}`;
+      putWords(el('[data-worth]'), `worth +${Math.round(sprintPoints(cfg) * cfg.mult)}`);
     }
 
     // Row 2.40: is a Scoreboard on this screen showing the day's points? (`../score_source.js`)
     let todayShown = null;
     function renderTotals() {
       const t = el('[data-today]');
-      if (t && ledger) t.textContent = `${ledger.totalToday(now())} points today`;
+      if (t && ledger) putWords(t, `${ledger.totalToday(now())} points today`);
       const wrap = el('[data-today-wrap]');
       if (wrap) wrap.hidden = !showOwnScore(cfg.ownScore || 'auto', !!todayShown?.shown());
     }

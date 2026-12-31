@@ -34,6 +34,7 @@ import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
 import { buildYourOwn } from '../maker_ask.js';
 import { createUnlockGate } from '../unlocks.js';
 import { countOf, earnedKeys, itemsFrom } from '../unlockables.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -537,7 +538,7 @@ registerModule(
       });
       said = '';
       const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.', resting: 'Resting. Press to wake.' }[phase] || line;
-      if (say.textContent !== words) say.textContent = words;
+      if (newWords(say, words)) say.textContent = words;
     }
 
     function readSettings(s) {

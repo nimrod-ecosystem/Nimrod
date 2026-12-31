@@ -92,6 +92,7 @@ mountVersionChip();
 import { createProfilesClient, resolveTheme } from './profile.js';
 import { applyTheme, DEFAULT_THEME, holdPageTheme } from './theme.js';
 import { createState } from './state.js';
+import { createSettingsRow } from './settings_row.js';
 import { createEvents } from './events.js';
 import { createPush } from './push.js';
 import { createBus } from './bus.js';
@@ -184,6 +185,7 @@ import './modules/module_maker.js';   // row 2.878: Module Maker, and its three 
 import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/stranded.js';   // row 2.881: Stranded in Time
 import './modules/inventory.js';   // row 2.896: Inventory
+import './modules/living_village.js';   // row 2.902: Living village
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -419,7 +421,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
       // The composer edits each screen's `settings` blob — the same key the kiosk reads
       // its theme, voice and layout from.
       makeSettings: signedIn
-        ? (pid) => createState({ url: profiles.stateURL(pid, 'settings'), user: me.user, push })
+        ? (pid, opts) => createSettingsRow({ url: profiles.stateURL(pid, 'settings'), user: me.user, push, ...opts })
         : backend.makeSettings,
       // The Adulting tab mounts a real module, so it needs the same handle factories a
       // screen gives one. `forPid` lets a mounted module make sibling handles (its points

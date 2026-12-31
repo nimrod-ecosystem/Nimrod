@@ -25,7 +25,7 @@
 
 import { cacheGet, cacheSet } from './cache.js';
 import { changeNotSaved, httpError, onSaveFirst, pageHeaders, pageIsOver, sawLogin } from './auth.js';
-import { nextPollDelay } from './poll_backoff.js';
+import { nextPollDelay, downPollDelay } from './poll_backoff.js';
 import { rebaseRow } from './kept_stats.js';
 
 // `cacheKey` (optional) opts this handle into OFFLINE RESILIENCE: every successful
@@ -665,7 +665,7 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
       // that ceiling already covers.
       const delay = (push && push.isConnected())
         ? pollBackoffMaxMs
-        : nextPollDelay(pollMs, pollFailures, pollBackoffMaxMs);
+        : nextPollDelay(downPollDelay(pollMs, push?.downFor?.()), pollFailures, pollBackoffMaxMs);
       pollTimer = setTimeout(tick, delay);
     };
     pollTimer = setTimeout(tick, pollMs);

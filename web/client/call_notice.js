@@ -109,7 +109,7 @@ export function countdownText(left) {
  *   host       the element it draws into (the kiosk's root box)
  *   bus        the screen's bus: "answer" / "decline" said or switched arrive on it (actions.js topics)
  *   mode       () => 'notice' | 'off', read at every ring
- *   openCall   async (from, { ringStartedAt }) => true when the call was handed to something that hosts it
+ *   openCall   async (from, { ringStartedAt, byItself? }) => true when the call was handed to something that hosts it
  *              (kiosk.js mounts the Call module over the panels). false: nothing could host it - the call is
  *              hung up as failed rather than left answered with nobody on it.
  *   output     the output bus (or a function returning it): the ring is announced once through `alert`,
@@ -316,7 +316,7 @@ export function createCallNotice({
         dropT = null;
         if (phase !== 'ringing' || seq !== mine) return;
         dropLeft -= 1;
-        if (dropLeft <= 0) { stopDrop(); answer().catch(() => {}); return; }
+        if (dropLeft <= 0) { stopDrop(); answer({ byItself: true }).catch(() => {}); return; }
         countEl.textContent = countdownText(dropLeft);
         dropT = setTimer(step, 1000);
       };
@@ -340,7 +340,7 @@ export function createCallNotice({
       } catch (err) { console.error('call notice: announce', err); }
     }
     // Straight through, for somebody allowed to: the same claim-then-open path as a pressed Answer.
-    if (drop === 0) answer().catch(() => {});
+    if (drop === 0) answer({ byItself: true }).catch(() => {});
   }
 
   function ended(ev) {
@@ -373,7 +373,8 @@ export function createCallNotice({
     return true;
   }
 
-  async function answer() {
+  /** `byItself`: nobody pressed Answer, so the room's picture starts blurred (blurred_start.js). */
+  async function answer({ byItself = false } = {}) {
     if (phase !== 'ringing' || remotePressNow()) return false;      // somebody in the room answers (sender.js argues it)
     phase = 'answering';
     paint();
@@ -391,7 +392,7 @@ export function createCallNotice({
     // Set BEFORE handing on: the answer itself can fail while `openCall` is still running.
     hosted = true;
     let ok = false;
-    try { ok = (await openCall?.(from, { ringStartedAt: at })) === true; }
+    try { ok = (await openCall?.(from, { ringStartedAt: at, ...(byItself === true ? { byItself: true } : {}) })) === true; }
     catch (err) { console.error('call notice: hosting the call', err); ok = false; }
     if (!ok) {
       hosted = false;

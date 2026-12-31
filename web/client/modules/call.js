@@ -104,9 +104,10 @@ import { pressStop } from '../control_walk.js';     // what a switch's press doe
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
 import { CALL_TRANSPORT_READY } from '../call_transport.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
+import { createBlurredStart } from '../blurred_start.js';      // it answered by itself: the room's picture starts blurred
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC } from '../actions.js';
 import { PANEL_VOLUME_FIELD, PANEL_VOLUME_KEY, panelVolumeFrom } from '../panel_sound.js';
-import { lendLengthOf, lengthWords, LENGTH_CHOICES } from '../screen_permissions.js';
+import { BLUR_DEFAULT_S, lendLengthOf, lengthWords, LENGTH_CHOICES } from '../screen_permissions.js';
 import { speakerIdFor, PANEL_SPEAKER_KEY, watchOutputs } from '../speakers.js';
 import { DND_STATE_TOPIC } from '../dnd.js';
 import { remotePressNow } from '../sender.js';     // what a press from another screen may not open
@@ -190,8 +191,6 @@ const DEFAULTS = {
   // Seconds of announced countdown before a call from somebody who MAY DROP IN answers (2026-10-12: only
   // they ever answer by themselves). 0 connects at once; `null` never answers by itself, even for them.
   declineSeconds: 10,
-  showSelf: false,      // the mirror is the self-view; this is here to be turned ON by a
-                        // surface that has no mirror, not to be used on the bedside kiosk
   ringSeconds: 45,      // give up if it is set to wait and nobody ever comes
   announce: true,       // say it out loud - see the header, this is the safeguard
   // *** AN EXAMPLE CALL ON THE EMPTY SCREEN. *** Mike, 2026-09-06: the module *"currently
@@ -275,10 +274,6 @@ const SETTINGS = [
       { value: 180, label: 'Three minutes' },
     ],
     note: 'This screen’s camera turns off as soon as Do not disturb starts. If nobody chooses, the video ends and the call carries on with sound.' },
-  { key: 'showSelf', label: 'Show a second view of this camera', default: false,
-    level: 'advanced',
-    note: 'Off, because the picture-in-picture already shows it. Only useful on a screen '
-        + 'that has no mirror.' },
 ];
 
 // The longest this panel rings or counts down, read from the choices above. The caller page
@@ -360,6 +355,7 @@ registerModule(
     // call loadouts: how the call `takeCall` hands over should start (camera, their video); null = all on.
     let answerWith = null;
     let outgoing = null;         // the cloned track we send; NOT the one the PiP shows
+    let early = null;            // while a call that answered by itself sends it blurred (blurred_start.js), or null
     // *** ON-SCREEN, NOT JUST console.error. *** Found answering an open question: "does a
     // failed connection fail silently, or with a message?" It failed silently -- `end()` always
     // reverted straight to the plain idle view regardless of why, so a real failure and a normal
@@ -962,7 +958,8 @@ registerModule(
       if (!root) return;
       // My microphone and my camera: the tracks going OUT, enabled or not (the devices stay held).
       for (const t of tracksOf(micStream, 'audio')) { try { t.enabled = !!ctl.mic; } catch { /* a stopped track */ } }
-      if (outgoing) { try { outgoing.enabled = !!ctl.myVideo; } catch { /* a stopped track */ } }
+      if (outgoing) { try { outgoing.enabled = !!ctl.myVideo && !early?.held(); } catch { /* a stopped track */ } }
+      if (early && early.send !== outgoing) { try { early.send.enabled = !!ctl.myVideo; } catch { /* a stopped track */ } }
       // The far end in this room: the element that plays them.
       const remote = root.querySelector('.call-remote');
       if (remote) { try { remote.muted = !ctl.speaker; } catch { /* nothing to mute */ } }
@@ -982,7 +979,7 @@ registerModule(
       const live = phase === 'connected';
       return {
         live, instanceId: ctx.instanceId || null, name: live ? (who?.name || '') : '',
-        video: live && !!who?.video, sending: live && !!outgoing, hasMic: live && tracksOf(micStream, 'audio').length > 0,
+        video: live && !!who?.video, sending: live && !!outgoing, blurred: live && !!early, hasMic: live && tracksOf(micStream, 'audio').length > 0,
         ...ctl, volume: panelVolumeFrom(state?.get?.() || {}),
       };
     }
@@ -1220,6 +1217,7 @@ registerModule(
     }
 
     function dropCamera() {
+      early?.stop(); early = null;
       try { outgoing?.stop?.(); } catch { /* already stopped */ }
       outgoing = null;
       // ALWAYS release, even though the clone is stopped: the clone and the ref count are
@@ -1258,7 +1256,7 @@ registerModule(
         render();
         if (remaining <= 0) {
           clearRing();
-          if (phase === 'ringing') answer();
+          if (phase === 'ringing') answer({ byItself: true });
         }
       }, 1000);
     }
@@ -1291,7 +1289,7 @@ registerModule(
       try { dropIn = typeof ctx.mayDropIn === 'function' && ctx.mayDropIn(who) === true; }
       catch (err) { console.error('call: drop in', err); dropIn = false; }
       const window_ = dropIn ? cfg.declineSeconds : null;
-      if (window_ === 0) { await answer(); return; }     // straight through
+      if (window_ === 0) { await answer({ byItself: true }); return; }     // straight through
       if (window_ == null) {
         // Nobody-answers is set to WAIT. Then it must still give up, or the screen sits on a
         // ringing card forever - which is the undismissable-gate shape wearing a phone icon.
@@ -1305,7 +1303,8 @@ registerModule(
       startCountdown(window_);
     }
 
-    async function answer() {
+    // `byItself`: nobody pressed Answer.
+    async function answer({ byItself = false } = {}) {
       // ONLY A RINGING CALL IS ANSWERED (2026-10-02). It was `phase === 'idle'`, so a press of `select` on a
       // call already in progress (the panel's verb map sends it to CALL_ANSWER), or "answer" said mid-call,
       // ran the whole answer again: a second "answer" in the record, and every control reset to on - a
@@ -1362,6 +1361,13 @@ registerModule(
       const [track, mic] = await Promise.all([want.camera !== false ? takeCamera() : Promise.resolve(null), takeMic()]);
       render();
       const v = el('.call-remote');
+      const blurS = byItself === true && track ? (typeof ctx.blurSeconds === 'function' ? Number(ctx.blurSeconds()) : BLUR_DEFAULT_S) : 0;
+      if (blurS > 0 && phase === 'connected' && track === outgoing) {
+        early = createBlurredStart(track, { seconds: blurS, ...(io.blur ? { make: io.blur } : {}), setTimer, clearTimer,
+          swap: (t) => transport?.replaceTrack?.('video', t),
+          onClear: () => { early = null; applyControls(); publishControls(); } });
+        applyControls();
+      }
       // *** THE ROOM'S MICROPHONE GOES TO THE CALL. *** (Found 2026-09-30.) `takeMic` opened it and
       // nothing handed it over: the transport's `audio` was never passed, so the far end heard
       // nothing from this room. No track (no microphone, a failed open) is still an answered call.
@@ -1370,8 +1376,9 @@ registerModule(
       bindTransport();              // a ring can arrive by the bus before any "ready"; look once more
       // row 2.144: this call's subtitles, listening before the far end's sound arrives (it comes with the answer).
       if (phase === 'connected') startSubs(transport);
-      try { await transport?.answer?.({ from: who, outgoing: track, remoteVideo: v, ...(micTrack ? { audio: micTrack } : {}) }); }
+      try { await transport?.answer?.({ from: who, outgoing: early ? early.send : track, remoteVideo: v, ...(micTrack ? { audio: micTrack } : {}) }); }
       catch (err) { console.error('call: transport failed to answer', err); end('failed'); }
+      if (phase === 'connected') early?.begin();
       if (phase === 'connected') watchMicSound(micTrack);
       // ...and of this room, from the plain microphone the call was answered with (mute switches that very track off).
       if (phase === 'connected') startOwnSubs(micTrack);
@@ -1389,7 +1396,7 @@ registerModule(
     // ringing, so the answer's latency in the record is the person's, not this mount's.
     // call loadouts (2026-10-09): `camera` false = this room's camera is not opened for this call; `theirVideo`
     // false = their name card instead of their picture (the bar's "Show their video" brings it back).
-    async function takeCall(from, { ringStartedAt = null, camera = true, theirVideo = true } = {}) {
+    async function takeCall(from, { ringStartedAt = null, byItself = false, camera = true, theirVideo = true } = {}) {
       if (phase !== 'idle') return false;
       stopDemo();
       clearRing();
@@ -1402,7 +1409,7 @@ registerModule(
       // The same pair of topics a panel's call publishes (`incoming`, then `ended` from `end()`).
       bus.publish(CALL_INCOMING, { from: who });
       answerWith = { camera: camera !== false, theirVideo: theirVideo !== false };
-      await answer();
+      await answer({ byItself });
       answerWith = null;
       return phase === 'connected';
     }

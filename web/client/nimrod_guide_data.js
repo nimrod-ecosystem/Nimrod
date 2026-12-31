@@ -300,12 +300,14 @@ const NODES = [
   },
   {
     id: 'settings-tabs', title: 'The settings menu',
-    say: 'The settings menu opens from the gear on the bar. Its first tab is the panel you picked. Then come Sound, Display, Theme, Devices '
+    say: 'The settings menu opens from the gear on the bar. Its first tab is the panel you picked. Then come Accessibility, Sound, Calls, Display, Theme, Devices '
       + 'and People. At the top, “Settings for” chooses which panel. “How much this menu shows” keeps the settings you rarely need out of the '
       + 'way until you want them. With a switch, you step through the tabs from the Tab row. By voice, say the wake phrase (the words '
       + 'that tell the screen to listen), wait, then say “next tab”.',
     choices: withKeys([
+      { label: 'Accessibility, and a bigger cursor', to: 'tab-access' },
       { label: 'Sound', to: 'tab-audio' },
+      { label: 'Calls', to: 'tab-calls' },
       { label: 'Display', to: 'tab-display' },
       { label: 'Theme', to: 'theme' },
       { label: 'Devices', to: 'devices' },
@@ -322,8 +324,22 @@ const NODES = [
     acts: [{ kind: 'menu-tab', tab: 'audio', label: 'Open the Sound tab' }],
   },
   {
+    id: 'tab-access', title: 'Accessibility',
+    say: 'The Accessibility tab starts with the big cursor: whether it shows, and its size, shape and color. If you use a mouse, choose '
+      + '“always”. Under it are movement and flashing, how you choose things, subtitles, and making the room louder. A section’s name opens it.',
+    choices: withKeys([{ label: 'Another tab', to: 'settings-tabs' }, BACK_TO_START]),
+    acts: [{ kind: 'menu-tab', tab: 'access', label: 'Open the Accessibility tab' }],
+  },
+  {
+    id: 'tab-calls', title: 'Calls',
+    say: 'The Calls tab says what happens when somebody calls: how the call opens, what other sound does during it, and its subtitles. '
+      + 'Do not disturb is there too.',
+    choices: withKeys([{ label: 'Another tab', to: 'settings-tabs' }, BACK_TO_START]),
+    acts: [{ kind: 'menu-tab', tab: 'calls', label: 'Open the Calls tab' }],
+  },
+  {
     id: 'tab-display', title: 'Display',
-    say: 'The Display tab has the panel backgrounds, the space between panels, and movement and flashing. It also has the slow drift that '
+    say: 'The Display tab has the panel backgrounds and the space between panels. It also has the slow drift that '
       + 'protects a screen left on all day from burn-in (a still picture leaving a mark). The theme has a tab of its own, next to it.',
     choices: withKeys([{ label: 'Another tab', to: 'settings-tabs' }, BACK_TO_START]),
     acts: [{ kind: 'menu-tab', tab: 'display', label: 'Open the Display tab' }],

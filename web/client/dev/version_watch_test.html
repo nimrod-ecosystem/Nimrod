@@ -91,7 +91,7 @@ function makeWatch(over = {}) {
     // =====================================================================================================
     section('the setting and the constants');
     check('"Pick up new versions by itself" is a screen row, a toggle, OFF by default (a live screen is never changed remotely)',
-      PICK_UP_FIELD.key === PICK_UP_KEY && PICK_UP_FIELD.kind === 'toggle' && PICK_UP_FIELD.default === false
+      PICK_UP_FIELD.key === PICK_UP_KEY && PICK_UP_FIELD.kind === 'choice' && PICK_UP_FIELD.default === 'account' && PICK_UP_FIELD.options.some((o) => o.value === false)
       && /Pick up new versions by itself/.test(PICK_UP_FIELD.label), JSON.stringify(PICK_UP_FIELD));
     check('a row that never chose follows the default (off); true is on; junk is the default',
       pickUpVersionsOf({}) === false && pickUpVersionsOf(null) === false && pickUpVersionsOf({ [PICK_UP_KEY]: true }) === true
@@ -341,7 +341,17 @@ function makeWatch(over = {}) {
       await sleep(1200);
       check('*** a screen with no saved setting: a new version, idle, its own timers running -> it never reloads ***',
         reloads.length === 0, `reloads=${reloads.length} ${JSON.stringify(k.versionWatch.state())}`);
-      check('...and polls nothing after the first request', srv.calls === baselineCalls, `calls=${srv.calls}`);
+      // (Mike, 2026-12-31: the Pis have no keyboard) It goes on asking, so that it can say so: a Reload button, and nothing without a press.
+      const chip = () => box.querySelector('[data-version-chip]');
+      check('*** ...but it says so: a Reload button on the dashboard ***', !!chip() && !chip().hidden && srv.calls > baselineCalls, `calls=${srv.calls}`);
+      check('...big enough for a finger (at least 44 px)', chip().querySelector('[data-version-reload]').getBoundingClientRect().height >= 44);
+      chip().querySelector('[data-version-later]').click(); await sleep(300);
+      check('"Not now" puts it away, and the same version does not bring it back', chip().hidden);
+      srv.v = 'next0002';
+      check('...a newer one does', await until(() => !chip().hidden, 3000));
+      chip().querySelector('[data-version-reload]').click();
+      check('*** pressed: the screen reloads, once ***', reloads.length === 1, `reloads=${reloads.length}`);
+      reloads.length = 0;
       await k.versionWatch.poll(); await k.versionWatch.check();
       check('...even driven by hand', reloads.length === 0, JSON.stringify(k.versionWatch.state()));
       k.destroy(); box.remove();
@@ -713,6 +723,133 @@ function makeWatch(over = {}) {
     }
 
     // =====================================================================================================
+    section('*** Reload all when idle (screen_idle.js) ***');
+    const same2 = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+    {
+      const { createScreenIdle, createReloadAll, mountFullAgain } = await import('../screen_idle.js');
+      let t = 1e6, why = null, music = false, ago = null, video = false, skipOk = false;
+      const sign = createScreenIdle({ hold: () => why, music: () => music, now: () => t });
+      check('idle with no music', JSON.stringify(sign.now()) === JSON.stringify({ idle: true, music: false, since: t }));
+      music = true; t += 1000;
+      check('*** idle with music: still idle, since the same moment ***', sign.now().idle && sign.now().music && sign.now().since === 1e6);
+      why = 'game'; check('a game: not idle, and the sign does not say why', !sign.now().idle && !JSON.stringify(sign.now()).includes('game') && sign.now().since === t);
+      why = null; music = false;
+      const make = () => { const acted = []; return { acted, r: createReloadAll({ ask: async () => { if (ago === 'down') throw new Error('down'); return { ago }; }, sign, between: () => !video,
+        skipOk: () => skipOk, act: (o) => acted.push(o), now: () => t, setTimer: () => 1, clearTimer: () => {} }) }; };
+      {
+        const { nightNow, browserId, browserName } = await import('../screen_idle.js');
+        const at = (h) => new Date(2026, 0, 5, h, 30), pi = { auto: 'paired', hour: 3, paired: true };
+        check('*** at night, by itself: from the hour chosen, for two hours ***', nightNow(pi, at(3)) && nightNow(pi, at(4)) && !nightNow(pi, at(5)) && !nightNow(pi, at(2)) && nightNow({ ...pi, hour: 23 }, at(0)));
+        check('*** a computer somebody only signed in on: no, unless every screen was chosen ***', !nightNow({ ...pi, paired: false }, at(3)) && nightNow({ ...pi, auto: 'all', paired: false }, at(3)));
+        check('*** "Never by itself" on the screen wins, and "No screens" on the account ***', !nightNow({ ...pi, choice: false }, at(3)) && !nightNow({ ...pi, auto: 'off' }, at(3)) && !nightNow({}, at(3)));
+        const st = memStore(), id = browserId(st);
+        check('a browser keeps its own id', /^[a-z0-9]{12}$/.test(id) && browserId(st) === id && browserId(null) === '');
+        same2('its name', [browserName('Mozilla/5.0 (Windows NT 10.0) Chrome/1 Safari/1 Edg/1'), browserName('Mozilla/5.0 (X11; Linux aarch64) Chrome/1 Safari/1'), browserName('')], ['Edge on Windows', 'Chrome on Linux', 'A browser']);
+        let mayGo = false, n = 0; const acted = [];
+        t += 60000;
+        const q = createReloadAll({ ask: async () => ({ ago: 5 }), sign, turn: async () => { n += 1; if (mayGo === 'down') throw new Error('down'); return mayGo; }, act: () => acted.push(1), now: () => t, setTimer: () => 1, clearTimer: () => {} });
+        t += 60000;
+        check('*** not its turn: it waits ***', (await q.look()) === 'waiting' && !acted.length);
+        mayGo = 'down'; check('no answer about the turn: it waits', (await q.check()) === 'waiting' && !acted.length);
+        mayGo = true; why = 'call'; const asked0 = n; check('in use: it does not ask for a turn', (await q.check()) === 'waiting' && n === asked0);
+        why = null; check('*** its turn: it goes, once ***', (await q.check()) === 'acted' && acted.length === 1);
+        t = 1e6 + 2000;
+      }
+      let w = make();
+      check('nobody asked: nothing', (await w.r.look()) === 'nothing');
+      ago = 50; check('*** asked before this page opened: it has done it already ***', (await w.r.look()) === 'nothing' && !w.acted.length);
+      t += 60000; ago = 5; why = 'call';
+      check('*** asked, but on a call: it waits ***', (await w.r.look()) === 'waiting' && w.r.pending() && !w.acted.length);
+      why = null; music = true; check('*** music playing: it waits ***', (await w.r.check()) === 'waiting');
+      music = false; video = true; check('a video: it waits', (await w.r.check()) === 'waiting'); video = false;
+      ago = 'down'; check('the site not answering: no reload into an error page', (await w.r.check()) === 'waiting' && !w.acted.length);
+      ago = 6; check('*** the music stops: it reloads ***', (await w.r.check()) === 'acted' && w.acted.length === 1);
+      await w.r.check(); await w.r.look(); check('...once', w.acted.length === 1);
+      w = make(); t += 60000; ago = 5; music = true; why = 'input'; await w.r.look();
+      check('"Next" where the music could not start again: no', (await w.r.skipped()) === 'nothing' && !w.acted.length);
+      skipOk = true; check('*** "Next" in a shuffle: that gap is taken ***', (await w.r.skipped()) === 'acted' && w.acted[0].skip === true);
+      w = make(); t += 60000; ago = 5; why = 'call'; await w.r.look(); check('...not on a call', (await w.r.skipped()) === 'waiting' && !w.acted.length);
+      const box = document.createElement('div'); document.body.append(box);
+      let asked = 0; const f = mountFullAgain({ host: box, enter: () => { asked += 1; } });
+      check('full screen again: one large button', f.el.getBoundingClientRect().height >= 60);
+      f.el.click(); check('...pressed, it asks once and is gone', asked === 1 && !box.children.length); box.remove();
+    }
+    {
+      // On a real dashboard: the button is beside Reload, the press is asked of the site, and it goes when it is quiet.
+      const srv = fakeServer('base0001'), bus = createBus(), session = memStore();
+      let at = null;
+      const s = await screen({ srv, bus, opts: { pollMs: 80, checkMs: 60, askReload: async () => ({ ago: at === null ? null : (Date.now() - at) / 1000 }), pressReload: async () => { at = Date.now(); } }, extra: { session } });
+      bus.publish('music/now', { playing: true, paused: false, name: 'x' });
+      bus.publish('screen/reload-all', {});
+      await sleep(600);
+      check('*** asked with music playing: the dashboard waits ***', at !== null && s.reloads.length === 0, `reloads=${s.reloads.length}`);
+      bus.publish('music/now', { playing: true, paused: true, name: 'x' });
+      check('*** paused: it reloads ***', await until(() => s.reloads.length > 0, 4000));
+      await sleep(300);
+      const kept = JSON.parse(session.getItem('nimrod.restart.keep') || 'null');
+      check('...once, and it knows where it was', s.reloads.length === 1 && !!kept?.id && kept.full === false, JSON.stringify(kept));
+      s.done();
+      {
+        // By itself at night, against a pretend site: it says it is here, asks for its turn, and a no is not the end of it.
+        const srv2 = fakeServer('base0001'), said = []; let go = false, hour = 12;
+        const site = async (method, path = '', body = null) => { said.push([method, path, body]); return path === '/turn' ? { go } : { ago: null, auto: 'paired', hour: 3, paired: true }; };
+        const bus2 = createBus();
+        const PN = await profiles.create('TEST-version-watch-night'); await profiles.addModule(PN.id, 'clock');
+        const p = await screen({ profileId: PN.id, srv: srv2, bus: bus2, opts: { pollMs: 80, checkMs: 60, inputQuietMs: 0, siteReload: site, clock: () => new Date(2026, 0, 5, hour, 10) }, extra: { session: memStore() } });
+        await until(() => said.some((x) => x[1] === '/here'), 3000);
+        const h = said.find((x) => x[1] === '/here');
+        check('*** a dashboard that opened says so once, with its version ***', h?.[2]?.version === 'base0001' && h[2].waiting === false && said.filter((x) => x[1] === '/here').length === 1, JSON.stringify(said.slice(0, 4)));
+        srv2.v = 'next0002';
+        await sleep(500);
+        check('*** a new version at noon: it stays as it is ***', p.reloads.length === 0 && !said.some((x) => x[1] === '/turn'));
+        hour = 3; bus2.publish('music/now', { playing: true, paused: false, name: 'x' });
+        await sleep(500);
+        check('*** at night with music on: it waits ***', p.reloads.length === 0 && !said.some((x) => x[1] === '/turn'));
+        const board = document.createElement('div'); board.className = 'ab-surface'; p.box.querySelector('.live-notices, .kiosk').append(board);
+        bus2.publish('music/now', { playing: false });
+        await sleep(500);
+        check('*** at night on a screen that shows a talking board: never ***', p.reloads.length === 0 && !said.some((x) => x[1] === '/turn'));
+        board.className = 'notify-live'; board.innerHTML = '<button type="button">Yes</button>';
+        await sleep(400);
+        check('*** nor with a question up ***', p.reloads.length === 0 && !said.some((x) => x[1] === '/turn'));
+        board.remove();
+        await until(() => said.some((x) => x[1] === '/turn'), 3000);
+        check('*** idle: it asks for its turn, and a no keeps it where it is ***', said.some((x) => x[1] === '/turn' && x[2].night === true) && p.reloads.length === 0);
+        go = true;
+        check('*** its turn: it reloads ***', await until(() => p.reloads.length > 0, 4000), `reloads=${p.reloads.length}`);
+        p.done();
+      }
+      {
+        // The Devices page's block.
+        const { mountScreenUpdates, stateWords } = await import('../screen_updates.js');
+        const calls = []; let screens = [{ id: 'k:1', name: 'Hall', paired: true, state: 'old', ago: 90 }, { id: 'b:2', name: '<i>Chrome</i>', paired: false, state: 'new', ago: 5 }], bad = false, tick = null;
+        const fetchImpl = async (u, o) => { calls.push([o.method, u, o.body || '']); return bad ? { ok: false, status: 500 } : { ok: true, json: async () => ({ ago: 1, auto: 'paired', hour: 3, can_change: true, screens }) }; };
+        const box = document.createElement('div'); document.body.append(box);
+        const m = mountScreenUpdates(box, { fetchImpl, headers: () => ({}), setTimer: (f) => { tick = f; return 1; }, clearTimer: () => {}, inSight: () => true });
+        await m.refresh();
+        check('*** who has it: every screen by name, and how many ***', /1 of 2 screens have/.test(box.textContent) && box.querySelectorAll('li').length === 2 && !box.querySelector('li i'), box.textContent);
+        check('looking does not ask anything of the screens, nor keep looking', !calls.some((c) => c[0] === 'POST') && tick === null);
+        screens = [{ ...screens[0], state: 'silent' }, screens[1]];
+        box.querySelector('[data-su-all]').click(); await sleep(30);
+        check('*** one press asks them all, and the list follows ***', calls.some((c) => c[0] === 'POST' && c[1] === '/api/me/reload') && typeof tick === 'function' && /Did not answer/.test(box.querySelector('[data-bad]')?.textContent || ''));
+        screens = screens.map((x) => ({ ...x, state: 'new' })); const f = tick; tick = null; await f();
+        check('*** all of them answered: it stops looking ***', /2 of 2/.test(box.textContent) && tick === null);
+        const sel = box.querySelector('[data-su-auto]'); sel.value = 'off'; sel.dispatchEvent(new Event('change')); await sleep(20);
+        check('*** the choice is saved ***', calls.some((c) => c[0] === 'PUT' && c[1] === '/api/me/reload/auto' && JSON.parse(c[2]).auto === 'off') && /Saved/.test(box.textContent));
+        bad = true; box.querySelector('[data-su-all]').click(); await sleep(20);
+        check('a site that does not answer is said, and the button is back', /did not reach/.test(box.textContent) && !box.querySelector('[data-su-all]').disabled);
+        check('each state has its words', ['new', 'waiting', 'old', 'silent', 'unknown'].every((s) => stateWords({ state: s, ago: 60 }).text.length > 10));
+        m.destroy(); box.remove();
+      }
+      const host = document.createElement('div'); document.body.append(host);
+      const { mountReloadChip } = await import('../version_watch.js');
+      let n = 0; const c = mountReloadChip({ host, big: true, above: () => 90, all: async () => { n += 1; return 'Each screen reloads soon'; } });
+      c.show('v2'); const b = host.querySelector('[data-version-all]');
+      check('beside Reload, finger-sized', b.getBoundingClientRect().height >= 44); b.click(); await sleep(50);
+      check('it stays off the bar at the bottom', Math.round(innerHeight - host.querySelector('[data-version-chip]').getBoundingClientRect().bottom) === 90);
+      check('pressed: it says what will happen', n === 1 && /soon/.test(host.textContent)); c.destroy(); host.remove();
+    }
+
     section('*** other pages: a quiet chip, never a reload by itself ***');
     {
       const srv = fakeServer('page0001');

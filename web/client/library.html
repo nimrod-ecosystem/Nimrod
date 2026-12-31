@@ -203,7 +203,7 @@
 <div class="s-page">
 <div class="top">
   <div class="wrap">
-    <a class="brand" href="/">Nimrod<span>.</span></a>
+    <a class="brand" translate="no" href="/">Nimrod<span>.</span></a>
     <nav aria-label="Pages">
       <!-- A visitor who is not signed in can still pick a theme (kept in this browser). Hidden once signed in:
            then the theme is the one on their own screen. -->
@@ -375,6 +375,7 @@ import './modules/module_maker.js';   // row 2.878: Module Maker, and its three 
 import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/stranded.js';   // row 2.881: Stranded in Time
 import './modules/inventory.js';   // row 2.896: Inventory
+import './modules/living_village.js';   // row 2.902: Living village
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -453,7 +454,7 @@ import { mountEmbeddedKiosk, ensureModuleInstance } from './module_try.js';
 import { openPersonLook } from './person_look.js';
 import { createBus } from './bus.js';
 import { createLocalBackend } from './local_store.js';
-import { authHeaders } from './auth.js';
+import { authHeaders, sawLogin } from './auth.js';
 import { mountShowOn } from './show_on_device.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
@@ -482,7 +483,8 @@ let siteOwner = false;   // (2026-12-14) /api/me `site_owner`: the accounts page
 const signedIn = (async () => {
   try {
     const r = await fetch('/api/me', { headers: authHeaders(devUser) });
-    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true;
+    if (r.ok) { sawLogin(devUser, r, '/api/me');   // so this page, left open, loads again when somebody signs out in another tab (auth.js)
+      const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true;
       if (user) import('./talk_note.js').then((m) => m.mountNoteButton({ user, owner: siteOwner })).catch((err) => console.error('comment button', err)); }   // row 2.856
   } catch { /* offline: the signed-out page is still a working page */ }
 })();
@@ -568,7 +570,9 @@ function noteFor(item, live) {
 function paintHead(item, live) {
   const u = item.use && USE[item.use] ? USE[item.use].label : '';
   const sw = item.type ? stageWords(item.type) : item.stage === 'beta' ? BETA_WORDS : null;
-  $('try-head').innerHTML = `<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
+  // Came from another module with nothing there to open this one in place (a game in the Game jam): the way back to it. (Home's page has the same.)
+  const from = qs.get('from'), back = from && from !== item.type ? itemFor(from) : null;
+  $('try-head').innerHTML = `${back ? `<p data-back-to><a href="${esc(withUser(`/modules?m=${encodeURIComponent(from)}`))}">\u25C2 ${esc(back.title)}</a></p>` : ''}<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
     sw ? ` <span class="pill" data-beta-pill title="${esc(sw.detail)}">${esc(sw.badge)}</span>` : ''}</h2>
     <p>${esc(item.lead || '')}</p>
     <details class="mp-about"><summary>More about ${esc(item.title)}</summary>
@@ -640,7 +644,7 @@ async function show(item) {
   try {
     if (!live) await seedTry(item);
     const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null,
-      personLook: SCREEN.look, person: user && SCREEN.person ? { personId: SCREEN.person.id, user, dashboardId: SCREEN.id } : null });
+      personLook: SCREEN.look, person: user ? { personId: SCREEN.person?.id || null, user, dashboardId: SCREEN.id } : null });
     if (mine !== seq) { e.destroy(); return false; }
     embed = e;
     mountSettings();

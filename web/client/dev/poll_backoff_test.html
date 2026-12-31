@@ -21,7 +21,7 @@ exactly the currency (network transfer) that capped out that day — see
 <div id="summary">running…</div>
 
 <script type="module">
-import { nextPollDelay } from '../poll_backoff.js';
+import { nextPollDelay, downPollDelay } from '../poll_backoff.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -83,6 +83,13 @@ try {
   }
 
   section('*** the moment a request succeeds, the caller resets the counter to 0 and gets the base rate straight back — proven in state_events_backoff_test.html against the REAL polling loops, not re-derived here ***');
+  {
+    const at = (m) => downPollDelay(1500, m * 60000);
+    check('*** the live connection down: the normal rate for a minute, then slower each minute, to once in 15 s ***',
+      [0, 0.9, 1, 2, 3, 4, 600].map(at).join() === '1500,1500,3000,6000,12000,15000,15000', [0, 0.9, 1, 2, 3, 4, 600].map(at).join());
+    check('no live connection to be down, or an older one that cannot say: as before', downPollDelay(1500, undefined) === 1500 && downPollDelay(1500, NaN) === 1500);
+    check('a row that asks more slowly than that keeps its own rate', downPollDelay(30000, 9e6) === 30000 && downPollDelay(4000, 9e6) === 15000);
+  }
   check('(see state_events_backoff_test.html for the integration proof)', true);
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));

@@ -21,7 +21,7 @@
 <script type="module">
 import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
-import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
+import { teamFrom, readOffice, createTeamFeed, createAccountFeed, joinOffices, readAccount, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
 import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
@@ -221,7 +221,16 @@ try {
       && !room([T('a1'), T('c3', 'finished'), T('d4', 'resting')]).svg.includes('ao-lamp') && roomWords([T('b2', 'waiting')]) === 'AIs here: 1 waiting for an answer.');
     const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
     check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
-      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Private' && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'New here' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+    const ai = readThreads([{ ...T('a1'), name: 'Fix the lamp', ai: 'Splice' }, { ...T('b2'), name: 'Songs', ai: '<b>' }]), plate = room(ai).svg, size = (w) => +new RegExp(`font-size="([\\d.]+)"[^>]*>${w}<`).exec(plate)?.[1];
+    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is New here ***', size('Splice') > size('Fix the lamp') && size('New here') > size('Songs')
+      && plate.includes('Splice. Fix the lamp. Working right now.') && !('ai' in ai[1]), J([size('Splice'), size('Fix the lamp')]));
+    const on = readThreads([{ ...T('a1'), name: 'Fix five things', on: 'Photos module' }, { ...T('b2'), name: 'Fix five things', on: 'Photos module', label: 'Art' }, { ...T('c3'), private: true, on: ' ' }]);
+    check('*** what it is on: the owner’s words, then the AI’s, then the title ***', room(on).svg.includes('>Photos module<') && room(on).svg.includes('>Art<') && room(on).svg.includes('>Private<') && !room(on).svg.includes('>Fix five things<'));
+    const own = readThreads([{ ...T('a1', 'resting'), local: true, ai: 'Qwen 3B' }, { ...T('b2', 'resting'), local: true, room: true }, { ...T('c3'), local: true, ai: 'Pebble' }, T('d4'), { ...T('e5'), local: 'yes' }]), os = room(own).svg;
+    check('*** an AI of the house’s own has a desk, with its computer on it, and says when it gives way ***', own.map((x) => !!x.local).join() === 'true,true,true,false,false' && os.includes('>Qwen 3B<') && os.includes('>Local AI<')
+      && os.includes('>Asleep, no work yet<') && os.includes('>Making room for you<') && (os.match(/M-8 -38h16M-8 -31h16/g) || []).length === 3);
+    check('...and those asleep are counted apart', roomWords(own) === 'AIs here: 3 working, 2 of your own asleep.', roomWords(own));
     check('a long title takes two lines, and then is cut', J(nameLines('Make modules follow my main settings', 21)) === J(['Make modules follow', 'my main settings']) && nameLines('one two three four five six seven eight nine ten eleven twelve', 12).length === 2
       && nameLines('Supercalifragilisticexpialidocious', 12)[0].length <= 12);
     const pace = (x) => [...x.matchAll(/animation:fg\d+-[\w-]+ (\d+)ms ease-in-out (-?\d+)ms infinite/g)].map((m) => [+m[1], +m[2]]);
@@ -263,7 +272,7 @@ try {
     check('the arms and legs move: every motion’s CSS finds its own figure', ids.length > 0 && ids.every((i) => jd.getElementById(i)?.querySelector('[class^="m-"]')), ids.length);
     check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
     check('the sentence', roomWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs here: 2 working, 1 just finished, 1 resting.'
-      && roomWords([]) === 'No AI is open on this computer.' && roomWords(null) === '');
+      && roomWords([]) === 'No AI is open right now.' && roomWords(null) === '');
     check('no NaN and nothing undefined in any place', ['office', 'village', 'farm'].every((theme) => !/NaN|undefined/.test(officeRoom({ threads: many(3), theme, using: 'music', workers: { drawing: 'waiting' } }).svg)));
 
     const stage = document.getElementById('stage'), ts = []; let presses = 0;
@@ -300,7 +309,7 @@ try {
     const link = stage2.querySelector('[data-ao-open]');
     check('*** a press opens its card, with the way to that chat ***', link?.href === chatAddress('session_01AbCdEfGh') && link.target === '_blank' && link.getBoundingClientRect().height >= 44 && t2.at(-1).ms === 12000);
     stage2.querySelector('[data-ao-nick]').value = 'Lampy'; stage2.querySelector('[data-ao-shut]').click();
-    check('*** a nickname takes the title’s place, and is kept in this browser ***', !stage2.querySelector('[data-ao-whocard]') && stage2.innerHTML.includes('>Lampy<') && !stage2.innerHTML.includes('>Fix the lamp<') && JSON.parse(kept2.get(NICKS_KEY)).session_01AbCdEfGh === 'Lampy');
+    check('*** a nickname is the big name, over what it is working on, and is kept in this browser ***', !stage2.querySelector('[data-ao-whocard]') && stage2.innerHTML.includes('>Lampy<') && stage2.innerHTML.includes('>Fix the lamp<') && JSON.parse(kept2.get(NICKS_KEY)).session_01AbCdEfGh === 'Lampy');
     p2.destroy(); stage2.remove();
     stage.style.width = '260px'; stage.style.height = '620px';
     for (let i = 0; i < 40 && !ts.length; i++) await new Promise((r) => setTimeout(r, 50));   // until the browser tells of the new size
@@ -315,6 +324,74 @@ try {
       && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ hello: 1 }) }) === null && kept.size === 0
       && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ stations: {} }) }) === TEAM_HERE && kept.get(TEAM_KEY) === TEAM_HERE);
     check('the kinds are the ones the team sends (team/threads.py KINDS)', J(Object.keys(WORK_LABELS)) === J(['lights', 'devices', 'games', 'music', 'drawing', 'testing', 'research', 'writing', 'site', 'other']));
+  }
+
+  section('*** the account’s office: every screen on it, with nothing set up there (team_office.js createAccountFeed) ***');
+  {
+    const t = (id, state = 'working', more = {}) => ({ id, state, work: 'games', ...more }), tick = () => new Promise((r) => setTimeout(r, 0));
+    const site = { may: true, can_change: true, view: { stations: { research: { progress: 50 }, music: { progress: 20 } }, baton: 'music', waiting: ['music'], threads: [t('a1'), t('b2')] } };
+    const read = readAccount(site, AO_STATIONS);
+    check('an answer is checked; no view for somebody who may not see it, even one that came', read.may && read.can && read.view.threads.length === 2 && readAccount({ ...site, may: false }, AO_STATIONS).view === null
+      && readAccount({ may: true, view: null }, AO_STATIONS).view === null && readAccount('x', AO_STATIONS) === null);
+    const both = joinOffices(readOffice({ stations: { music: { progress: 90 } }, baton: null, threads: [t('a1', 'working', { name: 'Fix the lamp' })] }, AO_STATIONS), read.view);
+    check('*** with a team here too: every AI once, this computer’s own word for its own ***', both.threads.length === 2 && both.threads.find((x) => x.id === 'a1').name === 'Fix the lamp'
+      && J(both.stations) === J({ research: 50, music: 90 }) && both.baton === 'music' && both.waiting.length === 0 && joinOffices(null, null) === null);
+
+    const shown = readAccount({ ...site, names: true, view: { ...site.view, threads: [t('a1', 'working', { name: 'Fix the lamp', open: 'session_01AbCdEfGh' })] } }, AO_STATIONS);
+    check('a title through the site is marked as shown by the account, with no address of a chat', shown.names && shown.view.threads[0].told && shown.view.threads[0].name === 'Fix the lamp' && !('open' in shown.view.threads[0]) && !read.names);
+
+    const asked = [], answers = []; let who, reply = async () => ({ ok: true, status: 200, json: async () => site });
+    const f = createAccountFeed({ person: () => who, stations: AO_STATIONS, onAnswer: (a) => answers.push(a), fetchImpl: (u) => { asked.push(u); return reply(); }, setT: () => 1, clearT: () => {} });
+    await f.read();
+    check('*** nothing is asked until the screen knows who it is for ***', asked.length === 0 && answers.length === 0);
+    who = 'p1'; await f.read(); who = null; await f.read();
+    check('then it asks the site for that person, never a computer', J(asked) === J(['/api/office?person=p1', '/api/office']) && answers[0].view.threads.length === 2);
+    answers.length = 0; reply = async () => { throw new Error('no wifi'); };
+    await f.read(); await f.read(); const early = answers.length; await f.read();
+    check('one dropped answer does not empty the office; three do', early === 0 && answers.length === 1 && answers[0] === null);
+    f.destroy();
+
+    const stage = document.getElementById('stage'), ts = []; const presses = [];
+    const p = mountOffice(stage, { state: { get: () => ({}) }, onLook: () => {}, onShow: (on) => presses.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const run = () => ts.splice(0).forEach((fn) => fn()), words = () => stage.querySelector('[data-ao-team-words]')?.textContent || '', btn = () => stage.querySelector('[data-ao-show]');
+    p.account(read); run();
+    check('*** a screen with no team of its own shows the account’s AIs ***', stage.querySelectorAll('[data-thread]').length === 2 && p.teamState === 'ok' && words() === '' && !btn());
+    p.team(null); run();
+    check('a team here that does not answer takes nothing away', stage.querySelectorAll('[data-thread]').length === 2 && words() === '');
+    p.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const q = mountOffice(stage, { state: { get: () => ({}) }, onShow: (on) => presses.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    q.account({ may: true, can: false, given: false, view: null }); run();
+    check('no computer reporting is said', /No computer on this account/.test(words()) && !btn());
+    q.account({ may: false, can: false, given: false, view: null }); run();
+    check('*** somebody it is not shown to is told so; a screen is offered no button ***', /not shown to the person/.test(words()) && !btn() && !stage.querySelector('[data-thread]'));
+    q.account({ may: false, can: true, given: false, view: null }); run();
+    btn().click();
+    check('a person signed in may show it to them', J(presses) === J([true]) && /Saving/.test(stage.querySelector('[data-ao-shown]').textContent));
+    q.notShown(); run();
+    check('...a refusal is said', /could not be saved/.test(stage.querySelector('[data-ao-shown]').textContent));
+    q.account({ may: true, can: true, given: true, view: read.view }); run(); btn().click();
+    check('...and may stop again', /Stop/.test(btn().textContent) && J(presses) === J([true, false]));
+    q.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const ticks = [], n = mountOffice(stage, { state: { get: () => ({}) }, onNames: (on) => ticks.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const press = () => stage.querySelector('[data-ao-who]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    n.account({ ...shown, can: false }); run(); press();
+    check('*** names the account shows are on a screen that is not signed in, which cannot change it ***', stage.innerHTML.includes('Fix the lamp') && !!stage.querySelector('[data-ao-whocard]') && !stage.querySelector('[data-ao-names]') && !stage.querySelector('[data-ao-open]'));
+    stage.querySelector('[data-ao-shut]').click(); n.account(read); run(); press();
+    const namesBox = stage.querySelector('[data-ao-names]');
+    check('*** somebody signed in has the choice on a cubicle’s card, off to begin with ***', !!namesBox && !namesBox.checked && !stage.innerHTML.includes('Fix the lamp') && namesBox.closest('label').getBoundingClientRect().height >= 44);
+    namesBox.click();
+    check('a tick asks for it once', J(ticks) === J([true]));
+    n.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const typed = [], w = mountOffice(stage, { state: { get: () => ({}) }, onLabel: (id, words) => typed.push([id, words]), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const labelBox = () => stage.querySelector('[data-ao-label]');
+    w.account({ ...shown, can: false }); run(); press();
+    const noBox = !labelBox(); stage.querySelector('[data-ao-shut]').click();
+    w.account({ ...shown, can: true }); run(); press();
+    check('the box for its label is there only for somebody signed in, and suggests the title', noBox && labelBox()?.placeholder === 'Fix the lamp' && labelBox().getBoundingClientRect().height >= 44);
+    stage.querySelector('[data-ao-shut]').click(); const none = typed.length; press();
+    labelBox().value = ' Lamp module '; stage.querySelector('[data-ao-shut]').click();
+    check('*** words typed there are sent once, and nothing typed sends nothing ***', none === 0 && J(typed) === J([['a1', 'Lamp module']]), J(typed));
+    w.destroy(); stage.innerHTML = '';
   }
 
   section('the ports: any data can drive any station');
@@ -337,7 +414,7 @@ try {
   check('*** four number ports in and a baton, every one kept by the ports layer ***', J(AO_PORTS.map((x) => `${x.id}:${x.direction}:${x.type}`)) === J(['research:in:number', 'drawing:in:number', 'music:in:number', 'checking:in:number', 'baton:in:text'])
     && portsFor({ ports: AO_PORTS }).length === AO_PORTS.length);
   check('in the catalog', CATALOG.some((x) => x.type === AO_TYPE));
-  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(AO_SETTINGS)));
+  check('no words in its settings say "her screen"', !/\bher screen|cici/i.test(J(AO_SETTINGS)));
 
   // ---- (JZ 4 a; Design note 94) tasks you can see, in the office and the village ----
   const today = new Date(2026, 11, 16);

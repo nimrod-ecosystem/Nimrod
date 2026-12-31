@@ -26,8 +26,8 @@
 //      bound to "Check-in: end it"; when a call is answered or the intercom opens; when the connection is lost. Never a
 //      state only an input can leave: nobody in the room doing anything still ends it (the time limit, the checker
 //      leaving, the connection dropping).
-//   5. ONLY PEOPLE ALLOWED. "May check in quietly" is its own permission (screen_access.may_check_in, screen_permissions
-//      permsFor().checkIn): the owner and the guardian set by default, nobody else until ticked. The SERVER refuses
+//   5. ONLY PEOPLE ALLOWED. It goes with Auto answer (screen_access.may_check_in, screen_permissions
+//      permsFor().checkIn): nobody until ticked by name, the owner and a guardian included (Mike, 2026-12-29). The SERVER refuses
 //      anybody else's offer before it reaches a screen (app.py); the room checks the server's stamp (`by`) too, and an
 //      offer with no stamp is refused - it fails closed.
 //   6. ONE SCREEN. Like the intercom, the screen asks the server first (`claim`, drive.py Answerers) and only the screen
@@ -42,7 +42,7 @@
 // WHAT IT CARRIES (`checkInMedia`): 'both' (DEFAULT), 'sound', 'picture'. The room's setting is a CEILING; the checker
 //   asks for what they want within it. FOR 'both' by default: the thing Mike named - "check whether a person is asleep" -
 //   is mostly answered by a picture (eyes closed, lying down); a quiet room is ambiguous on sound alone. The people who
-//   have it by default (the owner, the guardian set) can already drop in on a VIDEO call that answers by itself. FOR
+//   have it (Auto answer) can already drop in on a VIDEO call that answers by itself. FOR
 //   'sound' by default: a baby monitor in its oldest form is sound only, and a microphone is a smaller step into a room
 //   than a camera. 'picture' is for a household that wants to look without listening in on a conversation. The checker's
 //   page defaults to the most the room allows; asking for something the room does not allow is refused in words, never

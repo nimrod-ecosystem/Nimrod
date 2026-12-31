@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signed out, a page shows the site's own pictures</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:20px;max-width:900px;background:#fff;color:#111}
+  h2{font-size:.95rem;margin:18px 0 6px}
+  .pass{color:#186a3b}.fail{color:#a32b2b;font-weight:600}
+  #summary{margin-top:14px;font-weight:700}
+  #stage{position:relative;width:640px;height:400px;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Signed out, a page shows the site's own pictures</h1>
+<p>Somebody connects a folder of photos while signed in, and signs out. The folder stays in this browser for next time, and a
+signed-out page does not list it or read it. The folder and its picture are made up here, in the browser's own private storage. The
+site's answers are made up too, behind <code>fetch</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+<script type="module">
+import { addFolderSource, removeFolderSource, listFolderSources } from '../folder_source.js';
+import * as folders from '../folder_source.js';
+import { createLocalMediaSources } from '../local_store.js';
+import { createMediaSourcesClient } from '../media_sources.js';
+import { devicePhotosOn, setDevicePhotosOn } from '../device_pictures.js';
+import { mountEmbeddedKiosk } from '../module_try.js';
+
+const box = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  box.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; box.append(h); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(50); } return !!fn(); };
+const ids = (l) => JSON.stringify((l || []).map((s) => s.id));
+
+// The mark the site leaves beside a sign-in (identity.py mark_browser), and the site's answer about folders.
+// The mark is held here, not in the browser: a real server beside this page takes away a mark it did not make.
+let mark = '';
+const setMark = (v) => { mark = v; };
+Object.defineProperty(document, 'cookie', { configurable: true, get: () => (mark ? `nimrod_login=${mark}` : ''), set: () => {} });
+const realFetch = window.fetch, hrefWas = location.href, deviceWas = devicePhotosOn();
+const AGENT = { id: 'helper-1', label: 'Pictures on this computer', kind: 'agent', base_url: 'http://127.0.0.1:9' };
+let answer = 'in';
+window.fetch = async (url, init) => {
+  const u = String(url?.url || url);
+  if (u.includes('/api/media-sources')) {
+    if (answer === 'down') throw new TypeError('no answer');
+    return answer === 'in' ? Response.json({ sources: [AGENT] }) : new Response('{"detail":"sign in"}', { status: 401 });
+  }
+  return realFetch(url, init);
+};
+const signIn = () => { setMark('mark-ann'); answer = 'in'; };
+const signOut = () => { setMark(''); answer = 'out'; };
+
+// A made-up folder with one made-up picture: a plain square.
+async function madeUpFolder(name) {
+  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true });
+  const c = new OffscreenCanvas(64, 64), g = c.getContext('2d');
+  g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 64);
+  const w = await (await dir.getFileHandle('made-up.png', { create: true })).createWritable();
+  await w.write(await c.convertToBlob({ type: 'image/png' })); await w.close();
+  return dir;
+}
+const made = [];
+const pictures = () => [...document.querySelectorAll('#stage img')].map((i) => i.currentSrc || i.src).filter(Boolean);
+
+try {
+  sessionStorage.removeItem('nimrod:visitor-folders');
+  signIn();
+  const kept = await addFolderSource(await madeUpFolder('made-up-photos'), 'Made-up photos'); made.push(kept.id);
+  setDevicePhotosOn(true);
+
+  section('signed in');
+  let list = await createLocalMediaSources({ user: 'ann' }).list();
+  check('the folder is listed', list.some((s) => s.id === kept.id), ids(list));
+  // `user` left out, as picture_picker.js does: the copy it leaves is under "anon"
+  const client = createMediaSourcesClient({ cache: true });
+  list = await client.list();
+  check('...and by the account\'s own list, with the helper and this device\'s pictures',
+    [kept.id, AGENT.id, 'device-pictures'].every((id) => list.some((s) => s.id === id)), ids(list));
+  answer = 'down'; list = await client.list();
+  check('the site down, still signed in: all of them stay', [kept.id, AGENT.id].every((id) => list.some((s) => s.id === id)), ids(list));
+
+  section('signed out');
+  signOut();
+  list = await createLocalMediaSources().list();
+  check('*** only the samples ***', list.length === 1 && list[0].id === 'demo-samples', ids(list));
+  list = await client.list();
+  check('*** the account\'s list: no folder, no helper from the copy kept here, no pictures of this device ***', list.length === 0, ids(list));
+  answer = 'down'; list = await client.list();
+  check('...nor with the site down', list.length === 0, ids(list));
+  check('the folder is still connected, for the next sign-in', (await listFolderSources()).some((s) => s.id === kept.id));
+
+  section('a visitor picks a folder of their own, signed out');
+  answer = 'out';
+  const own = await addFolderSource(await madeUpFolder('made-up-visitor'), 'Made-up visitor'); made.push(own.id);
+  list = await createLocalMediaSources().list();
+  check('that folder shows, and only that one', list.length === 1 && list[0].id === own.id, ids(list));
+  signIn(); await folders.listVisitorFolders?.(); signOut();
+  list = await createLocalMediaSources().list();
+  check('...until somebody signs in: signed out again, only the samples', list.length === 1 && list[0].id === 'demo-samples', ids(list));
+
+  section('the Photos module, as the Modules page shows it');
+  history.replaceState(null, '', new URL('../library.html', hrefWas).href);      // the samples are found beside the page
+  const stage = document.getElementById('stage');
+  signIn();
+  await removeFolderSource(own.id);
+  let box1 = await mountEmbeddedKiosk({ stage, user: null, type: 'photos', person: { personId: null, user: 'ann' } });
+  check('signed in, trying it: the folder\'s picture', await until(() => pictures().some((u) => u.startsWith('blob:'))), pictures().join(' '));
+  await sleep(600);                                                              // the choice of folder is kept in this browser
+  box1.destroy(); signOut();
+  box1 = await mountEmbeddedKiosk({ stage, user: null, type: 'photos' });
+  await until(() => pictures().length);
+  await sleep(500);
+  const now = pictures();
+  check('*** signed out: a sample picture, and nothing from the folder ***', now.length > 0 && now.every((u) => u.includes('/demo-media/files/')), now.join(' '));
+  check('...and the folder\'s name is not on the page', !stage.textContent.includes('Made-up photos'));
+  box1.destroy();
+} catch (err) {
+  check(`it ran to the end: ${err?.stack || err}`, false);
+} finally {
+  history.replaceState(null, '', hrefWas);
+  window.fetch = realFetch; delete document.cookie; setDevicePhotosOn(deviceWas);
+  for (const id of made) { try { await removeFolderSource(id); } catch { /* gone */ } }
+  try { const root = await navigator.storage.getDirectory(); for (const n of ['made-up-photos', 'made-up-visitor']) await root.removeEntry(n, { recursive: true }).catch(() => {}); } catch { /* none */ }
+  localStorage.removeItem('nimrod:cache:media-sources:anon:all');
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+}
+</script>
+</body>
+</html>

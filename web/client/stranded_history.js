@@ -68,7 +68,7 @@ export const HISTORY_WORLD = {
     },
     florence: {
       glasses: { order: 10, wood: 0, goods: 0, needs: [], label: 'Eyeglasses', does: 'Studying goes faster: 1 more season of work done each season.', gives: { study: 1 }, work: 1, year: 1401, when: 'the 1400s', fact: 'facts__place-renaissance-italy__016' },
-      mulberry: { order: 20, wood: 1, goods: 0, needs: [], label: 'Mulberry trees for silkworms', does: '1 more of the goods each season somebody makes goods.', gives: { goods: 1 }, work: 1, year: 1440, when: 'around 1440 to 1460', fact: 'facts__place-renaissance-italy__020' },
+      mulberry: { order: 20, wood: 1, goods: 0, needs: [], label: 'Mulberry trees for silkworms', does: '1 more of the goods each season somebody makes goods.', gives: { goods: 1 }, work: 1, year: 1441, when: 'the 1400s', fact: 'facts__place-renaissance-italy__020' },
       silk: { order: 30, wood: 1, goods: 0, needs: ['mulberry'], label: 'Water-powered silk machine', does: '2 more of the goods each season somebody makes goods.', gives: { goods: 2 }, work: 3, year: 1450, when: 'from about 1450 on', fact: 'facts__place-renaissance-italy__019' },
       depth: { order: 40, wood: 1, goods: 0, needs: [], label: 'Drawing with perspective', does: 'Every building takes 1 less season of work.', gives: { build: 1 }, work: 2, year: 1415, when: '1415 to 1420', fact: 'facts__place-renaissance-italy__003' },
       hoist: { order: 50, wood: 2, goods: 0, needs: ['workshop'], label: 'Ox hoist', does: '1 more part each season somebody works on the machine.', gives: { parts: 1 }, work: 2, year: 1420, when: 'around 1420', fact: 'facts__place-renaissance-italy__001' },

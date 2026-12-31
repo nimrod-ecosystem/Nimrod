@@ -26,6 +26,7 @@ import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../make
 import { btn, lackLine, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { mountMakerView } from '../maker_view.js';
 import { createMaker } from '../world_things.js';
+import { newWords } from '../browser_translate.js';
 
 const TYPE = 'made';
 const PLAIN = 'Something you made can’t be shown on a shared dashboard yet. It plays on the login it belongs to.';
@@ -46,7 +47,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   let el = null, offs = [], light = null, cfg = { speak: true, music: 'pressed', ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false, touched = false;        // touched: somebody pressed something in it since it was last put up.   asked: what is kept has come, or could not. sure: it came
 
   const waiting = createWaiting(() => cfg.music === 'always' || (touched && cfg.music !== 'off')), touch = () => { touched = true; if (cfg.music !== 'off') waiting.press(); };
-  const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
+  const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && newWords(p, t)) p.textContent = t; };
   const still = reducedMotionOf(ctx);
   function close() {
     offPlay?.(); offPlay = null; hand?.end(); hand = null; view?.destroy(); view = null; project?.destroy(); project = null; said = '';

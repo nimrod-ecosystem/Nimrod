@@ -216,9 +216,9 @@ check("the rest of the signal is carried unchanged",
 check("the original message is not mutated (the stamp is a copy)", forged["signal"]["by"] == "someone-else")
 claimed = stamp_signal(parse_message({"type": "signal", "signal": {"kind": "offer", "sdp": "v=0", "byOwner": True,
                                                                    "byName": "Pat", "byPerson": "p1",
-                                                                   "byScreen": False}}), "eve")
-check("*** the other server-only fields a page writes (byOwner, byName, byPerson, byScreen; row 2.167) are removed ***",
-      not any(k in claimed["signal"] for k in ("byOwner", "byName", "byPerson", "byScreen")), str(claimed))
+                                                                   "byScreen": False, "byMayCall": True}}), "eve")
+check("*** the other server-only fields a page writes (byOwner, byName, byPerson, byScreen, byMayCall) are removed ***",
+      not any(k in claimed["signal"] for k in ("byOwner", "byName", "byPerson", "byScreen", "byMayCall")), str(claimed))
 check("a verb passes through untouched (nothing but signals is stamped)",
       stamp_signal({"type": "verb", "verb": "select"}, "alice") == {"type": "verb", "verb": "select"})
 check("a pong passes through untouched", stamp_signal({"type": "pong"}, "alice") == {"type": "pong"})

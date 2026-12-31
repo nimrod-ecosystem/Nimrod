@@ -34,6 +34,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SOUNDS, SOUND_RATE, renderSound, MIXES, LEVEL_GAIN, mixForWeather, sceneFor } from '../nature_sounds.js';
 import { ensureStartStyle } from '../game_start.js';
 import { indoorScene } from '../indoor_scenes.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'indoor_weather';
 export const TITLE = 'Indoor weather';
@@ -214,7 +215,7 @@ registerModule(
       if (!cfg.motion) return true;
       try { const a = typeof ctx.avatarContext === 'function' ? ctx.avatarContext() : null; return !!(a && (a.reduceMotion || a.deviceReduced)); } catch { return false; }
     };
-    const write = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+    const write = (el, text) => { if (el && newWords(el, text)) el.textContent = text; };
     function words() {
       if (!root) return;
       write($('[data-now]'), playing ? `${mixWords(mix)}, playing.` : isQuiet(mix) ? 'Everything is off.' : `${mixWords(mix)}, ready to play.`);

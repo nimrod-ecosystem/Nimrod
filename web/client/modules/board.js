@@ -103,6 +103,7 @@ import { symbolSvg as themedSvg, THEME_SET_IDS, THEMES as THEMED } from '../aac_
 import { readDeviceSignals } from '../theme_default.js';
 import { readSymbolPacks, isPackId, packPicture, packLabel } from '../symbol_packs.js';
 import { plateFor } from '../symbol_pack.js';
+import { newWords } from '../browser_translate.js';
 
 // *** A PERSON'S OWN SYMBOL SETS (big idea 1; Mike 2026-11-03, row 2.204: option A plus a Symbols folder). ***
 // "Symbols" also offers each set found in this device's Symbols folder (symbol_packs.js argues where they live and how
@@ -1299,7 +1300,7 @@ registerModule(
       row.style.gridTemplateColumns = `repeat(${room.across}, minmax(0, 1fr))`;
       row.style.gridAutoRows = `${REPLY_H}px`;
       [...row.querySelectorAll('[data-reply]')].forEach((b, i) => {
-        if (b.textContent !== (replies[i] || '')) b.textContent = replies[i] || '';
+        if (newWords(b, (replies[i] || ''))) b.textContent = replies[i] || '';
         b.disabled = !replies[i];
       });
       row.querySelector('[data-reply-note]').textContent = replyNote;
