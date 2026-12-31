@@ -13,6 +13,7 @@ import urllib.request
 from pathlib import Path
 
 from team.office import station_of, office_view
+from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
 from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting
@@ -231,6 +232,58 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(code, 204)
         self.assertEqual(h.get('Access-Control-Allow-Private-Network'), 'true')
         self.assertEqual(self.get('/status', {'Origin': 'https://nimrodecosystem.com'}, 'OPTIONS')[0], 403)
+
+
+
+class ReportTest(unittest.TestCase):
+    """What this computer tells the site (report.py)."""
+    VIEW = {'stations': {'music': {'progress': 50.0, 'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': []}
+
+    def reporter(self, key=lambda: {'site': 'https://site.example/', 'key': 'k1'}, status=200):
+        self.t, self.sent, self.said, self.status = [0], [], [], [status]
+        self.view = {**self.VIEW, 'threads': [{'id': 'ab', 'state': 'working', 'work': 'games', 'name': 'Card game', 'open': 'session_x'}]}
+
+        def http(*a):
+            self.sent.append(a)
+            if self.status[0] is None:
+                raise OSError('no answer')
+            return self.status[0], {}
+        return Reporter(lambda: self.view, key=key, http=http, now=lambda: self.t[0], say=self.said.append)
+
+    def test_no_title_and_no_address_of_a_chat_is_sent(self):
+        r = self.reporter()
+        self.assertTrue(r.look())
+        method, url, body, headers = self.sent[0]
+        self.assertEqual((method, url, headers), ('POST', 'https://site.example' + PATH, {'X-Device-Key': 'k1'}))
+        self.assertEqual(body, {'stations': {'music': {'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': [],
+                                'threads': [{'id': 'ab', 'state': 'working', 'work': 'games'}]})
+        self.assertNotIn('threads', told(self.VIEW))
+
+    def test_a_change_goes_at_once_and_the_same_once_a_minute(self):
+        r = self.reporter()
+        r.look(); r.look()
+        self.assertEqual(len(self.sent), 1)
+        self.view = {**self.view, 'baton': None}
+        self.t[0] = 5
+        self.assertTrue(r.look())
+        self.t[0] = 5 + EVERY_S
+        self.assertTrue(r.look())
+        self.assertEqual(len(self.sent), 3)
+
+    def test_a_site_that_does_not_answer_is_left_alone_a_while_and_the_key_is_never_said(self):
+        r = self.reporter(status=None)
+        self.assertFalse(r.look())
+        self.t[0] = AFTER_NO_S - 1
+        self.assertFalse(r.look())
+        self.assertEqual(len(self.sent), 1)
+        self.t[0], self.status[0] = AFTER_NO_S, 200
+        self.assertTrue(r.look())
+        self.assertNotIn('k1', ' '.join(self.said))
+
+    def test_a_computer_paired_with_no_account_sends_nothing(self):
+        r = self.reporter(key=lambda: None)
+        self.assertFalse(r.look())
+        self.assertEqual(self.sent, [])
 
 
 if __name__ == '__main__':

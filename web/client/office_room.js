@@ -8,7 +8,7 @@
 // WHO WORKS HERE
 //   the device team's four stations (ai_office.js OFFICE_THEMES), with Design's furniture and progress objects. Beside the AI
 //     sessions they are here only while they have a job.
-//   each AI session open on this computer (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
+//   each AI session open on the computers where they work (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
 //     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs, and which session is which AI is not known here.
 // WHERE THEY ARE: working, waiting (a lit lamp on the desk, and a lit plate) or asleep at their own desk; just finished, up and about in the break area.
 //
@@ -145,7 +145,7 @@ export function roomWords(threads) {
   if (n('waiting')) parts.push(`${n('waiting')} waiting for an answer`);
   if (n('finished')) parts.push(`${n('finished')} just finished`);
   if (n('resting')) parts.push(`${n('resting')} resting`);
-  return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open on this computer.';
+  return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open right now.';
 }
 
 /**

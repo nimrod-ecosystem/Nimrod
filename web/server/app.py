@@ -72,6 +72,8 @@ import cards       # ...and a card in it (row 2.809)
 import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
+import hashlib
+import office_board   # the AI office on every screen of an account
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import account_look  # (row 2.781) the account's own theme
@@ -4081,6 +4083,69 @@ def kept(person_id: str, body: KeptIds, user: str = Depends(current_user)):
     ids = [i for i in body.messages[:chats.WAITING_MAX] if i in may]
     return {"messages": store.chat_saved(person_id, ids),
             "notes": store.notes_saved(user, list(_screen_names(user, person_id)), body.notes[:chats.WAITING_MAX])}
+
+
+# ------------------------------------------------------------ THE AI OFFICE, BY ACCOUNT (office_board.py, row 2.877)
+# A computer says what its AIs are doing; every screen on the account may ask. What may be said and who may see it: its four rules.
+OFFICE_PATH = "/api/office"
+_office = office_board.Board()
+# A computer looks every five seconds and sends what changed: twelve a minute at most. Thirty leaves room for a restart in between.
+_office_limit = notes.RateLimit(limit=30, window=60)
+
+
+def _office_people(user: str) -> list[str]:
+    return office_board.people_of(store.get_state(user, ACCOUNT_SCOPE, office_board.ROW).get("data"), store.ensure_default_person(user))
+
+
+@app.post(OFFICE_PATH + "/report")
+def office_report(body: dict, request: Request, user: str = Depends(current_user)):
+    """A program paired with this account says what the AIs on its computer are doing. Held in memory only."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="This is for a computer paired with the account.")
+    computer = hashlib.sha256((request.headers.get("X-Device-Key") or "").encode()).hexdigest()[:16]
+    if not _office_limit.hit(f"{user}|{computer}"):
+        raise HTTPException(status_code=429, detail="That is a lot of reports in a minute.")
+    try:
+        report = office_board.clean(body)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if _office.put(user, computer, report):
+        _push.publish(user, OFFICE_PATH)
+    return {"ok": True}
+
+
+@app.get(OFFICE_PATH)
+def office_read(request: Request, person: str = "", user: str = Depends(current_user)):
+    """{may, given, can_change, view}. `given`: may, and is not the account's first person. `person`: who the page is for. `view` is None when no computer has reported lately, and is left out
+    for somebody who may not see it. A page for nobody in particular: only for the account signed in, not for a screen."""
+    can = _screen_may_change(request, user)
+    if person:
+        _check(person, ID_RE, "person id")
+        owned_person(user, person)
+    may = person in _office_people(user) if person else can
+    given = bool(may and person and person != store.ensure_default_person(user))
+    return {"may": may, "given": given, "can_change": can, **({"view": _office.view(user)} if may else {})}
+
+
+class OfficePerson(BaseModel):
+    person: str
+    on: bool = True
+
+
+@app.put(OFFICE_PATH + "/people")
+def office_people(body: OfficePerson, request: Request, user: str = Depends(current_user)):
+    """Show the office to one of the account's people, or stop. A person signed in only, never a screen."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _check(body.person, ID_RE, "person id")
+    owned_person(user, body.person)
+    for _ in range(last_changes.TRIES):
+        cur = store.get_state(user, ACCOUNT_SCOPE, office_board.ROW)
+        people = office_board.with_person(office_board.people_of(cur.get("data"), store.ensure_default_person(user)), body.person, body.on)
+        if store.put_state(user, ACCOUNT_SCOPE, office_board.ROW, {"people": people}, cur.get("version", 0))[0] == "ok":
+            _push.publish(user, OFFICE_PATH)
+            return {"ok": True, "may": body.person in people}
+    raise HTTPException(status_code=409, detail="That was being changed somewhere else. Try again.")
 
 
 # ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)

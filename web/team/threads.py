@@ -12,6 +12,9 @@ keep the same face between two looks; it is salted afresh each time the program 
 nameplate and open the chat. *** The page asks for them only while the site's owner is signed in (web/client/team_office.js),
 shows them on that page, and sends them nowhere. A PRIVATE title (below) is still never told: it says `private` instead.
 
+*** WHAT IS TOLD WITHOUT `names` ALSO GOES TO THE SITE (Mike, 2026-12-30), for the account's other screens: report.py says how, and
+how to keep it here. What `names` adds is never sent. ***
+
 WITHOUT `names`, PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one holding a word from this computer's own list of words that
 stay on it, gets the kind OTHER, the same as a title that says nothing: so the office cannot tell them apart either.
 

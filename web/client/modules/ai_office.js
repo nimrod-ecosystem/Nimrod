@@ -24,7 +24,7 @@
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
-import { teamFrom, createTeamFeed, lookHere, TEAM_EVERY_MS } from '../team_office.js';
+import { teamFrom, createTeamFeed, createAccountFeed, joinOffices, lookHere, OFFICE_PATH, TEAM_EVERY_MS } from '../team_office.js';
 import { officeRoom, roomWords, threadName, whoWords, ROOM_MOVING } from '../office_room.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
@@ -87,7 +87,7 @@ export const AO_SETTINGS = [
     note: 'Fewer is easier on a slow screen. A screen that asks for less motion shows them all still.' },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
-    note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
+    note: 'Only on the computer where the team runs. Other screens hear of a change from the site. Takes effect when the panel next opens.' },
   { key: 'tasks', label: 'Tasks shown in the picture: which To-do list', kind: 'text', default: AO_TASK_DEFAULTS.tasks, level: 'standard',
     maxLength: 60, note: 'Overdue, important and long-waiting tasks show as things in the picture; press one to see which. '
       + 'A task stands at the station whose name is its owner (#owner/), anybody else’s by the break table. Empty: none.' },
@@ -192,16 +192,21 @@ export const TEAM_BLOCKED = 'This browser is set to stop this website from reach
 export function teamWords(team, anyLinked) {
   if (team === 'blocked') return TEAM_BLOCKED;
   if (team === 'quiet') return 'The device team on this computer is not answering.';
-  if (team === 'none' && !anyLinked) return 'Nothing is connected yet: connect numbers to it, or start the device team on this computer.';
+  if (anyLinked) return '';
+  if (team === 'not-shown') return 'The AI office is not shown to the person this screen is for. To change that, open it for them on a phone or computer where you are signed in.';
+  if (team === 'not-shown-yet') return 'The AI office is not shown to the person this page is for.';
+  if (team === 'silent') return 'No computer on this account is telling what its AIs are doing right now. The one where they work may be off, or its device team not running.';
+  if (team === 'none') return 'Nothing is connected yet: connect numbers to it, or start the device team on this computer.';
   return '';
 }
 
 /**
  * The panel, apart from the runtime. `set(station, value)` and `pass(baton)` are what the ports call; `team(view)` is what
  * the device team's feed calls (team_office.js), `team(null)` when it does not answer. A LINK WINS: a station or the baton
- * a link has set keeps the link's value, and the team fills the rest.
+ * a link has set keeps the link's value, and the team fills the rest. `account(answer)` is what the site says of the whole account
+ * (createAccountFeed), which every screen on it gets; `onShow` is a press on "Show it to them".
  */
-export function mountOffice(mount, { state, team = 'none', onLook = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+export function mountOffice(mount, { state, team = 'none', onLook = null, onShow = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
   now = () => new Date(), storage = pageStorage() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
@@ -209,8 +214,18 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
   let linkedBaton;          // undefined: no link has set it
   let fromTeam = { stations: {}, baton: null, waiting: [] };
   let room = '';            // the team room's address, for the site's owner only (row 2.731: two things, each opens the other)
-  let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
-  let owner = false, looked = '';     // the button that looks for the team here; what came of the last press
+  let teamState = team;     // what is said of it (teamWords): 'none' (not set up here), 'ok', 'quiet' (not answering), 'blocked', 'silent', 'not-shown'
+  let hereState = team, here = null;     // this computer's own team, and what it last said
+  let account = null;                    // what the site last said of the whole account (readAccount)
+  const NOTHING = { stations: {}, baton: null, waiting: [] };
+  function heard() {
+    const v = joinOffices(here, account?.view || null);
+    const next = v ? 'ok' : hereState === 'quiet' || hereState === 'blocked' ? hereState
+      : !account ? 'none' : !account.may ? (account.can ? 'not-shown-yet' : 'not-shown') : 'silent';
+    if (next === teamState && JSON.stringify(v || NOTHING) === JSON.stringify(fromTeam)) return;
+    teamState = next; fromTeam = v || NOTHING; soon();
+  }
+  let owner = false, looked = '', shown1 = '';     // the button that looks for the team here; what came of the last press
   let places = {};          // where each worker stood at the last draw (office_room.js)
   let timer = null;
   let who = null, nicks = readNicks(storage);     // whose card is open; what the owner calls them
@@ -244,7 +259,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     // With the AIs here to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
     const jobs = officeWords(c, p, b, w);
     const says = [roomWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
-    const look = owner && onLook && teamState === 'none' && !Object.keys(linked).length;
+    const look = owner && onLook && (teamState === 'none' || teamState === 'silent') && !Object.keys(linked).length;
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
     const one = who ? (threads || []).find((t) => t.id === who) : null;
@@ -254,6 +269,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
       + `<div class="ao-scene" data-ao-scene>${scene.svg.replace(/<\/svg>$/, `${cues.svg}</svg>`)}</div>`
       + `<div class="ao-top"><p class="ao-says" data-ao-says aria-live="polite">${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
       + (look ? `<button type="button" class="ao-look" data-ao-look>Show the AIs on this computer</button>${looked ? `<span data-ao-looked role="status">${esc(looked)}</span>` : ''}` : '')
+      + (onShow && account?.can && (!account.may || account.given) ? `<button type="button" class="ao-look" data-ao-show>${account.may ? 'Stop showing it to them' : 'Show it to them'}</button>${shown1 ? `<span data-ao-shown role="status">${esc(shown1)}</span>` : ''}` : '')
       + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
       + '</div>'
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
@@ -303,6 +319,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     const el = e.target instanceof Element ? e.target : null;
     if (!el || !mount.contains(el)) return;
     if (el.closest('[data-ao-look]')) { looked = 'Looking…'; draw(); onLook?.(); return; }
+    if (el.closest('[data-ao-show]')) { shown1 = 'Saving…'; draw(); onShow?.(!account?.may); return; }
     if (el.closest('[data-ao-shut]')) { shutWho(); return; }
     if (el.closest('[data-ao-whocard]')) return;
     const cell = el.closest('[data-ao-who]');
@@ -332,11 +349,11 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || linked[id] === v) return; linked[id] = v; soon(); },
     pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
     team(view, blocked = false) {
-      const next = view ? 'ok' : blocked ? 'blocked' : 'quiet';
-      const v = view || { stations: {}, baton: null, waiting: [] };
-      if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
-      teamState = next; fromTeam = v; soon();
+      hereState = view ? 'ok' : blocked ? 'blocked' : 'quiet'; here = view || null; heard();
     },
+    account(answer) { account = answer; if (shown1) { shown1 = ''; soon(); } heard(); },
+    /** The site did not take that press. */
+    notShown() { shown1 = 'That could not be saved. Try again.'; soon(); },
     // (JZ 4 a) The list's text; '' (none, not allowed, not read) shows no cues. Redrawn only when the tasks changed.
     tasks(text) {
       let next = [];
@@ -348,7 +365,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, setTim
     /** What came of the press: the team is here (its feed takes over), or it did not answer. */
     look(found, blocked = false) {
       looked = found ? '' : blocked ? TEAM_BLOCKED : 'The device team did not answer. It may not be running, or the browser was not allowed to ask.';
-      if (found) teamState = 'quiet';
+      if (found) { hereState = 'quiet'; heard(); }
       soon();
     },
     refresh: soon, now: draw,
@@ -370,7 +387,7 @@ registerModule(
     const { mount, state } = ctx;
     let panel = null;
     let ports = null;
-    let feed = null;
+    let feed = null, accountFeed = null;
     let listTimer = null, listTorn = false;
     // (JZ 4 a) Read the To-do list the setting names, now and each minute. Reading never asks the browser for anything:
     // a folder not allowed on this screen gives no cues, and the To-do panel is where a person allows it.
@@ -398,7 +415,12 @@ registerModule(
           } });
           feed.start();
         };
+        const site = { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) };
+        // Who this page is for: undefined until the screen knows (kiosk.js personKnown), so nobody else's answer is drawn meanwhile.
+        const person = () => ctx.personId || (ctx.personKnown && !ctx.personKnown.get().settled ? undefined : null);
         panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
+          onShow: (on) => sendToSite('PUT', `${OFFICE_PATH}/people`, { person: person(), on }, site)
+            .then((r) => { if (listTorn) return; if (r.ok) accountFeed?.read(); else panel?.notShown(); }),
           onLook: () => lookHere({ stations: AO_STATIONS }).then(async (at) => {
             const no = !at && await blocked();
             if (listTorn) return;
@@ -409,10 +431,13 @@ registerModule(
         for (const id of AO_STATIONS) ports.on(id, (v) => panel?.set(id, v));
         ports.on('baton', (v) => panel?.pass(v));
         listen(address);
+        // Every screen on the account asks the site, with nothing set up on it (team_office.js createAccountFeed).
+        accountFeed = createAccountFeed({ ...site, person, stations: AO_STATIONS, news: ctx.siteNews || null, onAnswer: (a) => panel?.account(a) });
+        accountFeed.read();
         state.subscribe?.(() => panel?.refresh());
         readTasks();
         // The way to the team room, for the site's owner signed in. A screen's own key is not the owner, so a TV shows none.
-        sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) })
+        sendToSite('GET', '/api/me', undefined, site)
           .then((r) => { if (!listTorn && r.ok && ownerFrom(r.body)) panel?.room('/home#team-room'); });
       },
       onResize() {},
@@ -420,6 +445,7 @@ registerModule(
       destroy() {
         listTorn = true; if (listTimer != null) clearTimeout(listTimer); listTimer = null;
         try { feed?.stop(); } catch { /* gone */ } feed = null;
+        try { accountFeed?.destroy(); } catch { /* gone */ } accountFeed = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null; try { panel?.destroy(); } catch { /* gone */ } panel = null;
       },
       __probe: () => ({ baton: panel?.baton ?? null, draws: panel?.draws ?? 0, card: panel?.card ?? null }),

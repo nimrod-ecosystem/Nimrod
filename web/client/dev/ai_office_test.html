@@ -21,7 +21,7 @@
 <script type="module">
 import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
-import { teamFrom, readOffice, createTeamFeed, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
+import { teamFrom, readOffice, createTeamFeed, createAccountFeed, joinOffices, readAccount, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
 import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
@@ -315,6 +315,51 @@ try {
       && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ hello: 1 }) }) === null && kept.size === 0
       && await lookHere({ stations: AO_STATIONS, storage, fetchImpl: answer({ stations: {} }) }) === TEAM_HERE && kept.get(TEAM_KEY) === TEAM_HERE);
     check('the kinds are the ones the team sends (team/threads.py KINDS)', J(Object.keys(WORK_LABELS)) === J(['lights', 'devices', 'games', 'music', 'drawing', 'testing', 'research', 'writing', 'site', 'other']));
+  }
+
+  section('*** the account’s office: every screen on it, with nothing set up there (team_office.js createAccountFeed) ***');
+  {
+    const t = (id, state = 'working', more = {}) => ({ id, state, work: 'games', ...more }), tick = () => new Promise((r) => setTimeout(r, 0));
+    const site = { may: true, can_change: true, view: { stations: { research: { progress: 50 }, music: { progress: 20 } }, baton: 'music', waiting: ['music'], threads: [t('a1'), t('b2')] } };
+    const read = readAccount(site, AO_STATIONS);
+    check('an answer is checked; no view for somebody who may not see it, even one that came', read.may && read.can && read.view.threads.length === 2 && readAccount({ ...site, may: false }, AO_STATIONS).view === null
+      && readAccount({ may: true, view: null }, AO_STATIONS).view === null && readAccount('x', AO_STATIONS) === null);
+    const both = joinOffices(readOffice({ stations: { music: { progress: 90 } }, baton: null, threads: [t('a1', 'working', { name: 'Fix the lamp' })] }, AO_STATIONS), read.view);
+    check('*** with a team here too: every AI once, this computer’s own word for its own ***', both.threads.length === 2 && both.threads.find((x) => x.id === 'a1').name === 'Fix the lamp'
+      && J(both.stations) === J({ research: 50, music: 90 }) && both.baton === 'music' && both.waiting.length === 0 && joinOffices(null, null) === null);
+
+    const asked = [], answers = []; let who, reply = async () => ({ ok: true, status: 200, json: async () => site });
+    const f = createAccountFeed({ person: () => who, stations: AO_STATIONS, onAnswer: (a) => answers.push(a), fetchImpl: (u) => { asked.push(u); return reply(); }, setT: () => 1, clearT: () => {} });
+    await f.read();
+    check('*** nothing is asked until the screen knows who it is for ***', asked.length === 0 && answers.length === 0);
+    who = 'p1'; await f.read(); who = null; await f.read();
+    check('then it asks the site for that person, never a computer', J(asked) === J(['/api/office?person=p1', '/api/office']) && answers[0].view.threads.length === 2);
+    answers.length = 0; reply = async () => { throw new Error('no wifi'); };
+    await f.read(); await f.read(); const early = answers.length; await f.read();
+    check('one dropped answer does not empty the office; three do', early === 0 && answers.length === 1 && answers[0] === null);
+    f.destroy();
+
+    const stage = document.getElementById('stage'), ts = []; const presses = [];
+    const p = mountOffice(stage, { state: { get: () => ({}) }, onLook: () => {}, onShow: (on) => presses.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const run = () => ts.splice(0).forEach((fn) => fn()), words = () => stage.querySelector('[data-ao-team-words]')?.textContent || '', btn = () => stage.querySelector('[data-ao-show]');
+    p.account(read); run();
+    check('*** a screen with no team of its own shows the account’s AIs ***', stage.querySelectorAll('[data-thread]').length === 2 && p.teamState === 'ok' && words() === '' && !btn());
+    p.team(null); run();
+    check('a team here that does not answer takes nothing away', stage.querySelectorAll('[data-thread]').length === 2 && words() === '');
+    p.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const q = mountOffice(stage, { state: { get: () => ({}) }, onShow: (on) => presses.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    q.account({ may: true, can: false, given: false, view: null }); run();
+    check('no computer reporting is said', /No computer on this account/.test(words()) && !btn());
+    q.account({ may: false, can: false, given: false, view: null }); run();
+    check('*** somebody it is not shown to is told so; a screen is offered no button ***', /not shown to the person/.test(words()) && !btn() && !stage.querySelector('[data-thread]'));
+    q.account({ may: false, can: true, given: false, view: null }); run();
+    btn().click();
+    check('a person signed in may show it to them', J(presses) === J([true]) && /Saving/.test(stage.querySelector('[data-ao-shown]').textContent));
+    q.notShown(); run();
+    check('...a refusal is said', /could not be saved/.test(stage.querySelector('[data-ao-shown]').textContent));
+    q.account({ may: true, can: true, given: true, view: read.view }); run(); btn().click();
+    check('...and may stop again', /Stop/.test(btn().textContent) && J(presses) === J([true, false]));
+    q.destroy(); stage.innerHTML = '';
   }
 
   section('the ports: any data can drive any station');
