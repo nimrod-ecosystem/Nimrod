@@ -368,6 +368,27 @@ try {
     lh.open('song');
   }
 
+  section('a point for one opened by a press (2026-12-30)');
+  {
+    const kept = [], makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {},
+      append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
+    let armed = [], n = 0;
+    const clock = { setTimer: (fn, ms) => { armed.push({ id: ++n, fn, ms }); return n; }, clearTimer: (id) => { armed = armed.filter((x) => x.id !== id); } };
+    const fire = async () => { const due = armed; armed = []; for (const x of due) x.fn(); await new Promise((r) => setTimeout(r, 30)); };
+    const h4 = createHistoryHub(), a = mount(HISTORY_TYPE, { opens: 'day' }, { historyHub: h4, makeEvents, ...clock }), b = mount(HISTORY_CHOOSE_TYPE, {}, { historyHub: h4, makeEvents, ...clock });
+    await until(() => h4.status() === 'ready');
+    h4.open(h4.items()[0].item.id); await fire();
+    check('opened, but not by a press here: nothing', !kept.length, J(kept));
+    a.press('next'); const id = h4.current().id; await fire();
+    check('*** Later, and left up: one School point, marked with it ***', kept.length === 1 && kept[0].data.type === 'School' && kept[0].data.tags.includes(`fact:${id}`), J(kept));
+    a.press('next'); h4.shuffle(); await fire();
+    check('*** changed by itself before it was read: nothing ***', kept.length === 1, J(kept));
+    b.press('shuffle'); await fire();
+    check('Shuffle, pressed, is a press', kept.length === 2 || kept.filter((x) => x.data.tags.includes(`fact:${h4.current().id}`)).length === 1, J(kept));
+    for (const x of [a, b]) { x.h.destroy(); x.el.remove(); }
+    check('no timer is left', !armed.length);
+  }
+
   section('left and listed');
   const were = [p, m, t, n]; for (const x of were) x.h.destroy();
   check('gone when removed, and the hub no longer calls them', were.every((x) => x === t || !x.el.innerHTML));

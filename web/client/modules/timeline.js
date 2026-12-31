@@ -33,6 +33,7 @@ import { createWordLevel } from '../word_filter.js';
 import { createPorts } from '../ports.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
+import { createFactPoints } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL, or both together on
 // one line (her medicines beside the moon landing, if somebody wants that): one Timeline for everything, not a second
 // timeline for data. A day's lines from one table are one mark (twelve results from one blood test are one visit to the
@@ -337,7 +338,7 @@ const pct = (x) => `${(x * 100).toFixed(3)}%`;
  * `state` is `{ get, set }` (its settings, and `sel`, `zoom` and `center`); `onChoose(entry)` hears each new choice.
  */
 export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose = () => {}, now = () => new Date(),
-  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub, getWeights = sharedWeights } = {}) {
+  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub, getWeights = sharedWeights, facts = null } = {}) {
   let index = null;
   let entries = [];
   let scale = scaleOf('even', 0);
@@ -457,7 +458,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (r.width && kept.some((k) => r.left < k.right + gap && r.right + gap > k.left)) el.style.visibility = 'hidden'; else kept.push(r);
     }
   }
-  function choose(i, { follow = true } = {}) {
+  function choose(i, { follow = true, pressed = false } = {}) {
     if (i < 0 || i >= entries.length) return false;
     const e = entries[i];
     const patch = { sel: e.item.id };
@@ -469,9 +470,17 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     place(patch, e);
     past()?.touch(); past()?.open(e.item.id);
     render();
+    read(pressed ? e.item : null);
     try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
     if (cfg().readAloud) sayNow();
     return true;
+  }
+  // A POINT FOR ONE OPENED BY A PRESS, by the rule of the Did you know panel (fact_points.js): up for a few seconds, once for each. One that
+  // came from a link, a shuffle, or another panel ends the wait. A line of somebody's own data is never a fact, and never in the points' log.
+  let reading = null;
+  function read(item) {
+    reading = item && item.kind !== 'data' ? item.id : null;
+    if (reading) facts?.opened(item); else facts?.closed();
   }
   function sayNow() { const i = selIndex(); if (i >= 0) { try { say(entries[i].item.kind === 'data' ? dataCardWords(entries[i].item) : cardWords(entries[i].item)); } catch (err) { console.error('timeline: say', err); } } }
   function zoomBy(d) {
@@ -488,15 +497,17 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     entries.forEach((e, i) => { const d = y < e.a ? e.a - y : y > e.b ? y - e.b : 0; if (d < bd) { bd = d; best = i; } });
     return choose(best);
   }
+  const step = (d) => choose(selIndex() + d, { pressed: true });
+  function sayPressed() { const i = selIndex(); if (i >= 0) read(entries[i].item); sayNow(); }
   const onClick = (ev) => {
     const mark = ev.target?.closest?.('[data-tl-id]');
-    if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false }); return; }
+    if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false, pressed: true }); return; }
     const b = ev.target?.closest?.('[data-tl-act]');
     if (!b || b.disabled) return;
     past()?.touch();
     const act = b.getAttribute('data-tl-act');
-    if (act === 'next') choose(selIndex() + 1); else if (act === 'prev') choose(selIndex() - 1);
-    else if (act === 'in') zoomBy(1); else if (act === 'out') zoomBy(-1); else if (act === 'say') sayNow();
+    if (act === 'next') step(1); else if (act === 'prev') step(-1);
+    else if (act === 'in') zoomBy(1); else if (act === 'out') zoomBy(-1); else if (act === 'say') sayPressed();
   };
   mount?.addEventListener?.('click', onClick);
   render();
@@ -510,10 +521,11 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   // The settings can arrive after the panel opens (a screen draws its last copy first).
   const offForget = state?.subscribe?.(() => forgetData());
   return {
-    next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
+    next: () => step(1), prev: () => step(-1), say: sayPressed, zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1), goYear,
     refresh() {
       recompute();
+      if (reading && entries[selIndex()]?.item.id !== reading) read(null);
       // Opened in another panel: the view follows it there, as it does for a step here.
       const i = past() ? selIndex() : -1;
       if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
@@ -533,6 +545,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let panel = null;
+    let facts = null;
     let ports = null;
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let offWords = () => {};
@@ -549,7 +562,8 @@ registerModule(
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         const past = ctx.historyHub || historyHub();
-        panel = mountTimeline(mount, { getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
+        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus });
+        panel = mountTimeline(mount, { facts, getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: TL_TYPE }); },
           onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', e.item.kind === 'data' ? e.item.line : itemLine(e.item)); } });
         bar.attach(mount); bar.set(state.get?.());
@@ -575,6 +589,7 @@ registerModule(
       destroy() {
         bar.destroy();
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
+        facts?.destroy(); facts = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
         try { offHub(); } catch { /* gone */ } try { offPast(); } catch { /* gone */ } try { offShuffle(); } catch { /* gone */ }
