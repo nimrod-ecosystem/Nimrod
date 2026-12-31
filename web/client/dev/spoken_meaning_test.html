@@ -64,6 +64,23 @@ try {
   for (const said of ['is do not disturb on', 'do not ask robin about do not disturb', 'dont ask about do not disturb', 'tell robin do not disturb is over', 'ask me about do not disturb', 'what is do not disturb', 'do not disturb for a while maybe'])
     same(`*** "${said}" does nothing ***`, dndFor(said), null);
 
+  // ---- heard wrong (Mike, 2026-12-31: six tries, and "I do not know who ... Bud is")
+  const N = ['Robin Hill', 'Lee', 'Pat'], hill = { act: 'start', to: 'robin hill' };
+  for (const said of ['as robin about do not disturb', 'robin about the sturb', 'robin do not disturbed', 'task robin about due not disturb', 'ask robin if she needs to step out before do not disturb',
+    'i want do not disturb ask robin', 'ask if robin minds do not disturb', 'ask robin about D&D', 'robin you are not allowed to disturb', 'let robin know i won\'t do not disturb', 'here is robin do not disturb the season', 'check with robin about doing not disturb', 'hey asked robin a boat the do not dis turb thing'])
+    same(`*** "${said}" asks Robin ***`, dndFor(said, N)?.to && whomToAsk(dndFor(said, N).to, { owner: 's', people: [S, R, L].map((p) => ({ ...p, kind: 'mine' })) }), { id: 'r' });
+  same('..."I want do not disturb, ask Robin" is the whole name', dndFor('i want do not disturb ask robin', N), hill);
+  for (const said of ['do not disturb robin', 'dont ask robin about do not disturb', 'please do not ever ask robin about do not disturb', 'stop asking robin about do not the sturb please now', 'is robin on do not disturb', 'tell robin do not disturb is over', 'open the photos', 'ask robin to come here', 'robin', 'show the curb'])
+    same(`*** "${said}" still does nothing here ***`, dndFor(said, N), null);
+  same('two people named: whom is still what stands after "ask"', dndFor('ask robin if lee can have do not disturb', N)?.to, 'robin');
+  same('the words alone, heard wrong', dndFor('ask about the sturb', N), start);
+  { const all = [S, R, L].map((p) => ({ ...p, kind: 'mine' })), P = { id: 'p', name: 'Pat', kind: 'shared' }, w = (n) => whomToAsk(n, { owner: 's', people: [...all, P] });
+    for (const n of ['robin bud', 'robin but do', 'rubin bud', 'robin hill a boat']) same(`*** "${n}" is Robin, with others here ***`, w(n), { id: 'r' });
+    check('two people in it: asks for one name', /one name: Lee or Robin Hill/.test(w('robin and lee').why || ''), J(w('robin and lee')));
+    check('*** "Robin\'s nurse" is not Robin ***', !w("robin's nurse").id && !w('robin s nurse').id && !w('the nurse').id);
+    check('somebody with their own login, and the screen\'s own person, heard with more', /own login/.test(w('pat bud').why || '') && /own, so nobody/.test(w('sam bud').why || ''), J([w('pat bud'), w('sam bud')]));
+    check('*** a name nobody has: what was heard, and who there is ***', /heard “zork”.*Robin Hill/.test(w('zork').why || ''), J(w('zork'))); }
+
   // ---- come, intercom
   for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask her to come here', ''], ['ask everyone to come here', 'everyone']])
     same(`"${said}" asks "${want}"`, comeAskFor(said)?.name, want);
@@ -81,6 +98,11 @@ try {
     s.start();
     return { say: (t) => ear.on(`computer please ${t}`), raw: (t) => ear.on(t), got, fired, heard, asks, s };
   }
+  { const people = [{ id: 'r', name: 'Robin Hill', names: ['robin hill', 'robin'] }, { id: 'l', name: 'Lee', names: ['lee'] }, { id: 'self', name: 'Sam', names: ['sam'] }];
+    const q = layer({ playAs: () => ({ games: [], people }) });
+    q.say('as robin bout the sturb'); q.say('sam wants do not disturb');
+    same('*** said to the screen and heard wrong: Robin is asked; the screen\'s own name asks nobody by name ***', q.got.map(([, p]) => [p.act, p.to ?? null]), [['start', 'robin hill'], ['start', null]]);
+    q.raw('robin do not disturb'); same('*** and nothing without the wake phrase ***', q.got.length, 2); q.s.destroy(); }
   let k = layer();
   k.say('could you turn it up for me please'); k.say('raise the sound');
   same('*** two ways to say louder ***', k.fired, ['volume-up', 'volume-up']);
@@ -95,6 +117,9 @@ try {
 
   // ---- the person's own AI
   const ai = (text) => ({ calls: [], chat(m) { this.calls.push(m); return Promise.resolve({ ok: true, text }); } });
+  { const { mayAskMyAI, freeAI, SPEECH_FIELDS } = await import('../input_speech.js'), f = SPEECH_FIELDS.find((x) => x.key === 'speechMyAI');
+    check('*** nothing said costs money until somebody chooses it: only an AI on this computer is asked ***', f.default === 'free' && mayAskMyAI({}) === 'free' && freeAI('local') && !freeAI('claude') && !freeAI('online') && !freeAI(null));
+    check('...the choice says a saved key can cost, and a choice made before counts', /cost/.test(f.options.find((o) => o.value === true).label) && mayAskMyAI({ speechMyAI: true }) === 'any' && mayAskMyAI({ speechMyAI: false }) === null); }
   const with_ = (a) => layer({ understand: (said, table) => askAI(a, said, table) });
   let a = ai('Volume up');
   k = with_(a);

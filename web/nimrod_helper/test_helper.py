@@ -773,6 +773,9 @@ def install_tests(tmp: Path):
     cmd = reg.get(W.RUN_KEY, W.RUN_VALUE)
     check('install: starts with Windows: one Run value, the helper\'s launcher with `run`',
           cmd == f'"{lay.pythonw}" "{lay.launcher}" run', cmd)
+    check('*** install: a link starts the helper again, and carries nothing from the page that opened it ***',
+          reg.get(W.LINK_KEY + r'\shell\open\command', '') == cmd and '%' not in cmd and reg.get(W.LINK_KEY, 'URL Protocol') == ''
+          and W.LINK_START in (menu / 'Start the Nimrod helper.url').read_text())
     entry = reg.keys.get(W.UNINSTALL_KEY, {})
     check('install: in the Apps list, its Uninstall runs the helper\'s own uninstall',
           entry.get('DisplayName') == 'Nimrod helper' and entry.get('UninstallString') == f'"{lay.pythonw}" "{lay.launcher}" uninstall'
@@ -844,6 +847,7 @@ def install_tests(tmp: Path):
                       remove_home=lambda l: (removed_home.append(l.home), 'removing home')[1])
     check('*** uninstall: start-with-Windows gone, the Apps entry gone, the Start menu folder gone ***',
           reg.get(W.RUN_KEY, W.RUN_VALUE) is None and W.UNINSTALL_KEY not in reg.keys and not menu.exists(), reg.keys)
+    check('uninstall: the link is gone, and every key under it', not [k for k in reg.keys if k.startswith(W.LINK_KEY)], list(reg.keys))
     check('uninstall: the data folder (settings, logs, the pass phrase) is gone', not data.exists()
           and not S.secret_path(data).exists())
     check('*** uninstall: a model place OUTSIDE the data folder is left alone ***', (tmp / 'hfcache' / 'keep.txt').exists())

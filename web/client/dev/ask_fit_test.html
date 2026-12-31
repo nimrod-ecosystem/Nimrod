@@ -9,7 +9,7 @@
 <script type="module">
 import { createDndHost } from '../dnd_host.js';
 const out = document.getElementById('results');
-let passed = 0, failed = 0;
+let passed = 0, failed = 0, chimes = 0;
 function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
 const frame = (w, h) => new Promise((done) => {
   const f = document.createElement('iframe');
@@ -27,7 +27,7 @@ try {
     const row = { phase: 'asking', setAt: Date.now(), startsAt: 0, ask: ['robin'] };
     const st = (r) => ({ get: () => r, set() {}, load: async () => {}, subscribe: () => () => {} });
     const d = createDndHost({ host, people: async () => [{ id: 'sam', name: 'Alexandria' }, { id: 'robin', name: 'Robin' }], selfId: () => 'robin',
-      makePersonState: (pid) => st(pid === 'sam' ? row : {}), askLook: () => 'large', askBox: () => into });
+      makePersonState: (pid) => st(pid === 'sam' ? row : {}), askLook: () => 'large', askGlow: () => 'move', say: () => {}, chime: () => { chimes += 1; }, askBox: () => into });
     await d.ready; await sleep(60);
     const q = doc.querySelector('.dnd-ask-big'), name = `${w} by ${h}, ${where}`;
     if (!q) { check(`${name}: the question is there`, false); d.destroy(); f.remove(); continue; }
@@ -38,8 +38,20 @@ try {
     check(`*** ${name}: every answer is whole, uncovered, and big enough to press ***`, bad.length === 0 && q.querySelectorAll('.dnd-btn').length >= 3, bad.join(', '));
     check(`${name}: nothing to scroll`, q.scrollHeight <= q.clientHeight + 1, `${q.scrollHeight} in ${q.clientHeight}`);
     if (w === 1920 && where === 'screen') check('a large screen keeps the large question', q.style.getPropertyValue('--ask-k') === '1', q.style.getPropertyValue('--ask-k'));
-    d.destroy(); f.remove();
+    if (w === 1920 && where === 'screen') {
+      const cs = (el, p) => f.contentWindow.getComputedStyle(el, p), yes = q.querySelector('[data-dnd-act="yes"]'), edge = () => doc.querySelector('.dnd-ask-edge');
+      const moving = !f.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      check('*** a light goes round Yes and No, and the edge of the screen breathes ***', !!edge() && (!moving || (cs(yes, '::before').animationName === 'dnd-ask-round' && cs(edge()).animationName === 'dnd-ask-breathe')));
+      check('...slowly: far under three a second', !moving || parseFloat(cs(edge()).animationDuration) >= 2);
+      check('...never in the way of a press', cs(edge()).pointerEvents === 'none');
+      check('*** one soft chime for the question, not one a second ***', chimes === 1, String(chimes));
+    }
+    d.destroy();
+    check(`${name}: gone, and its light with it`, !doc.querySelector('.dnd-ask-edge') && !doc.querySelector('.dnd-live'));
+    f.remove(); chimes = 0;
   }
+  const { askGlowOf } = await import('../dnd.js');
+  check('the light moves unless less movement was asked for, or it was turned off', askGlowOf({}) === 'move' && askGlowOf({}, true) === 'still' && askGlowOf({ dndAskGlow: 'off' }, true) === 'off');
 } catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
 const s = document.getElementById('summary');
 s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;

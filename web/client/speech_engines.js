@@ -739,7 +739,7 @@ export function connectEngine({
           if (!info.wake.length) { set('refused', 'no wake detector'); return; }
           sendJson({ type: 'wake', on: true });
         } else {
-          if (mode) sendJson({ type: 'mode', mode: mode.mode, grammar: mode.grammar || null });
+          if (mode) sendJson({ type: 'mode', mode: mode.mode, grammar: mode.grammar || null, ...(mode.commands ? { commands: true } : {}) });
           if (spk?.on) askSpeakers();
         }
         set('ready');
@@ -797,8 +797,8 @@ export function connectEngine({
     end(id) { if (current !== id) return false; current = null; return sendJson({ type: 'end', utteranceId: id }); },
     cancel(id) { if (current !== id) return false; current = null; return sendJson({ type: 'cancel', utteranceId: id }); },
     setMode(m) {
-      mode = m && typeof m === 'object' ? { mode: m.mode, grammar: Array.isArray(m.grammar) ? m.grammar : null } : null;
-      if (state === 'ready' && mode) sendJson({ type: 'mode', mode: mode.mode, grammar: mode.grammar });
+      mode = m && typeof m === 'object' ? { mode: m.mode, grammar: Array.isArray(m.grammar) ? m.grammar : null, commands: m.commands === true } : null;
+      if (state === 'ready' && mode) sendJson({ type: 'mode', mode: mode.mode, grammar: mode.grammar, ...(mode.commands ? { commands: true } : {}) });
     },
     /** subtitle learning: the learned words, from the next utterance on (sent only where hello said hints). */
     setHints(words) {

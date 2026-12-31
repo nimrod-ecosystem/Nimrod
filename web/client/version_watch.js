@@ -315,7 +315,8 @@ const CHIP_CSS = `
   border:1px solid var(--accent,#2c6e49);background:var(--surface,#fff);color:var(--text,#111)}
 .vw-chip button[data-version-reload]{background:var(--accent,#2c6e49);color:var(--on-accent,#fff)}
 .vw-chip button[data-version-later]{border-color:transparent;padding:0 10px}
-.vw-chip.vw-big{font-size:20px;padding:8px 8px 8px 20px}
+.vw-chip button[disabled]{opacity:.6}
+.vw-chip.vw-big{font-size:20px;flex-wrap:wrap;padding:8px 8px 8px 20px}
 .vw-chip.vw-big button{min-height:56px;min-width:56px;padding:0 24px}
 `;
 let currentChip = null;
@@ -324,9 +325,9 @@ export function pageVersionChip() { return currentChip; }
 
 /**
  * THE BUTTON ITSELF, for a page and for a screen (Mike, 2026-12-31: the Pis have no keyboard, "I would like that rather than to hit the
- * Control-Shift-R"). `big`: finger-sized, for a screen across the bed. show(), hide(), shown(), destroy(). `later` hides it until a NEWER version.
+ * Control-Shift-R"). `above()`: how many px at the bottom to stay off (a dashboard's bar). `all`: "All when idle" beside it (screen_idle.js): run, and answer the words to show. `big`: finger-sized, for a screen across the bed. show(), hide(), shown(), destroy(). `later` hides it until a NEWER version.
  */
-export function mountReloadChip({ doc = document, host = null, reload = () => location.reload(), big = false } = {}) {
+export function mountReloadChip({ doc = document, host = null, reload = () => location.reload(), big = false, all = null, above = null } = {}) {
   if (!doc.getElementById(CHIP_STYLE_ID)) {
     const st = doc.createElement('style');
     st.id = CHIP_STYLE_ID;
@@ -337,6 +338,9 @@ export function mountReloadChip({ doc = document, host = null, reload = () => lo
   let put = null;              // the version somebody said "not now" to
   let now = null;
   const hide = () => { if (el) el.hidden = true; };
+  const place = () => { if (el && above) { try { el.style.bottom = `${Math.max(16, above(el) || 0)}px`; } catch (err) { console.error('version chip', err); } } };
+  const view = doc.defaultView;
+  if (above) view?.addEventListener('resize', place);
   function show(version = '') {
     now = version;
     if (put !== null && put === version) return;
@@ -347,16 +351,25 @@ export function mountReloadChip({ doc = document, host = null, reload = () => lo
       el.dataset.versionChip = '';
       el.innerHTML = '<span>A new version is ready</span>'
         + '<button type="button" data-version-reload>Reload</button>'
+        + (all ? '<button type="button" data-version-all title="Reload every screen on this account, each when nobody is using it">Reload all when idle</button>' : '')
         + '<button type="button" data-version-later aria-label="Not now" title="Not now">×</button>';
       el.addEventListener('pointerdown', (e) => e.stopPropagation());      // a press on it is not a press on the panel under it
       el.addEventListener('click', (e) => e.stopPropagation());
       el.querySelector('[data-version-reload]').addEventListener('click', () => { try { reload(); } catch (err) { console.error('version chip', err); } });
+      el.querySelector('[data-version-all]')?.addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        const says = await Promise.resolve().then(all).catch(() => 'That did not reach the site. Press again');
+        b.disabled = false;
+        if (el) el.querySelector('span').textContent = String(says || '');
+      });
       el.querySelector('[data-version-later]').addEventListener('click', () => { put = now; hide(); });
       (host || doc.body || doc.documentElement).append(el);
     }
     el.hidden = false;
+    place();
   }
-  return { show, hide, shown: () => !!el && !el.hidden, destroy() { el?.remove(); el = null; } };
+  return { show, hide, shown: () => !!el && !el.hidden, destroy() { view?.removeEventListener('resize', place); el?.remove(); el = null; } };
 }
 
 export function mountVersionChip({

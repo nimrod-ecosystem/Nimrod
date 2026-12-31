@@ -122,6 +122,33 @@
   font-size: max(14px, .5em); min-height: max(44px, calc(max(48px, 8vmin) * var(--ask-k, 1))); min-width: max(64px, calc(max(88px, 14vmin) * var(--ask-k, 1))); border-width: max(2px, .3vmin);
 }
 .dnd-live.dnd-ask-big .dnd-btn:focus-visible { outline: .6vmin solid var(--on-dark, #fff); outline-offset: .4vmin; }
+/* While a large question is up, the microphone in the corner is not drawn: a see-through question (the person's own choice) sits over it
+   on a small screen, and two sets of words on top of each other cannot be read. It is back with the answer. */
+.kiosk:has(.dnd-ask-big) :is(.voice-mark, .voice-fix) { visibility: hidden; }
+/* THE LIGHT AROUND IT (Mike, 2026-12-31; dnd.js argues it): a bright tail goes round Yes and No, inside each one's border, and the
+   screen's edge breathes. Only transform and opacity are animated. Still: the same light, not moving. The words' own color and the
+   theme's accent, so it reads on every theme; the button's face stays plain behind its word. */
+.dnd-live[data-ask-glow] { --ask-face: var(--letterbox, #111); }
+.dnd-live.dnd-ask-in-space[data-ask-glow], .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .dnd-live[data-ask-glow] { --ask-face: var(--surface); }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"]) { position: relative; isolation: isolate; overflow: hidden; }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: conic-gradient(transparent 35%, var(--accent, currentColor) 72%, currentColor 98%, transparent);
+}
+.dnd-live[data-ask-glow="still"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { background: var(--accent, currentColor); }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::after {
+  content: ""; position: absolute; z-index: -1; inset: max(5px, 1vmin); border-radius: .7em; background: var(--ask-face);
+}
+.dnd-ask-edge {
+  position: fixed; inset: 0; pointer-events: none; z-index: var(--z-floating, 900);
+  box-shadow: inset 0 0 0 max(6px, 1.2vmin) var(--on-dark, #fff), inset 0 0 max(40px, 12vmin) max(14px, 3vmin) var(--accent, #fff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dnd-live[data-ask-glow="move"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { animation: dnd-ask-round 2.8s linear infinite; }
+  .dnd-ask-edge[data-ask-glow="move"] { animation: dnd-ask-breathe 2.4s ease-in-out infinite alternate; }
+}
+@keyframes dnd-ask-round { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(1turn); } }
+@keyframes dnd-ask-breathe { from { opacity: .2; } to { opacity: 1; } }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
    still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
 .dnd-frame {
@@ -233,6 +260,11 @@
 .kiosk[data-panel-surface="veil"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space),
 .kiosk[data-panel-surface="clear"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) {
   background: var(--notice-veil, var(--surface)); color: var(--text); box-shadow: 0 0 0 .5vmin currentColor;
+}
+/* ...but not on a small screen, where it covers another panel's words line for line (looked at, 480 by 320, 2026-12-31): the theme's own
+   surface there. 600 px high or 900 wide is a small Pi screen or a phone; a bigger one has room round the question. */
+@media (max-height: 600px), (max-width: 900px) {
+  .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) { background: var(--surface); }
 }
 .kiosk[data-panel-surface="veil"] .notify-pop, .kiosk[data-panel-surface="clear"] .notify-pop { background: var(--notice-veil, var(--surface)); }
 .kiosk[data-panel-surface="veil"] .live-notices .live-note:not([data-urgent]),

@@ -104,6 +104,7 @@ import { CALL_ENDED, CALL_INCOMING } from './modules/call.js';
 import {
   createVersionWatch, fetchSiteVersion, pickUpVersionsOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS, RELOAD_CHIP_FIELD, mountReloadChip,
 } from './version_watch.js';
+import { barOver } from './ask_fit.js';
 // 2026-10-05: LOCK THIS SCREEN -- everything inside keeps working, setup included; the ways out to the computer and
 // in to the account go (screen_lock.js; narrowed the same day).
 import {
@@ -167,7 +168,7 @@ import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.2
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, mayAskMyAI, HEARING_TOPIC, CONVERSATION_TOPIC,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, mayAskMyAI, freeAI, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
 import { pressSpoken } from './spoken_choices.js';
 import { attachCursorDrive } from './cursor_drive.js';
@@ -213,7 +214,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
@@ -307,6 +308,7 @@ import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
 import { authHeaders, pageIsOver } from './auth.js';
+import { createScreenIdle, createReloadAll, soundNeedsNoPress, mountFullAgain, RELOAD_ALL_URL, RELOAD_ALL_TOPIC } from './screen_idle.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -1860,17 +1862,18 @@ export async function mountKiosk(root, {
   // program they chose on this device (nimrod_ai.js), or the account's Claude WITH ITS OWN KEY SAVED. Never a Claude somebody else
   // lends (`shared`): that spends their money on a sentence they never heard. No AI: null, and the screen asks to hear it again.
   // "Has it a key" is asked once and kept for ten minutes, so a key saved today is used without a reload.
-  let voiceAI = null;            // { at, ai } the last answer, null `ai` for none
-  async function myVoiceAI() {
-    if (voiceAI && Date.now() - voiceAI.at < 10 * 60 * 1000) return voiceAI.ai;
+  let voiceAI = null;            // { at, ai, which } the last answer, null `ai` for none
+  async function myVoiceAI(which) {
+    if (voiceAI && voiceAI.which === which && Date.now() - voiceAI.at < 10 * 60 * 1000) return voiceAI.ai;
     let ai = null;
     try {
-      if (makeVoiceAI) ai = await makeVoiceAI();
+      if (makeVoiceAI) ai = await makeVoiceAI(which);
       else if (!makeState || realRow) {
         const m = await import('./nimrod_ai.js');
         let chosen = null;
         try { chosen = globalThis.localStorage?.getItem(m.AI_BACKEND_KEY) || null; } catch { chosen = null; }
-        if (chosen && chosen !== 'claude') ai = m.deviceAI({ user });
+        if (which !== 'any' && !freeAI(chosen)) ai = null;
+        else if (chosen && chosen !== 'claude') ai = m.deviceAI({ user });
         else {
           const claude = m.accountAI({ user });
           const st = await claude.status();
@@ -1878,10 +1881,10 @@ export async function mountKiosk(root, {
         }
       }
     } catch (err) { console.error('kiosk: the AI for spoken commands', err); ai = null; }
-    voiceAI = { at: Date.now(), ai };
+    voiceAI = { at: Date.now(), ai, which };
     return ai;
   }
-  const understandWith = (r) => (mayAskMyAI(r) ? async (said, table) => { const ai = await myVoiceAI(); return ai && !torn ? askAI(ai, said, table) : null; } : null);
+  const understandWith = (r) => (mayAskMyAI(r) ? async (said, table) => { const ai = await myVoiceAI(mayAskMyAI(r)); return ai && !torn ? askAI(ai, said, table) : null; } : null);
   function startSpeechNow(r) {
     const sw = speechSwitchFrom(r);
     const subsOn = r.subtitlesOn === true;
@@ -1999,6 +2002,7 @@ export async function mountKiosk(root, {
         already: sw.on ? announcedNow : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
         openListen: sw.on ? openListenNow : null,
+        everyWord: () => subsOn || !!voiceRec?.options?.().on || callOnNow(),
         // conversation mode (row 2.797): "left" presses the game's Go left (spoken_choices.js).
         choose: sw.on ? (text) => pressSpoken(text, spokenGames()) : null,
         // play as (row 2.80): the games and names, read when heard (an arrow: `playAs` is declared further down).
@@ -10638,6 +10642,13 @@ export async function mountKiosk(root, {
         // (2026-12-13, notes JI 3 and JJ 5) somebody else's question to this screen's person: large, where their notifications
         // show (dnd.js askLookOf); in their space on this dashboard when they chose one and it is picked here.
         askLook: () => askLookOf(settings.get() || {}, notifyHost?.how?.() || 'popup'),
+        // Less movement only when a person asked for it: `sceneMotion` is also still on a slow device, and this light is cheap there.
+        askGlow: () => {
+          let calm = false;
+          try { const a = avatarContextNow(); calm = !!(a && (a.reduceMotion || a.deviceReduced)) || sceneSetting(SCENE_MOTION_KEY) === 'still'; } catch { calm = false; }
+          return askGlowOf(settings.get() || {}, calm);
+        },
+        chime: () => { if (askChimes(settings.get() || {}) && !quietNow()) playSound('chime-soft', { level: shortSoundLevel(audio) }); },
         askBox: () => {
           let how = 'popup';
           try { how = notifyHost?.how?.() || 'popup'; } catch { how = 'popup'; }
@@ -12710,12 +12721,44 @@ export async function mountKiosk(root, {
     };
     // THE RELOAD BUTTON (Mike, 2026-12-31): a Pi has no keyboard, so a new version is a press away on every dashboard, whether or not it
     // picks versions up by itself. Pressed, it goes now: the person at the screen decided, so none of the holds above apply.
-    const reloadNow = () => { if (!torn) { markKeepPlace(session, { boot: bootProfileId, id: profileId }); reloadPage(); } };
-    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: reloadNow });
+    // It comes back to the same dashboard, with the module opened over it, the panel made bigger, and full screen (below the first mount).
+    const reloadNow = (more = null) => {
+      if (torn) return;
+      let over = null, bigger = null;
+      try { const c = voiceOpen.current(); if (c) over = { type: c.type, place: c.place }; } catch { /* nothing open */ }
+      try { bigger = promotedScreen || arr.promotedId?.() || null; } catch { /* none */ }
+      markKeepPlace(session, { boot: bootProfileId, id: profileId, over, bigger, screen: !!promotedScreen, full: fullscreenKind(fsOpts()) === 'page', shuffle: more?.shuffle === true });
+      reloadPage();
+    };
+    // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
+    let musicNow = null, soundFree = false;
+    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
+    const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
+    const askReload = async (method) => {
+      const r = await fetch(RELOAD_ALL_URL, { method, cache: 'no-store', headers: authHeaders(user) });
+      if (!r.ok) throw new Error(`reload all: ${r.status}`);
+      return r.json();
+    };
+    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET')), sign: screenIdle, between: () => quietKindNow() !== 'video',
+      skipOk: () => soundFree && !!musicNow?.shuffle, act: ({ skip }) => reloadNow({ shuffle: skip }),
+      ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}), ...(vo.checkMs != null ? { checkMs: vo.checkMs } : {}) });
+    const everyScreen = async () => {
+      await (vo.pressReload ? vo.pressReload() : askReload('POST'));
+      reloadAll.look();
+      return 'Each screen reloads once nobody is using it and its music stops';
+    };
+    offsScreen.push(bus.subscribe(MUSIC_NOW_TOPIC, (n) => { const was = musicNow; musicNow = n || null; if (was?.playing && (!n?.playing || n.paused)) reloadAll.check(); }));
+    offsScreen.push(bus.subscribe('music/track-next', () => { reloadAll.skipped(); }));
+    offsScreen.push(bus.subscribe(RELOAD_ALL_TOPIC, (p) => { try { p?.claim?.(); } catch { /* its own */ } everyScreen().then(sayNote, () => sayNote('That did not reach the site. Try again.')); }));
+    if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
+    offsScreen.push(() => reloadAll.destroy());
+    reloadAll.start();
+    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
     offsScreen.push(() => reloadChip.destroy());
-    offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, reloadNow));
+    offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, () => reloadNow()));
     try { const off = settings.subscribe?.(paintChip); if (typeof off === 'function') offsScreen.push(off); } catch { /* read at the next version */ }
     try {
       versionWatch = createVersionWatch({
@@ -12725,7 +12768,7 @@ export async function mountKiosk(root, {
         hold: versionHold,
         quietKind: quietKindNow,
         // after a restart (row 2.70): a new version is not a restart -- the person comes back where they were.
-        act: reloadNow,
+        act: () => reloadNow(),
         storage: vo.storage !== undefined ? vo.storage
           : (session || (() => { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch { return null; } })()),
         ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}),
@@ -12975,6 +13018,21 @@ export async function mountKiosk(root, {
   // place, with Home behind it on the trail. One that has gone since (or will not load) leaves Home showing.
   if (keepPlace && keepPlace.boot === bootProfileId && keepPlace.id && keepPlace.id !== profileId && !plan.redirectTo) {
     try { await showScreen(keepPlace.id); } catch (err) { console.error('kiosk: back to where it was', err); }
+  }
+  if (keepPlace && keepPlace.boot === bootProfileId && !plan.redirectTo) {
+    try {
+      if (typeof keepPlace.over?.type === 'string') voiceOpen.open(keepPlace.over.type, { place: keepPlace.over.place });
+      else if (typeof keepPlace.bigger === 'string') { promotePanel(keepPlace.bigger); if (keepPlace.screen && promotedScreen !== keepPlace.bigger) promotePanel(keepPlace.bigger); }
+    } catch (err) { console.error('kiosk: what was over it', err); }
+    if (keepPlace.full && fullscreenKind(fsOpts()) === 'none') {
+      enterFullscreen(root).then((r) => {
+        if (torn || r.ok) return;
+        const again = mountFullAgain({ host: kioskEl, enter: () => enterFullscreen(root), isFull: () => fullscreenKind(fsOpts()) !== 'none' });
+        offsScreen.push(() => again.destroy());
+      });
+    }
+    // A shuffle that a reload went into the gap of goes on. The Music panel is up by now or a moment later: 2 s is a guess at the slowest Pi.
+    if (keepPlace.shuffle) { const t = setTimeout(() => { if (!torn) bus.publish('music/shuffle', {}); }, 2000); offsScreen.push(() => clearTimeout(t)); }
   }
   // *** `?wording=1` ON A DASHBOARD: THE ONE EDITOR, ITS WORDS SHOWN (row 2.145 step 3, 2026-10-31). *** The proposal's
   // step 3 ("`?wording=1` becomes 'the editor, Words shown'"). kiosk.html tells theme.js not to open its page editor here

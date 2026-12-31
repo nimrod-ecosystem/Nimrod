@@ -507,6 +507,9 @@ export const ROUTES = {
   'look-fit':     { topic: 'view3d/look', payload: { way: 'fit' }, label: '3D view: see all of it', phrases: ['see all of it', 'show all of it'] },
   'reload-screen': { action: 'screen/reload-page', label: 'Reload this screen (picks up a new version)',
     phrases: ['reload', 'reload the page', 'reload the screen', 'refresh', 'refresh the page', 'refresh the screen', 'get the new version'] },
+  'reload-all': { action: 'screen/reload-every', label: 'Reload all my screens, each when nobody is using it',
+    phrases: ['reload all', 'reload everything', 'reload all screens', 'reload all the screens', 'reload all my screens', 'reload all devices',
+              'reload all when idle', 'reload every screen', 'refresh all', 'refresh all the screens', 'refresh everything'] },
   'charts-week': { action: 'charts/say-week', label: 'Charts: what played most this week',
     phrases: ['what played most', 'what played the most', 'what did i play', 'my most played', 'most played this week',
               'top played this week'] },
@@ -895,7 +898,7 @@ const PLAY_SEAT_WORDS = ['player', 'players', 'person', 'people'];
 //                         people and every game is hundreds of near-identical phrases - the shape such an engine
 //                         mis-hears worst. Open recognition (the default) hears all of them with no list.
 //   PLAY_HINTS_MAX 60     names handed to a Whisper-class engine as hints (a prompt: likelier, never forced). Enough for
-//                         a household and every game; a longer prompt costs speed and starts to bias ordinary speech.
+//                         a large household; a longer prompt costs speed and starts to bias ordinary speech.
 export const PLAY_GRAMMAR_MAX = 300;
 export const PLAY_HINTS_MAX = 60;
 
@@ -1075,17 +1078,20 @@ export function playPhrases(vocab, { max = PLAY_GRAMMAR_MAX } = {}) {
 }
 
 /**
- * The words a Whisper-class engine is leant towards (its `setHints`): every person's name and every game's, as they
- * are written (a hint is a prompt, so "Siobhan" helps where "siobhan" may not), people first, at most PLAY_HINTS_MAX.
+ * The words a Whisper-class engine is leant towards (its `setHints`): every person's name, as it is written (a hint is a prompt,
+ * so "Siobhan" helps where "siobhan" may not), and "do not disturb", at most PLAY_HINTS_MAX.
+ * *** NOT THE GAMES AND MODULES ANY MORE (2026-12-31). *** They were here, up to sixty names, and it leant the wrong way. Computer voices
+ * with a room's noise, on the desktop's own small.en: "ask Robin about do not disturb" came back with "Avatar" for "about", with "Book" on the
+ * end, and one clip ran on for a minute, holding up all that was said after it. The same clips with only the names and these words came back
+ * right, and about a third sooner. The titles are ordinary words, which it knows without being told.
  */
+export const COMMAND_HINTS = Object.freeze(['do not disturb']);
 export function playHints(vocab, { max = PLAY_HINTS_MAX } = {}) {
   const v = cleanVocab(vocab);
   const out = [];
   const add = (s) => { const t = String(s || '').trim(); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
   for (const p of v.people) if (p.id !== PLAY_GUEST_ID) add(p.name || p.names[0]);
-  for (const g of v.games) add(g.name || g.names[0]);
-  // voice open: the modules "open <module>" knows, after the games (a game is also a module; it is not added twice).
-  for (const m of v.modules || []) if (!m.hidden) add(m.name || m.names[0]);
+  if (out.length) COMMAND_HINTS.forEach(add);      // nobody known: nothing to send, as before
   return out.slice(0, Math.max(0, Math.floor(Number(max)) || 0));
 }
 
@@ -1691,9 +1697,12 @@ export const SPEECH_FIELDS = [
   { key: 'speechNearMiss', label: 'When what it heard is one word off a command', kind: 'toggle',
     default: SPEECH_DEFAULTS.nearMiss, level: 'standard', onLabel: 'Ask “did you mean”', offLabel: 'Do nothing',
     note: 'It only ever acts after a yes.' },
-  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'toggle', default: true, level: 'standard',
-    onLabel: 'Ask my AI what I meant', offLabel: 'Do nothing',
-    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI, on your key or your own computer. It asks “did you mean” before doing anything.' },
+  // NOTHING SPENDS MONEY WITHOUT A YES (Mike's rule): out of the box only an AI running on this computer is asked. `true` and `false` are
+  // what the first version of this row saved, so a choice made then still counts.
+  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'choice', default: 'free', level: 'standard',
+    options: [{ value: 'free', label: 'Ask my AI, only if it runs on this computer (costs nothing)' },
+      { value: true, label: 'Ask my AI, on a saved key too (can cost a little per sentence)' }, { value: false, label: 'Do nothing' }],
+    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI. With a saved key, each sentence it does not know can cost a little. It asks “did you mean” before doing anything.' },
   { key: 'speechNearMissLine', label: 'The question it asks', kind: 'text',
     default: SPEECH_DEFAULTS.nearMissLine, level: 'advanced',
     note: '{phrase} is the command it thinks it heard.' },
@@ -1779,8 +1788,10 @@ export const SPEECH_ON_FIELDS = [
     ] },
 ];
 
-/** Whether the person's own AI may be asked what was meant (kiosk.js `understandWith`). On unless turned off; it needs an AI of theirs. */
-export const mayAskMyAI = (row) => row?.speechMyAI !== false;
+/** Which AI of the person's own may be asked what was meant (kiosk.js `understandWith`): 'any' (they said yes to a key's cost), 'free', or
+ *  null. `free` is an AI program on this computer; an online address may be on a paid key, and the site cannot tell. */
+export const mayAskMyAI = (row) => (row?.speechMyAI === false ? null : row?.speechMyAI === true ? 'any' : 'free');
+export const freeAI = (backend) => backend === 'local';
 
 /** `{ on, engine }` from a settings row. Only a real `true` turns it on; a broken engine is 'local'. */
 export function speechSwitchFrom(values = {}) {
@@ -2031,6 +2042,9 @@ export function attachSpeech(input, {
   // true while a lesson or a game is in front and was pressed or spoken to within its time. Then the commands it knows
   // work without the wake phrase. Null (the default): never, exactly as before.
   openListen = null,
+  // WHETHER ANYBODY HERE WANTS EVERY WORD (subtitles, a recording, a call's captions): a function. False: the speech program is told only
+  // commands are wanted, and lets long room talk go before a command when it falls behind (speech_service COMMAND_QUEUE). Null: every word.
+  everyWord = null,
   conversationMs = SPEECH_DEFAULTS.conversationMs,         // conversation mode (row 2.776)
   conversationMaxMs = SPEECH_DEFAULTS.conversationMaxMs,
   // A CHOICE SAID BY ITS OWN WORDS in conversation mode (row 2.797): (text) => the words of the choice it pressed in the game
@@ -2507,6 +2521,8 @@ export function attachSpeech(input, {
     try { const v = playAs(); return v && typeof v === 'object' ? playVocabulary(v) : null; }
     catch (err) { console.error('speech: play as', err); return null; }
   }
+  // The people here but the screen's own person, by name: "Robin, do not disturb" is read by whom it names (dnd.js `dndFor`).
+  const othersNow = () => (playVocabNow()?.people || []).filter((p) => p.id !== PLAY_GUEST_ID && p.id !== PLAY_SELF_ID).map((p) => p.name || p.names[0]);
   // The names as hints for an engine that takes them, layered over subtitle learning's (`layerHints`), only when
   // they change. The layer is made the first time there is a name to send, so a host with none changes nothing.
   let hintLayer = null;
@@ -2579,7 +2595,8 @@ export function attachSpeech(input, {
   function pushMode() {
     if (!canPush()) return;
     const m = recognitionMode();
-    const key = `${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
+    try { m.commands = m.why !== 'answer' && typeof everyWord === 'function' && !everyWord(); } catch { m.commands = false; }
+    const key = `${m.commands}|${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
     if (key === lastModeKey) return;
     lastModeKey = key;
     try { rec.setMode(m); } catch (err) { console.error('speech: setMode', err); }
@@ -2649,7 +2666,7 @@ export function attachSpeech(input, {
   // WOULD THESE WORDS, SAID TO THE SCREEN, DO SOMETHING EXACTLY? The same matchers as `heard`, in no order: only yes or no.
   function isCommand(t) {
     if (!t) return false;
-    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
+    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t, othersNow()) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
     if (settingAskFor(t) !== null) return true;
     const pv = playVocabNow();
     if (!pv) return false;
@@ -2835,7 +2852,7 @@ export function attachSpeech(input, {
       }
       // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js `dndFor`): Mike's "give two minute warning for do not disturb" is
       // eight words, past the table's four, so it is read as a sentence -- and only when said to the screen.
-      const dn = toScreen ? dndFor(rawRest(text, w)) : null;
+      const dn = toScreen ? dndFor(rawRest(text, w), othersNow()) : null;
       if (dn) {
         closeWindow('command');   // one wake, one command
         report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
