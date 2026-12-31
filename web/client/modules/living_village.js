@@ -82,7 +82,7 @@ const STYLE = `
 .lv-rain{overflow:hidden;pointer-events:none}
 .lv button{font:inherit;cursor:pointer}
 .lv-p{position:absolute;padding:0;border:0;background:none;border-radius:8px}
-.lv-p:hover,.lv-p:focus-visible,.lv-p.is-up{outline:3px solid var(--focus,var(--highlight));outline-offset:-2px;background:color-mix(in srgb,var(--surface) 25%,transparent)}
+.lv-p:hover,.lv-p:focus-visible,.lv-p.is-up{outline:3px solid var(--focus,currentColor);outline-offset:-2px;background:color-mix(in srgb,var(--surface) 25%,transparent)}
 .lv-g{position:absolute;width:max-content;top:99%;transform:translate(-50%,-100%);min-height:min(44px,8cqw);padding:.15em .5em;border-radius:.5em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(11px,1.9cqw,26px)!important;font-weight:700;line-height:1.1}
 .lv-g.is-scan,.lv-card button.is-scan{outline:4px solid var(--scan-ring,var(--highlight));outline-offset:2px}
 .lv-pop{position:absolute;z-index:2;pointer-events:none;width:max-content;box-sizing:border-box;max-width:min(24em,60cqw);padding:.4em .7em;border-radius:.6em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(13px,1.8cqw,24px);transform:translate(-50%,-100%)}
