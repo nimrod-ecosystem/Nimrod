@@ -23,10 +23,11 @@
 // the ground-truth fallback — this is only ever an accelerant, never the only path to a
 // correct screen.
 import { authHeaders } from './auth.js';
+import { nextPollDelay } from './poll_backoff.js';
 
 export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl = '/api/stream',
                               EventSourceImpl = (typeof EventSource !== 'undefined' ? EventSource : null),
-                              fetchImpl = fetch, reconnectDelayMs = 3000,
+                              fetchImpl = fetch, reconnectDelayMs = 3000, reconnectMaxMs = 60 * 1000, now = () => Date.now(),
                               setTimer = (fn, ms) => setTimeout(fn, ms),
                               clearTimer = (id) => clearTimeout(id) } = {}) {
   const subscribers = new Map();   // url -> Set<callback>
@@ -34,6 +35,16 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
   let es = null;
   let destroyed = false;
   let reconnectTimer = null;
+  let downSince = now();           // since when there has been no connection (from the start: none yet)
+  let tries = 0;                   // since it was last up
+
+  // 3 s, then twice as long each time, to once a minute: a refusal that lasts (signed out, a server being replaced) costs little.
+  const again = () => {
+    if (destroyed) return;
+    clearTimer(reconnectTimer);
+    reconnectTimer = setTimer(connect, nextPollDelay(reconnectDelayMs, tries, reconnectMaxMs));
+    tries += 1;
+  };
 
   function notify(changedUrl) {
     const cbs = subscribers.get(changedUrl);
@@ -50,31 +61,38 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
     if (!EventSourceImpl) return;   // no EventSource in this environment — quietly inert
     try {
       const res = await fetchImpl(ticketUrl, { method: 'POST', headers: authHeaders(user) });
-      if (!res.ok || destroyed) return;
+      if (destroyed) return;
+      // *** A REFUSED TICKET IS TRIED AGAIN (2026-12-31). *** It used to end here for good: one refusal, as while the site was being
+      // updated, and the page asked for every row on its own timer until somebody reloaded it.
+      if (!res.ok) { again(); return; }
       const { ticket } = await res.json();
-      if (!ticket || destroyed) return;
+      if (destroyed) return;
+      if (!ticket) { again(); return; }
       es = new EventSourceImpl(`${streamUrl}?t=${encodeURIComponent(ticket)}`);
-      es.onopen = () => { connected = true; };
+      es.onopen = () => { connected = true; tries = 0; };
       es.onmessage = (e) => { notify(e.data); };
       // EventSource retries the connection ON ITS OWN after an error (that is the whole
       // point of the API) — but our ticket is single-use and 30s-lived, so a retry with
       // the SAME stale URL would just fail again forever. Getting a fresh ticket and
       // reconnecting from scratch is this file's job, not the browser's.
       es.onerror = () => {
+        if (connected) downSince = now();
         connected = false;
         if (destroyed) return;
         es?.close();
         es = null;
-        reconnectTimer = setTimer(connect, reconnectDelayMs);
+        again();
       };
     } catch (err) {
-      if (!destroyed) reconnectTimer = setTimer(connect, reconnectDelayMs);
+      again();
     }
   }
   connect();
 
   return {
     isConnected: () => connected,
+    /** How long there has been no connection, in ms; 0 while there is one (poll_backoff.js downPollDelay). */
+    downFor: () => (connected ? 0 : Math.max(0, now() - downSince)),
     // Returns an unsubscribe function, the same convention bus.js's own subscribe uses.
     subscribe(changedUrl, cb) {
       if (!subscribers.has(changedUrl)) subscribers.set(changedUrl, new Set());
