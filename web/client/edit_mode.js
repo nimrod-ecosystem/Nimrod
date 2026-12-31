@@ -214,7 +214,7 @@ export function targetAt(targets, node) {
  * `fields` are settings_fields.js fields (normalised). A target's `keys` pick from the module's own;
  * its `fields` are its own; no target = the whole panel's.
  */
-export function selectionFor(rec, target = null, { pressed = null, words = null } = {}) {
+export function selectionFor(rec, target = null, { pressed = null, words = null, panelActions = null } = {}) {
   const type = rec?.type || '';
   const manifest = (() => { try { return getManifest(type) || null; } catch { return null; } })();
   const title = rec?.title || manifest?.title || type || 'This panel';
@@ -279,7 +279,7 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
   // What of this changes at a press here: where it is kept, and the versions. The rest of the actions are the host's, and stay as it put them.
   const keptIds = new Set(['kept', 'use-shared', 'save-as', 'keep-version']), whole = sharedHere && !target;
   const again = !whole ? {} : { refresh() {
-    const fresh = selectionFor(rec, target, { pressed, words });
+    const fresh = selectionFor(rec, target, { pressed, words, panelActions });
     this.fields = fresh.fields; this.help = fresh.help; this.kept = fresh.kept;
     this.actions = [...(this.actions || []).filter((a) => !keptIds.has(a.id)), ...fresh.actions.filter((a) => keptIds.has(a.id))];
   }, onLater(fn) { waiting.add(fn); return () => waiting.delete(fn); } };
@@ -289,6 +289,8 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
     try { fields = [...setupFields(st, title).map((f) => normalizeField(f)).filter(Boolean), ...fields]; } catch { /* the rows without it */ }
   }
   if (beside.length) fields = [...fields, ...beside.flatMap((b) => b.fields)];
+  // What the dashboard can do with the panel as a whole (arrangement.js: put it behind the others).
+  const hostActions = target || typeof panelActions !== 'function' ? [] : (() => { try { return panelActions(rec?.id) || []; } catch (err) { console.error('edit mode: the panel', err); return []; } })();
   return {
     panelId: rec?.id || null, type, title,
     target: target ? { id: target.id, label: target.label } : null,
@@ -307,7 +309,7 @@ export function selectionFor(rec, target = null, { pressed = null, words = null 
     suggest: target?.suggest && typeof target.suggest.for === 'function' ? target.suggest : null,
     keepsTyping: target?.keepsTyping === true,
     asking: target?.asking === true,
-    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...(target?.face?.actions || []), ...keptAction]
+    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...(target?.face?.actions || []), ...hostActions, ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
         ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}) })),
@@ -744,7 +746,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
   // says whether the chosen thing has handles; when it does, its options card waits behind an "Options" button beside
   // Done, so what Edit shows first is "move this". A thing with no handles shows its card at once, as before. Edit mode
   // takes only pointer presses (above), so a switch's way through options (the menu) is unchanged.
-  handlesFor = null } = {}) {
+  handlesFor = null, panelActions = null } = {}) {
   let active = null;      // { id, rec, box, targets, chosen, sel, bar, card, view, timer, offs, optionsOpen }
   const recOf = (id) => { try { return (recs() || []).find((r) => r && r.id === id) || null; } catch { return null; } };
   const tell = () => { try { onChange(active ? { id: active.id, target: active.chosen } : null); } catch (err) { console.error('edit mode: onChange', err); } };
@@ -821,7 +823,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     active.chosen = t ? t.id : null;
     // A piece face.js found may hold the site's own words (a button's Start): both are its rows, the words and where it is.
     const words = t?.found && pressed ? siteWordsTarget(active, pressed) : null;
-    const sel = selectionFor(active.rec, t, { pressed, words });
+    const sel = selectionFor(active.rec, t, { pressed, words, panelActions });
     // The whole panel says what is on its face, each a press away: a small piece is hard to hit, and a hidden one is easy to forget.
     if (!t) {
       const later = (id) => setTimer(() => { if (active) select(id); }, 0);
@@ -876,7 +878,7 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         if (!active || active.sel !== sel) return;
         const now = targetsOf(active.rec).find((x) => x.id === id);
         if (!now) return;
-        const fresh = dress(selectionFor(active.rec, now, { pressed, words }));
+        const fresh = dress(selectionFor(active.rec, now, { pressed, words, panelActions }));
         for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'values', 'set', 'patch', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
       };
     }

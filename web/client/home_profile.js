@@ -371,6 +371,32 @@ export function currentScene(layout, theme) {
 export const sceneWants = (choiceId) => { const [kind, key] = String(choiceId || '').split(':'); return kind === 'room' ? roomPreset(key)?.wants || null : null; };
 const wantedSpot = (scene) => (scene?.kind === 'room' && roomPreset(scene.preset)?.wants ? spotsOf(presetRecipe(scene.preset))[0].id : null);
 
+/** The panel that is behind the others now, when what is behind them is a panel (room_presets.js behindPanels), or null. PURE. */
+export const behindNow = (layout) => { const spot = wantedSpot(layout?.scene); return spot ? (layout.placed || []).find((p) => p?.slot === spot)?.id || null : null; };
+
+/**
+ * PUT PANEL `id` BEHIND THE OTHERS (2026-12-31, row 2.864; Mike: "set a module as a background"). -> { layout, theme }, as applyScene.
+ * One that was behind already changes places with it, as choosing a panel for a spot does. PURE.
+ */
+export function putBehind(layout, id, { theme = null, ids = [] } = {}) {
+  const spot = wantedSpot(layout?.scene), old = behindNow(layout);
+  if (!spot) return applyScene(layout, 'room:ownPanel', { theme, ids, behind: id });
+  if (old === id) return { layout: clone(layout), theme: undefined };
+  const L = clone(layout), was = (L.placed || []).find((p) => p?.id === id), cell = (L.slots || []).indexOf(id);
+  L.scene = { kind: 'room', preset: 'ownPanel' };
+  L.placed = (L.placed || []).filter((p) => p?.id !== id && p?.id !== old);
+  if (cell >= 0) L.slots[cell] = old;
+  else if (was && old) L.placed.push({ ...was, id: old });
+  L.placed.push({ id, place: 'scene', slot: spot });
+  return { layout: L, theme: undefined };
+}
+/** ...and back in front of them: the plain background again, and the panel in the first free place. PURE. */
+export function bringInFront(layout, { theme = null } = {}) {
+  const id = behindNow(layout);
+  const r = id ? applyScene(layout, `theme:${THEMES[theme] ? theme : DEFAULT_THEME}`) : null;
+  return r && { layout: addToLayout(r.layout || { preset: 'full', slots: [null] }, id), theme: undefined };
+}
+
 export function applyScene(layout, choiceId, { theme = null, ids = [], behind = null } = {}) {
   const c = sceneChoices().find((x) => x.id === choiceId);
   if (!c) return null;

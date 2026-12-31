@@ -339,6 +339,8 @@ export function createArrangement({
   // then the settings of what is in it (the theme's scene: how it moves, the village's look). The host writes them all.
   // Absent: the background is not offered in edit mode (a preview, a nested dashboard).
   background = null,
+  // `panelActions(id)` -> [{ id, label, note?, run }], the host's buttons for a whole panel being edited (kiosk.js: behind the others).
+  panelActions = null,
   // (2026-12-27) `sceneMotion()` -> how a moving scene moves on this screen now ('gentle' | 'calm' | 'still'), the host's answer:
   // its "Moving theme scene" row, less movement, a slow computer, a panel that asks for stillness. For a place whose backdrop IS a
   // moving scene (the concert stage), which no other setting reached. Absent: the place moves unless the device asks for less.
@@ -3260,6 +3262,7 @@ export function createArrangement({
     },
     // (note GS 2 step 2) Which chosen things get handles here, so their options card waits behind "Options".
     handlesFor: (id, t) => handlesApplyTo(id, t),
+    panelActions: (id) => (typeof panelActions === 'function' && spotChoices().some((c) => c.value && c.value === id) ? panelActions(id) : []),
   }) : null;
   // `shell/edit-panel { id?, on? }`: a panel of THIS dashboard (another dashboard's id is not ours), or,
   // with no id, the focused one. `on` absent toggles.

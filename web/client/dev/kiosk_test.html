@@ -5114,6 +5114,21 @@ const toTab = (m, id) => {
         && (() => { A().editPanel('scene:room', false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
       const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
       check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
+      // 2026-12-31: "Put this behind the others", on any panel being edited.
+      const act = (x) => A()?.editSelection?.()?.actions?.find((y) => y.id === x) || null;
+      kbus.publish('shell/edit-panel', { id: a.id, on: true, from: 'menu' });
+      const L = async () => (await readOf(S.id)).kiosk?.layout;
+      check('*** a panel being edited has a button that puts it behind the others ***', await settled(() => A()?.editing?.()?.id === a.id && !!act('behind') && !act('in-front'), 6000), JSON.stringify(A()?.editSelection?.()?.actions?.map((x) => x.id)));
+      act('behind')?.run();
+      const pid = (await photo())?.id;
+      check('...pressed: it changes places with the pictures', await pollAsync(async () => { const l = await L(); return l?.placed?.find((p) => p.slot === 'behind')?.id === a.id && l.slots?.[0] === pid; }, 8000), JSON.stringify(await L()));
+      await settled(() => !!root.querySelector('.rs-fill [data-placed]'), 8000);
+      kbus.publish('shell/edit-panel', { id: a.id, on: true, from: 'menu' });
+      check('...and the button is now the way back', await settled(() => A()?.editing?.()?.id === a.id && !!act('in-front') && !act('behind'), 6000), JSON.stringify(A()?.editSelection?.()?.actions?.map((x) => x.id)));
+      check('*** the panel behind is edited in front of the others, or they would cover its card and that button ***', await settled(() => depth(sceneL()) > 200, 4000) && (() => { A().editPanel(a.id, false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
+      A().editPanel(a.id, true); await settled(() => !!act('in-front'), 4000);
+      act('in-front')?.run();
+      check('*** back in front, with the theme behind them both again ***', await pollAsync(async () => { const l = await L(); return !!l && !l.scene && JSON.stringify(l).includes(a.id) && JSON.stringify(l).includes(pid) && !JSON.stringify(l).includes('"behind"'); }, 8000), JSON.stringify(await L()));
       try { k.closeEditView(); } catch { /* not open */ }
       k.destroy();
       root.remove();
