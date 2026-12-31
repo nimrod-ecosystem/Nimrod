@@ -102,18 +102,22 @@ const strip = (svg) => {
   return `<g${id ? ` id="${id}"` : ''}>${s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, '')}</g>`;
 };
 
+const words = (k, v) => (typeof v === 'string' && v.trim() ? { [k]: v.trim().slice(0, ON_MAX) } : {});
 /** The `threads` of an answer from GET /office, checked: known states and kinds only. null when there is no list. PURE. */
 export function readThreads(v) {
   if (!Array.isArray(v)) return null;
   return v.filter((t) => t && typeof t.id === 'string' && /^[0-9a-f]{1,16}$/.test(t.id) && THREAD_STATES.includes(t.state)).slice(0, 60)
     .map((t) => ({ id: t.id, state: t.state, work: Object.hasOwn(WORK_LABELS, t.work) ? t.work : 'other',
       ...(typeof t.ai === 'string' && /^[A-Za-z][A-Za-z0-9 '-]{0,23}$/.test(t.ai) ? { ai: t.ai } : {}),
+      ...words('label', t.label), ...words('on', t.on),
       ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 80) } : {}), ...(t.private === true ? { private: true } : {}),
       ...(typeof t.open === 'string' && /^session_[A-Za-z0-9]{8,64}$/.test(t.open) ? { open: t.open } : {}) }));
 }
 
-/** What it is working on: its title, or "Private"; '' when titles are not told here. PURE. */
-export const threadTitle = (t) => t.name || (t.private ? 'Private' : '');
+/** The longest label, two lines on a nameplate (team/threads.py ON_MAX). */
+export const ON_MAX = 40;
+/** What it is working on: what the owner typed, else what its AI said, else its title, or "Private"; '' when they are not told here. PURE. */
+export const threadTitle = (t) => t.label || t.on || t.name || (t.private ? 'Private' : '');
 /** The big line on a nameplate: its nickname, or the name its AI picked. "Claude" for one that has not picked, and without any
  *  names here its kind of work. PURE. */
 export const threadName = (t) => t.nick || t.ai || (threadTitle(t) ? 'Claude' : WORK_LABELS[t.work]);

@@ -108,7 +108,7 @@ export function readAccount(v, stations) {
   const may = v.may === true;
   const view = may && v.view ? readOffice(v.view, stations) : null;
   // A title that came through the site is one the account chose to show on its screens: `told`, so a screen draws it too.
-  if (view?.threads) view.threads = view.threads.map(({ open, ...t }) => (t.name || t.private || t.ai ? { ...t, told: true } : t));
+  if (view?.threads) view.threads = view.threads.map(({ open, ...t }) => (t.name || t.private || t.ai || t.on || t.label ? { ...t, told: true } : t));
   return { may, can: v.can_change === true, given: may && v.given === true, names: v.names === true, view };
 }
 

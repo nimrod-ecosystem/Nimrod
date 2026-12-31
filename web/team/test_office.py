@@ -16,7 +16,7 @@ from team.office import station_of, office_view
 from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name, on_now, say_on, kept_salt
 
 
 def J(i, kind, status, t, finished=None):
@@ -171,6 +171,28 @@ class NameTest(unittest.TestCase):
             self.assertNotIn('ai', threads_view(s, 2, 'x', called=ai_names(d))[0])
             self.assertNotIn('ai', threads_view(s, 2, 'x', ['splice'], names=True, called=ai_names(d))[0])
         self.assertEqual(ai_names(Path(d, 'gone')), {})
+
+
+class OnTest(unittest.TestCase):
+    def test_an_ai_says_what_it_is_on_and_a_private_one_is_not_told(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(say_on('sess-0001', ' Photos  module ', d))
+            self.assertFalse(say_on('../x', 'Photos', d))
+            self.assertEqual(on_now(d), {'sess-0001': 'Photos module'})
+            s = [{'sessionId': 'sess-0001', 'status': 'busy', 'statusUpdatedAt': 1000, 'name': 'Fix five things'}]
+            one = lambda **k: threads_view(s, 2, 'x', **k)[0]  # noqa: E731
+            self.assertEqual((one(names=True, on=on_now(d))['on'], one(names=True, on=on_now(d))['name']), ('Photos module', 'Fix five things'))
+            self.assertNotIn('on', one(on=on_now(d)))
+            self.assertNotIn('on', one(names=True, on={'sess-0001': 'My lab results'}))
+            say_on('sess-0001', '', d)
+            self.assertEqual(on_now(d), {})
+
+    def test_the_made_up_id_outlives_a_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, 'a', 'salt')
+            self.assertEqual(kept_salt(f), kept_salt(f))
+            f.write_text('not one', encoding='utf-8')
+            self.assertRegex(kept_salt(f), '^[0-9a-f]{32}$')
 
 
 class HttpTest(unittest.TestCase):

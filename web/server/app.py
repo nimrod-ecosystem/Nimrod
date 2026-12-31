@@ -27,7 +27,7 @@ import asyncio
 from authlib.integrations.starlette_client import OAuth
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
@@ -4135,7 +4135,9 @@ def office_read(request: Request, person: str = "", user: str = Depends(current_
         owned_person(user, person)
     row, first = _office_row(user), store.ensure_default_person(user)
     may = person in office_board.people_of(row, first) if person else can
-    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": office_board.names_of(row, user in site_owner.owners()), **({"view": _office.view(user)} if may else {})}
+    names = office_board.names_of(row, user in site_owner.owners())
+    view = office_board.labeled(_office.view(user), office_board.labels_of(row) if names else {}) if may else None
+    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": names, **({"view": view} if may else {})}
 
 
 class OfficePerson(BaseModel):
@@ -4154,6 +4156,24 @@ def office_people(body: OfficePerson, request: Request, user: str = Depends(curr
     row = _office_change(user, lambda r: {"people": office_board.with_person(office_board.people_of(r, first), body.person, body.on)})
     _push.publish(user, OFFICE_PATH)
     return {"ok": True, "may": body.person in row["people"]}
+
+
+class OfficeLabel(BaseModel):
+    id: str = Field(max_length=16)
+    words: str = Field(default="", max_length=200)
+
+
+@app.put(OFFICE_PATH + "/label")
+def office_label(body: OfficeLabel, request: Request, user: str = Depends(current_user)):
+    """What one AI is working on, in the owner's own words, on every screen; none: as it was. A person signed in only."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    try:
+        _office_change(user, lambda r: {"labels": office_board.with_label(r, body.id, body.words)})
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True}
 
 
 class OfficeNames(BaseModel):
