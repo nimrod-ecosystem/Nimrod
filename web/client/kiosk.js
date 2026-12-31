@@ -10047,7 +10047,7 @@ export async function mountKiosk(root, {
               let giving = false;
               if (cur && peopleList.length > 1) {
                 el.insertAdjacentHTML('beforeend', `<button class="st-item" type="button" data-person-keep><span class="st-label">Keep this screen for ${esc(cur.name)}</span>
-                    <span class="st-hint">only their dashboards open here, until you change it back</span></button>
+                    <span class="st-hint">only their dashboards open here, until you change it back (beta)</span></button>
                   <button class="st-item" type="button" data-person-give aria-pressed="false"><span class="st-label">Give this dashboard to somebody else</span>
                     <span class="st-hint">then pick who. It becomes theirs on every screen</span></button>`);
                 el.querySelector('[data-person-keep]').addEventListener('click', () => { keepFor(cur, storage); screenPerson?.tick(); menu.openPage('who'); });

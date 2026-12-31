@@ -293,7 +293,7 @@ export function mountAccountScreens(root, {
     else if (canChange && people.length > 1) {
       act = `<label>Set it for <select data-as-who-pick="${id}">${people.map((p) =>
         `<option value="${esc(p.id)}"${p.id === r.person.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-        <label><input type="checkbox" data-as-who-lock="${id}"${r.person.lock ? ' checked' : ''}> Keep it for only them</label>
+        <label><input type="checkbox" data-as-who-lock="${id}"${r.person.lock ? ' checked' : ''}> Keep it for only them (beta)</label>
         <button type="button" class="h-btn" data-as-who-set="${id}" aria-label="Set who ${esc(r.label)} is for">Set</button>`;
     }
     return `<span class="as-shows" data-as-who>${esc(w.now)}</span>${w.note ? `<span class="as-seen" data-as-who-note>${esc(w.note)}</span>` : ''}${
