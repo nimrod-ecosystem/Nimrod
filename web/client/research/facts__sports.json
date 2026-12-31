@@ -2443,6 +2443,46 @@
     "from": "1976",
     "precision": "year"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "When Gertrude Ederle became the first woman to swim the English Channel, in 1926, she did it faster than any man had before her.",
+   "topic": "sports",
+   "note": "She had won three medals at the 1924 Olympics.",
+   "sources": [
+    {
+     "url": "https://www.ishof.org/honoree/honoree-gertrude-ederle/",
+     "title": "Gertrude Ederle",
+     "publisher": "International Swimming Hall of Fame"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "swimming",
+    "English Channel",
+    "records"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__143",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://www.ishof.org/honoree/honoree-gertrude-ederle/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1926",
+    "precision": "year",
+    "source": "https://www.ishof.org/honoree/honoree-gertrude-ederle/"
+   }
   }
  ]
 }

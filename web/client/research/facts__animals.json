@@ -2147,6 +2147,78 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Weddell seals keep their breathing holes open in the Antarctic winter by scraping the ice with their teeth. After years of this, the teeth can wear down so far that a seal can't feed.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.antarctica.gov.au/about-antarctica/animals/seals/weddell-seals/",
+     "title": "Weddell seals",
+     "publisher": "Australian Antarctic Program"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "seals",
+    "Antarctica",
+    "teeth"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__142",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://www.antarctica.gov.au/about-antarctica/animals/seals/weddell-seals/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The babirusa, a wild pig from Indonesia, has tusks that grow up through the top of its own snout. They curl back toward its forehead and can get to be 12 inches long.",
+   "topic": "animals",
+   "note": "Only the males have these upper tusks.",
+   "sources": [
+    {
+     "url": "https://animals.sandiegozoo.org/animals/babirusa",
+     "title": "Babirusa",
+     "publisher": "San Diego Zoo Wildlife Alliance"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pigs",
+    "Indonesia",
+    "tusks"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__143",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://animals.sandiegozoo.org/animals/babirusa",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

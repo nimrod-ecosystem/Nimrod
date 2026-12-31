@@ -1896,6 +1896,7 @@
   },
   {
    "question": "Between 1839 and 1843, Welsh protesters called \"Rebecca's Daughters\" rioted, many of them men dressed as women. What was their main target?",
+   "about": "facts__history__133",
    "answers": [
     "Tollgates",
     "Steam looms",
@@ -2040,6 +2041,7 @@
   },
   {
    "question": "The Korean admiral Yi Sun-sin was fatally shot during his last sea battle against the Japanese in 1598. What did he ask as he was dying?",
+   "about": "facts__history__134",
    "answers": [
     "That his death be kept secret",
     "That the prisoners be set free",
@@ -2051,7 +2053,7 @@
    "category": "History",
    "explain": "He did not want his men to lose heart before the battle was over. A year earlier he had beaten a fleet of more than 300 Japanese ships with only 13.",
    "source": {
-    "url": "https://www.newworldencyclopedia.org/entry/Yi_Sun-sin",
+    "url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
     "title": "Yi Sun-sin"
    },
    "ai_written": true

@@ -2253,6 +2253,7 @@
   },
   {
    "question": "Pilobolus is a tiny fungus that grows on the dung of grazing animals and can shoot its spores as far as 10 feet. How does it take aim?",
+   "about": "facts__nature__135",
    "answers": [
     "It leans away from the wind",
     "It bends toward the light",
@@ -2452,6 +2453,7 @@
   },
   {
    "question": "Weddell seals spend the winter beneath Antarctic sea ice and need holes to breathe through. How do they keep the holes open?",
+   "about": "facts__animals__142",
    "answers": [
     "They scrape with their teeth",
     "They dig with their claws",
@@ -2470,6 +2472,7 @@
   },
   {
    "question": "The babirusa is a wild pig from Sulawesi and nearby islands in Indonesia. What is odd about the male's upper tusks?",
+   "about": "facts__animals__143",
    "answers": [
     "They fall out every year",
     "They are hollow like straws",
