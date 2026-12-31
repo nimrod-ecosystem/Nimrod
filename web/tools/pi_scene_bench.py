@@ -29,6 +29,7 @@ USAGE (from the desktop; PowerShell strips quotes in ssh command strings, so pas
 
   A run is  scene[:variant][?pause=<selector>|keep=<selector>|raf=1]
     variant  full (default) | noglow (filter and box-shadow off) | nofilter | paused (all animation paused)
+             | light (livescene.js 'light', what a slow screen gets by itself; row 2.930)
     pause=   pause only the matching elements;  keep=  pause everything EXCEPT the matching elements
     fps=N    step the scene N times a second instead of letting it run every frame (2026-12-10, note IG)
     game=N   a stand-in game over the scene: a canvas, N balls redrawn every frame; its fps is the page's (2026-12-10)
@@ -101,7 +102,7 @@ try {
     info.pictures = { theme, cards: words.length, moving: variant !== 'still',
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
   } else
-  if (scene !== 'blank') mountScene(host, { scene, motion: 'gentle', flashLimit: p.has('flash') ? p.get('flash') : undefined });
+  if (scene !== 'blank') mountScene(host, { scene, motion: variant === 'light' ? 'light' : 'gentle', flashLimit: p.has('flash') ? p.get('flash') : undefined });
   const css = { noglow: '.ls *{filter:none!important;box-shadow:none!important}', nofilter: '.ls *{filter:none!important}',
                 paused: '.ls *{animation-play-state:paused!important}' }[variant];
   if (css) addCss(css);
