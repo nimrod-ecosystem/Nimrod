@@ -244,6 +244,8 @@ if (!motionOn) {
     check('and other sentences do not', ['what does the sign say', 'put the weather on the sign', 'the sign says hello', 'make the sign say'].every((x) => G.signAskFor(x) === null));
     check('a message is one line, no longer than a sign takes', G.cleanWords(' a \n b ') === 'a b' && G.cleanWords('x'.repeat(500)).length === G.SIGN_SAYS_MAX && G.readSign({ words: 5, colors: 'x' }).words === null && G.readSign({ words: '' }).words === '');
     // (2026-12-31) Both signs at once, or one of them.
+    { const ph = (own) => G.signRows({ get: () => own }).fields().find((f) => f.key === 'said').placeholder;
+      check('two signs that say different things are not shown as NIMROD', /different/.test(ph({ words: 'A', lights: { words: 'B' } })) && ph({ words: 'A' }) === 'NIMROD'); }
     let kept2 = {}; const rowsOf = G.signRows({ get: () => G.readSign(kept2), set: async (p) => { kept2 = { ...kept2, ...p }; return true; } }), J2 = JSON.stringify;
     await rowsOf.set({ said: 'Hello' });
     check('*** what is typed goes on both signs unless one is chosen ***', kept2.words === 'Hello' && !kept2.lights && rowsOf.values().which === '' && rowsOf.values().said === 'Hello', J2(kept2));

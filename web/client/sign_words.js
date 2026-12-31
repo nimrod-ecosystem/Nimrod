@@ -47,10 +47,12 @@ export const SIGN_WHICH = Object.freeze([
   Object.freeze({ value: 'stage', label: 'Only the concert stage' }),
   Object.freeze({ value: 'lights', label: 'Only the light tiles' }),
 ]);
+/** Do the stage and the tiles say different words? PURE. */
+const signsDiffer = (own) => { const o = readSign(own); return !!o.lights && o.lights.words !== o.words; };
 /** What `which` says now. Both, while they differ: nothing, as there is no one answer. PURE. */
 export function signSaysNow(own, which) {
   const o = readSign(own), one = which === 'lights' ? o.lights || o : o;
-  if (!which && o.lights && o.lights.words !== o.words) return { said: '', colors: o.colors };
+  if (!which && signsDiffer(o)) return { said: '', colors: o.colors };
   return { said: one.words || '', colors: one.colors };
 }
 /** What to save for a change made to `which`. New words for both make them one again; colors for both leave words that differ. PURE. */
@@ -70,7 +72,7 @@ export function signRows(sign) {
   return {
     fields: () => [
       { key: 'which', label: 'Change the words on', kind: 'choice', level: 'standard', default: '', options: SIGN_WHICH.map((o) => ({ ...o })) },
-      { key: 'said', label: 'What the signs say', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: DEFAULT_WORDS,
+      { key: 'said', label: 'What the signs say', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: signsDiffer(sign.get()) && !which ? 'different words on each' : DEFAULT_WORDS,
         note: readSign(sign.get()).lights ? 'the stage and the light tiles differ now; words typed for both signs go on both' : 'the concert stage and the light tiles' },
       { key: 'colors', label: 'The signs\u2019 colors', kind: 'choice', level: 'essential', default: '', options: SIGN_COLORS.map(({ value, label }) => ({ value, label })) },
     ],

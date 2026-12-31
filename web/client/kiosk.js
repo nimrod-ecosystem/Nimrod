@@ -5633,7 +5633,7 @@ export async function mountKiosk(root, {
     return fieldItems(signEdit.fields().map((f) => normalizeField(f)).filter(Boolean), {
       values: () => signEdit.values(), level: complexity(), idPrefix: 'sign:',
       onStep: (k, v) => { setSignEdit({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
-    }).map((it) => ({ ...it, ...MENU_TAB.theme(0) }));
+    }).map((it) => ({ ...it, ...MENU_TAB.theme(0), scope: 'person' }));      // the person's own: the same on every screen of theirs
   }
   function allSoundRows() {
     const a = systemAudioNow;
