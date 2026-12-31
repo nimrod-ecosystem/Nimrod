@@ -161,6 +161,14 @@ export function whoseHere() {
   const key = getDeviceKey();
   return key ? keyMark(key) : cookieNow(LOGIN_COOKIE);
 }
+/**
+ * WHERE THIS BROWSER KEEPS SOMETHING (2026-12-31): `name` while somebody is signed in, and a visitor's own place beside it while
+ * nobody is. Signed out, a page can then neither open what was chosen or made by somebody signed in, nor write over it, and it is
+ * all there again when they sign in. What a person with no account keeps is kept in the visitor's place, and stays.
+ * What was kept before this was added has no word of who kept it, so it counts as a signed-in person's. AGAINST: somebody who
+ * has no account chooses their folder once more. FOR: the other way round, a family's own files stay open to whoever sits down.
+ */
+export const keptPlace = (name) => (whoseHere() ? name : `visitor:${name}`);
 // EVERY OPEN PAGE LOOKS AT THAT MARK, so that it does not wait for the site's next answer to learn that somebody signed out or in
 // (2026-12-30; first_board.js did it first). When the mark stops being this page's login, the page is quiet and asks the site.
 // Another login, or nobody: it is over, and loads again. The same login: the site's answer puts the mark back, and what was pressed

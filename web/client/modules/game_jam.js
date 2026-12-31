@@ -164,7 +164,7 @@ registerModule(
       try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: type, place: 'full', source: GAME_JAM_TYPE, backTo: 'Game jam', claim: () => { taken = true; } }); }
       catch (err) { console.error('game jam: play', err); }
       // Nobody answered: this is not a screen (Home's editor, a preview), so the game's own page opens.
-      if (!taken) goTo(`/modules.html?m=${encodeURIComponent(type)}&from=${GAME_JAM_TYPE}`);
+      if (!taken) goTo(`/modules?m=${encodeURIComponent(type)}&from=${GAME_JAM_TYPE}`);
     }
     async function vote(type) {
       if (!row || !ready) return;

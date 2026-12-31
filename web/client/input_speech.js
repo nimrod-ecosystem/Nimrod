@@ -72,6 +72,7 @@ import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
 import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
+import { otherReadings } from './spoken_meaning.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
@@ -504,6 +505,8 @@ export const ROUTES = {
   'look-farther': { topic: 'view3d/look', payload: { way: 'out' }, label: '3D view: farther', phrases: ['zoom out', 'look from farther'] },
   'look-center':  { topic: 'view3d/look', payload: { way: 'center' }, label: '3D view: center on it', phrases: ['center it', 'center the view'] },
   'look-fit':     { topic: 'view3d/look', payload: { way: 'fit' }, label: '3D view: see all of it', phrases: ['see all of it', 'show all of it'] },
+  'reload-screen': { action: 'screen/reload-page', label: 'Reload this screen (picks up a new version)',
+    phrases: ['reload', 'reload the page', 'reload the screen', 'refresh', 'refresh the page', 'refresh the screen', 'get the new version'] },
   'charts-week': { action: 'charts/say-week', label: 'Charts: what played most this week',
     phrases: ['what played most', 'what played the most', 'what did i play', 'my most played', 'most played this week',
               'top played this week'] },
@@ -1688,6 +1691,9 @@ export const SPEECH_FIELDS = [
   { key: 'speechNearMiss', label: 'When what it heard is one word off a command', kind: 'toggle',
     default: SPEECH_DEFAULTS.nearMiss, level: 'standard', onLabel: 'Ask “did you mean”', offLabel: 'Do nothing',
     note: 'It only ever acts after a yes.' },
+  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'toggle', default: true, level: 'standard',
+    onLabel: 'Ask my AI what I meant', offLabel: 'Do nothing',
+    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI, on your key or your own computer. It asks “did you mean” before doing anything.' },
   { key: 'speechNearMissLine', label: 'The question it asks', kind: 'text',
     default: SPEECH_DEFAULTS.nearMissLine, level: 'advanced',
     note: '{phrase} is the command it thinks it heard.' },
@@ -1772,6 +1778,9 @@ export const SPEECH_ON_FIELDS = [
       { value: 'browser', label: 'This browser’s own voice typing (sends the room’s sound to the browser’s maker, such as Google)' },
     ] },
 ];
+
+/** Whether the person's own AI may be asked what was meant (kiosk.js `understandWith`). On unless turned off; it needs an AI of theirs. */
+export const mayAskMyAI = (row) => row?.speechMyAI !== false;
 
 /** `{ on, engine }` from a settings row. Only a real `true` turns it on; a broken engine is 'local'. */
 export function speechSwitchFrom(values = {}) {
@@ -2027,6 +2036,9 @@ export function attachSpeech(input, {
   // A CHOICE SAID BY ITS OWN WORDS in conversation mode (row 2.797): (text) => the words of the choice it pressed in the game
   // being played, or null for none (spoken_choices.js `pressSpoken`). Null (the default): never.
   choose = null,
+  // NOTHING ON THE PAGE KNEW WHAT IT MEANT (spoken_meaning.js): async (words, table) => a command in the page's own words, or null. The
+  // person's own AI, when the host has one. What it answers is asked about, never done. Null (the default): never asked.
+  understand = null,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -2634,6 +2646,41 @@ export function attachSpeech(input, {
     }
   }
 
+  // WOULD THESE WORDS, SAID TO THE SCREEN, DO SOMETHING EXACTLY? The same matchers as `heard`, in no order: only yes or no.
+  function isCommand(t) {
+    if (!t) return false;
+    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
+    if (settingAskFor(t) !== null) return true;
+    const pv = playVocabNow();
+    if (!pv) return false;
+    const pa = playAsFor(t, pv, { near: false });
+    if (pa && !pa.near && pa.game && !pa.unknown.length) return true;
+    const to = switchFor(t);
+    const oa = openFor(to ? `open ${to}` : t, pv, { near: false });
+    return !!(oa && !oa.near && oa.module);
+  }
+  // The person's own AI, asked what was meant (`understand`): one question at a time, and a late answer to an old one is dropped.
+  let asking2 = 0;
+  function askUnderstand(said, text, woke, orElse) {
+    if (typeof understand !== 'function') return false;
+    const mine = ++asking2;
+    let p = null;
+    try { p = understand(said, spokenNow()); } catch (err) { console.error('speech: what was meant', err); }
+    if (!p || typeof p.then !== 'function') return false;
+    closeWindow('command');
+    publish(HEARD_TOPIC, { text: said, acted: false, thinking: true });
+    p.catch((err) => { console.error('speech: what was meant', err); return null; }).then((meant) => {
+      if (mine !== asking2 || !running) return;
+      const t = meant ? normalize(meant) : '';
+      if (t && isCommand(t)) {
+        report({ text, verb: null, woke, nearMiss: t });
+        ask({ id: 'meant', phrase: t, run: () => heard(`${wakes[0] || ''} ${t}`, { meant: true, held: true }) });
+      }
+      else orElse();
+    });
+    return true;
+  }
+
   // HELD (row 2.806, hold_to_talk.js): said with a button held down, so it was said to the screen, wake phrase or not.
   let holding = null;
   function hear(text, rawDetail = {}) {
@@ -2646,6 +2693,7 @@ export function attachSpeech(input, {
     syncPlayHints();   // play as: a person renamed, or a game added, reaches the engine's hints
     const detail = cleanDetail(rawDetail);
     const w = splitWake(text, wakes);
+    if (w.woke) asking2 += 1;      // said to the screen since: an answer still on its way is for older words
     const held = rawDetail?.held === true;
     const bare = held && !w.woke;             // held, and the wake phrase was not said as well
     if (bare) w.woke = true;                  // `rest` is already all of it
@@ -2769,6 +2817,15 @@ export function attachSpeech(input, {
     // *** A NEAR MISS ASKS, and only when it was said to the screen, for the same reason. ***
     if (!verb && !route) {
       const toScreen = w.woke || inWindow;
+      // SAID ANOTHER WAY (spoken_meaning.js): no command as it stands, and one without its polite words or in another order. Read again as
+      // that. Not over a game's own words, nor over what is being dictated or talked to an AI (`convo`): there, any words are welcome.
+      if (toScreen && !rawDetail?.meant && !convo) {
+        const said = rawRest(text, w), g2 = currentGame();
+        if (!isCommand(said) && !(g2 && gameTakes(g2, w.woke ? said : text, !g2.dictation))) {
+          const other = otherReadings(said, spokenNow()).find((t) => isCommand(t));
+          if (other) { heard(`${wakes[0] || ''} ${other}`, { ...rawDetail, meant: true }); return; }
+        }
+      }
       // "ask <name> ..." / "make a note ...": only said to the screen, and only once no command matched.
       const a = toScreen ? askFor(rest, askNow()) : null;
       if (a) {
@@ -2870,6 +2927,7 @@ export function attachSpeech(input, {
         logMiss(rest);
         const nmo = asking ? nearMiss(rest, spoken) : null;
         if (nmo) { report({ text, verb: null, woke: w.woke, nearMiss: nmo.phrase }); ask(nmo); return; }
+        if (!held && !rawDetail?.meant && askUnderstand(rawRest(text, w), text, w.woke, () => openSend(oa, text, w.woke, detail))) return;
         closeWindow('command');
         openSend(oa, text, w.woke, detail);
         return;
@@ -2898,6 +2956,10 @@ export function attachSpeech(input, {
         if (ai) { asked({ kind: 'ask', name: ai.names[0] || null, text: rest }, text, true, detail); return; }
       }
       const again = !nm && toScreen && twoStep && retriesLeft > 0 && !held;
+      if (!nm && toScreen && !held && !rawDetail?.meant && askUnderstand(rawRest(text, w), text, w.woke, () => {
+        report({ text, verb: null, woke: w.woke, ...(again ? { retry: true } : {}) });
+        if (again) sayAgain();
+      })) return;
       report(nm ? { text, verb: null, woke: w.woke, nearMiss: nm.phrase }
         : { text, verb: null, woke: w.woke, ...(again ? { retry: true } : {}) });
       if (nm) ask(nm);

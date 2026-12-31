@@ -570,7 +570,9 @@ function noteFor(item, live) {
 function paintHead(item, live) {
   const u = item.use && USE[item.use] ? USE[item.use].label : '';
   const sw = item.type ? stageWords(item.type) : item.stage === 'beta' ? BETA_WORDS : null;
-  $('try-head').innerHTML = `<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
+  // Came from another module with nothing there to open this one in place (a game in the Game jam): the way back to it. (Home's page has the same.)
+  const from = qs.get('from'), back = from && from !== item.type ? itemFor(from) : null;
+  $('try-head').innerHTML = `${back ? `<p data-back-to><a href="${esc(withUser(`/modules?m=${encodeURIComponent(from)}`))}">\u25C2 ${esc(back.title)}</a></p>` : ''}<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
     sw ? ` <span class="pill" data-beta-pill title="${esc(sw.detail)}">${esc(sw.badge)}</span>` : ''}</h2>
     <p>${esc(item.lead || '')}</p>
     <details class="mp-about"><summary>More about ${esc(item.title)}</summary>
