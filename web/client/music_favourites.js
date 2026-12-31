@@ -55,6 +55,12 @@ export const STOP_ROUTE_ID = 'music-stop';
 // SOURCES
 // ---------------------------------------------------------------------------------------------
 
+// SPOTIFY'S LIKED SONGS (2026-12-31): the list each Spotify account keeps for itself. It has no id of its own, so one fixed
+// address stands for "the Liked Songs of whoever is connected on this device". The links are the ones Spotify's own app and
+// site show for it. Only the site's shuffle can play it: neither Spotify's player in a page nor its play call takes it.
+export const LIKED_URI = 'spotify:collection:tracks';
+const LIKED_LINK = /^(?:spotify:(?:user:[^:]+:)?collection(?::tracks)?|(?:https?:\/\/)?open\.spotify\.com\/(?:intl-[a-z-]+\/)?collection\/tracks\/?(?:[?#].*)?)$/i;
+
 /**
  * A Spotify link or URI as a canonical `spotify:<type>:<id>`, or '' when it is not one. Accepts
  * `spotify:track:...`, `https://open.spotify.com/(intl-xx/)track/...?si=...` and Spotify's embed address
@@ -62,12 +68,13 @@ export const STOP_ROUTE_ID = 'music-stop';
  * The reading itself is recommend.js's `spotifyRef`, the one Spotify-link reader on the site.
  */
 export function parseSpotifyUri(input) {
+  if (LIKED_LINK.test(String(input || '').trim())) return LIKED_URI;
   const r = spotifyRef(input);
   return r ? `spotify:${r.type}:${r.id}` : '';
 }
 
 // A LIST OF SPOTIFY SONGS, PASTED (row 2.805). Spotify tells a site the songs of a playlist only through a connected app,
-// and only for one the person made or shares. Pasted song links need neither, so the site's own shuffle can choose among
+// and not for the ones it makes itself. Pasted song links need neither, so the site's own shuffle can choose among
 // them for anybody. Only the ids are kept. A song id is 22 letters and numbers, read by its length on purpose: a
 // one-line box drops the line breaks, so one link can run straight into the next.
 const SONG_LINK = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/g;
@@ -152,6 +159,7 @@ export function describeSource(src, sourceLabel = null) {
   if (!src) return 'nowhere';
   if (src.kind === 'youtube') return src.videoId ? 'a YouTube video' : 'a YouTube playlist';
   if (src.kind === 'spotify' && src.songs?.length > 1) return `${src.songs.length} Spotify songs` + (src.device ? ` on ${src.device}` : '');
+  if (src.kind === 'spotify' && src.uri === LIKED_URI) return 'Spotify Liked Songs' + (src.device ? ` on ${src.device}` : '');
   if (src.kind === 'spotify') return `Spotify ${src.uri.split(':')[1] || ''}`.trim() + (src.device ? ` on ${src.device}` : '');
   if (src.kind === 'archive') return 'an Internet Archive item';
   const where = sourceLabel ? ` in ${sourceLabel}` : '';

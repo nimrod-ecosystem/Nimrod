@@ -84,7 +84,7 @@ import { backupChoice, backupPanelField, backupPanelChoices, listedSources, degr
 import { subfoldersField, SUBFOLDERS_KEY } from '../media_sources.js';   // every folder inside (row 2.78)
 import {
   watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, addedWords, newFavouriteId,
-  musicSpeechRoutes, DEFAULT_STARTERS, MAX_NAME,
+  musicSpeechRoutes, DEFAULT_STARTERS, MAX_NAME, LIKED_URI,
 } from '../music_favourites.js';
 import { createLocalMusic, FOLDER_ORDERS } from '../music_local.js';
 import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, FEATURE_WORDS, callbackUrl, dayWords } from '../music_spotify.js';
@@ -200,8 +200,8 @@ export const SETTINGS = [
   { key: 'spotifyShuffle', label: 'Spotify playlists and albums play', kind: 'toggle', default: true,
     level: 'standard', appliesWhen: spotifyIsOn,
     onLabel: 'Shuffled like the YouTube panel (fewer repeats)', offLabel: 'In Spotify’s own order',
-    note: 'Shuffling needs Spotify to list the songs. Spotify does that only for playlists you made or share. '
-      + 'Others play in Spotify’s own order, unless you add their songs as a list of links.' },
+    note: 'Shuffling needs Spotify to list the songs. It refuses the playlists it makes itself, and private ones. '
+      + 'Those play in Spotify’s own order, unless you add their songs as a list of links.' },
   // (2026-11-26) Mike: "Spotify was playing a lot of the same songs on shuffle." Every song once before any comes back,
   // on by default: music_pick.js `everyFirst` argues it, with the measurement.
   { key: 'spotifyEveryFirst', label: 'A shuffled playlist', kind: 'toggle', default: true, level: 'standard',
@@ -430,7 +430,9 @@ registerModule(
     // No visualization reads listening history yet (row 2.62). When one exists it says so here, Connect asks for the
     // history permission, and a device connected without it is asked to Connect again.
     const historyWanted = () => false;
-    const wantsNow = () => ({ shuffle: cfg.spotifyShuffle !== false, history: historyWanted() });
+    const wantsNow = () => ({ shuffle: cfg.spotifyShuffle !== false, history: historyWanted(),
+      liked: hasLiked() });
+    const hasLiked = () => favs.some((f) => f.source?.uri === LIKED_URI);
     // The Client ID this panel connects with: the server's, else (an older panel, or a server that cannot keep keys)
     // the panel's own copy.
     const clientIdNow = () => String(spId?.clientId || '').trim() || String(cfg.spotifyClientId || '').trim();
@@ -577,7 +579,7 @@ registerModule(
         onChange: (s) => {
           embedState = s;
           // A report comes about once a second: draw only when something shown changed.
-          const key = `${s.preview}|${s.note}|${s.status}|${s.stopped}`;
+          const key = `${s.shuffled}|${s.preview}|${s.note}|${s.status}|${s.stopped}`;
           if (key !== embedKey) { embedKey = key; render(); }
         },
         onEnded: () => router?.ended('spotify-here'),
@@ -796,6 +798,13 @@ registerModule(
       // (2026-12-25) Previews are still explained after the 30 seconds are up: that is when somebody looks.
       if (!status.playing && embedState?.preview) here.push(EMBED_WORDS.preview);
       const elsewhere = status.asking && status.askingWhy === 'elsewhere';
+      // (Mike, 2026-12-31: "It seems like we're still playing through Spotify and not our own randomizer") WHO IS CHOOSING is
+      // said while Spotify plays: this line when it is the site; the reason, above, when it is Spotify.
+      const oursNow = status.playing && (status.kind === 'spotify' ? !!spotifyPlayer?.state().ours
+        : status.kind === 'spotify-here' && !!embedState?.shuffled);
+      const askAgain = [why, ...here, msg].some((t) => t === SPOTIFY_MESSAGES['needs-permission'] || t === SPOTIFY_MESSAGES['liked-permission']);
+      const askConnect = !askAgain && cfg.spotifyOn && !!clientIdNow() && !spotifyFor()?.connected?.()
+        && (here.includes(EMBED_WORDS['own-order']) || msg === SPOTIFY_MESSAGES['liked-needs-app']);
       // backup source: a quiet line while a folder favourite plays from the backup ("Playing the backup: ...").
       const bk = status.playing && status.kind === 'local' ? local.state().backup : null;
       const bkLine = bk ? degradedLine({ shownLabel: bk.label, chosenLabel: bk.chosenLabel, err: { code: bk.why },
@@ -807,8 +816,9 @@ registerModule(
         ${why ? `<p class="mu-hint" data-order-note role="status">${esc(why)}</p>` : ''}
         ${here.map((t) => `<p class="mu-hint" data-here-note role="status">${esc(t)}</p>`).join('')}
         ${here.includes(EMBED_WORDS.preview) && canOpenTab() ? `<div class="mu-btns">${btn('sp-sign-in', 'Sign in to Spotify ↗')}</div>` : ''}
-        ${why && why === SPOTIFY_MESSAGES['needs-permission'] ? `<div class="mu-btns">${btn('spotify-connect', 'Connect again')}</div>` : ''}
+        ${oursNow ? '<p class="mu-hint" data-who-picks role="status">This site’s shuffle is choosing the songs.</p>' : ''}
         ${msg ? `<p class="mu-msg" data-msg role="status">${esc(msg)}</p>` : ''}
+        ${askAgain || askConnect ? `<div class="mu-btns">${btn('spotify-connect', askAgain ? 'Connect again' : 'Connect Spotify')}</div>` : ''}
         ${status.reason === 'spotify-off' ? `<div class="mu-btns">${btn('spotify-on', 'Turn Spotify on')}</div>` : ''}
         ${status.reason === 'elsewhere' ? `<div class="mu-btns">${btn('try-here', TRY_HERE_LABEL)}</div>`
           + (tryNote ? `<p class="mu-hint" data-try-note role="status">${esc(tryNote)}</p>` : '') : ''}
@@ -914,7 +924,7 @@ registerModule(
           ${renewHtml}
           <div class="mu-btns">${connected
             ? (more.length || renew?.due ? btn('spotify-connect', 'Connect again') : '') + btn('spotify-devices', 'Find speakers') + btn('spotify-disconnect', 'Disconnect Spotify')
-            : btn('spotify-connect', 'Connect Spotify')}${btn('sp-change-id', 'Change the Client ID')}</div>
+            : btn('spotify-connect', 'Connect Spotify')}${hasLiked() ? '' : btn('add-liked', 'Add my Liked Songs')}${btn('sp-change-id', 'Change the Client ID')}</div>
           <p class="mu-hint" data-sp-where>${where}</p>
           ${connected ? '<p class="mu-hint">Spotify plays are remembered only while this page is open. Disconnecting also removes any saved on this device before.</p>' : ''}
           ${spNote ? `<p class="mu-hint" data-sp-note role="status">${esc(spNote)}</p>` : ''}
@@ -946,7 +956,7 @@ registerModule(
         <label class="mu-field">A YouTube, Spotify or Internet Archive link <input type="text" data-walk data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
         <p class="mu-hint" data-songs-how>To have any Spotify playlist shuffled the site’s way, paste its songs instead of its link:
           in Spotify’s app on a computer, open the playlist, click a song, press Ctrl+A then Ctrl+C, and paste here. Songs
-          added to the playlist later need pasting again.</p>
+          added to the playlist later need pasting again.${cfg.spotifyOn ? ' With your own Spotify app connected (below), a playlist’s, album’s or artist’s link is enough, except for playlists Spotify makes itself.' : ''}</p>
         <p class="mu-hint">Or music on a connected folder (set up in Media):</p>
         <div class="mu-row">
           <select data-walk data-fav-source aria-label="music folder"><option value="">no folder</option>${opts}</select>
@@ -1106,6 +1116,13 @@ registerModule(
       if (a === 'play-on-pick') { view = 'main'; lit = -1; choosePlayOn(b.dataset.value); return; }      // play on
       if (a === 'add') { addFromDraft(); return; }
       if (a === 'remove') { saveList(favs.filter((f) => f.id !== b.dataset.id)); return; }
+      if (a === 'add-liked') {       // 2026-12-31: no link to paste, so it can be done with a switch
+        const name = 'Liked Songs';
+        const next = normalizeFavourites([...favs, { id: newFavouriteId(), name, source: { kind: 'spotify', uri: LIKED_URI } }]);
+        editMsg = next.length === favs.length ? `There is already a favorite called “${name}”.` : `Added “${name}”.`;
+        saveList(next);
+        return;
+      }
       if (a === 'spotify-on') {
         // The same value the settings menu's "Spotify" row writes. Then the panel says what is still missing
         // (the household's client ID) where the switch was.

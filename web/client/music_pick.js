@@ -116,7 +116,9 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
   } catch { off = null; }
 
   return {
-    next(pool) {
+    // `after`: songs already chosen to play before this one and not yet played (a few chosen at a time), so the next is
+    // spaced from them too.
+    next(pool, { after = [] } = {}) {
       let list = (Array.isArray(pool) ? pool : []).filter((t) => t && t.id);
       if (!list.length) return null;
       const whole = list.map((t) => t.id);
@@ -139,6 +141,7 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
         const before = ids.filter((id) => stats[id]?.last && !recent.includes(id)).sort((a, b) => stats[a].last - stats[b].last);
         lately = [...before, ...recent.filter((id) => ids.includes(id))].slice(-RECENT_CAP);
       }
+      if (after.length) lately = [...lately, ...after].slice(-RECENT_CAP);
       const at = now();
       let lean = null;
       try { lean = typeof band === 'function' ? band() : band; } catch { lean = null; }
