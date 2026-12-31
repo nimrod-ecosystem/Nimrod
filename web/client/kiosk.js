@@ -3607,8 +3607,8 @@ export async function mountKiosk(root, {
     const now = arr.layout?.() || null, behind = now?.scene?.kind === 'room' && (now.placed || []).some((p) => p?.id === id && p.slot === 'behind');
     const go = (make) => loadHomeScenes().then(() => changeScene((layout, o) => make(homeSceneLib, layout, o))).catch((err) => console.error('kiosk: behind the others', err));
     return [behind
-      ? { id: 'in-front', label: 'Bring this back in front', note: 'it goes to a free place, and the background is the theme’s again', run: () => go((lib, layout, o) => lib.bringInFront(layout, o)) }
-      : { id: 'behind', label: 'Put this behind the others', note: 'it fills the screen, with your other panels in front of it', run: () => go((lib, layout, o) => lib.putBehind(layout, id, o)) }];
+      ? { id: 'in-front', first: true, label: 'Bring this back in front', note: 'it goes to a free place, and the background is the theme’s again', run: () => go((lib, layout, o) => lib.bringInFront(layout, o)) }
+      : { id: 'behind', first: true, label: 'Put this behind the others', note: 'it fills the screen, with your other panels in front of it', run: () => go((lib, layout, o) => lib.putBehind(layout, id, o)) }];
   }
   function backgroundInfo() {
     loadHomeScenes();

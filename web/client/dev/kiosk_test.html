@@ -5136,6 +5136,8 @@ const toTab = (m, id) => {
       kbus.publish('shell/edit-panel', { id: a.id, on: true, from: 'menu' });
       const L = async () => (await readOf(S.id)).kiosk?.layout;
       check('*** a panel being edited has a button that puts it behind the others ***', await settled(() => A()?.editing?.()?.id === a.id && !!act('behind') && !act('in-front'), 6000), JSON.stringify(A()?.editSelection?.()?.actions?.map((x) => x.id)));
+      const card = () => { root.querySelector('[data-em="options"]')?.click(); return root.querySelector('[data-em-opts]'); };
+      check('...first on its card, above the settings', await settled(() => !!card()?.querySelector('[data-em-act="behind"] + .em-rows'), 4000), card()?.innerHTML.slice(0, 200) || 'no card');
       act('behind')?.run();
       const pid = (await photo())?.id;
       check('...pressed: it changes places with the pictures', await pollAsync(async () => { const l = await L(); return l?.placed?.find((p) => p.slot === 'behind')?.id === a.id && l.slots?.[0] === pid; }, 8000), JSON.stringify(await L()));

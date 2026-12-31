@@ -312,7 +312,7 @@ export function selectionFor(rec, target = null, { pressed = null, words = null,
     actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...(target?.face?.actions || []), ...hostActions, ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
-        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}) })),
+        ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}), ...(a.first ? { first: true } : {}) })),
     values: () => { try { return read() || {}; } catch { return {}; } },
     set: (key, value) => { try { write({ [key]: value }); return true; } catch (err) { console.error('edit mode: set', err); return false; } },
     // (row 2.145 step 5, 2026-10-31) Several keys in ONE write: "Put back the site default" writes a setting and the key
@@ -456,17 +456,22 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     return `<div class="em-def" data-em-changed="${esc(r.key)}"><span>${esc(defWords.changed)}${shown ? `: ${esc(shown)}` : ''}</span>`
       + `<button type="button" class="n-btn is-soft em-btn" data-em-default="${esc(r.key)}" data-em-focus="${esc(r.key)}:d">${esc(defWords.putBack)}</button></div>`;
   }
+  /** One of its buttons. `first`: above the rows, for one that is about the whole panel (kiosk.js behindActions). */
+  const actHtml = (a) => `<div class="em-act" data-em-act="${esc(a.id)}">
+          ${a.note ? `<span class="em-v">${esc(a.note)}</span>` : ''}${a.run
+            ? `<button type="button" class="n-btn is-soft em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.at || a.id)}">${esc(a.label)}</button>`
+            : `<a class="n-btn is-soft em-btn" href="${esc(a.href)}" target="_blank" rel="noopener" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</a>`}</div>`;
   function draw() {
     if (torn) return;
     try { sel.refresh?.(); } catch (err) { console.error('edit mode: refresh', err); }
-    const rows = optionRows(sel, { level });
+    const rows = optionRows(sel, { level }), acts = sel.actions || [];
     const vals = defaults ? sel.values() : null;
     const keepFocus = doc.activeElement && host.contains(doc.activeElement) ? doc.activeElement.dataset.emFocus || null : null;
     host.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(`Options: ${sel.label}`)}" data-em-opts>
       <div class="em-head">${onDone ? `<button type="button" class="n-btn is-soft em-btn em-done" data-em="done" data-em-focus="done">${esc(doneLabel)}</button>` : ''}
         <strong class="em-title" data-em-title>${esc(sel.label)}</strong></div>
       ${sel.help ? `<p class="em-help${sel.asking ? ' em-ask' : ''}" data-em-help${sel.asking ? ' role="alert"' : ''}>${esc(sel.help)}</p>` : ''}
-      <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
+      ${acts.filter((a) => a.first).map(actHtml).join('')}<div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
           <span class="em-c">${r.list && !r.cycle ? listButton(r)
@@ -489,10 +494,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
                 ? `<button type="button" class="n-btn is-soft em-btn" data-em-pick="${esc(r.key)}" data-em-focus="${esc(r.key)}:p">Choose…</button>`
                 : `<small>${esc(r.why)}</small>`}</span>${sel.suggest?.key === r.key
                 ? `<div class="em-sug" data-em-sug role="group" aria-label="Suggested symbols">${suggestions(r.value)}</div>` : ''}${defaultLine(r, vals)}</div>`).join('')
-        : sel.asking ? '' : '<p class="em-none" data-em-none>Nothing to set on this one.</p>'}</div>${(sel.actions || []).map((a) => `<div class="em-act" data-em-act="${esc(a.id)}">
-          ${a.note ? `<span class="em-v">${esc(a.note)}</span>` : ''}${a.run
-            ? `<button type="button" class="n-btn is-soft em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.at || a.id)}">${esc(a.label)}</button>`
-            : `<a class="n-btn is-soft em-btn" href="${esc(a.href)}" target="_blank" rel="noopener" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</a>`}</div>`).join('')}</div>`;
+        : sel.asking ? '' : '<p class="em-none" data-em-none>Nothing to set on this one.</p>'}</div>${acts.filter((a) => !a.first).map(actHtml).join('')}</div>`;
     if (keepFocus) host.querySelector(`[data-em-focus="${keepFocus}"]`)?.focus();
   }
   const rowField = (key) => (sel.fields || []).find((f) => f.key === key) || null;
@@ -703,6 +705,7 @@ export function ensureEditCss(doc = (typeof document !== 'undefined' ? document 
 .em-title{font-size:1.02rem}
 .em-help{margin:0 0 8px;color:var(--text-soft,var(--text));font-size:.9rem}
 .em-rows{display:grid;gap:6px}
+.em-act+.em-rows{margin-top:8px}
 .em-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:10px}
 .em-l{font-weight:650}
 .em-v{grid-column:1;color:var(--text-soft,var(--text));font-size:.9rem}
