@@ -24,7 +24,7 @@ editor, the edit bar and its trays as data, and undo as a plan. No server. The p
 <script type="module">
 import {
   ADD_PIECES, pieceState, layoutIds, whereIs, swapInLayout, remapLayoutIds, removeFromLayout, addToLayout,
-  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, sceneWants, ROOM_ROWS, roomRows,
+  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, sceneWants, putBehind, bringInFront, behindNow, ROOM_ROWS, roomRows,
   cycleRoomRow, roomRecipe, editBarModel, changeTrayModel, stepThing, restorePlan, createUndo, swapStep, remapStep,
   MOVE_STEP, SIZE_RANGE, UNDO_LIMIT, ADD_SPOTS_ROOM, SCENE_KINDS, editScanStep, scanAt, trayOwner,
   ADD_SPOTS_ROOM3D, ADD_SIZE_ROOM3D, room3dSpot, ROOM3D_ROWS, ROOM3D_DEPTHS, SCENE_ROWS,
@@ -247,6 +247,16 @@ try {
     check('a Photos panel that is in the grid goes behind, and leaves its place open', J(applyScene({ preset: 'side', slots: ['P', 'b'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J([null, 'b']));
     const turns = applyScene(null, 'room:ownPictures', { ids: ['m1', 'm2', 'P'], behind: 'P' }).layout;
     check('one at a time, the others are laid out in front', turns.preset === 'side' && J(turns.slots) === J(['m1', 'm2']) && turns.placed[0].id === 'P', J(turns));
+    // 2026-12-31: any panel, put behind the others and back.
+    const pb = putBehind(grid, grid.slots[0], { theme: 'dusk' });
+    check('*** any panel can go behind the others, and its place is left open ***', behindNow(pb.layout) === grid.slots[0] && pb.layout.slots[0] === null && J(pb.layout.slots.slice(1)) === J(grid.slots.slice(1)) && pb.layout.scene.preset === 'ownPanel', J(pb));
+    const sw = putBehind(pb.layout, grid.slots[1]).layout;
+    check('...a second one changes places with it', behindNow(sw) === grid.slots[1] && sw.slots[1] === grid.slots[0] && sw.placed.length === 1, J(sw));
+    const free = putBehind({ ...pb.layout, placed: [...pb.layout.placed, { id: 'z', place: 'screen', x: 20, y: 30, w: 20, h: 20 }] }, 'z').layout;
+    check('...one that was placed by hand too, where it stood', behindNow(free) === 'z' && J(free.placed.find((p) => p.id === grid.slots[0])) === J({ id: grid.slots[0], place: 'screen', x: 20, y: 30, w: 20, h: 20 }), J(free));
+    const back = bringInFront(pb.layout, { theme: 'dusk' }).layout;
+    check('*** and back in front: the dashboard is as it was ***', J(back.slots) === J(grid.slots) && !back.scene && behindNow(back) === null, J(back));
+    check('nothing behind: nothing to bring back', bringInFront(grid) === null);
     const empty = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'concertPlace' } };
     const a1 = addToLayout(empty, 'x'), a2 = addToLayout(a1, 'y');
     check('adding to it: the empty screen first, then beside it', a1.placed[0].slot === 'screen' && a2.placed.length === 2 && !a2.placed[1].slot, J(a2));
