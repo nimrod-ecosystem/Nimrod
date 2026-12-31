@@ -21,7 +21,7 @@ import { openPictureDialog } from '../picture_picker.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { swatchesHTML, describeColor, normalizeHex } from '../color_picker.js';
 import { createShades, shadeStill, SHADES, LIVE_MOST } from '../drawing_shade.js';
-import { material, materialNames, materialPaint, hued } from '../materials.js';
+import { material, materialNames, materialPaint, levelOf, hued } from '../materials.js';
 import { flashLimit } from '../flash_limit.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
@@ -49,7 +49,7 @@ const NEAR_PX = 16;                       // how close to a point or a line a pr
 const STYLE_ID = 'drawing-style';
 // The picture stays at the top while the buttons under it are scrolled, as in the Video maker: somebody changing a shape has to see it.
 const CSS = `
-.dr{box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:0 .5rem .5rem;scroll-padding:calc(42vh + 3rem) 0 1rem;display:flex;flex-direction:column;gap:.6rem;color:var(--text);font-family:var(--font);outline:none}
+.dr{box-sizing:border-box;width:100%;height:100%;overflow:auto;scrollbar-gutter:stable;padding:0 .5rem .5rem;scroll-padding:calc(42vh + 3rem) 0 1rem;display:flex;flex-direction:column;gap:.6rem;color:var(--text);font-family:var(--font);outline:none}
 .dr *{box-sizing:border-box}
 .dr p,.dr h3,.dr h4{margin:0}
 .dr h3,.dr h4{font-size:1rem;color:var(--text-strong, var(--text))}
@@ -63,7 +63,7 @@ const CSS = `
 .dr details>:not(summary)+*{margin-top:.5rem}
 .dr label{display:flex;flex-direction:column;gap:.15rem}
 .dr-top{position:sticky;top:0;z-index:2;flex:none;display:flex;flex-direction:column;gap:.3rem;margin:0 -.5rem;padding:.5rem;background:var(--surface)}
-.dr-see{position:relative;align-self:center;height:42vh;max-width:100%;overflow:hidden;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.4rem;touch-action:none;background:repeating-conic-gradient(#e4e4e4 0 25%,#fff 0 50%) 0 0/20px 20px}
+.dr-see{position:relative;align-self:center;max-width:100%;overflow:hidden;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.4rem;touch-action:none;background:repeating-conic-gradient(#e4e4e4 0 25%,#fff 0 50%) 0 0/20px 20px}
 .dr-pic,.dr-pic>svg,.dr-marks{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dr-pic{user-select:none;-webkit-user-select:none}
 .dr-marks{pointer-events:none;overflow:hidden}
@@ -97,6 +97,8 @@ registerModule(
     const sample = () => { for (const x of picked()) { const s = D.shapesOf(x)[0]; if (s) return s; } return null; };
     const colorWord = (p) => (p === 'none' ? 'none' : typeof p === 'string' ? describeColor(p) : p.kind === 'stuff' ? (material(p.of)?.label || 'plain paint') : p.kind === 'shader' ? `${SHADES[p.of] || 'a shader'}, moving` : 'colors that go over into each other');
     const reduced = () => { try { const a = typeof ctx.avatarContext === 'function' ? ctx.avatarContext() : null; if (a && (a.reduceMotion || a.deviceReduced)) return true; } catch { /* no host */ } try { return !!mount.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+    /** What a shape can be made of, the ones that are only a color last, and saying so. */
+    const stuffs = () => { const all = materialNames().map((n) => [n, material(n).label, levelOf(n) === 'flat' && !materialPaint(n, 'x').defs]); return [...all.filter((x) => !x[2]), ...all.filter((x) => x[2]).map(([n, label]) => [n, `${label} (a plain color)`])]; };
     const still = (of) => shadeStill(of, root.ownerDocument);
 
     // ---- the picture ----
@@ -217,7 +219,7 @@ registerModule(
         drag ? '' : `<line class="o" x1="${top[0]}" y1="${top[1]}" x2="${turn[0]}" y2="${turn[1]}"/><circle class="h" cx="${turn[0]}" cy="${turn[1]}" r="6"/><circle class="t" data-h="turn" cx="${turn[0]}" cy="${turn[1]}" r="16"/>`}`;
     }
     function picture() {
-      const d = now(), moves = d.items.flatMap(D.shapesOf).filter((x) => x.fill?.kind === 'shader' && x.kind !== 'text' && !x.hidden).slice(0, LIVE_MOST).map((x) => x.id), live = mode === 'points' || reduced() ? null : new Set(moves), svg = D.drawingSvg(d, { uid, mark: true, dims: false, live, still }), see = $('[data-see]'); see.style.aspectRatio = `${d.box[2]} / ${d.box[3]}`;
+      const d = now(), moves = d.items.flatMap(D.shapesOf).filter((x) => x.fill?.kind === 'shader' && x.kind !== 'text' && !x.hidden).slice(0, LIVE_MOST).map((x) => x.id), live = mode === 'points' || reduced() ? null : new Set(moves), svg = D.drawingSvg(d, { uid, mark: true, dims: false, live, still }), see = $('[data-see]'); see.style.aspectRatio = `${d.box[2]} / ${d.box[3]}`; see.style.width = `${Math.round((4200 * d.box[2]) / d.box[3]) / 100}vh`;      // 42vh high, or as high as fits across a phone
       if (svg !== pictured) { pictured = svg; $('[data-pic]').innerHTML = svg; shades.sync($('[data-pic]')); }
       marks();
     }
@@ -424,7 +426,7 @@ registerModule(
       stopadd() { const f = sample().fill, s = f.stops, i = Math.max(0, Math.min(stopAt, s.length - 2)), n = [(s[i][0] + (s[i + 1]?.[0] ?? 1)) / 2, s[i][1], 1]; stopAt = i + 1; return mixed((x) => ({ ...x, stops: [...s.slice(0, i + 1), n, ...s.slice(i + 1)] }), 'One more color, between two. Pick what it is.'); },
       stopout() { const i = stopAt; stopAt = Math.max(0, i - 1); return mixed((x) => ({ ...x, stops: x.stops.filter((_, k) => k !== i) }), 'That color is out.'); },
       turnmix: () => mixed((x) => ({ ...x, stops: x.stops.map((s) => [1 - s[0], s[1], s[2]]).reverse() }), 'The other way round.', 'It looks the same both ways.'),
-      stuff: () => choose('What is it made of?', sample().fill?.of || '', materialNames().map((n) => [n, material(n).label]), (v) => make(D.dress(now(), picks, { fill: { kind: 'stuff', of: v, ...(short() < 250 ? { big: Math.round((short() / 500) * 100) / 100 || 0.01 } : {}) } }), `Made of: ${material(v)?.label || v}.`, 'It is that already.')),
+      stuff: () => choose('What is it made of?', sample().fill?.of || '', stuffs(), (v) => make(D.dress(now(), picks, { fill: { kind: 'stuff', of: v, ...(short() < 250 ? { big: Math.round((short() / 500) * 100) / 100 || 0.01 } : {}) } }), `Made of: ${material(v)?.label || v}.`, 'It is that already.')),
       stuffown: () => { const { color: _, ...rest } = sample().fill; return make(D.dress(now(), picks, { fill: rest }), 'Its own color.'); },
       shader: () => choose('Which shader?', sample().fill?.of || '', Object.entries(SHADES), (v) => make(D.dress(now(), picks, { fill: { kind: 'shader', of: v } }), `${SHADES[v]}.${reduced() ? ' Nothing moves on this screen, so it is a still picture.' : ''}`, 'It is that already.')),
       art: () => art(), file: () => openFile(),

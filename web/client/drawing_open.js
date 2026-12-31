@@ -136,7 +136,7 @@ function readOff(root, uid, texts, left) {
     if (tag === 'path') { const d = el.getAttribute('d') || ''; return d.trim() ? { kind: 'path', ...base, d, ...look } : null; }
     left.add('a kind of shape this can’t change'); return null;
   }
-  return [...root.querySelectorAll(':scope > g')].flatMap((g) => { const got = item(g); return !got ? [] : got.kind === 'group' && !got.cut && !got.m && got.see === undefined && !got.hidden ? got.items : [got]; });
+  return [...root.querySelectorAll(':scope > g')].flatMap((g) => { const got = item(g); return !got ? [] : got.kind === 'group' && !got.name && !got.cut && !got.m && got.see === undefined && !got.hidden ? got.items : [got]; });
 }
 
 /** The text of an .svg as { drawing, left: [what was left out, in words] }, or { why }. */

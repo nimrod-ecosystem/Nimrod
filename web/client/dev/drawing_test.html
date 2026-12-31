@@ -71,6 +71,7 @@ const three = () => D.addItems(D.newDrawing('d1', 'Three'), null, [rect(100, 100
     section('*** with a finger or a mouse ***');
     {
       const p = await panel({ drawing: three() }), it = (i) => p.d().items[i], at = (i) => { const x = it(i), m = x.m || D.SAME; return D.put(m, [x.x, x.y]); };
+      p.$('[data-see]').style.minWidth = '640px';      // a side has a mark of its own only when it is longer than two fingertips on the screen
       p.drag([150, 150], [250, 350]); check('*** a drag moves what is under it ***', near(at(0)[0], 200) && near(at(0)[1], 300) && p.probe().picks[0] === it(0).id, J(at(0))); check('one step to undo', p.has('undo') && (p.press('undo'), at(0)[0] === 100 && !p.$('[data-act="undo"]:not([disabled])')));
       p.send('pointerdown', p.spot(350, 150)); p.send('pointerup', p.spot(350, 150)); check('a press only picks', p.probe().picks[0] === it(1).id && it(1).x === 300 && !it(1).m);
       p.drag(p.mark(3), [500, 150]); check('*** a side makes it wider, and the other side stays ***', near(it(1).wide, 200, 4) && it(1).x === 300 && it(1).high === 100, J(it(1))); p.drag(p.mark(4), [700, 300]); check('a corner keeps its shape', near(it(1).wide / it(1).high, 2, 0.05) && it(1).wide > 300, J(it(1)));
