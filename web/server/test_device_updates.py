@@ -194,6 +194,28 @@ finally:
     else:
         os.environ["NIMROD_ENV"] = saved_env
 
+section("*** one program released by itself: the others stay as they are ***")
+was = {"format": "f", "version": "0.3.7", "targets": [{"id": "core2_buttons", "parts": [1]}, {"id": "dial_wifi", "parts": [2]}]}
+now_is = rf.with_new(was, [{"id": "dial_wifi", "version": "0.3.17", "parts": [3]}])
+check("the new one replaced, in its place; the other, and the list's own version, unchanged",
+      now_is == {"format": "f", "version": "0.3.7", "targets": [{"id": "core2_buttons", "parts": [1]},
+                                                             {"id": "dial_wifi", "version": "0.3.17", "parts": [3]}]})
+check("--only names programs that exist, and nothing named is all of them",
+      [t["id"] for t in rf.chosen("dial_wifi")] == ["dial_wifi"] and rf.chosen("") == rf.TARGETS)
+try:
+    rf.chosen("dial_wfi"); refused = False
+except SystemExit:
+    refused = True
+check("a name that is not there is refused before anything is built", refused)
+import re  # noqa: E402
+said = {}
+for t in rf.TARGETS:
+    if t.get("wifi", True):
+        with open(os.path.join(rf.ROOT, "firmware", t["sketch"], t["sketch"] + ".ino"), encoding="utf-8") as f:
+            said[t["id"]] = re.search(r'\{ "(Nimrod [^"]+)", "Nimrod [^"]+ setup"', f.read()).group(1)
+check("each program's `says` is the name it really gives (the page compares versions by it)",
+      said == {t["id"]: t.get("says") for t in rf.TARGETS if t.get("wifi", True)}, str(said))
+
 section("*** the list on the site today ***")
 real = json.load(open(os.path.join(HERE, "..", "client", "firmware", "manifest.json"), encoding="utf-8"))
 check("whatever it says can update over Wi-Fi is whole, and is that program's own app",

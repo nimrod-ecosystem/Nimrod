@@ -35,17 +35,20 @@ S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
 # signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
 # (2026-12-31) Only the Dial on Wi-Fi, for now: the updater has run on that one alone. The dual button programs have it in
 # their code too and passed GitHub's compile with it; each gets its `updates: True` once it has been tried on its board.
+# `says`: the name the program gives over the cable (nimrod::Config's label), so the page can compare a device with the version
+# of its own program. Programs may be at different versions since 2026-12-31 (--only): one is not offered before a try on its device.
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
 TARGETS = [
     {'id': 'core2_buttons', 'label': 'Dual Button on a Core2', 'chip': 'ESP32', 'fqbn': 'm5stack:esp32:m5stack_core2',
-     'options': '', 'sketch': 'dual_buttons'},
+     'options': '', 'sketch': 'dual_buttons', 'says': 'Nimrod buttons'},
     {'id': 'atoms3r_buttons', 'label': 'Dual Button on an AtomS3R', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons', 'says': 'Nimrod buttons'},
     {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
-     'options': S3, 'sketch': 'dual_buttons'},
+     'options': S3, 'sketch': 'dual_buttons', 'says': 'Nimrod buttons'},
     {'id': 'dial_wifi', 'label': 'Dial on Wi-Fi (turn, press, hold)', 'chip': 'ESP32-S3',
      'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi', 'updates': True,
+     'says': 'Nimrod Dial',
      # `about`: a few words under its button on the page.
      'about': 'It can also run a scrolling sign and small games on M5Stack Puzzle units in a row on Port B. Plug only '
      'Puzzle units into Port B. For its menu, hold the knob in for 3 seconds, then let go.'},
@@ -64,7 +67,8 @@ TARGETS = [
     # SPIFFS's 1.9 MB. Nothing here updates over the air (the site's installer writes it over the cable), and the saved
     # settings (nvs, 0x9000) sit in the same place in both layouts, so Wi-Fi and pairing survive the change.
     {'id': 'coreink', 'label': 'Core Ink: Did you know, Brick breaker and a Bluetooth mouse', 'chip': 'ESP32',
-     'fqbn': 'm5stack:esp32:m5stack_coreink', 'options': 'PartitionScheme=huge_app', 'sketch': 'core_ink'},
+     'fqbn': 'm5stack:esp32:m5stack_coreink', 'options': 'PartitionScheme=huge_app', 'sketch': 'core_ink',
+     'says': 'Nimrod Core Ink'},
 ]
 # Not on the page: firmware/nano_link (an Arduino Nano, not an ESP; the page's installer, esptool-js, writes ESPs only).
 
@@ -157,14 +161,31 @@ def put(t, version, key, a):
             f.write(data)
         out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
                           'sha256': hashlib.sha256(data).hexdigest()})
-    extra = {k: t[k] for k in ('wifi', 'after', 'about') if k in t}
-    entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'board': board_of(t)} | extra | {'parts': out_parts}
+    extra = {k: t[k] for k in ('wifi', 'after', 'about', 'says') if k in t}
+    entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'version': version, 'board': board_of(t)} | extra | {'parts': out_parts}
     if t.get('updates'):
         entry['update'] = sign_target(key, entry, version)
         if not verify_update(key.public_key(), entry['update']):
             raise SystemExit(f'{t["id"]}: its own signature does not check out; NOT written')
     print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
     return entry
+
+
+def chosen(only):
+    """--only's text -> the targets to build: all of them when it is empty. Pure."""
+    ids = [x.strip() for x in only.split(',') if x.strip()]
+    unknown = [x for x in ids if x not in [t['id'] for t in TARGETS]]
+    if unknown:
+        raise SystemExit(f'--only: no program called {", ".join(unknown)}')
+    return [t for t in TARGETS if not ids or t['id'] in ids]
+
+
+def with_new(manifest, entries):
+    """The list with these programs' new entries, and every other program as it was (its files are not touched either). The
+    list's own `version` stays: it speaks for the entries that have none of their own. Pure."""
+    new = {e['id']: e for e in entries}
+    kept = [new.pop(t['id'], t) for t in manifest['targets']]
+    return manifest | {'targets': kept + list(new.values())}
 
 
 def write_manifest(manifest):
@@ -182,15 +203,19 @@ def main(argv=None):
     ap.add_argument('--work', default=os.path.join(os.environ.get('TEMP', '.'), 'nimrod_fw_release'))
     ap.add_argument('--sign-key', default='', help='the release key (a PEM file kept off this repository), for updates '
                     'over Wi-Fi; needed once a target has updates: True')
+    ap.add_argument('--only', default='', help='build only these programs (ids, with commas), and leave the others as they '
+                    'are, at the versions they have')
     a = ap.parse_args(argv)
+    todo = chosen(a.only)
     key = load_key(a.sign_key) if a.sign_key else None
-    if not key and any(t.get('updates') for t in TARGETS):
+    if not key and any(t.get('updates') for t in todo):
         raise SystemExit('a controller that updates over Wi-Fi needs --sign-key')   # before the builds, not after
     os.makedirs(OUT, exist_ok=True)
-    manifest = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
-    for t in TARGETS:
-        manifest['targets'].append(put(t, a.version, key, a))
-    write_manifest(manifest)
+    old = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
+    if a.only:
+        with open(os.path.join(OUT, 'manifest.json'), encoding='utf-8') as f:
+            old = json.load(f)
+    write_manifest(with_new(old, [put(t, a.version, key, a) for t in todo]))
     return 0
 
 
