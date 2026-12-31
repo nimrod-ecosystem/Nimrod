@@ -527,14 +527,18 @@ export async function mountHomeTab(id, host, {
     // SCREENS ON THIS ACCOUNT (2026-10-09, account_screens.js argues why here and not its own sidebar entry):
     // under the Devices heading, above the bindings. On an account only (a sign-in, or a screen's own key) -
     // signed out, this page runs on this browser's own storage and there is no account to have screens on.
-    let screens = null;
+    let screens = null, updates = null;
     if (isSignedIn) {
       const scrHost = document.createElement('div');
       scrHost.dataset.accountScreensHost = '';
       const intro = host.querySelector('.h-intro');
       if (intro) intro.after(scrHost); else host.prepend(scrHost);
       try {
-        const { mountAccountScreens } = await import('./account_screens.js');
+        const [{ mountAccountScreens }, { mountScreenUpdates }] = await Promise.all([import('./account_screens.js'), import('./screen_updates.js')]);
+        const upHost = document.createElement('div');
+        scrHost.before(upHost);
+        updates = mountScreenUpdates(upHost, { user });
+        updates.refresh();
         screens = mountAccountScreens(scrHost, { user });
         screens.refresh().catch((err) => console.error('home: account screens', err));   // not awaited: the bindings need not wait
       } catch (err) {
@@ -636,6 +640,7 @@ export async function mountHomeTab(id, host, {
         try { targets?.destroy?.(); } catch (e) { console.error(e); }
         try { marker?.destroy?.(); } catch (e) { console.error(e); }
         try { mics?.destroy?.(); } catch (e) { console.error(e); }
+        try { updates?.destroy?.(); } catch (e) { console.error(e); }
         try { screens?.destroy?.(); } catch (e) { console.error(e); }
         try { storage?.destroy?.(); } catch (e) { console.error(e); }
         try { i.destroy?.(); } catch (e) { console.error(e); }
@@ -735,7 +740,7 @@ export async function mountHomeTab(id, host, {
     await r.refresh();
     return r;
   }
-  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, makeState, personId, personName, makePersonState, homes: isSignedIn });
+  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, makeState, personId, personName, makePersonState, homes: isSignedIn, user });
 }
 
 // THE READY-MADE DASHBOARDS, ON THE DASHBOARDS PAGE TOO (2026-12-15). Mike looked for "Your data" here ("I would expect it
@@ -757,7 +762,7 @@ export function readyMadeHTML(cards = exampleCards()) {
 // Scoped to ONE person. `personId` is passed rather than read from anywhere global so a
 // test — and, later, a moderator view showing two people side by side — can mount two of
 // these at once without them fighting over a shared "current".
-export async function mountScreens(root, {
+export async function mountScreens(root, { user = null,
   profiles, manifests = [], onOpen = null, makeSettings = null, makeState = null, personId = '', personName = '', makePersonState = null,
   homes = false,      // signed in: Home (/home) can show a dashboard of theirs, so a card can say which
 } = {}) {
@@ -961,7 +966,7 @@ export async function mountScreens(root, {
     if (tryHost) return tryHost;
     if (!tryHostP) {
       tryHostP = import('./module_try.js')
-        .then((m) => m.createTryHost({ profileSeed: false }))   // no "My screen" left in the browser by looking (bring_setup.js)
+        .then((m) => m.createTryHost({ profileSeed: false, user }))   // no "My screen" left in the browser by looking (bring_setup.js)
         .then((h) => { tryHost = h; return h; });
     }
     return tryHostP;

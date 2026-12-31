@@ -183,6 +183,28 @@
  "beats": [
   {
    "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
+  {
+   "say": {
     "who": "A",
     "text": "Welcome to class 8. Today we check that your home has working smoke and carbon monoxide alarms, and plan for anyone who cannot hear them."
    },
@@ -525,15 +547,16 @@
   {
    "say": {
     "who": "A",
-    "text": "Two rules for power cuts. Never heat a house with a gas oven. Use a generator only outside, more than 20 feet from your home, doors and windows."
+    "text": "Two rules for power cuts. Never heat a house with a gas oven. Use a generator only outside, more than 20 feet from your home, doors, and windows, with the exhaust pointing away."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Never: gas oven for heat; generator in a home or garage | Instead: generator outdoors, over 20 feet from doors and windows"
+    "text": "Never: gas oven for heat; generator in a home or garage | Instead: generator outdoors, over 20 feet from doors and windows, exhaust pointing away"
    },
    "cite": [
     "s4",
-    "s5"
+    "s5",
+    "s18"
    ],
    "move": "slide-in-left"
   },

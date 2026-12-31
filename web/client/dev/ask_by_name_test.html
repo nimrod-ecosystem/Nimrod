@@ -83,6 +83,20 @@ try {
   sam.say(`${W} ask the nurse about do not disturb`);
   await sleep(1500);
   check('*** a name nobody here has: nobody is asked, not everybody, and it says so ***', (await dnd('Sam')).phase === 'off' && spoken.some((t) => /do not know who the nurse is, so nobody was asked/.test(t)), JSON.stringify([await dnd('Sam'), spoken]));
+  // Said their own way (spoken_meaning.js; Mike, 2026-12-31).
+  sam.say(`${W} can you check with Robin if I can turn on do not disturb`);
+  check('*** another way to say it: Robin only ***', await until(async () => JSON.stringify((await dnd('Sam')).ask) === JSON.stringify([ppl.Robin.id]) && (await dnd('Sam')).phase === 'asking'), JSON.stringify([await dnd('Sam'), spoken]));
+  sam.say(`${W} turn off do not disturb please`);
+  check('(it ends)', await until(async () => (await dnd('Sam')).phase === 'off'));
+  sam.say(`${W} ask everyone about do not disturb`);
+  check('*** "ask everyone": Robin and Lee ***', await until(async () => { const r = await dnd('Sam'); return r.phase === 'asking' && [ppl.Robin.id, ppl.Lee.id].every((id) => r.ask?.includes(id)) && !r.ask.includes(ppl.Sam.id); }), JSON.stringify(await dnd('Sam')));
+  sam.say(`${W} end do not disturb`); await until(async () => (await dnd('Sam')).phase === 'off');
+  spoken.length = 0;
+  sam.say(`${W} ask somebody to come`);
+  check('*** nobody named, and two people to ask: it asks for a name and sends nothing ***', await until(() => spoken.some((t) => /Whom should I ask\?.*Robin/.test(t))), JSON.stringify(spoken));
+  const mark = sam.el.querySelector('[data-voice-mark]');
+  check('*** the microphone in the corner says it is listening ***', !!mark && !mark.hidden && mark.dataset.state === 'listening', mark?.outerHTML);
+  check('...and Robin\'s, where spoken commands are off, has none', !robin.el.querySelector('[data-voice-mark]:not([hidden])'));
   check('Lee, who was never named, was sent nothing', (await mail('Lee')).length === 0);
   for (const s of screens) s.k.destroy();
 } catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }

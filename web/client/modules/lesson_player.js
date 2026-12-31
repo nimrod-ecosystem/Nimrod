@@ -54,6 +54,8 @@ import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // 
 export const COURSE_PREFIX = 'course:';
 /** A course's class file, fetched when it is played (lessons/courses/<id>/class_NNN.json). */
 export const classURL = (courseId, file) => new URL(`../lessons/courses/${encodeURIComponent(courseId)}/${encodeURIComponent(file)}`, import.meta.url).href;
+import { createPointsLedger, SCHOOL_TYPE } from '../points.js';   // a finished lesson's minutes (2026-12-30)
+import { linksOpenHere } from '../page_links.js';   // whether a beat's links can open from this page
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
@@ -75,6 +77,13 @@ export const DEFAULT_LESSON_FORM = 'slides';   // the header, "DEFAULT"
 //                        as it always did. [A guess, on Mike's list.]
 export const WATCH_HOLD_MS = 3000;
 export const ASK_WAIT_MS = 30000;
+// A FINISHED LESSON'S MINUTES GO TO THE POINTS (Mike, 2026-12-30: a point is about a minute of learning). The minutes are the ones spent,
+// not the ones a class says it takes: pressing through to the end earns what it took, so there is nothing to gain by it, and taking a
+// lesson again is learning again. No press in the whole lesson: nothing is paid, since Watch plays on a screen nobody may be looking at.
+// AGAINST: somebody watching quietly gets nothing for it; they can mark it on the Quests panel.
+// PART_MAX_MS: the most one part counts for. Three minutes is the longest part said slowly and a question thought over; a screen left on a
+// part all afternoon counts three minutes and no more.
+export const PART_MAX_MS = 3 * 60 * 1000;
 // How long the AI on this computer is given to write a lesson. The transcript quiz measured a 7B model on a CPU-only
 // desktop at 1-4 minutes for three questions; a whole lesson is far more, so the same 15 minutes it defaults to, with
 // Cancel on screen the whole time. [A guess, on Mike's list; a setting when anybody needs another.]
@@ -441,6 +450,7 @@ const CSS = `
 .lp-bar b{display:block;height:1.1em;background:var(--accent,var(--text));border-radius:4px;transform-origin:left}
 .lp-say{font-size:clamp(1rem,3.4cqw,1.6rem);max-width:46ch}
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
+.lp-links a{display:inline-block;padding:6px 0;color:inherit;text-decoration:underline}
 .lp-ask{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
 .lp-ask .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
@@ -565,8 +575,16 @@ export function showHTML(show, lesson) {
   return '';
 }
 
+/** A beat's links as one line. `onScreen`: words and the address, since a tab opened on a screen is one nobody there can close. PURE. */
+export function linksHTML(links, { onScreen = false } = {}) {
+  if (!links?.length) return '';
+  const one = (l) => (onScreen ? `${esc(l.words)} (${esc(new URL(l.url).hostname.replace(/^www\./, ''))})`
+    : `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.words)}</a>`);
+  return `<p class="lp-cite lp-links" data-lp-links>${links.map(one).join(' · ')}</p>`;
+}
+
 /** The whole lesson as a page (the Read form). PURE. */
-export function readHTML(lesson, look = 'child', { unchecked = false, otherSide = false } = {}) {
+export function readHTML(lesson, look = 'child', { unchecked = false, otherSide = false, onScreen = false } = {}) {
   const notes = [];
   const fn = (cite) => {
     if (!cite || !cite.length) return '';
@@ -582,6 +600,7 @@ export function readHTML(lesson, look = 'child', { unchecked = false, otherSide 
       const show = showFor(b.show, look);
       const words = [b.say?.text, show && show.kind !== 'heading' ? `[${showWords(show, lesson)}]` : ''].filter(Boolean).join(' ');
       if (words) parts.push(`<p>${esc(words)}${fn(b.cite)}</p>`);
+      if (b.links) parts.push(linksHTML(b.links, { onScreen }));
       if (b.ask) parts.push(`<p><b>${esc(b.ask.question)}</b> ${esc(b.ask.answer)}${b.ask.why ? `. ${esc(b.ask.why)}` : ''}</p>`);
     }
   }
@@ -639,11 +658,23 @@ function lessonsModule(ctx) {
     let fresh = true;           // just arrived: too big means the teaching first. Once the question has shown, it stays.
     let unsized = false;        // drawn with no size (hidden, not laid out yet), so whether it fits is not known
     let finished = false;       // this lesson's end was reached (and told to the log) since it last started over
+    let spent = 0, partAt = null, touched = false, ledger = null;   // the minutes on it, and whether anybody pressed
     let unlocks = null;         // lessons.js's log of finished lessons, made when first needed
     const rows = [];            // the two question rows, to let go of
     let tlog = null;            // the transcript quiz's review log (its approved questions go to the games too)
     let madeRow = null;         // the account's own lessons (lessons.js MADE_LESSONS_KEY)
     let made = [];              // ...read from it
+    // A beat's links open from here, except on a real screen, where they are words and an address. A screen page that is somebody's own
+    // signed-in browser window gets the links too, as Trivia's sources do. `ctx.pageLinks` lets a harness answer for the browser.
+    let linksHere = ctx.isScreen !== true;
+    if (!linksHere) {
+      const seam = ctx.pageLinks || {};
+      Promise.resolve(linksOpenHere({ isScreen: true,
+        ...(typeof seam.signedIn === 'function' ? { signedIn: seam.signedIn } : {}),
+        ...(typeof seam.browserWindow === 'function' ? { browserWindow: seam.browserWindow } : {}) }))
+        .then((yes) => { if (yes === true) linksHere = true; })   // from the next part on: nothing redraws under somebody reading
+        .catch(() => { /* stays as words and an address */ });
+    }
     let unchecked = false;      // the lesson playing is a made one: its sources are as its AI gave them
     let offAsk = () => {};
     let maker = null;           // "Make a new lesson..." while it is open (below); null otherwise
@@ -756,6 +787,9 @@ function lessonsModule(ctx) {
       // (2026-12-13) the questions where the setting puts them (placeQuestions).
       beats = lesson ? placeQuestions([...beatsOf(lesson), ...closingBeats(lesson, { otherSide: otherSideOn() })], setting('questions', 'during')) : [];
       at = Math.max(0, Math.min(beats.length, Number(state?.get?.()?.at) || 0));
+      const had = state?.get?.()?.spent;
+      partAt = null; touched = false;
+      spent = lesson && had?.key === lessonKeyNow() ? Math.max(0, Number(had.ms) || 0) : 0;
     }
     /** On to the course's next class, from its start. */
     function nextClass() {
@@ -825,7 +859,26 @@ function lessonsModule(ctx) {
       try { ctx.output?.cancel?.(speechId); } catch { /* already said */ }
       speechId = null;
     }
-    function keepAt() { try { state?.set?.({ at }); } catch { /* memory only */ } }
+    function keepAt() { try { state?.set?.({ at, spent: { key: lesson ? lessonKeyNow() : '', ms: Math.round(spent) } }); } catch { /* memory only */ } }
+    // The time on this lesson (PART_MAX_MS), kept with where it got to, so one taken in two sittings counts both.
+    const clockNow = () => (typeof ctx.now === 'function' ? ctx.now() : Date.now());
+    function spend(going = begun && !paused) {
+      const t = clockNow();
+      if (partAt != null && at < beats.length) spent += Math.max(0, Math.min(PART_MAX_MS, t - partAt));
+      partAt = going ? t : null;
+    }
+    function payLesson() {
+      const minutes = Math.floor(spent / 60000);
+      spent = 0;
+      const pressed = touched;
+      touched = false;
+      if (!pressed || minutes < 1 || !lesson || typeof ctx.makeEvents !== 'function') return;
+      try {
+        ledger = ledger || createPointsLedger({ makeEvents: ctx.makeEvents, bus: bus || null });
+        Promise.resolve(ledger.award({ amount: minutes, minutes, type: SCHOOL_TYPE, source: 'lessons', subject: lesson.about.subject || 'Lessons',
+          tags: ['lesson', `lesson:${lessonKeyNow()}`], note: lessonTitleNow() })).catch((e) => console.error('lessons: points', e));
+      } catch (e) { console.error('lessons: points', e); }
+    }
     const paceMs = () => Math.max(500, Number(setting('holdMs', WATCH_HOLD_MS)) || WATCH_HOLD_MS);
     /** How long a question waits for its answer, or null: until it is answered. */
     function askWaitMs() {
@@ -845,10 +898,12 @@ function lessonsModule(ctx) {
     function go(n) {
       stopTimer();
       hush();
+      spend();
       at = Math.max(0, Math.min(beats.length, n));
       picked = null; lit = -1;
       step = null; shrink = 0; fresh = true;
       if (at === 0) finished = false;
+      if (at >= beats.length) payLesson();
       keepAt();
       render();
       enter();
@@ -945,6 +1000,7 @@ function lessonsModule(ctx) {
     function begin() {
       if (begun || dead) return false;
       begun = true; paused = false;
+      spend();
       report(true);
       render();
       enter();
@@ -953,6 +1009,8 @@ function lessonsModule(ctx) {
     function pauseLesson() {
       if (!begun) return;          // waiting for Start: nothing is playing to pause
       paused = true;
+      spend();
+      if (lesson) keepAt();
       stopTimer();
       hush();
       report(false);
@@ -962,12 +1020,13 @@ function lessonsModule(ctx) {
       if (begin()) return;
       if (!paused) { if (timer == null && !after.pending()) enter(); return; }
       paused = false;
+      spend();
       report(true);
       render();
       enter();
     }
     // A press while it waits is Start, and nothing else.
-    const gateInput = () => (!begun && !maker ? (begin(), true) : false);
+    const gateInput = () => (!begun && !maker ? (touched = true, begin(), true) : false);
 
     // (2026-12-13) At the end, each person's score in this lesson: "Sam: 4 of 5 right". Nothing when nobody answered.
     function scoresHTML() {
@@ -1060,7 +1119,7 @@ function lessonsModule(ctx) {
       return `<div class="lp-stage${b.move && !answered ? ` lp-m-${b.move}` : ''}${step && shrink ? ' lp-small' : ''}${step && shrink > 1 && show ? ' lp-tiny' : ''}" data-lp-beat="${at}"${step ? ` data-lp-step="${step}"` : ''}>
           ${show && !hideShow ? `<div class="lp-show" role="img" aria-label="${esc(showWords(show, lesson))}">${showHTML(show, lesson)}</div>` : ''}
           ${b.say && !answered ? `<p class="lp-say"${voiceSlot(b.say.who) === 'b' ? ' data-who="b"' : ''}>${speakerTag(b.say.who)}${esc(b.say.text)}</p>` : ''}
-          ${turnTag}${ask}${citeLine}
+          ${turnTag}${ask}${citeLine}${answered ? '' : linksHTML(b.links, { onScreen: !linksHere })}
         </div><span hidden>${esc(klass.title)}</span>`;
     }
 
@@ -1114,7 +1173,7 @@ function lessonsModule(ctx) {
         rootEl.innerHTML = `<div class="lp"><div class="lp-stage"><p>This lesson could not be played.</p><p class="lp-cite">${esc(problems[0] || '')}</p></div></div>`;
         return;
       }
-      if (form() === 'read') { rootEl.innerHTML = `<div class="lp" data-lp-form="read">${readHTML(lesson, look(), { unchecked, otherSide: otherSideOn() })}</div>`; return; }
+      if (form() === 'read') { rootEl.innerHTML = `<div class="lp" data-lp-form="read">${readHTML(lesson, look(), { unchecked, otherSide: otherSideOn(), onScreen: !linksHere })}</div>`; return; }
       const cn = classNow();
       // Waiting for Start: the lesson's name (and the class), and the Start button. Nothing is said.
       if (!begun) {
@@ -1150,11 +1209,13 @@ function lessonsModule(ctx) {
       stopTimer();
       hush();
       picked = a;
+      touched = true;
       render();
       keepAnswer(b);
       sayResult(b);
     }
     function act(name) {
+      touched = true;
       if (name === 'next') forward();
       else if (name === 'back') backward();
       else if (name === 'again') go(0);
@@ -1565,6 +1626,7 @@ function lessonsModule(ctx) {
         startOrWait(ctx, { decide: () => lessonStartsByItself(cfg, { alone: panelAlone(ctx) }), waiting: () => !dead && !begun,
           start: (late) => { if (late) begin(); else begun = true; } });
         report(begun);
+        spend();
         render();
         enter();
         if (at >= beats.length) finished = true;   // it opened at the end: told already, when it got there
@@ -1580,7 +1642,7 @@ function lessonsModule(ctx) {
           } catch { tlog = null; routeQuestions(); }
         } else routeQuestions();
       },
-      onShow() { if (unsized) { refit(); if (step === 'teach') return; } if (!paused && timer == null && !after.pending()) enter(); },
+      onShow() { spend(); if (unsized) { refit(); if (step === 'teach') return; } if (!paused && timer == null && !after.pending()) enter(); },
       // "Which lesson" offers the account's own lessons too (board.js's pattern: what only the mounted panel knows).
       settingsChoices: () => ({ lessonId: allLessons().map((l) => ({ value: l.id,
         label: l.made ? `${l.label} (made)` : l.file ? `${l.label} (your Lessons folder)`
@@ -1600,7 +1662,7 @@ function lessonsModule(ctx) {
             hint: `“${cur.label}”, made on this account`, run: () => openMaker('remove') }] : []),
         ];
       },
-      onHide() { stopTimer(); try { state?.flush?.(); } catch { /* nothing to do */ } },
+      onHide() { stopTimer(); spend(false); if (lesson) keepAt(); try { state?.flush?.(); } catch { /* nothing to do */ } },
       onResize() { refit(); },
       destroy() {
         dead = true;
@@ -1623,6 +1685,7 @@ function lessonsModule(ctx) {
         hush();
         for (const r of rows) { try { r.destroy?.(); } catch { /* gone */ } }
         try { unlocks?.destroy?.(); } catch { /* gone */ }
+        try { ledger?.destroy?.(); } catch { /* gone */ }
         try { tlog?.destroy?.(); } catch { /* gone */ }
         try { record?.destroy?.(); } catch { /* gone */ }
         report(false);

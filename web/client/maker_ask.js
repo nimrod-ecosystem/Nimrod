@@ -31,7 +31,7 @@ export function buildYourOwn(kind, { bus, source, backTo, goTo, room = null }) {
   askFor(kind, Date.now(), room);
   let taken = false;
   try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: MAKER, place: 'full', source, backTo, claim: () => { taken = true; } }); } catch (err) { console.error('build your own', err); }
-  if (!taken) { goTo(`/modules.html?m=${MAKER}&from=${encodeURIComponent(source)}`); return; }
+  if (!taken) { goTo(`/modules?m=${MAKER}&from=${encodeURIComponent(source)}`); return; }
   // One that is open already does not open again, so it is told.
   try { bus.publish(MAKER_ASK_TOPIC, { kind }); } catch (err) { console.error('build your own', err); }
 }

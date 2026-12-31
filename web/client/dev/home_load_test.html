@@ -185,13 +185,20 @@ try {
       }
       // The editing page and a module page are Home too: the same veil, the same rule.
       for (const [label, extra, ready] of [['the editing page (?edit=1)', '&edit=1', () => !!$('#home-edit')],
-        ['a module page (?m=photos)', '&m=photos', () => /Photos/.test($('#detail > h2')?.textContent || '')]]) {
+        ['a module page Home keeps (?m=people)', '&m=people', () => /Your people/.test($('#detail > h2')?.textContent || '')]]) {
         const r = await load(homeURL(extra));
         info(`${label}: ${line(r.seq)}  (ready at ${r.readyAt}ms)`);
         check(`${label}: Home becomes ready`, r.readyAt != null && ready() && doc().body.classList.contains('is-home'),
           `boot=${bootState()} error=${doc()?.body?.dataset.homeError || '-'}`);
         const leaks = before(r).filter((s) => s.v.some((v) => PARTS.includes(v)));
         check(`*** ${label}: nothing of the parts page before Home is ready ***`, leaks.length === 0, line(leaks));
+      }
+      // (2026-12-31) Any other module's link goes on to the Modules page, with everything it came with.
+      {
+        const r = await load(homeURL('&m=photos&from=clock'), { done: () => win()?.location.pathname === '/modules', ms: 30000, after: 0 });
+        check('*** signed in, ?m=photos: on to the Modules page, with all of its address ***', win()?.location.pathname === '/modules'
+          && /[?&]m=photos/.test(win().location.search) && /[?&]from=clock/.test(win().location.search), win()?.location.href);
+        check('...and Home drew none of itself on the way', !r.seq.filter((s) => s.path !== '/modules').some((s) => s.v.some((v) => PARTS.includes(v) || ['stage', 'kiosk', 'sidebar'].includes(v))), line(r.seq));
       }
     }
 

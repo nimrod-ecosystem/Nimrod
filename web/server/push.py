@@ -52,6 +52,7 @@ MAX_QUEUE = 64               # a subscriber this far behind is not "slow," it is
 class _Ticket:
     user: str
     expires: float
+    sign_in: str | None = None      # open_connections.py
 
 
 class StreamTickets:
@@ -74,7 +75,7 @@ class StreamTickets:
         self._ttl = ttl_s
         self._now = now
 
-    def issue(self, user: str) -> str:
+    def issue(self, user: str, sign_in: str | None = None) -> str:
         self._sweep()
         if len(self._by_id) >= MAX_TICKETS:
             # Oldest first — a flood evicts its own earlier attempts rather than anybody's
@@ -82,18 +83,23 @@ class StreamTickets:
             for tid in sorted(self._by_id, key=lambda k: self._by_id[k].expires)[:MAX_TICKETS // 10]:
                 self._by_id.pop(tid, None)
         tid = secrets.token_urlsafe(24)
-        self._by_id[tid] = _Ticket(user=user, expires=self._now() + self._ttl)
+        self._by_id[tid] = _Ticket(user=user, expires=self._now() + self._ttl, sign_in=sign_in)
         return tid
 
     def redeem(self, tid: str) -> str | None:
         """Returns the user this ticket was issued to, or None. ALWAYS consumes it."""
+        t = self.redeem_ticket(tid)
+        return t.user if t else None
+
+    def redeem_ticket(self, tid: str) -> "_Ticket | None":
+        """`redeem`, but the whole ticket. ALWAYS consumes it."""
         self._sweep()
         t = self._by_id.pop(tid or "", None)
         if t is None:
             return None
         if t.expires < self._now():
             return None
-        return t.user
+        return t
 
     def _sweep(self) -> None:
         now = self._now()

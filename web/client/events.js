@@ -7,7 +7,7 @@
 // trusted for the record.
 
 import { httpError, pageHeaders, sawLogin } from './auth.js';
-import { nextPollDelay } from './poll_backoff.js';
+import { nextPollDelay, downPollDelay } from './poll_backoff.js';
 
 // `limit` (optional) caps how many of the most-recent events the server returns
 // (the API's own ?limit param; server default 50). A per-instance log is happy with
@@ -173,7 +173,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
       // already covers, not a reason to speed back up on its own.
       const delay = (push && push.isConnected())
         ? pollBackoffMaxMs
-        : nextPollDelay(pollMs, pollFailures, pollBackoffMaxMs);
+        : nextPollDelay(downPollDelay(pollMs, push?.downFor?.()), pollFailures, pollBackoffMaxMs);
       pollTimer = setTimeout(tick, delay);
     };
     pollTimer = setTimeout(tick, pollMs);

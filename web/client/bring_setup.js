@@ -219,6 +219,58 @@ async function undo({ profiles, send, made }) {
   for (const id of made.people || []) if (people.has(id)) await profiles.removePerson(id);
 }
 
+/**
+ * WHAT A VISITOR MADE HERE BESIDE THE SETUP (2026-12-31): pictures, sounds, recipes, models, saved versions, chosen folders. Signed out
+ * they are kept in the visitor's place (auth.js keptPlace), and a dashboard just brought in can name one of them. So they are copied
+ * beside the signed-in ones, never over one that is there. The visitor's copy stays, like the setup's. Only with a setup that is
+ * brought: AGAINST, recipes kept by a visitor who made no dashboard wait in the visitor's place. FOR: on a shared computer, what a
+ * passer-by kept is not put among somebody's own things unasked.
+ */
+export const KEPT_HERE = Object.freeze(['nimrod-files', 'nimrod-pictures', 'nimrod-board-sounds', 'nimrod-recipes', 'nimrod-film-files', 'nimrod-models',
+  'nimrod-saved', 'nimrod-voice-training', 'nimrod-learned-words']);
+const FOLDERS = 'nimrod-files';       // the one database shared by both: there the visitor's place is in the key (fs_sink.js)
+const asked = (r) => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+export async function carryKept({ idb = globalThis.indexedDB, names = KEPT_HERE } = {}) {
+  const there = new Set((await idb.databases()).map((d) => d.name));
+  let n = 0;
+  for (const name of names) {
+    const shared = name === FOLDERS, from = shared ? name : `visitor:${name}`;
+    if (!there.has(from)) continue;
+    const a = await asked(idb.open(from));
+    let b = a;
+    try {
+      const stores = [...a.objectStoreNames];
+      if (!stores.length) continue;
+      const read = a.transaction(stores), rows = {}, shapes = {};
+      await Promise.all(stores.map(async (s) => {
+        const st = read.objectStore(s);
+        shapes[s] = { keyPath: st.keyPath, indexes: [...st.indexNames].map((i) => [i, st.index(i).keyPath]) };
+        const [keys, values] = await Promise.all([asked(st.getAllKeys()), asked(st.getAll())]);
+        rows[s] = keys.map((k, i) => [k, values[i]]).filter(([k]) => !shared || String(k).startsWith('visitor:'));
+      }));
+      if (!shared) {
+        const open = idb.open(name, 1);
+        open.onupgradeneeded = () => { for (const s of stores) {
+          const st = open.result.createObjectStore(s, shapes[s].keyPath ? { keyPath: shapes[s].keyPath } : {});
+          for (const [i, path] of shapes[s].indexes) st.createIndex(i, path);
+        } };
+        b = await asked(open);
+      }
+      for (const s of stores) {
+        if (!b.objectStoreNames.contains(s)) continue;
+        const st = b.transaction(s, 'readwrite').objectStore(s), have = new Set(await asked(st.getAllKeys()));
+        for (const [k, v] of rows[s]) {
+          const key = shared ? k.slice('visitor:'.length) : k;
+          if (have.has(key)) continue;
+          await asked(shapes[s].keyPath ? st.add(v) : st.add(v, key));
+          n += 1;
+        }
+      }
+    } finally { a.close(); if (b !== a) b.close(); }
+  }
+  return n;
+}
+
 /** Game results and what played are this device's own: the same records, filed under the new dashboards too. */
 export async function carryResults(ids, personOf, stores) {
   let n = 0;
@@ -305,7 +357,7 @@ async function moveSetup({ setup, mode, profiles, send, journal }) {
  * `choose(id)` resolves { state: 'moved' | 'kept' | 'failed', words }.
  */
 export function createBringSetup({ user, profiles, storage = globalThis.localStorage, readLocal = exportLocalSetup,
-  fetchImpl = (...a) => fetch(...a), waitMs = BRING_WAIT_MS, locks = globalThis.navigator?.locks,
+  fetchImpl = (...a) => fetch(...a), waitMs = BRING_WAIT_MS, carry = carryKept, locks = globalThis.navigator?.locks,
   results = () => [idbPlayStore({ name: PLAYS_DB }), idbPlayStore({ name: HISTORY_DB })] } = {}) {
   const send = createSender({ user, fetchImpl, waitMs });
   const STOPPED = 'Your setup from this device could not be moved into your account just now. It is still here. It will be tried again next time.';
@@ -344,6 +396,7 @@ export function createBringSetup({ user, profiles, storage = globalThis.localSto
         ? 'Your account is full, so your setup from this device was not moved. It is still here.' : STOPPED };
     }
     try { await carryResults(done.ids, done.personOf, results()); } catch (err) { console.error('bring setup: results on this device', err); }
+    try { await carry(); } catch (err) { console.error('bring setup: what is kept on this device', err); }
     return { state: 'moved', words: `${setupWords(setup)} from this device ${setup.profiles.length > 1 ? 'are' : 'is'} in your account now.` };
   }
 

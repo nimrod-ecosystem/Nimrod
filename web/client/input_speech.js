@@ -68,10 +68,11 @@
 import { verbTopic, MENU_TAB_TOPIC, CONVERSATION_SET_TOPIC } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
-import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
+import { dndFor, dndMaybe, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
 import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
+import { otherReadings } from './spoken_meaning.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
@@ -504,6 +505,11 @@ export const ROUTES = {
   'look-farther': { topic: 'view3d/look', payload: { way: 'out' }, label: '3D view: farther', phrases: ['zoom out', 'look from farther'] },
   'look-center':  { topic: 'view3d/look', payload: { way: 'center' }, label: '3D view: center on it', phrases: ['center it', 'center the view'] },
   'look-fit':     { topic: 'view3d/look', payload: { way: 'fit' }, label: '3D view: see all of it', phrases: ['see all of it', 'show all of it'] },
+  'reload-screen': { action: 'screen/reload-page', label: 'Reload this screen (picks up a new version)',
+    phrases: ['reload', 'reload the page', 'reload the screen', 'refresh', 'refresh the page', 'refresh the screen', 'get the new version'] },
+  'reload-all': { action: 'screen/reload-every', label: 'Reload all my screens, each when nobody is using it',
+    phrases: ['reload all', 'reload everything', 'reload all screens', 'reload all the screens', 'reload all my screens', 'reload all devices',
+              'reload all when idle', 'reload every screen', 'refresh all', 'refresh all the screens', 'refresh everything'] },
   'charts-week': { action: 'charts/say-week', label: 'Charts: what played most this week',
     phrases: ['what played most', 'what played the most', 'what did i play', 'my most played', 'most played this week',
               'top played this week'] },
@@ -892,7 +898,7 @@ const PLAY_SEAT_WORDS = ['player', 'players', 'person', 'people'];
 //                         people and every game is hundreds of near-identical phrases - the shape such an engine
 //                         mis-hears worst. Open recognition (the default) hears all of them with no list.
 //   PLAY_HINTS_MAX 60     names handed to a Whisper-class engine as hints (a prompt: likelier, never forced). Enough for
-//                         a household and every game; a longer prompt costs speed and starts to bias ordinary speech.
+//                         a large household; a longer prompt costs speed and starts to bias ordinary speech.
 export const PLAY_GRAMMAR_MAX = 300;
 export const PLAY_HINTS_MAX = 60;
 
@@ -1072,17 +1078,23 @@ export function playPhrases(vocab, { max = PLAY_GRAMMAR_MAX } = {}) {
 }
 
 /**
- * The words a Whisper-class engine is leant towards (its `setHints`): every person's name and every game's, as they
- * are written (a hint is a prompt, so "Siobhan" helps where "siobhan" may not), people first, at most PLAY_HINTS_MAX.
+ * The words a Whisper-class engine is leant towards (its `setHints`): every person's name, as it is written (a hint is a prompt,
+ * so "Siobhan" helps where "siobhan" may not), "do not disturb", and the few games and modules ON THIS SCREEN, at most PLAY_HINTS_MAX.
+ * *** NOT EVERY GAME AND MODULE ANY MORE (2026-12-31). *** They were all here, up to sixty names, and it leant the wrong way. Computer voices
+ * with a room's noise, on the desktop's own small.en: "ask Robin about do not disturb" came back with "Avatar" for "about", with "Book" on the
+ * end, and one clip ran on for a minute, holding up all that was said after it. The same clips with only the names and these words came back
+ * right, and about a third sooner. None at all was worse for one: "play brick breaker" was "break-a-break-a". Eight are as many as were tried.
  */
+export const HINTS_HERE_MAX = 8;
+export const COMMAND_HINTS = Object.freeze(['do not disturb']);
 export function playHints(vocab, { max = PLAY_HINTS_MAX } = {}) {
   const v = cleanVocab(vocab);
   const out = [];
   const add = (s) => { const t = String(s || '').trim(); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
   for (const p of v.people) if (p.id !== PLAY_GUEST_ID) add(p.name || p.names[0]);
-  for (const g of v.games) add(g.name || g.names[0]);
-  // voice open: the modules "open <module>" knows, after the games (a game is also a module; it is not added twice).
-  for (const m of v.modules || []) if (!m.hidden) add(m.name || m.names[0]);
+  if (out.length) COMMAND_HINTS.forEach(add);      // nobody known: only what is on the screen, if anything
+  const here = [...v.games, ...(v.modules || [])].filter((g) => g.here && !g.hidden).map((g) => g.name || g.names[0]);
+  [...new Set(here)].slice(0, HINTS_HERE_MAX).forEach(add);
   return out.slice(0, Math.max(0, Math.floor(Number(max)) || 0));
 }
 
@@ -1688,6 +1700,12 @@ export const SPEECH_FIELDS = [
   { key: 'speechNearMiss', label: 'When what it heard is one word off a command', kind: 'toggle',
     default: SPEECH_DEFAULTS.nearMiss, level: 'standard', onLabel: 'Ask “did you mean”', offLabel: 'Do nothing',
     note: 'It only ever acts after a yes.' },
+  // NOTHING SPENDS MONEY WITHOUT A YES (Mike's rule): out of the box only an AI running on this computer is asked. `true` and `false` are
+  // what the first version of this row saved, so a choice made then still counts.
+  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'choice', default: 'free', level: 'standard',
+    options: [{ value: 'free', label: 'Ask my AI, only if it runs on this computer (costs nothing)' },
+      { value: true, label: 'Ask my AI, on a saved key too (can cost a little per sentence)' }, { value: false, label: 'Do nothing' }],
+    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI. With a saved key, each sentence it does not know can cost a little. It asks “did you mean” before doing anything.' },
   { key: 'speechNearMissLine', label: 'The question it asks', kind: 'text',
     default: SPEECH_DEFAULTS.nearMissLine, level: 'advanced',
     note: '{phrase} is the command it thinks it heard.' },
@@ -1772,6 +1790,11 @@ export const SPEECH_ON_FIELDS = [
       { value: 'browser', label: 'This browser’s own voice typing (sends the room’s sound to the browser’s maker, such as Google)' },
     ] },
 ];
+
+/** Which AI of the person's own may be asked what was meant (kiosk.js `understandWith`): 'any' (they said yes to a key's cost), 'free', or
+ *  null. `free` is an AI program on this computer; an online address may be on a paid key, and the site cannot tell. */
+export const mayAskMyAI = (row) => (row?.speechMyAI === false ? null : row?.speechMyAI === true ? 'any' : 'free');
+export const freeAI = (backend) => backend === 'local';
 
 /** `{ on, engine }` from a settings row. Only a real `true` turns it on; a broken engine is 'local'. */
 export function speechSwitchFrom(values = {}) {
@@ -2022,11 +2045,17 @@ export function attachSpeech(input, {
   // true while a lesson or a game is in front and was pressed or spoken to within its time. Then the commands it knows
   // work without the wake phrase. Null (the default): never, exactly as before.
   openListen = null,
+  // WHETHER ANYBODY HERE WANTS EVERY WORD (subtitles, a recording, a call's captions): a function. False: the speech program is told only
+  // commands are wanted, and lets long room talk go before a command when it falls behind (speech_service COMMAND_QUEUE). Null: every word.
+  everyWord = null,
   conversationMs = SPEECH_DEFAULTS.conversationMs,         // conversation mode (row 2.776)
   conversationMaxMs = SPEECH_DEFAULTS.conversationMaxMs,
   // A CHOICE SAID BY ITS OWN WORDS in conversation mode (row 2.797): (text) => the words of the choice it pressed in the game
   // being played, or null for none (spoken_choices.js `pressSpoken`). Null (the default): never.
   choose = null,
+  // NOTHING ON THE PAGE KNEW WHAT IT MEANT (spoken_meaning.js): async (words, table) => a command in the page's own words, or null. The
+  // person's own AI, when the host has one. What it answers is asked about, never done. Null (the default): never asked.
+  understand = null,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -2495,6 +2524,8 @@ export function attachSpeech(input, {
     try { const v = playAs(); return v && typeof v === 'object' ? playVocabulary(v) : null; }
     catch (err) { console.error('speech: play as', err); return null; }
   }
+  // The people here but the screen's own person, by name: "Robin, do not disturb" is read by whom it names (dnd.js `dndFor`).
+  const othersNow = () => (playVocabNow()?.people || []).filter((p) => p.id !== PLAY_GUEST_ID && p.id !== PLAY_SELF_ID).map((p) => p.name || p.names[0]);
   // The names as hints for an engine that takes them, layered over subtitle learning's (`layerHints`), only when
   // they change. The layer is made the first time there is a name to send, so a host with none changes nothing.
   let hintLayer = null;
@@ -2567,7 +2598,8 @@ export function attachSpeech(input, {
   function pushMode() {
     if (!canPush()) return;
     const m = recognitionMode();
-    const key = `${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
+    try { m.commands = m.why !== 'answer' && typeof everyWord === 'function' && !everyWord(); } catch { m.commands = false; }
+    const key = `${m.commands}|${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
     if (key === lastModeKey) return;
     lastModeKey = key;
     try { rec.setMode(m); } catch (err) { console.error('speech: setMode', err); }
@@ -2634,6 +2666,41 @@ export function attachSpeech(input, {
     }
   }
 
+  // WOULD THESE WORDS, SAID TO THE SCREEN, DO SOMETHING EXACTLY? The same matchers as `heard`, in no order: only yes or no.
+  function isCommand(t) {
+    if (!t) return false;
+    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t, othersNow()) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
+    if (settingAskFor(t) !== null) return true;
+    const pv = playVocabNow();
+    if (!pv) return false;
+    const pa = playAsFor(t, pv, { near: false });
+    if (pa && !pa.near && pa.game && !pa.unknown.length) return true;
+    const to = switchFor(t);
+    const oa = openFor(to ? `open ${to}` : t, pv, { near: false });
+    return !!(oa && !oa.near && oa.module);
+  }
+  // The person's own AI, asked what was meant (`understand`): one question at a time, and a late answer to an old one is dropped.
+  let asking2 = 0;
+  function askUnderstand(said, text, woke, orElse) {
+    if (typeof understand !== 'function') return false;
+    const mine = ++asking2;
+    let p = null;
+    try { p = understand(said, spokenNow()); } catch (err) { console.error('speech: what was meant', err); }
+    if (!p || typeof p.then !== 'function') return false;
+    closeWindow('command');
+    publish(HEARD_TOPIC, { text: said, acted: false, thinking: true });
+    p.catch((err) => { console.error('speech: what was meant', err); return null; }).then((meant) => {
+      if (mine !== asking2 || !running) return;
+      const t = meant ? normalize(meant) : '';
+      if (t && isCommand(t)) {
+        report({ text, verb: null, woke, nearMiss: t });
+        ask({ id: 'meant', phrase: t, run: () => heard(`${wakes[0] || ''} ${t}`, { meant: true, held: true }) });
+      }
+      else orElse();
+    });
+    return true;
+  }
+
   // HELD (row 2.806, hold_to_talk.js): said with a button held down, so it was said to the screen, wake phrase or not.
   let holding = null;
   function hear(text, rawDetail = {}) {
@@ -2646,6 +2713,7 @@ export function attachSpeech(input, {
     syncPlayHints();   // play as: a person renamed, or a game added, reaches the engine's hints
     const detail = cleanDetail(rawDetail);
     const w = splitWake(text, wakes);
+    if (w.woke) asking2 += 1;      // said to the screen since: an answer still on its way is for older words
     const held = rawDetail?.held === true;
     const bare = held && !w.woke;             // held, and the wake phrase was not said as well
     if (bare) w.woke = true;                  // `rest` is already all of it
@@ -2769,6 +2837,15 @@ export function attachSpeech(input, {
     // *** A NEAR MISS ASKS, and only when it was said to the screen, for the same reason. ***
     if (!verb && !route) {
       const toScreen = w.woke || inWindow;
+      // SAID ANOTHER WAY (spoken_meaning.js): no command as it stands, and one without its polite words or in another order. Read again as
+      // that. Not over a game's own words, nor over what is being dictated or talked to an AI (`convo`): there, any words are welcome.
+      if (toScreen && !rawDetail?.meant && !convo) {
+        const said = rawRest(text, w), g2 = currentGame();
+        if (!isCommand(said) && !(g2 && gameTakes(g2, w.woke ? said : text, !g2.dictation))) {
+          const other = otherReadings(said, spokenNow()).find((t) => isCommand(t));
+          if (other) { heard(`${wakes[0] || ''} ${other}`, { ...rawDetail, meant: true }); return; }
+        }
+      }
       // "ask <name> ..." / "make a note ...": only said to the screen, and only once no command matched.
       const a = toScreen ? askFor(rest, askNow()) : null;
       if (a) {
@@ -2778,7 +2855,7 @@ export function attachSpeech(input, {
       }
       // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js `dndFor`): Mike's "give two minute warning for do not disturb" is
       // eight words, past the table's four, so it is read as a sentence -- and only when said to the screen.
-      const dn = toScreen ? dndFor(rawRest(text, w)) : null;
+      const dn = toScreen ? dndFor(rawRest(text, w), othersNow()) : null;
       if (dn) {
         closeWindow('command');   // one wake, one command
         report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
@@ -2870,6 +2947,7 @@ export function attachSpeech(input, {
         logMiss(rest);
         const nmo = asking ? nearMiss(rest, spoken) : null;
         if (nmo) { report({ text, verb: null, woke: w.woke, nearMiss: nmo.phrase }); ask(nmo); return; }
+        if (!held && !rawDetail?.meant && askUnderstand(rawRest(text, w), text, w.woke, () => openSend(oa, text, w.woke, detail))) return;
         closeWindow('command');
         openSend(oa, text, w.woke, detail);
         return;
@@ -2888,6 +2966,14 @@ export function attachSpeech(input, {
       // Conversation mode: somebody who says the wake phrase out of habit is still talking to it, not mis-heard.
       if (!nm && toScreen && convo) { closeWindow('command'); talk(w.woke ? rawRest(text, w) : text, detail, w.woke, text); return; }
       if (toScreen) logMiss(rest);
+      // "Ask Robin about your number, sir": a person here, asked about something unknown. Do not disturb is all a person can be asked
+      // about by voice, so that is asked first, never done.
+      const mb = !nm && toScreen && asking && !held && !rawDetail?.meant ? dndMaybe(rawRest(text, w), othersNow()) : null;
+      if (mb) {
+        report({ text, verb: null, woke: w.woke, nearMiss: mb.phrase });
+        ask({ id: 'dnd', phrase: mb.phrase, run: () => { confirmed('dnd'); publish(DND_COMMAND_TOPIC, { act: 'start', to: mb.to, text: mb.phrase }); } });
+        return;
+      }
       // two-step: nothing matched and nothing was near - ask to hear it again (a bounded number of times).
       // HELD, and no command: what a chat is waiting for, or a question for the AI on this screen. Else it is said to be unknown
       // beside the button, not asked for again aloud: the person is holding the button and can say it again.
@@ -2898,6 +2984,10 @@ export function attachSpeech(input, {
         if (ai) { asked({ kind: 'ask', name: ai.names[0] || null, text: rest }, text, true, detail); return; }
       }
       const again = !nm && toScreen && twoStep && retriesLeft > 0 && !held;
+      if (!nm && toScreen && !held && !rawDetail?.meant && askUnderstand(rawRest(text, w), text, w.woke, () => {
+        report({ text, verb: null, woke: w.woke, ...(again ? { retry: true } : {}) });
+        if (again) sayAgain();
+      })) return;
       report(nm ? { text, verb: null, woke: w.woke, nearMiss: nm.phrase }
         : { text, verb: null, woke: w.woke, ...(again ? { retry: true } : {}) });
       if (nm) ask(nm);

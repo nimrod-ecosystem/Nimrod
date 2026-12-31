@@ -32,6 +32,7 @@ from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
+from open_connections import OpenConnections, SignedOut
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
 from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
@@ -48,7 +49,7 @@ from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
 from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
-                      set_ended_sign_ins, signed_in_here, via_device_key)
+                      set_ended_sign_ins, sign_in_ended, sign_in_id, signed_in_here, via_device_key)
 from sign_in_cookie import SignInCookie
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
@@ -83,6 +84,7 @@ import pack_reviews
 import page_visits
 import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
+import screen_updates  # (2026-12-31) which screens have the site's new version, and whose turn it is to reload
 import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
@@ -124,7 +126,17 @@ set_device_key_lookup(store.device_key_user)
 # `§uptime-monitoring` finding, the prerequisite for a screen list ever being able to say which
 # one has gone quiet.
 set_device_key_touch(store.touch_device_key)
-set_ended_sign_ins(store.sign_in_ended, store.end_sign_in)
+
+
+def _end_sign_in(sid: str) -> None:
+    try:
+        store.end_sign_in(sid)
+    finally:                                   # whatever the database says, what it had open here is over
+        _open.end(sid)
+
+
+_open = OpenConnections(hang_up=lambda *call: _hang_up(*call))
+set_ended_sign_ins(store.sign_in_ended, _end_sign_in, _open.moved)
 app = FastAPI(title="Nimrod platform server", version="0.2.0")
 
 # --- sessions + Google login (OAuth) ---------------------------------------
@@ -2285,7 +2297,7 @@ def drive_ticket(person_id: str, request: Request, user: str = Depends(current_u
     if not _may_reach(user, person_id):
         raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
     # row 2.167 (2026-11-02): whether a SCREEN bought it (its device key), so a call that screen places always rings.
-    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request)), "expires_in": 30,
+    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request), sign_in=sign_in_id(request)), "expires_in": 30,
             "drive": _may_drive(user, person_id)}
 
 
@@ -2497,6 +2509,27 @@ async def _tell(conns, payload):
         except Exception:
             dead.append(c)
     return dead
+
+
+async def _still_signed_in(c) -> bool:
+    """Asked once a connection is on the list. No answer is a no: the
+    page asks for another ticket and tries again."""
+    try:
+        return not (c.sid and await run_in_threadpool(sign_in_ended, c.sid))
+    except Exception:
+        log.exception("a connection's sign-in could not be looked up")
+        return False
+
+
+async def _hang_up(room, purpose, session) -> None:
+    """One end of this call signed out (open_connections.py): both ends hear a hang-up, as if that one had pressed it."""
+    sig = {"kind": "bye", "reason": "hangup", "session": session, **({"purpose": purpose} if purpose else {})}
+    r = _rooms.get(*room)
+    if r:
+        await _tell([*r.screens, *r.drivers], {"type": "signal", "signal": sig})
+    _answerers.driver_signal(room, sig)
+    _groups.call_ended(room, session)
+    await _end_lent(_see.end_lend(room, session))
 
 
 # ------------------------------------------------------------- who may see a screen (Mike, 2026-10-12)
@@ -2847,6 +2880,13 @@ async def _lend(ws, room, msg) -> None:
     await _announce(room[0], room[1])
 
 
+async def _close_signed_out(ws) -> None:
+    try:
+        await ws.close(code=4401)              # "get a fresh ticket": the page is refused one, or gets the next person's
+    except Exception:
+        pass                                   # it closed by itself
+
+
 @app.websocket("/api/drive/{person_id}")
 async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "driver", follow: str = "",
                        idle: str = "", screenId: str = "", screenName: str = "",
@@ -2892,6 +2932,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     # other - which was the entire point of grants.
     room_key = _person_owner(person_id) or user
 
+    conn = _open.open(_tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
+        return
+    left_by_sign_out = False
     await ws.accept()
     _rooms.join(room_key, person_id, role, ws)
     if role == "driver" and not can_drive:
@@ -2921,7 +2967,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     await announce()
     try:
         while True:
-            raw = await ws.receive_json()
+            raw = await conn.next(ws.receive_json())
             await _see_tick()                  # an ask or a temporary permission whose time is up ends now
             msg = parse_message(raw)
             if msg is None:
@@ -3038,6 +3084,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                         await _tell([c for c in room.screens if c is not ws],
                                     {"type": "answerer", "purpose": sig.get("purpose"), "session": sig.get("session"), "you": False})
                     if relay:
+                        _open.signal(arb_key, role, sig, conn)
                         out_msg = stamp_signal(msg, user)
                         # row 2.144 (2026-11-01): which screen's person answered, for the caller page to remember an
                         # answer by - the same key that person's screen carries in a group call.
@@ -3092,6 +3139,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     if sig.get("kind") == "bye":
                         _groups.call_ended(arb_key, sig.get("session"))
                         await _end_lent(_see.end_lend(arb_key, sig.get("session")))   # ends with the call
+                    _open.signal(arb_key, role, sig, conn)
                     _answerers.driver_signal(arb_key, sig, user)   # `user`: who placed it, for a lend (2026-10-12)
                     stamped = stamp_signal(msg, user)
                     # 2026-10-14: the server's own knowledge, beside `by`, so the screen need not guess: whether the
@@ -3140,9 +3188,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 await _tell(room.screens, msg)
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        left_by_sign_out = True
     except Exception as exc:                   # a malformed frame must not kill the room
         log.info("drive socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         _rooms.leave(room_key, person_id, role, ws)
         # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
         _gone = _rooms.get(room_key, person_id)
@@ -3163,6 +3214,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             await _end_lent(_see.screen_left(ws))    # the screen that lent it is gone: so is the lend
         await _send_out(_groups.left(ws))      # group calls: out of its group, its knocks withdrawn
         await announce()
+        if left_by_sign_out:
+            await _close_signed_out(ws)
 
 
 # ------------------------------------------------------------- playing together (game rooms)
@@ -3213,22 +3266,28 @@ async def _game_send(out) -> None:
 
 
 @app.post("/api/game/ticket")
-def game_ticket(user: str = Depends(current_user)):
+def game_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary sign-in (a person's cookie, or a screen's device key) for a ticket the socket can carry."""
-    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE), "expires_in": 30}
+    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE, sign_in=sign_in_id(request)), "expires_in": 30}
 
 
 @app.websocket("/api/game")
 async def game_socket(ws: WebSocket, t: str = ""):
-    user = _game_tickets.redeem(t, GAME_TICKET_SCOPE)
+    tk = _game_tickets.redeem_ticket(t, GAME_TICKET_SCOPE)
+    user = tk.user if tk else None
     if not user:
         await ws.close(code=4401)              # the same "get a fresh ticket" signal as the drive socket
+        return
+    conn = _open.open(tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
         return
     await ws.accept()
     try:
         while True:
             try:
-                raw = await asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S)
+                raw = await conn.next(asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S))
             except asyncio.TimeoutError:
                 # Nothing arrived: run the clocks (a join nobody answered, a host that never came back...).
                 await _game_send(_games.sweep())
@@ -3236,9 +3295,14 @@ async def game_socket(ws: WebSocket, t: str = ""):
             await _game_send(_games.handle(ws, user, raw))
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        # They left the game, rather than lost the connection: a game they opened closes for everybody in it.
+        await _game_send(_games.handle(ws, user, json.dumps({"kind": "leave"})))
+        await _close_signed_out(ws)
     except Exception as exc:                   # a malformed frame ends this socket, never the room
         log.info("game socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         await _game_send(_games.dropped(ws))
 
 
@@ -3552,6 +3616,115 @@ def patch_speech_checker(body: LastChanges, request: Request, user: str = Depend
 
 # the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
 # change it; account_look.py says why. The rules: there too.
+# "Reload all when idle" (client: screen_idle.js). One moment for the whole login; `ago`, so no device's own clock matters. Any screen on
+# the login may ask, as with the theme: each one still waits until nobody is using it, and asking again only moves the moment.
+RELOAD_ROW = "reload-all"
+
+
+class ScreenHere(BaseModel):
+    id: str = ""          # a browser's own id, made on it; a screen added with a code is known by its key instead
+    name: str = ""
+    version: str = ""
+    waiting: bool = False
+
+
+class ReloadTurn(BaseModel):
+    id: str = ""
+    night: bool = False
+
+
+class ReloadAuto(BaseModel):
+    auto: str = ""
+    hour: int = screen_updates.HOUR_DEFAULT
+
+
+def _reload_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW)
+
+
+def _reload_change(user: str, change):
+    """`change(row) -> (row, answer)`, saved. Read again when somebody else saved in between."""
+    for _ in range(6):      # a household's screens hearing one press together; six is past any seen
+        got = _reload_row(user)
+        row, answer = change(got.get("data") or {})
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, RELOAD_ROW, row, got.get("version", 0))
+        if status != "conflict":
+            return answer
+    raise HTTPException(status_code=503, detail="busy, ask again")
+
+
+def _paired_screens(user: str, key: str | None = None) -> list[dict]:
+    # Not the controllers: they have a program of their own (`firmware`), and no page to reload.
+    return [r for r in store.list_device_keys(user, key) if not r["firmware"]]
+
+
+def _which_screen(request: Request, user: str, given: str) -> tuple[str, str, bool]:
+    """(id, name or "", added with a code). A screen's own key says who it is; what it sends is not asked."""
+    if via_device_key(request):
+        for r in _paired_screens(user, request.headers.get("X-Device-Key")):
+            if r["this"]:
+                return f"k:{r['id']}", r["label"], True
+    sid = f"b:{given}"
+    if not screen_updates.ID_RE.match(sid):
+        raise HTTPException(status_code=400, detail="invalid screen id")
+    return sid, "", False
+
+
+@app.get("/api/me/reload")
+def get_reload_all(user: str = Depends(current_user)):
+    return screen_updates.view(_reload_row(user).get("data"), time.time())
+
+
+@app.get("/api/me/reload/screens")
+def get_reload_screens(request: Request, user: str = Depends(current_user)):
+    row, now = _reload_row(user).get("data"), time.time()
+    return {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user),
+            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now)}
+
+
+@app.post("/api/me/reload")
+def post_reload_all(request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    now = time.time()
+    # A press starts the turns afresh: somebody is there now, whatever last night left behind.
+    out = _reload_change(user, lambda row: ({**screen_updates.clean(row), "at": now, "turn": None}, screen_updates.view({**row, "at": now}, now)))
+    _push.publish(user, "/api/me/reload")
+    return out
+
+
+@app.post("/api/me/reload/here")
+def post_screen_here(body: ScreenHere, request: Request, user: str = Depends(current_user)):
+    """A dashboard opened, or heard the press and is in use. It answers what `GET` does and whether it was added with a code."""
+    named_or_same_login(request)
+    sid, label, paired = _which_screen(request, user, body.id)
+    name = label or (body.name if NAME_RE.match(body.name or "") else "A browser")
+    now = time.time()
+
+    def change(row):
+        row = screen_updates.here(row, sid, name, paired, body.version, body.waiting, now)
+        return row, {**screen_updates.view(row, now), "paired": paired}
+    return _reload_change(user, change)
+
+
+@app.post("/api/me/reload/turn")
+def post_reload_turn(body: ReloadTurn, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    sid, _label, _paired = _which_screen(request, user, body.id)
+    return {"go": _reload_change(user, lambda row: screen_updates.take_turn(row, sid, body.night, time.time()))}
+
+
+@app.put("/api/me/reload/auto")
+def put_reload_auto(body: ReloadAuto, request: Request, user: str = Depends(current_user)):
+    """Which screens update by themselves, and from what hour. The account's, so a person's own device, not a screen in a room."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if body.auto not in screen_updates.AUTO or not 0 <= body.hour <= 23:
+        raise HTTPException(status_code=400, detail="invalid choice")
+    now = time.time()
+    change = {"auto": body.auto, "hour": body.hour}
+    return _reload_change(user, lambda row: ({**screen_updates.clean(row), **change}, screen_updates.view({**row, **change}, now)))
+
+
 @app.get("/api/me/look")
 def get_account_look(user: str = Depends(current_user)):
     got = store.get_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW)
@@ -5927,17 +6100,49 @@ _stream_tickets = StreamTickets()
 
 
 @app.post("/api/stream/ticket")
-def stream_ticket(user: str = Depends(current_user)):
+def stream_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary HTTP auth for something an EventSource CAN carry — it sends no
     custom headers at all, so a kiosk's X-Device-Key has no way onto the connection
     directly. Same shape as /api/drive/ticket/{person_id}, scoped to the account instead
     of one person — see push.py's StreamTickets for why that is a different class."""
-    return {"ticket": _stream_tickets.issue(user), "expires_in": 30}
+    return {"ticket": _stream_tickets.issue(user, sign_in=sign_in_id(request)), "expires_in": 30}
+
+
+# ---- THE TO-DO LIST FROM THE HELPER ON THIS COMPUTER (row 2.902) ---------------------------------------------------------
+# The Nimrod helper can read a list out to a page in a browser that has not been shown the folder. It cannot see who is signed in,
+# so the page gets a pass here, and the helper asks here, with its own key, whether the pass is from the account it belongs to.
+# Single use, gone in seconds, in memory only. The list itself never comes here.
+_list_passes = StreamTickets()
+
+
+class ListPass(BaseModel):
+    helper_pass: str = ""
+
+
+@app.post("/api/helper/list-pass")
+def list_pass(request: Request, user: str = Depends(current_user)):
+    """For a page somebody is signed in on. Not for a screen's own key: anybody in the room can be at that screen."""
+    if not signed_in_here(request, user):
+        raise HTTPException(status_code=403, detail="for somebody signed in here")
+    return {"pass": _list_passes.issue(user)}
+
+
+@app.post("/api/helper/list-pass/check")
+def list_pass_check(body: ListPass, request: Request, user: str = Depends(current_user)):
+    """For the helper: is this pass from the account my key belongs to? Says only yes or no, and uses the pass up."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="for a helper's key")
+    return {"ok": _list_passes.redeem(body.helper_pass) == user}
 
 
 @app.get("/api/stream")
 async def stream(request: Request, t: str = ""):
-    user = _stream_tickets.redeem(t)
+    tk = _stream_tickets.redeem_ticket(t)
+    user = tk.user if tk else None
+    conn = _open.open(tk.sign_in) if tk else None
+    if conn and not await _still_signed_in(conn):
+        _open.leave(conn)
+        user = None
     if not user:
         # Same reasoning as drive_socket's 4401: a plain 401 lets the client tell "the
         # ticket went stale, get another" apart from "the network died," and retry the
@@ -5955,11 +6160,14 @@ async def stream(request: Request, t: str = ""):
                 if await request.is_disconnected():
                     break
                 try:
-                    url = await asyncio.wait_for(q.get(), timeout=15)
+                    url = await conn.next(asyncio.wait_for(q.get(), timeout=15))
                     yield f"data: {url}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keep-alive\n\n"
+                except SignedOut:
+                    break
         finally:
+            _open.leave(conn)
             _push.unsubscribe(user, q)
     return StreamingResponse(gen(), media_type="text/event-stream")
 

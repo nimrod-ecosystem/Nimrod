@@ -477,9 +477,20 @@ export function sumSpent(events) {
   return -pointsEvents(events).filter(isSpend).reduce((n, e) => n + pointsValue(e), 0);
 }
 
+// AN ENTRY TAKEN BACK (time marked by mistake) stays in the log beside an entry of the opposite amount tagged `undo:<its id>`. The
+// points come right by themselves; the minutes helpers below leave the first one out.
+export const undoTag = (id) => `undo:${id}`;
+export function undoneIds(events) {
+  const out = new Set();
+  for (const e of pointsEvents(events)) for (const t of Array.isArray(e.data?.tags) ? e.data.tags : []) if (/^undo:\d+$/.test(t)) out.add(Number(t.slice(5)));
+  return out;
+}
+
 // Focused minutes recorded by school-time events — the input to the weekly hours engine.
 export function sumMinutes(events, sinceMs = null) {
+  const gone = undoneIds(events);
   return pointsEvents(events)
+    .filter((e) => !gone.has(e.id))
     .filter((e) => (e.data && e.data.type) === SCHOOL_TYPE)
     .filter((e) => sinceMs == null || new Date(e.created_at).getTime() >= sinceMs)
     .reduce((n, e) => n + (Number(e.data.minutes) || 0), 0);
@@ -489,8 +500,9 @@ export function sumMinutes(events, sinceMs = null) {
 // Counts every event carrying `minutes`, whichever engine produced it: a sprint's focused
 // time and a game's correct answers both discharge the same requirement.
 export function minutesBySubject(events, sinceMs = null) {
-  const out = {};
+  const out = {}, gone = undoneIds(events);
   for (const e of pointsEvents(events)) {
+    if (gone.has(e.id)) continue;
     const m = Number(e.data && e.data.minutes);
     if (!Number.isFinite(m) || m <= 0) continue;
     if (sinceMs != null && new Date(e.created_at).getTime() < sinceMs) continue;

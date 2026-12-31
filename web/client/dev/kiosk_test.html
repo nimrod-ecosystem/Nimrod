@@ -5114,6 +5114,21 @@ const toTab = (m, id) => {
         && (() => { A().editPanel('scene:room', false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
       const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
       check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
+      // 2026-12-31: "Put this behind the others", on any panel being edited.
+      const act = (x) => A()?.editSelection?.()?.actions?.find((y) => y.id === x) || null;
+      kbus.publish('shell/edit-panel', { id: a.id, on: true, from: 'menu' });
+      const L = async () => (await readOf(S.id)).kiosk?.layout;
+      check('*** a panel being edited has a button that puts it behind the others ***', await settled(() => A()?.editing?.()?.id === a.id && !!act('behind') && !act('in-front'), 6000), JSON.stringify(A()?.editSelection?.()?.actions?.map((x) => x.id)));
+      act('behind')?.run();
+      const pid = (await photo())?.id;
+      check('...pressed: it changes places with the pictures', await pollAsync(async () => { const l = await L(); return l?.placed?.find((p) => p.slot === 'behind')?.id === a.id && l.slots?.[0] === pid; }, 8000), JSON.stringify(await L()));
+      await settled(() => !!root.querySelector('.rs-fill [data-placed]'), 8000);
+      kbus.publish('shell/edit-panel', { id: a.id, on: true, from: 'menu' });
+      check('...and the button is now the way back', await settled(() => A()?.editing?.()?.id === a.id && !!act('in-front') && !act('behind'), 6000), JSON.stringify(A()?.editSelection?.()?.actions?.map((x) => x.id)));
+      check('*** the panel behind is edited in front of the others, or they would cover its card and that button ***', await settled(() => depth(sceneL()) > 200, 4000) && (() => { A().editPanel(a.id, false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
+      A().editPanel(a.id, true); await settled(() => !!act('in-front'), 4000);
+      act('in-front')?.run();
+      check('*** back in front, with the theme behind them both again ***', await pollAsync(async () => { const l = await L(); return !!l && !l.scene && JSON.stringify(l).includes(a.id) && JSON.stringify(l).includes(pid) && !JSON.stringify(l).includes('"behind"'); }, 8000), JSON.stringify(await L()));
       try { k.closeEditView(); } catch { /* not open */ }
       k.destroy();
       root.remove();
@@ -5267,22 +5282,41 @@ const toTab = (m, id) => {
         pk.destroy();
         proot.remove();
         await pRow.set(pWas); await pRow.flush?.(); pRow.destroy?.();
-        // (2026-11-02, later) Nothing chosen ('auto'): still on a screen that measures slow, moving on one that does not.
+        // (2026-11-02, later) Nothing chosen ('auto'): moving on a fast screen; on one that measures slow, light since row 2.930.
         // The device's measurement is the one kept in localStorage (theme_default.js CACHE_KEY), set here and put back.
         const KEEP = localStorage.getItem('nimrod:theme-device');
         const S3 = await profiles.create('TEST-scene-auto');
         await profiles.addModule(S3.id, 'clock');
+        const onStage = (await profiles.addModule(S3.id, 'photos')).id;       // a panel on the stage (the clock is in a corner), to say a game is on
         await remote(S3.id, () => ({ theme: 'fall' }));
+        // On the person's row too (theirs wins once it arrives): with another check's theme left there, the scene went away
+        // a moment after the first look, which was all this used to take.
+        const aRow = createState({ url: profiles.personStateURL((await profiles.get(S3.id)).person_id, INPUTS_KEY), user: USER });
+        await aRow.load().catch(() => {});
+        const aWas = { theme: aRow.get()?.theme ?? null, sceneMotion: aRow.get()?.sceneMotion ?? null };
+        await aRow.set({ theme: 'fall', sceneMotion: null });
+        await aRow.flush?.();
         for (const slow of [true, false]) {
           localStorage.setItem('nimrod:theme-device', JSON.stringify({ cpuMs: slow ? 18 : 4, cpuSlow: slow, v: 1 }));
           const aroot = box();
-          const ak = await mountKiosk(aroot, { user: USER, profileId: S3.id, profiles, bus: createBus() });
-          check(`*** "Moving theme scene" left as it is (auto), on a screen that measures ${slow ? 'SLOW: the scene stands still' : 'fast: it moves'} ***`,
-            await settled(() => still().length > 0 && still().every((e) => e.classList.contains('ls-still') === slow), 6000),
+          const abus = createBus();
+          const ak = await mountKiosk(aroot, { user: USER, profileId: S3.id, profiles, bus: abus });
+          check(`*** "Moving theme scene" left as it is (auto), on a screen that measures ${slow ? 'SLOW: the scene moves lightly, the copy behind it stands still' : 'fast: it moves'} ***`,
+            await settled(() => (slow ? !!aroot.querySelector('.ls.ls-light') && still().filter((e) => !aroot.contains(e)).every((e) => e.classList.contains('ls-still'))
+              : still().length > 0 && still().every((e) => !e.classList.contains('ls-still') && !e.classList.contains('ls-light'))), 6000),
             JSON.stringify(still().map((e) => e.className)));
+          if (slow) {
+            await sleep(1500);                       // the person's row is in: the scene is there to stay
+            check(`(setup) ...and it still does with the person's row read (it said ${aWas.theme})`, !!aroot.querySelector('.ls.ls-light'), JSON.stringify(still().map((e) => e.className)));
+            abus.publish('shell/play-state', { id: onStage, playing: true });
+            check('*** ...a game being played: it stands still ***', await settled(() => !!aroot.querySelector('.ls.ls-still'), 3000), JSON.stringify([onStage, ak.arrangement?.()?.stageRec?.()?.id, ak.slotLayout?.(), still().map((e) => e.className)]));
+            abus.publish('shell/play-state', { id: onStage, playing: false });
+            check('...the game over: it moves again', await settled(() => !!aroot.querySelector('.ls.ls-light'), 3000), JSON.stringify(still().map((e) => e.className)));
+          }
           ak.destroy();
           aroot.remove();
         }
+        await aRow.set(aWas); await aRow.flush?.(); aRow.destroy?.();
         if (KEEP == null) localStorage.removeItem('nimrod:theme-device'); else localStorage.setItem('nimrod:theme-device', KEEP);
         try { (await import('../theme.js')).applyTheme(document.documentElement, 'default'); } catch { /* the suite's own page */ }
       }

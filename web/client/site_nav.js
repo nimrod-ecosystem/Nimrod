@@ -106,7 +106,7 @@ export function withDevUser(href, search = (typeof location !== 'undefined' ? lo
 export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
 
 /**
- * Where a tab opens AS A MODULE on Home (/home?m=page_<...>). The sidebar used this from 2026-12-02 to 12-09 and no longer
+ * Where a tab opens AS A MODULE: the Modules page (/modules?m=page_<...>; on Home until 2026-12-31). The sidebar used this from 2026-12-02 to 12-09 and no longer
  * does (row 2.470: the sidebar opens the page, `tabHref`). Kept for a link that wants the module. The argument it was
  * added with (2026-12-02, the pages plan step 3; Mike: "The pages are supposed to be modules"), which Mike's 12-09 ruling
  * answered (a module means placeable, not a replacement for the page):
@@ -119,7 +119,7 @@ export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
  */
 export function moduleHref(id) {
   const t = SITE_TABS.find((x) => x.id === id);
-  return t && t.module ? `/home?m=${encodeURIComponent(t.module)}` : tabHref(id);
+  return t && t.module ? `/modules?m=${encodeURIComponent(t.module)}` : tabHref(id);
 }
 
 /**
