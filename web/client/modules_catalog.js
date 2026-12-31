@@ -759,6 +759,18 @@ export const CATALOG = [
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
   },
+  // Row 2.920 (2026-12-31).
+  {
+    type: 'news',
+    stage: 'beta',
+    title: 'News',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Headlines on what you pick, without what you don’t.',
+    needs: 'The internet.',
+    why: 'Say which topics you want and which you don’t, and name the bands you follow. Each story says who published it and links to it, '
+      + 'or shows a code to scan where a screen can’t open one. For a kid, it is space, animals, and dinosaurs.',
+  },
   // The jam, round two (2026-12-25).
   {
     type: 'night_sky',

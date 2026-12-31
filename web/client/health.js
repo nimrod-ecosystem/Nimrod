@@ -199,6 +199,7 @@ export const HEALTH_EXPECT = {
   bank:        { idle: true },
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
+  news:        { idle: true },   // row 2.920: a quiet panel between stories
   night_sky:   { idle: true },   // it moves on by itself, or waits
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
   word_finder: { idle: true },   // it waits until somebody has lost a word

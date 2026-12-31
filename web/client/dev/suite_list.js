@@ -326,6 +326,8 @@ export const SUITES = [
   'stems',
   // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
   'studio',
+  // Row 2.920 (2026-12-31): News - headlines on the topics and bands somebody picks, without the ones they do not.
+  'news',
   // Row 2.876 (2026-12-29): Bedtime song - a lullaby, and a house whose windows go dark one by one.
   'bedtime',
   // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
