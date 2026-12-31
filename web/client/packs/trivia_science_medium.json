@@ -175,20 +175,21 @@
    "ai_written": true
   },
   {
-   "question": "Roughly how many bones does a newborn baby have, before many of them fuse?",
+   "question": "A newborn baby has many more bones than an adult's 206. What happens to the extra ones?",
+   "about": "facts__the-human-body__001",
    "answers": [
-    "About 150",
-    "About 270",
-    "About 350",
-    "About 450"
+    "They dissolve into the blood",
+    "They turn into muscle",
+    "They fuse together",
+    "They become teeth"
    ],
-   "correct": "About 270",
+   "correct": "They fuse together",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Babies are born with about 270 bones. Many fuse over time, leaving 206 in the typical adult skeleton.",
+   "explain": "Counts for a newborn run from about 270 to more than 300, depending on what is counted as a separate bone.",
    "source": {
-    "url": "https://byjus.com/biology/206-bones-in-our-body/",
-    "title": "List of the 206 Bones in Our Body"
+    "url": "https://www.popsci.com/story/health/bones-human-skeleton/",
+    "title": "Popular Science: bones of the human skeleton"
    },
    "ai_written": true
   },
