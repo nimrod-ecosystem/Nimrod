@@ -4,10 +4,13 @@
 // is on that device's page, and the page is listed only when the account has the device.
 //
 // WHAT IT GATHERS, all of it kept where it was kept before: how long the Dial's menu shows (dial_popup.js), which screen the
-// device drives (device_targets.js), what the Byte Button's buttons do, what it runs (account_screens.js `firmwareWords`).
+// device drives (device_targets.js), what the light tiles' sign says (sign_words.js `signRows`), what the Byte Button's buttons do, what it runs (account_screens.js `firmwareWords`).
 //
 // THE BYTE BUTTON'S BUTTONS ARE SHOWN HERE AND CHANGED IN BINDINGS. FOR changing them here: one place fewer to go. AGAINST,
 // and it decides it: the binder is the one binding editor (modules/devices.js says why), and a second would drift from it.
+//
+// THE SIGN'S ROWS ARE THE THEME TAB'S ROWS, and one saved message (Mike wanted the puzzle-piece lights and the wallpaper to change
+// together), so they start on "Both signs" here too. Folded: most Dials have no light tiles, and a switch passes one stop, not three.
 //
 // WHEN THE LIST OF DEVICES COULD NOT BE READ, nothing is hidden: a setting that disappears because a read failed is worse
 // than one shown to somebody with no Dial.
@@ -34,7 +37,7 @@ const STYLE = `
 .dp-page{display:flex;flex-direction:column;gap:12px}
 .dp-page [data-dt-device],.dp-row{display:block;margin:0 0 10px}
 .dp-page [data-dt-device] > label,.dp-row{display:flex;flex-direction:column;gap:4px}
-.dp-page select{width:100%;min-height:44px;padding:6px 10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.dp-page select,.dp-page input{box-sizing:border-box;width:100%;min-height:44px;padding:6px 10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px}
 .dp-page summary{line-height:44px;cursor:pointer}
 .dp-page .on{outline:3px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
 `;
@@ -83,7 +86,39 @@ export function byteButtons(record, nameOf = (id) => id) {
  *   nameOf       an action's plain name
  *   openPanel    optional: opens the settings of this device's own panel, when one is on this dashboard
  */
-export function devicePage(kind, { rows = [], field = null, targets = null, record = () => null, nameOf, openPanel = null } = {}) {
+/** The sign's rows as fields of this page; `s` is sign_words.js `signRows`, `ready` when what was saved has arrived, `onSet` saves
+ *  a change and says so when it could not. Returns a stop. */
+function mountSign(host, { rows: s, ready, onSet }) {
+  const boxes = new Map();
+  let gone = false;
+  const paint = () => {
+    if (gone) return;
+    const now = s.values();
+    for (const f of s.fields()) {
+      const b = boxes.get(f.key);
+      if (f.placeholder && b.placeholder !== f.placeholder) b.placeholder = f.placeholder;
+      if (b !== document.activeElement) b.value = now[f.key] ?? '';      // never over what somebody is typing
+    }
+  };
+  for (const f of s.fields()) {
+    const row = document.createElement('label');
+    row.className = 'dp-row';
+    row.append(f.label);
+    const b = document.createElement(f.options ? 'select' : 'input');
+    b.dataset.dpSign = f.key;
+    if (f.options) b.append(...f.options.map((o) => new Option(o.label, o.value)));
+    else { b.type = 'text'; b.maxLength = f.maxLength; b.autocomplete = 'off'; }
+    b.addEventListener('change', () => { Promise.resolve(onSet({ [f.key]: b.value })).then(paint, paint); });
+    row.append(b);
+    host.append(row);
+    boxes.set(f.key, b);
+  }
+  paint();
+  Promise.resolve(ready?.()).then(paint, () => {});
+  return () => { gone = true; };
+}
+
+export function devicePage(kind, { rows = [], field = null, sign = null, targets = null, record = () => null, nameOf, openPanel = null } = {}) {
   const def = DEVICE_PAGES[kind];
   if (!def) return undefined;
   return {
@@ -95,6 +130,7 @@ export function devicePage(kind, { rows = [], field = null, targets = null, reco
           `<option value="${esc(o.value)}"${String(o.value) === String(field.value) ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>` : ''}
         ${openPanel ? '<button type="button" class="n-btn is-soft" data-dp-panel>The Dial panel on this dashboard: its menu, clock and board cards</button>' : ''}
         <div data-dp-targets></div>
+        ${sign ? '<details data-dp-signs><summary>What the sign of light tiles says</summary></details>' : ''}
         ${kind === 'dial' ? `<details data-dp-byte><summary>What the Byte Button’s buttons do</summary><ul class="st-hint" style="display:block">${
           byteButtons(record(), nameOf).map((b) => `<li><b>${esc(b.label)}</b>: ${esc(b.does)}</li>`).join('')}</ul></details>` : ''}
         ${runs.map(({ name, w }) => `<p class="st-hint" style="display:block" data-dp-runs><b>${esc(name)}</b>. ${esc(w.runs)}. ${esc(w.note)}</p>`).join('')}
@@ -102,6 +138,7 @@ export function devicePage(kind, { rows = [], field = null, targets = null, reco
         ${elsewhereHTML(DEVICES_PAGE_PATH, { colours: themeQrColours(el), cls: 'st-hint pl-elsewhere' })}</div>`;
       el.querySelector('[data-dp-field]')?.addEventListener('change', (e) => { try { field.set(e.target.value); } catch (err) { console.error('device page', err); } });
       el.querySelector('[data-dp-panel]')?.addEventListener('click', () => openPanel());
+      const signOff = sign ? mountSign(el.querySelector('[data-dp-signs]'), sign) : null;
       let card = null;
       const t = typeof targets === 'function' ? targets() : null;
       if (t) card = mountDeviceTargets(el.querySelector('[data-dp-targets]'), { ...t, devices: def.drives, own: true });
@@ -112,7 +149,7 @@ export function devicePage(kind, { rows = [], field = null, targets = null, reco
       return {
         next: () => walk.next(), prev: () => walk.prev(), select: () => walk.select(), back: () => false,
         ready: card?.ready || Promise.resolve(),
-        destroy: () => { walk.destroy(); card?.destroy(); try { t?.release?.(); } catch { /* already gone */ } },
+        destroy: () => { walk.destroy(); signOff?.(); card?.destroy(); try { t?.release?.(); } catch { /* already gone */ } },
       };
     },
   };

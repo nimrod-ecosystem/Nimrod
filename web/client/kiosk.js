@@ -1342,6 +1342,8 @@ export async function mountKiosk(root, {
       signRow.set(patch);
       return true;
     },
+    /** When what was saved has arrived (or could not be read). */
+    ready: () => signReady || Promise.resolve(false),
     /** Is there a stage here to read it on? The theme's, or this dashboard's place. */
     here: () => themeHasSigns || !!arr?.signs?.(),
   };
@@ -1355,7 +1357,7 @@ export async function mountKiosk(root, {
     try { wearSign(kioskEl, themeHasSigns ? personSign.get() : null); } catch (err) { console.error('kiosk: the theme’s signs', err); }
   }
   wearThemeSign();
-  const setSignEdit = (patch) => signEdit.set(patch).then((ok) => { if (!ok) output?.notify?.('The sign could not be changed just now', { source: 'sign' }); return ok; },
+  const setSignEdit = (patch, rows = signEdit) => rows.set(patch).then((ok) => { if (!ok) output?.notify?.('The sign could not be changed just now', { source: 'sign' }); return ok; },
     (err) => { console.error('kiosk: the sign', err); return false; });
   // *** SET FIRST IN `destroy()`, AND READ AFTER EVERY AWAIT THAT BUILDS SOMETHING. ***
   //
@@ -9452,7 +9454,10 @@ export async function mountKiosk(root, {
     };
     const rec = kind === 'dial' ? menuPanelRecs().find((r) => r.type === 'dial') : null;
     const owner = menuView();
+    // Rows of its own, so "Only the light tiles" picked here does not change which sign the Theme tab is on.
+    const signs = kind === 'dial' && personSign && !embedded ? signRows(personSign) : null;
     return devicePage(kind, {
+      sign: signs ? { rows: signs, ready: () => personSign.ready(), onSet: (p) => setSignEdit(p, signs) } : null,
       rows: accountDevices?.[kind] || [],
       field: kind === 'dial' && dialPopup ? { label: DIAL_POPUP_FIELD.label, options: DIAL_POPUP_FIELD.options,
         value: String(dialPopupMs((choiceRow().get?.() || {})[DIAL_POPUP_KEY]) / 1000 || 'off'),
