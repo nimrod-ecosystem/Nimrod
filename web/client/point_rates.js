@@ -30,6 +30,8 @@
 // EACH `worth` IS A FIRST GUESS from how the game is built, not measured. None of the games that pay is pure luck; one that is should be
 // worth less than it takes.
 
+import { worth as ladder } from './mcq_scoring.js';
+
 const row = (worth, most, learning = false) => Object.freeze({ worth, most, learning });
 const learn = (worth, most = 1.25) => row(worth, most, true);   // Mike's 25% more
 const fun = (worth) => row(worth, 1);                           // an arcade game does not say how well it went, so its time is its top
@@ -62,9 +64,10 @@ export const NOT_GAMES = Object.freeze(['sprint', 'lessons', 'marked', 'quests',
 // Chores and penalties are somebody's own numbers. Bonus is in, because it is what a module that names no type gets.
 export const GAME_TYPES = Object.freeze(['School', 'Play', 'Bonus']);
 
-// How well a question went, by the misses before the right answer. Somebody pressing any of four answers gets about a third of the top.
-const WELL = Object.freeze([1, 0.4, 0.1]);
-export const wellAfter = (misses) => (misses > 0 ? WELL[misses] ?? 0 : 1);
+// How well a question went, by the misses before the right answer: 1, 0.75, 0.5, 0.25, the games' own ladder (mcq_scoring.js) and no other. Mike,
+// 2026-12-31: "if you get it right, the first guess is 100%, then 75, and then 50, and then 25 ... it's better to try than to just be playing some other
+// video games". AGAINST (it was 1, 0.4, 0.1 for a day): pressing any of four answers now comes to over half of the top, and not a third.
+export const wellAfter = (misses) => ladder(misses);
 export const WELL_TRIED = 0.25;         // a miss, and then its explanation taken in (Word Forge, algebra)
 
 export const rateOf = (source) => (Object.hasOwn(GAMES, source) ? GAMES[source] : OTHER);
