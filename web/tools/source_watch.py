@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """source_watch.py - A SMALL COMPUTER GOES THROUGH THE RESEARCH FACTS' SOURCES, ONE AT A TIME, WHILE NOBODY NEEDS IT (2026-12-31).
 
-    source_watch.py --items items.json --out DIR [--share 1/4]   one fact, then it ends; a timer starts it again
-    source_watch.py --pack DIR --items items.json                make items.json from a folder of research packs
-    source_watch.py --report a.jsonl b.jsonl                     what they found, for a person or a research thread to read
+    source_watch.py --items items.json --out DIR --share 0-3/4 --from URL   one fact, then it ends; a timer starts it again
+    source_watch.py --report a.jsonl b.jsonl --items items.json            what they found so far, for a person or a research thread
+
+IT GROWS WITH THE RESEARCH. Once a day it fetches the research packs (--from, a .tar.gz of the repository) and makes items.json again. The newest
+facts go first; a fact whose words or sources changed is looked at again; and when all are done it goes round again, the longest ago first, because
+pages die later too (AGAIN).
 
 IT FINDS QUESTIONS AND CANDIDATES. It changes no fact, and nothing it says goes to the site. For each fact:
   dead          a source's page is gone (404 or 410)
@@ -21,11 +24,14 @@ What was here before: lesson_source_check.py opens LESSONS' sources, all at once
 Needs only Python and that file beside it. No AI.
 """
 import argparse
+import hashlib
 import html
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.parse
 import urllib.request
@@ -37,6 +43,10 @@ import lesson_source_check as pages     # noqa: E402
 pages.MAX_BYTES = 4_000_000     # a small computer's memory; a longer page is cut, and is then "not-on-page" for a reader to settle
 NEAR = 400                      # letters each side of a number in which a second page must say the fact's words: a paragraph or so
 WORDS_NEAR = 0.5                # how many of the fact's longer words must be there. On the whole page, a long list matched facts it did not hold
+AGAIN = 30                      # days before a fact is looked at again. A guess: a few hundred pages a week, and a dead link is not urgent
+SOONER = 7                      # days, for one with a page that could not be opened: the site may only have been busy
+FRESH = 24 * 3600               # how often the research is fetched
+MAX_PACKS = 60_000_000          # the most it will download for that
 TRIES = 3                       # candidate pages opened for one fact: a few requests each time, never a crawl
 STOP = set('about after again also among another because before being between could during every first found from have into its made many more most much '
            'near only other over same since some such than that their them then there these they this through under until very were what when where which while '
@@ -152,65 +162,134 @@ def busy(read=lambda p: Path(p).read_text(), wait=time.sleep, run=subprocess.run
     return ''
 
 
-def one(items, out, share, why=busy):
-    """Do the next fact of this computer's share. -> what happened, in a word or two."""
+def stamp(item):
+    """Changes when the fact's words or its sources do."""
+    return hashlib.sha256(json.dumps([item['text'], item['urls']], ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def mine(item, share):
+    """By the fact's own id, so a new fact moves no other fact to another computer."""
     part, of = share
+    return part[0] <= int(hashlib.sha256(item['id'].encode()).hexdigest(), 16) % of < part[1]
+
+
+def rows_of(files):
+    """The last thing said about each fact."""
+    rows = {}
+    for f in files:
+        if Path(f).exists():
+            for line in Path(f).read_text(encoding='utf-8').splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    rows[row['id']] = row
+    return rows
+
+
+def next_one(items, rows, today):
+    """The fact to look at now, or None. `items` are newest first."""
+    for i in items:
+        if i['id'] not in rows or rows[i['id']].get('stamp') != stamp(i):
+            return i
+    age = lambda i: (time.mktime(time.strptime(today, '%Y-%m-%d')) - time.mktime(time.strptime(rows[i['id']]['on'], '%Y-%m-%d'))) / 86400      # noqa: E731
+    due = [i for i in items if age(i) >= (SOONER if any(w == 'could-not-read' for w, _ in rows[i['id']]['found']) else AGAIN)]
+    return max(due, key=age) if due else None
+
+
+def online(get=raw):
+    try:
+        return bool(get('https://www.wikipedia.org/'))
+    except OSError:
+        return False
+
+
+def one(items, out, share, why=busy, look_=look, online_=online, today=None):
+    """Do the next fact of this computer's share. -> what happened, in a few words."""
+    today = today or time.strftime('%Y-%m-%d')
     done = out / 'found.jsonl'
-    seen = {json.loads(line)['id'] for line in done.read_text(encoding='utf-8').splitlines() if line.strip()} if done.exists() else set()
-    left = [i for n, i in enumerate(items) if part[0] <= n % of < part[1] and i['id'] not in seen]
-    if not left:
-        (out / 'finished').write_text('', encoding='utf-8')
-        return 'finished'
+    ours = [i for i in items if mine(i, share)]
+    rows = rows_of([done])
+    item = next_one(ours, rows, today)
+    if not item:
+        return 'nothing to do yet'
     reason = why()
     if reason:
         return f'not now: {reason}'
-    found = {**look(left[0]), 'on': time.strftime('%Y-%m-%d')}
+    found = look_(item)
+    if item['urls'] and sum(w == 'could-not-read' for w, _ in found['found']) == len(item['urls']) and not online_():
+        return 'not now: no internet'
     with done.open('a', encoding='utf-8') as f:
-        f.write(json.dumps(found, ensure_ascii=False) + '\n')
-    return f"{found['id']}: {len(found['found'])} to look at, {len(found['second'])} second; {len(left) - 1} left"
+        f.write(json.dumps({**found, 'on': today, 'stamp': stamp(item)}, ensure_ascii=False) + '\n')
+    return f"{found['id']}: {len(found['found'])} to look at, {len(found['second'])} second; {sum(i['id'] not in rows for i in ours) - (item['id'] not in rows)} new left"
 
 
-def pack(folder):
+def pack(packs):
+    """The packs' facts and quotes, newest first."""
     out = []
-    for f in sorted(Path(folder).glob('*.json')):
-        for i in json.loads(f.read_text(encoding='utf-8')).get('items', []):
-            out.append({'id': i['id'], 'kind': i.get('kind', 'fact'), 'text': i['text'], 'urls': list(dict.fromkeys(s['url'] for s in i.get('sources', []) if s.get('url')))})
-    # The ones with a single source first: they need it most.
-    return sorted(out, key=lambda i: (i['kind'] == 'quote', len(i['urls']) != 1))
+    for p in packs:
+        for i in p.get('items', []):
+            out.append({'id': i['id'], 'kind': i.get('kind', 'fact'), 'text': i['text'], 'on': (i.get('written') or {}).get('on', ''),
+                        'urls': list(dict.fromkeys(s['url'] for s in i.get('sources', []) if s.get('url')))})
+    out.sort(key=lambda i: (i['kind'] == 'quote', len(i['urls']) != 1))         # among those of one day, the ones with a single source first
+    return sorted(out, key=lambda i: i['on'], reverse=True)
 
 
-def report(files):
-    rows = {}
-    for f in files:
-        for line in Path(f).read_text(encoding='utf-8').splitlines():
-            if line.strip():
-                r = json.loads(line)
-                rows[r['id']] = r
-    lines = ['# What the source watch found', '', 'Questions and candidates, found by a script. Nothing here is checked: a person or a research thread reads the page first.', '',
-             f'{len(rows)} facts looked at.']
-    for what, title in (('dead', 'The page is gone'), ('not-on-page', 'Not on any of its pages'), ('could-not-read', 'Could not be opened by a script')):
-        got = [(i, d) for i, r in sorted(rows.items()) for w, d in r['found'] if w == what]
-        lines += ['', f'## {title} ({len(got)})', ''] + [f'- `{i}`: {d}' for i, d in got]
-    got = [(i, u) for i, r in sorted(rows.items()) for u in r['second']]
-    return '\n'.join(lines + ['', f'## A second source, maybe ({len(got)})', ''] + [f'- `{i}`: {u}' for i, u in got]) + '\n'
+def fetch(link):
+    """The research packs out of the repository's own archive, read in memory: nothing is unpacked onto the disk."""
+    with urllib.request.urlopen(urllib.request.Request(link, headers={'User-Agent': pages.UA}), timeout=120) as answer:
+        data = answer.read(MAX_PACKS + 1)
+    if len(data) > MAX_PACKS:
+        raise ValueError('the research is larger than this computer is let to download')
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
+        return pack([json.loads(tar.extractfile(m).read()) for m in tar if m.isfile() and re.fullmatch(r'[^/]+/packs/[^/]+\.json', m.name)])
+
+
+def refresh(path, link, fetch_=fetch, now=time.time):
+    """items.json made again when it is a day old. What cannot be fetched changes nothing: the old list is used."""
+    if link and (not path.exists() or now() - path.stat().st_mtime > FRESH):
+        try:
+            got = fetch_(link)
+            if got:
+                new = path.with_suffix('.new')
+                new.write_text(json.dumps(got, ensure_ascii=False), encoding='utf-8')
+                new.replace(path)
+        except (OSError, ValueError, KeyError, tarfile.TarError) as err:
+            print('the research could not be fetched:', err)
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def report(files, items=()):
+    rows, facts = rows_of(files), {i['id']: i for i in items}
+    if facts:
+        rows = {i: r for i, r in rows.items() if i in facts and r.get('stamp') == stamp(facts[i])}     # a fact that has changed since, or is gone, says nothing now
+    short = lambda i: ': ' + re.sub(r'\s+', ' ', facts[i]['text'])[:110] if i in facts else ''      # noqa: E731
+    lines = ['# What the source watch has found so far', '',
+             'Questions and candidates, found by a script (`web/tools/source_watch.py`). **Nothing here is checked.** Read the page before changing a fact.', '',
+             f"{len(rows)}{f' of {len(facts)}' if facts else ''} facts looked at; the latest on {max((r['on'] for r in rows.values()), default='no day yet')}."]
+    order = sorted(rows.values(), key=lambda r: (r['on'], r['id']), reverse=True)
+    for what, title in (('dead', 'The page is gone'), ('not-on-page', 'Not on any of its pages (a script reads the page as plain text, so a number in a picture or written another way is missed)')):
+        got = [(r, d) for r in order for w, d in r['found'] if w == what]
+        lines += ['', f'## {title}: {len(got)}', ''] + [f"- `{r['id']}` ({r['on']}): **{d}**{short(r['id'])}" for r, d in got]
+    got = [(r, u) for r in order for u in r['second']]
+    lines += ['', f'## A second source, maybe: {len(got)}', ''] + [f"- `{r['id']}` ({r['on']}): {u}{short(r['id'])}" for r, u in got]
+    shut = sum(w == 'could-not-read' for r in order for w, _ in r['found'])
+    return '\n'.join(lines + ['', f'{shut} pages would not open for a script. That is usually the site refusing scripts, not a fault in the fact, so they are not listed.']) + '\n'
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--items'); ap.add_argument('--out'); ap.add_argument('--pack')
+    ap.add_argument('--items'); ap.add_argument('--out'); ap.add_argument('--from', dest='from_', default='', help='the research repository as a .tar.gz, fetched once a day')
     ap.add_argument('--share', default='0-1/1', help='which part is this computer\'s: 0-3/4 is three of every four')
     ap.add_argument('--least-mb', type=int, default=900, help='do nothing with less memory than this available')
     ap.add_argument('--report', nargs='+')
     a = ap.parse_args(argv)
     if a.report:
-        print(report(a.report))
-    elif a.pack:
-        Path(a.items).write_text(json.dumps(pack(a.pack), ensure_ascii=False), encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')
+        print(report(a.report, json.loads(Path(a.items).read_text(encoding='utf-8')) if a.items else ()))
     else:
         m = re.fullmatch(r'(\d+)-(\d+)/(\d+)', a.share)
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        print(one(json.loads(Path(a.items).read_text(encoding='utf-8')), out, ((int(m[1]), int(m[2])), int(m[3])), lambda: busy(least_mb=a.least_mb)))
+        print(one(refresh(Path(a.items), a.from_), out, ((int(m[1]), int(m[2])), int(m[3])), lambda: busy(least_mb=a.least_mb)))
     return 0
 
 

@@ -62,21 +62,67 @@ class Room(unittest.TestCase):
 
 
 class One(unittest.TestCase):
-    def test_each_its_own_part_once_and_then_it_is_finished(self):
-        with tempfile.TemporaryDirectory() as d:
-            items = [{'id': f'f{n}', 'kind': 'fact', 'text': 'x', 'urls': []} for n in range(8)]
-            a, b = Path(d, 'a'), Path(d, 'b')
-            a.mkdir(), b.mkdir()
-            self.assertIn('not now', sw.one(items, a, ((0, 3), 4), lambda: 'hot'))
-            for _ in range(6):
-                sw.one(items, a, ((0, 3), 4), lambda: '')
-            self.assertEqual(sw.one(items, a, ((0, 3), 4), lambda: ''), 'finished')
-            for _ in range(2):
-                sw.one(items, b, ((3, 4), 4), lambda: '')
-            ids = [json.loads(x)['id'] for f in (a, b) for x in (f / 'found.jsonl').read_text().splitlines()]
-            self.assertEqual(sorted(ids), [f'f{n}' for n in range(8)])
-            self.assertTrue((a / 'finished').exists())
-            self.assertIn('8 facts looked at', sw.report([a / 'found.jsonl', b / 'found.jsonl']))
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        self.items = [{'id': f'f{n}', 'kind': 'fact', 'text': f'x{n}', 'urls': ['https://a.example.org/']} for n in range(12)]
+
+    def go(self, where, share=((0, 1), 1), why='', found=(), online=True, today='2026-12-31', items=None):
+        out = Path(self.d.name, where)
+        out.mkdir(exist_ok=True)
+        return sw.one(self.items if items is None else items, out, share, lambda: why, lambda i: {'id': i['id'], 'found': list(found), 'second': []}, lambda: online, today)
+
+    def ids(self, *where):
+        return [json.loads(x)['id'] for w in where for x in Path(self.d.name, w, 'found.jsonl').read_text(encoding='utf-8').splitlines()]
+
+    def test_two_computers_share_them_and_a_new_fact_moves_none(self):
+        for _ in range(12):
+            self.go('a', ((0, 3), 4)), self.go('b', ((3, 4), 4))
+        self.assertEqual(sorted(self.ids('a', 'b')), sorted(i['id'] for i in self.items))
+        self.assertEqual(self.go('a', ((0, 3), 4)), 'nothing to do yet')
+        before = [sw.mine(i, ((0, 3), 4)) for i in self.items]
+        self.assertEqual(before, [sw.mine(i, ((0, 3), 4)) for i in [{'id': 'new'}, *self.items]][1:])
+
+    def test_new_and_changed_ones_first_then_round_again(self):
+        for _ in self.items:
+            self.go('a')
+        self.items[5]['text'] = 'said better'
+        self.go('a', items=[{'id': 'new', 'kind': 'fact', 'text': 'n', 'urls': []}, *self.items])
+        self.go('a')
+        self.assertEqual(self.ids('a')[-2:], ['new', 'f5'])
+        self.assertEqual(self.go('a', today='2027-01-20'), 'nothing to do yet')
+        self.assertIn('f0', self.go('a', today='2027-01-30'))
+
+    def test_a_busy_computer_and_a_lost_connection_write_nothing(self):
+        shut = [['could-not-read', 'https://a.example.org/']]
+        self.assertIn('hot', self.go('a', why='hot'))
+        self.assertIn('no internet', self.go('a', found=shut, online=False))
+        self.assertFalse(Path(self.d.name, 'a', 'found.jsonl').exists())
+        self.go('a', found=shut, items=self.items[:1])
+        self.assertIn('f0', self.go('a', items=self.items[:1], today='2027-01-07'))       # sooner than the others
+
+    def test_the_list_is_made_again_after_a_day_and_kept_when_it_cannot_be(self):
+        p = Path(self.d.name, 'items.json')
+        self.assertEqual(sw.refresh(p, 'x', lambda u: self.items), self.items)
+        day = p.stat().st_mtime + sw.FRESH
+        self.assertEqual(sw.refresh(p, 'x', lambda u: [], now=lambda: day - 9), self.items)
+        self.assertEqual(sw.refresh(p, 'x', lambda u: self.items[:2], now=lambda: day + 9), self.items[:2])
+
+        def gone(u):
+            raise OSError('no')
+        self.assertEqual(sw.refresh(p, 'x', gone, now=lambda: day * 2), self.items[:2])
+
+    def test_newest_first_and_the_report_forgets_what_a_changed_fact_said(self):
+        p = lambda i, on, n: {'id': i, 'text': i, 'written': {'on': on}, 'sources': [{'url': f'https://{k}.example.org'} for k in range(n)]}      # noqa: E731
+        items = sw.pack([{'items': [p('old', '2026-11-06', 1), p('two', '2026-12-28', 2), p('one', '2026-12-28', 1)]}])
+        self.assertEqual([i['id'] for i in items], ['one', 'two', 'old'])
+        f = Path(self.d.name, 'f.jsonl')
+        f.write_text('\n'.join(json.dumps({'id': i['id'], 'found': [['dead', 'https://gone.example.org']], 'second': [], 'on': '2026-12-31', 'stamp': s})
+                               for i, s in ((items[0], sw.stamp(items[0])), (items[1], 'other'))), encoding='utf-8')
+        said = sw.report([f, Path(self.d.name, 'none')], items)
+        self.assertIn('1 of 3 facts', said)
+        self.assertIn('`one`', said)
+        self.assertNotIn('`two`', said)
 
 
 if __name__ == '__main__':
