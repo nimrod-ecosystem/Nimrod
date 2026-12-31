@@ -675,7 +675,9 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
     // Only a spend names its currency; an earning's currency is derived from its type.
     if (data.type === REWARD_TYPE) data.currency = resolveCurrencyId(currency, currencies);
     await stream.append(POINTS_KIND, data);                    // 1. the record (durable, first)
-    const value = Math.round(data.amount * data.mult);
+    // The message says what the GAME scored, as it did before 2026-12-31: a rule on “Points just earned” (automation_topics.js) follows it, and what
+    // lands for one quick answer is often less than half a point, which would reach that rule as 0.
+    const value = Math.round((data.own ?? data.amount) * data.mult);
     if (bus) bus.publish(POINTS_TOPIC, { ...data, value });    // 2. the nudge (live)
     return { ...data, value };
   }

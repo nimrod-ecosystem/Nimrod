@@ -549,6 +549,12 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
         l.destroy();
         check('*** a game that cannot say when it is played is still paid, from the time since it opened ***', r.amount > 0 && r.played >= 0.02, J(r));
       }
+      {
+        const told = [], l = createPointsLedger({ makeEvents, bus: { publish: (t, p) => told.push([t, p]) } });
+        await l.award({ amount: 1, source: 'trivia', type: 'School' });
+        l.destroy();
+        check('*** the live message still says what the game scored, so a rule on “Points just earned” is not told 0 ***', told[0]?.[0] === 'points/award' && told[0][1].value === 1 && told[0][1].amount < 1, J(told));
+      }
       check('an answer in no time at all is still written down', quick.amount === 0 && quick.own === 1);
       check('*** points earned before are worth what they were ***', pointsValue({ kind: 'points', data: { amount: 100, mult: 1, type: 'School', source: 'word_hands' } }) === 100);
       check('every rate is a number above zero', Object.values(GAMES).every((g) => g.worth > 0 && g.most > 0) && rateOf('toString').worth === 1 && worthOf({ of: 3, minutes: null }, rateOf('trivia')).points === 1.5 && !isGamePay({ type: 'Reward', source: 'trivia', amount: 5 }));
