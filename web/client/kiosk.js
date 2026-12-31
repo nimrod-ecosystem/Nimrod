@@ -3559,7 +3559,7 @@ export async function mountKiosk(root, {
         slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true, acts: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
-          note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, or a video leaves them in front' };
+          note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, a video, or your to-do village leaves them in front. Once one is there, the row “On behind the panels” can put any other panel of yours there' };
       } catch (err) { console.error('kiosk: the backdrop list', err); slotField = null; }
     }
     const fields = [

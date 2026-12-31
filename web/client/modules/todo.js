@@ -24,7 +24,7 @@ import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { publishDue, TODO_DUE_ASK } from '../todo_due.js';
 import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER, subtaskProgress } from '../todo_md.js';
 import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
-import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
+import { readList, changeList, allow, choose, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
 import { tryQueue, triedBefore, markWorks, markBroken, linkParts, taskKey } from '../try_next.js';
 import { taskRowHTML, TASK_ROW_CSS } from '../todo_row.js';
@@ -618,8 +618,9 @@ registerModule(
         body = `<p class="td-say" data-td-say="no-folders">This list is a file in your Nimrod folder, and this browser
           cannot open folders (phone browsers cannot). Open it on a computer for now.</p>`;
       } else if (read.state === 'none') {
-        body = `<p class="td-say" data-td-say="none">This list is a file in your Nimrod folder, and this device has none
-          chosen yet. Choose one in the settings menu: This screen, “Your own folders”.</p>`;
+        body = `<p class="td-say" data-td-say="none">This list is a file in your Nimrod folder, and this browser has none
+          chosen yet. Each browser needs that once.</p>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-choose>Choose the folder</button>`;
       } else if (read.state === 'ask') {
         body = `<p class="td-say" data-td-say="ask">The browser wants your Nimrod folder allowed again.</p>
           <button type="button" class="n-btn is-soft is-left td-btn" data-td-allow>Allow the folder again</button>`;
@@ -843,6 +844,7 @@ registerModule(
         change((text) => updateTask(text, task.id || allAt(text, task.line), patch, { now: now() }));
         return;
       }
+      if (t.closest('[data-td-choose]')) { choose({ store: store || null }).then((ok) => { if (ok) refresh({ force: true }); }); }
       if (t.closest('[data-td-allow]')) { allow({ store }).then(() => refresh({ force: true })); }
     };
     // A task with no id is found again by its line, in the text as it is now (it gets an id when it is changed).

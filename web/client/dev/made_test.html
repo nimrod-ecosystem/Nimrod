@@ -200,7 +200,7 @@ try {
     // The Modules page itself, where the picture was a thin strip at 1264 wide (2026-12-29).
     for (const w of [390, 1040, 1264, 1600]) {
       const page = Object.assign(document.createElement('iframe'), { style: `position:fixed;left:-9999px;top:0;width:${w}px;height:800px` }); document.body.append(page);
-      await new Promise((yes) => { page.onload = yes; page.src = `../modules.html?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
+      await new Promise((yes) => { page.onload = yes; page.src = `/modules?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
       let box = null; for (let i = 0; i < 300 && !box; i += 1) { box = page.contentDocument.querySelector('#stage .mk-top [data-act="play"]') && page.contentDocument.getElementById('stage'); if (!box) await new Promise((yes) => setTimeout(yes, 50)); }
       await new Promise((yes) => setTimeout(yes, 200)); const f = box && fits(box); check(`*** the Modules page, ${w} wide: the picture can be seen ***`, !!f?.ok, J(f)); page.remove();
     }

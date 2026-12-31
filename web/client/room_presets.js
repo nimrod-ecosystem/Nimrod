@@ -227,6 +227,8 @@ export const ROOM_PLACES = {
   // (`wants`), so its albums, playlists, buttons, and settings are the ones that module already has. Any other panel can be put there.
   ownPictures: { label: 'Your pictures behind the panels (beta)', keepsPanels: true, wants: 'photos', recipe: behindPanels() },
   ownVideo: { label: 'A video behind the panels (beta)', keepsPanels: true, wants: 'youtube', recipe: behindPanels() },
+  // Your to-do list as the castle village, with the panels in front (2026-12-31; Mike: "be able to set a module as a background").
+  ownVillage: { label: 'Your to-do list as a village behind the panels (beta)', keepsPanels: true, wants: 'living_village', recipe: behindPanels() },
 };
 function behindPanels() {
   // Nobody knows how light a picture is, so clear panels turn see-through over it (`behind: 'any'`, kiosk.css) and their words can be read.
