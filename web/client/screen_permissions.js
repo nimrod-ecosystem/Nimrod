@@ -9,8 +9,7 @@
 //   * BRINGING OTHER PEOPLE INTO A CALL IS A PERMISSION (2026-10-13): "May bring others into a call".
 //   * AUTO ANSWER IS ONE PERMISSION (Mike, 2026-12-29): `autoAnswer` covers a call that answers by itself, the intercom, and
 //     the quiet check-in (whose three settings are offered here too, checkin.js). Given to one named person at a time, off
-//     until ticked; being a guardian doesn't give it. The older separate ticks count until it is set, and the older rule
-//     (OLDER_RULE) until the owner has had time to tick it.
+//     until ticked; being a guardian doesn't give it. The older separate ticks count until it is set.
 //   * "WHO MAY SEE THIS SCREEN" is its own tick, EMPTY TO START, with "ASK FIRST" ON by default.
 //   * THE GUARDIAN SET is a bundle of the separate permissions - see without asking, call, bring others in, and drive
 //     (Auto answer left it on 2026-12-29) - each still changeable per person. Drive is a real drive grant, made when the set is given.
@@ -59,14 +58,17 @@ export const LENGTH_CHOICES = Object.freeze(['call', 15, 30, 60, 120]);
 export const DROP_IN_FIELD = 'dropInSeconds';
 export const DROP_IN_CHOICES = Object.freeze([0, 10, 20]);
 export const DROP_IN_DEFAULT_S = 10;
+// *** HOW LONG THE ROOM'S PICTURE STAYS BLURRED WHEN SOMETHING ANSWERED BY ITSELF (Mike, 2026-12-31; blurred_start.js): 10 SECONDS. *** As
+// Amazon's drop-in was described when it came out (2017). It comes after the countdown above, for somebody who only looks up once a
+// voice is in the room. 0 is for a person who can't use the time, and whose family wants to see them at once.
+export const BLUR_FIELD = 'dropInBlurSeconds';
+export const BLUR_CHOICES = Object.freeze([0, 5, 10, 20]);
+export const BLUR_DEFAULT_S = 10;
 
 const SWITCHES = ['guardian', 'see', 'seeAsk', 'autoAnswer', 'dropIn', 'call', 'bringOthers', 'intercom', 'checkIn'];
 
 // What Auto answer covers, by the older separate tick for each (what one of those still gives, in words).
 const OLDER_TICKS = Object.freeze({ dropIn: 'calls that answer by themselves', intercom: 'the intercom', checkIn: 'quiet check-ins' });
-// The older rule: the owner and the guardian set have all three without a tick. server/screen_access.py argues it and has
-// the same line; the two change together.
-export const OLDER_RULE = true;
 
 const clean = (s) => String(s == null ? '' : s).replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, MAX_NAME);
 const shortName = (account) => String(account || '').split('@')[0] || String(account || '');
@@ -98,40 +100,37 @@ export function permsFor(row, account, owner = null, { reach = false } = {}) {
   const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account);
   const isOwner = !!owner && account === owner;
   if (!ent) {
-    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: OLDER_RULE, call: true, bringOthers: true,
-                          intercom: OLDER_RULE || onIntercomList(row, account), checkIn: OLDER_RULE, listed: false };
+    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: false, call: true, bringOthers: true,
+                          intercom: onIntercomList(row, account), checkIn: false, listed: false };
     return { ...none, call: !!reach, intercom: onIntercomList(row, account) };
   }
   const g = ent.guardian === true;
-  // Auto answer, else the older tick for that one thing, else the older rule (screen_access.py `_auto`).
-  const older = OLDER_RULE && (g || isOwner);
-  const auto = (key, d) => ('autoAnswer' in ent ? ent.autoAnswer : key in ent ? ent[key] : d);
+  // Auto answer, else the older tick for that one thing, else no - for the owner and a guardian too (screen_access.py `_auto`).
+  const auto = (key, d = false) => ('autoAnswer' in ent ? ent.autoAnswer : key in ent ? ent[key] : d);
   return {
     guardian: g,
     see: 'see' in ent ? ent.see : (g || isOwner),
     askFirst: 'seeAsk' in ent ? ent.seeAsk : !(g || isOwner),
-    dropIn: auto('dropIn', older),
+    dropIn: auto('dropIn'),
     call: 'call' in ent ? ent.call : (g || isOwner || !!reach),
     bringOthers: 'bringOthers' in ent ? ent.bringOthers : (g || isOwner),
-    intercom: auto('intercom', older || onIntercomList(row, account)),
-    checkIn: auto('checkIn', older),
+    intercom: auto('intercom', onIntercomList(row, account)),
+    checkIn: auto('checkIn'),
     listed: true,
   };
 }
 
-/** Auto answer for one person, for the Remote page. Pure. `on`: ticked. `older`: what they still have without the tick, in
- *  words, or ''; `byRule`: they have it from the older rule, with nothing ticked for them. */
+/** Auto answer for one person, for the Remote page. Pure. `on`: ticked. `older`: what they still have from the
+ *  older separate ticks, in words, or ''. */
 export function autoAnswerOf(row, account, owner = null) {
   const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account) || {};
-  if ('autoAnswer' in ent) return { on: ent.autoAnswer, older: '', byRule: false };
+  if ('autoAnswer' in ent) return { on: ent.autoAnswer, older: '' };
   const p = permsFor(row, account, owner);
   const has = Object.keys(OLDER_TICKS).filter((k) => p[k]);
-  const named = has.some((k) => ent[k] === true || (k === 'intercom' && onIntercomList(row, account)));
-  return { on: false, older: has.map((k) => OLDER_TICKS[k]).join(', '), byRule: has.length > 0 && !named };
+  return { on: false, older: has.map((k) => OLDER_TICKS[k]).join(', ') };
 }
 
-/** HAS ANYBODY BEEN TICKED FOR THE INTERCOM? The screen's menu shows its rows only then (kiosk.js). The owner, who has it
- *  from the older rule with nothing ticked, is not counted. Pure. */
+/** HAS ANYBODY BEEN TICKED FOR THE INTERCOM? The screen's menu shows its rows only then (kiosk.js). Pure. */
 export function intercomTicked(row) {
   const people = normalizePeople(row && row[LIST_FIELD]);
   const list = Array.isArray(row && row[INTERCOM_LIST_FIELD]) ? row[INTERCOM_LIST_FIELD] : [];
@@ -161,6 +160,7 @@ const pick = (row, key, choices, d) => {
 export const askSecondsOf = (row) => pick(row, ASK_FIELD, ASK_CHOICES, ASK_DEFAULT_S);
 export const lendMinutesOf = (row) => pick(row, LEND_FIELD, LEND_CHOICES, LEND_DEFAULT_MIN);
 export const dropInSecondsOf = (row) => pick(row, DROP_IN_FIELD, DROP_IN_CHOICES, DROP_IN_DEFAULT_S);
+export const blurSecondsOf = (row) => pick(row, BLUR_FIELD, BLUR_CHOICES, BLUR_DEFAULT_S);
 /** The length the screen offers first when it lends something on a call: 'call' unless somebody chose a set time. */
 export function lendLengthOf(row) {
   const v = row && row[LENGTH_FIELD];
@@ -203,7 +203,7 @@ export const CALLS_WAIT_REST = 'A call rings until somebody at the screen presse
   + 'Anyone you tick it for can start a call, the intercom, or a quiet check-in here with nobody answering.';
 export const CALLS_WAIT_LINE = `${CALLS_WAIT_HEAD} ${CALLS_WAIT_REST}`;
 
-const AUTO_OFF_LINE = 'Auto answer is off. Their calls will wait to be answered, and they can’t use the intercom or check in quietly.';
+const AUTO_OFF_LINE = 'Auto answer is off. Their calls and the intercom will ring and wait to be answered, and they can’t check in quietly.';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -322,8 +322,8 @@ export function mountScreenPermissions(root, {
           shorter time. “May see” lets them watch along with what the screen is playing, from their own device. With
           “Ask first”, the screen asks each time, and if nobody there answers, nothing is shared. While anyone sees it,
           the screen says “Sharing your screen with” their name. With “Auto answer”, their calls answer by themselves,
-          they can use the intercom, and they can check in quietly, which is looking in and listening without the room
-          hearing anything. The screen shows who it is the whole time, and either side can end it. Tick it for one
+          the intercom opens by itself, and they can check in quietly, which is looking in and listening without the room
+          hearing anything. Some call this dropping in. Nobody has it until you tick it, you included. The screen shows who it is the whole time, and either side can end it. Tick it for one
           person at a time. The guardian set is the other ticks at once, without Auto answer. Anyone you have added may
           call unless you untick it.</p>
         ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
@@ -341,9 +341,7 @@ export function mountScreenPermissions(root, {
               ${tick('see', 'May see this screen', p.see, dis)}
               <label><input type="checkbox" data-switch="seeAsk"${p.see && p.askFirst ? ' checked' : ''}${!p.see ? ' disabled' : dis}> Ask first</label>
             </div>
-            ${auto.older ? `<p class="h-hint" data-older-auto>${auto.byRule
-              ? `Without a tick, an older rule still allows: ${esc(auto.older)}. That rule is going away. To keep them, tick Auto answer.`
-              : `Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.`}
+            ${auto.older ? `<p class="h-hint" data-older-auto>Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.
               ${fixed ? '' : '<button type="button" class="h-btn p-small" data-older-off>Turn off now</button>'}</p>` : ''}
             ${ent && !c.owner && !fixed ? `<label class="sp-name">The screen shows them as
               <input type="text" data-name maxlength="60" value="${esc(ent.name)}"></label>` : ''}
@@ -362,6 +360,8 @@ export function mountScreenPermissions(root, {
           ${choiceRow(ASK_FIELD, 'A question to see the screen stays up for', ASK_CHOICES, askSecondsOf(row), (v) => `${v} seconds`)}
           ${choiceRow(DROP_IN_FIELD, 'When someone with Auto answer calls a screen with no Call panel, answer', DROP_IN_CHOICES, dropInSecondsOf(row),
             (v) => (v === 0 ? 'straight away' : `${v} seconds after ringing`))}
+          ${choiceRow(BLUR_FIELD, 'When a call or the intercom answers by itself, this room’s picture starts', BLUR_CHOICES, blurSecondsOf(row),
+            (v) => (v === 0 ? 'clear' : `blurred for ${v} seconds`))}
           ${choiceRow(LENGTH_FIELD, 'On a call, what the screen lets the caller see or control lasts', LENGTH_CHOICES, lendLengthOf(row), lengthWords)}
           ${checkInRows(row)}
         </div>
@@ -452,7 +452,7 @@ export function mountScreenPermissions(root, {
     write(next, words[key] || 'Saved.');
   }, { signal: ac.signal });
 
-  // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks and the rule.
+  // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks.
   root.addEventListener('click', (e) => {
     if (!e.target.closest?.('[data-older-off]')) return;
     const account = e.target.closest('[data-account]')?.dataset.account;

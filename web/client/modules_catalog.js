@@ -377,7 +377,8 @@ export const CATALOG = [
     group: 'comfort',
     use: 'touch',
     lead: 'The lights, the fan, the TV: big buttons for the things in your Home Assistant.',
-    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked.',
+    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked. '
+      + 'The panel lists the steps the first time you open it.',
     why: 'One press turns on a lamp or makes the TV quieter, with a switch, a touch or a pointer, and it says what it did.',
   },
   // story (2026-10-12): Story time. `watch`: it turns its own pages by default, so somebody who can only watch hears the
@@ -626,8 +627,8 @@ export const CATALOG = [
     group: 'ai',
     use: 'watch',
     lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
-    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on your own computer.',
-    why: 'An idle picture where the work is real. With the device team on your computer, each AI open there has a cubicle. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
+    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on the computer where your AIs work.',
+    why: 'An idle picture where the work is real. With the device team on the computer where your AIs work, each AI open there has a cubicle, on every screen of your account. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
       + 'is stands at the one thing they share, and a worker with nothing to do rests at the break table. Choose an office, '
       + 'a village or a farm.',
   },

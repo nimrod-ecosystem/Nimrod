@@ -27,6 +27,7 @@ import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelled
 import { readList, changeList, allow, choose, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
 import { tryQueue, triedBefore, markWorks, markBroken, linkParts, taskKey } from '../try_next.js';
+import { taskRowHTML, TASK_ROW_CSS } from '../todo_row.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
 export const TODO_TYPE = 'todo';
@@ -265,8 +266,7 @@ const STYLE = `
 .td-add{display:flex;gap:8px;margin:0 0 10px}
 .td-add input{flex:1;min-width:0;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);
   background:var(--surface);color:var(--text);font:inherit}
-.td-list,.td-sub{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.td-root{container-type:inline-size}
+${TASK_ROW_CSS}.td-root{container-type:inline-size}
 .td-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding:0 0 8px}
 .td-col{min-width:0;background:var(--see-box,var(--surface));border:1px solid var(--border);border-radius:14px;padding:10px}
 .td-col h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:1rem}
@@ -279,10 +279,6 @@ const STYLE = `
 .td-board[data-td-surface="clear"] .td-col{background:transparent}
 .td-board[data-td-surface="clear"] .td-col .td-btn{background:transparent}
 .td-sub{margin:6px 0 0 1.4em}
-.td-task{display:flex;gap:10px;align-items:flex-start;width:100%}
-.td-task[aria-pressed="true"] .td-words{text-decoration:line-through;color:var(--text-muted)}
-.td-box{flex:none;font-size:1.2em;line-height:1.1}
-.td-meta{display:block;color:var(--text-muted);font-size:.9em}
 .td-meta .is-late,.td-say .is-late{color:var(--danger, var(--text));font-weight:700}
 .td-root summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:4px 8px;
   border-radius:10px;color:var(--text-muted)}
@@ -523,10 +519,7 @@ registerModule(
       const cues = boardNow ? cuesFor(cueTask(t), { today: now() }) : [];
       const ics = cues.length ? `<span class="td-ics" data-td-cues="${cues.map((c) => c.kind).join(' ')}">${cues.map((c) => `<span title="${esc(cueLabel(cueTask(t), c))}">${cueIcon(c.kind)}</span>`).join('')}</span>` : '';
       return `<li data-td-task="${esc(key)}">
-        <button type="button" class="n-btn is-soft is-left td-btn td-task" data-td-tick="${esc(key)}" aria-pressed="${t.done}">
-          <span class="td-box" aria-hidden="true">${t.done ? '☑' : '☐'}</span>
-          <span><span class="td-words">${esc(t.text)}</span>${meta ? `<span class="td-meta">${meta}</span>` : ''}</span>${ics}
-        </button>${checkRow}${inner}</li>`;
+        ${taskRowHTML({ text: t.text, done: t.done, meta, after: ics, attrs: `data-td-tick="${esc(key)}"` })}${checkRow}${inner}</li>`;
     }
 
     // On a screen nothing opens a page over the dashboard (page_links.js): there the address stays words.

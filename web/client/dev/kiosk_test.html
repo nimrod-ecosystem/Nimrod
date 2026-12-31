@@ -4252,8 +4252,22 @@ const toTab = (m, id) => {
       await vr.settle();
       await sleep(150);
       check('*** ...an utterance while it is open is NOT kept (the caller through the speaker) ***', (await pairs()) === 1, String(await pairs()));
+      check('*** intercom by switch: its notice has the walk, not the panels ***', wk.runtime.router.isPaused() === true && wk.intercomNotice().holding() === true);
+      wBus.publish('verb/next');
+      check('...and next lights End', wk.intercomNotice().lit() === 'end', String(wk.intercomNotice().lit()));
       driver.sendSignal({ kind: 'bye', purpose: 'intercom', session: 'ic-wire-1' });
       check('intercom: the phone hangs up -> the notice goes', await settled(() => note().hidden, 6000), note()?.textContent);
+      check('...and the panels have the switch again', wk.runtime.router.isPaused() === false && wk.intercomNotice().holding() === false);
+      driver.sendSignal({ kind: 'offer', purpose: 'intercom', session: 'ic-wire-1b', sdp: SDP });
+      await settled(() => !note().hidden, 6000);
+      wBus.publish('verb/back');
+      check('*** Back ends it, and the phone is told the room did ***',
+        await settled(() => note().hidden && back.some((s) => s.session === 'ic-wire-1b' && s.reason === 'room-ended'), 6000), JSON.stringify(back.slice(-2)));
+      driver.sendSignal({ kind: 'offer', purpose: 'intercom', session: 'ic-wire-1c', sdp: SDP });
+      await settled(() => !note().hidden, 6000);
+      wBus.publish('call/hangup');
+      check('*** a switch or phrase bound to "Call: hang up" ends it too, with no call on ***',
+        await settled(() => note().hidden && back.some((s) => s.session === 'ic-wire-1c' && s.reason === 'room-ended'), 6000), JSON.stringify(back.slice(-2)));
       check('*** ...and recording resumes by itself, its notice back ***',
         vr.state().held === null && vr.state().recording === true && !pill().hidden, JSON.stringify(vr.state()));
       // ---- 2a. THE SILENT CHECK-IN (2026-10-14, checkin.js), THROUGH THE REAL SERVER: the owner's own device looks in.
@@ -4262,6 +4276,8 @@ const toTab = (m, id) => {
         check('*** check-in: the room\'s half is built once the drive socket exists, with its notice; "Check-in: end it" is an action ***',
           !!wk.checkIn() && !!wk.checkInNotice() && wk.runtime.actions.has('checkin/end'));
         const ciNote = () => wbox.querySelector('.kiosk .ci-live');
+        await setRow({ screenPeople: [{ account: wUser, name: 'Bea', checkIn: true }] });      // nobody may by default (2026-12-29)
+        await settled(() => !!item('set:checkInMedia'), 9000);
         const looker = createCheckInSender({ link: driver });
         await looker.start();
         check('*** check-in: the screen says who is checking in (a notice, nothing else) ***',
@@ -4368,11 +4384,11 @@ const toTab = (m, id) => {
         await setRow({ callDuringIntercom: null });
       }
       // Taken off the list: an offer is refused (the list is read at every offer). The sender here is the screen's own
-      // account, which may announce by default since 2026-10-14 - so "taken off" is an explicit untick for it too.
-      await setRow({ intercomAllowed: [], screenPeople: [{ account: wUser, intercom: false }] });
+      // account. Without Auto answer it would ring like a call (2026-12-29), so "May call" is off here too.
+      await setRow({ intercomAllowed: [], screenPeople: [{ account: wUser, autoAnswer: false, call: false }] });
       await settled(() => !item('set:intercomWarnMs'), 9000);
       driver.sendSignal({ kind: 'offer', purpose: 'intercom', session: 'ic-wire-3', sdp: SDP });
-      check('intercom: with nobody on the list, the same sender is refused ("not-approved") and its rows leave the menu',
+      check('intercom: somebody who may not call is refused ("not-approved") and its rows leave the menu',
         await settled(() => back.some((s) => s.session === 'ic-wire-3' && s.reason === 'not-approved'), 6000) && note().hidden && !item('set:intercomWarnMs'),
         JSON.stringify(back.slice(-2)));
 

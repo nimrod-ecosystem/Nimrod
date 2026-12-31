@@ -694,7 +694,8 @@
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "home_controls": [
-  {"key":"every","label":"Look for changes every","kind":"choice","default":5,"options":[{"value":3,"label":"3 seconds"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":30,"label":"30 seconds"}]}
+  {"key":"every","label":"Look for changes every","kind":"choice","default":5,"options":[{"value":3,"label":"3 seconds"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":30,"label":"30 seconds"}]},
+  {"key":"showSetup","label":"Setup","kind":"toggle","default":false,"on":"Show the steps","off":"Put away"}
  ],
  "how_big": [
   {"key":"units","label":"Sizes in","kind":"choice","default":"us","options":[{"value":"us","label":"Inches, feet and miles"},{"value":"metric","label":"Centimeters, meters and kilometers"}]},

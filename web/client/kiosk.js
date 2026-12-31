@@ -28,6 +28,7 @@ import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key 
 import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
+import { SETTINGS_ROW } from './settings_row.js';
 import { createEvents } from './events.js';
 import { createPackReviews, missingReviewBindings, REVIEW_KEY_BINDINGS } from './pack_reviews.js';
 import { createPush } from './push.js';
@@ -78,7 +79,7 @@ import {
 } from './shell_verbs.js';
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
-  PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
+  PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_ANSWER_TOPIC, CALL_DECLINE_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
   CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
 } from './actions.js';
 import { createBarNumbers } from './bar_numbers.js';
@@ -88,7 +89,7 @@ import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS }
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, blurSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -1591,7 +1592,7 @@ export async function mountKiosk(root, {
   }
   function callRefusedForIntercom() {
     try {
-      return (intercomRx?.sessions?.() || []).length > 0
+      return (intercomRx?.sessions?.() || []).some((x) => x.phase !== 'asking')     // one only ringing keeps no call out
         && intercomOptionsFrom(personRow || {}).callDuringIntercom === 'busy';
     } catch { return false; }
   }
@@ -2876,9 +2877,10 @@ export async function mountKiosk(root, {
     personRow: () => personRow,
     // CALLS WAIT TO BE ANSWERED (Mike, 2026-10-12): a Call panel answers by itself only for a caller on the person's
     // "May drop in" list - `by` is the SERVER-STAMPED caller (drive.py stamp_signal), never a name a page sent.
-    // `byOwner` (2026-10-14): the server's word that the caller owns these screens - the owner drops in by default.
+    // `byOwner` (2026-10-14): the server's word that the caller owns these screens - the owner drops in once Auto answer is ticked for them.
     // (row 2.167, 2026-11-02) A call placed FROM A SCREEN never drops in: it rings and waits (the server's `byScreen`).
     // (quiet hours, 2026-11-07) a drop-in at night rings and waits unless the screen's row says "as by day".
+    blurSeconds: () => blurSecondsOf(personRow || {}),       // how long the room's picture is blurred when one did (blurred_start.js)
     mayDropIn: (from) => mayDropInNow(from) && quietDropInAnswers(quiet?.state?.()),
     // (quiet hours) the Call panel's spoken ring, left out at night for a caller the "calls ring for" row leaves out.
     // (row 2.456) ...and while this screen's person has Do not disturb on, unless the screen's "how a call rings" says As usual.
@@ -4790,7 +4792,7 @@ export async function mountKiosk(root, {
       profiles,
       // No local-first cache (`cacheKey: null`): "is this one of the ready-made ones, and is it finished?"
       // must be the server's answer, not a copy cached before another device made it.
-      makeSettings: (pid) => stateForProfile('settings', { cacheKey: null }, pid),
+      makeSettings: (pid) => stateForProfile('settings', { cacheKey: null, ...SETTINGS_ROW }, pid),
       makeInstanceState: (pid, mid) => stateForProfile(mid, { cacheKey: null }, pid),
       // Whose: the person this screen is for (resolved after boot), else the screen record's own.
       personId: () => personId || arr.profile()?.person_id || '',
@@ -4989,7 +4991,7 @@ export async function mountKiosk(root, {
     // (2026-10-04, later: a swapped-in screen's OWN doc, `swapDoc`, when it is open -- the doc that screen polls and
     // applies, so the save and the screen read one copy. A fresh handle only when there is none.)
     const swapRec = !own && swapDoc && swapDoc.id === profileId ? swapDoc : null;
-    const doc = own ? settings : (swapRec ? swapRec.doc : stateForProfile('settings', { cacheKey: null }, profileId));
+    const doc = own ? settings : (swapRec ? swapRec.doc : stateForProfile('settings', { cacheKey: null, ...SETTINGS_ROW, onLost: (lost) => sayLostEdit(edId, lost) }, profileId));
     if (!own && !swapRec) { kEditorDoc = doc; doc.load?.().catch?.(() => {}); }
     const savable = !embedded && !previewLayout;
     return {
@@ -6287,7 +6289,7 @@ export async function mountKiosk(root, {
     try {
       const modules = (arr.profile()?.modules || []).map((m) => ({ id: m.id, type: m.type, ...(m.stateKey ? { stateKey: m.stateKey } : {}) }));
       res = await copyDashboard({ profiles, fromId: profileId, modules, personId: screenPersonNow(),
-        makeSettings: (pid) => stateForProfile('settings', {}, pid),
+        makeSettings: (pid) => stateForProfile('settings', { ...SETTINGS_ROW }, pid),
         makeInstanceState: (pid, key) => stateForProfile(key, {}, pid) });
     } catch (err) { res = { ok: false, reason: String(err?.message || err) }; }
     savingAs = false;
@@ -7157,14 +7159,13 @@ export async function mountKiosk(root, {
       ...VOICE_RECORDING_FIELDS.filter((f) => f.key === 'voiceRecording' || r.voiceRecording === true),
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
-      // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
+      // (The rows wait for a tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
       ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js
-      // `checkInTicked`): the owner may check in by default, which ticks nobody, so a screen nobody set a check-in up
+      // `checkInTicked`), so a screen nobody set a check-in up
       // for keeps a short menu, and the owner still has them on the Remote page. Who may check in is not here: that
       // is a permission, and permissions are given on the Remote page, where the grants are.
       ...(checkInTicked(r) ? CHECKIN_FIELDS : []),
@@ -8664,8 +8665,11 @@ export async function mountKiosk(root, {
   // follows the screen's "every AAC board panel" settings through the type layer) and its own instance id.
   const CALL_BOARD_ROW = 'call-board';
   const CALL_BOARD_ID = 'call:board';
-  function holdCallScan(on) {
-    callScanHeld = !!on;
+  function holdCallScan(want) {
+    // The intercom's notice holds it too: a call ending, or its notice going, does not take it from an open intercom.
+    let on = !!want;
+    try { if (!torn && intercomNote?.holding?.()) on = true; } catch { /* not mounted */ }
+    callScanHeld = on;
     try {
       if (on) {
         if (screensOpen) toggleScreens(false);
@@ -8798,9 +8802,29 @@ export async function mountKiosk(root, {
         if (callNotice?.showing?.()) callNotice.verb(as);
         // The call view gets the verb as pressed: with a game open, focus-next moves between its stops (see above).
         else if (callView) callViewVerb(verb, meta);
+        else intercomNote?.verb?.(as);
       } catch (err) { console.error('kiosk: call verb', err); }
     }));
   }
+  // THE INTERCOM BY SWITCH (2026-12-29; intercom.js mountIntercomNotice). Its walk is in the loop above. Here: Back while the
+  // panels have the switch still ends it; and a switch or a phrase bound to "Call: answer / decline / hang up" works the
+  // intercom too when no call is ringing or on, so nobody needs a second set.
+  offsScreen.push(bus.subscribe(verbTopic('back'), () => {
+    if (torn || callScanHeld || screensOpen || editScanHeld) return;
+    try { if (menu?.isOpen?.()) return; } catch { /* not up yet */ }
+    try { intercomNote?.verb?.('back'); } catch (err) { console.error('kiosk: intercom back', err); }
+  }));
+  let panelRings = false;
+  offsScreen.push(bus.subscribe(CALL_INCOMING, () => { panelRings = true; }));
+  offsScreen.push(bus.subscribe(CALL_ENDED, () => { panelRings = false; }));
+  const callHasThem = () => {
+    try { return panelRings || !!callView || !!callNotice?.showing?.() || !!callTransport?.isLive?.() || dialingOut !== 'idle'; }
+    catch { return true; }
+  };
+  offsScreen.push(bus.subscribe(CALL_ANSWER_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.accept?.(); }));
+  offsScreen.push(bus.subscribe(CALL_DECLINE_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.decline?.(); }));
+  offsScreen.push(bus.subscribe(CALL_HANGUP_TOPIC, () => { if (!torn && !callHasThem()) intercomRx?.endAll?.('room-ended'); }));
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e && e.phase === 'down') intercomNote?.pressed?.(); }));
   // A Call panel calling out (row 2.167): a call to this screen meanwhile is refused as busy (the transport's `busy`),
   // and one that connects is a call like any other - voice recording holds, an intercom or a check-in gives way.
   offsScreen.push(bus.subscribe(CALL_OUTGOING_TOPIC, (p) => {
@@ -8836,7 +8860,7 @@ export async function mountKiosk(root, {
     } catch (err) { console.error('kiosk: call notice', err); callNotice = null; }
   }
   /** Host an answered call over the panels: the Call module, handed the call (call.js `takeCall`). */
-  async function openCallView(from, { ringStartedAt = null } = {}) {
+  async function openCallView(from, { ringStartedAt = null, byItself = false } = {}) {
     if (torn || typeof document === 'undefined') return false;
     if (callView) closeCallView('replaced');
     // voice open (2026-10-12): an answered call outranks a module opened by voice; it goes, and the call comes up.
@@ -8931,7 +8955,7 @@ export async function mountKiosk(root, {
       // The other end's request for subtitles takes the switch while it is up (callViewVerb): the lit look follows it.
       onAsking: () => { if (callView === cv) paintCallView(cv); } });
     let took = false;
-    try { took = await cv.inst.impl.takeCall(from, { ringStartedAt, camera: plan.camera, theirVideo: plan.theirVideo }); }
+    try { took = await cv.inst.impl.takeCall(from, { ringStartedAt, byItself, camera: plan.camera, theirVideo: plan.theirVideo }); }
     catch (err) { console.error('kiosk: answering in the call view', err); took = false; }
     if (callView === cv && !took && !live()) closeCallView('failed');
     // After answering: the microphone track the call was answered with (call.js mutes by switching that very track
@@ -10754,17 +10778,26 @@ export async function mountKiosk(root, {
               // 'Video both ways' (intercomVideo, 2026-10-13): a clone of the room camera's track, released at the end.
               getCamera: cameraOwner ? () => cameraOwner.acquireTrack('intercom') : null,
               releaseCamera: cameraOwner ? () => cameraOwner.release('intercom') : null,
+              blurSeconds: () => blurSecondsOf(personRow || {}),
               busy: () => { try { return !!callTransport?.isLive?.(); } catch { return false; } },
+              // One that rings is as quiet as a call from the same person would be (quiet hours, Do not disturb).
+              hush: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)) || dndCallNow().quiet,
               onChange: (sessions) => {
                 try { intercomNote?.refresh?.(); } catch { /* not mounted yet */ }
                 try { voiceRec?.hold('intercom', (sessions || []).length > 0); } catch (err) { console.error('kiosk: voice recording hold', err); }
                 // An intercom opening ends a quiet check-in (checkin.js: the room is awake and talking).
-                if ((sessions || []).length) { try { checkInRx?.endAll('intercom'); } catch (err) { console.error('kiosk: check-in', err); } }
+                // One only ringing has not opened: it ends nothing.
+                if ((sessions || []).some((x) => x.phase !== 'asking')) { try { checkInRx?.endAll('intercom'); } catch (err) { console.error('kiosk: check-in', err); } }
                 try { statusIcons?.poke(); } catch { /* not built yet */ }
               },
             });
             // 2026-11-01: the caller's picture beside their name, from the card the server named (as the call notice).
-            intercomNote = mountIntercomNotice(kioskEl, { receiver: intercomRx, bus, avatars: () => whoAvatars() });
+            intercomNote = mountIntercomNotice(kioskEl, { receiver: intercomRx, bus, avatars: () => whoAvatars(),
+              // Let go AFTER the press that ended it: the panels' router hears the same press later, and would act on it too.
+              holdScan: (on) => {
+                if (on) { holdCallScan(true); return; }
+                queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.() && !intercomNote?.holding?.()) holdCallScan(false); });
+              } });
           } catch (err) { console.error('kiosk: intercom', err); }
           // THE SILENT CHECK-IN (2026-10-14, checkin.js): same socket, so only somebody the server lets reach this
           // screen gets here at all, and then only with "May check in quietly" (the server checks it, and the room checks
@@ -11342,7 +11375,7 @@ export async function mountKiosk(root, {
         return { on: ss.length > 0, who: ss.map((x) => x.name) };
       });
       si.watch('intercom', () => {
-        const ss = intercomRx?.sessions?.() || [];
+        const ss = (intercomRx?.sessions?.() || []).filter((x) => x.phase !== 'asking');      // ringing: nothing goes out yet
         const open = ss.some((x) => x.phase === 'open');
         return { on: ss.length > 0, label: open ? 'Intercom open' : 'Intercom opening', who: ss.map((x) => x.name) };
       });

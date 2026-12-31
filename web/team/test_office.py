@@ -13,9 +13,10 @@ import urllib.request
 from pathlib import Path
 
 from team.office import station_of, office_view
+from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name
 
 
 def J(i, kind, status, t, finished=None):
@@ -159,6 +160,19 @@ class ThreadsTest(unittest.TestCase):
             self.assertEqual(Threads(Path(d, 'none'), words=[])(), [])
 
 
+class NameTest(unittest.TestCase):
+    def test_an_ai_says_its_name_and_it_goes_only_with_the_titles(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(say_name('sess-0001', ' Splice  the 2nd ', d))
+            self.assertFalse(say_name('sess-0001', '<b>', d) or say_name('../x', 'Splice', d) or say_name('sess-0001', '', d))
+            self.assertEqual(ai_names(d), {'sess-0001': 'Splice the 2nd'})
+            s = [{'sessionId': 'sess-0001', 'status': 'busy', 'statusUpdatedAt': 1000, 'name': 'Card game'}]
+            self.assertEqual(threads_view(s, 2, 'x', names=True, called=ai_names(d))[0]['ai'], 'Splice the 2nd')
+            self.assertNotIn('ai', threads_view(s, 2, 'x', called=ai_names(d))[0])
+            self.assertNotIn('ai', threads_view(s, 2, 'x', ['splice'], names=True, called=ai_names(d))[0])
+        self.assertEqual(ai_names(Path(d, 'gone')), {})
+
+
 class HttpTest(unittest.TestCase):
     def setUp(self):
         self.s = TeamStore()
@@ -231,6 +245,74 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(code, 204)
         self.assertEqual(h.get('Access-Control-Allow-Private-Network'), 'true')
         self.assertEqual(self.get('/status', {'Origin': 'https://nimrodecosystem.com'}, 'OPTIONS')[0], 403)
+
+
+
+class ReportTest(unittest.TestCase):
+    """What this computer tells the site (report.py)."""
+    VIEW = {'stations': {'music': {'progress': 50.0, 'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': []}
+
+    def reporter(self, key=lambda: {'site': 'https://site.example/', 'key': 'k1'}, status=200):
+        self.t, self.sent, self.said, self.status, self.names = [0], [], [], [status], False
+        self.view = {**self.VIEW, 'threads': [{'id': 'ab', 'state': 'working', 'work': 'games', 'name': 'Card game', 'open': 'session_x'}]}
+
+        def http(*a):
+            self.sent.append(a)
+            if self.status[0] is None:
+                raise OSError('no answer')
+            return self.status[0], {'ok': True, 'names': self.names}
+        self.asked = []
+        return Reporter(lambda names: (self.asked.append(names), self.view)[1], key=key, http=http, now=lambda: self.t[0], say=self.said.append)
+
+    def test_no_title_and_no_address_of_a_chat_is_sent(self):
+        r = self.reporter()
+        self.assertTrue(r.look())
+        method, url, body, headers = self.sent[0]
+        self.assertEqual((method, url, headers), ('POST', 'https://site.example' + PATH, {'X-Device-Key': 'k1'}))
+        self.assertEqual(body, {'stations': {'music': {'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': [],
+                                'threads': [{'id': 'ab', 'state': 'working', 'work': 'games'}]})
+        self.assertNotIn('threads', told(self.VIEW))
+
+    def test_titles_go_only_once_the_site_says_the_account_shows_them(self):
+        r = self.reporter()
+        self.names = True
+        r.look()
+        self.assertEqual(self.asked, [False])
+        self.assertNotIn('name', self.sent[0][2]['threads'][0])
+        self.t[0] = 5
+        self.names = False
+        self.assertTrue(r.look())
+        self.assertEqual(self.sent[1][2]['threads'], [{'id': 'ab', 'state': 'working', 'work': 'games', 'name': 'Card game'}])
+        self.t[0] = 10
+        self.assertTrue(r.look())
+        self.assertNotIn('name', self.sent[2][2]['threads'][0])
+        self.assertEqual(told({**self.VIEW, 'threads': [{'id': 'a', 'state': 'resting', 'work': 'other', 'private': True}]}, True)['threads'][0]['private'], True)
+
+    def test_a_change_goes_at_once_and_the_same_once_a_minute(self):
+        r = self.reporter()
+        r.look(); r.look()
+        self.assertEqual(len(self.sent), 1)
+        self.view = {**self.view, 'baton': None}
+        self.t[0] = 5
+        self.assertTrue(r.look())
+        self.t[0] = 5 + EVERY_S
+        self.assertTrue(r.look())
+        self.assertEqual(len(self.sent), 3)
+
+    def test_a_site_that_does_not_answer_is_left_alone_a_while_and_the_key_is_never_said(self):
+        r = self.reporter(status=None)
+        self.assertFalse(r.look())
+        self.t[0] = AFTER_NO_S - 1
+        self.assertFalse(r.look())
+        self.assertEqual(len(self.sent), 1)
+        self.t[0], self.status[0] = AFTER_NO_S, 200
+        self.assertTrue(r.look())
+        self.assertNotIn('k1', ' '.join(self.said))
+
+    def test_a_computer_paired_with_no_account_sends_nothing(self):
+        r = self.reporter(key=lambda: None)
+        self.assertFalse(r.look())
+        self.assertEqual(self.sent, [])
 
 
 if __name__ == '__main__':
