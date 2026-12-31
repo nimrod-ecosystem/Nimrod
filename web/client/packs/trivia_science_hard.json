@@ -2739,6 +2739,7 @@
   {
    "question": "A model of the solar system stretches right across which country?",
    "about": "facts__space__132",
+   "afterReading": true,
    "answers": [
     "Chile",
     "Egypt",

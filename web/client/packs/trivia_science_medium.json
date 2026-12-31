@@ -2331,6 +2331,7 @@
   {
    "question": "What delayed the space shuttle Discovery on its launch pad in 1995?",
    "about": "facts__space__118",
+   "afterReading": true,
    "answers": [
     "Fire ants",
     "Wild pigs",
