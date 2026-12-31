@@ -43,8 +43,8 @@ export function mountFactWhere(el, { item, index, wordsAllowed = null, now = () 
     if (dead) return;
     if (!mod) { at('credit').textContent = 'The map did not load.'; return; }
     const { name, lat, lon } = item.place;
-    map = mod.createWorldMap(at('map'), { places: [{ id: item.id, name, lat, lon }], at: item.id });
-    map.zoom(3);      // a country and its neighbors, as verse_more.js argues
+    map = mod.createWorldMap(at('map'), { places: [{ id: item.id, name, lat, lon }], at: item.id,
+      level: 3 });      // a country and its neighbors, as verse_more.js argues
     at('credit').textContent = mod.CREDIT;
     if (!await map.ready && !dead) at('credit').textContent = 'The coastline did not load.';
   }

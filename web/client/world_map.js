@@ -7,6 +7,7 @@
 //
 //   WHAT GOES IN    { places: [{ id, name, lat, lon }], at: id, onPick(id), style: 'plain' }
 //                   fill: true   the map covers its box from the start, instead of the whole world fitting inside it
+//                   level: 3     how close it opens: 0, or left out, is the whole world, or as near that as leaves the place in the middle
 //                   under()      how many pixels at the foot of the box something else covers (buttons over the map): a place shown is put
 //                                in the middle of what is left
 //                   onZoom()     it is closer or farther than it was, by a button, the wheel, or two fingers
@@ -18,6 +19,8 @@
 //                   middle, and zoom(1) went to the equator. Now `zoom` holds the place shown, until somebody slides the map or zooms with the wheel or two
 //                   fingers, which go where they point; then it holds what they moved to, and `center` goes back. AGAINST holding the place
 //                   always: a map slid to Japan would jump to London on the next Zoom in.
+//                   A place far north or south opens just close enough to be in the middle, and the next one by the equator is far out again: the map
+//                   remembers how close somebody asked for. Zoomed out farther than that by hand, it stays out until Zoom in or Center.
 //   GETTING ABOUT   the shared view (orbit3d.js, flat; row 2.884), so a map is moved the way every builder and game board is: any button or one finger
 //                   slides it, the wheel or two fingers zoom it to any closeness and not only a doubling. `level` is how many doublings, 1.5 as well as 1
 //
@@ -42,7 +45,7 @@ const STEP = 50;
 // Each press of Zoom in halves what is on show, and the wheel and two fingers go anywhere between. Six of them: from the whole world down to a few hundred miles, past which a coastline
 // this coarse has nothing more to show.
 export const ZOOMS = 6;
-// The closest `center` comes by itself, for a place near a pole that cannot be in the middle any farther out: a country and its neighbors.
+// The closest it comes by itself, for a place near a pole that cannot be in the middle any farther out: a country and its neighbors.
 const CENTER_LEVEL = 3;
 
 /** The file's steps, back to [lon, lat, lon, lat ...] in degrees. PURE. */
@@ -96,13 +99,13 @@ export function nameLines(name, room, wide) {
   return out.length ? out : [''];
 }
 
-export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, under = () => 0, onZoom = null, fetchImpl } = {}) {
+export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, level: opens = 0, under = () => 0, onZoom = null, fetchImpl } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const canvas = doc.createElement('canvas');
   canvas.setAttribute('role', 'img');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab';
   host.append(canvas);
-  let shapes = land, level = 0, chosen = at, gone = false, zoomed = false, held = true, ours = false, w = 0, h = 0;
+  let shapes = land, level = opens, chosen = at, gone = false, zoomed = false, held = true, ours = false, asked = opens, closer = true, fresh = true, w = 0, h = 0;
   const look = { lon: 0, lat: 0, per: 1 };
   const size = () => { w = host.clientWidth; h = host.clientHeight; return w > 0 && h > 0; };
   // At the start the whole world fits, whichever way round the box is; or it covers the box (`fill`), and what is off its sides is moved to.
@@ -124,13 +127,18 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     look.lon = s.at[0] - 360 * Math.round(s.at[0] / 360); look.lat = -s.at[2]; look.per = Math.min(w, h) / s.span;
     level = Number(Math.log2(look.per / perFor(0)).toFixed(6)) || 0;      // to a millionth, so two presses closer is 2 and not a hair off it
     if (level !== was) zoomed = true;
-    if (!ours && (look.lon !== before.lon || look.lat !== before.lat || level !== was)) held = false;
+    if (!ours && (look.lon !== before.lon || look.lat !== before.lat || level !== was)) { held = false; if (level !== was) asked = level; }
   }
   const find = (id) => places.find((p) => p.id === id);
   /** Drawn at once, with nothing moving to wait for. The box may have changed size since. */
   function draw() {
     if (gone || !size()) return;
     const p = held && find(chosen);
+    if (p && fresh) {
+      const to = closer ? Math.max(asked, need(p)) : asked;
+      if (to !== level) { level = to; zoomed = true; }
+      fresh = false;
+    }
     if (p) { look.lon = p.lon; look.lat = p.lat - covered() / 2 / perFor(level); }
     ours = true;
     try { orbit.show([look.lon, 0, -look.lat], wide(level)); } finally { ours = false; }
@@ -209,25 +217,24 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
   }
   function show(id) {
     chosen = id;
-    held = !!find(id);      // with no place of its own the map stays where it is
+    held = fresh = !!find(id);      // with no place of its own the map stays where it is
     draw();
   }
+  /** How close it takes to have a place in the middle: the level at which that is as far from the top of the world as from the top of the box. */
+  const need = (p) => Math.max(0, Math.min(CENTER_LEVEL, Math.log2((h - covered()) / 2 / Math.max(0.01, 90 - Math.abs(p.lat)) / perFor(0))));
   /** Back to the place shown, and closer when that is what it takes to have it in the middle. False when none is shown. */
   function center() {
     const p = find(chosen);
     if (!p) return false;
-    held = true;
-    if (size()) {
-      const need = Math.log2((h - covered()) / 2 / Math.max(0.01, 90 - Math.abs(p.lat)) / perFor(0));      // the level its middle is that far from the edge
-      const to = Math.max(level, Math.min(CENTER_LEVEL, need));
-      if (to !== level) { level = to; zoomed = true; }
-    }
+    held = closer = fresh = true; asked = level;
     draw();
     return true;
   }
   function zoom(by) {
     const next = Math.max(0, Math.min(ZOOMS, level + by));
     if (next === level) return false;
+    asked = next; fresh = false;
+    const at = held && find(chosen); if (by > 0) closer = true; else if (at && size() && next < need(at)) closer = false;
     if (held && find(chosen)) { level = next; zoomed = true; draw(); } else if (size()) orbit.zoomBy(2 ** (level - next)); else level = next;
     return true;
   }

@@ -141,9 +141,9 @@ export function mountVerseMore(mount, { item, onlyChecked = true, load = loadVer
       body.innerHTML = `<div class="vm-world" data-vm-world></div>
         <div class="vm-under"><div>${words}<p class="vm-small">${esc(mod.CREDIT)}</p></div>
         <div class="vm-zoom"><button type="button" data-vm-zoom="1">Zoom in</button><button type="button" data-vm-zoom="-1">Zoom out</button><button type="button" data-vm-center>Center</button></div></div>`;
-      live = mod.createWorldMap(body.querySelector('[data-vm-world]'), { places: spots, at: spots[0].id, onPick: (p) => live?.show(p) });
-      // Three steps in: a country and its neighbors, which says where a town is. The whole world is too far off to, and closer is all land.
-      live.zoom(3);
+      live = mod.createWorldMap(body.querySelector('[data-vm-world]'), { places: spots, at: spots[0].id, onPick: (p) => live?.show(p),
+        // Three steps in: a country and its neighbors, which says where a town is. The whole world is too far off to, and closer is all land.
+        level: 3 });
     } else if (id === 'words') {
       const got = await Promise.all(more.words.map(async (w) => {
         if (w.means) return { ...w, credit: '' };
