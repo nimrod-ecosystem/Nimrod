@@ -249,7 +249,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
     // Names are the owner's to see, or anybody's who sees the office once the account shows them (`told`). Any other that came is dropped.
-    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.told ? { ...(t.ai ? { ai: t.ai } : {}), ...(t.on ? { on: t.on } : {}), ...(t.label ? { label: t.label } : {}), ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.local ? { local: true } : {}), ...(t.room ? { room: true } : {}), ...(t.told ? { ...(t.ai ? { ai: t.ai } : {}), ...(t.on ? { on: t.on } : {}), ...(t.label ? { label: t.label } : {}), ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();

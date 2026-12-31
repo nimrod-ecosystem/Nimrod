@@ -227,6 +227,10 @@ try {
       && plate.includes('Splice. Fix the lamp. Working right now.') && !('ai' in ai[1]), J([size('Splice'), size('Fix the lamp')]));
     const on = readThreads([{ ...T('a1'), name: 'Fix five things', on: 'Photos module' }, { ...T('b2'), name: 'Fix five things', on: 'Photos module', label: 'Art' }, { ...T('c3'), private: true, on: ' ' }]);
     check('*** what it is on: the owner’s words, then the AI’s, then the title ***', room(on).svg.includes('>Photos module<') && room(on).svg.includes('>Art<') && room(on).svg.includes('>Private<') && !room(on).svg.includes('>Fix five things<'));
+    const own = readThreads([{ ...T('a1', 'resting'), local: true, ai: 'Qwen 3B' }, { ...T('b2', 'resting'), local: true, room: true }, { ...T('c3'), local: true, ai: 'Pebble' }, T('d4'), { ...T('e5'), local: 'yes' }]), os = room(own).svg;
+    check('*** an AI of the house’s own has a desk, with its computer on it, and says when it gives way ***', own.map((x) => !!x.local).join() === 'true,true,true,false,false' && os.includes('>Qwen 3B<') && os.includes('>Local AI<')
+      && os.includes('>Asleep, no work yet<') && os.includes('>Making room for you<') && (os.match(/M-8 -38h16M-8 -31h16/g) || []).length === 3);
+    check('...and those asleep are counted apart', roomWords(own) === 'AIs here: 3 working, 2 of your own asleep.', roomWords(own));
     check('a long title takes two lines, and then is cut', J(nameLines('Make modules follow my main settings', 21)) === J(['Make modules follow', 'my main settings']) && nameLines('one two three four five six seven eight nine ten eleven twelve', 12).length === 2
       && nameLines('Supercalifragilisticexpialidocious', 12)[0].length <= 12);
     const pace = (x) => [...x.matchAll(/animation:fg\d+-[\w-]+ (\d+)ms ease-in-out (-?\d+)ms infinite/g)].map((m) => [+m[1], +m[2]]);

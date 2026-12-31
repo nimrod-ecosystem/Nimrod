@@ -123,6 +123,8 @@ check("*** a screen cannot turn the names on; a person signed in can ***", c.put
 check("...and the computer is told so", c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is True)
 check("...then every screen that shows it has them, never a chat's address, and a private one only as private",
       look().json()["view"]["threads"] == [T("ab", ai="Splice", on="Photos module", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
+LOC = ob.clean(rep(T("ab", local=True, room=True), T("cd", local="yes")))["threads"]
+check("an AI of the computer's own is marked, and one that gives way", LOC == [T("ab", local=True, room=True), T("cd")], str(LOC))
 LAB = lambda id, words, h=ME: c.put(R + "/label", json={"id": id, "words": words}, headers=h)  # noqa: E731
 check("*** the owner's own words for one of them are on every screen; a screen cannot say them ***", LAB("ab", "x", TV).status_code == 403
       and LAB("ab", " The <b>art ").status_code == 200 and look().json()["view"]["threads"][0]["label"] == "The <b>art" and "label" not in look().json()["view"]["threads"][1], look().text)

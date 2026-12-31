@@ -99,7 +99,7 @@ def clean(raw, names: bool = False) -> dict:
            "waiting": [s for s in STATIONS if s in waiting], "threads": None}
     if isinstance(raw.get("threads"), list):
         out["threads"] = [{"id": t["id"], "state": t["state"], "work": t["work"] if t.get("work") in KINDS else "other",
-                           **(_title(t) if names else {})}
+                           **{k: True for k in ("local", "room") if t.get(k) is True}, **(_title(t) if names else {})}
                           for t in raw["threads"][:THREADS_MAX]
                           if isinstance(t, dict) and isinstance(t.get("id"), str) and _ID.fullmatch(t["id"]) and t.get("state") in STATES]
     return out
