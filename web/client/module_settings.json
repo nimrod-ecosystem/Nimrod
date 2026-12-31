@@ -561,6 +561,7 @@
   {"key":"bible","label":"Verse of the day: which Bible","kind":"choice","default":"Douay-Rheims","options":[{"value":"any","label":"Whichever has been checked"},{"value":"Douay-Rheims","label":"Douay-Rheims"},{"value":"King James Version","label":"King James Version"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"mapDates","label":"Map and dates","kind":"choice","default":"press","options":[{"value":"press","label":"When asked, from the bar"},{"value":"always","label":"Always, when a card has a place or a date"}]},
   {"key":"factPoints","label":"Points for each one you open yourself","kind":"choice","default":1,"options":[{"value":0,"label":"None"},{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":5,"label":"5"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
