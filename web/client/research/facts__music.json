@@ -2567,6 +2567,80 @@
     "from": "1880",
     "precision": "year"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "Leo Fender, whose company made the Stratocaster and the Telecaster, was not a guitar player.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Leo_Fender",
+     "title": "Leo Fender",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "guitars",
+    "inventors"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__141",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Leo_Fender",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "György Ligeti wrote a piece of music for 100 metronomes. Dutch television was going to show its first performance in 1963, but put on a soccer game instead.",
+   "topic": "music",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Po%C3%A8me_symphonique",
+     "title": "Poème symphonique",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Ligeti",
+    "metronomes",
+    "television"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__142",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Po%C3%A8me_symphonique",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1963-09",
+    "precision": "month"
+   }
   }
  ]
 }

@@ -2296,6 +2296,153 @@
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Underwater_hockey"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "In the Palio, the famous horse race in Siena, Italy, a horse can win without its rider. The jockeys ride bareback around the city's main square, and it is common for a few to be thrown off on the tight turns.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Palio_di_Siena",
+     "title": "Palio di Siena",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "horses",
+    "Italy",
+    "racing"
+   ],
+   "difficulty": "easy",
+   "id": "facts__sports__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Palio_di_Siena",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In a Belgian contest called vinkensport, the winner is the finch that sings its song the most times in an hour. Each song gets a chalk mark on a long wooden stick, and one box was once found to have a CD player inside instead.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Vinkensport",
+     "title": "Vinkensport",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "birds",
+    "Belgium",
+    "contests"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__140",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Vinkensport",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The Father Time weathervane at Lord's cricket ground in London was pulled down in World War II by a runaway barrage balloon. Its cables caught on him and set him down on the seats below.",
+   "topic": "sports",
+   "note": "He spent the rest of the war in the Committee Room.",
+   "sources": [
+    {
+     "url": "https://www.lords.org/lords/our-history/father-time",
+     "title": "Father Time",
+     "publisher": "Lord's"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cricket",
+    "London",
+    "World War II"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__141",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://www.lords.org/lords/our-history/father-time",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "At the 1976 Olympics, a Soviet pentathlete was caught with a trick sword. Boris Onishchenko had a switch hidden in it that lit up the scoring box without a hit.",
+   "topic": "sports",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Boris_Onishchenko",
+     "title": "Boris Onishchenko",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Olympics",
+    "fencing",
+    "cheating"
+   ],
+   "difficulty": "medium",
+   "id": "facts__sports__142",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Boris_Onishchenko",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1976",
+    "precision": "year"
+   }
   }
  ]
 }
