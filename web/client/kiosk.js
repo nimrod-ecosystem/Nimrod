@@ -77,7 +77,7 @@ import {
   SHELL_GAME_BAR_CHANGED, SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from './shell_verbs.js';
 import {
-  SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
+  SYSTEM_TOPICS, SCREEN_RELOAD_TOPIC, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
   CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
 } from './actions.js';
@@ -101,7 +101,7 @@ import { askKeyOf, rememberedAnswers, CALL_SUBS_ASKED_KEY } from './call_caption
 import { CALL_ENDED, CALL_INCOMING } from './modules/call.js';
 // 2026-10-04: the screen picks up a new version of the site by itself, at a quiet moment (version_watch.js).
 import {
-  createVersionWatch, fetchSiteVersion, pickUpVersionsOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS,
+  createVersionWatch, fetchSiteVersion, pickUpVersionsOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS, RELOAD_CHIP_FIELD, mountReloadChip,
 } from './version_watch.js';
 // 2026-10-05: LOCK THIS SCREEN -- everything inside keeps working, setup included; the ways out to the computer and
 // in to the account go (screen_lock.js; narrowed the same day).
@@ -159,11 +159,14 @@ import { attachCallSound, CALL_SOUND_FIELDS } from './call_sound.js';
 // The screen's one "Music in games" row (game_music_setting.js): every game set to "The same as other games" follows it.
 import { GAME_MUSIC_SITE_FIELD, GAME_MUSIC_CHANGED, siteMusicOf } from './game_music_setting.js';
 import { attachListening, LISTENING_FIELDS } from './listening_cue.js';
+import { mountVoiceMark, markChoice } from './voice_mark.js';
+import { askAI } from './spoken_meaning.js';
+import { isAnyone, whoIsMeant } from './person_by_name.js';
 import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.290) "I have something to say"
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, HEARING_TOPIC, CONVERSATION_TOPIC,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, mayAskMyAI, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
 import { pressSpoken } from './spoken_choices.js';
 import { attachCursorDrive } from './cursor_drive.js';
@@ -668,6 +671,8 @@ export async function mountKiosk(root, {
   // A game's "being played" ends this long after the last press (game_start.js GAME_IDLE_MS, 5 minutes, argued there).
   // A seam for the suites, the same reason `burnInIdleMs` is one: null = the module's own constant.
   gameIdleMs = null,
+  // What a sentence meant (spoken_meaning.js): a suite's own AI, async () => ai or null. null = the person's own.
+  makeVoiceAI = null,
   // voice open (2026-10-12): a suite's seams - `{ quietMs, restLingerMs }` in ms instead of the screen's setting (the
   // shortest choice is 30 s) and voice_open.js REST_LINGER_MS. null = the real ones.
   voiceOpenTimes = null,
@@ -1645,6 +1650,21 @@ export async function mountKiosk(root, {
   // The person's own voice model (voice_model.js): its switch and port change where "this screen" listens.
   // (Its folder is the speech service's own, `--my-voice`, not a setting here.)
   // Who is talking (voice_id.js, row 2.56): its two keys are sent to the speech program when the recogniser connects.
+  // The microphone in the corner is drawn from the same words as the Voice section's status row (`voiceStatusItem`).
+  let voiceMark = null;
+  function paintVoiceMark() {
+    if (torn || (embedded && !realRow)) return;
+    const r = menuPersonRow() || {};
+    const on = speechSwitchFrom(r).on && speechStatus !== 'off';
+    if (!voiceMark) {
+      if (!on) return;
+      voiceMark = mountVoiceMark(kioskEl, { onOpen: () => bus.publish(SYSTEM_TOPICS.settings, { row: 'voice-status' }) });
+    }
+    // Said plainly on the screen itself: somebody reads it off a screen nobody can log in to.
+    const line = (on ? voiceStatusItem()?.label || '' : '').replace(/^Not listening( yet)?: /, 'Nothing is listening on this device$1: ');
+    voiceMark.set({ line, show: markChoice(r),
+      state: !on ? 'off' : speechStatus === 'elsewhere' ? 'quiet' : /^Listening for (?!.*, but )/.test(line) ? 'listening' : 'trouble' });
+  }
   const SPEECH_KEYS = [...SPEECH_ON_FIELDS, ...SPEECH_FIELDS, ...SPEECH_PASS_FIELDS, ...MISS_FIELDS, ...VOICE_ID_FIELDS]
     .map((f) => f.key).concat('subtitlesRoute', 'voiceModelOn', 'voiceModelPort');
   const AMP_KEYS = AMPLIFY_FIELDS.map((f) => f.key);
@@ -1835,6 +1855,32 @@ export async function mountKiosk(root, {
     }, 1000);
     onVoiceChange?.();
   }
+  // *** WHAT DID THEY MEAN, ASKED OF THE PERSON'S OWN AI (spoken_meaning.js; Mike, 2026-12-31). *** Only one that is THEIRS: the AI
+  // program they chose on this device (nimrod_ai.js), or the account's Claude WITH ITS OWN KEY SAVED. Never a Claude somebody else
+  // lends (`shared`): that spends their money on a sentence they never heard. No AI: null, and the screen asks to hear it again.
+  // "Has it a key" is asked once and kept for ten minutes, so a key saved today is used without a reload.
+  let voiceAI = null;            // { at, ai } the last answer, null `ai` for none
+  async function myVoiceAI() {
+    if (voiceAI && Date.now() - voiceAI.at < 10 * 60 * 1000) return voiceAI.ai;
+    let ai = null;
+    try {
+      if (makeVoiceAI) ai = await makeVoiceAI();
+      else if (!makeState || realRow) {
+        const m = await import('./nimrod_ai.js');
+        let chosen = null;
+        try { chosen = globalThis.localStorage?.getItem(m.AI_BACKEND_KEY) || null; } catch { chosen = null; }
+        if (chosen && chosen !== 'claude') ai = m.deviceAI({ user });
+        else {
+          const claude = m.accountAI({ user });
+          const st = await claude.status();
+          ai = st.ok && st.status?.key_set ? claude : null;
+        }
+      }
+    } catch (err) { console.error('kiosk: the AI for spoken commands', err); ai = null; }
+    voiceAI = { at: Date.now(), ai };
+    return ai;
+  }
+  const understandWith = (r) => (mayAskMyAI(r) ? async (said, table) => { const ai = await myVoiceAI(); return ai && !torn ? askAI(ai, said, table) : null; } : null);
   function startSpeechNow(r) {
     const sw = speechSwitchFrom(r);
     const subsOn = r.subtitlesOn === true;
@@ -1963,6 +2009,7 @@ export async function mountKiosk(root, {
         output: sw.on ? output : null,
         bus: sw.on ? bus : null,
         misses: sw.on ? missStore : null,
+        understand: sw.on ? understandWith(r) : null,
         onHeard: (h) => {
           if (h && h.verb) touchOpen();      // a command keeps open listening open (row 2.228)
           for (const f of [...heardFns]) { try { f(h?.text); } catch { /* the tester's problem */ } }
@@ -2125,6 +2172,7 @@ export async function mountKiosk(root, {
     recMenuSig = rs;
     syncSpeech(r);
     if (menuDue) onVoiceChange?.();
+    else { try { if (onVoiceChange) paintVoiceMark(); } catch (err) { console.error('kiosk: the microphone in the corner', err); } }   // its own setting
   }
 
   // A DEVICE'S SHIPPED BINDINGS STAND UNTIL THE PERSON BINDS THAT DEVICE THEMSELVES. The runtime's
@@ -6579,7 +6627,7 @@ export async function mountKiosk(root, {
     // deploys is chosen per screen - the bench turns it on): this screen restarts itself once for a new version
     // of the site, only when nothing is going on. The SCREEN's: it is about this device and its room. Not on an
     // embed (an embed never reloads the page it sits on).
-    ...(realRow ? [{ ...PICK_UP_FIELD }] : []),
+    ...(realRow ? [{ ...PICK_UP_FIELD }, { ...RELOAD_CHIP_FIELD }] : []),
     // watching along (row 2.79; play_sync.js argues both): whether people who may see this screen can play the same
     // YouTube video - and since 2026-10-12 see the same picture - in step on their own computer, and how often it says
     // where it is while they do. The SCREEN's: it is about what this room is watching. Not on an embed (no drive socket
@@ -11115,7 +11163,11 @@ export async function mountKiosk(root, {
       .catch((err) => console.error('kiosk: dashboard routes', err));
   }
   // The Voice section's status row follows the recogniser (listening / none on this screen).
-  onVoiceChange = () => { try { if (!torn) menu.refresh(); } catch { /* a menu that cannot repaint is not a reason to stop */ } };
+  onVoiceChange = () => {
+    try { if (!torn) menu.refresh(); } catch { /* a menu that cannot repaint is not a reason to stop */ }
+    try { paintVoiceMark(); } catch (err) { console.error('kiosk: the microphone in the corner', err); }
+  };
+  onVoiceChange();
 
   // ...and "Start / Stop conversation mode" its state: at a change only, not at each thing heard during one.
   let convoShown = false;
@@ -12027,7 +12079,17 @@ export async function mountKiosk(root, {
   // DO NOT DISTURB (note HI 2): the sentence speech heard ("give two minute warning for do not disturb"), and the actions a
   // switch, a key or the Dial can be bound to. Nothing happens on a screen with no person yet (`dndHost` is null).
   try {
-    const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
+    // WHO IS SPEAKING: this dashboard's person. In a page (Home, Modules) `personId` is never set, and every ask said "this screen is
+    // nobody's" to somebody signed in (found 2026-12-31): there it is the person the page reads for (`menuPid`).
+    const speaker = () => menuPid() || '';
+    // ...and Do not disturb there is the page's own (page_notices.js), which takes a command and answers with a promise of whether it was saved.
+    const dndCommand = (act, extra = {}) => {
+      if (dndHost) return dndHost.command(act, extra);
+      const e = new CustomEvent('nimrod-dnd-command', { detail: { act, extra: { ...extra, ...(['yes', 'no', 'done', 'off'].includes(act) ? {} : { personId: speaker() }) }, taken: null } });
+      document.dispatchEvent(e);
+      return e.detail.taken;
+    };
+    const dndAct = (act, extra = {}) => { dndCommand(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
     offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => {
       if (m && m.act && m.to) dndAskOne(m.act, m.to).catch((err) => console.error('kiosk: do not disturb', err));
       else if (m && m.act) dndAct(m.act, { minutes: m.minutes });
@@ -12035,13 +12097,13 @@ export async function mountKiosk(root, {
     // "Ask <name> about do not disturb": that person only. Who is being asked is said by dnd_host; nobody asked is said here.
     const dndAskOne = async (act, name) => {
       const no = (t) => { try { output?.say?.(t, { source: 'dnd' }); } catch { /* none */ } };
-      const me = personId || '';
-      if (!me || !dndHost) { no('This screen is nobody’s, so it cannot ask about do not disturb.'); return; }
+      const me = speaker();
+      if (!me || (!dndHost && !embedded)) { no('This screen is nobody’s, so it cannot ask about do not disturb.'); return; }
       let who;
       try { who = whomToAsk(name, { owner: me, people: (await profiles.people(me)) || [] }); }
       catch (err) { console.error('kiosk: do not disturb, the people', err); no('I could not read who is on this account just now, so nobody was asked.'); return; }
       if (who.why) { no(who.why); return; }
-      if (!(await dndHost.command(act, { ask: [who.id] }))) no('That could not be saved, so nobody was asked. Check the connection.');
+      if (!(await dndCommand(act, { ask: [who.id] }))) no('That could not be saved, so nobody was asked. Check the connection.');
     };
     // "Make the sign say welcome home" (sign_words.js), and the screen says what it did: the sign may be out of sight.
     offsShell.push(bus.subscribe(SIGN_SAY_TOPIC, (m) => {
@@ -12057,14 +12119,17 @@ export async function mountKiosk(root, {
     const icSay = (t) => { try { output?.say?.(t, { source: 'intercom' }); } catch { /* none */ } };
     offsShell.push(bus.subscribe(INTERCOM_ASK_TOPIC, async (m) => {
       if (remotePressNow()) return;      // their Yes opens THIS room's microphone, so somebody here asks (sender.js)
-      const me = personId || '';
+      const me = speaker();
       if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
-      let ppl = [];
-      try { ppl = reachable((await profiles.people(me)) || []).filter((x) => x.id !== me); } catch { ppl = []; }
-      const to = personByName(m?.name || '', ppl);
+      let ppl = [], all = [];
+      try { all = (await profiles.people(me)) || []; ppl = reachable(all).filter((x) => x.id !== me); } catch { ppl = []; }
+      const who = whoIsMeant(m?.name || '', ppl, all);
+      if (who.why === 'which') { icSay(who.say); return; }
+      const to = who.people?.length === 1 ? who.people[0] : null;      // an intercom is with one person
+      if (!to && isAnyone(m?.name || '')) { icSay('There is nobody else on this account to ask.'); return; }
       if (!to) { icSay(`I did not find ${m?.name || 'that person'} to ask.`); return; }
       if (intercomCaller?.busy()) { icSay('The intercom is already open from here.'); return; }
-      const myName = (whoState && whoState.name) || '';
+      const myName = (whoState && whoState.name) || all.find((x) => x.id === me)?.name || '';
       const letter = notifyLetter(INTERCOM_ASK_KIND, { fromId: me, fromName: myName, toId: to.id, toName: to.name });
       const box = letter ? createEvents({ url: profiles.personEventsURL(to.id, NOTIFY_STREAM_IC), user, push }) : null;
       try {
@@ -12078,13 +12143,14 @@ export async function mountKiosk(root, {
     }));
     // "ask Robin to come" (come_ask.js), whatever is showing: into their mailbox, and what happened said back here.
     const comeSay = (t) => { try { output?.say?.(t, { source: 'come-ask' }); } catch { /* none */ } };
+    let pageName = '';      // the speaker's name in a page, which has no `whoState`: read with the people, just before it is needed
     // With no connection it is kept trying, as a board's card is.
     const comeAsk = spokenComeAsk({
       get signedIn() { return !!user && !!profiles.personEventsURL; },
-      personId: () => personId || '',
-      personName: () => (whoState && whoState.name) || '',
+      personId: speaker,
+      personName: () => (whoState && whoState.name) || pageName,
       profiles,
-      people: () => profiles.people(personId || undefined),
+      people: async () => { const rows = await profiles.people(speaker() || undefined); pageName = (rows || []).find((x) => x.id === speaker())?.name || ''; return rows; },
       makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
     }, { say: comeSay });
     offsShell.push(() => comeAsk.stop());
@@ -12609,14 +12675,24 @@ export async function mountKiosk(root, {
       const kinds = playingKinds();
       return kinds.includes('video') ? 'video' : (kinds.includes('slideshow') ? 'slideshow' : null);
     };
+    // THE RELOAD BUTTON (Mike, 2026-12-31): a Pi has no keyboard, so a new version is a press away on every dashboard, whether or not it
+    // picks versions up by itself. Pressed, it goes now: the person at the screen decided, so none of the holds above apply.
+    const reloadNow = () => { if (!torn) { markKeepPlace(session, { boot: bootProfileId, id: profileId }); reloadPage(); } };
+    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: reloadNow });
+    let newer = null;
+    const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
+    offsScreen.push(() => reloadChip.destroy());
+    offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, reloadNow));
+    try { const off = settings.subscribe?.(paintChip); if (typeof off === 'function') offsScreen.push(off); } catch { /* read at the next version */ }
     try {
       versionWatch = createVersionWatch({
+        tell: (v) => { newer = v; paintChip(); },
         fetchVersion: vo.fetchVersion || (() => fetchSiteVersion()),
         enabled: () => !torn && (appBack || pickUpVersionsOf(settings.get() || {})),
         hold: versionHold,
         quietKind: quietKindNow,
         // after a restart (row 2.70): a new version is not a restart -- the person comes back where they were.
-        act: () => { if (!torn) { markKeepPlace(session, { boot: bootProfileId, id: profileId }); reloadPage(); } },
+        act: reloadNow,
         storage: vo.storage !== undefined ? vo.storage
           : (session || (() => { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch { return null; } })()),
         ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}),
@@ -13297,6 +13373,7 @@ export async function mountKiosk(root, {
       try { crumbs?.destroy(); crumbsEl?.remove(); } catch { /* already gone */ }   // row 2.38
       // The recogniser first: no microphone left open, no miss-log schedule left pruning.
       onVoiceChange = null;
+      try { voiceMark?.destroy(); } catch { /* gone */ } voiceMark = null;
       stopSpeech();
       try { holdBtn?.destroy(); } catch { /* gone */ } holdBtn = null;
       dropHeld();

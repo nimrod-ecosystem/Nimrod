@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>spoken_meaning: commands said in somebody's own words</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#summary{margin-top:14px;font-weight:700}
+#host{position:relative;width:800px;height:300px;--surface:#fff;--text:#111}</style>
+</head>
+<body>
+<h1>spoken_meaning: commands said in somebody's own words</h1>
+<p>What a sentence means when it is not a command's own words, whom a command means, the person's own AI (a stand-in here), and the microphone in
+the corner. Made-up people. No microphone is opened, and nothing is sent.</p>
+<div id="results"></div><div id="summary">running…</div><div id="host"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { plainCommand, sameWords, askAI, commandLines } from '../spoken_meaning.js';
+import { whoIsMeant, personSoundingLike } from '../person_by_name.js';
+import { dndFor, whomToAsk, DND_COMMAND_TOPIC } from '../dnd.js';
+import { comeAskFor, COME_ASK_TOPIC } from '../come_ask.js';
+import { intercomAskFor } from '../intercom_ask.js';
+import { attachSpeech, spokenTable, HEARD_TOPIC, LISTENING_TOPIC } from '../input_speech.js';
+import { mountVoiceMark, markChoice } from '../voice_mark.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+const J = JSON.stringify;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+const same = (name, got, want) => check(name, J(got) === J(want), `got ${J(got)}`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+try {
+  // ---- the words
+  for (const [said, want] of [['can you turn it up for me please', 'turn it up'], ['um could you please pause', 'pause'], ['I would like to go back now', 'go back'],
+    ['please', ''], ['pause', 'pause']]) same(`"${said}" is "${want}"`, plainCommand(said), want);
+  const T = spokenTable();
+  for (const [said, id] of [['raise the sound', 'volume-up'], ['lower the volume', 'volume-down'], ['skip the track', 'track-next']]) same(`*** "${said}" means ${id} ***`, sameWords(said, T)?.id, id);
+  for (const said of ['do not raise the sound', 'what is the volume', 'go back a bit', 'that one there', 'hello there everybody', '']) same(`"${said}" is no command`, sameWords(said, T), null);
+
+  // ---- whom
+  const R = { id: 'r', name: 'Robin Hill' }, L = { id: 'l', name: 'Lee' }, S = { id: 's', name: 'Sam' };
+  const ids = (w) => w.people?.map((p) => p.id) || w.why;
+  same('a name', ids(whoIsMeant('robin', [R, L])), ['r']);
+  same('everyone', ids(whoIsMeant('everyone', [R, L])), ['r', 'l']);
+  same('*** nobody named, one person there: that person ***', ids(whoIsMeant('', [R])), ['r']);
+  same('*** "everyone", one person there: that person ***', ids(whoIsMeant('everybody', [R])), ['r']);
+  same('nobody named, two people: asks which', ids(whoIsMeant('somebody', [R, L])), 'which');
+  same('*** a name nobody has is nobody, even with one person there ***', ids(whoIsMeant('the nurse', [R])), 'unknown');
+  same('a name one letter off', personSoundingLike('robyn', [R, L])?.id, 'r');
+  same('...never between short names', personSoundingLike('erin', [{ id: 'e', name: 'Eric' }]), null);
+  same('...and not when the name is somebody else\'s', ids(whoIsMeant('robyn', [R], [R, { id: 'y', name: 'Robyn' }])), 'theirs');
+  const ppl = [S, R].map((p) => ({ ...p, kind: 'mine' }));
+  same('ask Robyn: Robin', whomToAsk('robyn', { owner: 's', people: ppl }), { id: 'r' });
+  check('an unknown name says the way that needs none', /do not know who the nurse is.*ask about do not disturb.*Robin Hill/.test(whomToAsk('the nurse', { owner: 's', people: ppl }).why || ''));
+
+  // ---- do not disturb, any way it is said
+  const start = { act: 'start' }, robin = { act: 'start', to: 'robin' };
+  for (const [said, want] of [['ask about do not disturb', start], ['ask everyone about do not disturb', start], ['ask robin about do not disturb', robin], ['ask if i can turn on do not disturb', start],
+    ['check with robin about do not disturb', robin], ['see if robin is okay with do not disturb', robin], ['ask robin whether do not disturb is okay', robin], ['message robin about do not disturb', robin],
+    ['ask about dnd', start], ['i want do not disturb', start], ['put on do not disturb', start], ['ask somebody about do not disturb', start],
+    ['turn do not disturb off', { act: 'off' }], ['i am done with do not disturb', { act: 'off' }], ['stop asking about do not disturb', { act: 'off' }], ['do not disturb now', { act: 'now' }]]) same(`"${said}"`, dndFor(said), want);
+  for (const said of ['is do not disturb on', 'do not ask robin about do not disturb', 'dont ask about do not disturb', 'tell robin do not disturb is over', 'ask me about do not disturb', 'what is do not disturb', 'do not disturb for a while maybe'])
+    same(`*** "${said}" does nothing ***`, dndFor(said), null);
+
+  // ---- come, intercom
+  for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask everyone to come here', 'everyone']])
+    same(`"${said}" asks "${want}"`, comeAskFor(said)?.name, want);
+  for (const said of ['ask me to come here', 'ask robin to come up with a name', 'let me know', 'here i come']) same(`"${said}" asks nobody`, comeAskFor(said), null);
+  same('"start the intercom": whoever there is', intercomAskFor('start the intercom'), { act: 'ask', name: '' });
+
+  // ---- the whole layer
+  function layer(opts = {}) {
+    const bus = createBus(), got = [], fired = [];
+    for (const t of [DND_COMMAND_TOPIC, COME_ASK_TOPIC]) bus.subscribe(t, (p) => got.push([t, p]));
+    const heard = [], asks = [];
+    bus.subscribe(HEARD_TOPIC, (p) => heard.push(p)); bus.subscribe(LISTENING_TOPIC, (p) => { if (p.on && p.reason === 'confirm') asks.push(p.phrase); });
+    const ear = { start(cb) { this.on = cb; this.running = true; }, stop() { this.running = false; } };
+    const s = attachSpeech({ down: (d, c) => fired.push(c.replace('phrase:', '')), up() {} }, { recognizer: ear, bus, tone: () => {}, ...opts });
+    s.start();
+    return { say: (t) => ear.on(`computer please ${t}`), raw: (t) => ear.on(t), got, fired, heard, asks, s };
+  }
+  let k = layer();
+  k.say('could you turn it up for me please'); k.say('raise the sound');
+  same('*** two ways to say louder ***', k.fired, ['volume-up', 'volume-up']);
+  k.say('hey can you ask about do not disturb for me');
+  same('*** ask about do not disturb, politely ***', k.got.map(([t, p]) => [t, p.act, p.to ?? null]), [[DND_COMMAND_TOPIC, 'start', null]]);
+  k.raw('could you turn it up for me please');
+  check('*** without the wake phrase, nothing ***', k.fired.length === 2 && k.got.length === 1);
+  check('what it took it for is what the screen shows', k.heard.some((h) => h.acted && h.text === 'turn it up'), J(k.heard));
+  k.say('sing me the national anthem');
+  check('nothing on the page knows it, and no AI: not a command, as before', k.fired.length === 2 && k.heard.at(-1).acted === false && !k.heard.at(-1).thinking, J(k.heard.at(-1)));
+  k.s.destroy();
+
+  // ---- the person's own AI
+  const ai = (text) => ({ calls: [], chat(m) { this.calls.push(m); return Promise.resolve({ ok: true, text }); } });
+  const with_ = (a) => layer({ understand: (said, table) => askAI(a, said, table) });
+  let a = ai('Volume up');
+  k = with_(a);
+  k.say('my ears cannot make this out'); await sleep(30);
+  check('*** the AI\'s pick is asked about, not done ***', k.fired.length === 0 && k.asks[0] === 'volume up', J([k.fired, k.asks]));
+  k.raw('yes');
+  same('...and a yes does it', k.fired, ['volume-up']);
+  check('it is sent the words after the wake phrase, and nobody\'s name', a.calls.length === 1 && /my ears cannot make this out/.test(a.calls[0][1].content) && !/computer please/i.test(a.calls[0][1].content) && !/Robin|Sam|Lee/.test(J(a.calls[0])));
+  k.say('pause');
+  check('a command the page knows never asks it', a.calls.length === 1 && k.fired.at(-1) === 'pause');
+  k.raw('my ears cannot make this out');
+  check('*** nor anything said without the wake phrase ***', a.calls.length === 1);
+  k.s.destroy();
+  for (const bad of ['none', 'delete everything', 'volume up\nand then some']) {
+    k = with_(ai(bad)); k.say('do the thing with the stuff'); await sleep(30);
+    check(`the AI says ${J(bad)}: nothing is done or asked`, k.fired.length === 0 && k.asks.length === 0, J([k.fired, k.asks]));
+    k.s.destroy();
+  }
+  k = with_({ chat: () => Promise.reject(new Error('planted')) }); k.say('do the thing with the stuff'); await sleep(30);
+  check('an AI that fails: as if there were none', k.fired.length === 0 && k.asks.length === 0 && k.heard.at(-1).acted === false); k.s.destroy();
+  let go = null;
+  k = layer({ understand: () => new Promise((r) => { go = r; }) });
+  k.say('do the thing with the stuff'); k.say('pause'); go('volume up'); await sleep(30);
+  check('*** a late answer, after something else was said, is dropped ***', J(k.fired) === J(['pause']) && k.asks.length === 0, J([k.fired, k.asks])); k.s.destroy();
+  check('the list it is given has the ones with a name in them', commandLines(T).includes('ask <name> about do not disturb'));
+
+  // ---- the microphone in the corner
+  const host = document.getElementById('host');
+  let opened = 0;
+  const m = mountVoiceMark(host, { onOpen: () => { opened += 1; }, troubleAfterMs: 40, wordsMs: 150 });
+  check('nothing until it is told', !m.shown());
+  m.set({ state: 'listening', line: 'Listening for “computer please”' });
+  check('listening: the microphone, no words over the screen', m.shown() && m.text() === '' && /Listening for/.test(m.el.getAttribute('aria-label')));
+  m.set({ state: 'trouble', line: 'Not listening: no speech program is running on this computer' });
+  check('trouble is not said at once (a screen starting up)', m.text() === '');
+  await sleep(80);
+  check('*** then it says why ***', /no speech program is running/.test(m.text()) && m.el.dataset.state === 'trouble');
+  await sleep(200);
+  check('...and later only the crossed microphone is left', m.shown() && m.text() === '');
+  m.el.click();
+  check('pressed: the settings', opened === 1);
+  check('...and big enough for a finger', m.el.getBoundingClientRect().height >= 44);
+  m.set({ state: 'listening', line: 'x', show: 'trouble' }); check('"only when it cannot listen"', !m.shown());
+  m.set({ state: 'trouble', line: 'x', show: 'off' }); await sleep(60); check('"not shown"', !m.shown());
+  check('shown unless somebody chose', markChoice({}) === 'always' && markChoice({ listenMark: 'off' }) === 'off' && markChoice({ listenMark: 'junk' }) === 'always');
+  m.destroy();
+} catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>
