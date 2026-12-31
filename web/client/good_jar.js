@@ -63,16 +63,3 @@ export function noteOfDay(notes, now = Date.now()) {
   // A plain scramble of the day's number, so that neighboring days do not walk through the jar in order.
   return from[(Math.imul(daysBetween(0, now), 2654435761) >>> 0) % from.length];
 }
-/** Takes notes out in a shuffled order: none comes twice until all have been out, and with two or more never twice running. */
-export function createDraw(rand = Math.random) {
-  let out = new Set(), last = null;
-  return (notes) => {
-    if (!notes.length) return null;
-    let left = notes.filter((n) => !out.has(n.id));
-    if (!left.length) { out = new Set(); left = notes; }
-    if (left.length > 1) left = left.filter((n) => n.id !== last);
-    const n = left[Math.min(left.length - 1, Math.floor(rand() * left.length))];
-    out.add(n.id); last = n.id;
-    return n;
-  };
-}

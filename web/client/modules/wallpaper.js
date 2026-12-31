@@ -52,9 +52,10 @@ import { albumField, createAlbumChooser, topFoldersLister } from '../media_sourc
 import { personSources } from '../person_known.js';
 import {
   MOTIONS, SCENES, VIDEO_POLICIES, ambientFrame, frameToCss, motionOf,
-  usableItems, nextItem, wallpaperMode,
+  usableItems, wallpaperMode,
 } from '../wallpaper.js';
 import { applyGrade } from '../lut.js';
+import { createShown } from '../shown.js';
 // folder art (2026-10-07): the Nimrod folder's Artwork/Wallpapers, read on this device.
 import { kindFolder, handleStore } from '../user_folders.js';
 import { offerFolder } from '../folder_offer.js';
@@ -289,7 +290,9 @@ registerModule(
 
     let cfg = { ...DEFAULTS };
     let items = [];
-    let recent = [];
+    // Which picture is next: the shared randomizer (shown.js), so a wallpaper that opens again goes on from what it has not shown.
+    const shown = createShown(ctx, 'wallpaper', { rand: ctx.rand || Math.random });
+    const nameOf = (it) => `${source?.id || ''}:${it.id}`;
     let current = null;
     let source = null;
     let loadSeq = 0;
@@ -372,7 +375,7 @@ registerModule(
     function showItem(it) {
       if (!it || !source) return;
       current = it;
-      recent = [...recent, it.id].slice(-12);
+      shown.showed(nameOf(it));
       const back = layers[1 - front];
       if (!back) return;
       const seq = ++showSeq;
@@ -425,7 +428,8 @@ registerModule(
     function advance() {
       const p = pool();
       if (!p.length) { render(); return; }
-      showItem(nextItem(p, { recent, rand: ctx.rand || Math.random, now: now() }));
+      const id = shown.next(p.map(nameOf));
+      showItem(p.find((it) => nameOf(it) === id));
     }
 
     function startSwap() {
@@ -679,6 +683,7 @@ registerModule(
 
       destroy() {
         destroyed = true;
+        shown.destroy();
         scoped?.dispose();
         stopTick(); stopSwap(); clearRecheck(); mainCheck.stop();
         mq?.removeEventListener?.('change', onMq);

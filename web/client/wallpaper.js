@@ -79,7 +79,6 @@
 // carries the arbiter down, this becomes a setting. Recorded so it reads as unfinished
 // rather than as decided.
 
-import { pick } from './rng.js';
 
 export const MOTIONS = ['gentle', 'calm', 'still'];
 
@@ -281,18 +280,6 @@ export function videoAllowed(policy, motion) {
 export function usableItems(items, { policy = 'auto', motion = 'gentle' } = {}) {
   const ok = videoAllowed(policy, motion);
   return (items || []).filter((it) => it && (it.kind === 'image' || (ok && it.kind === 'video')));
-}
-
-/**
- * The next thing to show. Same weighted picker photos and personal use, for the same reason:
- * a wallpaper that showed the same four images in the same order for six hours is a
- * different kind of frozen frame.
- */
-export function nextItem(items, { stats = {}, recent = [], rand = Math.random, now = 0 } = {}) {
-  const ids = (items || []).map((it) => it.id);
-  if (!ids.length) return null;
-  const id = pick(ids, stats, { rand, recent, now });
-  return items.find((it) => it.id === id) || null;
 }
 
 /**

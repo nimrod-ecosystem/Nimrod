@@ -5,6 +5,7 @@
 
 import { fakeSongs } from './game_music_checks.js';
 import { createBus } from '../bus.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountModule, getManifest } from '../module.js';
 import { createAudioBus, DUCK_TO } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -105,6 +106,7 @@ export function rig(type, { saved = {}, reducedMotion = false, rand = () => 0, s
     mount: host, bus, rand, output: out, reducedMotion, instanceId: `${type}-1`, personId: null,
     chime: (lv) => chimes.push(lv), setTimer: timers.set, clearTimer: timers.clear,
     state, events, user: 'suite',
+    plays: createPlays({ store: memoryPlayStore() }),      // what was asked is remembered on the device (shown.js): here, by this mount only
     makeEvents: (name) => ({ name,
       append: async (k, d) => { (store[name] ||= []).push({ id: ++nextId, kind: k, data: d }); },
       load: async () => {}, flush: async () => {}, get: () => ({ events: store[name] || [] }),

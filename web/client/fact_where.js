@@ -43,9 +43,8 @@ export function mountFactWhere(el, { item, index, wordsAllowed = null, now = () 
     if (dead) return;
     if (!mod) { at('credit').textContent = 'The map did not load.'; return; }
     const { name, lat, lon } = item.place;
-    map = mod.createWorldMap(at('map'), { places: [{ id: item.id, name, lat, lon }], at: item.id });
-    map.zoom(3);      // a country and its neighbors, as verse_more.js argues
-    map.show(item.id);      // again: with the whole world in view the map cannot move up or down, so it opened on the equator
+    map = mod.createWorldMap(at('map'), { places: [{ id: item.id, name, lat, lon }], at: item.id,
+      level: 3 });      // a country and its neighbors, as verse_more.js argues
     at('credit').textContent = mod.CREDIT;
     if (!await map.ready && !dead) at('credit').textContent = 'The coastline did not load.';
   }
@@ -61,5 +60,5 @@ export function mountFactWhere(el, { item, index, wordsAllowed = null, now = () 
       onChoose: ({ item: it }) => { if (!dead) at('then').textContent = it.id === 'd0' ? some(near.length) : `${cap(whenKnownWords(it.when))}: ${it.text}`; } });
   }
   const ready = Promise.all([item.place ? drawMap() : null, near.length ? drawLine() : null]).then(() => {});
-  return { ready, destroy() { dead = true; map?.destroy(); line?.destroy(); map = line = null; el.innerHTML = ''; } };
+  return { ready, center: () => !!map?.center(), destroy() { dead = true; map?.destroy(); line?.destroy(); map = line = null; el.innerHTML = ''; } };
 }

@@ -445,6 +445,17 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
         <button type="button" data-tl-act="out" data-bar data-bar-key="out"${zoom > 0 ? '' : ' disabled'}>Zoom out</button>
         <button type="button" data-tl-act="say" data-bar data-bar-key="say">Read it</button>
       </div></div>`;
+    apart();
+  }
+  /** On a phone two labels of the ruler can land on each other ("1 billion" and "10 million"): one of them is hidden then, never an end's
+   *  before one between. Measured as drawn, because the size of the words goes by the panel. */
+  function apart() {
+    const all = [...mount.querySelectorAll('.tl-tick')], kept = [];
+    for (const el of all) el.style.visibility = '';
+    for (const el of [all.at(-1), all[0], ...all.slice(1, -1).reverse()].filter((x, i, l) => x && l.indexOf(x) === i)) {
+      const r = el.getBoundingClientRect(), gap = r.height / 3;      // about a space between words
+      if (r.width && kept.some((k) => r.left < k.right + gap && r.right + gap > k.left)) el.style.visibility = 'hidden'; else kept.push(r);
+    }
   }
   function choose(i, { follow = true } = {}) {
     if (i < 0 || i >= entries.length) return false;
@@ -509,7 +520,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       render();
     },
     /** The panel changed size: how many landmarks fit is worked out again. */
-    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); },
+    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); else if (w) apart(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
     destroy() { torn = true; try { offForget?.(); } catch { /* gone */ } mount?.removeEventListener?.('click', onClick); },
   };

@@ -123,11 +123,3 @@ export function checkPage(raw) {
   }
   return { place, cast, text, ...(raw.end === true ? { end: true } : {}) };
 }
-
-/** Which story comes after `id`, going round the list (or the chosen one again, for 'again'). */
-export function nextStoryId(id, { after = 'next', only = 'all' } = {}) {
-  if (only !== 'all' && STORY_IDS.includes(only)) return only;
-  if (after === 'again' && STORY_IDS.includes(id)) return id;
-  const i = STORY_IDS.indexOf(id);
-  return STORY_IDS[(i + 1) % STORY_IDS.length];
-}
