@@ -296,6 +296,22 @@ try {
     t.inst.destroy();
   }
 
+  section('*** a class, kept on the same row as the avatar (row 2.890) ***');
+  {
+    const t = mount(); let told = null; const hear = (e) => { told = e.detail; }; window.addEventListener('nimrod:avatar-changed', hear);
+    check('none to begin with, and nobody is asked', t.q('[data-act="class"]')?.textContent === 'Class: none');
+    t.press('[data-act="class"]');
+    check('five and "No class", which is picked', t.host.querySelectorAll('[data-chp-pick]').length === 6 && t.q('[data-chp-pick="none"]').getAttribute('aria-pressed') === 'true');
+    t.pub('back'); check('Back changes nothing', t.probe().view === 'show' && !saves(t).length);
+    t.press('[data-act="class"]'); t.press('[data-chp-pick="wizard"]');
+    check('*** picked: kept on the person ***', t.personStates[0].get().playsAs === 'wizard' && t.q('[data-act="class"]').textContent === 'Class: Wizard', JSON.stringify(t.personStates[0].get()));
+    t.press('[data-act="make"]'); t.press('[data-act="save"]');
+    check('*** a face made afterwards leaves it, and the page is told of both ***', t.personStates[0].get().playsAs === 'wizard' && t.personStates[0].get().use === 'drawn' && (!told || told.row.playsAs === 'wizard'), JSON.stringify(told));
+    t.press('[data-act="class"]'); t.press('[data-chp-pick="none"]');
+    check('and it can be taken off again', t.personStates[0].get().playsAs === null && t.personStates[0].get().use === 'drawn' && t.q('[data-act="class"]').textContent === 'Class: none');
+    window.removeEventListener('nimrod:avatar-changed', hear); t.inst.destroy();
+  }
+
   section('one switch: select, walk the parts, open one, step its choices, keep or put back');
   {
     const t = mount();

@@ -47,6 +47,7 @@ import { applyTheme } from '../theme.js';
 import { mulberry32 } from '../rng.js';
 import { bagsIn } from '../inventory.js';
 import * as R from '../brick_adventure.js';
+import { CLASSES } from '../player_classes.js';
 import { GAME, DEFAULTS, STEP_MS } from '../modules/brick_adventure.js';
 
 const out = document.getElementById('results');
@@ -124,7 +125,7 @@ try {
     const seen = new Map(), ends = {}, stuckAt = []; let longest = 0, r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
     const count = (k) => seen.get(k) || 0, least = (l, k) => { const low = Math.min(...l.map((x) => count(k(x)))); const best = l.filter((x) => count(k(x)) === low); return best[Math.floor(rnd() * best.length)]; };
     for (let n = 0; n < 60; n++) {
-      const g = R.newGame({ adventure: a.id, mode: R.MODES[n % 3], players: Array.from({ length: 1 + (n % 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}` })) }), tried = new Map(); let k = 0;
+      const g = R.newGame({ adventure: a.id, mode: R.MODES[n % 3], players: Array.from({ length: 1 + (n % 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}`, ...(n % 2 ? { playsAs: CLASSES[(n + i) % 5].id } : {}) })) }), tried = new Map(); let k = 0;
       const mine = (x) => tried.get(x) || 0, few = (l, f) => { const w = Math.min(...l.map((x) => mine(f(x)))); return l.filter((x) => mine(f(x)) === w); };
       while (!g.end && k++ < 6000) {
         const c = R.choicesNow(g), at = R.playerNow(g).at, f = (x) => (c.length ? `${g.board}.${at}.${x.id}` : `${g.board}.${x.spot.id}`), all_ = c.length ? c : R.placesNow(g);
@@ -259,6 +260,33 @@ try {
     check('*** a friend close by makes it easier ***', alone === 3 && R.needFor(g, 'x') === 2, J([alone, R.needFor(g, 'x')]));
     check('the bag is everybody’s', R.choose(g, 'cocoa') === 'sleep' && g.players.every((p) => p.at !== 'watch1'));
     to(g, 'halldoor', 'in'); check('everybody goes through a door together', g.board === 'hall' && new Set(g.players.map((p) => `${p.x},${p.z}`)).size === 3 && g.players.every((p) => R.reachNow(g, p).size > 20));
+  }
+  section('*** classes ***');
+  {
+    const as = (playsAs, o = {}) => R.newGame({ players: [{ id: 'a', name: 'Ann', playsAs }], ...o }), of = (g, id) => R.choicesNow(g).find((c) => c.id === id);
+    const seq = (l) => { let i = 0; return () => (l[Math.min(i++, l.length - 1)] - 0.5) / 6; };
+    const at = (g, id) => { R.go(g, id); return g; };
+    check('*** nobody has to have one: a game without is as it was ***', !('playsAs' in as('').players[0]) && !('playsAs' in as('duke').players[0]) && acts(at(as(''), 'watch1')).join() === 'talk,on');
+    check('*** every class is good at something in every story ***', ADVENTURES.every((a) => R.KINDS.every((k) => Object.values(a.boards).some((b) => b.spots.some((s) => s.choices.some((c) => c.try && c.kind?.split(' ').includes(k)))))),
+      J(ADVENTURES.map((a) => [a.id, R.KINDS.filter((k) => !J(a.boards).match(new RegExp(`"kind":"[^"]*${k}`)))])));
+    check('... and every try in our stories says its kind', ADVENTURES.every((a) => Object.values(a.boards).every((b) => b.spots.every((s) => s.choices.every((c) => !c.try === !c.kind)))));
+    const bard = at(as('bard'), 'watch1'), knight = at(as('knight', { mode: 'fight' }), 'watch1'), kt = of(knight, 'swing');
+    check('*** a bard talks somebody round with one less on the die, and it says so ***', of(bard, 'talk').need === 2 && of(bard, 'talk').good === true && of(at(as('scout'), 'watch1'), 'talk').need === 3);
+    check('a knight swings with one less, and talks like anybody', kt.need === 2 && kt.good && of(knight, 'talk').need === 3 && !of(knight, 'talk').good);
+    check('a miss makes it one easier still', R.choose(bard, 'talk', roll(1)) === 'miss' && bard.line.endsWith('easier next time.') && of(bard, 'talk').need === 1);
+    const wiz = at(as('wizard'), 'watch1');
+    check('*** a wizard\'s first miss is rolled again ***', R.choose(wiz, 'talk', seq([1, 5])) === 'sleep' && wiz.line.includes('rolls again') && wiz.die === 5, wiz.line);
+    const w2 = at(as('wizard'), 'watch1'); R.choose(w2, 'talk', seq([1, 1]));
+    check('... once on each board', w2.players[0].once.join() === 'again:' + w2.board && R.choose(w2, 'talk', seq([1, 5])) === 'miss');
+    for (const c of CLASSES) {
+      const g = at(as(c.id, { mode: 'story' }), 'watch1'), was = J([g.flags, g.bag, g.turn]), before = acts(g).includes('own');
+      check(`${c.name}: a thing of their own to do, once on a board, that ends no turn`, before && R.choose(g, 'own', () => 0) === 'talk' && g.line.length > 20 && J([g.flags, g.bag, g.turn]) === was && !acts(g).includes('own') && !!R.CLASS_NOTES[c.id]);
+    }
+    const two = R.newGame({ mode: 'fight', players: [{ id: 'a', name: 'Ann', playsAs: 'healer' }, { id: 'b', name: 'Ben' }] }); two.players[1].hearts = 1; at(two, 'watch1'); R.choose(two, 'own');
+    check('*** a healer gives a heart back to whoever is short of one ***', two.players[1].hearts === 2 && two.players[0].hearts === 3 && two.line.includes('Ben has a heart back') && !two.line.includes('Ann has'), two.line);
+    const back = R.gameFrom(w2); check('a game put down keeps the class and what was used', back.players[0].playsAs === 'wizard' && back.players[0].once.length === 1);
+    check('one kept from before has none, and goes on', !('playsAs' in R.gameFrom(as('')).players[0]) && R.gameFrom({ ...w2, players: [{ ...w2.players[0], playsAs: 'duke', once: 4 }] }).players[0].once === undefined);
+    check('it can be changed in a game that is part way through, or taken off', R.setClasses(back, { a: 'bard' }).players[0].playsAs === 'bard' && !('playsAs' in R.setClasses(back, { a: '' }).players[0]));
   }
   section('*** every way through ends ***');
   {
@@ -422,6 +450,29 @@ try {
     check('two players get two different figures without picking', new Set(r.all('.ba-who .ba-face').map((f) => f.innerHTML)).size === 2);
     r.press('[data-act="start"]'); check('it says whose turn it is', r.q('.ba-turn').textContent.includes('Ann, your turn') && r.all('[data-player]').length === 2);
     r.inst.destroy();
+  }
+  {
+    // The person's own row, as the site keeps it.
+    const rows = { p1: { use: 'none', playsAs: 'bard' } }, open = (who, k) => { let v = { ...rows[who] }; return { get: () => v, load: async () => { v = { ...rows[who] }; }, set(p) { v = { ...v, ...p }; if (k === 'avatar') rows[who] = { ...rows[who], ...p }; }, subscribe: () => () => {}, flush: async () => {}, destroy() {} }; };
+    const wait = () => new Promise((f) => setTimeout(f, 30)), words = (r, a) => r.q(`[data-act="${a}"]`)?.textContent || '';
+    const r = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
+    check('*** the game starts with the class that is theirs everywhere ***', words(r, 'class').startsWith('Class: Bard') && !r.q('[data-act="keep"]'), words(r, 'class'));
+    r.press('[data-act="class"]'); check('six to pick from, theirs first and lit', r.all('[data-act="play"]').length === 6 && r.q('[data-act="play"][aria-pressed="true"]').dataset.arg === 'mine' && r.all('[data-act="play"][aria-pressed="true"]').length === 1);
+    check('*** and it can be seen: the one a switch would press next had its outline taken off ***', getComputedStyle(r.q('[data-act="play"][aria-pressed="true"]')).outlineStyle === 'solid');
+    r.press('[data-act="play"][data-arg="wizard"]');
+    check('*** another one in this game only: their own is as it was ***', words(r, 'class').startsWith('Class: Wizard') && rows.p1.playsAs === 'bard' && r.row().classes);
+    r.press('[data-act="start"]'); check('... and that is who plays', r.p().g.players[0].playsAs === 'wizard'); r.press('[data-act="setup"]');
+    r.press('[data-act="class"]'); r.press('[data-act="play"][data-arg="none"]'); r.press('[data-act="goon"]'); check('changed on the first page, a game gone on with has it', !r.p().g.players[0].playsAs); r.press('[data-act="setup"]');
+    r.press('[data-act="class"]'); r.press('[data-act="play"][data-arg="knight"]'); check('"in every game" is offered, and is a press of its own', words(r, 'keep') === 'Be a knight in every game' && rows.p1.playsAs === 'bard');
+    r.press('[data-act="keep"]'); await wait();
+    check('*** pressed: it is theirs everywhere, and nothing else on their row changed ***', rows.p1.playsAs === 'knight' && rows.p1.use === 'none' && words(r, 'class').startsWith('Class: Knight') && !r.q('[data-act="keep"]') && r.el.textContent.includes('Kept.'), J([rows, words(r, 'class')]));
+    r.inst.destroy();
+    // Found 2026-12-31: the one player nobody chose has no person written beside them, and was drawn as somebody from the court.
+    rows.p1 = { use: 'figure', figure: { hair: 'curly' } }; const own = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
+    check('*** the one player nobody chose is whoever the screen is for, as their own avatar ***', !!own.q('[data-avatar-shown="figure"]') && own.q('.ba-page').textContent.includes('yourself'), own.q('.ba-page').textContent.slice(0, 200)); own.inst.destroy();
+    const n1 = rig(); check('with nobody signed in: no class, and it can still be picked for the game', words(n1, 'class').startsWith('Class: none')); n1.press('[data-act="class"]'); n1.press('[data-act="play"][data-arg="bard"]'); n1.press('[data-act="start"]'); n1.press('.ba-map [data-arg="watch1"]');
+    check('*** the button says why it is easier ***', n1.q('.ba-side [data-arg="talk"] small').textContent === 'roll 2 or more, easier for a bard' && !n1.q('[data-act="keep"]'), n1.q('.ba-side [data-arg="talk"]').textContent);
+    n1.inst.destroy();
   }
   {
     const m = getManifest(GAME);

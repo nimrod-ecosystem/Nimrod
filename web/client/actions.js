@@ -689,7 +689,7 @@ export const MODULE_VERBS = {
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
   fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
-  ask_ball:      { select: 'ask_ball/select' },
+  ask_ball:      { select: 'ask_ball/select', launch: 'ask_ball/flourish' },      // launch: the way of asking that is their class's, or a plain one
   // (row 2.878) Dice: a press rolls. Hearts: next gives one back, previous takes one, and one switch alone takes them and then fills them.
   dice:          { select: 'dice/select' },
   hearts:        { next: 'hearts/next', prev: 'hearts/prev', select: 'hearts/select' },

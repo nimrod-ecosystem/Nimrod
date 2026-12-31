@@ -13,6 +13,8 @@
 // The hand-over is the word games' (row 2.718; shell_verbs.js SHELL_GAME_BAR_*), so the bar has a row of its own and covers nothing: in full
 // screen it used to lie over "Where to?". What goes there is marked `data-bar`. While the bar shows them they stay here as well, a pixel
 // big, so the switch's walk, a spoken word and a screen reader have the same buttons in the same order as ever.
+// A CLASS (row 2.890) starts as the person's own, kept on them (../player_classes.js), and can be another one, or none, in this game only. What was
+// picked here is kept by player, and only "Keep" writes it on the person, and only on the one this screen is for.
 // NOTHING IS TIMED and nobody can lose. The game is kept after every move, so it can be put down and gone on with.
 // FIGURES ARE DRAWN IN FRONT OF THE BRICKS, always. Someone behind a tall piece would be hidden otherwise; the boards are built
 // with their tall side at the back, so it seldom shows.
@@ -20,7 +22,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { chooseModeOf } from '../settings_fields.js';
-import { resolvePlayers } from '../adaptive_play.js';
+import { personOfPlayer, resolvePlayers } from '../adaptive_play.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
@@ -40,9 +42,11 @@ import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../br
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
-  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords, bagThings,
+  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, setClasses, CLASS_NOTES, pointOf, cellNear, bagWords, bagThings,
 } from '../brick_adventure.js';
 import { heartsHtml } from '../hearts.js';
+import { CLASSES, classOf, aClass } from '../player_classes.js';
+import { keepClass } from '../person_class.js';
 import { createBag } from '../inventory.js';
 import { turnWords } from '../turns.js';
 
@@ -97,7 +101,7 @@ const CSS = `
 .ba *{box-sizing:border-box}
 .ba [hidden]{display:none !important}
 .ba:is([data-by="switch"],[data-steps]) .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
-.ba:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible){outline:none}
+.ba:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible,[aria-pressed="true"]){outline:none}
 .ba-page{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.8rem;padding:3.6rem 1rem 1rem;text-align:center}
 .ba-page h2{margin:0;font-size:clamp(24px,7cqmin,52px);color:var(--text-strong)}
 .ba-page p{margin:0;max-width:36em;font-size:clamp(16px,2.8cqmin,24px);line-height:1.4}
@@ -111,6 +115,8 @@ const CSS = `
 .ba-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;width:min(100%,56rem)}
 .ba-looks .ba-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .2rem;font-size:15px}
 .ba-looks .ba-face{width:64px;height:64px}
+.ba-classes{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.ba-classes .ba-btn{justify-content:center;padding:.6rem;font-size:clamp(16px,2.4cqmin,22px)}
 .ba > .ba-gear{position:absolute;top:.4rem;right:.4rem;z-index:5;min-width:48px;min-height:48px;padding:0;font-size:1.4rem;border-width:2px}
 .ba-game{height:100%;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.3rem}
 .ba-map{position:relative;flex:none;--w:min(100cqw - .6rem, 52cqh * var(--ar));width:var(--w);aspect-ratio:var(--ar);cursor:pointer;touch-action:manipulation}
@@ -160,7 +166,7 @@ registerModule(
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const still = reducedMotionOf(ctx);
-    let cfg = { ...DEFAULTS }, looks = {}, games = {}, kept = null, g = null, looking = null, note = '';
+    let cfg = { ...DEFAULTS }, looks = {}, games = {}, kept = null, g = null, looking = null, classes = {}, classing = null, note = '';
     let root = null, body = null, walk = null, tones = null, avatars = null, unSpeaker = null, dead = false, hidden = false, carried = false, told = '';
     let stage = '', walking = null, walkTimer = null, lightTimer = null, laps = 0, lastSaid = null, earned = '';
     const offs = [];
@@ -187,20 +193,34 @@ registerModule(
     }
 
     // ---- who somebody plays as: what they picked, else their own avatar, else one of the court so there is always a figure ----
+    const idOf = (p) => personOfPlayer(p, ctx.personId || null);
     const isMet = (id) => metIn(g ? adventureNow(g) : chosen()).includes(id);
-    const viewOf = (p) => { try { return p.personId && avatars ? avatars.get(p.personId) : null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
+    const viewOf = (p) => { try { return idOf(p) && avatars ? avatars.get(idOf(p)) : null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
     const hasOwn = (p) => ['figure', 'drawn', 'picture'].includes(viewOf(p)?.show);
     function lookNow(p) {
       const mine = lookOf(looks[p.id]);
       if (mine && !isMet(mine)) return mine;
       return hasOwn(p) ? 'own' : COURT_ROLES[(p.index || 0) % COURT_ROLES.length];
     }
-    const faceOf = (p, look = lookNow(p)) => `<span class="ba-face">${look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: p.personId }) : lookFace(look)}</span>`;
+    const faceOf = (p, look = lookNow(p)) => `<span class="ba-face">${look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: idOf(p) }) : lookFace(look)}</span>`;
+    // ---- what class they are: what was picked for this game, else their own ----
+    const ownClass = (p) => { try { return (idOf(p) && avatars?.get(idOf(p))?.playsAs) || ''; } catch { return ''; } };
+    const classNow = (p) => (classes[p.id] === 'none' ? '' : classOf(classes[p.id])?.id || ownClass(p));
+    const className = (p) => classOf(classNow(p))?.name || 'none';
+    /** May "Keep" be offered: it is this screen's own person, and they are something else here than they are everywhere. */
+    const canKeep = (p) => !given && !!ctx.personId && idOf(p) === ctx.personId && typeof ctx.makePersonState === 'function' && classNow(p) !== ownClass(p);
+    async function keepIt(p) {
+      const id = classNow(p), ok = await keepClass(ctx, idOf(p), id);
+      if (dead) return;
+      if (ok) { classes = { ...classes, [p.id]: '' }; save({ classes }); }      // it is their own now, so this game follows it again
+      note = ok ? (id ? `Kept. You are ${aClass(id)} in every game that knows about classes.` : 'Kept. You have no class now.') : 'That could not be saved just now.';
+      render();
+    }
     const bodies = new Map();
     /** { html, w, h } in mm: a whole figure, or a face on a round piece for an avatar that is only a face. */
     function bodyOf(p) {
       const look = lookNow(p), v = look === 'own' ? viewOf(p) : null;
-      if (v && v.show !== 'figure') return { html: `<span class="ba-face ba-peg">${avatarHtml(v, { size: '64px', personId: p.personId })}</span>`, w: TOKEN, h: TOKEN };
+      if (v && v.show !== 'figure') return { html: `<span class="ba-face ba-peg">${avatarHtml(v, { size: '64px', personId: idOf(p) })}</span>`, w: TOKEN, h: TOKEN };
       const k = v ? JSON.stringify(v.figure) : look;
       if (!bodies.has(k)) bodies.set(k, v ? renderFigure(v.figure, { crop: 'tall', size: '100%', title: '' }) : lookBody(look));
       return { html: bodies.get(k), ...PERSON };
@@ -229,13 +249,20 @@ registerModule(
     function act(a, arg) {
       if (dead) return;
       laps = 0; note = '';
-      if (a === 'start') start(newGame({ players: players(), adventure: chosen().id, mode: cfg.mode, luck: cfg.luck }));
-      else if (a === 'goon' && kept) start({ ...gameFrom(kept), mode: cfg.mode });      // the way that is picked on this page, whatever it was started as
+      if (a === 'start') start(newGame({ players: players().map((p) => ({ ...p, playsAs: classNow(p) })), adventure: chosen().id, mode: cfg.mode, luck: cfg.luck }));
+      else if (a === 'goon' && kept) {      // the way, and the classes, that are picked on this page, whatever it was started as
+        const on = gameFrom(kept), here = players(), now = Object.fromEntries(on.players.map((p) => [p.id, here.some((x) => x.id === p.id) ? classNow(p) : p.playsAs]));
+        start({ ...setClasses(on, now), mode: cfg.mode });
+      }
       else if (a === 'mode') { cfg.mode = arg; save({ mode: arg }); render(); }
       else if (a === 'story') { cfg.adventure = arg; kept = gameFrom(games[arg]); save({ adventure: arg }); render(); }
       else if (a === 'look') { looking = arg; render(); }
       else if (a === 'be') { looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; save({ looks }); render(); }
       else if (a === 'looked') { looking = null; render(); }
+      else if (a === 'class') { classing = arg; render(); }
+      else if (a === 'play') { classes = { ...classes, [classing]: arg === 'mine' ? '' : arg }; classing = null; save({ classes }); render(); }
+      else if (a === 'classed') { classing = null; render(); }
+      else if (a === 'keep') { const p = players().find((x) => x.id === arg); if (p && canKeep(p)) keepIt(p); }
       else if (a === 'settings') openSettings();
       else if (a === 'own') buildYourOwn('adventure', { bus, source: GAME, backTo: TITLE, goTo: ctx.navigate || ((url) => { mount.ownerDocument.defaultView.location.href = url; }) });
       else if (a === 'setup') { stopWalk(); g = null; render(); }
@@ -261,7 +288,7 @@ registerModule(
       if (given) return;
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
-        const id = p.personId || (p.id === 'player' ? ctx.personId : null);
+        const id = idOf(p);
         if (!id) continue;
         let gate = null;
         const fail = (err) => console.error(`${GAME}: unlocks`, err);
@@ -363,7 +390,7 @@ registerModule(
           + `<div class="ba-do">${button('setup', 'Play again', { main: true, bar: true })}</div>`;
       }
       const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(turnWords(p))}` : 'Your hearts'}${hearts(p)}</p>` : '';
-      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
+      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}${c.good ? `, easier for ${aClass(p.playsAs)}` : ''}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
         : placesNow(g).map((x, i) => { const label = `${x.spot.who ? 'Talk to ' : ''}${x.spot.label}`; return button('go', `${esc(label)}${foeHearts(g, x.spot) ? '<small>you can fight it</small>' : ''}`, { arg: x.spot.id, main: !i, say: label, bar: true }); });
       return `${top}${line}${turn}${spot ? '' : '<p class="ba-bag">Where to?</p>'}<div class="ba-do${spot ? '' : ' ba-go'}">${list.join('')}</div>${bag ? `<p class="ba-bag">You have: ${esc(bag)}.</p>` : ''}`
         + `<div class="ba-do">${button('setup', 'Stop for now', { bar: true })}</div>${note ? `<p class="ba-bag" role="status">${esc(note)}</p>` : ''}`;
@@ -373,6 +400,8 @@ registerModule(
       const fights = cfg.mode !== 'fight' ? '' : !foes ? ' Nobody in this one will fight, so it plays the same as No fights.' : foes === 1 ? ' There is 1 to fight in this one.' : ` There are ${foes} to fight in this one.`;
       return `<div class="ba-page">${!given && ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
         + `<div class="ba-row">${ps.map((p) => button('look', `<span class="ba-who">${faceOf(p)}<span>${many ? `${esc(p.name)}: ` : 'You are '}${esc(lookNow(p) === 'own' ? (many ? 'own avatar' : 'yourself') : LOOKS.find((l) => l.id === lookNow(p)).name)}<small>Change</small></span></span>`, { arg: p.id })).join('')}</div>`
+        + `<div class="ba-row">${ps.map((p) => button('class', `${many ? `${esc(p.name)}’s class: ` : 'Class: '}${esc(className(p))}<small>${classNow(p) ? 'Change' : 'Pick one, if you like'}</small>`, { arg: p.id })
+          + (canKeep(p) ? button('keep', classNow(p) ? `Be ${aClass(classNow(p))} in every game` : 'Have no class in every game', { arg: p.id }) : '')).join('')}</div>`
         + `<div class="ba-row" role="group" aria-label="How to play">${MODES.map((m) => button('mode', MODE_WORDS[m], { arg: m, pressed: m === cfg.mode })).join('')}</div><p data-mode-note>${MODE_NOTES[cfg.mode]}${fights}</p>`
         + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true, bar: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept, bar: true })}${given ? '' : button('own', 'Build your own', { bar: true })}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
     }
@@ -382,12 +411,20 @@ registerModule(
       return `<div class="ba-page"><h2>${p.name && ps.length > 1 ? `Who will ${esc(p.name)} be?` : 'Who will you be?'}</h2><div class="ba-looks">${hasOwn(p) ? one('own', 'Own avatar', faceOf(p, 'own')) : ''}`
         + `${LOOKS.filter((l) => !isMet(l.id) && !(taken.has(l.id))).map((l) => one(l.id, l.name, faceOf(p, l.id))).join('')}</div>${button('looked', 'Back', { bar: true })}</div>`;
     }
+    function classesHtml() {
+      const ps = players(), p = ps.find((x) => x.id === classing), mine = ownClass(p), set = classes[p.id] || '', now = classNow(p);
+      const one = (id, name, about, on) => button('play', `${esc(name)}<small>${esc(about)}</small>`, { arg: id, pressed: on, main: on });
+      return `<div class="ba-page"><h2>${p.name && ps.length > 1 ? `What will ${esc(p.name)} be?` : 'What will you be?'}</h2><p>For this game. Nobody needs a class.${cfg.mode === 'story' ? ' In Just the story nothing is rolled, so it is only for fun.' : ''}</p><div class="ba-looks ba-classes">`
+        + `${mine ? one('mine', `${classOf(mine).name}, as everywhere`, CLASS_NOTES[mine], !set) : ''}${one('none', 'No class', 'Play as you always have.', !now)}`
+        + `${CLASSES.filter((c) => c.id !== mine).map((c) => one(c.id, c.name, `${c.about} Carries ${c.carries}. ${CLASS_NOTES[c.id]}`, now === c.id)).join('')}</div>${button('classed', 'Back', { bar: true })}</div>`;
+    }
     function render() {
       if (dead || !root) return;
       handOver();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
+      if (classing && (g || !players().some((p) => p.id === classing))) classing = null;
       root.toggleAttribute('data-steps', steps());
-      const at = g ? 'game' : looking ? 'looks' : 'setup';
+      const at = g ? 'game' : looking ? 'looks' : classing ? 'classes' : 'setup';
       const lit = walk.current(), was = at === stage && lit ? [lit.dataset.act, lit.dataset.arg] : null;
       const had = body.contains(root.ownerDocument.activeElement);
       if (at === 'game') {
@@ -395,7 +432,7 @@ registerModule(
         drawBoard();
         const side = body.querySelector('[data-side]'), html = sideHtml();
         if (side.dataset.html !== html) { side.innerHTML = html; side.dataset.html = html; side.scrollTop = 0; }
-      } else body.innerHTML = at === 'looks' ? looksHtml() : setupHtml();
+      } else body.innerHTML = at === 'looks' ? looksHtml() : at === 'classes' ? classesHtml() : setupHtml();
       stage = at;
       carry();
       const same = was && [...body.querySelectorAll('[data-act]:not([data-walk-skip])')].find((b) => b.dataset.act === was[0] && b.dataset.arg === was[1] && was[0] !== 'do');
@@ -418,7 +455,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ g, cfg: { ...cfg }, looks: { ...looks }, kept, stage, walking, laps, timed: lightTimer != null, lit: walk?.current() || null }),
+      __probe: () => ({ g, cfg: { ...cfg }, looks: { ...looks }, classes: { ...classes }, kept, stage, walking, laps, timed: lightTimer != null, lit: walk?.current() || null }),
       __act: act,
       barButtons,
       barPress(key) { const b = barList().find((x) => keyOf(x) === key); if (b) act(b.dataset.act, b.dataset.arg); },
@@ -434,7 +471,7 @@ registerModule(
         walk = createControlWalk(root);
         const via = (verb) => () => { root.dataset.by = 'switch'; laps = 0; walk[verb](); if (verb === 'select') { if (lightTimer == null) lightLater(); } else { sayLit(); lightLater(); } };      // a press that changed the page set its own light, with time to read
         offs.push(bindWalk(bus, GAME, { next: via('next'), prev: via('prev'), select: via('select') }));
-        offs.push(bus.subscribe(`${GAME}/back`, () => { if (looking) act('looked'); else if (g && !g.end && spotNow(g)) act('do', 'on'); else if (g) act('setup'); }));
+        offs.push(bus.subscribe(`${GAME}/back`, () => { if (looking) act('looked'); else if (classing) act('classed'); else if (g && !g.end && spotNow(g)) act('do', 'on'); else if (g) act('setup'); }));
         try {
           if (typeof ctx.makePersonState === 'function') {
             avatars = createAvatarCache({ makePersonState: ctx.makePersonState, user: ctx.user || null, ...(typeof ctx.avatarContext === 'function' ? { context: () => ctx.avatarContext() } : {}) });
@@ -452,6 +489,7 @@ registerModule(
           n.lightMs = Math.max(1000, Number(n.lightMs) || DEFAULTS.lightMs);
           cfg = n;
           if (s.looks && typeof s.looks === 'object') looks = { ...s.looks };
+          if (s.classes && typeof s.classes === 'object') classes = { ...s.classes };
           if (s.games && typeof s.games === 'object') games = { ...s.games };
           if (!g) kept = gameFrom(games[chosen().id]);
         };

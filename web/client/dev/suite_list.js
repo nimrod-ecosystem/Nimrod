@@ -475,6 +475,8 @@ export const SUITES = [
   'adventure_written',
   // row 2.899 (2026-12-29): one set of rules for talk with choices, its Yarn files, the town's talks, and replies that fit.
   'talk_choices', 'reply_words',
+  // row 2.890 (2026-12-31): the class somebody is, kept on them, for any game or module to ask.
+  'person_class',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
   'teams', 'turns', 'game_line',
   // row 2.246 (2026-11-07): a person's music favourites on the Media page, the same list every Music panel plays from.

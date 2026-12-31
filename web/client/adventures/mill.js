@@ -138,7 +138,7 @@ T........
           say: 'A sack of flour is standing on the steps with its arms folded. “Not ready,” it says. A thin line of flour is running out of its side.',
           choices: [
             { id: 'cork', label: 'Plug its leak', when: 'has:cork', take: ['cork'], sleep: true, say: 'You push in the cork. The trickle stops. “Oh,” says the sack, “that is so much better,” and it goes along the wall to have a proper lie down.' },
-            { id: 'ask', label: 'Ask what is not ready', try: true, sleep: true, say: '“It is,” says the sack. “I mean, it is not. I mean, there is no it.” It gets so tangled up that it has to go and lie down.', miss: '“Nothing,” says the sack, very fast. “There is nothing, and it is not ready.”' },
+            { id: 'ask', label: 'Ask what is not ready', try: true, kind: 'talk', sleep: true, say: '“It is,” says the sack. “I mean, it is not. I mean, there is no it.” It gets so tangled up that it has to go and lie down.', miss: '“Nothing,” says the sack, very fast. “There is nothing, and it is not ready.”' },
           ] },
         { id: 'cork', label: 'A cork in the ditch', art: 'cork', on: [7, 6], when: '!cork', say: 'The mill ditch has been dry for years. Somebody’s cork is lying in it, looking thrown away.',
           choices: [{ id: 'take', label: 'Pick up the cork', set: ['cork'], give: ['cork'], say: 'You have a cork. You feel better prepared already.' }] },
@@ -249,7 +249,7 @@ D........
           say: 'A copper kettle as big as an armchair is hopping about on the steps with its lid rattling. “Not ready!” it whistles. “Not ready, not ready!”',
           choices: [
             { id: 'mint', label: 'Drop in the mint', when: 'has:mint', take: ['mint'], sleep: true, say: 'The whistle goes down, and down, and stops. It is mint tea now, and feels much better about everything. It goes up on the ledge to steep.' },
-            { id: 'lid', label: 'Lift its lid a little', try: true, sleep: true, say: 'Out comes one enormous cloud, and then a sigh. “I had been holding that in,” says the kettle, and it goes up on the ledge to cool.', miss: 'It whistles at you, all the way up to the top note, and holds it. You clap. It seems only fair.' },
+            { id: 'lid', label: 'Lift its lid a little', try: true, kind: 'look', sleep: true, say: 'Out comes one enormous cloud, and then a sigh. “I had been holding that in,” says the kettle, and it goes up on the ledge to cool.', miss: 'It whistles at you, all the way up to the top note, and holds it. You clap. It seems only fair.' },
           ] },
         { id: 'strongdoor', label: 'The strongroom door', art: 'strongDoor', on: [0, 5], say: 'A strongroom door, as thick as a mattress. It is standing wide open.', choices: [{ id: 'in', label: 'Go into the strongroom', go: 'strong' }] },
         { id: 'jam', label: 'The jam shelf', art: 'jam', on: [4, 3], when: '!jam', say: 'Rows of jam, all labeled. Plum. Plum, a better year. Plum, and we will say no more about it.',
@@ -311,7 +311,7 @@ D........
           say: 'A pair of bellows as big as a door is puffing at the top of the stairs. “Not,” it says. “Ready.” Each word pushes you back a step.',
           choices: [
             { id: 'feather', label: 'Let go of the feather', when: 'has:feather', take: ['feather'], sleep: true, say: 'The feather floats up. The bellows gives it a puff, to be polite. Then another. It follows the feather off along the ledge, perfectly happy, until it has no puff left.' },
-            { id: 'breathe', label: 'Breathe slowly with it', try: true, sleep: true, say: 'In. And out. It cannot help joining in. By the sixth breath it has moved over. By the ninth it is nodding.', miss: 'In. And out. Its out is a good deal bigger than yours. Your hair now goes the other way.' },
+            { id: 'breathe', label: 'Breathe slowly with it', try: true, kind: 'care', sleep: true, say: 'In. And out. It cannot help joining in. By the sixth breath it has moved over. By the ninth it is nodding.', miss: 'In. And out. Its out is a good deal bigger than yours. Your hair now goes the other way.' },
           ] },
         { id: 'upper', label: 'The upper tunnel', art: 'warmTunnel', on: [8, 0], say: 'The air from this tunnel is warm. It smells like somewhere you would like to be.', choices: [{ id: 'in', label: 'Follow your nose', go: 'round' }] },
         { id: 'back', label: 'Back to the cellar', art: 'tunnel', on: [0, 5], say: 'The low tunnel goes back to the cellar.', choices: [{ id: 'go', label: 'Go back through', go: 'cellar' }] },
@@ -447,7 +447,7 @@ D........
           choices: [
             { id: 'loaf', label: 'Show it the little loaf', when: 'has:loaf', take: ['loaf'], sleep: true, say: '“You made that?” says the dough. “On your first go? And you just let people see it?” It thinks about this all the way down the stairs, and gets into its tin for a rest.' },
             { id: 'invite', label: 'Show it the invitation', when: 'has:invite', sleep: true, say: '“You got it!” says the dough. “Somebody got it!” It is so happy that it sinks in the middle, and has to go and lie down in its tin.' },
-            { id: 'poke', label: 'Poke it, gently', try: true, sleep: true, say: 'You poke it with one finger. The dent fills up again, slowly. “That means ready,” you tell it. Nobody ever had. It goes down to its tin with its head held high.', miss: 'It giggles, and gets bigger. That was not quite the place.' },
+            { id: 'poke', label: 'Poke it, gently', try: true, kind: 'brave look', sleep: true, say: 'You poke it with one finger. The dent fills up again, slowly. “That means ready,” you tell it. Nobody ever had. It goes down to its tin with its head held high.', miss: 'It giggles, and gets bigger. That was not quite the place.' },
           ] },
         { id: 'oven', label: 'The great oven', art: 'oven', on: [2, 2], solid: true,
           say: [['ready', '“Ready,” says the great oven, trying out the word. “Ready. Would you do the door? I do not have the arms for it.”'],
