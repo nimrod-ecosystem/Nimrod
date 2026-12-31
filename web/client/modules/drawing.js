@@ -8,10 +8,12 @@
 //
 //   *** A BUTTON FOR EVERYTHING. *** The picture is for a finger or a mouse, and is hidden from a switch's walk and from a screen reader: each thing it does has a button under it.
 //
+//   *** THE PEN IS TWO THINGS. *** `pen` puts one point after another. `points` changes the points of a shape there is. Both have a button for each thing a finger does, and the pen has a mark that the buttons move.
+//
 //   *** WHAT IS PICKED IS WHAT A PRESS CHANGES, *** one thing or several, and always in one group (or on the page itself). A group is one thing until it is opened.
 import { registerModule } from '../module.js';
 import * as D from '../drawing.js';
-import { evenShape } from '../draw_path.js';
+import * as L from '../draw_path.js';
 import { createDrawings, ROW } from '../drawing_kept.js';
 import { openSvg, openArt, leftWords } from '../drawing_open.js';
 import { artSource, artName } from '../artwork.js';
@@ -37,6 +39,7 @@ const EVEN = Object.freeze([['3', 'A triangle'], ['5', 'Five sides'], ['6', 'Six
 const LISTED = 40;                       // things in the list before "Show all of them": more is a long way round for a switch. A guess
 const DRAG_PX = 4;                       // a finger that presses wobbles by about this much
 const NEW_FILL = '#2f6fe0', MARGIN = 0.04;
+const NEAR_PX = 16;                       // how close to a point or a line a press has to be: half a fingertip, as the marks' own
 
 const STYLE_ID = 'drawing-style';
 // The picture stays at the top while the buttons under it are scrolled, as in the Video maker: somebody changing a shape has to see it.
@@ -62,6 +65,8 @@ const CSS = `
 .dr-marks .o{fill:none;stroke:#000;stroke-width:3}
 .dr-marks .i{fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:6 4}
 .dr-marks .h{fill:#fff;stroke:#000;stroke-width:2;pointer-events:all;cursor:pointer}
+.dr-marks .p{fill:#fff;stroke:#000;stroke-width:2}
+.dr-marks .p.is-on{fill:#000;stroke:#fff}
 .dr-marks .t{fill:transparent;pointer-events:all;cursor:pointer}
 `;
 
@@ -72,6 +77,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     let kept = null, mine = null, root = null, walk = null, saves = null, choosing = null, dead = false;
     let picks = [], inside = null, many = false, step = 'some', said = '', drawn = '', pictured = '', fileSaid = '', allListed = false, drag = null, busy = false;
+    let mode = 'pick', spot = null, pen = null;       // `spot`: the point that is worked on. `pen`: { id: its shape once there are two points, first, out: what the last one pulls with, at: where its mark is }
     const offs = [], uid = `dr${Math.random().toString(36).slice(2, 8)}`;
     const $ = (q) => root.querySelector(q);
     const now = () => kept.get(), list = () => D.itemsIn(now(), inside), picked = () => list().filter((x) => picks.includes(x.id)), one = () => (picks.length === 1 ? picked()[0] || null : null);
@@ -98,7 +104,102 @@ registerModule(
     /** From the list that is open to the dots of the picture. */
     function toDots() { const el = inside ? elOf(inside) : $('[data-pic] > svg'), m = el?.getScreenCTM?.(), r = $('[data-see]').getBoundingClientRect(); return m ? D.times(D.moved(-r.left, -r.top), asList(m)) : null; }
     const SPOTS = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
+    // ---- the pen, and the points of a shape ----
+    const shape = () => (mode === 'points' ? one() : mode === 'pen' && pen.id ? list().find((x) => x.id === pen.id) : null), lineNow = () => { const x = shape(); return x?.kind === 'path' ? L.readLine(x.d) : []; };
+    /** The points the pen has put down so far. */
+    const penPts = () => (pen.id ? lineNow().at(-1)?.pts || [] : pen.first ? [pen.first] : []);
+    function pointMarks(line = lineNow()) {
+      const out = toDots(), x = shape(); if (!out) return; const all = x?.m ? D.times(out, x.m) : out, at = (p) => D.put(all, p), c = (p, r, more) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" ${more}/>`; let html = '', top = '';
+      const pull = (p, side, press) => { if (!p?.[side]) return; const a = at(p.at), b = at(p[side]); html += `<path class="o" d="M${a.join(' ')}L${b.join(' ')}"/><path class="i" d="M${a.join(' ')}L${b.join(' ')}"/>${c(b, 6, 'class="p"')}`; if (press) top += c(b, NEAR_PX, `class="t" data-pull="${side}"`); };
+      if (mode === 'pen') {
+        const pts = drag?.pt ? [...penPts(), drag.pt] : penPts(), last = pts.at(-1); if (!drag?.pt && last && pen.out) pull({ at: last.at, out: pen.out }, 'out'); if (drag?.pt) { pull(drag.pt, 'in'); pull(drag.pt, 'out'); }
+        if (drag?.pt && pts.length > 1) html += `<path class="o" d="${L.writeLine(L.moveLine([{ closed: false, pts: [{ ...pts.at(-2), ...(pen.out ? { out: pen.out } : {}) }, drag.pt] }], at))}"/>`;
+        html += pts.map((p, i) => c(at(p.at), 6, `class="p${i === pts.length - 1 ? ' is-on' : ''}"`)).join(''); const [mx, my] = at(pen.at); html += `<path class="o" d="M${mx - 12} ${my}H${mx + 12}M${mx} ${my - 12}V${my + 12}"/><path class="i" d="M${mx - 12} ${my}H${mx + 12}M${mx} ${my - 12}V${my + 12}"/>`;
+      } else {
+        const on = spot && L.pointAt(line, spot); if (on) { pull(on, 'in', true); pull(on, 'out', true); }
+        for (const [s, i] of L.pointsOf(line)) { const p = at(line[s].pts[i].at), me = spot && s === spot[0] && i === spot[1]; html += `<rect class="p${me ? ' is-on' : ''}" x="${p[0] - 5}" y="${p[1] - 5}" width="10" height="10"/>`; top = c(p, me ? 9 : NEAR_PX, `class="t" data-pt="${s},${i}"`) + top; }
+      }
+      $('[data-marks]').innerHTML = html + top;
+    }
+    /** A place in the list that is open, in the shape's own. */
+    const inShape = (p) => { const m = shape()?.m, inv = m ? D.back(m) : D.SAME; return inv ? D.put(inv, p) : null; };
+    /** So far from a point of the shape to a press, in dots. */
+    const dotsFrom = (p, e) => { const r = $('[data-see]').getBoundingClientRect(), x = shape(), q = D.put(x?.m ? D.times(toDots(), x.m) : toDots(), p); return Math.hypot(q[0] - (e.clientX - r.left), q[1] - (e.clientY - r.top)); };
+    /** The shape with another line. One with no line left is taken out. */
+    function reline(line, words, to = spot) {
+      const x = shape(); if (!x) return false; const d = L.writeLine(line); if (d.length > D.LINE_LETTERS) { tell('There are too many points in this shape already.'); return false; }
+      const was = spot; spot = line.length ? to : null; if (make(D.changeItems(now(), [x.id], (it) => (line.length ? { ...it, d } : null)), words)) return true; spot = was; draw(); return false;
+    }
+    function penStart() { mode = 'pen'; picks = []; pen = { id: null, first: null, out: null, at: middle() }; draw(); tell('Press in the picture to put a point. Press and pull for a curve. Press the first point to close the shape.'); return true; }
+    /** One more point: `pt` has what pulls into it, and `out` what pulls on from there. */
+    function penPut(pt, out = null) {
+      const pts = penPts(), last = pts.at(-1), it = { at: pt.at, ...(pt.in ? { in: pt.in } : {}) }; if (last && Math.hypot(last.at[0] - pt.at[0], last.at[1] - pt.at[1]) < 1e-6) { tell('There is a point there already.'); return false; }
+      pen.at = pt.at; const words = out ? 'A curve.' : 'A point.';
+      if (!last) { pen.first = it; pen.out = out; draw(); tell(`The first point. ${pt.in || out ? 'It pulls the line that comes after it.' : ''}`.trim()); return true; }
+      const line = [{ closed: false, pts: [...pts.slice(0, -1), { ...last, ...(pen.out ? { out: pen.out } : {}) }, it] }], was = { ...pen };
+      if (pen.id) { pen.out = out; if (reline(line, words)) return true; pen = was; return false; }
+      const got = D.addItems(now(), inside, [{ kind: 'path', d: L.writeLine(line), fill: 'none', line: '#000000', thick: Math.max(1, Math.round(short() / 100)), ends: 'round', corners: 'round' }]); if (!got) { tell('There is no room for more in this drawing.'); return false; }
+      pen.id = got.ids[0]; pen.out = out; if (make(got.drawing, words)) return true; pen = was; draw(); return false;
+    }
+    function penClose() {
+      const pts = penPts(); if (pts.length < 3) { tell('It takes three points to close a shape.'); return false; }
+      const id = pen.id, last = pts.at(-1), line = [{ closed: true, pts: [...pts.slice(0, -1), { ...last, ...(pen.out ? { out: pen.out } : {}) }] }];
+      if (!make(D.changeItems(now(), [id], (it) => ({ ...it, d: L.writeLine(line), ...(it.fill === 'none' ? { fill: NEW_FILL } : {}) })), '')) return false; return penDone('The shape is closed.');
+    }
+    function penDone(words = '') { const id = pen.id, alone = pen.first && !id; mode = 'pick'; pen = null; picks = id ? [id] : []; draw(); tell(words || (id ? 'The line is done.' : alone ? 'One point draws nothing, so it is gone.' : 'The pen is put away.')); return true; }
+    function points() {
+      const x = one(), as = x && D.asPath(x); if (!as) { tell('This has no points to change. Pick one shape.'); return false; }
+      if (as !== x && !make(D.changeItems(now(), [x.id], () => as), '')) return false;
+      mode = 'points'; const all = L.pointsOf(lineNow()); spot = all[0] || null; draw(); tell(`It has ${all.length} points. The dark one is the one your buttons change.`); return true;
+    }
+    function pointPress(what) {
+      const line = lineNow(), all = L.pointsOf(line), i = spot ? all.findIndex(([s, k]) => s === spot[0] && k === spot[1]) : -1, p = spot && L.pointAt(line, spot); if (what === 'done') { mode = 'pick'; spot = null; draw(); tell('Done with its points.'); return true; }
+      if (!p) return false; const [, , deg] = STEPS[step], FAR = 'That is as far as it goes.';
+      if (what === 'next' || what === 'prev') { const to = (i + (what === 'next' ? 1 : -1) + all.length) % all.length; spot = all[to]; draw(); tell(`Point ${to + 1} of ${all.length}.`); return true; }
+      if (MOVE[what]) { const x = shape(), inv = D.back(x.m || D.SAME); if (!inv) return false; const d = [MOVE[what][0] * by(), MOVE[what][1] * by()]; return reline(L.movePoint(line, spot, [inv[0] * d[0] + inv[2] * d[1], inv[1] * d[0] + inv[3] * d[1]]), `The point: ${what}.`); }
+      if (what === 'bend') return p.in || p.out ? reline(L.cornerPoint(line, spot), 'A corner.') : reline(L.bendPoint(line, spot), 'A curve.');
+      if (what === 'more' || what === 'less') return reline(L.curvePoint(line, spot, what === 'more' ? 1.25 : 0.8), what === 'more' ? 'A wider curve.' : 'A tighter curve.', spot) || (tell(FAR), false);
+      if (what === 'cw' || what === 'ccw') return reline(L.curvePoint(line, spot, 1, what === 'cw' ? deg : -deg), 'The curve is turned.');
+      if (what === 'add') { const got = L.splitLine(line, spot); if (!got) { tell('This is the end of the line. Go to the point before it.'); return false; } return reline(got.line, 'A new point, halfway to the next one.', got.spot); }
+      if (what === 'out') { const next = L.dropPoint(line, spot), left = L.pointsOf(next); return reline(next, next.length ? 'The point is out.' : 'That was all there was of it. Undo brings it back.', left[Math.max(0, Math.min(left.length - 1, i - 1))] || null); }
+      if (what === 'shut') { const c = !line[spot[0]].closed; return reline(L.shutLine(line, spot[0], c), c ? 'It is closed.' : 'It is open between its last point and its first.'); }
+      return false;
+    }
+    function penPress(what) {
+      if (what === 'done') return penDone(); if (what === 'close') return penClose();
+      if (MOVE[what]) { pen.at = [pen.at[0] + MOVE[what][0] * by(), pen.at[1] + MOVE[what][1] * by()]; draw(); tell(`The mark: ${what}.`); return true; }
+      if (what === 'point') return penPut({ at: pen.at });
+      // With buttons there is nothing to pull, so a curve goes on the way it was going: along the line from the point before.
+      if (what === 'curve') { const last = penPts().at(-1), d = last ? [(pen.at[0] - last.at[0]) / 3, (pen.at[1] - last.at[1]) / 3] : [by() * 2, 0], a = pen.at, turn = last && !pen.out ? [d[1], -d[0]] : [0, 0]; return penPut({ at: a, in: [a[0] - d[0] + turn[0], a[1] - d[1] + turn[1]] }, [a[0] + d[0] - turn[0], a[1] + d[1] - turn[1]]); }
+      return false;
+    }
+    const wayHtml = (verb, what) => ['left', 'right', 'up', 'down'].map((w) => btn(`${verb}:${w}`, `${what} ${w}`)).join('');
+    function modeHtml() {
+      const steps = btn('step', `Moves by ${STEPS[step][3]}`);
+      if (mode === 'pen') { const n = penPts().length; return part('The pen', `<h4>The pen: ${n ? `${n} point${n === 1 ? '' : 's'} so far` : 'no points yet'}</h4>${btn('pen:point', 'Put a point at the mark')}${btn('pen:curve', 'Put a curve at the mark')}${btn('pen:close', 'Close the shape', n > 2 ? '' : ' disabled')}${btn('pen:done', 'Done')}`) + part('Move the mark', `${wayHtml('pen', 'Mark')}${steps}`); }
+      const line = lineNow(), all = L.pointsOf(line), p = spot && L.pointAt(line, spot), i = spot ? all.findIndex(([s, k]) => s === spot[0] && k === spot[1]) : 0; if (!p) return part('Its points', btn('pt:done', 'Done with its points'));
+      return part('Its points', `<h4>Point ${i + 1} of ${all.length}</h4>${btn('pt:next', 'Next point')}${btn('pt:prev', 'Point before')}${btn('pt:done', 'Done with its points')}`) + part('Move this point', `${wayHtml('pt', 'Point')}${steps}`)
+        + part('What this point does', `${btn('pt:bend', p.in || p.out ? 'Make it a corner' : 'Make it a curve')}${p.in || p.out ? `${btn('pt:more', 'Wider curve')}${btn('pt:less', 'Tighter curve')}${btn('pt:cw', 'Turn the curve right')}${btn('pt:ccw', 'Turn the curve left')}` : ''}${btn('pt:add', 'Add a point after it')}${btn('pt:out', 'Take this point out')}${btn('pt:shut', line[spot[0]].closed ? 'Open the line' : 'Close the line')}`);
+    }
+    function penDown(e, at) {
+      if (mode === 'pen') { const pts = penPts(); if (pts.length > 2 && dotsFrom(pts[0].at, e) < NEAR_PX) { penClose(); return; } drag = { what: 'pen', at, x: e.clientX, y: e.clientY, far: false, pointer: e.pointerId, pt: { at } }; pointMarks(); return; }
+      const line = lineNow(), pt = e.target.dataset?.pt, pull = e.target.dataset?.pull; if (pt) { spot = pt.split(',').map(Number); draw(); tell(`Point ${L.pointsOf(line).findIndex(([s, i]) => s === spot[0] && i === spot[1]) + 1} of ${L.pointsOf(line).length}.`); }
+      if (pt || (pull && spot)) drag = { what: pull || 'pt', at: inShape(at), x: e.clientX, y: e.clientY, far: false, pointer: e.pointerId, line, of: now() };
+    }
+    function penMove(e) {
+      const p = spotIn(e); if (!p) return;
+      if (drag.what === 'pen') { const a = drag.at; drag.pt = { at: a, out: p, in: [2 * a[0] - p[0], 2 * a[1] - p[1]] }; pointMarks(); return; }
+      const to = inShape(p); if (!to || !drag.at) return;
+      drag.next = drag.what === 'pt' ? L.movePoint(drag.line, spot, [to[0] - drag.at[0], to[1] - drag.at[1]]) : L.pullPoint(drag.line, spot, drag.what, to, !e.altKey && !e.shiftKey); elOf(shape().id)?.setAttribute('d', L.writeLine(drag.next)); pointMarks(drag.next);
+    }
+    function penUp(d, keep) {
+      pictured = ''; if (!keep) { draw(); return; }
+      if (d.what === 'pen') { penPut(d.pt, d.pt.out || null); draw(); return; }
+      if (d.next && now() === d.of) reline(d.next, d.what === 'pt' ? 'The point is moved.' : 'The curve is changed.'); draw();
+    }
+
     function marks(extra = null) {
+      if (mode !== 'pick') { pointMarks(); return; }
       const f = frame(), out = toDots(); if (!f || !out) { $('[data-marks]').innerHTML = ''; return; }
       const all = D.times(out, extra ? D.times(extra, f.m) : f.m), [x, y, w, h] = f.box, at = ([a, b]) => D.put(all, [x + w * a, y + h * b]), c = [[0, 0], [1, 0], [1, 1], [0, 1]].map(at), line = c.map((p) => p.join(',')).join(' ');
       const top = at([0.5, 0]), mid = at([0.5, 0.5]), far = Math.hypot(top[0] - mid[0], top[1] - mid[1]) || 1, turn = [top[0] + ((top[0] - mid[0]) / far) * 26, top[1] + ((top[1] - mid[1]) / far) * 26];
@@ -118,6 +219,7 @@ registerModule(
     function down(e) {
       if (drag || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const h = e.target.dataset?.h, at = spotIn(e); if (!at) return; e.preventDefault();
+      if (mode !== 'pick') { penDown(e, at); if (drag) { try { $('[data-see]').setPointerCapture(e.pointerId); } catch { /* a test's own press */ } } return; }
       if (h === undefined) {
         const id = hitAt(e), add = many || e.shiftKey;
         if (!id) { if (picks.length && !add) { picks = []; draw(); tell('Nothing is picked.'); } return; }
@@ -139,12 +241,12 @@ registerModule(
     const stretchP = (g) => D.times(D.times(drag.f.m, D.sized(g.w, g.h, g.from)), D.back(drag.f.m) || D.SAME);
     function moving(e) {
       if (!drag || e.pointerId !== drag.pointer) return; if (!drag.far && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
-      drag.far = true; const g = dragged(e); if (!g) return; drag.g = g; const p = g.p || stretchP(g);
+      drag.far = true; if (drag.what) { penMove(e); return; } const g = dragged(e); if (!g) return; drag.g = g; const p = g.p || stretchP(g);
       for (const x of picked()) elOf(x.id)?.setAttribute('transform', `matrix(${D.times(p, x.m || D.SAME).join(' ')})`);
       marks(p);
     }
     function up(e, keep = true) {
-      if (!drag || (e && e.pointerId !== drag.pointer)) return; const d = drag; drag = null; pictured = '';
+      if (!drag || (e && e.pointerId !== drag.pointer)) return; const d = drag; drag = null; if (d.what) { penUp(d, keep); return; } pictured = '';
       if (!keep || !d.g || now() !== d.of) { draw(); return; }
       if (d.g.p) make(D.placeItems(now(), picks, d.g.p), d.h === 'turn' ? 'Turned.' : 'Moved.'); else make(stretched(d.f, d.g), 'Sized.');
       draw();
@@ -158,12 +260,12 @@ registerModule(
       return part('What is in it', `<h4>${g ? `In ${esc(D.itemWords(g.item))}` : 'What is in it'}, from the front to the back</h4>${g ? btn('leave', 'Out of the group') : ''}${some.map((x) => btn(`pick:${x.id}`, `${esc(D.itemWords(x))}${x.hidden ? ' (hidden)' : ''}`, ` aria-pressed="${picks.includes(x.id)}"`)).join('')}${
         all.length > some.length ? btn('listall', `Show all ${all.length}`) : ''}${all.length > 1 ? `${btn('many', many ? 'Pick just one' : 'Pick more than one', ` aria-pressed="${many}"`)}${btn('all', 'Pick all of them')}` : ''}${picks.length ? btn('none', 'Pick nothing') : ''}${all.length ? '' : '<p>Nothing yet. Put a shape in, or open a drawing.</p>'}`);
     }
-    const addHtml = () => part('Put something in', `<h4>Put something in</h4>${btn('add:rect', 'A rectangle')}${btn('add:round', 'A circle')}${btn('add:even', 'Another shape', ' aria-haspopup="dialog"')}${btn('add:line', 'A line')}${btn('add:words', 'Words')}${btn('art', 'One of our drawings', ' aria-haspopup="dialog"')}`);
+    const addHtml = () => part('Put something in', `<h4>Put something in</h4>${btn('add:rect', 'A rectangle')}${btn('add:round', 'A circle')}${btn('add:even', 'Another shape', ' aria-haspopup="dialog"')}${btn('add:line', 'A line')}${btn('pen', 'Draw with the pen')}${btn('add:words', 'Words')}${btn('art', 'One of our drawings', ' aria-haspopup="dialog"')}`);
     function pickedHtml() {
       const p = picked(), x = one(); if (!p.length) return '';
       const n = names(), at = list(), i = at.indexOf(p[0]), last = at.indexOf(p.at(-1));
       return part(n, `<h4>${esc(upper(n))}</h4>${btn('m:left', 'Left')}${btn('m:right', 'Right')}${btn('m:up', 'Up')}${btn('m:down', 'Down')}${btn('m:bigger', 'Bigger')}${btn('m:smaller', 'Smaller')}${btn('m:wider', 'Wider')}${btn('m:narrower', 'Narrower')}${btn('m:taller', 'Taller')}${btn('m:shorter', 'Shorter')}${btn('m:right-turn', 'Turn right')}${btn('m:left-turn', 'Turn left')}${btn('m:across', 'Flip it across')}${btn('m:over', 'Flip it over')}${btn('m:middle', 'To the middle')}${btn('step', `Moves by ${STEPS[step][3]}`)}`)
-        + part('What to do with it', `${btn('copy', 'Another one like it')}${btn('out', 'Take it out')}${p.length > 1 ? btn('group', 'Make them one group') : ''}${x?.kind === 'group' ? `${btn('enter', 'Open the group')}${btn('ungroup', 'Take the group apart')}` : ''}${at.length > p.length ? `${btn('o:front', 'To the front', last === at.length - 1 && p.length === at.length - i ? ' disabled' : '')}${btn('o:nearer', 'One nearer')}${btn('o:farther', 'One farther')}${btn('o:behind', 'Behind everything', i === 0 && last === p.length - 1 ? ' disabled' : '')}` : ''}${
+        + part('What to do with it', `${btn('copy', 'Another one like it')}${btn('out', 'Take it out')}${p.length > 1 ? btn('group', 'Make them one group') : ''}${x?.kind === 'group' ? `${btn('enter', 'Open the group')}${btn('ungroup', 'Take the group apart')}` : ''}${x && D.asPath(x) ? btn('points', 'Change its points') : ''}${at.length > p.length ? `${btn('o:front', 'To the front', last === at.length - 1 && p.length === at.length - i ? ' disabled' : '')}${btn('o:nearer', 'One nearer')}${btn('o:farther', 'One farther')}${btn('o:behind', 'Behind everything', i === 0 && last === p.length - 1 ? ' disabled' : '')}` : ''}${
           btn('hide', p.every((y) => y.hidden) ? 'Show it' : 'Hide it')}${x ? btn('name', 'Name it') : ''}`)
         + (x?.kind === 'text' ? part('The words', `${btn('words', 'Change the words')}${btn('font', `Letters: ${FONT_WORDS[x.font || 'plain']}`, ' aria-haspopup="dialog"')}${btn('bold', 'Bold', ` aria-pressed="${!!x.bold}"`)}${btn('slant', 'Slanted', ` aria-pressed="${!!x.slant}"`)}`) : '')
         + (x?.kind === 'rect' ? part('Its corners', `${btn('c:more', 'Rounder corners')}${btn('c:less', 'Sharper corners', x.round ? '' : ' disabled')}`) : '');
@@ -178,11 +280,14 @@ registerModule(
       if (dead || !root) return;
       const d = now(); if (inside && D.findItem(d.items, inside)?.item.kind !== 'group') inside = null;
       const here = new Set(list().map((x) => x.id)); picks = picks.filter((x) => here.has(x));
-      const others = kept.list(), shape = Object.keys(D.SHAPES).find((k) => D.SHAPES[k].every((v, i) => v === d.box[i + 2]));
+      // Undo, or another screen, may have taken away what the pen was on.
+      if (mode === 'pen' && pen.id && !here.has(pen.id)) { pen.id = null; pen.out = null; }
+      if (mode === 'points') { if (one()?.kind !== 'path') { mode = 'pick'; spot = null; } else if (!spot || !L.pointAt(lineNow(), spot)) spot = L.pointsOf(lineNow())[0] || null; }
+      const others = kept.list(), paper = Object.keys(D.SHAPES).find((k) => D.SHAPES[k].every((v, i) => v === d.box[i + 2]));
       const html = `${own.here() ? part('The drawing', ownButtons().map((b) => btn(b.key, esc(b.label), b.off ? ' disabled' : '')).join('')) : ''}
-        ${addHtml()}${thingsHtml()}${pickedHtml()}
-        <details data-walk-section data-fold="color"><summary>Colors</summary>${colorHtml()}</details>
-        <details data-walk-section data-fold="page"><summary>The drawing: ${esc(d.name)}</summary>${part('The drawing', `${btn('called', 'Rename')}${btn('shape', `The page: ${shape ? SHAPE_WORDS[shape] : `${Math.round(d.box[2])} by ${Math.round(d.box[3])}`}`, ' aria-haspopup="dialog"')}`)}${part('Behind it', `<h4>Behind it: ${d.paper === 'none' ? 'nothing, so it is see-through' : esc(colorWord(d.paper))}</h4>${swatchesHTML({ value: d.paper === 'none' ? null : d.paper, label: 'Behind it', attrs: 'data-for="paper"' })}${btn('paint:paper', 'Nothing behind it', d.paper === 'none' ? ' disabled' : '')}`)}</details>
+        ${mode === 'pick' ? `${addHtml()}${thingsHtml()}${pickedHtml()}` : modeHtml()}
+        ${mode === 'pen' ? '' : `<details data-walk-section data-fold="color"><summary>Colors</summary>${colorHtml()}</details>`}
+        <details data-walk-section data-fold="page"><summary>The drawing: ${esc(d.name)}</summary>${part('The drawing', `${btn('called', 'Rename')}${btn('shape', `The page: ${paper ? SHAPE_WORDS[paper] : `${Math.round(d.box[2])} by ${Math.round(d.box[3])}`}`, ' aria-haspopup="dialog"')}`)}${part('Behind it', `<h4>Behind it: ${d.paper === 'none' ? 'nothing, so it is see-through' : esc(colorWord(d.paper))}</h4>${swatchesHTML({ value: d.paper === 'none' ? null : d.paper, label: 'Behind it', attrs: 'data-for="paper"' })}${btn('paint:paper', 'Nothing behind it', d.paper === 'none' ? ' disabled' : '')}`)}</details>
         <details data-walk-section data-fold="save"><summary>Save, open, and your other drawings</summary>${part('Files', `${btn('svg', 'Save it as an .svg picture', d.items.length ? '' : ' disabled')}${btn('file', 'Open an .svg or a saved drawing')}`)}<p>An .svg picture stays sharp at any size, and most drawing programs open it.</p><p role="status">${esc(fileSaid)}</p>${saves.html()}
           <h3>Your drawings</h3>${part('Another drawing', btn('new', 'Start a new one'))}${others.map((o) => part(o.name, `<span>${esc(o.name)}</span>${o.ok ? btn(`open:${o.id}`, 'Open', ` aria-label="Open ${esc(o.name)}"`) : ''}${btn(`drop:${o.id}`, 'Delete', ` aria-label="Delete ${esc(o.name)}"`)}`)).join('')}</details>`;
       if (html !== drawn) {
@@ -218,7 +323,7 @@ registerModule(
       if (kind === 'rect') return put({ kind: 'rect', x: x - r * 1.3, y: y - r * 0.8, wide: r * 2.6, high: r * 1.6, ...look }, 'A rectangle is in the middle.');
       if (kind === 'round') return put({ kind: 'ellipse', x, y, rx: r, ry: r, ...look }, 'A circle is in the middle.');
       if (kind === 'line') return put({ kind: 'path', d: `M${Math.round(x - r)} ${Math.round(y)}L${Math.round(x + r)} ${Math.round(y)}`, ...line }, 'A line is in the middle.');
-      if (kind === 'even') return choose('Which shape?', '', EVEN, (v) => put({ kind: 'path', name: EVEN.find((k) => k[0] === v)[1], d: v === 'star' ? evenShape(5, x, y, r, 0.45) : evenShape(Number(v), x, y, r), ...look }, `${EVEN.find((k) => k[0] === v)[1]} is in the middle.`));
+      if (kind === 'even') return choose('Which shape?', '', EVEN, (v) => put({ kind: 'path', name: EVEN.find((k) => k[0] === v)[1], d: v === 'star' ? L.evenShape(5, x, y, r, 0.45) : L.evenShape(Number(v), x, y, r), ...look }, `${EVEN.find((k) => k[0] === v)[1]} is in the middle.`));
       return false;
     }
     function choose(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }
@@ -239,7 +344,7 @@ registerModule(
     }
     const thick = (sign) => { const least = short() / 400; return make(D.dress(now(), picks, (x) => ({ thick: Math.round(Math.max(least, sign > 0 ? Math.max(x.thick * 1.4, x.thick + least) : x.thick / 1.4) * 100) / 100 })), sign > 0 ? 'Thicker.' : 'Thinner.'); };
     const see = (d) => { const v = Math.round(Math.max(0.1, Math.min(1, (picked()[0].see ?? 1) + d)) * 10) / 10; return make(D.changeItems(now(), picks, (x) => { const { see: _, ...rest } = x; return v < 1 ? { ...rest, see: v } : rest; }), `It is seen ${percent(v)}.`); };
-    function fresh() { picks = []; inside = null; allListed = false; pictured = ''; saves?.load(); }
+    function fresh() { mode = 'pick'; pen = null; spot = null; picks = []; inside = null; allListed = false; pictured = ''; saves?.load(); }
 
     // ---- files ----
     const freeOf = (name) => freeName(name, [now().name, ...kept.list().map((o) => o.name)]);
@@ -281,7 +386,7 @@ registerModule(
     }
 
     const DO = {
-      undo: () => { pictured = ''; return kept.undo() && (tell(kept.note()), true); }, redo: () => { pictured = ''; return kept.redo() && (tell(kept.note()), true); },
+      undo: () => { pictured = ''; if (pen) pen.out = null; return kept.undo() && (tell(kept.note()), true); }, redo: () => { pictured = ''; if (pen) pen.out = null; return kept.redo() && (tell(kept.note()), true); },
       step() { const all = Object.keys(STEPS); step = all[(all.indexOf(step) + 1) % all.length]; draw(); tell(`A press moves it ${STEPS[step][3]}.`); return true; },
       many() { many = !many; if (!many) picks = picks.slice(-1); draw(); tell(many ? 'Each press picks one more, or lets it go.' : 'A press picks just one.'); return true; },
       all() { picks = list().map((x) => x.id); draw(); tell(`${upper(names())}.`); return true; }, none() { picks = []; draw(); tell('Nothing is picked.'); return true; }, listall() { allListed = true; draw(); return true; },
@@ -292,6 +397,7 @@ registerModule(
       group: () => bring(D.groupItems(now(), inside, picks), 'They are one group now.'),
       ungroup() { const x = one(); if (x?.cut) { tell('This group is cut to a shape, so taking it apart would change how it looks. Open the group to change what is in it.'); return false; } return x?.kind === 'group' && bring(D.ungroupItem(now(), inside, x.id), 'They are on their own again.'); },
       hide() { const off = !picked().every((x) => x.hidden); return make(D.changeItems(now(), picks, (x) => { const { hidden: _, ...rest } = x; return off ? { ...rest, hidden: true } : rest; }), off ? 'It is hidden, and not in the picture you save.' : 'It is seen again.'); },
+      pen: () => penStart(), points: () => points(),
       art: () => art(), file: () => openFile(),
       font: () => choose('Which letters?', one().font || 'plain', Object.entries(FONT_WORDS), (v) => make(D.dress(now(), picks, { font: v }), `${FONT_WORDS[v]}.`, '')),
       bold: () => make(D.dress(now(), picks, (x) => ({ bold: !x.bold })), one().bold ? 'Not bold.' : 'Bold.'), slant: () => make(D.dress(now(), picks, (x) => ({ slant: !x.slant })), one().slant ? 'Straight.' : 'Slanted.'),
@@ -311,6 +417,8 @@ registerModule(
       if (verb === 'sv') { const [what, id] = arg.split(':'); saves.act(what, id); return true; }
       if ((NEEDS_PICK.has(verb) && !picked().length) || (NEEDS_ONE.has(verb) && !one())) return false;
       if (verb === 'pick') { if (!list().some((x) => x.id === arg)) return false; picks = many ? (picks.includes(arg) ? picks.filter((x) => x !== arg) : [...picks, arg]) : [arg]; draw(); tell(picks.length ? `${upper(names())}.` : 'Nothing is picked.'); return true; }
+      if (verb === 'pt') return mode === 'points' && pointPress(arg);
+      if (verb === 'pen' && arg) return mode === 'pen' && penPress(arg);
       if (act === 'add:words' || ['drop', 'name', 'called', 'words'].includes(verb)) { ask(act, el || root).catch((err) => console.error('drawing: asking', err)); return true; }
       if (verb === 'add') return add(arg);
       if (verb === 'm') return shift(arg);
@@ -343,7 +451,10 @@ registerModule(
         listen(root, 'input', (e) => { if (e.target.matches?.('[data-svname]')) saves.typed(e.target.value); });
         listen(root, 'keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('[data-svname]')) { e.preventDefault(); saves.act('asgo'); } });
         listen(area, 'pointerdown', down); listen(area, 'pointermove', moving); listen(area, 'pointerup', (e) => up(e)); listen(area, 'pointercancel', (e) => up(e, false));
-        listen(area, 'dblclick', (e) => { const id = hitAt(e); if (id && !many && list().find((x) => x.id === id)?.kind === 'group') { picks = [id]; press('enter'); } });
+        listen(area, 'dblclick', (e) => {
+          // On the line itself, where there is no point: one is put there.
+          if (mode === 'points') { const p = spotIn(e), to = p && inShape(p), line = lineNow(), on = to && !e.target.dataset?.pt && L.nearestOn(line, to), got = on && L.splitLine(line, on.spot, on.t); if (got && dotsFrom(L.pointAt(got.line, got.spot).at, e) < NEAR_PX) reline(got.line, 'A new point.', got.spot); return; }
+          if (mode !== 'pick') return; const id = hitAt(e); if (id && !many && list().find((x) => x.id === id)?.kind === 'group') { picks = [id]; press('enter'); } });
         const View = doc.defaultView.ResizeObserver; if (View) { const w = new View(() => { if (!dead && !drag) marks(); }); w.observe(area); offs.push(() => w.disconnect()); }
         // An open list gets the presses: it lies over the page.
         const walks = () => choosing || walk;
@@ -362,7 +473,7 @@ registerModule(
         kept?.destroy(); walk?.destroy(); root = null; mount.innerHTML = '';
       },
       __press: press, __file: takeFile, __art: bringArt,
-      __probe: () => ({ said, picks: [...picks], inside, step, many, drawing: kept?.get() }),
+      __probe: () => ({ said, picks: [...picks], inside, step, many, mode, spot, pen: pen && { ...pen, points: penPts().length }, drawing: kept?.get() }),
     };
   },
 );

@@ -131,6 +131,13 @@ export function stretchItem(it, w, h, from) {
   if (it.kind === 'ellipse') { const [x, y] = put(s, [it.x, it.y]); return { ...it, x: r3(x), y: r3(y), rx: r3(it.rx * w), ry: r3(it.ry * h) }; }
   const line = readLine(it.d), d = writeLine(moveLine(line, (p) => put(s, p))); return line.length && d.length <= LINE_LETTERS ? { ...it, d } : whole();
 }
+/** The same shape with a line of its own, so its points can be changed. Null for words and a group. */
+export function asPath(it) {
+  if (it.kind === 'path') return it; if (!['rect', 'ellipse'].includes(it.kind)) return null;
+  const { kind, x, y, wide: w, high: h, round, rx, ry, ...rest } = it, r = Math.min(round || 0, w / 2, h / 2);
+  const d = kind === 'ellipse' ? `M${x - rx} ${y}A${rx} ${ry} 0 0 1 ${x + rx} ${y}A${rx} ${ry} 0 0 1 ${x - rx} ${y}Z` : r ? `M${x + r} ${y}H${x + w - r}a${r} ${r} 0 0 1 ${r} ${r}V${y + h - r}a${r} ${r} 0 0 1 ${-r} ${r}H${x + r}a${r} ${r} 0 0 1 ${-r} ${-r}V${y + r}a${r} ${r} 0 0 1 ${r} ${-r}Z` : `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+  return { ...rest, kind: 'path', name: rest.name || itemWords(it), d: writeLine(readLine(d)) };
+}
 /** A color, or anything else a shape has, on each of those, and on every shape in a group. */
 export function dress(drawing, ids, change) { const on = (x) => (x.kind === 'group' ? { ...x, items: x.items.map(on) } : { ...x, ...(typeof change === 'function' ? change(x) : change) }); return changeItems(drawing, ids, on); }
 /** To the front ('front'), one nearer ('nearer'), one farther ('farther'), or behind all ('behind'). They keep their own order. Null when they are there already. */

@@ -17,7 +17,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import * as D from '../drawing.js';
-import { readLine, writeLine, moveLine, evenShape } from '../draw_path.js';
+import { readLine, writeLine, moveLine, evenShape, movePoint, pullPoint, bendPoint, cornerPoint, dropPoint, splitLine, nearestOn, shutLine, pointsOf } from '../draw_path.js';
 import { openSvg, openArt, leftWords } from '../drawing_open.js';
 import { createDrawings, drawingsIn } from '../drawing_kept.js';
 import { artList, artUrl } from '../artwork.js';
@@ -48,6 +48,17 @@ const measure = (d) => { const s = document.createElementNS('http://www.w3.org/2
       check('what isn’t a line is none, and a bad end is left off', readLine('hello').length === 0 && writeLine(readLine('M0 0L5 5L oops')) === 'M0 0L5 5');
       check('every point can be moved', writeLine(moveLine(readLine('M0 0L5 5'), ([x, y]) => [x + 1, y * 2])) === 'M1 0L6 10');
       check('even shapes', readLine(evenShape(3, 0, 0, 10))[0].pts.length === 3 && readLine(evenShape(5, 0, 0, 10, 0.4))[0].pts.length === 10);
+    }
+    section('the pen');
+    {
+      const l = readLine('M0 0L10 0L10 10Z'), c = readLine('M0 0C0 10 20 10 20 0');
+      check('a point is moved, with what pulls on it', writeLine(movePoint(c, [0, 0], [1, 1])) === 'M1 1C1 11 20 10 20 0'); const b = bendPoint(l, [0, 1]); check('*** a corner made a curve is smooth ***', (() => { const p = b[0].pts[1], x = (p.at[0] - p.in[0]) * (p.out[1] - p.at[1]) - (p.at[1] - p.in[1]) * (p.out[0] - p.at[0]); return p.in && p.out && Math.abs(x) < 1e-9; })()); check('and a corner again', writeLine(cornerPoint(b, [0, 1])) === writeLine(l));
+      const q = pullPoint(b, [0, 1], 'out', [20, 0]); check('*** one side pulled, the other goes on in line with it ***', near(q[0].pts[1].in, [10 - Math.hypot(...[0, 1].map((k) => b[0].pts[1].in[k] - [10, 0][k])), 0])); check('or stays, when asked', J(pullPoint(b, [0, 1], 'out', [20, 0], false)[0].pts[1].in) === J(b[0].pts[1].in));
+      const s = splitLine(c, [0, 0], 0.3), x = measure(writeLine(c)), y = measure(writeLine(s.line)); let far = 0; for (let i = 0; i <= 20; i += 1) { const u = x.getPointAtLength((x.getTotalLength() * i) / 20), v = y.getPointAtLength((y.getTotalLength() * i) / 20); far = Math.max(far, Math.hypot(u.x - v.x, u.y - v.y)); } check('*** a new point on a curve changes nothing that is seen ***', s.line[0].pts.length === 3 && far < 0.05, String(far));
+      check('one between the last and the first of a closed line', J(splitLine(l, [0, 2]).line[0].pts[3].at) === '[5,5]' && splitLine(c, [0, 1]) === null); check('the nearest place on it', (() => { const n = nearestOn(l, [5, -1]); return J(n.spot) === '[0,0]' && Math.abs(n.t - 0.5) < 0.05; })());
+      check('a point out, and a line of one point is none', dropPoint(l, [0, 0])[0].pts.length === 2 && !dropPoint(c, [0, 0]).length); check('opened', writeLine(shutLine(l, 0, false)) === 'M0 0L10 0L10 10'); check('all of its points', pointsOf(readLine('M0 0L1 1M5 5L6 6')).length === 4);
+      for (const it of [{ kind: 'rect', x: 5, y: 5, wide: 40, high: 20 }, { kind: 'rect', x: 5, y: 5, wide: 40, high: 20, round: 6 }, { kind: 'ellipse', x: 30, y: 30, rx: 20, ry: 10 }]) { const one = { ...D.newDrawing('d2', 'x'), box: [0, 0, 60, 60], items: [{ id: 'n1', fill: '#ff0000', line: 'none', thick: 1, ...it }] }, two = { ...one, items: [D.asPath(one.items[0])] }; check(`a ${it.kind}${it.round ? ' with round corners' : ''} as points looks the same`, two.items[0].kind === 'path' && apart(await dots(asUrl(D.drawingSvg(one))), await dots(asUrl(D.drawingSvg(two)))) < 0.003); }
+      check('words have none', D.asPath({ kind: 'text', words: 'a' }) === null);
     }
     section('a drawing as data');
     const rect = (x, more = {}) => ({ kind: 'rect', x, y: 0, wide: 10, high: 20, fill: '#ff0000', line: 'none', thick: 1, ...more });

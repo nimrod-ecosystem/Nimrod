@@ -62,6 +62,44 @@ export const writeLine = (line) => line.map((s) => { const z = s.pts.at(-1), a =
 /** Every point moved by `f([x, y])`. */
 export const moveLine = (line, f) => line.map((s) => ({ ...s, pts: s.pts.map((p) => ({ at: f(p.at), ...(p.in ? { in: f(p.in) } : {}), ...(p.out ? { out: f(p.out) } : {}) })) }));
 
+// ---- the pen: one point is [which piece of the line, which point in it]. Each gives a new line ----
+const plus = (a, b) => [a[0] + b[0], a[1] + b[1]], less = (a, b) => [a[0] - b[0], a[1] - b[1]], long = (a) => Math.hypot(a[0], a[1]), by = (a, k) => [a[0] * k, a[1] * k];
+export const pointAt = (line, [s, i]) => line[s]?.pts[i] || null;
+const change = (line, [s, i], f) => line.map((x, n) => (n === s ? { ...x, pts: x.pts.flatMap((p, k) => (k === i ? f(p) : [p])) } : x));
+/** The point before it and the one after it, round the end when the line is closed. */
+const beside = (piece, i) => { const n = piece.pts.length, at = (k) => (piece.closed ? piece.pts[(k + n) % n] : piece.pts[k]) || null; return [at(i - 1), at(i + 1)]; };
+/** Every point, one after another: for going from one to the next. */
+export const pointsOf = (line) => line.flatMap((x, s) => x.pts.map((_, i) => [s, i]));
+/** Moved by `d`, with what pulls on it. */
+export const movePoint = (line, spot, d) => change(line, spot, (p) => [{ at: plus(p.at, d), ...(p.in ? { in: plus(p.in, d) } : {}), ...(p.out ? { out: plus(p.out, d) } : {}) }]);
+/** One of its pulls (`side`: 'in' or 'out') put there. `both`: the other side goes on in one line with it, as long as it was, so the point stays smooth. */
+export const pullPoint = (line, spot, side, to, both = true) => change(line, spot, (p) => { const other = side === 'in' ? 'out' : 'in', d = less(p.at, to), l = long(d); return [{ ...p, [side]: to, ...(both && p[other] && l > 1e-6 ? { [other]: plus(p.at, by(d, long(less(p[other], p.at)) / l)) } : {}) }]; });
+/** Made round: pulled along the way from the point before it to the one after, a third of the way to each. */
+export function bendPoint(line, spot) {
+  const piece = line[spot[0]], [a, b] = beside(piece, spot[1]);
+  return change(line, spot, (p) => { const way = less((b || p).at, (a || p).at), l = long(way); if (l < 1e-6) return [p]; const u = by(way, 1 / l); return [{ at: p.at, ...(a ? { in: less(p.at, by(u, long(less(a.at, p.at)) / 3)) } : {}), ...(b ? { out: plus(p.at, by(u, long(less(b.at, p.at)) / 3)) } : {}) }]; });
+}
+export const cornerPoint = (line, spot) => change(line, spot, (p) => [{ at: p.at }]);
+/** What pulls on it made longer or shorter, and turned. */
+export const curvePoint = (line, spot, k, deg = 0) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return change(line, spot, (p) => { const go = (q) => { const d = by(less(q, p.at), k); return plus(p.at, [c * d[0] - s * d[1], s * d[0] + c * d[1]]); }; return [{ at: p.at, ...(p.in ? { in: go(p.in) } : {}), ...(p.out ? { out: go(p.out) } : {}) }]; }); };
+/** Without that point. A piece with nothing left to draw goes too, so the line can come out empty. */
+export const dropPoint = (line, spot) => change(line, spot, () => []).filter((x) => x.pts.length > 1);
+/** A new point on the way from that one to the next, `t` of the way there, and the line looks as it did: { line, spot }. Null when nothing comes after it. */
+export function splitLine(line, [s, i], t = 0.5) {
+  const piece = line[s], a = piece?.pts[i], j = i + 1 < piece?.pts.length ? i + 1 : piece?.closed ? 0 : -1, b = piece?.pts[j]; if (!a || !b || j === i) return null;
+  let p = { at: mid(a.at, b.at, t) }, A = a, B = b;
+  if (a.out || b.in) { const q0 = a.out || a.at, q1 = b.in || b.at, r0 = mid(a.at, q0, t), r1 = mid(q0, q1, t), r2 = mid(q1, b.at, t), s0 = mid(r0, r1, t), s1 = mid(r1, r2, t); p = { at: mid(s0, s1, t), in: s0, out: s1 }; A = { ...a, out: r0 }; B = { ...b, in: r2 }; }
+  const pts = piece.pts.map((x, k) => (k === i ? A : k === j ? B : x)); pts.splice(i + 1, 0, p); return { line: line.map((x, k) => (k === s ? { ...x, pts } : x)), spot: [s, i + 1] };
+}
+/** Where on the line is nearest to a place: { spot (the point before it), t, far }. It looks at 24 places between two points, which finds the right piece; for a press with a finger that is close enough. */
+export function nearestOn(line, to) {
+  let best = null; const see = (spot, t, p) => { const far = long(less(p, to)); if (!best || far < best.far) best = { spot, t, far }; };
+  line.forEach((x, s) => x.pts.forEach((a, i) => { const b = x.pts[i + 1] || (x.closed ? x.pts[0] : null); if (!b) return; const q0 = a.out || a.at, q1 = b.in || b.at; for (let k = 1; k < 24; k += 1) { const t = k / 24; see([s, i], t, a.out || b.in ? mid(mid(mid(a.at, q0, t), mid(q0, q1, t), t), mid(mid(q0, q1, t), mid(q1, b.at, t), t), t) : mid(a.at, b.at, t)); } }));
+  return best;
+}
+/** That piece closed onto its start, or open there. */
+export const shutLine = (line, s, closed) => line.map((x, k) => (k === s ? { ...x, closed } : x));
+
 /** A shape with that many equal sides, or a star with that many points, round (x, y). */
 export function evenShape(sides, x, y, r, inner = 0) {
   const n = inner ? sides * 2 : sides, pts = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n, l = inner && i % 2 ? r * inner : r; return { at: [x + l * Math.cos(a), y + l * Math.sin(a)] }; });
