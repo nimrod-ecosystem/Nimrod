@@ -30,7 +30,7 @@ import { mountBriefWithFolder } from './brief_open.js';
 import { whoIsHere } from './auth.js';
 document.getElementById('brief-css').textContent = BRIEF_CSS + '.bf-where{max-width:46rem;margin:12px auto 0}';
 // Who is signed in is asked first (2026-12-31): signed out, the folder somebody chose while signed in is not opened (auth.js
-// placeFor), and this page, left open, loads again when they sign out. With no answer, the browser's own mark decides.
+// keptPlace), and this page, left open, loads again when they sign out. With no answer, the browser's own mark decides.
 try { await whoIsHere(); } catch { /* the site is down: the mark is still here */ }
 mountBriefWithFolder(document.getElementById('brief'));
 </script>

@@ -58,7 +58,7 @@
 // A `FileSystemDirectoryHandle` is a small, well-defined interface, so the whole of this is
 // exercised against a fake one — no picker, no permission prompt, no files. Which is the only
 // way anything that DELETES somebody's recordings should be tested.
-import { placeFor } from './auth.js';
+import { keptPlace } from './auth.js';
 
 
 // A recognizable, sortable, human-readable folder name. Sortable matters: somebody looking at
@@ -137,7 +137,7 @@ const DB_NAME = 'nimrod-files';
 const STORE = 'handles';
 const FOLDER_KEY = 'recordings';
 // EVERY REMEMBERED FOLDER GOES THROUGH THE THREE FUNCTIONS BELOW (the Nimrod folder, a health folder, one kind's own folder), so
-// this is where a signed-out page is kept from the ones somebody chose while signed in (auth.js `placeFor`, 2026-12-31).
+// this is where a signed-out page is kept from the ones somebody chose while signed in (auth.js `keptPlace`, 2026-12-31).
 
 function openDb(idb) {
   return new Promise((res, rej) => {
@@ -163,7 +163,7 @@ export async function rememberFolder(handle, { idb = (typeof indexedDB !== 'unde
   if (!idb || !handle) return false;
   try {
     const db = await openDb(idb);
-    await txDo(db, 'readwrite', (st) => st.put(handle, placeFor(key)));
+    await txDo(db, 'readwrite', (st) => st.put(handle, keptPlace(key)));
     return true;
   } catch { return false; }        // a browser in private mode, or storage refused. Not fatal.
 }
@@ -180,7 +180,7 @@ export async function recallFolder({ idb = (typeof indexedDB !== 'undefined' ? i
   let handle = null;
   try {
     const db = await openDb(idb);
-    handle = await txDo(db, 'readonly', (st) => st.get(placeFor(key)));
+    handle = await txDo(db, 'readonly', (st) => st.get(keptPlace(key)));
   } catch { return { handle: null, permission: 'unknown' }; }
   if (!handle) return { handle: null, permission: 'unknown' };
   let permission = 'unknown';
@@ -205,7 +205,7 @@ export async function forgetFolder({ idb = (typeof indexedDB !== 'undefined' ? i
   if (!idb) return false;
   try {
     const db = await openDb(idb);
-    await txDo(db, 'readwrite', (st) => st.delete(placeFor(key)));
+    await txDo(db, 'readwrite', (st) => st.delete(keptPlace(key)));
     return true;
   } catch { return false; }
 }

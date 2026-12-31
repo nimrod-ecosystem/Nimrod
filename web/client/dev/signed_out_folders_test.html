@@ -124,6 +124,34 @@ try {
   for (const p of ['try-made-up', 'visitor:try-made-up']) await clearLocalScope(p);
   signOut();
 
+  section('what else this browser keeps: pictures, recipes, models, saved versions, recordings');
+  const { addDevicePicture, listDevicePictures } = await import('../device_pictures.js');
+  const { carryKept, KEPT_HERE } = await import('../bring_setup.js');
+  const files = { 'nimrod-files': 'fs_sink', 'nimrod-pictures': 'device_pictures', 'nimrod-board-sounds': 'board_sounds', 'nimrod-recipes': 'recipes_kept', 'nimrod-film-files': 'film_files',
+    'nimrod-models': 'models_kept', 'nimrod-saved': 'save_as', 'nimrod-voice-training': 'voice_recording', 'nimrod-learned-words': 'subtitle_learning' };
+  const wrong = [];
+  for (const n of KEPT_HERE) { const t = await (await fetch(`../${files[n]}.js`)).text(); if (!t.includes(`'${n}'`) || !/keptPlace\((DB|DB_NAME|IDB_NAME|LEARNED_DB|key)\)/.test(t)) wrong.push(n); }
+  check('each store asks where it is kept (auth.js keptPlace)', !wrong.length, wrong.join(' '));
+  const c = new OffscreenCanvas(8, 8); c.getContext('2d').fillRect(0, 0, 8, 8);
+  const picture = async (n) => new File([await c.convertToBlob({ type: 'image/png' })], n, { type: 'image/png' });
+  const listed = async () => JSON.stringify(await listDevicePictures({ idb }));
+  signIn(); await addDevicePicture(await picture('made-up-ann.png'), { idb });
+  check('signed in: the picture added is listed', (await listed()).includes('made-up-ann'), await listed());
+  signOut();
+  check('*** signed out: it is not ***', !(await listed()).includes('made-up-ann'), await listed());
+  await addDevicePicture(await picture('made-up-visitor.png'), { idb });
+  check('a visitor\'s own is', (await listed()).includes('made-up-visitor'), await listed());
+  signIn();
+  check('signed in again: hers, and not the visitor\'s', (await listed()).includes('made-up-ann') && !(await listed()).includes('made-up-visitor'), await listed());
+  // "Sign in to keep it": the visitor's things come across with their setup, over nothing.
+  const under = { open: (n, v) => { names.add(`test-${n}`); return v ? indexedDB.open(`test-${n}`, v) : indexedDB.open(`test-${n}`); },
+    databases: async () => (await indexedDB.databases()).filter((d) => d.name.startsWith('test-')).map((d) => ({ name: d.name.slice(5) })) };
+  const n = await carryKept({ idb: under });
+  check('*** a setup brought into an account brings the pictures it can name ***', n > 0 && (await listed()).includes('made-up-visitor') && (await listed()).includes('made-up-ann'), `${n} ${await listed()}`);
+  check('...and no chosen folder is changed', nameOf((await rememberedHealth({ store })).own) === made[0] && nameOf((await rememberedHealth({ store })).root) === made[1]);
+  check('...once: a second time adds nothing', (await carryKept({ idb: under })) === 0);
+  signOut();
+
   section('a paired screen, which has a key and no sign-in');
   const src = await (await fetch('../auth.js')).text();
   check('counts as somebody\'s (auth.js whoseHere reads the key first)', /const key = getDeviceKey\(\);\s*return key \? keyMark\(key\)/.test(src));
