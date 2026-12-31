@@ -935,6 +935,7 @@ export const MODULE_VERBS = {
   stranded:      { next: 'stranded/next', prev: 'stranded/prev', select: 'stranded/select' },   // row 2.881
   inventory:     { next: 'inventory/next', prev: 'inventory/prev', select: 'inventory/select', back: 'inventory/back',
                    'page-next': 'inventory/page-next', 'page-prev': 'inventory/page-prev' },   // row 2.896
+  living_village: { next: 'living_village/next', prev: 'living_village/prev', select: 'living_village/select' },   // row 2.902
   world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },

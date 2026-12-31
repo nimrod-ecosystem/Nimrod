@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>living_village — data on a drawing, what each drawing can show, and a to-do list as a village — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .live{width:960px;height:540px;border:1px solid #e4e0c2;margin-top:12px}
+  textarea{width:100%;height:120px;font:12px ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<h1>living_village — a to-do list as a castle village (row 2.902)</h1>
+<p>The hat (<code>data_hat.js</code>), what each drawing can show (<code>art_shows.js</code>), the layout (<code>living_village.js</code>), then the panel. The first picture has a made-up list of 1,000 tasks, the second a short one in the evening.</p>
+<div id="summary">running…</div>
+<div class="live" id="live"></div>
+<div class="live" id="short"></div>
+<h2>What each village piece can show, the most used first (a spreadsheet: copy it into a .csv file)</h2>
+<textarea id="csv" readonly aria-label="The spreadsheet"></textarea>
+<div id="results"></div>
+<script type="module">
+import '../modules/living_village.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import { applyTheme } from '../theme.js';
+import { wear, wearAll, shownValue, COUNT_MOST } from '../data_hat.js';
+import { SHOWS, STAGES, showsOf, villageRows, artCsv, ART_COLUMNS } from '../art_shows.js';
+import { PIECES, sceneSvg, VILLAGE_SCENES } from '../village_kit.js';
+import { OUTFITS } from '../character_kit.js';
+import { castSvg } from '../cast.js';
+import { parseTodo } from '../todo_md.js';
+import { villageOf, villageWords, groupsOf, shareOut, tentsFor, valuesOf, hatFor, personFor, taskLines, SHOWN, VALUES, CLOTHES, STAGE, PERSON } from '../living_village.js';
+import { TYPE, DEFAULTS, settingsNow } from '../modules/living_village.js';
+import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify, later = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await later(15); } return !!fn(); }
+
+const NOON = new Date(2026, 4, 14, 12), EVENING = new Date(2026, 4, 14, 23, 30);
+const day = (n) => { const d = new Date(2026, 4, 14 + n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** A made-up list, as todo_md.js reads one. Nothing here is from anybody's list. */
+const JOBS = ['Water the plants', 'Fix the gate', 'Call the library', 'Sort the photos', 'Order lamp bulbs', 'Try the new recipe', 'Sweep the porch', 'Pay for parking'];
+const task = (i, more = {}) => ({ id: `t${i}`, line: i, text: `${JOBS[i % JOBS.length]} (${i})`, done: false, tasks: [], ...more });
+const LONG = Array.from({ length: 1000 }, (_, i) => task(i, i < 7 ? { due: day(-2) } : i < 10 ? { status: 'doing' } : i < 14 ? { due: day(0) } : i < 60 ? { priority: 'high' } : i < 80 ? { due: day(3) } : i > 940 ? { done: true, doneOn: day(-(i % 9)) } : {}));
+const AIS = [['a1', 'working'], ['b2', 'waiting'], ['c3', 'resting'], ['d4', 'finished']].map(([id, state]) => ({ id, state, work: 'other' }));
+
+(async () => {
+try {
+  section('a hat on any drawing');
+  {
+    const it = { piece: 'flowers', x: 10, y: 20, scale: 0.5 };
+    check('how many: one drawing becomes that many, and the drawing itself is not changed', wear(it, { from: 'n', way: 'count' }, { n: 3 }).length === 3 && it.x === 10);
+    check('none, for nothing', wear(it, { from: 'n', way: 'count' }, { n: 0 }).length === 0);
+    check(`never more than ${COUNT_MOST} without asking, or than there are places`, wear(it, { from: 'n', way: 'count' }, { n: 9999 }).length === COUNT_MOST && wear(it, { from: 'n', way: 'count' }, { n: 9 }, { spots: [{ x: 1, y: 1 }] }).length === 1);
+    check('a range is stretched, and can be turned round', wear(it, { from: 'n', way: 'size', in: [0, 100], out: [0, 2] }, { n: 50 })[0].scale === 0.5 && shownValue({ from: 'n', way: 'up', in: [0, 100], out: [1, 0] }, { n: 100 }) === 0);
+    check('there or not, turned, moved, up', wear(it, { from: 'n', way: 'show' }, { n: 0 }).length === 0 && wear(it, { from: 'n', way: 'turn' }, { n: 30 })[0].rot === 30 && wear(it, { from: 'n', way: 'move' }, { n: 5 })[0].x === 15 && wear(it, { from: 'n', way: 'up' }, { n: 5 })[0].y === 15);
+    check('a color between two, and any color that is given', wear(it, { from: 'n', way: 'color', in: [0, 1], out: ['#000000', '#ffffff'] }, { n: 0.5 })[0].color === '#808080' && wear(it, { from: 'n', way: 'color' }, { n: '#123456' })[0].color === '#123456');
+    const light = { from: 'n', way: 'stage', in: [0, 100], pick: ['flowers', 'bush', 'tree'] };
+    check('one of several, spread over the range', J([0, 40, 100].map((n) => wear(it, light, { n })[0].piece)) === J(['flowers', 'bush', 'tree']));
+    check('something only this drawing has', wear({ piece: 'candleStand', x: 0, y: 0 }, { from: 'n', way: 'own:count' }, { n: 4.4 })[0].count === 4);
+    check('*** a value nobody has told leaves the drawing as it is ***', J(wear(it, { from: 'gone', way: 'count' }, {})) === J([it]) && J(wear(it, null, {})) === J([it]));
+    check('two hats on one drawing', J(wearAll(it, [{ from: 'n', way: 'count' }, { from: 's', way: 'size' }], { n: 2, s: 2 }).map((x) => x.scale)) === J([1, 1]));
+  }
+
+  section('what each drawing can show');
+  {
+    const bad = Object.keys(SHOWS).filter((id) => id.startsWith('village/') && !PIECES[id.slice(8)]);
+    check('every one named is a drawing we have', !bad.length && Object.values(STAGES).every((s) => s.steps.every((k) => PIECES[k])), bad.join());
+    const same = [];
+    for (const [id, list] of Object.entries(SHOWS)) {
+      if (!id.startsWith('village/')) continue;
+      for (const s of list) {
+        const [a, b] = s.kind === 'number' ? s.range : s.kind === 'pick' ? s.of : s.kind === 'color' ? ['#112233', '#aabbcc'] : ['ABC', 'XYZ'];
+        const svg = (v) => sceneSvg({ look: 'toon', frame: false, pieces: [{ piece: id.slice(8), x: 800, y: 600, [s.key]: v }] }, {}).replace(/vk\d+/g, '');
+        if (svg(a) === svg(b)) same.push(`${id} ${s.key}`);
+      }
+    }
+    check('*** and each really changes its drawing, both ends of it ***', !same.length, same.join());
+    check('a drawing with nothing of its own says so', showsOf('village/tent').length === 0 && showsOf('no such').length === 0);
+    const uses = {}, bytes = {};
+    for (const s of Object.values(VILLAGE_SCENES)) for (const p of s.recipe.pieces) if (p.piece) uses[`village/${p.piece}`] = (uses[`village/${p.piece}`] || 0) + 1;
+    for (const k of Object.keys(PIECES)) bytes[`village/${k}`] = sceneSvg({ frame: false, pieces: [{ piece: k, x: 800, y: 600 }] }, {}).length;
+    const rows = villageRows({ uses, bytes }), csv = artCsv(rows), lines = csv.split('\r\n');
+    document.getElementById('csv').value = csv;
+    check('the spreadsheet has a row for every piece, the most used first', lines.length === Object.keys(PIECES).length + 1 && rows.every((r) => r.length === ART_COLUMNS.length) && Math.max(...rows.map((r) => r[7])) === uses[lines[1].split(',')[0]], lines[1]);
+  }
+
+  section('a list in groups');
+  {
+    const g = groupsOf(LONG, { today: NOON });
+    check('the soonest first, and nothing in two groups', g.map((x) => x.key).join() === 'overdue,doing,today,important,week,later' && g.reduce((n, x) => n + x.tasks.length, 0) === LONG.filter((t) => !t.done).length, J(g.map((x) => [x.key, x.tasks.length])));
+    check('the other ways to group keep every task too', ['when', 'cue', 'who'].every((by) => groupsOf(LONG, { by, today: NOON }).reduce((n, x) => n + x.tasks.length, 0) === LONG.filter((t) => !t.done).length));
+    check('places are shared, so a big group does not take them all', J(shareOut([2, 1000, 5], 12)) === J([2, 5, 5]) && J(shareOut([3, 3], 100, 2)) === J([2, 2]) && J(shareOut([4], 0)) === J([0]));
+    check('tents: a few, each a round number', [1, 20, 21, 97, 860, 5000].every((n) => { const t = tentsFor(n); return t.n <= 4 && t.n * t.each >= n; }) && tentsFor(0).n === 0);
+  }
+
+  section('the village');
+  {
+    const v = villageOf({ tasks: LONG, threads: AIS, today: NOON });
+    check('no more people than asked for', v.people.length <= 30 && v.people.length > 15, String(v.people.length));
+    check('*** the signs have the whole numbers, all 1,000 counted ***', v.groups.filter((g) => g.key !== 'ai').reduce((n, g) => n + g.count, 0) === LONG.filter((t) => !t.done).length);
+    check('everybody is on the stage, and each group stands under its own sign', v.people.every((p) => { const g = v.groups.find((x) => x.key === p.group); return p.x > 20 && p.x < STAGE.w - 20 && Math.abs(p.x - g.x) <= g.w / 2; }));
+    check('nobody stands on somebody else', v.people.every((a, i) => v.people.every((b, k) => k <= i || a.y !== b.y || Math.abs(a.x - b.x) >= PERSON.w / 2)));
+    check('the AIs are in wizard’s robes, and no task is', v.recipe.pieces.filter((p) => p.outfit === 'wizardRobe').length === AIS.length);
+    check('the same task is the same person tomorrow', J(personFor('x')) === J(personFor('x')) && new Set(LONG.slice(0, 40).map((t) => personFor(t.id).outfit)).size > 2);
+    check('every set of clothes has some to wear', CLOTHES.length > 1 && CLOTHES.every((c) => OUTFITS[personFor('x', c).outfit]?.theme === c), CLOTHES.join());
+    check('at most as many move as asked', v.recipe.pieces.filter((p) => p.gesture).length === 6 && villageOf({ tasks: LONG, moving: 0, today: NOON }).recipe.pieces.every((p) => !p.gesture));
+    check('it draws, and small enough to hold', sceneSvg(v.recipe, { castSvg }).startsWith('<svg') && v.recipe.pieces.length <= 120, String(v.recipe.pieces.length));
+    const none = villageOf({ tasks: [], today: NOON });
+    check('an empty list is a village with nobody in it', none.people.length === 0 && none.groups.length === 0 && villageWords(none) === 'Nothing on the list.');
+    check('in words, for a screen reader', villageWords(v).startsWith('AIs: 4. Overdue: 7. Doing now: 3.'), villageWords(v));
+  }
+
+  section('what the flowers, the wall and the apples show');
+  {
+    const tasks = [task(1, { done: true, doneOn: day(0) }), task(2, { done: true, doneOn: day(-3) }), task(3, { done: true, doneOn: day(-30) }), task(4)];
+    const vals = valuesOf({ tasks, today: NOON });
+    check('done this week, today, and how much of the list', vals['done.week'] === 2 && vals['done.today'] === 1 && vals['done.share'] === 75 && vals.open === 1, J(vals));
+    const count = (o, piece) => villageOf({ tasks, today: NOON, ...o }).recipe.pieces.filter((p) => p.piece === piece && (piece !== 'flowers' || p.y === 899));
+    check('two done this week is two flowers', count({}, 'flowers').length === 2);
+    check('three quarters done is most of the wall', count({}, 'wallBuild')[0].rows === 5, J(count({}, 'wallBuild')));
+    check('*** any of them can show any value, and one from another panel ***', Object.keys(SHOWN).every((id) => Object.keys(VALUES).every((from) => hatFor(id, from))) && count({ shows: { flowers: 'wired.a' }, wired: { a: 100 } }, 'flowers').length === 24);
+    check('left out, or nobody has told the number yet: it is not drawn', count({ shows: { flowers: '' } }, 'flowers').length === 0 && count({ shows: { wall: 'wired.b' } }, 'wallBuild').length === 0);
+    check('a task in words', J(taskLines({ text: 'Fix the gate', due: '2026-05-20', owner: 'mike', tasks: [] })) === J(['Fix the gate', 'due 2026-05-20, for Mike']));
+  }
+
+  section('the panel');
+  let made = 0;
+  function panel({ saved = {}, host = null, now = NOON } = {}) {
+    const el = host || document.createElement('div');
+    if (!host) { el.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px'; document.body.append(el); }
+    const subs = new Set(); let row = saved;
+    const state = { load: async () => {}, get: () => ({ ...row }), set(p) { row = { ...row, ...p }; for (const f of [...subs]) f(row); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, startPolling() {}, destroy() {} };
+    const bus = createBus(), went = [], opened = [];
+    const inst = mountModule(TYPE, { bus, rootBus: bus, mount: el, state, events: null, user: null, profileId: 'd', instanceId: `lv${++made}`, now: () => now.getTime(), navigate: (u) => went.push(u),
+      fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), folderStore: { get: async () => null, put: async () => {}, del: async () => {} } });
+    inst.init();
+    return { inst, el, bus, state, went, opened, q: (s) => el.querySelector(s), all: (s) => [...el.querySelectorAll(s)], end() { inst.destroy(); if (!host) el.remove(); }, probe: () => inst.impl.__probe() };
+  }
+  const mouse = (el, type, kind = 'mouse') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: kind }));
+  {
+    const p = panel();
+    check('with no list, it says how to choose one, and the village is still there', await until(() => p.q('.lv-note') && !p.q('.lv-note').hidden) && !!p.q('.lv-art svg'), p.probe().listState);
+    p.probe().give(LONG);
+    check('a person for each task that fits, and a sign for each group', p.all('.lv-p').length === p.probe().place.people.length && p.all('.lv-g').length === 6);
+    const who = p.q('.lv-p'), words = p.probe().place.people[0].task.text;
+    mouse(who, 'pointerover');
+    check('*** pointing at somebody shows their task ***', !p.q('.lv-pop').hidden && p.q('.lv-pop').textContent.includes(words), p.q('.lv-pop').textContent);
+    const off = p.bus.subscribe(SPEECH_OPEN_TOPIC, (m) => { p.opened.push(m); m.claim(); });
+    mouse(who, 'pointerdown'); who.click();
+    check('*** and a mouse press opens the real list ***', p.opened[0]?.module === 'todo' && p.went.length === 0, J(p.opened));
+    off(); who.click();
+    check('where nothing opens a panel, it goes to the list’s own page', p.went[0]?.startsWith('/modules.html?m=todo'));
+    mouse(who, 'pointerdown', 'touch'); who.click();
+    check('a finger cannot point, so its first press shows the task and a button', !p.q('.lv-card').hidden && p.q('.lv-card').textContent.includes(words) && !!p.q('[data-lv-open]') && p.went.length === 1);
+    p.q('[data-lv-shut]').click();
+    p.all('.lv-g').at(-1).click();
+    check('a group’s sign lists its tasks, and says how many more there are', p.all('.lv-card li').length === 40 && /And \d+ more/.test(p.q('.lv-card').textContent) && p.q('.lv-card').textContent.includes('Each tent is'));
+    p.q('[data-lv-shut]').click();
+    p.bus.publish(`${TYPE}/next`); p.bus.publish(`${TYPE}/select`);
+    check('one switch reaches a group in a press', !p.q('.lv-card').hidden && p.q('.lv-card h3').textContent.startsWith('Overdue'), p.q('.lv-card').textContent.slice(0, 40));
+    p.bus.publish(`${TYPE}/next`); p.bus.publish(`${TYPE}/next`); p.bus.publish(`${TYPE}/select`);
+    check('and then walks the card’s own buttons, so it can close it', p.q('.lv-card').hidden);
+    const art = p.q('.lv-art svg');
+    p.probe().draw();
+    check('nothing changed, so nothing is drawn again', p.q('.lv-art svg') === art);
+    p.state.set({ look: 'toon' });
+    check('a setting changes it at once', await until(() => p.q('.lv-art svg') !== art));
+    p.end();
+    check('put away, nothing is left', p.el.innerHTML === '');
+  }
+  {
+    const p = panel({ saved: { cardSec: 3 } });
+    p.probe().give([task(1, { text: '<img src=x onerror=alert(1)>' })]);
+    p.q('.lv-g').click();
+    check('a task’s words are only words', !p.q('.lv-card img') && !p.q('.lv-people img'));
+    check('a card left open closes by itself', await until(() => p.q('.lv-card').hidden, 5000));
+    p.end();
+  }
+  {
+    const fields = getManifest(TYPE).settings;
+    const list = typeof fields === 'function' ? fields() : fields;
+    const errs = auditFields(list.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', !errs.length, J(errs));
+    check('a broken saved row is the defaults', J(settingsNow({ by: 'x', most: 'lots', sky: 3, clothes: null })) === J({ ...DEFAULTS }) && settingsNow({ most: 999 }).most === 60);
+  }
+
+  applyTheme(document.getElementById('live'), 'default'); applyTheme(document.getElementById('short'), 'default');
+  const live = panel({ host: document.getElementById('live') }); live.probe().give(LONG, AIS);
+  const short = panel({ host: document.getElementById('short'), now: EVENING, saved: { clothes: CLOTHES.find((c) => c !== 'medieval') } });
+  short.probe().give(parseTodo('- [ ] Water the plants\n- [ ] Fix the gate\n- [x] Sweep the porch\n').tasks);
+  const signs = live.all('.lv-g').map((e) => e.getBoundingClientRect());
+  check('the signs do not run into each other', signs.every((r, i) => !i || r.left >= signs[i - 1].right - 1), J(signs.map((r) => [Math.round(r.left), Math.round(r.right)])));
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

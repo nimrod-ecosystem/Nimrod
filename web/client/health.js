@@ -125,6 +125,7 @@ export const HEALTH_EXPECT = {
   module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
   stranded: { idle: true },   // row 2.881: a camp waits for as long as it takes
   inventory: { idle: true },   // row 2.896: a bag waits to be opened
+  living_village: { idle: true },   // row 2.902: a picture; nothing has to be pressed
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
