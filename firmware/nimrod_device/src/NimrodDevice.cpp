@@ -297,6 +297,11 @@ static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const Stri
       if (strcmp(method, "GET") == 0) code = got;
     }
   }
+  // One that never began (-11: the whole wait), or was never asked (-1, -2). 0.3.16's hour had a wait of 5 s in most
+  // stretches of ten minutes and nothing that said when, or on which connection.
+  else if (code < 0)
+    Serial.printf("nimrod: no answer at %lu s: %s, error %d, free heap %u\n", (unsigned long)(millis() / 1000),
+                  &client == &tls ? "press connection" : "second connection", code, (unsigned)ESP.getFreeHeap());
   http.end();   // with reuse, and the site not asking to close, this leaves the connection open (it clears the headers)
   return code;
 }

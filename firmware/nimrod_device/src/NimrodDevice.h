@@ -37,7 +37,7 @@ struct Config {
 #ifdef NIMROD_VERSION
   const char *version = NIMROD_AS_TEXT(NIMROD_VERSION);
 #else
-  const char *version = "0.3.16";
+  const char *version = "0.3.17";
 #endif
 };
 
