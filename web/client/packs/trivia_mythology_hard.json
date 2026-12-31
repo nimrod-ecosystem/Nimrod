@@ -216,6 +216,7 @@
   },
   {
    "question": "In the Aztec myth of Huitzilopochtli's conception, what does Coatlicue find and place in her waistband?",
+   "afterReading": true,
    "answers": [
     "A jade bead",
     "A ball of feathers",
@@ -234,6 +235,7 @@
   },
   {
    "question": "On which mount does Coatlicue give birth to Huitzilopochtli, who then defeats his brothers?",
+   "afterReading": true,
    "answers": [
     "Mount Tepeyac",
     "Mount Chapultepec",
@@ -252,6 +254,7 @@
   },
   {
    "question": "Which blue serpent does the newborn Huitzilopochtli use to kill his half-sister Coyolxauhqui?",
+   "afterReading": true,
    "answers": [
     "Xiuhcoatl",
     "Quetzalcoatl",
@@ -344,6 +347,7 @@
   },
   {
    "question": "According to the Kojiki, Amaterasu was born when Izanagi purified which part of himself?",
+   "afterReading": true,
    "answers": [
     "His left eye",
     "His right eye",
@@ -362,6 +366,7 @@
   },
   {
    "question": "In what year was the Kojiki, a Japanese chronicle of ancient myths, recorded?",
+   "afterReading": true,
    "answers": [
     "645 CE",
     "720 CE",
@@ -1046,6 +1051,7 @@
   },
   {
    "question": "In the Sumerian cycle, which sister of Dumuzid stays in the underworld in his place for part of the year?",
+   "afterReading": true,
    "answers": [
     "Duttur",
     "Geshtinanna",
@@ -1103,6 +1109,7 @@
   },
   {
    "question": "In the Sumerian poem \"Inanna Prefers the Farmer\", which farmer competes with Dumuzid for Inanna's hand?",
+   "afterReading": true,
    "answers": [
     "Emesh",
     "Enten",
@@ -1160,6 +1167,7 @@
   },
   {
    "question": "In the Kalevala, which giant swallows and later disgorges Väinämöinen?",
+   "afterReading": true,
    "answers": [
     "Kullervo",
     "Vipunen",
@@ -1179,6 +1187,7 @@
   },
   {
    "question": "Which sullen slave in the Kalevala kills Ilmarinen's wife and ravishes his own sister?",
+   "afterReading": true,
    "answers": [
     "Lemminkäinen",
     "Joukahainen",
@@ -1198,6 +1207,7 @@
   },
   {
    "question": "Aino, who chooses death over marrying Väinämöinen, is the sister of which character?",
+   "afterReading": true,
    "answers": [
     "Ilmarinen",
     "Lemminkäinen",
@@ -1682,6 +1692,7 @@
   },
   {
    "question": "Who kills Drona on the fifteenth day of the Kurukshetra war?",
+   "afterReading": true,
    "answers": [
     "Shikhandi",
     "Satyaki",
@@ -1757,6 +1768,7 @@
   },
   {
    "question": "On whom does Karna spend his one unfailing weapon, the Vasavi shakti?",
+   "afterReading": true,
    "answers": [
     "Abhimanyu",
     "Arjuna",
@@ -1776,6 +1788,7 @@
   },
   {
    "question": "Whom does Arjuna kill on the fourteenth day to keep his vow to do so before sunset?",
+   "afterReading": true,
    "answers": [
     "Bhagadatta",
     "Shalya",

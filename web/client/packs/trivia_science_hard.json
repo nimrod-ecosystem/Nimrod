@@ -194,6 +194,7 @@
   },
   {
    "question": "At which German university did Fritz Haber develop his 1909 laboratory method for making ammonia from nitrogen and hydrogen?",
+   "afterReading": true,
    "answers": [
     "Heidelberg",
     "Göttingen",
@@ -212,6 +213,7 @@
   },
   {
    "question": "The first industrial ammonia plant using the Haber-Bosch process began operating in 1913 at which German site?",
+   "afterReading": true,
    "answers": [
     "Oppau",
     "Leuna",
@@ -230,6 +232,7 @@
   },
   {
    "question": "Which metal served as the catalyst in Fritz Haber's original 1909 laboratory synthesis of ammonia?",
+   "afterReading": true,
    "answers": [
     "Platinum",
     "Iron",
@@ -267,6 +270,7 @@
   },
   {
    "question": "To build a commercial ammonia plant, Carl Bosch and colleagues tested roughly how many catalysts?",
+   "afterReading": true,
    "answers": [
     "Roughly 250",
     "Roughly 2,500",
@@ -393,6 +397,7 @@
   },
   {
    "question": "Roughly what is the average slope of Olympus Mons, which gives the shield volcano its low, squat profile?",
+   "afterReading": true,
    "answers": [
     "About 5 percent",
     "About 15 percent",
@@ -448,6 +453,7 @@
   },
   {
    "question": "In the tun state, a tardigrade's metabolism drops to roughly what fraction of normal levels?",
+   "afterReading": true,
    "answers": [
     "About 1 percent",
     "About 10 percent",
@@ -556,6 +562,7 @@
   },
   {
    "question": "Radio signals measured during the Huygens probe's descent strongly suggested an ocean at what depth beneath Titan's surface?",
+   "afterReading": true,
    "answers": [
     "55 to 80 km",
     "5 to 8 km",
@@ -611,6 +618,7 @@
   },
   {
    "question": "A superconductor in the Meissner state is a perfect diamagnet. What magnetic susceptibility does it have?",
+   "afterReading": true,
    "answers": [
     "Zero",
     "+1",
@@ -629,6 +637,7 @@
   },
   {
    "question": "In which year did Dmitri Mendeleev predict the existence of gallium, along with its low melting point and density?",
+   "afterReading": true,
    "answers": [
     "1869",
     "1871",
@@ -683,6 +692,7 @@
   },
   {
    "question": "Which PhD student of Rosalind Franklin worked with her at King's College London to take the famous X-ray image known as Photograph 51?",
+   "afterReading": true,
    "answers": [
     "Maurice Wilkins",
     "Raymond Gosling",
@@ -702,6 +712,7 @@
   },
   {
    "question": "According to Franklin's lab notebook, DNA was exposed to X-rays for how long to take Photograph 51?",
+   "afterReading": true,
    "answers": [
     "6 hours",
     "22 hours",
@@ -775,6 +786,7 @@
   },
   {
    "question": "The James Webb Space Telescope is not parked at L2 but orbits it. How long does one circuit of its halo orbit take?",
+   "afterReading": true,
    "answers": [
     "About 27 days",
     "About 168 days",
@@ -847,6 +859,7 @@
   },
   {
    "question": "On the Mohs scale's absolute hardness, diamond (10) is about how many times as hard as corundum (9)?",
+   "afterReading": true,
    "answers": [
     "About 1.1 times",
     "About 4 times",
@@ -1263,6 +1276,7 @@
   },
   {
    "question": "Why did Bartlett's finding that PtF6 oxidises O2 suggest to him that it might also react with xenon?",
+   "afterReading": true,
    "answers": [
     "Xenon's atomic radius is almost identical to that of O2",
     "Xenon's first ionization energy is almost identical to that of O2",
@@ -1300,6 +1314,7 @@
   },
   {
    "question": "Bartlett formulated his product as Xe⁺[PtF6]⁻. What did later work suggest it actually was?",
+   "afterReading": true,
    "answers": [
     "A pure sample of xenon hydrate",
     "A clathrate of xenon trapped in platinum metal",
@@ -1318,6 +1333,7 @@
   },
   {
    "question": "Which of these noble gas compounds has actually been synthesised?",
+   "afterReading": true,
    "answers": [
     "Neon difluoride",
     "Krypton difluoride",
@@ -1463,6 +1479,7 @@
   },
   {
    "question": "Transposable elements are now known to make up up to roughly what share of the maize genome?",
+   "afterReading": true,
    "answers": [
     "About 15%",
     "About 45%",

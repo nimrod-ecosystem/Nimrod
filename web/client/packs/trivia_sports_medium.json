@@ -382,6 +382,7 @@
   },
   {
    "question": "What was Wilt Chamberlain's scoring average for the 1961–62 season, the year of his 100-point game?",
+   "afterReading": true,
    "answers": [
     "38.4 points",
     "44.8 points",
@@ -400,6 +401,7 @@
   },
   {
    "question": "Before his 100-point night, what was the overall NBA single-game scoring record, set by Chamberlain himself earlier in 1961–62?",
+   "afterReading": true,
    "answers": [
     "62 points",
     "71 points",

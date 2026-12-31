@@ -12,6 +12,7 @@
  "items": [
   {
    "question": "According to the Sumerian king list, Gilgamesh of Uruk reigned after which event?",
+   "afterReading": true,
    "answers": [
     "The Flood",
     "The fall of Akkad",
@@ -456,6 +457,7 @@
   },
   {
    "question": "Roughly how many blocks does the Great Pyramid of Khufu contain, by Smarthistory's estimate?",
+   "afterReading": true,
    "answers": [
     "About 230,000",
     "About 900,000",
@@ -695,6 +697,7 @@
   },
   {
    "question": "Which Olmec site's colossal heads are believed to be the oldest and the most skilfully executed?",
+   "afterReading": true,
    "answers": [
     "La Venta",
     "San Lorenzo",
@@ -713,6 +716,7 @@
   },
   {
    "question": "Around 900 BC, which Olmec center succeeded San Lorenzo as the civilization's main center?",
+   "afterReading": true,
    "answers": [
     "Chalcatzingo",
     "Teopantecuanitlán",
@@ -731,6 +735,7 @@
   },
   {
    "question": "Two of the colossal heads at San Lorenzo were re-carved from what earlier monuments?",
+   "afterReading": true,
    "answers": [
     "Giant basalt stelae",
     "Ballcourt markers",
@@ -2064,6 +2069,7 @@
   },
   {
    "question": "The eight-sided Tower of the Winds in Athens once had a bronze weather vane on top. Which figure from myth held the pointer?",
+   "afterReading": true,
    "answers": [
     "A Triton",
     "A Siren",

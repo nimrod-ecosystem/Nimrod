@@ -12,6 +12,7 @@
  "items": [
   {
    "question": "Besides pointillism, which painting technique is credited to Georges Seurat as his own devising?",
+   "afterReading": true,
    "answers": [
     "Tachisme",
     "Chromoluminarism",
@@ -48,6 +49,7 @@
   },
   {
    "question": "Which painter was most strongly influenced by Seurat's pointillism and went on to paint in the same idiom?",
+   "afterReading": true,
    "answers": [
     "Henri Fantin-Latour",
     "Gustave Caillebotte",
@@ -67,6 +69,7 @@
   },
   {
    "question": "In which year did the Prado's catalog first list Velázquez's painting under the title Las Meninas?",
+   "afterReading": true,
    "answers": [
     "1798",
     "1852",
@@ -233,6 +236,7 @@
   },
   {
    "question": "Which art dealer of Picasso's said that Les Demoiselles d'Avignon marked the \"beginning of Cubism\"?",
+   "afterReading": true,
    "answers": [
     "Ambroise Vollard",
     "Paul Rosenberg",
@@ -1703,6 +1707,7 @@
   },
   {
    "question": "Which pattern ringing the bottom edge of each can in Campbell's Soup Cans was handstamped, not painted?",
+   "afterReading": true,
    "answers": [
     "Acanthus scroll",
     "Greek key",
@@ -1777,6 +1782,7 @@
   },
   {
    "question": "Unlike his Primavera, Botticelli's Birth of Venus was painted in tempera on what support?",
+   "afterReading": true,
    "answers": [
     "Poplar panel",
     "Copper plate",

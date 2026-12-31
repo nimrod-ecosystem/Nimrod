@@ -248,6 +248,7 @@
   },
   {
    "question": "How many great vows (mahavratas) of renunciation did Mahavira teach, one more than his predecessor Parshvanatha had preached?",
+   "afterReading": true,
    "answers": [
     "Five",
     "Three",
@@ -483,6 +484,7 @@
   },
   {
    "question": "In which year was the Bábí faith, the movement from which the Baháʼí Faith grew, founded in Iran?",
+   "afterReading": true,
    "answers": [
     "1844",
     "1817",
