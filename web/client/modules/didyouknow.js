@@ -28,6 +28,7 @@ import { loadResearch, sharedResearch, forgetResearchForTest } from '../research
 import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
+import { historyHub } from '../history_hub.js';
 import { originHtml, withOrigin, loadOrigins } from '../word_origin.js';   // where a word came from (row 2.907)
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -56,7 +57,7 @@ export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 
 // they take half the panel, and most panels are small. AGAINST: nobody sees a map they did not ask for; "Always" is one row away.
 export const DYK_MAP_DATES = Object.freeze(['press', 'always']);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', factPoints: FACT_POINTS_FIELD.default });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
@@ -84,6 +85,10 @@ export const DYK_SETTINGS = [
   { key: 'mapDates', label: 'Map and dates', kind: 'choice', default: 'press', level: 'standard',
     options: [{ value: 'press', label: 'When asked, from the bar' }, { value: 'always', label: 'Always, when a card has a place or a date' }],
     note: 'A map with the place on it, and a timeline with what else was happening then. A card with neither shows neither.' },
+  { key: 'leads', label: 'Map, timeline, and notes beside it', default: false, level: 'standard', onLabel: 'Show what this card is about', offLabel: 'Go their own way',
+    note: 'For a dashboard with Map of history, What else was happening, or a Timeline that shows what Through history has chosen. Pressing something there shows it here.' },
+  { key: 'onlyDated', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a date', offLabel: 'All of them',
+    note: 'For a timeline beside it. Words and most quotes have no date yet.' },
   FACT_POINTS_FIELD,
   ASK_FIELD,
   PANEL_BUTTONS_FIELD,
@@ -107,6 +112,7 @@ export function dykConfig(s = {}) {
   if (!WORD_RANGES[c.wordLevel]) c.wordLevel = c.wordLevel === 'all' ? 'all' : Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'auto';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
+  c.leads = c.leads === true; c.onlyDated = c.onlyDated === true;
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
   c.factPoints = FACT_POINTS_FIELD.options.some((o) => o.value === Number(c.factPoints)) ? Number(c.factPoints) : FACT_POINTS_FIELD.default;
   return c;
@@ -228,7 +234,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -266,7 +272,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   // card in a game, with no bar to ask from.
   let openFor = null;    // the card it was pressed open on
   let side = null;       // { id, el, view }
-  const hasWhere = (it) => maps && !!it && !canMore(it) && !!(it.place || it.when);
+  const hasWhere = (it) => maps && !leads() && !!it && !canMore(it) && !!(it.place || it.when);
   const whereLabel = (it) => { const what = it.place && it.when ? 'map and dates' : it.place ? 'map' : 'dates';
     return openFor === it.id ? `Hide ${what}` : what.charAt(0).toUpperCase() + what.slice(1); };
   const whereAsked = (it) => hasWhere(it) && cfg().mapDates === 'press';
@@ -322,6 +328,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     list = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
     // Their level was not picked here, so it never empties a panel (a topic whose only words are basic ones).
     if (!list.length && cfg().wordLevel === 'auto') list = all;
+    if (cfg().onlyDated) list = list.filter((it) => it.when);
     // Where each word came from, read once a page and only when words are shown (`origins`; word_origin.js).
     if (words) list = list.map((it) => withOrigin(it, words));
     else if (origins && !asking && list.some((it) => it.kind === 'word')) {
@@ -329,7 +336,19 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
         (err) => { asking = null; console.warn('didyouknow: where words came from', err); });
     }
   }
-  function current() { return list.length ? list[pos() % list.length] : null; }
+  // LEADING THE HISTORY PANELS (row 2.907; Mike, 2026-12-30: "split it out into separate modules if you want them on the same dashboard").
+  // They follow one choice (history_hub.js), and this card is it. What somebody presses there shows here as a `guest`, until the next card.
+  let guest = null, led = false;
+  const leads = () => !!hub && cfg().leads && cfg().show !== 'verse';
+  function lead() { if (!torn && leads() && current()) { led = true; hub.lead(current()); } }
+  function follow() {
+    const it = leads() && led ? hub.current() : null;
+    if (torn || !it || it.id === current()?.id) return;
+    guest = words ? withOrigin(it, words) : it;
+    render(); arm(); onChanged(current());
+  }
+  const offHub = hub ? [hub.subscribe(follow), hub.onTouch(() => { if (leads()) arm(); })] : [];
+  function current() { return guest || (list.length ? list[pos() % list.length] : null); }
   function arm() {
     if (timer != null) { clearTimer(timer); timer = null; }
     if (!torn && cfg().show === 'verse') {
@@ -390,7 +409,9 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function move(d, { auto = false } = {}) {
     if (!list.length) return;
     openFor = null;
-    const to = pos() % list.length + d;
+    // Previous, from one that was pressed on another panel, goes back to the card that was up.
+    const to = pos() % list.length + (guest && d < 0 ? 0 : d);
+    guest = null;
     if (to >= list.length && list.length > 1) {
       // A ROUND IS OVER: everything has been shown. A new order, and its first card is never the one just shown.
       const was = current()?.id;
@@ -408,6 +429,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
     if (auto) facts?.closed(); else facts?.opened(current());
     onChanged(current());
+    lead();
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
     arm();
     return auto;
@@ -420,7 +442,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   };
   mount?.addEventListener?.('click', onClick);
   render();
-  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
+  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); lead(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
     // A switch's Next opens a verse's "more" and goes through its parts, then back to the verse: there is no next verse until tomorrow.
@@ -431,11 +453,11 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
     moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
-    refresh() { recompute(); render(); arm(); },
+    refresh() { if (!leads()) guest = null; recompute(); render(); lead(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
     current, size: () => list.length, ready, extra: () => extra,
-    destroy() { torn = true; dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; for (const off of offHub) off(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -525,7 +547,7 @@ registerModule(
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
-        panel = mountDidYouKnow(mount, { origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        panel = mountDidYouKnow(mount, { hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
