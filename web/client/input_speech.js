@@ -898,7 +898,7 @@ const PLAY_SEAT_WORDS = ['player', 'players', 'person', 'people'];
 //                         people and every game is hundreds of near-identical phrases - the shape such an engine
 //                         mis-hears worst. Open recognition (the default) hears all of them with no list.
 //   PLAY_HINTS_MAX 60     names handed to a Whisper-class engine as hints (a prompt: likelier, never forced). Enough for
-//                         a household and every game; a longer prompt costs speed and starts to bias ordinary speech.
+//                         a large household; a longer prompt costs speed and starts to bias ordinary speech.
 export const PLAY_GRAMMAR_MAX = 300;
 export const PLAY_HINTS_MAX = 60;
 
@@ -1078,17 +1078,20 @@ export function playPhrases(vocab, { max = PLAY_GRAMMAR_MAX } = {}) {
 }
 
 /**
- * The words a Whisper-class engine is leant towards (its `setHints`): every person's name and every game's, as they
- * are written (a hint is a prompt, so "Siobhan" helps where "siobhan" may not), people first, at most PLAY_HINTS_MAX.
+ * The words a Whisper-class engine is leant towards (its `setHints`): every person's name, as it is written (a hint is a prompt,
+ * so "Siobhan" helps where "siobhan" may not), and "do not disturb", at most PLAY_HINTS_MAX.
+ * *** NOT THE GAMES AND MODULES ANY MORE (2026-12-31). *** They were here, up to sixty names, and it leant the wrong way. Computer voices
+ * with a room's noise, on the desktop's own small.en: "ask Robin about do not disturb" came back with "Avatar" for "about", with "Book" on the
+ * end, and one clip ran on for a minute, holding up all that was said after it. The same clips with only the names and these words came back
+ * right, and about a third sooner. The titles are ordinary words, which it knows without being told.
  */
+export const COMMAND_HINTS = Object.freeze(['do not disturb']);
 export function playHints(vocab, { max = PLAY_HINTS_MAX } = {}) {
   const v = cleanVocab(vocab);
   const out = [];
   const add = (s) => { const t = String(s || '').trim(); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
   for (const p of v.people) if (p.id !== PLAY_GUEST_ID) add(p.name || p.names[0]);
-  for (const g of v.games) add(g.name || g.names[0]);
-  // voice open: the modules "open <module>" knows, after the games (a game is also a module; it is not added twice).
-  for (const m of v.modules || []) if (!m.hidden) add(m.name || m.names[0]);
+  if (out.length) COMMAND_HINTS.forEach(add);      // nobody known: nothing to send, as before
   return out.slice(0, Math.max(0, Math.floor(Number(max)) || 0));
 }
 
@@ -2518,6 +2521,8 @@ export function attachSpeech(input, {
     try { const v = playAs(); return v && typeof v === 'object' ? playVocabulary(v) : null; }
     catch (err) { console.error('speech: play as', err); return null; }
   }
+  // The people here but the screen's own person, by name: "Robin, do not disturb" is read by whom it names (dnd.js `dndFor`).
+  const othersNow = () => (playVocabNow()?.people || []).filter((p) => p.id !== PLAY_GUEST_ID && p.id !== PLAY_SELF_ID).map((p) => p.name || p.names[0]);
   // The names as hints for an engine that takes them, layered over subtitle learning's (`layerHints`), only when
   // they change. The layer is made the first time there is a name to send, so a host with none changes nothing.
   let hintLayer = null;
@@ -2661,7 +2666,7 @@ export function attachSpeech(input, {
   // WOULD THESE WORDS, SAID TO THE SCREEN, DO SOMETHING EXACTLY? The same matchers as `heard`, in no order: only yes or no.
   function isCommand(t) {
     if (!t) return false;
-    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
+    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t, othersNow()) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
     if (settingAskFor(t) !== null) return true;
     const pv = playVocabNow();
     if (!pv) return false;
@@ -2847,7 +2852,7 @@ export function attachSpeech(input, {
       }
       // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js `dndFor`): Mike's "give two minute warning for do not disturb" is
       // eight words, past the table's four, so it is read as a sentence -- and only when said to the screen.
-      const dn = toScreen ? dndFor(rawRest(text, w)) : null;
+      const dn = toScreen ? dndFor(rawRest(text, w), othersNow()) : null;
       if (dn) {
         closeWindow('command');   // one wake, one command
         report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
