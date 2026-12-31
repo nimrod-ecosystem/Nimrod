@@ -2270,6 +2270,9 @@ Shared Q | Shared A` });
     const both = F.questionsFromRead([paid('q1'), paid('venice'), paid('plain')], items, { asked: [wrote(1, 'venice'), wrote(2, 'plain'), wrote(3, 'venice'), wrote(4, 'twenties'), { question: 'Another?' }] });
     check('*** a written question about what was read comes before the one made from its words, and each card gives one before any gives two ***',
       JSON.stringify(both.map((q) => q.question.slice(0, 11))) === JSON.stringify(['Question 2?', 'Question 1?', 'Who said th', 'Question 3?', 'Which year ']), JSON.stringify(both.map((q) => q.question)));
+    const pack2 = { items: [{ question: 'common', answers: ['a', 'b'], correct: 'a' }, { question: 'obscure', answers: ['a', 'b'], correct: 'a', about: 'venice', afterReading: true }] };
+    check('*** one marked for after reading is not in the general pool, and is there for somebody who has read its card ***',
+      packToTriviaBank(pack2).map((r) => r.question).join() === 'common' && packToTriviaBank(pack2, { afterReading: true }).map((r) => r.question).join() === 'obscure');
     check('a pack\'s row keeps what it is about', packToTriviaBank({ items: [{ question: 'q', answers: ['a', 'b'], correct: 'a', about: 'venice' }] })[0].about === 'venice');
     const site = find(await loadResearch(), { kind: ['fact', 'word', 'quote'] }), all = site.map((x) => F.questionFrom(x, site)).filter(Boolean);
     const part = (n) => /\((played|voiced) by/i.test(n), said = all.filter((q) => /^Who said/.test(q.question));

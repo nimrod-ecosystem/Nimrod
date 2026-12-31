@@ -72,7 +72,7 @@ export function triviaClues(items) {
     const word = String(it?.correct || '').toLowerCase();
     const clue = String(it?.question || '').trim();
     if (!plain(word) || word.length < WORD_MIN || !clue || clue.length > CLUE_MAX) continue;
-    if (it.picture || it.needsPicture || it.spell || NEEDS_MORE.test(clue) || givesAway(clue, word)) continue;
+    if (it.afterReading || it.picture || it.needsPicture || it.spell || NEEDS_MORE.test(clue) || givesAway(clue, word)) continue;
     const from = itemSources(it.source)[0];
     out.push({ word, clue: datesInText(clue), level: difficultyLevel(it.difficulty) || 1, kind: 'trivia', ...(from?.title ? { from: from.title } : {}) });
   }

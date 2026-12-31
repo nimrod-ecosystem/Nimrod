@@ -2728,6 +2728,7 @@
   {
    "question": "Ruth Belville of London made her living, until 1940, by selling what?",
    "about": "facts__history__101",
+   "afterReading": true,
    "answers": [
     "Secondhand umbrellas",
     "Weather forecasts",
@@ -2747,6 +2748,7 @@
   {
    "question": "In the 1250s, which animal could Londoners watch fishing in the River Thames?",
    "about": "facts__history__119",
+   "afterReading": true,
    "answers": [
     "A Siberian tiger",
     "A white bear",

@@ -253,8 +253,9 @@ export function parseBank(text) {
 // `sources` (2026-10-04): the item's own source (packs.js PER-ITEM SOURCES), normalised, for "Show where the
 // answer comes from". Only when it names one — an item from a pack written before per-item sources carries
 // nothing, and shows nothing. NOT `source`: that field is a lesson question's transcript line (below).
-export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
-  return (pack.items || []).map((it) => {
+// A question marked `afterReading` (packs.js) is left out unless it is asked for: `{ afterReading: true }` gives those and no others.
+export function packToTriviaBank(pack, { base = '/packs/', afterReading = false } = {}) {
+  return (pack.items || []).filter((it) => (it.afterReading === true) === afterReading).map((it) => {
     const row = {
       question: it.question,
       answer: it.correct,
@@ -270,6 +271,7 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
     // difficultyLevel: very easy 1, easy 2, medium 3, hard 4). Only when it has one; see QUESTIONS AT EVERY LEVEL below.
     const level = difficultyLevel(it.difficulty);
     if (level) row.level = level;
+    if (afterReading) row.afterReading = true;
     if (it.about) row.about = it.about;            // the fact or quote it asks about (../fact_questions.js)
     if (it.category) row.category = it.category;   // its subject, which has its own level (trivia_levels.js)
     // `spell` (2026-10-07, ../spell_aloud.js): its answers are spellings, read aloud letter by letter.
@@ -588,6 +590,13 @@ function loadPackCached(id) {
   p.catch(() => packCache.delete(id));
   packCache.set(id, p);
   return p;
+}
+
+/** Questions for somebody who has read the card they are about (`afterReading`, ../packs.js), from the packs this page already asked for:
+ *  fetching every pack for a few of these would cost a panel set to one pack about a megabyte. A pack that does not load gives none. */
+async function afterReadingRows() {
+  const all = await Promise.all([...packCache.values()].map((p) => p.then((pack) => packToTriviaBank(pack, { afterReading: true })).catch(() => [])));
+  return all.flat();
 }
 
 /**
@@ -1587,9 +1596,9 @@ registerModule(
         if (dead || !ledger) return;       // closed while it loaded: destroy() has let the ledger go
         const events = ledger.events();
         if (!readIds(events).length) return;
-        const index = await (ctx.getResearch || sharedResearch)();
+        const [index, kept] = await Promise.all([(ctx.getResearch || sharedResearch)(), afterReadingRows()]);
         // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
-        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content), { asked: bank });
+        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content), { asked: [...bank, ...kept] });
       } catch (err) { console.error('trivia: what was read', err); }
     }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").
@@ -2023,7 +2032,7 @@ registerModule(
         try {
           ladder = createAdaptiveSession({
             cfg: () => ({ ...cfg, review: 'off', aiWrite: 'off' }),
-            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.filter((b) => b.readId).map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
+            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.filter((b) => b.readId || b.afterReading).map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
               return game && game !== GAME ? all.filter((b) => b.game === game) : all; },
             spanFor: (game) => subjects.get(game)?.span || spanAll(),
             levelName: (n, game) => nameOf(clampStep(n, subjects.get(game)?.span || spanAll())),

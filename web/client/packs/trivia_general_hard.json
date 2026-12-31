@@ -2663,6 +2663,7 @@
   {
    "question": "Ralph Teetor thought up cruise control while riding with a driver who kept changing speed. What was unusual about Teetor?",
    "about": "facts__inventions__117",
+   "afterReading": true,
    "answers": [
     "He was a monk",
     "He was a jockey",
