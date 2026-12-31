@@ -12,10 +12,13 @@ WHAT CROSSES THE WIRE, AND WHY IT IS STILL NOT A TOPIC (drive.py's rule).
               refuses the rest (client/screen_bar.js), so an id made up here opens nothing.
   pad         a DRIVER's: move, scroll, click, down, up, with bounded numbers. The words are a fixed list.
   bar-watch   a DRIVER saying it wants the bar, or no longer does.
+  shows-ask   a DRIVER asking ONE screen what is on it, for a note left from the phone (client/phone_note.js). It is not a press.
+  shows       the SCREEN's answer, in the words a comment made there carries (client/talk_note.js showsWords). app.py passes both only for
+              the account the screens belong to: a helper who may press buttons is not told more than the buttons say.
 Nothing is stored. Everything a page sends is rebuilt here field by field; a field not named below does not travel.
 
 The numbers, argued (nobody tunes them, so not settings): a bar has about 20 buttons and a word game lends about 10 more,
-so 120 leaves room; 60 characters is longer than any button's words; 200 dashboards is more than a list on a phone is
+so 120 leaves room; 1000 characters is the longest thing a comment says was on show, with some over; 60 characters is longer than any button's words; 200 dashboards is more than a list on a phone is
 good for; a phone sends its finger at most 30 times a second (client/phone_bar.js), so 60 a second lets clicks through.
 """
 from __future__ import annotations
@@ -26,6 +29,7 @@ import re
 MAX_ITEMS = 120
 MAX_BOARDS = 200
 MAX_WORDS = 60
+MAX_SHOWS = 1000
 MAX_PX = 400                 # the furthest one `pad` message moves: a finger crossing a whole phone at once
 PAD_PER_S = 60.0
 ID_RE = re.compile(r"^[\w:.\-]{1,120}$")
@@ -34,8 +38,8 @@ CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 PAD_OPS = frozenset({"move", "scroll", "click", "right", "down", "up"})
 
 
-def _words(v) -> str:
-    return CONTROL.sub("", v).strip()[:MAX_WORDS] if isinstance(v, str) else ""
+def _words(v, most: int = MAX_WORDS) -> str:
+    return CONTROL.sub("", v).strip()[:most] if isinstance(v, str) else ""
 
 
 def _id(v) -> str:
@@ -89,7 +93,18 @@ def parse_bar_watch(raw) -> dict | None:
     return {"type": "bar-watch", "on": raw["on"]} if isinstance(raw.get("on"), bool) else None
 
 
-PARSERS = {"bar": parse_bar, "bar-press": parse_bar_press, "pad": parse_pad, "bar-watch": parse_bar_watch}
+def parse_shows_ask(raw) -> dict | None:
+    ok = isinstance(raw.get("screen"), str) and SCREEN_RE.match(raw["screen"])
+    return {"type": "shows-ask", "screen": raw["screen"]} if ok else None
+
+
+def parse_shows(raw) -> dict | None:
+    words = _words(raw.get("words"), MAX_SHOWS)
+    return {"type": "shows", "words": words} if words else None
+
+
+PARSERS = {"bar": parse_bar, "bar-press": parse_bar_press, "pad": parse_pad, "bar-watch": parse_bar_watch,
+           "shows-ask": parse_shows_ask, "shows": parse_shows}
 
 
 class BarWatch:

@@ -6,7 +6,7 @@ import json
 import os
 import tempfile
 
-from bar_relay import MAX_ITEMS, MAX_PX, MAX_WORDS, BarWatch
+from bar_relay import MAX_ITEMS, MAX_PX, MAX_SHOWS, MAX_WORDS, BarWatch
 from drive import parse_message
 
 passed = failed = 0
@@ -46,6 +46,10 @@ check("the trackpad's words are a fixed list, its numbers bounded",
       and parse_message({"type": "pad", "screen": S1, "op": "click", "x": 4}) == {"type": "pad", "screen": S1, "op": "click"}
       and all(parse_message({"type": "pad", "screen": S1, **bad}) is None for bad in (
           {"op": "type"}, {"op": ["move"]}, {"op": "move"}, {"op": "move", "x": True, "y": 1}, {"op": "move", "x": float("nan"), "y": 1})))
+check("what is on show: asked of one screen, answered in words that are cut, and nothing else",
+      parse_message({"type": "shows-ask", "screen": S1, "x": 1}) == {"type": "shows-ask", "screen": S1} and parse_message({"type": "shows-ask"}) is None
+      and parse_message({"type": "shows", "words": "Page /kiosk\n", "html": "x"}) == {"type": "shows", "words": "Page /kiosk"}
+      and parse_message({"type": "shows", "words": " "}) is None and len(parse_message({"type": "shows", "words": "w" * 5000})["words"]) == MAX_SHOWS)
 w, a, b = BarWatch(), object(), object()
 check("who asked", w.set(a, True, owner=True) and not w.set(a, True) and w.among([a, b]) == [a] and w.set(a, False) and len(w) == 0)
 
@@ -115,6 +119,17 @@ with ws_("pat", "screen", "&screenId=tv-device-1&screenName=TV") as TV, ws_("pat
     check("*** a login that may only call does not ***", not of(drain(CALLER), "bar"))
     check("another screen does not", not of(drain(DESK), "bar"))
     sid = got[0]["screen"]
+    say(PHONE, type="shows-ask", screen=sid); drain(PHONE)
+    m = drain(TV)
+    check("a phone asks what is on show, and nobody is told somebody is helping", of(m, "shows-ask") == [{"type": "shows-ask"}] and not of(m, "presence"), m)
+    check("another screen is not asked", not of(drain(DESK), "shows-ask"))
+    say(TV, type="shows", words="Showing Clock"); drain(TV)
+    check("the answer reaches the phone, with which screen", of(drain(PHONE), "shows") == [{"type": "shows", "words": "Showing Clock", "screen": sid}])
+    check("*** and nobody else: not a helper, not a caller, not another screen ***", not any(of(drain(x), "shows") for x in (HELPER, CALLER, DESK)))
+    say(HELPER, type="shows-ask", screen=sid); say(CALLER, type="shows-ask", screen=sid); drain(HELPER); drain(CALLER)
+    check("*** a helper cannot ask ***", not of(drain(TV), "shows-ask"))
+    say(PHONE, type="shows", words="made up"); drain(PHONE)
+    check("a phone cannot answer for a screen", not of(drain(PHONE), "shows"))
     say(PHONE, type="bar-press", screen=sid, id="act:next"); drain(PHONE)
     m = drain(TV)
     kinds = [x["type"] for x in m]
