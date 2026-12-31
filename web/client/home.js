@@ -585,8 +585,15 @@ export async function mountHomeTab(id, host, {
       const tHost = document.createElement('div');
       host.append(tHost);
       try {
-        const [{ mountDeviceTargets, DEVICE_TARGETS_KEY }, { authHeaders }] = await Promise.all([import('./device_targets.js'), import('./auth.js')]);
-        targets = mountDeviceTargets(tHost, {
+        const [{ mountDeviceTargets, DEVICE_TARGETS_KEY }, { authHeaders }, { deviceKinds, kindsToShow, DEVICE_PAGES }] =
+          await Promise.all([import('./device_targets.js'), import('./auth.js'), import('./device_page.js')]);
+        // (row 2.913, 2026-12-31) Only the devices this account has; all of them when the list cannot be read.
+        const kinds = await fetch('/api/screens', { headers: authHeaders(user), credentials: 'same-origin' })
+          .then((r) => (r.ok ? r.json() : null)).then((d) => deviceKinds(d?.screens)).catch(() => null);
+        const devices = kindsToShow(kinds).flatMap((k) => DEVICE_PAGES[k].drives);
+        if (!devices.length) tHost.remove();
+        else targets = mountDeviceTargets(tHost, {
+          devices,
           state: makeUserState(DEVICE_TARGETS_KEY),
           listScreens: async () => {
             const r = await fetch(`/api/drive/screens/${encodeURIComponent(personId)}`, { headers: authHeaders(user), credentials: 'same-origin' });

@@ -329,7 +329,9 @@ import { listManifests, offeredManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
 import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
-import { createDialPopup, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
+import { devicePage, deviceKinds, kindsToShow, DEVICE_PAGES, DEVICE_PAGE_PREFIX } from './device_page.js';   // (row 2.913) a device's own page, under Devices
+import { DEVICE_TARGETS_KEY } from './device_targets.js';
+import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
@@ -1789,6 +1791,8 @@ export async function mountKiosk(root, {
   let speechChecker = null;
   let offChecker = null;
   let checkerScreens = { list: [], me: null, canChange: false, loaded: false };
+  let accountDevices = null;            // (row 2.913) the account's Dial and buttons (device_page.js); null: not known
+  const devicesUsed = new Set();        // ...and one used on this screen just now, whatever the list says
   const checkerRowNow = () => { try { return speechChecker?.get?.() || null; } catch { return null; } };
   function openSpeechChecker() {
     if (speechChecker || torn || (embedded ? !realRow : makeState) || !profiles?.speechCheckerURL) return;
@@ -1811,6 +1815,7 @@ export async function mountKiosk(root, {
     try {
       const d = await profiles.screens();
       const all = Array.isArray(d?.screens) ? d.screens.filter((s) => s && typeof s.id === 'string' && s.id) : [];
+      accountDevices = deviceKinds(Array.isArray(d?.screens) ? all : null);
       const list = all.filter((s) => s.any_module === true || !(Array.isArray(s.can_show) && s.can_show.length));
       checkerScreens = { list, me: all.find((s) => s.this === true)?.id || null, canChange: d?.can_change !== false, loaded: true };
     } catch { checkerScreens = { ...checkerScreens, loaded: true }; }
@@ -2696,7 +2701,7 @@ export async function mountKiosk(root, {
   });
   const dialHost = createDialHost({
     bus,
-    onUsed: () => dialPopup?.used(),
+    onUsed: () => { devicesUsed.add('dial'); dialPopup?.used(); },
     say: (text) => { try { output?.say?.(text); } catch { /* no voice yet */ } },
     readScenes: async () => {
       const pid = screenPersonNow();
@@ -9281,12 +9286,45 @@ export async function mountKiosk(root, {
   };
   const chooseModeNow = () => chooseModeOf(chooseModeInForce().mode);
   if (!embedded) sayChooseMode(chooseModeNow);
+  // *** A DEVICE'S OWN PAGE (row 2.913 part 4, 2026-12-31; device_page.js argues it). *** The Dial's menu row was here for
+  // everybody; it is on the Dial's page now, and that page is listed when the account has a Dial.
+  function deviceItems() {
+    if (embedded) return [];
+    const kinds = kindsToShow(accountDevices, [...devicesUsed]);
+    if (!kinds.length) return [];
+    return [{ kind: 'heading', id: 'own-devices-head', label: 'Your devices', ...MENU_TAB.devices(3) },
+      ...kinds.map((k) => ({ kind: 'item', id: `device-${k}`, label: DEVICE_PAGES[k].label, hint: DEVICE_PAGES[k].hint,
+        page: `${DEVICE_PAGE_PREFIX}${k}`, ...MENU_TAB.devices(3) }))];
+  }
+  function ownDevicePage(kind) {
+    const pid = screenPersonNow();
+    const targets = () => {
+      let row = null;
+      try { row = pid ? childCtx({ id: 'device-page' }).makePersonState?.(pid, DEVICE_TARGETS_KEY) || null : null; } catch { row = null; }
+      return row ? { state: row, release: () => row.destroy?.(),
+        listScreens: async () => {
+          const r = await fetch(`/api/drive/screens/${encodeURIComponent(pid)}`, { headers: authHeaders(user), credentials: 'same-origin' });
+          return r.ok ? ((await r.json()).screens || []) : [];
+        } } : null;
+    };
+    const rec = kind === 'dial' ? menuPanelRecs().find((r) => r.type === 'dial') : null;
+    const owner = menuView();
+    return devicePage(kind, {
+      rows: accountDevices?.[kind] || [],
+      field: kind === 'dial' && dialPopup ? { label: DIAL_POPUP_FIELD.label, options: DIAL_POPUP_FIELD.options,
+        value: String(dialPopupMs((choiceRow().get?.() || {})[DIAL_POPUP_KEY]) / 1000 || 'off'),
+        set: (v) => { choiceRow().set?.({ [DIAL_POPUP_KEY]: v }); } } : null,
+      targets,
+      record: () => runtime?.record?.() || null,
+      nameOf: (id) => runtime?.actions?.get?.(id)?.label || id,
+      openPanel: rec && owner ? () => { owner.closePage(); owner.setSubject(rec.id); owner.showTab('module'); } : null,
+    });
+  }
   function chooseModeItems() {
     // (2026-10-02: and how a switch walks the transport bar, which follows it by default -- transport_bar.js.)
     // (row 2.159 step 2) The row shows the mode IN FORCE - the inferred one too, never a "Point and click" the menu is
     // not obeying - and says why when the setup chose it.
-    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD),
-      ...(dialPopup ? [normalizeField(DIAL_POPUP_FIELD)] : [])], {
+    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD)], {
       values: () => ({ ...(choiceRow().get?.() || {}), [CHOOSE_MODE_KEY]: chooseModeInForce().mode }),
       level: complexity(),
       onStep: (k, v) => {
@@ -9387,7 +9425,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...deviceItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -9926,6 +9964,8 @@ export async function mountKiosk(root, {
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
       get 'sc-mode'() { return lessonTopicsPage(); },
       get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
+      get 'device:dial'() { return ownDevicePage('dial'); },   // DEVICE_PAGE_PREFIX (device_page.js)
+      get 'device:buttons'() { return ownDevicePage('buttons'); },
       get 'holiday-looks'() { return holidayLooksPage(); },   // (row 2.241) `holidayLooksPage` argues it
       // A PAGE SET UP SOMEWHERE ELSE, ON A SCREEN (2026-10-04; page_links.js): the address and a code to scan,
       // instead of opening /claude.html or /reviews.html over the dashboard. Back is the menu's own.
