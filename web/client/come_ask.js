@@ -17,7 +17,7 @@
 // A CARD ON AN AAC BOARD does the same (`boardComeAsk`, modules/board.js; beta): the card holds WHO by id, so it asks that person
 // and nobody else with a name like theirs.
 import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM } from './notify.js';
-import { personByName } from './person_by_name.js';
+import { personByName, personSoundingLike, isAnyone, whoIsMeant } from './person_by_name.js';
 import { loginOver, loginPaused } from './auth.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
@@ -42,8 +42,14 @@ export function comeAskFor(raw) {
   if (m && /^up with\b/.test(m[2] || '')) return null;
   m = m || t.match(/^(?:tell|notify|let) (.+?) (?:know )?(?:that )?i (?:need|want)(?: to see)? (?:him|her|them)(?: here)?$/)
     || t.match(/^let (.+?) know$/) || t.match(/^notify (.+)$/);
+  // More ways to say it, and with no name at all ("ask somebody to come"): the only person there is, or it asks for a name.
+  m = m || t.match(/^(?:see|check|find out) (?:if|whether) (.+?) (?:can|could|will|would|is able to) (?:please )?come(?: (?!up with\b).*)?$/)
+    || t.match(/^(?:ask|tell|get|send for|call|message) (.+?) (?:to |and ask (?:him|her|them) to )?(?:come (?:over|here|in|see me)|stop by|come by|drop by|swing by)(?: .*)?$/)
+    || t.match(/^(?:send for|ping) (.+)$/)
+    || (/^(?:ask|request)(?: (?:for|if))?(?: (?:somebody|someone|anybody|anyone))?(?: (?:to|can|could))? come(?: (?:over|here|in|by).*)?$/.test(t) ? [t, ''] : null);
   if (!m || m[1].split(' ').length > 4 || NOT_A_NAME.has(m[1])) return null;
-  return { name: m[1] };
+  const name = m[1].replace(/^for /, '');
+  return { name: isAnyone(name) ? '' : name };
 }
 
 /** Certainly not in the mailbox: the site said no, or it never left. Anything else (no answer, a site in trouble) may have arrived. */
@@ -77,13 +83,16 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
       return { ...done([], 'I could not read who is on this account just now, so nobody was asked.'), unread: !(err?.status >= 400 && err.status < 500) };
     }
     if (id && id === me.id) return done([], `This asks ${name || 'you'}, and that is who is here now, so nobody was asked.`);
+    // Nobody named (person_by_name.js `whoIsMeant`): the only one there is, else it asks for a name.
+    const meant = !id && isAnyone(name) ? whoIsMeant('', reachable(others)) : null;
+    if (meant?.why === 'which') return done([], meant.say);
     const all = !id && EVERYBODY.includes(clean(name));
-    const one = all ? null : find(others);
+    const one = meant?.people ? meant.people[0] : all ? null : find(others) || (id || find(everyone) ? null : personSoundingLike(name, others));
     // "Everybody" is this login's own people: somebody in another house said they may be asked, not that they are "everybody".
     const targets = all ? reachable(others) : one ? [one] : [];
     const shut = !all && !one ? find(everyone) : null;
     if (shut) return done([], `${shut.name} has their own login, and has not said you may ask them to come, so nobody was asked.`);
-    if (!targets.length) return done([], id ? `${name || 'That person'} is not on this account now, so nobody was asked.` : all ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
+    if (!targets.length) return done([], id ? `${name || 'That person'} is not on this account now, so nobody was asked.` : all || meant ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
     const reached = [], lost = [], unsure = [];
     await Promise.all(targets.map(async (p) => {
       try {

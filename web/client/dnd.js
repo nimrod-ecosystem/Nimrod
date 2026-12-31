@@ -30,7 +30,7 @@
 //                 limit: the warning comes again when it runs out, then it starts (built first, kept as the option).
 //   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
 
-import { personByName } from './person_by_name.js';
+import { personByName, whoIsMeant, isAnyone, isEveryone } from './person_by_name.js';
 
 export const DND_KEY = 'dnd';
 export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
@@ -283,11 +283,14 @@ export const askablePeople = (people) => (Array.isArray(people) ? people : [])
  * asks NOBODY, not everybody: the person said whom they meant. PURE.
  */
 export function whomToAsk(name, { owner = '', people = [] } = {}) {
-  const p = personByName(name, askablePeople(people));
-  if (p && p.id === owner) return { why: `This screen is ${p.name || name}’s own, so nobody was asked.` };
-  if (p) return { id: p.id };
-  const theirs = personByName(name, people);
-  return { why: theirs ? `${theirs.name} has their own login, so this screen cannot ask them about do not disturb.` : `I do not know who ${name} is, so nobody was asked.` };
+  const able = askablePeople(people), others = able.filter((p) => p.id !== owner);
+  const own = personByName(name, able);
+  if (own && own.id === owner) return { why: `This screen is ${own.name || name}’s own, so nobody was asked.` };
+  const who = whoIsMeant(name, others, people);
+  if (who.people) return { id: who.people[0].id };
+  if (who.why === 'theirs') return { why: `${who.person.name} has their own login, so this screen cannot ask them about do not disturb.` };
+  // With one person to ask, the way that needs no name is said too: the name may only have been heard wrong.
+  return { why: `I do not know who ${name} is, so nobody was asked.${others.length === 1 ? ` You can say “ask about do not disturb”, and I will ask ${others[0].name || 'them'}.` : ''}` };
 }
 /** Whether a card is somebody who signs in themselves (so asked by default). PURE. */
 export const signsInThemselves = (p) => !!p && (p.kind == null || p.kind === 'you' || p.kind === 'joined');
@@ -396,7 +399,9 @@ function minutesFrom(words) {
 //         person only, this once: { act: 'start', to: <the name as heard> }. "notify", "tell" and "let <name> know" too, and
 //         without "about", a small word a recogniser drops. The screen looks the name up (`whomToAsk`).
 export function dndFor(raw) {
-  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  // Other ways a recogniser writes it down, and people say it.
+  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '')
+    .replace(/\b(?:do not disturbed|do not disturbs|do not disturbing|don ?t disturb|do not to disturb|d n d|dnd)\b/g, DND);
   let r = t.match(/^(?:respond|answer|reply)(?: with)? (yes|yeah|yep|no|nope|no thanks|no thank you|done|i am done|i m done)$/);
   if (r) return { act: /^(yes|yeah|yep)$/.test(r[1]) ? 'yes' : /done/.test(r[1]) ? 'done' : 'no' };
   if (!t.includes(DND)) return null;
@@ -421,5 +426,25 @@ export function dndFor(raw) {
   }
   m = t.match(/^(?:give |start )?(?:a |an )?warning (?:for |before )?(?:the )?do not disturb$/);
   if (m) return { act: 'warn' };
+  return dndMeant(t);
+}
+
+// *** NOT ONE OF THE SENTENCES ABOVE, AND IT SAYS "DO NOT DISTURB" (Mike, 2026-12-31: "I don't want to have to remember an exact phrase"). ***
+// Read by its words: ending, asking (and whom), or starting. Null when it is a question about it ("is do not disturb on"), when it says
+// NOT to ("don't ask Robin about do not disturb"), when it names a time (only the sentences above read minutes), or when none of the words
+// says what to do. "Now" by itself never starts it without asking: that is only the plain "do not disturb now" above.
+function dndMeant(t) {
+  const rest = ` ${t.replace(DND, ' # ')} `.replace(/\s+/g, ' ');
+  if (/^ (is|are|was|what|whats|when|why|how|who|does|did|has) /.test(rest) || / (not|dont|don t|never|minutes?|hours?|until) /.test(rest) || / # .*\b(?:over|off|ended|done|finished)\b/.test(rest)) return null;
+  if (/^ (?:i )?(end|stop|cancel|turn off|switch off|quit|finish) /.test(rest)) return { act: 'off' };
+  const ask = rest.match(/ (?:ask|asking|notify|tell|let|message|check with|find out from|see if|find out if|request) (.*)$/);
+  if (ask) {
+    // Whom: what stands before the words that lead to "do not disturb".
+    const to = ask[1].split(/#| (?:about|for|if|whether|that|know|to|i|we|is|its|it s) |^(?:about|for|if|whether|that|to|i|we|the|my) /)[0].replace(/ (?:the|my|a)$/, '').trim();
+    if (/^(?:me|us|him|her|it)$/.test(to) || to.split(' ').length > 4) return null;
+    return isAnyone(to) || isEveryone(to) ? { act: 'start' } : { act: 'start', to };
+  }
+  if (/ (end|stop|cancel|off|over|finish|finished|quit|disable|done|no more|out of|get rid of) /.test(rest)) return { act: 'off' };
+  if (/ (start|turn on|on|begin|enable|want|need|go|going|put|set|switch|use|activate|have) /.test(rest)) return { act: 'start' };
   return null;
 }

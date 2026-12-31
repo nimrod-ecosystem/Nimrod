@@ -514,6 +514,10 @@ export const PHOTO_ACTIONS = [
   { id: 'photos/remove-picture', label: 'Photos: remove the picture on screen', topic: PHOTOS_REMOVE_TOPIC, group: 'Photos' },
 ];
 
+// PICK UP A NEW VERSION (Mike, 2026-12-31): the same as pressing Reload on "A new version is ready", for a switch, a key, or a voice.
+export const SCREEN_RELOAD_TOPIC = 'screen/reload';
+export const RELOAD_ACTIONS = [{ id: 'screen/reload-page', label: 'Reload this screen (picks up a new version)', topic: SCREEN_RELOAD_TOPIC, group: 'Screen' }];
+
 // CONVERSATION MODE (row 2.776, Mike 2026-12-25; input_speech.js "CONVERSATION MODE" holds the rules). On, off, and one that
 // does whichever it is not, so a single switch can start it and stop it. SCREEN actions: they are about what the screen
 // hears, not about a panel. With spoken commands off nothing listens for them, and nothing happens.
@@ -1140,6 +1144,7 @@ export function createDefaultRegistry() {
   reg.registerAll(CALL_RING_ACTIONS);
   reg.registerAll(REVIEW_ACTIONS);
   reg.registerAll(CHART_ACTIONS);
+  reg.registerAll(RELOAD_ACTIONS);
   reg.registerAll(PHOTO_ACTIONS);   // hide picture
   reg.registerAll(CONVERSATION_ACTIONS);   // row 2.776
   reg.registerAll(REACTION_ACTIONS);   // (row 2.290 step 4) each quick reaction on a switch of its own

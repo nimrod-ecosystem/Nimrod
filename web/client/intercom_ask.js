@@ -48,6 +48,8 @@ export function intercomAskFor(raw) {
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
   if (!/\bintercoms?\b/.test(t)) return null;
   if (/^(end|stop|close|hang up|finish) (the )?intercoms?$/.test(t) || /^intercoms? off$/.test(t)) return { act: 'end' };
+  // No name: the only person there is (person_by_name.js `whoIsMeant`), else the screen asks for one.
+  if (/^(?:ask|request|start|open|begin|turn on|use)(?: (?:for|about))?(?: an| the| a)? intercoms?$/.test(t)) return { act: 'ask', name: '' };
   let m = t.match(/^(?:request|start|open|begin)(?: an| the| a)? intercoms? (?:with|to) (.+)$/)
     || t.match(/^intercoms? (?:with |to )?(.+)$/)
     || t.match(/^ask (.+?) for (?:an |the |a )?intercoms?$/);
