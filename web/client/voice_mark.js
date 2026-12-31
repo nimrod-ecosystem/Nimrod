@@ -25,7 +25,10 @@ const CSS = `
 .voice-mark .vm-word{padding-right:10px;overflow-wrap:anywhere}
 .voice-mark[data-state="trouble"]{border-color:var(--text)}
 .voice-mark:not([data-state="trouble"]) .vm-cross{display:none}
-.voice-mark:focus-visible{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
+.voice-fix{position:absolute;top:66px;right:12px;z-index:var(--z-floating,900);min-height:48px;padding:0 18px;border:2px solid var(--line,var(--text));border-radius:24px;
+  background:var(--surface);color:var(--text);font:600 18px/1.2 var(--font,system-ui,sans-serif);cursor:pointer}
+.voice-fix[hidden]{display:none}
+.voice-fix:focus-visible,.voice-mark:focus-visible{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 `;
 const SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
   + '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="vm-cross" d="M4 4l16 16"/></svg>';
@@ -36,7 +39,8 @@ export const markChoice = (row) => (MARK_CHOICES.includes(row?.listenMark) ? row
 /**
  * host      the screen's root (it is placed over it)
  * onOpen()  pressed
- * Returns { set({ state: 'off' | 'listening' | 'trouble' | 'quiet', line, show }), shown(), text(), destroy() }.
+ * `fix`: { label, run } | null, a button under it while there is trouble.
+ * Returns { set({ state: 'off' | 'listening' | 'trouble' | 'quiet', line, show, fix }), shown(), text(), destroy() }.
  * 'quiet': not listening here on purpose (another page is): the crossed microphone, without the words over what is showing.
  */
 export function mountVoiceMark(host, { onOpen = () => {}, doc = host?.ownerDocument, troubleAfterMs = TROUBLE_AFTER_MS, wordsMs = TROUBLE_WORDS_MS,
@@ -51,10 +55,21 @@ export function mountVoiceMark(host, { onOpen = () => {}, doc = host?.ownerDocum
   el.innerHTML = `${SVG}<span class="vm-word" role="status" hidden></span>`;
   const word = el.querySelector('.vm-word');
   el.addEventListener('click', (e) => { e.stopPropagation(); try { onOpen(); } catch (err) { console.error('voice mark', err); } });
-  host.append(el);
+  // One press that may put it right ("Start it again"). It stays while the trouble does, after the words have gone.
+  const fixEl = doc.createElement('button');
+  fixEl.type = 'button';
+  fixEl.className = 'voice-fix';
+  fixEl.dataset.voiceFix = '';
+  fixEl.hidden = true;
+  let onFix = null;
+  fixEl.addEventListener('click', (e) => { e.stopPropagation(); try { onFix?.(); } catch (err) { console.error('voice mark: the fix', err); } });
+  host.append(el, fixEl);
   let sig = '', wait = null, fold = null;
   const stop = (t) => { if (t !== null) clearTimer(t); return null; };
-  function paint(state, line) {
+  function paint(state, line, fix) {
+    onFix = fix?.run || null;
+    fixEl.textContent = fix?.label || '';
+    fixEl.hidden = !(state === 'trouble' && fix);
     el.dataset.state = state === 'quiet' ? 'trouble' : state;
     el.title = line;
     el.setAttribute('aria-label', `${line || 'Voice'}. Open the voice settings.`);
@@ -66,19 +81,19 @@ export function mountVoiceMark(host, { onOpen = () => {}, doc = host?.ownerDocum
     el.hidden = false;
   }
   return {
-    set({ state = 'off', line = '', show = 'always' } = {}) {
-      const next = JSON.stringify([state, line, show]);
+    set({ state = 'off', line = '', show = 'always', fix = null } = {}) {
+      const next = JSON.stringify([state, line, show, fix?.label || '']);
       if (next === sig) return;
       sig = next;
       wait = stop(wait);
       const off = state === 'off' || show === 'off' || (show === 'trouble' && state !== 'trouble');
-      if (off) { fold = stop(fold); el.hidden = true; return; }
-      if (state === 'trouble') { wait = setTimer(() => { wait = null; paint(state, line); }, troubleAfterMs); return; }
-      paint(state, line);
+      if (off) { fold = stop(fold); el.hidden = true; fixEl.hidden = true; return; }
+      if (state === 'trouble') { wait = setTimer(() => { wait = null; paint(state, line, fix); }, el.hidden || el.dataset.state !== 'trouble' ? troubleAfterMs : 0); return; }
+      paint(state, line, null);
     },
     shown: () => !el.hidden,
     text: () => (word.hidden ? '' : word.textContent),
-    el,
-    destroy() { wait = stop(wait); fold = stop(fold); el.remove(); },
+    el, fixEl,
+    destroy() { wait = stop(wait); fold = stop(fold); el.remove(); fixEl.remove(); },
   };
 }

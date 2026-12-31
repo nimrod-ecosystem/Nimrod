@@ -41,6 +41,13 @@ export const PROBE_MS = 1500;
 // How long to wait for a list. Longer than the hello: the helper asks the site whose account it is first, and gives up on that after 6 s.
 export const HELPER_LIST_MS = 8000;
 
+// STARTING IT AGAIN FROM THE PAGE (Mike, 2026-12-31). The installer registers this link (web/nimrod_helper/install_windows.py LINK); the browser
+// asks whether to open it, and nothing is sent with it. Windows only: a Pi's own system starts its speech program again. Offered only
+// where a speech program HAS answered before (`HELPER_SEEN_KEY`, this browser), so nobody without the helper gets a button that does nothing.
+export const HELPER_START_LINK = 'nimrod-helper:start';
+export const HELPER_SEEN_KEY = 'nimrod.helperSeen';
+export const canStartHelper = ({ ua = (typeof navigator !== 'undefined' ? navigator.userAgent : ''), seen = false } = {}) => seen && /Windows NT/.test(String(ua || ''));
+
 /**
  * Who receives the sound when the browser's own voice typing is used, from the browser's user agent. Chrome:
  * Google. Edge: Microsoft. Safari (and every browser on an iPhone or iPad, which all run on Safari's engine):

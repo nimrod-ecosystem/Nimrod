@@ -167,6 +167,16 @@ try {
   m.el.click();
   check('pressed: the settings', opened === 1);
   check('...and big enough for a finger', m.el.getBoundingClientRect().height >= 44);
+  let fixed = 0;
+  m.set({ state: 'trouble', line: 'Nothing is listening', fix: { label: 'Start it again', run: () => { fixed += 1; } } }); await sleep(80);
+  check('*** a button to start it again, big enough for a finger ***', !m.fixEl.hidden && m.fixEl.textContent === 'Start it again' && m.fixEl.getBoundingClientRect().height >= 44);
+  m.fixEl.click();
+  check('...it does its own thing, not the settings', fixed === 1 && opened === 1);
+  await sleep(200);
+  check('...and it stays after the words have gone', m.text() === '' && !m.fixEl.hidden);
+  m.set({ state: 'listening', line: 'x' }); check('listening again: gone', m.fixEl.hidden);
+  const { canStartHelper } = await import('../nimrod_helper.js');
+  check('offered on Windows, where it has answered before', canStartHelper({ ua: 'Mozilla/5.0 (Windows NT 10.0)', seen: true }) && !canStartHelper({ ua: 'Mozilla/5.0 (Windows NT 10.0)' }) && !canStartHelper({ ua: 'Mozilla/5.0 (X11; Linux aarch64)', seen: true }));
   m.set({ state: 'listening', line: 'x', show: 'trouble' }); check('"only when it cannot listen"', !m.shown());
   m.set({ state: 'trouble', line: 'x', show: 'off' }); await sleep(60); check('"not shown"', !m.shown());
   check('shown unless somebody chose', markChoice({}) === 'always' && markChoice({ listenMark: 'off' }) === 'off' && markChoice({ listenMark: 'junk' }) === 'always');
