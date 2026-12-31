@@ -43,6 +43,8 @@ import { watchPersonStart, levelOfStart, START_PEOPLE } from '../person_start.js
 import { createPlayWatch } from '../game_start.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
+import { LOOK_DEFAULT, LOOK_FIELD, fetchFor, letterArt, lookOf, lookVars } from '../word_hands_looks.js';
+import { watchTownEdits } from '../town_edits.js';
 import * as R from '../word_hands.js';
 import { roundRow, roundsOf, joinRounds, roundLines, roundBars, playLine, ROUND_KIND, SPANS, spanOf } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
@@ -100,11 +102,12 @@ const CHAT_BESIDE_PX = 900;
 //   onBar on        the game's buttons are on the bar at the bottom while the game is all there is to see (row 2.718, Mike,
 //                   2026-12-22: on a phone the bar "was covering up the buttons the whole time"; "Have that be the transport
 //                   bar for this module"). AGAINST: the buttons look different there than beside another panel.
+//   cardLook book   what is behind each letter (row 2.726; word_hands_looks.js argues the default).
 //   sayAloud off    as Solitaire.
 //   level auto      the computer plays at the person's own starting level (person_start.js); nobody has said: easy.
 export const DEFAULTS = Object.freeze({
   level: 'auto', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
-  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', meanings: true, dyk: true, otherWays: true, wordPoints: 1, sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
+  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', meanings: true, dyk: true, otherWays: true, wordPoints: 1, cardLook: LOOK_DEFAULT, sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
 });
 
 const SETTINGS = [
@@ -153,6 +156,7 @@ const SETTINGS = [
   { key: 'onBar', label: 'The game’s buttons', default: true, level: 'standard',
     onLabel: 'On the bar at the bottom, when the game fills the screen', offLabel: 'In the game',
     note: 'They come back into the game whenever the bar is put away.' },
+  LOOK_FIELD,
   { key: 'sayAloud', label: 'Say what is lit, and each turn', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'letterPoints', label: 'What each letter is worth', kind: 'text', default: R.LETTER_POINTS_TEXT, level: 'advanced', maxLength: 160,
     note: 'A letter, then its points. Q is the plain Q, and QU the Q(u) card. A letter left out keeps its usual points.' },
@@ -220,7 +224,11 @@ registerModule(
     const artId = String(ctx.instanceId || `w${Math.floor(rand() * 1e9)}`).replace(/[^A-Za-z0-9_-]/g, '');
     const deck = () => { const id = themeWatch?.id?.(); return hasOwnDeck(id || 'default') ? id || 'default' : null; };
     const backArt = () => (deck() ? cardArt({ up: false }, deck(), {}, { idSuffix: artId }) : '');
-    const deckStyle = () => (deck() ? Object.entries(cardVars(deck())).filter(([k]) => /face|edge|spades/.test(k)).map(([k, v]) => `;${k}:${v}`).join('') : '');
+    const deckStyle = () => (deck() ? Object.entries({ ...cardVars(deck()), ...lookVars(deck()) }).filter(([k]) => /face|edge|spades|wl-/.test(k)).map(([k, v]) => `;${k}:${v}`).join('') : '');
+    const look = () => lookOf(cfg.cardLook, deck());
+    // The person's rearranged town, and the pictures, are read only for the looks that show them.
+    let townWatch = null;
+    const mindLook = () => { if (!townWatch && cfg.cardLook === 'place') townWatch = watchTownEdits(ctx, () => render()); fetchFor(cfg.cardLook)?.then(() => render()).catch((err) => console.error('word_hands: pictures', err)); };
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
@@ -901,10 +909,12 @@ registerModule(
       return Math.ceil(n / 3);
     };
     function cardHtml(f, pts, { key = '', on = false, id = null } = {}) {
-      const attrs = `class="wh-card"${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.spoken(R.faceLabel(f))}, ${plural(pts[f], 'point')}"`;
+      const how = look();
+      const art = letterArt(how, deck(), f, { idSuffix: artId, town: how === 'place' ? townWatch?.forTheme(deck()) : null });
+      const attrs = `class="wh-card" data-look="${how}"${f === 'q' ? ' data-qu' : ''}${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.spoken(R.faceLabel(f))}, ${plural(pts[f], 'point')}"`;
       // Mike, 2026-12-27: "Have the U be in parentheses, and then maybe under parentheses like U optional". word_hands.css hides those
       // words on a card too small for them; the line under the cards says it as well (Q_RULE).
-      const inner = `<b>${f === 'q' ? 'Q<small>(u)</small>' : R.faceLabel(f)}</b>${f === 'q' ? '<em>U optional</em>' : ''}<i>${pts[f]}</i>`;
+      const inner = `${art ? `<span class="wh-art" aria-hidden="true">${art}</span>` : ''}<b>${f === 'q' ? 'Q<small>(u)</small>' : R.faceLabel(f)}</b>${f === 'q' ? '<em>U optional</em>' : ''}<i>${pts[f]}</i>`;
       return key ? `<button type="button" ${attrs} data-key="${key}">${inner}</button>` : `<span ${attrs} role="img">${inner}</span>`;
     }
     function countedHtml() {
@@ -1050,7 +1060,7 @@ registerModule(
         for (const a of ['data-key', 'data-card', 'data-on']) ghost.removeAttribute(a);
         ghost.classList.add('wh-ghost');
         ghost.setAttribute('aria-hidden', 'true');
-        ghost.style.cssText = `--wh-cw:${drag.card.offsetWidth}px;width:${drag.card.offsetWidth}px;height:${drag.card.offsetHeight}px`;
+        ghost.style.cssText = `--wh-cw:${drag.card.offsetWidth}px;width:${drag.card.offsetWidth}px;height:${drag.card.offsetHeight}px${deckStyle()}`;
         const box = mount.getBoundingClientRect();
         Object.assign(drag, { ghost, dx: drag.from[0] - r.left, dy: drag.from[1] - r.top, scale: box.width / (mount.offsetWidth || box.width) || 1 });
         mount.append(ghost);
@@ -1148,6 +1158,7 @@ registerModule(
           catch (err) { console.error('word_hands: points', err); }
         }
         apply(state?.get?.() || {});
+        mindLook();
         // Who there is to play with, and the games going. Signed out, or with nobody on the page: nothing is offered.
         const looking = () => friendly() && mount.ownerDocument.visibilityState === 'visible' && mount.getClientRects().length > 0;
         turns = createTurnClient({ personId: () => ctx.personId, user: ctx.user, news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl,
@@ -1164,7 +1175,7 @@ registerModule(
           Promise.resolve(results.load?.()).then(() => { if (!dead) { read(); render(); } return results.everywhere?.(ROUND_KIND); })
             .then((events) => { if (!dead && events) { elsewhere = roundsOf(events); read(); render(); } }).catch(() => { /* none to compare with */ });
         }
-        state?.subscribe?.((s) => { apply(s || {}); render(); });
+        state?.subscribe?.((s) => { apply(s || {}); mindLook(); render(); });
         bus.subscribe(`${GAME}/next`, () => moveLit(1));
         bus.subscribe(`${GAME}/prev`, () => moveLit(-1));
         bus.subscribe(`${GAME}/select`, () => selectLit());
@@ -1190,6 +1201,7 @@ registerModule(
         drag = null;
         stopShared();
         themeWatch?.stop();
+        townWatch?.stop();
         try { results?.destroy?.(); } catch { /* gone */ }
         try { plays?.destroy(); } catch { /* gone */ }
         wordLevel.destroy();
