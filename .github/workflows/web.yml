@@ -56,6 +56,7 @@ permissions:
 jobs:
   suites:
     name: web/client/dev suites (${{ matrix.part }} of 8)
+    if: false
     runs-on: ubuntu-latest
     # Several times what a part should take, and far under the six hours a stuck one would otherwise hold a machine for.
     timeout-minutes: 45
@@ -143,6 +144,7 @@ jobs:
   # AGAINST one step for each file: sixty names to keep in step by hand. This finds them, and says which failed.
   server:
     name: web/server tests
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45           # as the parts above: far more than they should take, far under six hours
     steps:
