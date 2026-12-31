@@ -138,6 +138,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   module_maker: ['games', 'tools'], maker_things: ['tools'], maker_numbers: ['tools'], maker_wires: ['tools'],   // row 2.878: Module Maker
   stranded: ['games'],   // row 2.881: Stranded in Time
   inventory: ['games', 'tools'],   // row 2.896: Inventory
+  living_village: ['visual', 'tools'],   // row 2.902: Living village
   world_builder: ['games', 'tools'],   // row 2.837: World Builder
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
@@ -259,7 +260,7 @@ export function furnitureItems({ furniture = FURNITURE, groups = FURNITURE_GROUP
 // So they are in the library, findable under AI and by search, as "settings pages": not for a panel's place
 // (like furniture, said rather than hidden), each with the one way in that fits where you are.
 // ---------------------------------------------------------------------------------------------------
-const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', audio: 'Sound', display: 'Display', theme: 'Theme',
+const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', access: 'Accessibility', audio: 'Sound', display: 'Display', theme: 'Theme',
   devices: 'Devices', voice: 'Voice', people: 'People', screen: 'This screen' });   // voice: its own tab, 2026-12-10
 export const menuTabWord = (tab) => MENU_TAB_WORDS[tab] || String(tab || '');
 const PAGE_WHY_NOT ='This is a settings page, not a panel. You open it. You do not put it on a dashboard.';

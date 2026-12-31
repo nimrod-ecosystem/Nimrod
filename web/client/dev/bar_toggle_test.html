@@ -420,6 +420,7 @@ const mouseNearBar = async (bar) => {
   {
     const p = await screenWith('BT-home');
     const opened = [];
+    try { localStorage.removeItem('nimrod:cursor'); } catch { /* no storage */ }   // nobody has picked a cursor on this device
     let k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), openPage: (u) => opened.push(u) });
     await until(() => !!root.querySelector('.k-controls [data-act="gohome"]'));
     root.querySelector('.k-controls [data-act="gohome"]').click();
@@ -449,7 +450,7 @@ const mouseNearBar = async (bar) => {
       const w0 = barEl.getBoundingClientRect().height;
       k.menu.open();
       k.menu.setChooseMode('step');
-      const walkTo = (id) => { k.menu.showTab('devices'); for (let i = 0; i < 200 && k.menu.focusId() !== id; i += 1) k.menu.next(); return k.menu.focusId() === id; };
+      const walkTo = (id, tab = 'devices') => { k.menu.showTab(tab); for (let i = 0; i < 200 && k.menu.focusId() !== id; i += 1) k.menu.next(); return k.menu.focusId() === id; };
       const hint = (id) => k.menu.items().find((r) => r.id === id)?.hint;
       check('"Size of the bar" is in the menu, Normal by default', walkTo('set:barSize') && hint('set:barSize') === 'Normal', hint('set:barSize'));
       for (let i = 0; i < 5 && hint('set:barSize') !== '200%'; i += 1) k.menu.select();
@@ -459,7 +460,28 @@ const mouseNearBar = async (bar) => {
       for (let i = 0; i < 5 && hint('set:barSize') !== 'Normal'; i += 1) k.menu.select();
       await sleep(50);
       check('...and back to Normal: nothing on it', !kEl.dataset.barSize);
-      check('"Show a big cursor" is in the menu', walkTo('set:cursor_show'), k.menu.focusId());
+      check('"Show a big cursor" is on the Accessibility tab', walkTo('set:cursor_show', 'access'), k.menu.focusId());
+      check('*** ...second along, and the cursor is the first thing on it, at "Just the essentials" too (row 2.913) ***',
+        k.menu.tabs()[1]?.id === 'access' && k.menu.visibleItems().filter((r) => r.tab === 'access')[1]?.id === 'set:cursor_show'
+          && ['set:cursor_show', 'set:cursor_size'].every((id) => k.menu.items().find((r) => r.id === id)?.field?.level === 'essential'),
+        JSON.stringify(k.menu.visibleItems().filter((r) => r.tab === 'access').map((r) => r.id)));
+      // (row 2.913) Making it bigger with a mouse, nobody having answered "Show a big cursor": it shows. An answer of "never" stands.
+      const bigger = async () => { walkTo('set:cursor_size', 'access'); window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: 40, clientY: 40, bubbles: true }));
+        await sleep(80); k.menu.select(); await sleep(80); };
+      const untold = hint('set:cursor_show');
+      await bigger();
+      check('*** a bigger size picked with a mouse shows the cursor to the mouse ***', /not a mouse/.test(untold || '') && /^always/.test(hint('set:cursor_show') || ''), `${untold} -> ${hint('set:cursor_show')}`);
+      const theirs = createState({ url: profiles.personStateURL(p.person_id, 'input-bindings'), user: USER });
+      const own = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+      const saved = async (st, ok) => { for (let i = 0; i < 40; i += 1) { await st.load(); if (ok(st.get()?.cursor)) return true; await sleep(100); } return false; };
+      check('*** ...and it is the person\'s, for every screen of theirs, not this dashboard\'s ***',
+        await saved(theirs, (c) => c?.show === 'always' && c.size > 44) && !(await own.load(), own.get()?.cursor?.show), J([theirs.get()?.cursor, own.get()?.cursor]));
+      check('...which its row says', hint('set:cursor_where') === 'On all my screens', hint('set:cursor_where'));
+      walkTo('set:cursor_show', 'access');
+      for (let i = 0; i < 4 && hint('set:cursor_show') !== 'never'; i += 1) k.menu.select();
+      await bigger();
+      check('...but not over an answer of "never"', hint('set:cursor_show') === 'never', hint('set:cursor_show'));
+      walkTo('set:cursor_show', 'access');
       for (let i = 0; i < 4 && !/^always/.test(hint('set:cursor_show') || ''); i += 1) k.menu.select();
       await sleep(80);
       check('*** set to "always, including with a mouse": saved where the screen\'s cursor reads it ***',
