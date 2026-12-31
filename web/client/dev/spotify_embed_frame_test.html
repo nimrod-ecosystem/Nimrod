@@ -94,7 +94,18 @@ try {
     try { ctl.loadUri(TRACK_B); } catch (e) { info(`loadUri threw: ${e?.message}`); }
     await wait(600);
     try { ctl.play(); } catch { /* recorded above */ }
-    const switched = await until(() => ev.updates.slice(before).some((u) => u.playingURI === TRACK_B), 15000);
+    // Asked again when nothing has started, as the Music panel does (spotify_embed.js armStart): Spotify sometimes drops the first
+    // ask. On GitHub, 2026-12-31, it reported nothing at all after it.
+    const { START_WAIT_MS, START_TRIES } = await import('../spotify_embed.js');
+    const onB = () => ev.updates.slice(before).some((u) => u.playingURI === TRACK_B);
+    let asks = 1;
+    let switched = await until(onB, START_WAIT_MS);
+    while (!switched && asks < START_TRIES) {
+      asks += 1;
+      try { ctl.loadUri(TRACK_B); ctl.play(); } catch (e) { info(`loadUri threw: ${e?.message}`); }
+      switched = await until(onB, START_WAIT_MS);
+    }
+    info(`times it was asked for the new song: ${asks}`);
     check('*** after loadUri the frame reports the new song ***', !!switched, J(ev.updates.slice(before).map((u) => u.playingURI).slice(-3)));
     try { ctl.pause(); } catch { /* fine */ }
     await wait(800);
