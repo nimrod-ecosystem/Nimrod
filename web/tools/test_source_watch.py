@@ -43,6 +43,14 @@ class Look(unittest.TestCase):
         self.assertEqual(look({u: ('ok', 'He said: "Be kind -- always"') for u in two}, kind='quote', text='Be kind, always.'), [])
         self.assertEqual(look({u: ('ok', 'nothing') for u in two}, kind='quote', text='Be kind, always.'), [['not-on-page', 'the quoted words']])
 
+    def test_a_number_written_another_way_is_there(self):
+        for n, text, page in (('1970', 'dug up in the 1970s', 'excavated from 1972 to 1974'), ('1200', 'a city of the 1200s', 'in the 13th century'), ('1.2', '1.2 million', 'over 1,2 million'),
+                              ('73', '73 dollars and 5 cents a month', 'paid her $73.05.'), ('4,600', 'is about 4,600 feet', '1,400 metres (4,593 ft)'), ('140,000', 'more than 140,000 men', 'used 146,000')):
+            self.assertTrue(sw.another_way(n, text, page), n)
+        for n, text, page in (('1970', 'dug up in the 1970s', 'excavated in 1981'), ('1970', 'dug up in 1970', 'dug up in 1972'), ('1200', 'a city of the 1200s', 'the 12th century'),
+                              ('4,600', 'is 4,600 feet', '4,593 ft'), ('140,000', 'more than 140,000 men', 'used 190,000'), ('2016', 'so in 2016 a man', 'in 2017')):
+            self.assertFalse(sw.another_way(n, text, page), n)
+
     def test_a_search_that_fails_is_not_the_end(self):
         def gone(u):
             raise OSError

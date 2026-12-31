@@ -70,6 +70,29 @@ def says_it(text, page):
     return False
 
 
+ROUNDED = 0.05                  # "more than 140,000" for 146,000, "about 4,600" for 4,593. A guess: much wider, and a wrong number passes
+
+
+def another_way(n, text, page):
+    """The page has the number, written another way than the fact does. Of the first 14 facts listed as not on their page, 12 were this
+    (2026-12-31). PURE."""
+    bare = n.replace(',', '')
+    if re.search(r'(?<![\d.,])' + re.escape(n) + r'[\u2019\']?s\b', text) and bare.isdigit() and int(bare) % 10 == 0 and len(bare) in (3, 4):
+        first, long = int(bare), 100 if int(bare) % 100 == 0 else 10            # the 1690s, the 1200s
+        if first >= 1000 and any(first <= int(y) < first + long for y in re.findall(r'(?<![\d.,])\d{3,4}(?!\d|[.,]\d)', page)):
+            return True
+        return long == 100 and bool(re.search(rf'(?<!\d){first // 100 + 1}(?:st|nd|rd|th)[ -]century', page, re.I))
+    if '.' in n and re.search(r'(?<![\d.,])' + re.escape(n.replace('.', ',')) + r'(?![\d])', page):        # 1,2 million, as much of Europe writes it
+        return True
+    money = re.search(r'(\d[\d,]*) dollars and (\d+) cents', text)
+    if money and n in money.groups() and pages.on_page(f'{money[1]}.{int(money[2]):02}', page):
+        return True
+    if re.search(r'\b(?:about|around|some|nearly|almost|over|roughly|more than|less than|at least|up to)\s+\$?' + re.escape(n) + r'(?!\d)', text, re.I):
+        want = float(bare)
+        return any(abs(float(x.replace(',', '')) - want) <= ROUNDED * want for x in pages.numbers(page))
+    return False
+
+
 def allowed(link):
     """A public web page: never an address inside a house, whatever a page links to."""
     host = urllib.parse.urlsplit(link or '').hostname or ''
@@ -121,7 +144,7 @@ def look(item, open_page=None, get=raw):
             if not any(pages.plain(text) in pages.plain(page) for _, page in got.values()):
                 out['found'].append(['not-on-page', 'the quoted words'])
         else:
-            missing = sorted(n for n in wanted if not any(pages.on_page(n, page) for _, page in got.values()))
+            missing = sorted(n for n in wanted if not any(pages.on_page(n, page) or another_way(n, text, page) for _, page in got.values()))
             if missing:
                 out['found'].append(['not-on-page', ', '.join(missing)])
     if len(urls) == 1 and wanted and item['kind'] != 'quote':
