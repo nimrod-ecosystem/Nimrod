@@ -32,7 +32,8 @@
 // AND PER PERSON (2026-12-23). Mike: "I would think the default would be per user, not per screen ... you would put this is a
 // kid on that user." So a person can have a choice of their own, on their own row (`input-bindings`, the person level of every
 // screen's settings): "This is a kid" (`kid`), which is "children", or a level picked for them (`wordLevel`, which wins over it:
-// a teenager may be "everyone"). `personWordLevel` reads them. A person with neither follows the screen, as before.
+// a teenager may be "everyone"). `personWordLevel` reads them. A person with neither follows the screen, as before. A screen may
+// have a stricter choice of its own (row 2.913), which holds for everybody on it.
 // WITH MORE THAN ONE PERSON PLAYING HERE (the screen's person and the Players tab's), the strictest counts: a kid picked to play
 // on a grown-up's screen brings their own choice with them.
 // WHAT IT IS NOT: a lock. Somebody who can open the menu can change it.
@@ -140,9 +141,11 @@ export function personWordLevel(row) {
   const raw = row && row[WORD_LEVEL_KEY];
   return WORD_LEVELS.includes(raw) ? raw : row && row[KID_KEY] === true ? 'children' : null;
 }
-/** What the games may use for the people playing: each one's own choice, or the screen's; the strictest of them. PURE. */
+/** What the games may use for the people playing: each one's own choice and the screen's; the strictest of them. PURE.
+ *  (row 2.913, 2026-12-31) The screen's counts beside a person's own, where a person's used to replace it: a word a game says
+ *  aloud is heard by the whole room, and a screen nobody set is 'adults', which holds nothing back. */
 export function wordLevelFor(screen, rows = []) {
-  const all = rows.length ? rows.map((r) => personWordLevel(r) || screen) : [screen];
+  const all = [screen, ...rows.map((r) => personWordLevel(r) || screen)];
   return all.reduce((a, b) => (WORD_LEVELS.indexOf(b) > WORD_LEVELS.indexOf(a) ? b : a));
 }
 
@@ -176,8 +179,8 @@ export const PERSON_WORD_FIELDS = Object.freeze([
   Object.freeze({ key: KID_KEY, label: 'This is a kid', kind: 'toggle', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: 'Yes: the games leave out swearing, sexual words, and words about drugs, weapons or violence for them, on every screen of theirs.' }),
   Object.freeze({ key: WORD_LEVEL_KEY, label: 'Words the games may use for them', kind: 'choice', default: '', level: 'standard',
-    options: [{ value: '', label: 'The usual: this screen’s choice, or the children’s one for a kid' }, ...WORD_LEVEL_FIELD.options],
-    note: 'When several people play here, the strictest choice counts.' }),
+    options: [{ value: '', label: 'The usual: every word but slurs, or the children’s one for a kid' }, ...WORD_LEVEL_FIELD.options],
+    note: 'When several people play here, or this screen has a choice of its own, the strictest counts.' }),
 ]);
 
 /**

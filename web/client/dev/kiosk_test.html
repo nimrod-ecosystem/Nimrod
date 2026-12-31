@@ -588,7 +588,6 @@ const toTab = (m, id) => {
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
         && oldStops.some((i) => i.id === 'set:barPerson') /* the person button */
-        && oldStops.some((i) => i.id === 'set:wordLevel') /* words the games may use */
         && oldStops.some((i) => i.id === 'set:quietHours') /* quiet hours */
         && oldStops.some((i) => i.id === 'set:cursor_show') && oldStops.some((i) => i.id === 'set:barSize') /* 2026-11-08 */
         && oldStops.some((i) => i.id === 'mirror') /* Mirror */
@@ -597,7 +596,6 @@ const toTab = (m, id) => {
         && oldStops.some((i) => i.id === 'set:booksOpen') /* books */
         && oldStops.some((i) => i.id === 'mic-test') /* which microphone */
         && oldStops.some((i) => i.id === 'set:callTheirCaptions') /* subtitles a caller sends */
-        && oldStops.some((i) => i.id === 'set:callOwnCaptions') /* subtitles of what is said here */
         && oldStops.some((i) => i.id === 'set:callSubtitlesOut') && oldStops.some((i) => i.id === 'set:callSubtitlesIn') /* the person's own */
         && oldStops.some((i) => i.id === 'speaker-test') /* which speaker */
         && oldStops.some((i) => i.id === 'set:speakerCalls') /* calls play on */
@@ -608,7 +606,7 @@ const toTab = (m, id) => {
         && oldStops.some((i) => i.id === 'set:voiceOpenWhere') && oldStops.some((i) => i.id === 'set:voiceOpenQuietMs') /* voice open */
         && oldStops.some((i) => i.id === 'set:callOtherSound') /* the hear half */
         && oldStops.some((i) => i.id === 'set:panelRing') /* panel ring */
-        && oldStops.some((i) => i.id === 'set:callOpensAs') && oldStops.some((i) => i.id === 'set:callCaptions') /* call loadouts */
+        && oldStops.some((i) => i.id === 'set:callOpensAs') /* call loadouts */
         && oldStops.some((i) => i.id === 'set:speakerMusic')
         && oldStops.some((i) => i.id === 'set:backupSource') /* backup source */ && oldStops.some((i) => i.id === 'set:pickUpVersions') && oldStops.some((i) => i.id === 'set:panelGap') && oldStops.some((i) => i.id === 'set:clockCorner') && lapStops.includes('subject-pick') && lapStops.includes('promote') && lapStops.includes('edit-panel')
         && lapStops.includes('set:autostart') && lapStops.includes('play-pause'),
@@ -663,6 +661,15 @@ const toTab = (m, id) => {
           JSON.stringify(aloud && [aloud.tab, aloud.label, aloud.hint]));
         const rw = kiosk.menu.items().find((i) => i.id === 'reply-words');
         check('*** "Whose words to offer" is there too, and opens its page (reply_words.js) ***', rw?.tab === 'people' && rw.page === 'reply-words', JSON.stringify(rw && [rw.tab, rw.label, rw.page]));
+        // ONE SETTING, NOT TWO (row 2.913): the person's row; the screen's own copy where it has a choice, or at Everything.
+        {
+          const TWICE = ['callCaptions', 'callOwnCaptions', 'othersAvatars', 'othersAvatarsMove', 'wordLevel'];
+          const ids = () => new Set(kiosk.menu.items().map((i) => i.id));
+          const own = ids();
+          check('*** the five settings that were in the menu twice are the person\'s alone, on a screen with no choice of its own ***',
+            TWICE.every((k) => !own.has(`set:${k}`)) && ['set:callSubtitlesIn', 'set:callSubtitlesOut', 'person:othersAvatars', 'person:othersAvatarsMove', 'person:wordLevel'].every((k) => own.has(k)),
+            TWICE.filter((k) => own.has(`set:${k}`)).join(',') || 'a person\'s row is missing');
+        }
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
           && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));
