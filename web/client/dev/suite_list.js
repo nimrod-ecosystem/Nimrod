@@ -330,6 +330,8 @@ export const SUITES = [
   'studio',
   // Row 2.920 (2026-12-31): News - headlines on the topics and bands somebody picks, without the ones they do not.
   'news',
+  // Row 2.918 (2026-12-31): a Pico board on a USB cable, as a box with wires.
+  'pico',
   // Row 2.876 (2026-12-29): Bedtime song - a lullaby, and a house whose windows go dark one by one.
   'bedtime',
   // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.

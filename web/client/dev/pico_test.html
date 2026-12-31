@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pico: a small board on a USB cable, as a box with wires</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:900px;height:700px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Pico board (row 2.918)</h1>
+<p>The board here is made up, and keeps the rules MicroBlocks' own runtime.c keeps. No real one has been tried.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as M from '../microblocks.js';
+import { TYPE, PICO_PORTS, PLACES, FIRST, messagesOf } from '../modules/pico.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { nameEnds, namedEnds } from '../ports.js';
+import { allPortsOf, endsOf, wireSentence } from '../wires.js';
+import { createProject } from '../maker_project.js';
+import { addThing } from '../world_place.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, enc = new TextEncoder(), dec = new TextDecoder(), sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+/** What the board sends: a broadcast of its own has no 254 at the end. */
+const said = (w) => { const d = enc.encode(w); return [251, 27, 0, d.length & 255, d.length >> 8, ...d]; };
+
+/** A pretend Pico, and the browser's list of ports. The way it takes messages is runtime.c processLongMessage and processShortMessage. */
+function pretend({ vendor = 0x2e8a, alive = true, granted = false } = {}) {
+  const heard = [], subs = new Set(), p = { heard, light: false, opened: 0, inUse: false, signals: [], alive, wrote: 0 }, on = { connect: new Set(), disconnect: new Set() }; let buf = [];
+  const give = (bytes) => { for (const s of [...subs]) s(Uint8Array.from(bytes)); };
+  p.give = give; p.says = (w) => give(said(w));
+  function take(bytes) {
+    p.wrote += 1; buf.push(...bytes);
+    while (buf.length) {
+      if (buf[0] === 250) { if (buf.length < 3) return; if (buf[1] === 26 && p.alive) give([250, 26, buf[2]]); buf.splice(0, 3); continue; }
+      if (buf[0] === 251) { const n = buf[3] + buf[4] * 256; if (buf.length < 5 || buf.length < 5 + n) return; if (buf[5 + n - 1] !== 254) { buf.shift(); continue; }
+        if (buf[1] === 27) { const w = dec.decode(Uint8Array.from(buf.slice(5, 5 + n - 1))); heard.push(w); if (w === 'light on') p.light = true; if (w === 'light off') p.light = false; } buf.splice(0, 5 + n); continue; }
+      buf.shift();
+    }
+  }
+  const port = { getInfo: () => ({ usbVendorId: vendor, usbProductId: 10 }), setSignals: async (s) => { p.signals.push(s); } };
+  p.open = async () => { if (p.inUse) throw new DOMException('in use', 'NetworkError'); p.opened += 1; buf = []; return { write: async (b) => take(b), subscribe(f) { subs.add(f); return () => subs.delete(f); }, close: async () => { subs.clear(); } }; };
+  p.asked = []; p.there = true;
+  p.nav = { serial: { requestPort: async (o) => { p.asked.push(o); if (!p.there) throw new DOMException('none picked', 'NotFoundError'); granted = true; return port; }, getPorts: async () => (granted && p.there ? [port] : []),
+    addEventListener: (w, f) => on[w].add(f), removeEventListener: (w, f) => on[w].delete(f) } };
+  p.pull = () => { p.there = false; for (const f of [...on.disconnect]) f({ target: port }); }; p.plug = () => { p.there = true; for (const f of [...on.connect]) f({ target: port }); };
+  p.listeners = () => on.connect.size + on.disconnect.size; p.port = port; return p;
+}
+/** A clock somebody else turns. */
+function hands() { let t = 1e6, n = 0; const all = new Map(); return { now: () => t, setTimer: (f, ms) => { n += 1; all.set(n, { f, at: t + ms }); return n; }, clearTimer: (h) => all.delete(h), left: () => all.size,
+  async on(ms) { const end = t + ms; for (;;) { const next = [...all].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!next) break; all.delete(next[0]); t = Math.max(t, next[1].at); next[1].f(); await sleep(); } t = end; await sleep(); } }; }
+
+/** A button put on the wall of a new project's first room: its address, and the floor lamp's. */
+function withButtonPlace(q) {
+  const got = addThing(q.get().place, 'a', 'button', { wall: 'north', y: 1.2 }); q.change({ place: got.place });
+  const room = q.get().place.rooms.a, at = (id) => `${q.get().place.id}.${room.id}.${id}`; const id = room.things.find((t) => t.of === 'floorlamp').id; return { button: at(got.id), lamp: at(id), lit: () => q.nowIn('a')[id]?.on };
+}
+
+(async () => {
+  try {
+    section('*** the messages, byte for byte ***');
+    {
+      check('a ping', J([...M.ping()]) === '[250,26,0]');
+      check('*** a broadcast to the board ends in 254, and its length counts that ***', J([...M.broadcast('hi')]) === J([251, 27, 0, 3, 0, 104, 105, 254]), J([...M.broadcast('hi')]));
+      const long = M.broadcast('é'.repeat(200)); check('a long one: two bytes of length, and letters that are two bytes', long[3] + long[4] * 256 === 401 && long.length === 406 && long.at(-1) === 254);
+      const got = M.readMessages([...said('on'), 250, 26, 0]); check('from the board there is no 254', got.messages.length === 2 && dec.decode(got.messages[0].data) === 'on' && got.messages[1].what === 26 && !got.rest.length, J(got));
+      const all = [...said('button pressed'), ...said('light é')]; let rest = [], words = []; for (const b of all) { const r = M.readMessages([...rest, b]); rest = r.rest; words.push(...r.messages.map((m) => dec.decode(m.data))); }
+      check('*** a byte at a time, nothing is lost ***', J(words) === J(['button pressed', 'light é']) && !rest.length, J(words));
+      check('rubbish before one is stepped over', M.readMessages([1, 2, 250, 0, 251, 99, 7, ...said('x')]).messages.length === 1); check('a length no board sends is not waited for', M.readMessages([251, 27, 0, 255, 255, ...said('x')]).messages.length === 1);
+      check('what else a board says is read past', J(M.readMessages([250, 16, 3, 251, 20, 3, 2, 0, 3, 1, ...said('x'), 250, 17, 3]).messages.map((m) => m.what)) === '[16,20,27,17]');
+    }
+    section('*** one board, plugged in and pulled out ***');
+    {
+      const t = hands(), p = pretend(), heard = [], states = [], b = M.createBoard({ nav: p.nav, open: p.open, heard: (w) => heard.push(w), changed: (s) => states.push(s), ...t });
+      check('nothing is opened until somebody asks', b.state() === 'off' && !p.opened && !b.send('light on')); await b.choose(); await sleep();
+      check('*** picked, asked, and here ***', b.state() === 'here' && J(states) === J(['asking', 'here']), J(states)); check('the list has only Picos', J(p.asked[0]) === J({ filters: [{ usbVendorId: 0x2e8a }] })); check('a Pico is told somebody is listening', J(p.signals) === J([{ dataTerminalReady: true }]));
+      b.send('light on'); b.send('light off'); b.send('light on'); await sleep(); check('*** three at once arrive, in order ***', J(p.heard) === J(['light on', 'light off', 'light on']) && p.light, J(p.heard)); p.says('button pressed'); check('*** and it is heard ***', J(heard) === J(['button pressed']));
+      p.give(said('lost in the middle').slice(0, 9)); await t.on(1500); p.says('button pressed'); p.says('button pressed'); check('*** one that lost its end does not swallow the next ***', heard.filter((w) => w === 'button pressed').length === 3, J(heard));
+      p.alive = false; await t.on(12000); check('it stops answering: said', b.state() === 'quiet' && !b.send('light on')); p.alive = true; await t.on(2500); check('...and it is back by itself', b.state() === 'here', b.state());
+      const n = p.opened; p.pull(); await sleep(); check('*** pulled out: said, and nothing is left running ***', b.state() === 'unplugged' && t.left() === 0, `${b.state()} ${t.left()}`); p.plug(); await sleep(); await sleep(); check('*** plugged back in: it goes on, with no press ***', b.state() === 'here' && p.opened === n + 1, b.state());
+      await b.stop(); check('stopped', b.state() === 'off' && t.left() === 0); p.pull(); p.plug(); await sleep(); check('...and stays stopped', b.state() === 'off'); await b.destroy(); check('nothing is left listening', p.listeners() === 0);
+      const q = pretend(), c = M.createBoard({ nav: q.nav, open: q.open, ...hands() }); q.inUse = true; await c.choose(); check('MicroBlocks has it open: said', c.state() === 'busy'); q.inUse = false; await c.choose(); await sleep(); check('...and it can be tried again', c.state() === 'here'); c.destroy();
+      const mute = pretend({ alive: false }), d = M.createBoard({ nav: mute.nav, open: mute.open, ...hands() }); await d.choose(); await sleep(); check('one with no MicroBlocks on it is not called here', d.state() === 'asking'); d.destroy();
+      const other = pretend({ vendor: 0x0d28, granted: true }), e = M.createBoard({ nav: other.nav, open: other.open, ...hands() }); await e.resume(); check('*** a board that is not a Pico is left alone ***', e.state() === 'unplugged' && !other.opened); e.destroy();
+      const f = M.createBoard({ nav: other.nav, open: other.open, every: () => true, ...hands() }); await f.resume(); await sleep(); check('...unless every device was asked for, and it is not restarted', f.state() === 'here' && !other.signals.length); f.destroy();
+      const none = M.createBoard({ nav: {} }); check('a browser that cannot', none.state() === 'none' && !(await none.choose()) && !(await none.resume()));
+    }
+    section('*** a flashing limit ***');
+    {
+      const t = hands(), got = []; let limit = 3; const p = M.createPace({ limit: () => limit, pass: (x) => got.push([x, t.now()]), ...t });
+      for (let i = 0; i < 400; i += 1) { p.take(i % 2 ? 'off' : 'on'); await t.on(10); } await t.on(3000); const at = got.map((x) => x[1]), worst = Math.max(...at.map((a) => at.filter((b) => b >= a && b < a + 1000).length));
+      check('*** never more than three on-and-offs in a second ***', worst <= 6, String(worst)); check('*** and the last one gets there ***', got.at(-1)[0] === 'off', J(got.at(-1))); check('nothing left waiting', t.left() === 0);
+      limit = Infinity; got.length = 0; for (let i = 0; i < 50; i += 1) p.take(i); check('no limit: every one, at once', got.length === 50); p.end();
+    }
+    section('*** the panel ***');
+    {
+      const bus = createBus(), p = pretend(), t = hands(), base = memoryState({}), box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default');
+      const open = (id, state, board, more = {}) => mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope(id), rootBus: bus, state, instanceId: id, nav: board.nav, openSerial: board.open, ...t, ...more });
+      const mod = open('p1', base, p); await mod.init(); const $ = (q) => box.querySelector(q), press = (a) => $(`[data-act="${a}"]`).click(), say = () => $('[data-say]').textContent;
+      check('its ports are all good ones', portsFor(getManifest(TYPE)).length === PLACES * 2 && PICO_PORTS.length === PLACES * 2); check('*** nothing is opened by itself ***', !p.opened && /Plug in the board/.test(say())); check('a button and a light, to begin with', J(mod.impl.__probe().list.heard.filter(Boolean)) === J(FIRST.heard)); check('sending waits for a board', $('[data-act="send:0"]').disabled);
+      press('on'); await sleep(5); check('*** here ***', /The board is here/.test(say()) && base.get().using === true, say()); press('send:0'); await sleep(); check('*** “Send it” lights the light ***', p.light && /was sent/.test(say())); press('send:1'); await sleep(); check('...and puts it out', !p.light);
+      const heard = []; bus.subscribe(linkTopic(bus, { instance: 'p1', port: 'm1' }), (e) => heard.push(e.value)); p.says('Button pressed '); check('*** its button is a signal, big letters or small ***', J(heard) === '[true]' && /Heard once/.test($('[data-count="0"]').textContent), J(heard));
+      bus.publish(linkTopic(bus, { instance: 'p1', port: 'say1' }), wrapValue({ value: 1, class: 'event' })); await sleep(); check('*** and a wire lights the light ***', p.light);
+      p.says('dark <b>now'); check('one it does not know is offered, and is only words', /also said “dark <b>now”/.test($('[data-page]').textContent) && !$('[data-page] b')); press('learn'); check('...and added', mod.impl.__probe().list.heard[2] === 'dark <b>now' && base.get().heard[2] === 'dark <b>now' && !$('[data-act="learn"]'));
+      const ends = () => endsOf([{ id: 'p1', type: TYPE, name: 'Pico board' }], { manifestOf: getManifest, named: (id, x) => namedEnds(bus, id, x) }); check('*** a wire says which message it is ***', wireSentence({ from: { instance: 'p1', port: 'm1' }, to: { instance: 'p1', port: 'say1' } }, ends()) === 'When “From the board: button pressed” happens in Pico board, “To the board: light on” happens in Pico board.', wireSentence({ from: { instance: 'p1', port: 'm1' }, to: { instance: 'p1', port: 'say1' } }, ends()));
+      check('*** and a place with no name is not offered ***', ends()[0].sends.length === 3 && ends()[0].takes.filter((x) => x.id.startsWith('say')).length === 2, J(ends()[0].sends.map((x) => x.id)));
+      const type = (q, v) => { const el = $(q); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }; type('[data-walk-key="heard:0"]', 'knock'); check('a name changed', base.get().heard[0] === 'knock' && /knock/.test(ends()[0].sends[0].label)); type('[data-walk-key="heard:1"]', 'Knock'); check('two of one name: no', base.get().heard[1] === 'button let go' && /already/.test(say())); type('[data-walk-key="heard:1"]', '  '); check('no words: no', base.get().heard[1] === 'button let go');
+      press('add:said'); check('one added is ready to be typed in', document.activeElement.dataset.walkKey === 'said:2' && base.get().said[2] === 'message 3'); press('gone-said:2'); check('removed', !base.get().said[2]); for (let i = 0; i < PLACES; i += 1) box.querySelector('[data-act="add:said"]')?.click(); check('full, and no more is offered', !$('[data-act="add:said"]') && base.get().said.every(Boolean));
+      check('every button and box has a name', [...box.querySelectorAll('button, input')].every((e) => (e.getAttribute('aria-label') || e.textContent).trim())); const v = MODULE_VERBS[TYPE]; bus.publish(bus.instanceTopic('p1', v.next)); check('one switch walks it', !!$('.is-scan'));
+      box.style.width = '360px'; check('a phone: nothing runs off the side', box.firstElementChild.scrollWidth <= box.firstElementChild.clientWidth + 1); box.style.width = '';
+      p.pull(); await sleep(5); check('*** unplugged: its messages stay, and it says so ***', /not plugged in/.test(say()) && ends()[0].sends.length === 3, say()); p.plug(); await sleep(5); check('...and it goes on', /The board is here/.test(say()));
+      const kept = base.get(); mod.destroy(); check('closed: nothing left running', t.left() === 0 && p.listeners() === 0 && box.innerHTML === ''); check('...and the manifest’s words are back', namedEnds(bus, 'p1', allPortsOf(TYPE, getManifest(TYPE)))[0].label === 'Message 1 from the board'); mod.destroy();
+      const m2 = open('p2', memoryState(kept), p); await m2.init(); await sleep(5); check('*** opened again: it goes on with no press ***', m2.impl.__probe().state === 'here'); press('on'); await sleep(5); check('and Stop is kept', m2.impl.__probe().state === 'off'); m2.destroy();
+      const m3 = open('p3', memoryState({}), { nav: {}, open: p.open }); await m3.init(); check('a browser that cannot: said, with no button for it', /Chrome and Edge/.test(say()) && !$('[data-act="on"]')); m3.destroy();
+      check('rubbish kept is left out', J(messagesOf({ heard: [5, 'a', ' A ', { x: 1 }, 'b'.repeat(99)], said: 'no' }).heard.map((x) => x.length)) === '[0,1,0,0,40,0,0,0]' && J(messagesOf(null).said.filter(Boolean)) === J(FIRST.said));
+      nameEnds(bus, 'x', { m1: '' }); nameEnds(bus, 'x', null); check('names taken back', namedEnds(bus, 'x', PICO_PORTS).length === PICO_PORTS.length);
+    }
+    section('*** done when: its button changes a scene, and the scene lights its light ***');
+    {
+      const bus = createBus(), p = pretend(), box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box);
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope('p1'), rootBus: bus, state: memoryState({}), instanceId: 'p1', nav: p.nav, openSerial: p.open }); await mod.init(); box.querySelector('[data-act="on"]').click(); await sleep(5);
+      const q = createProject({ state: memoryState({}), rootBus: bus, panels: () => [{ id: 'p1', type: TYPE, name: 'Pico board' }], portsOfPanel: (type, id) => namedEnds(bus, id, allPortsOf(type, getManifest(type))) }), { lamp, button, lit } = withButtonPlace(q);
+      const a = q.addWire({ from: { instance: 'p1', port: 'm1' }, to: { instance: lamp, port: 'toggle' } }), b = q.addWire({ from: { instance: button, port: 'pressed' }, to: { instance: 'p1', port: 'say1' } }); check('both wires fit', a.ok && b.ok, J([a, b]));
+      p.says('button pressed'); check('nothing happens while building', lit() === undefined); q.play(); const was = lit(); p.says('button pressed'); const one = lit(); p.says('button pressed'); const two = lit();
+      check('*** THE BOARD’S BUTTON TURNS THE LAMP IN THE SCENE ***', typeof one === 'boolean' && one !== was && two === !one, J([was, one, two])); q.send(button, 'pressed'); await sleep(); check('*** THE SCENE LIGHTS THE BOARD’S LIGHT ***', p.light && J(p.heard) === J(['light on']), J(p.heard));
+      p.pull(); await sleep(5); check('*** unplugged while playing: no wire is broken ***', q.broken().size === 0 && q.playing()); q.stop(); q.destroy(); mod.destroy();
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { getManifest } from '../module.js';
 import { allPortsOf, SET } from '../wires.js';
+import { namedEnds } from '../ports.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
 import { musicFor } from '../maker_music.js';
@@ -113,7 +114,7 @@ function projectFor(ctx) {
     const state = row(ROW), bricks = row(SHARED_KEY), old = row(OLD_ROOMS), ask = takeAsk();
     const p = createProject({ state, rootBus: root, brickRow: () => { try { return bricks?.get?.() || {}; } catch { return {}; } },
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
-      portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
+      portsOfPanel: (type, id) => namedEnds(root, id, allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET))),   // a panel's setting takes a rule, which the Edit panel makes
        titleOf: (type) => getManifest(type)?.title || type,
        clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: reducedMotionOf(ctx), flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => p.rowFor(SOUNDS)) });
     p.opened = createOpened({ project: p, panelRec: (id) => ctx.panelRec?.(id) || null, manifestOf: getManifest });

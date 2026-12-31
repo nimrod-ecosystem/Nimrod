@@ -1079,6 +1079,9 @@
   {"key":"hideFor","label":"Hiding a picture hides it","kind":"choice","default":"everyone","options":[{"value":"everyone","label":"for everybody, on every screen that shows these pictures here"},{"value":"person","label":"only on this person’s screens"}]},
   {"key":"hideSay","label":"When a picture is hidden or brought back","kind":"choice","default":"voice","options":[{"value":"voice","label":"show it, and say it when it was asked for aloud"},{"value":"always","label":"show it and always say it"},{"value":"never","label":"only show it"}]}
  ],
+ "pico": [
+  {"key":"every","label":"Show every USB device when picking","kind":"toggle","default":false,"on":"On","off":"Off"}
+ ],
  "play_objects": [
   {"key":"shape","label":"Shown as","kind":"choice","default":"stack","options":[{"value":"stack","label":"A stack of bricks for each"},{"value":"pie","label":"A pie"},{"value":"posters","label":"Posters on the wall"}]},
   {"key":"what","label":"Which plays","kind":"choice","default":"all","options":[{"value":"all","label":"Everything played on this screen"},{"value":"youtube","label":"YouTube"},{"value":"folder","label":"Music from folders"},{"value":"photos","label":"Photos"},{"value":"personal","label":"Personal videos"}]},

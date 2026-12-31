@@ -458,6 +458,7 @@ import './modules/video_maker.js';   // row 2.878: your own videos, cut and laye
 import './modules/drawing.js';   // row 2.878: draw with shapes, or change one of our drawings
 import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
 import './modules/news.js';   // row 2.920: headlines on the topics and bands you pick
+import './modules/pico.js';   // row 2.918: a Pico, or another small board on a USB cable, as a box with wires
 import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
