@@ -68,7 +68,7 @@
 import { verbTopic, MENU_TAB_TOPIC, CONVERSATION_SET_TOPIC } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
-import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
+import { dndFor, dndMaybe, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
 import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
@@ -1079,19 +1079,22 @@ export function playPhrases(vocab, { max = PLAY_GRAMMAR_MAX } = {}) {
 
 /**
  * The words a Whisper-class engine is leant towards (its `setHints`): every person's name, as it is written (a hint is a prompt,
- * so "Siobhan" helps where "siobhan" may not), and "do not disturb", at most PLAY_HINTS_MAX.
- * *** NOT THE GAMES AND MODULES ANY MORE (2026-12-31). *** They were here, up to sixty names, and it leant the wrong way. Computer voices
+ * so "Siobhan" helps where "siobhan" may not), "do not disturb", and the few games and modules ON THIS SCREEN, at most PLAY_HINTS_MAX.
+ * *** NOT EVERY GAME AND MODULE ANY MORE (2026-12-31). *** They were all here, up to sixty names, and it leant the wrong way. Computer voices
  * with a room's noise, on the desktop's own small.en: "ask Robin about do not disturb" came back with "Avatar" for "about", with "Book" on the
  * end, and one clip ran on for a minute, holding up all that was said after it. The same clips with only the names and these words came back
- * right, and about a third sooner. The titles are ordinary words, which it knows without being told.
+ * right, and about a third sooner. None at all was worse for one: "play brick breaker" was "break-a-break-a". Eight are as many as were tried.
  */
+export const HINTS_HERE_MAX = 8;
 export const COMMAND_HINTS = Object.freeze(['do not disturb']);
 export function playHints(vocab, { max = PLAY_HINTS_MAX } = {}) {
   const v = cleanVocab(vocab);
   const out = [];
   const add = (s) => { const t = String(s || '').trim(); if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t); };
   for (const p of v.people) if (p.id !== PLAY_GUEST_ID) add(p.name || p.names[0]);
-  if (out.length) COMMAND_HINTS.forEach(add);      // nobody known: nothing to send, as before
+  if (out.length) COMMAND_HINTS.forEach(add);      // nobody known: only what is on the screen, if anything
+  const here = [...v.games, ...(v.modules || [])].filter((g) => g.here && !g.hidden).map((g) => g.name || g.names[0]);
+  [...new Set(here)].slice(0, HINTS_HERE_MAX).forEach(add);
   return out.slice(0, Math.max(0, Math.floor(Number(max)) || 0));
 }
 
@@ -2963,6 +2966,14 @@ export function attachSpeech(input, {
       // Conversation mode: somebody who says the wake phrase out of habit is still talking to it, not mis-heard.
       if (!nm && toScreen && convo) { closeWindow('command'); talk(w.woke ? rawRest(text, w) : text, detail, w.woke, text); return; }
       if (toScreen) logMiss(rest);
+      // "Ask Robin about your number, sir": a person here, asked about something unknown. Do not disturb is all a person can be asked
+      // about by voice, so that is asked first, never done.
+      const mb = !nm && toScreen && asking && !held && !rawDetail?.meant ? dndMaybe(rawRest(text, w), othersNow()) : null;
+      if (mb) {
+        report({ text, verb: null, woke: w.woke, nearMiss: mb.phrase });
+        ask({ id: 'dnd', phrase: mb.phrase, run: () => { confirmed('dnd'); publish(DND_COMMAND_TOPIC, { act: 'start', to: mb.to, text: mb.phrase }); } });
+        return;
+      }
       // two-step: nothing matched and nothing was near - ask to hear it again (a bounded number of times).
       // HELD, and no command: what a chat is waiting for, or a question for the AI on this screen. Else it is said to be unknown
       // beside the button, not asked for again aloud: the person is holding the button and can say it again.
