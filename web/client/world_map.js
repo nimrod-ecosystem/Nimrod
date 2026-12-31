@@ -159,7 +159,10 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
       c.font = `${big ? 700 : 500} ${big ? px * 1.2 : px}px ${css.fontFamily || 'sans-serif'}`;
       const tw = c.measureText(p.name).width, hgt = big ? px * 1.3 : px * 1.1;
       let x = s.x + 10; if (x + tw > w - 4) x = Math.max(4, s.x - 10 - tw);
-      const y = Math.max(hgt, Math.min(h - 6, s.y + hgt / 3)), box = [x - 3, y - hgt, x + tw + 3, y + 5];
+      // A long name in a narrow map fits on neither side of its place, and over it would hide the mark: above it then.
+      const over = x < s.x && x + tw > s.x - 10;
+      if (over) x = Math.max(4, Math.min(w - 4 - tw, s.x - tw / 2));
+      const y = Math.max(hgt, Math.min(h - 6, over ? s.y - 16 : s.y + hgt / 3)), box = [x - 3, y - hgt, x + tw + 3, y + 5];
       if (!big && (s.x < 0 || s.x > w || s.y < 0 || s.y > h || taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))) return;
       taken.push(box);
       c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = paper; c.strokeText(p.name, x, y);
