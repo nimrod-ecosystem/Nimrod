@@ -18,7 +18,7 @@
 // ago is in the text the change is applied to. What is left is the instant between the read and the write; argued as
 // small enough for a list one person edits in two places, and the write is one call.
 
-import { kindFolder, handleStore, SUBFOLDERS, ROOT_MODE } from './user_folders.js';
+import { kindFolder, handleStore, pickRoot, SUBFOLDERS, ROOT_MODE } from './user_folders.js';
 
 export const TODO_KIND = 'todo';
 export const TODO_FOLDER = 'To-do';
@@ -66,6 +66,26 @@ export async function allow({ store = handleStore(), find = kindFolder } = {}) {
   const f = await find(TODO_KIND, { store, names: NAMES });
   if (!f?.holder?.requestPermission) return false;
   try { return (await f.holder.requestPermission({ mode: ROOT_MODE })) === 'granted'; } catch { return false; }
+}
+
+/** From a press: choose the Nimrod folder here, instead of sending somebody to a settings page to find it. True when one was chosen. */
+export async function choose({ store = null, view } = {}) {
+  try { return !!(await pickRoot({ store, ...(view ? { view } : {}) })).handle; } catch { return false; }      // closed without choosing
+}
+
+/**
+ * THE SAME LIST FROM THE NIMROD HELPER, for a browser that has not been shown the folder (2026-12-31). Mike: "I shouldn't have to
+ * enter the same thing twice." A folder chosen in one browser is unknown to another, and a page cannot pass it on; the helper on this
+ * computer has the folder's path already. READ ONLY, and it goes from this computer to this page and nowhere else.
+ * `{ state: 'ok' | 'empty' | 'too-big', text }`, or null when no helper here can say (none is running, it is an older one, or it has no folder).
+ */
+export async function readFromHelper(name, { fetchImpl = (...a) => fetch(...a) } = {}) {
+  try {
+    const { helperTodoUrl, PROBE_MS } = await import('./nimrod_helper.js');
+    const r = await fetchImpl(helperTodoUrl(name), { signal: AbortSignal.timeout(PROBE_MS), cache: 'no-store', credentials: 'omit' });
+    const b = r.ok ? await r.json() : null;
+    return b && ['ok', 'empty', 'too-big'].includes(b.state) ? { state: b.state, text: String(b.text || '') } : null;
+  } catch { return null; }
 }
 
 /**

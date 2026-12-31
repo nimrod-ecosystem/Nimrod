@@ -395,6 +395,43 @@ def status_privacy_tests(tmp: Path):
     sup.stop()
 
 
+def todo_route_tests(tmp: Path):
+    """/todo: one list, read only, to the person's own site and to nobody else."""
+    import threading
+    from http.server import ThreadingHTTPServer
+    root = tmp / 'folder'
+    (root / 'To-do').mkdir(parents=True)
+    (root / 'To-do' / 'To-do.md').write_bytes('- [ ] Water the plants é\r\n'.encode())
+    (root / 'secret.md').write_text('not a list', encoding='utf-8')
+    ask = lambda name, **st: SV.todo_answer(S.merged(S.DEFAULTS, {'nimrodFolder': str(root), **st}), name)  # noqa: E731
+    check('to-do: the default list, as it is in the file', ask('') == {'ok': True, 'state': 'ok', 'text': '- [ ] Water the plants é\r\n'}, ask(''))
+    check('to-do: a list that is not there is empty, and is not made', ask('Shopping')['state'] == 'empty' and not (root / 'To-do' / 'Shopping.md').exists())
+    check('*** to-do: no name reaches a file outside the To-do folder ***', all(ask(n)['state'] == 'empty' for n in ('../secret', '..\\secret', str(root / 'secret'), '....//secret')))
+    check('to-do: no Nimrod folder set, so nothing', ask('', nimrodFolder='') == {'ok': False, 'state': 'none'})
+    data = tmp / 'data'
+    S.save(S.settings_path(data), S.merged(S.DEFAULTS, {'nimrodFolder': str(root), 'speech': {'on': False}}))
+    sup = SV.Supervisor(tmp / 'app', data, 'PY', popen=lambda argv, **kw: FakeProc(), probe=lambda p: False)
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), SV.make_handler(sup))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def get(origin):
+        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo?list=To-do', headers={'Origin': origin} if origin else {})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read().decode(), r.headers.get('Access-Control-Allow-Origin')
+        except urllib.error.HTTPError as err:
+            return err.code, err.read().decode(), None
+    try:
+        code, body, acao = get('https://nimrodecosystem.com')
+        check('to-do: the person\'s own site reads it', code == 200 and 'Water the plants' in json.loads(body)['text'] and acao == 'https://nimrodecosystem.com', (code, body))
+        check('to-do: the answer never says where the folder is', str(root) not in body and root.name not in body)
+        check('*** to-do: another site, or a page that does not say, gets 403 and no tasks ***',
+              all(get(o)[0] == 403 and 'plants' not in get(o)[1] for o in ('https://evil.example', 'null', '')))
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 # --------------------------------------------- the pass phrase and the secure name (inbox BV) ----
 PHRASE = 'test-phrase-not-real-7Qz'
 
@@ -1281,6 +1318,7 @@ def main() -> int:
         origin_tests()
         part_tests(tmp / 'pt')
         status_privacy_tests(tmp / 'sp')
+        todo_route_tests(tmp / 'td')
         secret_tests(tmp / 'sec')
         build_tests(tmp / 'b')
         stop_tests(tmp / 'st')

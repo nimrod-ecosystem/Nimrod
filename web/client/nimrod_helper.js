@@ -22,6 +22,8 @@ export const HELPER_PAGE = '/helper.html';
 // The helper's own status page (web/nimrod_helper/settings.py DEFAULTS.statusPort).
 export const HELPER_STATUS_PORT = 8790;
 export const helperStatusUrl = (port = HELPER_STATUS_PORT) => `http://127.0.0.1:${port}/status`;
+/** One to-do list, read from the Nimrod folder by the helper (supervisor.py todo_answer; todo_folder.js readFromHelper). */
+export const helperTodoUrl = (list = '', port = HELPER_STATUS_PORT) => `http://127.0.0.1:${port}/todo?list=${encodeURIComponent(list)}`;
 
 // *** WHERE THE DOWNLOADS ARE. EMPTY UNTIL ONE IS PUBLISHED. *** Building the Windows setup.exe needs Inno
 // Setup on the build machine and a place to put the file (a GitHub release, the site itself), and signing it

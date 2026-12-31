@@ -459,7 +459,7 @@ try {
         { id: 'copy', label: 'Copy it', note: 'A step to the side; Undo takes it away' }, { id: 'undo', label: 'Undo', note: '' }] : []),
         { id: 'bricks', label: 'Open its bricks', href: '/bricks.html?build=desk_v1', note: 'Built from 32 Nimrod parts: 24 bricks, 8 brackets.' },
         // brick builder (2026-10-09): the way to build your own, second.
-        { id: 'builder', label: 'Build your own in the brick builder', href: '/modules.html?m=brickbuilder', note: '' }]), J(sel().actions));
+        { id: 'builder', label: 'Build your own in the brick builder', href: '/modules?m=brickbuilder', note: '' }]), J(sel().actions));
     const card = () => host.querySelector('.k-room .em-card');
     check(`(${kind}) the card draws the Look row and the link`, !!card()?.querySelector('[data-em-row="look"]') && card()?.querySelector('[data-em-act="bricks"] a')?.getAttribute('href') === '/bricks.html?build=desk_v1');
     const savedScene = () => store.get('settings')?.kiosk?.layout?.scene;

@@ -288,7 +288,7 @@ try {
     check('the recipe entry a room draws: kind build, its id', it.kind === 'build' && it.id === `build:${desk.id}` && it.build === desk.id && it.x === 30);
     const [w, h] = roomBoxFor(desk);
     check('a built desk is about the size of the drawn one in a room (210 px)', w > 150 && w < 260 && h > 80, `${w.toFixed(0)} x ${h.toFixed(0)}`);
-    check('*** and a room\'s brick-built piece links to the builder ***', builtActions(BRICK_BUILDS.desk).some((a) => a.id === 'builder' && a.href === BUILDER_PAGE) && BUILDER_PAGE === '/modules.html?m=brickbuilder');
+    check('*** and a room\'s brick-built piece links to the builder ***', builtActions(BRICK_BUILDS.desk).some((a) => a.id === 'builder' && a.href === BUILDER_PAGE) && BUILDER_PAGE === '/modules?m=brickbuilder');
     check('the entry carries its parts (a room draws it with nothing to look up)', J(it.parts) === J(desk.parts));
     check('a 2D room counts it as a thing on the floor, not a picture on the wall', isFloor(it) && !isContent(it));
     const bx = itemBox(it);

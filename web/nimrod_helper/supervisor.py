@@ -27,6 +27,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from speech_service.service import LOCAL_ORIGIN, host_refusal
 
@@ -454,6 +455,27 @@ def status_html(st: dict) -> str:
             'To remove it: Settings, Apps, Installed apps, Nimrod helper, Uninstall.</p></body>')
 
 
+def todo_answer(settings: dict, name: str) -> dict:
+    """One to-do list out of the Nimrod folder, for a page of the person's own site in a browser that has not been shown the folder
+    (client/todo_folder.js readFromHelper). READ ONLY, .md files directly in To-do and nothing else: a name cannot leave the folder
+    (list_file_name takes out the slashes), and neither can a link inside it (checked after links are followed). It never says where
+    the folder is."""
+    from .nimrod_mcp import TODO_FILE_MAX, TODO_FOLDER, list_file_name
+    root = str(settings.get('nimrodFolder') or '').strip()
+    if not root:
+        return {'ok': False, 'state': 'none'}
+    try:
+        base = (Path(root) / TODO_FOLDER).resolve()
+        path = (base / list_file_name(name)).resolve()
+        if path.parent != base or not path.is_file():
+            return {'ok': True, 'state': 'empty', 'text': ''}
+        if path.stat().st_size > TODO_FILE_MAX:
+            return {'ok': True, 'state': 'too-big', 'text': ''}
+        return {'ok': True, 'state': 'ok', 'text': path.read_bytes().decode('utf-8', 'replace')}
+    except (OSError, RuntimeError, ValueError):
+        return {'ok': False, 'state': 'error'}
+
+
 def make_handler(sup: Supervisor):
     class Handler(BaseHTTPRequestHandler):
         server_version = 'nimrod-helper'
@@ -500,6 +522,14 @@ def make_handler(sup: Supervisor):
             path = self.path.split('?')[0]
             if path == '/status':
                 body, kind = json.dumps(sup.status()).encode(), 'application/json'
+            elif path == '/todo':
+                # Somebody's tasks, so stricter than /status: a page that is not the person's own site gets nothing at all.
+                if not allowed_origin(self.headers.get('Origin') or '', sup.settings):
+                    self.send_response(403)
+                    self.end_headers()
+                    return
+                name = (parse_qs(urlparse(self.path).query).get('list') or [''])[0]
+                body, kind = json.dumps(todo_answer(sup.settings, name)).encode(), 'application/json'
             elif path == '/':
                 body, kind = status_html(sup.status()).encode(), 'text/html; charset=utf-8'
             else:

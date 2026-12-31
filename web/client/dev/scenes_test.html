@@ -191,7 +191,7 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     host.querySelector(`[data-show="${bed.id}:${tab.value().list[1].items[1].id}"]`).click();
     host.querySelector(`[data-show="${clockKey}"]`).click();
     check('*** Show on the page: the dashboard\'s screen page, and the Modules page for a module ***',
-      navs[0] === `/kiosk.html?profile=${encodeURIComponent(dashList[0].id)}` && navs[1] === '/modules.html?m=clock', J(navs));
+      navs[0] === `/kiosk.html?profile=${encodeURIComponent(dashList[0].id)}` && navs[1] === '/modules?m=clock', J(navs));
     // Delete: two presses, in place.
     host.querySelector(`[data-delete="${bed.id}"]`).click();
     await sleep(30);

@@ -17,7 +17,7 @@ import { createPorts } from '../ports.js';
 import { sceneSvg } from '../village_kit.js';
 import { castSvg } from '../cast.js';
 import { villageOf, villageWords, taskLines, GROUPINGS, VALUES, SHOWN, CLOTHES, STAGE, PERSON } from '../living_village.js';
-import { readList, allow, TODO_DEFAULT_LIST } from '../todo_folder.js';
+import { readList, readFromHelper, allow, choose, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo } from '../todo_md.js';
 import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 import { threadName, whoWords } from '../office_room.js';
@@ -112,6 +112,7 @@ registerModule(
     const wired = {};
     let root = null, walk = null, ports = null, feed = null, rain = null, place = null, drawn = '', card = null, from = null, up = null;
     const uid = `lv${++drawnHere}`;
+    let signedIn = false, noHelper = false, noted = '';
     let given = false;               // a suite has handed in its own tasks, so the folder is left alone
     let listTimer = null, cardTimer = null, soonTimer = null, dead = false, hidden = false, touched = false, asked = null;
     const offs = [];
@@ -146,10 +147,12 @@ registerModule(
 
     function note() {
       const el = $('.lv-note'), ask = listState === 'ask';
-      const words = ask ? 'This browser needs a press before it can read your to-do list.' : listState === 'none' ? 'Choose your Nimrod folder in “Your own folders”, and your to-do list shows here.'
+      const none = listState === 'none', canPick = none && (ctx.canPickFolder ?? typeof doc.defaultView?.showDirectoryPicker === 'function');
+      const words = ask ? 'This browser needs a press before it can read your to-do list.' : canPick ? 'This browser has not been shown your Nimrod folder yet. Each browser needs that once.'
+        : none ? 'Your to-do list is a file in your Nimrod folder, and this browser cannot open folders.'
         : listState === 'error' || listState === 'too-big' ? 'Your to-do list could not be read just now.' : listState && !tasks.length ? 'There is nothing on your to-do list yet.' : '';
-      const html = words ? `${esc(words)}${ask ? ' <button type="button" data-lv-allow>Allow it</button>' : ''}` : '';
-      if (el.innerHTML !== html) el.innerHTML = html;
+      const html = words ? `${esc(words)}${ask ? ' <button type="button" data-lv-allow>Allow it</button>' : canPick ? ' <button type="button" data-lv-choose>Choose the folder</button>' : ''}` : '';
+      if (noted !== html) { noted = html; el.innerHTML = html; }
       el.hidden = !words;
     }
     /** The words for somebody in the village. A session's title is known only while the site's owner is signed in. */
@@ -188,14 +191,20 @@ registerModule(
       let taken = false;
       shut();
       try { (ctx.rootBus || bus)?.publish?.(SPEECH_OPEN_TOPIC, { module: 'todo', place: 'full', source: TYPE, backTo: TITLE, settings: { list }, claim: () => { taken = true; } }); } catch (err) { console.error('living village: open', err); }
-      if (!taken) goTo(`/modules.html?m=todo&from=${TYPE}`);              // nobody answered: not a screen, so the list's own page opens
+      if (!taken) goTo(`/modules?m=todo&from=${TYPE}`);              // nobody answered: not a screen, so the list's own page opens
     }
 
     async function read() {
       clearTimeout(listTimer);
       if (!hidden) {
         const got = await Promise.all(names().map(async (name) => {
-          try { return { name, ...(await readList(name, { store: ctx.folderStore || undefined })) }; } catch { return { name, state: 'error', text: '' }; }
+          let r; try { r = await readList(name, { store: ctx.folderStore || undefined }); } catch { r = { state: 'error', text: '' }; }
+          // A browser that cannot read the folder asks the helper, for somebody signed in. One answer of "no" is enough until the page opens again.
+          if ((r.state === 'none' || r.state === 'ask') && signedIn && !noHelper) {
+            const h = await readFromHelper(name, ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {});
+            if (h) r = h; else noHelper = true;
+          }
+          return { name, ...r };
         }));
         if (dead || given) return;
         tasks = got.flatMap((r) => (r.state === 'ok' ? parseTodo(r.text).tasks.map((t) => ({ ...t, list: r.name, key: `${r.name}/${t.id || t.text}` })) : []));
@@ -225,6 +234,7 @@ registerModule(
       if (el.hasAttribute('data-lv-shut')) shut();
       else if (el.hasAttribute('data-lv-open')) openList();
       else if (el.hasAttribute('data-lv-allow')) allow({ store: ctx.folderStore || undefined }).then(read);
+      else if (el.hasAttribute('data-lv-choose')) choose({ store: ctx.folderStore || null }).then((ok) => { if (ok) read(); });
       else if (el.dataset.lvG) openGroup(el.dataset.lvG);
       else if (el.dataset.lvP) {
         const p = place.people[Number(el.dataset.lvP)]; if (!p) return;
@@ -252,7 +262,10 @@ registerModule(
         askWeather();
         feed = createTeamFeed({ address: teamFrom(), stations: [], every: TEAM_EVERY_MS, names: () => owner, onView: (v) => { threads = v?.threads || null; soon(); } });
         feed.start();
-        sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }).then((r) => { owner = r.ok && ownerFrom(r.body); }).catch(() => { /* nobody signed in */ });
+        sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }).then((r) => {
+          owner = r.ok && ownerFrom(r.body); signedIn = !!(r.ok && r.body?.user);
+          if (signedIn && (listState === 'none' || listState === 'ask')) read();
+        }).catch(() => { /* nobody signed in */ });
         root.addEventListener('click', onClick); root.addEventListener('pointerover', onOver); root.addEventListener('pointerleave', hush);
         root.addEventListener('pointerdown', onDown); root.addEventListener('keydown', onKey);
         draw(); read();

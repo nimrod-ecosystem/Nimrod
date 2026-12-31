@@ -219,7 +219,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
         try { onShow(it, action); say(`Showing ${itemName(it, { dashboards, titleOf })}.`); }
         catch (err) { console.error('scenes: show', err); say('That could not be shown just now.', true); }
       } else if (it.kind === 'dashboard') navigate(`/kiosk.html?profile=${encodeURIComponent(it.ref)}`);
-      else navigate(`/modules.html?m=${encodeURIComponent(it.type)}`);
+      else navigate(`/modules?m=${encodeURIComponent(it.type)}`);
       return;
     }
     if (d.rename) {
