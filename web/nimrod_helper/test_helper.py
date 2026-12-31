@@ -414,8 +414,27 @@ def todo_route_tests(tmp: Path):
     srv = ThreadingHTTPServer(('127.0.0.1', 0), SV.make_handler(sup))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    def get(origin):
-        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo?list=To-do', headers={'Origin': origin} if origin else {})
+    # Whose page it is (pass_is_ours): the site is asked with the helper's own key, and only a plain yes will do.
+    from nimrod_helper import nimrod_mcp as NM
+    asked = []
+
+    def site(status, answer):
+        return lambda m, u, b, h: asked.append((m, u, b, h)) or (status, answer)
+    check('to-do: a helper that belongs to nobody yet reads out nothing', SV.pass_is_ours('p1', data, http=site(200, {'ok': True})) is False and not asked)
+    NM.write_key('https://nimrodecosystem.com', 'k-not-real', data)
+    check('*** to-do: the site says the pass is from this account: yes ***', SV.pass_is_ours('p1', data, http=site(200, {'ok': True})) is True
+          and asked[-1] == ('POST', 'https://nimrodecosystem.com/api/helper/list-pass/check', {'helper_pass': 'p1'}, {'X-Device-Key': 'k-not-real'}), asked)
+
+    def down(*a):
+        raise OSError('no internet')
+    check('*** to-do: another account, a key taken away, an error, odd words, or no answer: no ***', not any(SV.pass_is_ours('p1', data, http=h) for h in (
+        site(200, {'ok': False}), site(401, None), site(500, None), site(200, None), site(200, {'ok': 'yes'}), down)))
+    n = len(asked)
+    check('to-do: a page with no pass is refused without asking', not SV.pass_is_ours('', data, http=site(200, {'ok': True})) and len(asked) == n)
+    real, SV.pass_is_ours = SV.pass_is_ours, lambda given, d: given == 'good' and d == data
+
+    def get(origin, given='good'):
+        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo?list=To-do', headers={**({'Origin': origin} if origin else {}), SV.PASS_HEADER: given})
         try:
             with urllib.request.urlopen(req, timeout=5) as r:
                 return r.status, r.read().decode(), r.headers.get('Access-Control-Allow-Origin')
@@ -427,7 +446,15 @@ def todo_route_tests(tmp: Path):
         check('to-do: the answer never says where the folder is', str(root) not in body and root.name not in body)
         check('*** to-do: another site, or a page that does not say, gets 403 and no tasks ***',
               all(get(o)[0] == 403 and 'plants' not in get(o)[1] for o in ('https://evil.example', 'null', '')))
+        check('*** to-do: the right site, but signed out or another account: 403 and no tasks ***',
+              all(get('https://nimrodecosystem.com', g)[0] == 403 and 'plants' not in get('https://nimrodecosystem.com', g)[1] for g in ('', 'bad')))
+        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo', method='OPTIONS', headers={'Origin': 'https://nimrodecosystem.com'})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            check('to-do: the browser may send the pass', r.headers.get('Access-Control-Allow-Headers') == SV.PASS_HEADER)
+        js = (Path(__file__).resolve().parents[1] / 'client' / 'todo_folder.js').read_text(encoding='utf-8')
+        check('to-do: the page sends it under the same name', f"'{SV.PASS_HEADER}'" in js)
     finally:
+        SV.pass_is_ours = real
         srv.shutdown()
         srv.server_close()
 

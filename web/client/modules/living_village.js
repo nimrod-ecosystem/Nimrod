@@ -112,7 +112,7 @@ registerModule(
     const wired = {};
     let root = null, walk = null, ports = null, feed = null, rain = null, place = null, drawn = '', card = null, from = null, up = null;
     const uid = `lv${++drawnHere}`;
-    let signedIn = false, noHelper = false, noted = '';
+    let signedIn = false, noHelper = false, helped = false, noted = '';
     let given = false;               // a suite has handed in its own tasks, so the folder is left alone
     let listTimer = null, cardTimer = null, soonTimer = null, dead = false, hidden = false, touched = false, asked = null;
     const offs = [];
@@ -199,10 +199,10 @@ registerModule(
       if (!hidden) {
         const got = await Promise.all(names().map(async (name) => {
           let r; try { r = await readList(name, { store: ctx.folderStore || undefined }); } catch { r = { state: 'error', text: '' }; }
-          // A browser that cannot read the folder asks the helper, for somebody signed in. One answer of "no" is enough until the page opens again.
+          // A browser that cannot read the folder asks the helper, for somebody signed in. One that has not answered yet is not asked again until the page opens again.
           if ((r.state === 'none' || r.state === 'ask') && signedIn && !noHelper) {
-            const h = await readFromHelper(name, ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {});
-            if (h) r = h; else noHelper = true;
+            const h = await readFromHelper(name, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
+            if (h) { r = h; helped = true; } else if (!helped) noHelper = true;
           }
           return { name, ...r };
         }));
@@ -263,7 +263,7 @@ registerModule(
         feed = createTeamFeed({ address: teamFrom(), stations: [], every: TEAM_EVERY_MS, names: () => owner, onView: (v) => { threads = v?.threads || null; soon(); } });
         feed.start();
         sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }).then((r) => {
-          owner = r.ok && ownerFrom(r.body); signedIn = !!(r.ok && r.body?.user);
+          owner = r.ok && ownerFrom(r.body); signedIn = r.ok && r.body?.signed_in === true;
           if (signedIn && (listState === 'none' || listState === 'ask')) read();
         }).catch(() => { /* nobody signed in */ });
         root.addEventListener('click', onClick); root.addEventListener('pointerover', onOver); root.addEventListener('pointerleave', hush);

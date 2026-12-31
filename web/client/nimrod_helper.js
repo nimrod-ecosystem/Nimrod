@@ -38,6 +38,8 @@ export const HELPER_DOWNLOADS = Object.freeze({
 // How long to wait for the speech program's hello before saying it is not answering. 1.5 s: on the same
 // computer it answers in milliseconds once running; a model still loading does not answer at all.
 export const PROBE_MS = 1500;
+// How long to wait for a list. Longer than the hello: the helper asks the site whose account it is first, and gives up on that after 6 s.
+export const HELPER_LIST_MS = 8000;
 
 /**
  * Who receives the sound when the browser's own voice typing is used, from the browser's user agent. Chrome:

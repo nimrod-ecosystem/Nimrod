@@ -5771,6 +5771,33 @@ def stream_ticket(user: str = Depends(current_user)):
     return {"ticket": _stream_tickets.issue(user), "expires_in": 30}
 
 
+# ---- THE TO-DO LIST FROM THE HELPER ON THIS COMPUTER (row 2.902) ---------------------------------------------------------
+# The Nimrod helper can read a list out to a page in a browser that has not been shown the folder. It cannot see who is signed in,
+# so the page gets a pass here, and the helper asks here, with its own key, whether the pass is from the account it belongs to.
+# Single use, gone in seconds, in memory only. The list itself never comes here.
+_list_passes = StreamTickets()
+
+
+class ListPass(BaseModel):
+    helper_pass: str = ""
+
+
+@app.post("/api/helper/list-pass")
+def list_pass(request: Request, user: str = Depends(current_user)):
+    """For a page somebody is signed in on. Not for a screen's own key: anybody in the room can be at that screen."""
+    if not signed_in_here(request, user):
+        raise HTTPException(status_code=403, detail="for somebody signed in here")
+    return {"pass": _list_passes.issue(user)}
+
+
+@app.post("/api/helper/list-pass/check")
+def list_pass_check(body: ListPass, request: Request, user: str = Depends(current_user)):
+    """For the helper: is this pass from the account my key belongs to? Says only yes or no, and uses the pass up."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="for a helper's key")
+    return {"ok": _list_passes.redeem(body.helper_pass) == user}
+
+
 @app.get("/api/stream")
 async def stream(request: Request, t: str = ""):
     user = _stream_tickets.redeem(t)

@@ -158,10 +158,11 @@ try {
   const mouse = (el, type, kind = 'mouse') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: kind }));
   {
     // A browser that has not been shown the folder (2026-12-31): the helper on this computer reads the list, for somebody signed in.
-    const calls = [], site = (user, todo) => async (url) => {
+    const calls = [], site = (user, todo) => async (url, init) => {
       calls.push(String(url));
-      if (String(url).includes('/api/me')) return { ok: !!user, status: user ? 200 : 401, json: async () => ({ user }) };
-      if (String(url).includes('/todo?list=') && todo) return { ok: true, status: 200, json: async () => todo };
+      if (String(url).includes('/api/me')) return { ok: !!user, status: user ? 200 : 401, json: async () => ({ user, signed_in: !!user }) };
+      if (String(url).includes('/api/helper/list-pass')) return { ok: !!user, status: user ? 200 : 403, json: async () => ({ pass: 'p1' }) };
+      if (String(url).includes('/todo?list=') && todo && init?.headers?.['X-Nimrod-Pass'] === 'p1') return { ok: true, status: 200, json: async () => todo };
       throw new TypeError('nobody answers');
     };
     const helped = () => calls.filter((u) => u.includes('/todo?list=')).length;
