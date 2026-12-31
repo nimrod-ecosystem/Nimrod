@@ -1634,6 +1634,17 @@ export const CATALOG = [
     why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
       + 'Wire it to another panel and it sends the name of what you pick.',
   },
+  // row 2.902 (2026-12-30): a to-do list you can see from across the room.
+  {
+    type: 'living_village',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Your to-do list as a castle village: one person for each task, grouped by how soon it matters.',
+    needs: 'A to-do list in your Nimrod folder. A place set for the weather, and the device team on this computer for the AIs, if you want those.',
+    why: 'See what is piling up without reading a list. Point at somebody to read their task, and press to open the real list. Flowers come up for what you finish. '
+      + 'The flowers, the wall, and the apples can each show something else, or a number from another panel.',
+  },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
     type: 'stranded',

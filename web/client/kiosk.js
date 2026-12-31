@@ -426,6 +426,7 @@ import './modules/module_maker.js';   // registers 'module_maker', 'maker_things
 import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
 import './modules/stranded.js';   // registers 'stranded' (row 2.881: Stranded in Time)
 import './modules/inventory.js';   // registers 'inventory' (row 2.896: one bag for what every game and shelf holds)
+import './modules/living_village.js';   // registers 'living_village' (row 2.902: a to-do list as the castle village)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
