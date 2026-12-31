@@ -41,11 +41,14 @@ export const HOLD_MAX_MS = 30000, TAP_MS = 300, SETTLE_MS = 3000, NOTE_MS = 4000
 export const NOTE_LISTENING = 'nimrod-note-listening';
 /** Asked on `window` by talk_note.js: which microphone is chosen here? A dashboard fills in `detail.value` (its Microphone row) and `detail.pick(value)`. */
 export const NOTE_MIC = 'nimrod-note-mic';
+/** Said on `window` ({ detail: { text } }) by talk_note.js: an answer to read aloud, if this screen does that; '' stops it. */
+export const NOTE_ANSWER = 'nimrod-note-answer';
 
 export const HOLD_WORDS = Object.freeze({
   label: 'Hold to talk', listening: 'Listening. Let go when you are done.', tap: 'Hold it down while you talk.', nothing: 'I did not hear anything.',
   blocked: 'The microphone is blocked for this site. Allow it in the browser’s site settings.', noMic: 'No microphone was found, or another program is using it.', failed: 'Voice typing did not answer. Is this device online?',
   needsListening: 'Conversation mode needs Spoken commands turned on in Settings.',
+  asked: 'Press Ask to send it.',
   heard: (t) => `Heard: ${t}`, unknown: (t) => `“${t}” is not a command I know.`, near: (p) => `Did you mean “${p}”? Hold and say yes.`,
 });
 

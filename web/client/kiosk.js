@@ -56,6 +56,7 @@ import {
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
+  COMMENT_FLAG, COMMENT_OPEN,
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
@@ -208,7 +209,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
@@ -232,6 +233,7 @@ import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPerio
 import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
+import { SIGN_KEY, SIGN_SAY_TOPIC, readSign } from './sign_words.js';
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
 import { MIC_KEY, micField, refreshMics, knownMics, openMicTester, micLadder, chosenMic, rememberMic, askForMics, micProblem } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
@@ -281,7 +283,8 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
-import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
+import { soundsAsked } from './ask_about.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC, NOTE_ANSWER, holdNote } from './hold_to_talk.js';
 import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // shown once saved: voice recording, a person's word filter
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
@@ -1288,6 +1291,26 @@ export async function mountKiosk(root, {
   let markerTracker = null;
   let markerState = null;
   let deviceState = null;      // the person's ordered microphone preference — see micOwner above
+  // WHAT THIS PERSON'S SIGNS SAY (sign_words.js, row 2.858): their own row, so a change from a Dial or another screen lands here. Read only
+  // once something here has a sign, or somebody changes the words: most dashboards have none, and a row that is read is asked for again and
+  // again. Null where there is no person's row to read (the suites' own store), and a place's signs then keep to themselves.
+  let signRow = null, signPid = '', signWanted = false, signReady = null;
+  function startSign() {
+    if (signRow || !signWanted || !signPid || torn) return;
+    signRow = createState({ url: profiles.personStateURL(signPid, SIGN_KEY), user, cacheKey: `person:${user}:${signPid}:${SIGN_KEY}`, push });
+    signRow.subscribe(() => { try { arr.syncSigns?.(); } catch { /* not up yet */ } });
+    signReady = signRow.load().then(() => true, () => false).then((ok) => { if (!torn) signRow?.startPolling(); return ok; });
+  }
+  const personSign = makeState || !user || !profiles?.personStateURL ? null : {
+    get: () => { signWanted = true; startSign(); return readSign(signRow?.get()); },
+    /** False when it was not saved: nobody's screen, or no answer. */
+    set: async (patch) => {
+      signWanted = true; startSign();
+      if (!signRow || !(await signReady) || torn) return false;
+      signRow.set(patch);
+      return true;
+    },
+  };
   // *** SET FIRST IN `destroy()`, AND READ AFTER EVERY AWAIT THAT BUILDS SOMETHING. ***
   //
   // The kiosk resolves its person in the background so a name lookup cannot stop the screen
@@ -1681,6 +1704,12 @@ export async function mountKiosk(root, {
   function hearHeld(text) {
     const h = heldLayer()?.hear(text) || null;
     touchOpen();
+    // A question, and no command: into the bar's Ask window, for a press on Ask (row 2.910). With a Nimrod AI panel on show, that has had it.
+    const flag = document.documentElement.dataset[COMMENT_FLAG];
+    if ((flag === 'on' || flag === 'ask') && holdNote(text, h) === HOLD_WORDS.unknown(text) && soundsAsked(text)) {
+      window.dispatchEvent(new CustomEvent(COMMENT_OPEN, { detail: { words: text } }));
+      return { ...h, say: HOLD_WORDS.asked };
+    }
     // Talking on without the button needs the screen to be listening.
     return h?.route === 'conversation-on' && !(speech && speechActs) ? { ...h, say: HOLD_WORDS.needsListening } : h;
   }
@@ -2832,6 +2861,7 @@ export async function mountKiosk(root, {
     get flashWarning() { return String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default); },
     // How moving scenes move here now (a dashboard's place with one of its own, modules/view.js).
     sceneMotion: () => sceneMotion(),
+    personSign,
     // THE SCREEN'S "MUSIC IN GAMES" (game_music_setting.js), read when a game asks.
     gameMusic: () => siteMusicOf(readScreen()),
     // THE AVATARS' CONTEXT (avatarContextNow above): a module that draws people's faces (the call tile)
@@ -3438,6 +3468,7 @@ export async function mountKiosk(root, {
     notify: (text) => { try { output?.notify?.(text, { source: 'room' }); } catch { /* said nothing */ } },
     pieceLock: (id) => pieceLockWords(id),
     sceneMotion: () => sceneMotion(),
+    sign: personSign,
     // (B1/B3, 2026-11-26; Mike: "The backgrounds should really be just another type of module") The rows of the
     // dashboard's background for edit mode's card: WHAT IS IN IT, from Home's one list of backdrops (home_profile.js
     // sceneChoices: a still theme, a moving one, a room, a 3D room), chosen the way Home chooses (applyScene); then the
@@ -10849,6 +10880,7 @@ export async function mountKiosk(root, {
           if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; gameVoice.sync(); embedRowSeen(); openSpeechChecker(); }
         } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
       }
+      if (!makeState && p.person_id && !torn) { signPid = p.person_id; startSign(); }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
       personInputs = createState({
         url: profiles.personStateURL(p.person_id, INPUTS_KEY),
@@ -11017,6 +11049,13 @@ export async function mountKiosk(root, {
   };
   window.addEventListener(NOTE_LISTENING, onNoteListening);
   offsScreen.push(() => window.removeEventListener(NOTE_LISTENING, onNoteListening));
+  // An answer to a question asked there (row 2.910): read aloud the way this person has things read aloud, so not at all if they do not.
+  const onNoteAnswer = (e) => {
+    const text = String(e?.detail?.text || '').trim();
+    try { if (text) output?.say?.(text, { source: 'nimrod-note' }); else output?.silence?.(); } catch (err) { console.error('kiosk: an answer', err); }
+  };
+  window.addEventListener(NOTE_ANSWER, onNoteAnswer);
+  offsScreen.push(() => window.removeEventListener(NOTE_ANSWER, onNoteAnswer));
   // ...and hears with the microphone chosen for this screen, or chooses it (row 2.856).
   const onNoteMic = (e) => { if (e?.detail) Object.assign(e.detail, { value: micValue(), pick: pickMic }); };
   window.addEventListener(NOTE_MIC, onNoteMic);
@@ -11954,7 +11993,27 @@ export async function mountKiosk(root, {
   // switch, a key or the Dial can be bound to. Nothing happens on a screen with no person yet (`dndHost` is null).
   try {
     const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
-    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
+    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => {
+      if (m && m.act && m.to) dndAskOne(m.act, m.to).catch((err) => console.error('kiosk: do not disturb', err));
+      else if (m && m.act) dndAct(m.act, { minutes: m.minutes });
+    }));
+    // "Ask <name> about do not disturb": that person only. Who is being asked is said by dnd_host; nobody asked is said here.
+    const dndAskOne = async (act, name) => {
+      const no = (t) => { try { output?.say?.(t, { source: 'dnd' }); } catch { /* none */ } };
+      const me = personId || '';
+      if (!me || !dndHost) { no('This screen is nobody’s, so it cannot ask about do not disturb.'); return; }
+      let who;
+      try { who = whomToAsk(name, { owner: me, people: (await profiles.people(me)) || [] }); }
+      catch (err) { console.error('kiosk: do not disturb, the people', err); no('I could not read who is on this account just now, so nobody was asked.'); return; }
+      if (who.why) { no(who.why); return; }
+      if (!(await dndHost.command(act, { ask: [who.id] }))) no('That could not be saved, so nobody was asked. Check the connection.');
+    };
+    // "Make the sign say welcome home" (sign_words.js), and the screen says what it did: the sign may be out of sight.
+    offsShell.push(bus.subscribe(SIGN_SAY_TOPIC, (m) => {
+      if (!personSign || !m?.words) return;
+      personSign.set({ words: m.words }).then((ok) => { output?.say?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
+        .catch((err) => console.error('kiosk: the sign', err));
+    }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
     offsShell.push(bus.subscribe(DND_ASK_TOPIC, () => { try { dndHost?.tell(); } catch { /* not load-bearing */ } }));
     // (note IB 2) "request intercom with <name>": the ask goes to that person's own mailbox (notify.js kind 'intercom'),
@@ -13290,6 +13349,7 @@ export async function mountKiosk(root, {
       try { micOwner.destroy(); } catch { /* already gone */ }
       try { markerState?.destroy?.(); } catch { /* already gone */ }
       try { deviceState?.destroy?.(); } catch { /* already gone */ }
+      try { signRow?.destroy?.(); } catch { /* already gone */ } signRow = null;
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
       try { dashScopeK?.destroy?.(); } catch { /* already gone */ }

@@ -22,18 +22,27 @@ import { loginOver, loginPaused } from './auth.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
 const EVERYBODY = ['everybody', 'everyone'];
+const NOT_A_NAME = new Set(['me', 'us', 'you', 'him', 'her', 'them', 'it']);   // "let me know" asks nobody over
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[-–—]/g, ' ').replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
 
 /**
  * "ask <name> to come (here when they have a minute)", "tell <name> to come", "ask <name> if he can come", after the wake
  * phrase. `{ name }` or null. Four words of name at most, as everywhere a name is heard. PURE.
+ * "NOTIFY <NAME>" MEANS THE SAME (Mike, 2026-12-30: he said it, and nothing happened): with nothing else said, the ordinary "come
+ * here when you have a minute" is what there is to send, and the screen says that is what it asked. So do "let <name> know" and
+ * "tell <name> I need them". ONLY WITH NOTHING ELSE SAID: "notify Robin that dinner is ready" is not sent as "come here".
+ * "Call <name>" is left out on purpose: it sounds like a video call.
  */
 export function comeAskFor(raw) {
-  const t = clean(raw).replace(/^please /, '');
-  const m = t.match(/^(?:ask|tell) (.+?) (?:to|if (?:he|she|they) (?:can|could)) (?:please )?come(?: (.*))?$/);
+  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  let m = t.match(/^(?:ask|tell|notify|get) (.+?) (?:to|if (?:he|she|they) (?:can|could)) (?:please )?come(?: (.*))?$/)
+    || t.match(/^have (.+?) come(?: (.*))?$/);
   // "to come up with a name" is not asking anybody over.
-  if (!m || /^up with\b/.test(m[2] || '') || m[1].split(' ').length > 4) return null;
+  if (m && /^up with\b/.test(m[2] || '')) return null;
+  m = m || t.match(/^(?:tell|notify|let) (.+?) (?:know )?(?:that )?i (?:need|want)(?: to see)? (?:him|her|them)(?: here)?$/)
+    || t.match(/^let (.+?) know$/) || t.match(/^notify (.+)$/);
+  if (!m || m[1].split(' ').length > 4 || NOT_A_NAME.has(m[1])) return null;
   return { name: m[1] };
 }
 

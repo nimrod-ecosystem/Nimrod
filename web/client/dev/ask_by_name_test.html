@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ask_by_name: said on one screen, shown on another person's</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stand{position:relative;width:900px;height:560px;margin-top:16px;overflow:hidden}
+  .stand .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>ask_by_name: said on one screen, shown on another person's</h1>
+<p>Two whole screens on one account, one for Sam and one for Robin, with a third person who has none. A sentence is handed to Sam's
+as its speech program would hand it, and what shows on Robin's is looked at. Made-up people, on this suite's own user. Needs the server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { authHeaders } from '../auth.js';
+import { INPUTS_KEY } from '../input_runtime.js';
+import { DND_KEY } from '../dnd.js';
+import { mountKiosk } from '../kiosk.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(80); } return false; };
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+const W = 'computer please';
+
+// Everything Sam's screen says back.
+const spoken = [];
+
+try {
+  const USER = `askname-${Math.floor(Math.random() * 1e6)}`, profiles = createProfilesClient({ user: USER });
+  const ppl = {};
+  for (const n of ['Sam', 'Robin', 'Lee']) ppl[n] = await profiles.addPerson(n);
+  const screens = [];
+  async function screenFor(name) {
+    const p = await profiles.create(`${name}'s screen`, ppl[name].id); await profiles.addModule(p.id, 'clock');
+    const st = createState({ url: profiles.personStateURL(ppl[name].id, INPUTS_KEY), user: USER });
+    await st.load(); st.set({ speechOn: name === 'Sam', speechEngine: 'browser' }); await st.flush(); st.destroy?.();
+    const el = document.createElement('div'); el.className = 'stand'; document.getElementById('host').append(el);
+    const ear = { onText: null, running: false, start(cb) { this.onText = cb; this.running = true; }, stop() { this.running = false; } };
+    const k = await mountKiosk(el, { user: USER, profileId: p.id, profiles, bus: createBus(), storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => ear });
+    if (name === 'Sam') { const o = k.output(), real = o.say; o.say = (t, ...a) => { spoken.push(t); return real.call(o, t, ...a); }; }
+    const s = { el, ear, k, say: (t) => ear.onText(t), text: () => el.textContent };
+    screens.push(s); return s;
+  }
+  const mail = async (n) => (await (await fetch(profiles.personEventsURL(ppl[n].id, 'notify'), { headers: authHeaders(USER) })).json()).events || [];
+  const dnd = async (n) => { const st = createState({ url: profiles.personStateURL(ppl[n].id, DND_KEY), user: USER }); await st.load(); const r = { ...(st.get() || {}) }; st.destroy?.(); return r; };
+
+  const sam = await screenFor('Sam'), robin = await screenFor('Robin');
+  check('(setup) Sam\'s screen is listening', await until(() => sam.ear.running));
+  const shown = () => [...robin.el.querySelectorAll('[data-notify-answer="On my way"]')].length > 0;
+  check('(setup) nothing waits for Robin', (await mail('Robin')).length === 0 && !shown());
+
+  sam.say(`${W} ask Robin to come here`);
+  check('*** "ask Robin to come here": in Robin\'s mailbox, from Sam ***', await until(async () => { const m = await mail('Robin'); return m.length === 1 && m[0].kind === 'come-here' && m[0].data.fromName === 'Sam'; }), JSON.stringify([await mail('Robin'), spoken]));
+  check('*** ...and it shows on Robin\'s own screen, with answers to press ***', await until(shown), robin.text().slice(0, 300));
+
+  await sleep(3200);   // a second ask within three seconds is taken for the same one (come_ask.js COME_CARD_AGAIN_MS)
+  sam.say(`${W} please notify Robin`);
+  check('*** "please notify Robin": the same notice again ***', await until(async () => (await mail('Robin')).filter((x) => x.kind === 'come-here').length === 2), JSON.stringify([await mail('Robin'), spoken]));
+
+  sam.say(`${W} ask Robin about do not disturb`);
+  const q = () => robin.el.querySelector(`.dnd-live[data-dnd-person="${ppl.Sam.id}"]`);
+  check('*** "ask Robin about do not disturb": Robin only is asked ***', await until(async () => { const r = await dnd('Sam'); return r.phase === 'asking' && JSON.stringify(r.ask) === JSON.stringify([ppl.Robin.id]); }), JSON.stringify([await dnd('Sam'), spoken]));
+  check('*** ...and the question shows on Robin\'s own screen, with Yes and No ***', await until(() => q()?.querySelector('[data-dnd-act="yes"]') && q()?.querySelector('[data-dnd-act="no"]')), q()?.textContent || robin.text().slice(0, 300));
+  sam.say(`${W} end do not disturb`);
+  check('(it ends)', await until(async () => (await dnd('Sam')).phase === 'off'));
+
+  spoken.length = 0;
+  sam.say(`${W} ask the nurse about do not disturb`);
+  await sleep(1500);
+  check('*** a name nobody here has: nobody is asked, not everybody, and it says so ***', (await dnd('Sam')).phase === 'off' && spoken.some((t) => /do not know who the nurse is, so nobody was asked/.test(t)), JSON.stringify([await dnd('Sam'), spoken]));
+  check('Lee, who was never named, was sent nothing', (await mail('Lee')).length === 0);
+  for (const s of screens) s.k.destroy();
+} catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

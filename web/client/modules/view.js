@@ -307,6 +307,7 @@ function dashboardFactory(ctx) {
     // Returns the record shape the kiosk's `mountInstance` returns, so the arrangement cannot tell the
     // two hosts apart.
     async function mountChild(def, host) {
+      if (host?.dataset) host.dataset.noteModule = def.type;      // for a question or a comment about it (talk_note.js), as kiosk.js mountInstance does
       // STAGE 4: a host that layers something over each panel's own state hands in `ctx.wrapState`
       // (the kiosk's automation layer, row 2.41: a bound input drives a panel's number setting without
       // writing it). Absent, the panel gets its own handle exactly as before.
@@ -977,6 +978,8 @@ function dashboardFactory(ctx) {
           driveRoom: hostWrapTarget,
           // How a place's own moving scene moves (the concert stage): the host screen's answer.
           sceneMotion: () => (typeof ctx.sceneMotion === 'function' ? ctx.sceneMotion() : null),
+          // What this screen's person's signs say (sign_words.js), for a place that has some.
+          sign: ctx.personSign || null,
           // Row 2.110: the room editor's short notices ("This room is full"), said the way the screen says them.
           notify: (text) => { try { (ctx.output?.notify || ctx.output?.say)?.call(ctx.output, text, { source: 'room' }); } catch { /* said nothing */ } },
           // 2026-10-02: the "make it bigger" corner on each panel -- not on a NESTED one's panels: its
