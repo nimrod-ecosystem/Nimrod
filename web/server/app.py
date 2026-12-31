@@ -75,6 +75,7 @@ import handoffs   # work one AI, or a person, gives another, reached from anywhe
 import relay_bell
 import hashlib
 import office_board   # the AI office on every screen of an account
+import team_connections   # one connection for all of the owner's AIs in that room (row 2.919)
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import account_look  # (row 2.781) the account's own theme
@@ -4254,10 +4255,12 @@ _team_limit = notes.RateLimit(limit=chats.LIMIT, window=chats.WINDOW_S)      # a
 
 class TeamAsk(BaseModel):
     name: str = ""
+    many: bool = False      # a computer, for every AI on it (team_connections.py)
 
 
 class TeamPost(ChatPost):
     wake: bool = False      # the owner pressed "Send and wake Relay" (relay_bell.py)
+    comment: bool = False   # from the Comment button (team_connections.py rule 3)
 
 
 _bell_limit = notes.RateLimit(limit=relay_bell.LIMIT, window=relay_bell.WINDOW_S)
@@ -4271,9 +4274,15 @@ def _team_owner(request: Request) -> str:
     return who
 
 
+def _team_saving(request: Request, account: str) -> bool:
+    """The helper on the owner's computer, with both keys (team_room.py rule 5): it saves every post there."""
+    return via_device_key(request) and optional_user(request) == account
+
+
 def _team_who(request: Request) -> tuple[str, str, str, str]:
     """(account, member id, kind, name) of whoever is asking: an AI that was let in, or the owner signed in. A request
-    carrying an AI's key is that AI's and never the owner's, whatever else came with it."""
+    carrying an AI's key is that AI's and never the owner's, whatever else came with it. On a computer's one key the name is
+    the one the AI gives, or '' for the helper saving the posts."""
     key = request.headers.get(team_room.KEY_HEADER)
     if key is None:
         return _team_owner(request), team_room.OWNER, team_room.OWNER, ""
@@ -4283,18 +4292,70 @@ def _team_who(request: Request) -> tuple[str, str, str, str]:
         raise HTTPException(status_code=401, detail="This key does not open the team room. Ask to join again.")
     if not m["let_in_at"]:
         raise HTTPException(status_code=403, detail=f"{m['name']} has asked to join and has not been let in yet.")
-    return m["account_id"], m["id"], team_room.AI, m["name"]
+    account = m["account_id"]
+    if _team_links.stopped(account):
+        raise HTTPException(status_code=403, detail="The owner has stopped every AI in the team room for now.")
+    if not _team_links.of(account, m["id"])["many"]:
+        return account, m["id"], team_room.AI, m["name"]
+    said = request.headers.get(team_connections.NAME_HEADER)
+    if said is None and _team_saving(request, account) and _team_links.opens(account, m["id"]):
+        return account, m["id"], team_room.AI, ""
+    try:
+        return account, m["id"], team_room.AI, _team_links.called(account, m["id"], said, _team_names(account))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+
+def _team_as(account: str, me: str, name: str) -> str:
+    """What is beside a post from a computer's one key (team_connections.py rule 2)."""
+    return f"{name}, through {store.team_name(account, me)}"
+
+
+def _team_names(account: str) -> list[str]:
+    return [m["name"] for m in store.team_members(account)]
+
+
+def _team_newest(account: str) -> int:
+    rows = store.team_posts(account, "", limit=1)
+    return rows[0]["id"] if rows else 0
+
+
+def _team_seen(account: str, cid: str) -> list[dict]:
+    """The newest page of what a connection may read, newest first. The most a request reads is enough to pick it from: the room
+    has a few posts a day, and an AI is told when there are more."""
+    e = _team_links.of(account, cid)
+    return [r for r in store.team_posts(account, _waits_since(), limit=team_room.PAGE_MAX) if team_connections.shows(e, r)]
+
+
+def _team_write(account: str, me: str, kind: str, name: str, text: str, comment: bool = False) -> dict:
+    """Keep one post, tell the pages. Raises ValueError in words, or HTTPException when there is no room."""
+    _storage_line_content("a team room post", {"text": text})
+    if not _team_limit.hit(f"{account}|{me}"):
+        raise HTTPException(status_code=429, detail="That is a lot of posts in a minute. Wait a moment.")
+    adding = _event_size(account, me, "team", kind, {"text": text}, name)
+    _room_for(account, adding, "team room post")
+    row = store.team_post(account, me, team_connections.COMMENT if team_connections.is_comment(kind, text, comment) else kind, name, text)
+    _usage.added(account, adding)
+    _push.publish(account, TEAM_PATH)
+    return row
 
 
 @app.get(TEAM_PATH)
 def team_read(request: Request, before: int | None = None, limit: int = team_room.PAGE):
     """The room, oldest first within the page. The owner also gets who is in it and who is asking."""
-    account, me, kind, _name = _team_who(request)
+    account, me, kind, name = _team_who(request)
     want = max(1, min(int(limit), team_room.PAGE_MAX))
-    rows = store.team_posts(account, _waits_since(), before=before, limit=want + 1)
-    out = {"posts": [team_room.post_view(r, me) for r in rows[:want]][::-1], "more": len(rows) > want}
+    many = kind == team_room.AI and _team_links.of(account, me)["many"]
+    if many and name:                    # with no name it is the helper, saving them all
+        rows = [r for r in _team_seen(account, me) if before is None or r["id"] < before]
+    else:
+        rows = store.team_posts(account, _waits_since(), before=before, limit=want + 1)
+    out = {"posts": [team_room.post_view(r, me, _team_as(account, me, name) if many else "") for r in rows[:want]][::-1], "more": len(rows) > want}
     if kind == team_room.OWNER:
-        out["members"] = [team_room.member_view(m) for m in store.team_members(account)]
+        out["members"] = [{**team_room.member_view(m), **({"many": True} if _team_links.of(account, m["id"])["many"] else {})}
+                          for m in store.team_members(account)]
         out["bell"] = relay_bell.ready()
     return out
 
@@ -4306,14 +4367,10 @@ def team_write(body: TeamPost, request: Request):
         text = team_room.clean_text(body.text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    _storage_line_content("a team room post", {"text": text})
-    if not _team_limit.hit(f"{account}|{me}"):
-        raise HTTPException(status_code=429, detail="That is a lot of posts in a minute. Wait a moment.")
-    adding = _event_size(account, me, "team", kind, {"text": text}, name)
-    _room_for(account, adding, "team room post")
-    row = store.team_post(account, me, kind, name, text)
-    _usage.added(account, adding)
-    _push.publish(account, TEAM_PATH)
+    many = kind == team_room.AI and _team_links.of(account, me)["many"]
+    if many and not name:
+        raise HTTPException(status_code=400, detail="Say who you are.")
+    row = _team_write(account, me, kind, _team_as(account, me, name) if many else name, text, body.comment)
     out = team_room.post_view(row, me)
     if body.wake and kind == team_room.OWNER:       # never for an AI's post (relay_bell.py rule 4)
         out["bell"] = relay_bell.ring() if _bell_limit.hit(account) else relay_bell.BUSY
@@ -4347,6 +4404,8 @@ def team_ask(body: TeamAsk, request: Request, user: str = Depends(current_user))
     if state != "ok":
         raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
                             else "The team room is full. Take somebody out of it first.")
+    if body.many:           # before the owner is shown the question, so it says what a yes lets in
+        _team_links.set(user, next(m["id"] for m in store.team_members(user) if m["name"] == name), 0, on=True, many=True)
     _push.publish(user, TEAM_PATH)
     return {"name": name, "key": key}
 
@@ -4405,6 +4464,9 @@ def team_let_in(member_id: str, request: Request):
     _check(member_id, ID_RE, "id")
     if not store.team_let_in(account, member_id):
         raise HTTPException(status_code=404, detail="Nobody by that name is asking now.")
+    if _team_links.of(account, member_id)["many"]:          # it reads from now on (team_connections.py rule 3)
+        _team_links.set(account, member_id, 0, on=False)
+        _team_links.set(account, member_id, _team_newest(account), on=True)
     _push.publish(account, TEAM_PATH)
     return {"ok": True}
 
@@ -4416,8 +4478,91 @@ def team_remove(member_id: str, request: Request):
     _check(member_id, ID_RE, "id")
     if not store.team_remove(account, member_id):
         raise HTTPException(status_code=404, detail="They are not in the room.")
+    _team_links.forget(account, member_id)
     _push.publish(account, TEAM_PATH)
     return {"ok": True}
+
+
+# ONE CONNECTION FOR ALL OF THE OWNER'S AIs (team_connections.py, row 2.919). Beta. The owner, signed in, and nobody else.
+TEAM_LINKS = TEAM_PATH + "/connections"
+
+
+class TeamLinkIn(BaseModel):
+    on: bool | None = None
+    comments: bool | None = None
+    ask: bool | None = None
+
+
+class TeamNameIn(BaseModel):
+    name: str = ""
+    ok: bool = False
+
+
+class TeamStopIn(BaseModel):
+    stop: bool = True
+
+
+def _team_link_list(account: str) -> list[dict]:
+    return ([{"id": k["id"], "name": k["name"], "many": False} for k in store.handoff_keys(account) if not k["on_key"]]
+            + [{"id": m["id"], "name": m["name"], "many": True} for m in store.team_members(account)
+               if m["let_in_at"] and _team_links.of(account, m["id"])["many"]])
+
+
+def _team_link_do(account: str, cid: str | None, fn) -> dict:
+    if cid is not None:
+        _check(cid, ID_RE, "id")
+        if not any(c["id"] == cid for c in _team_link_list(account)):
+            raise HTTPException(status_code=404, detail="No such connection.")
+    try:
+        fn()
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Nobody by that name has been here.")
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    _push.publish(account, TEAM_LINKS)
+    _push.publish(account, TEAM_PATH)
+    return _team_links.view(account, _team_link_list(account))
+
+
+@app.get(TEAM_LINKS)
+def team_links(request: Request):
+    account = _team_owner(request)
+    return _team_links.view(account, _team_link_list(account))
+
+
+@app.post(TEAM_LINKS + "/stop")
+def team_links_stop(body: TeamStopIn, request: Request):
+    """Shut the room to every AI, or open it again with the choices as they were."""
+    account = _team_owner(request)
+    return _team_link_do(account, None, lambda: _team_links.stop_all(account, body.stop))
+
+
+@app.put(TEAM_LINKS + "/{cid}")
+def team_link_set(cid: str, body: TeamLinkIn, request: Request):
+    account = _team_owner(request)
+    return _team_link_do(account, cid, lambda: _team_links.set(account, cid, _team_newest(account), **body.model_dump()))
+
+
+@app.put(TEAM_LINKS + "/{cid}/name")
+def team_link_name(cid: str, body: TeamNameIn, request: Request):
+    account = _team_owner(request)
+    return _team_link_do(account, cid, lambda: _team_links.set_name(account, cid, body.name, body.ok))
+
+
+def _team_tool(account: str, cid: str, tool: str, args: dict) -> str:
+    """team_read and team_post for an AI on a hand-over key (handoff_mcp). ValueError or PermissionError, in words."""
+    name = _team_links.called(account, cid, args.get("name"), _team_names(account))
+    if tool == "team_post":
+        text = team_room.clean_text(args.get("text"))
+        team_connections.refuse_records(text)
+        key = next(k["name"] for k in store.handoff_keys(account) if k["id"] == cid)
+        _team_write(account, cid, team_room.AI, f"{name}, through the {key} connection", text)
+        return f"Posted, as {name}."
+    rows = _team_seen(account, cid)
+    page = rows[:team_room.PAGE][::-1]
+    lines = [f"[{r['id']}] {r['created_at'][:16].replace('T', ' ')} UTC, {'The owner' if r['kind'] != team_room.AI else r['name']}: {r['text']}" for r in page]
+    more = ["(There are earlier posts, not shown.)"] if len(rows) > len(page) else []
+    return "\n".join(more + lines) or "No posts to show."
 
 
 # ------------------------------------------------------------ THE HAND-OVER LIST (handoffs.py, row 2.743). Beta.
@@ -4643,6 +4788,7 @@ def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
     _ai_access.forget(user, key_id)
+    _team_links.forget(user, key_id)
     _push.publish(user, handoffs.PATH)
     return {"ok": True}
 
@@ -4684,8 +4830,14 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
     account, names = found
     key_id = next(k["id"] for k in store.handoff_keys(account) if k["id"] in names.values() and not k["on_key"])
+    room = account in site_owner.owners() and _team_links.opens(account, key_id)      # team_connections.py rule 1
 
     def call(tool: str, args: dict) -> str:
+        if tool in team_connections.TOOLS:
+            try:
+                return _team_tool(account, key_id, tool, args)
+            except HTTPException as e:                  # no room left, or not what the site keeps: say so in words
+                raise ValueError(str(e.detail))
         me = handoffs.who_calls(names, args.get("me"))
         store.handoff_seen(names[me])
         args = {x: v for x, v in args.items() if x != "me"}
@@ -4709,7 +4861,8 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, call, ai_access.tools_for(_ai_access.key(account, key_id)["level"]))
+    got = handoffs.mcp(msg, call, {**ai_access.tools_for(_ai_access.key(account, key_id)["level"]), **(team_connections.TOOLS if room else {})},
+                       team_connections.SAYS if room else "")
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 
@@ -5922,6 +6075,7 @@ def _ai_removed(account: str, type_: str) -> None:
 
 _ai_access = ai_access.AiAccess(store, ACCOUNT_SCOPE, person_scope, moved=lambda: _alpha.moved(), room=_room_for,
                                 changed=_ai_changed, removed=_ai_removed)
+_team_links = team_connections.TeamConnections(store, ACCOUNT_SCOPE)
 _stream_tickets = StreamTickets()
 
 

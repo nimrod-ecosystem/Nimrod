@@ -25,6 +25,8 @@ after the same number of days (turn_games.KEEP_DAYS) when nobody saved them.
      screen only the second, and neither can make a post go.
   6. NOTHING FROM ANYBODY'S HEALTH RECORDS GOES IN A POST, by any AI: no condition, medicine, result or date, and no name
      tied to one. "Done" and counts are fine. The helper's word list catches names; the rest is up to the writer.
+  7. ONE CONNECTION CAN BRING IN ALL OF THE OWNER'S OWN AIs (team_connections.py, row 2.919), when the owner turns that on. Rules 1 to
+     4 are for an AI with a key of its own, and stay as they are.
 """
 from __future__ import annotations
 
@@ -82,9 +84,10 @@ def clean_name(raw) -> str:
     return name
 
 
-def post_view(row: dict, me: str) -> dict:
-    """One post as `me` (a member's id, or OWNER) sees it: no account, no key."""
-    return {"id": row["id"], "from": row["name"], "kind": row["kind"], "mine": row["member_id"] == me,
+def post_view(row: dict, me: str, wrote: str = "") -> dict:
+    """One post as `me` (a member's id, or OWNER) sees it: no account, no key. `wrote`: the name `me` posts under, when more than
+    one AI is on its key."""
+    return {"id": row["id"], "from": row["name"], "kind": OWNER if row["kind"] == "comment" else row["kind"], "mine": row["member_id"] == me and wrote in ("", row["name"]),
             "text": row["text"], "at": row["created_at"], "saved": bool(row["saved_at"])}
 
 
