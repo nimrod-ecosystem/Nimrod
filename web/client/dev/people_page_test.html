@@ -209,9 +209,9 @@ try {
   await until(() => cardOf('Lee') && !qa('[data-pp-act="message"] small').some((s) => /Checking/.test(s.textContent)) && q('[data-pp-incoming]'), 15000);
   check('*** your own card first: your name, your picture (or your initial), and Edit my picture ***',
     q('[data-pp-self-name]')?.textContent === 'Pat' && !!q('[data-pp-card="self"] .pp-face *') && !!q('[data-pp-card="self"] [data-pp-act="picture-edit"]:not([aria-disabled="true"])'));
-  check('*** a card for each of your people and connections: Robin (added by you), Sam and Lee (shared with you) ***',
+  check('*** a card for each of your people and connections: Robin (added by you), Sam and Lee (connected with you) ***',
     J(qa('[data-pp-name]').map((n) => n.textContent)) === J(['Robin', 'Sam', 'Lee']) && /Added by you/.test(cardOf('Robin').textContent) && !/account/i.test(cardOf('Robin').textContent)
-    && /Shared with you/.test(cardOf('Lee').textContent), J(qa('[data-pp-name]').map((n) => n.textContent)));
+    && /Connected/.test(cardOf('Lee').textContent), J(qa('[data-pp-name]').map((n) => n.textContent)));
   // (Filtered to ACTIONS: one of your own people's cards also carries "Invite them to use this", claim.js.)
   check('each has the four buttons, in order, by their plain names',
     ['Robin', 'Sam', 'Lee'].every((n) => J([...cardOf(n).querySelectorAll('[data-pp-act]')].map((b) => b.dataset.ppAct).filter((a) => ACTIONS.includes(a))) === J(ACTIONS)));
@@ -231,8 +231,8 @@ try {
   check('*** Recommended for you: the heading, and "nothing yet" in plain words ***', /Recommended for you/.test(box.textContent) && !!q('[data-pp-rec-none]'));
   // (2026-12-23) "This is a kid", on the cards of your own people only: word_filter.js "AND PER PERSON".
   const kidOf = async () => (await (await fetch(profilesA.personStateURL(a2.id, 'input-bindings'), { headers: { 'X-Dev-User': A } })).json()).data?.kid;
-  check('*** "This is a kid" is on Robin’s card (yours), starts as No, and not on a card shared with you ***', await until(() => /This is a kid: No/.test(btnOf('Robin', 'kid')?.textContent || ''), 6000)
-    && !btnOf('Sam', 'kid') && !btnOf('Lee', 'kid') && !q('[data-pp-card="self"] [data-pp-act="kid"]'), cardOf('Robin').textContent.slice(-200));
+  check('*** "This is a kid" is on every card but your own, Robin’s and the two you are connected with, and starts as No ***', await until(() => /This is a kid: No/.test(btnOf('Robin', 'kid')?.textContent || ''), 6000)
+    && /This is a kid: No/.test(btnOf('Sam', 'kid')?.textContent || '') && /This is a kid: No/.test(btnOf('Lee', 'kid')?.textContent || '') && !q('[data-pp-card="self"] [data-pp-act="kid"]'), cardOf('Robin').textContent.slice(-200));
   btnOf('Robin', 'kid').click();
   check('*** one press says Yes, and it is kept on their row ***', await until(() => /This is a kid: Yes/.test(btnOf('Robin', 'kid')?.textContent || ''), 3000) && await until(async () => (await kidOf()) === true, 5000), J(await kidOf()));
   btnOf('Robin', 'kid').click();
@@ -259,8 +259,8 @@ try {
   // (2026-12-24) "Games start at", on your card and your own people's: person_start.js.
   const startOf = async (id) => (await (await fetch(profilesA.personStateURL(id, 'ratings'), { headers: { 'X-Dev-User': A } })).json()).data || {};
   const selfBtn = (act) => q(`[data-pp-card="self"] [data-pp-act="${act}"]`);
-  check('*** "Where games start" is on your card and Robin’s, not on a card shared with you ***', await until(() => selfBtn('start-open') && btnOf('Robin', 'start-open'), 6000)
-    && /Where games start/.test(selfBtn('start-open').textContent) && !btnOf('Sam', 'start-open') && !btnOf('Lee', 'start-open'));
+  check('*** "Where games start" is on every card ***', await until(() => selfBtn('start-open') && btnOf('Robin', 'start-open'), 6000)
+    && /Where games start/.test(selfBtn('start-open').textContent) && !!btnOf('Sam', 'start-open') && !!btnOf('Lee', 'start-open'));
   selfBtn('start-open').click();
   check('...a press shows an adult and three groups of grades, on that card only', J(qa('[data-pp-start]').map((b) => b.dataset.ppStart)) === J(['hard', 'medium', 'easy', 'very easy'])
     && !cardOf('Robin').querySelector('[data-pp-start]') && qa('[data-pp-start]').every((b) => b.getBoundingClientRect().height >= 44));
@@ -375,7 +375,7 @@ try {
   check('*** the invite step is on the new card, as on every card ***', btnOf('Cal', 'invite')?.getAttribute('aria-disabled') !== 'true');
   section('*** a long list: the first few, Show all, and the search ***');
   check('*** seven people: five shown, the newest first, and "Show all 7 people" ***', names().length === 5 && names()[0] === 'Cal' && /Show all 7 people/.test(q('[data-pp-act="show-all"]')?.textContent || ''), J(names()));
-  check('...a hidden card is no stop for a switch', !inst.impl.__probe().stops.some((t) => /I call them/.test(t)) || inst.impl.__probe().stops.filter((t) => /^Call/.test(t)).length === 5, J(inst.impl.__probe().stops.filter((t) => /^Call/.test(t))));
+  check('...a hidden card is no stop for a switch', !inst.impl.__probe().stops.some((t) => /I call them/.test(t)) || inst.impl.__probe().stops.filter((t) => /^Call(?!s)/.test(t)).length === 5, J(inst.impl.__probe().stops.filter((t) => /^Call/.test(t))));
   const type = (v) => { const el = q('[data-pp-find="people"]'); el.focus(); el.value = v; el.setSelectionRange(v.length, v.length); el.dispatchEvent(new Event('input', { bubbles: true })); };
   const hiddenOne = ['Robin', 'Sam', 'Lee', 'Zoé Quill', 'Ann', 'Ben'].find((n) => !names().includes(n));
   type(hiddenOne.slice(0, 3).toLowerCase());

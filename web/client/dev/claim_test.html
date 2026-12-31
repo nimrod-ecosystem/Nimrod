@@ -442,7 +442,7 @@ try {
     && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn) && (await call('GET', '/api/people', M)).people.some((p) => p.calls_from_them === false && p.messages_from_them === true));
   act3('Pat', 'claim-calls').click();
   check('*** on again: it says whom they can call, and that somebody has to answer ***', await until(() => act3('Pat', 'claim-calls')?.textContent.includes(CLAIM_WORDS.callsOn), 8000)
-    && card3('Pat').textContent.includes(CLAIM_WORDS.callsNow('Pat', ['Mom'])), card3('Pat').textContent);
+    && card3('Pat').textContent.includes(CLAIM_WORDS.callsNow('Pat', 'Mom')), card3('Pat').textContent);
   check('games they start with you: on, beside messages', act3('Pat', 'claim-games')?.textContent.includes(CLAIM_WORDS.gamesOn));
   act3('Pat', 'claim-msg').click();
   check('*** turning messages off asks about games, and turns nothing else off by itself ***', await until(() => q3('[data-pp-sheet="askgames"]'), 8000)

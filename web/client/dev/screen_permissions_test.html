@@ -40,6 +40,7 @@ import { mountFollowView } from '../follow_view.js';
 import { connectDrive } from '../drive.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
+import { connectLogins } from './connect_logins.js';
 import { mountKiosk } from '../kiosk.js';
 
 const out = document.getElementById('results');
@@ -457,6 +458,7 @@ try {
     const person = (await profiles.people())[0];
     const p = await profiles.create('TEST-see-ask', person.id);
     await profiles.addModule(p.id, 'clock');
+    await connectLogins(KUSER, FUSER);
     await profiles.grantDrive(person.id, FUSER, { label: 'Fran', days: 1 });
     const put = await fetch(`/api/people/${person.id}/state/input-bindings`, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'X-Dev-User': KUSER },

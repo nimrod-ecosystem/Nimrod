@@ -1921,7 +1921,7 @@ registerModule(
       try { r = await claimsClient().setCalls(pid, !p.callsFromThem); } catch { r = null; }
       const who = Array.isArray(r?.body?.who) ? r.body.who : [];
       if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
-      else if (r.body?.calls && who.length) why = new Map([[`p:${pid}`, CLAIM_WORDS.callsNow(p.name, who)]]);
+      else if (r.body?.calls && who.length) why = new Map([[`p:${pid}`, CLAIM_WORDS.callsNow(p.name, who.join(', '))]]);
       await afterClaimChange();
     }
     // Alpha access for the login behind this card (alpha.js): a list of modules and nothing else, so one press, and one to undo it.

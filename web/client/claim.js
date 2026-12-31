@@ -147,7 +147,7 @@ export const CLAIM_WORDS = Object.freeze({
   callsOn: 'Calls from them: on',
   callsOff: 'Calls from them: off',
   callsShort: 'They ring. Press to change',
-  callsNow: (name, who) => `${name || 'They'} can now call ${who.join(', ')}. It rings, and somebody has to answer.`,
+  callsNow: (name, who) => `${name || 'They'} can now call ${who || 'you'}. It rings, and somebody has to answer.`,
   // GAMES ARE THEIR OWN SWITCH (Mike, 2026-12-23: "have a pop-up come if you turn off messages for someone, but have it be a
   // setting that whether or not they can start games with you"). Closing the question leaves games as they were.
   gamesOn: 'Games they start with you: on',
