@@ -892,6 +892,7 @@ try {
     mark().click();
     check('*** the "?" shows the meaning, and the word stays down ***', await until(() => /dyk-(sense|text)/.test(t.host.querySelector('.wh-mean')?.innerHTML || '')) && g.players[0].words.length === 1, t.host.querySelector('.wh-mean')?.textContent);
     t.host.querySelector('.wh-hand [data-key^="c:"]').click();
+    check('*** a question from the bar is not given a word still in a hand ***', !t.host.querySelector('[data-note-item]'));
     check('the table still takes a touch, and that puts the meaning away', !t.host.querySelector('.wh-mean') && g.spelling.length === 1);
     R.takeLetter(g, g.spelling[0]); t.pub('next');
     check('*** one switch: the button lists the words, a word shows, and there is a way back ***', t.go('read') && t.probe().litKey === 'm:cat' && (t.pub('select'), await until(() => t.probe().meaning?.state === 'found'))
@@ -921,8 +922,10 @@ try {
     const c = mount({}); c.pub('next'); c.go('computer'); c.go('deck'); give(c.probe().g, 'catx'); lay(c.probe().g, 'cat'); c.pub('next'); c.go('out');
     const theirs = c.probe().g.results[1].words[0] || 'cat';
     check('*** between rounds every word can be pressed, theirs too ***', [...c.host.querySelectorAll('.wh-read')].map((b) => b.dataset.mean).join() === c.probe().g.results.flatMap((r) => r.words).join());
+    check('*** once counted, a question from the bar gets the words, and not the cards left over ***', c.host.querySelector('[data-note-item]')?.dataset.noteText === [...new Set(c.probe().g.results.flatMap((r) => r.words))].map((w) => w.toUpperCase()).join(', '), c.host.querySelector('[data-note-item]')?.dataset.noteText);
     c.host.querySelector(`.wh-read[data-mean="${theirs}"]`).click();
     check('and it opens', await until(() => c.probe().meaning?.word === theirs && c.probe().meaning.state === 'found') && !!c.host.querySelector('.wh-mean'));
+    check('...then the word being read about, with where its meaning is from', c.host.querySelectorAll('[data-note-item]').length === 1 && !!c.host.querySelector('.wh-mean [data-note-item="word"]').dataset.noteSource);
   }
 
   section('contesting a word (row 2.723)');

@@ -404,7 +404,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
       away: () => !!document.querySelector('[data-forward]')?.checked,
     });
     await loadAlpha({ user: signedIn ? me.user : null });     // which modules are in alpha: the lists to add from read it
-    if (signedIn && me.site_owner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: me.user })).catch((err) => console.error('comment button', err));   // row 2.856
+    if (signedIn) import('./talk_note.js').then((m) => m.mountNoteButton({ user: me.user, owner: me.site_owner === true })).catch((err) => console.error('comment button', err));   // row 2.856
     if (signedIn) import('./ai_ask_chip.js').then((m) => m.mountAiAsks(document.getElementById('ai-asks'), { user: me.user })).catch((err) => console.error('ai asks', err));
     await mountHome(root, {
       onPerson: pageSwitch.setPerson,

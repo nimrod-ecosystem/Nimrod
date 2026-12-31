@@ -53,6 +53,7 @@ import { lookUp, askedItem, noCardWords, watchMeaningShown, MEANING_TOPIC, MEANI
 import { cardHtml as meaningHtml, cardWords as meaningWords } from './didyouknow.js';
 import { barSvg } from './charts.js';
 import { mountNextFact } from './didyouknow.js';
+import { creditWords } from '../definition_credit.js';
 import { searchWays, waysLabel, betterLine, whenWords } from '../word_hands_ways.js';
 import { hubModel, hubHtml, hubItems, hubPress, hubWords, newView, watchHubShown, HUB_OPEN, HUB_CSS } from '../word_hands_hub.js';
 import { createPointsLedger } from '../points.js';
@@ -530,9 +531,16 @@ registerModule(
         : ['take', 'play', 'wait'].includes(g.phase) ? [...p.words, g.spelling, ...(p.groups || [])].filter((ids) => ids.length > 1).map((ids) => R.wordOf(p, ids)).filter(isWord) : [];
       return [...new Set(all)].filter((w) => !heldBack(w, wordLevel.get()));
     }
+    /**
+     * *** WHAT A QUESTION FROM THE BAR MAY CARRY (talk_note.js, row 2.910): words everybody can see. *** Only once a round is counted: until
+     * then a word is somebody's hidden cards, the player's own among them, and it goes to an AI or the team room only if they type it.
+     */
+    const openWords = () => (g && !throwing && (g.phase === 'counted' || g.phase === 'over') ? wordsShown() : []);
+    const onTable = (word) => openWords().includes(word);
+    const playedNote = () => { const w = meaning ? [] : openWords(); return w.length ? ` data-note-item="words on the table" data-note-text="${esc(w.map(up).join(', '))}"` : ''; };
     const canAskMeaning = () => !!meaning && meaning.state === 'none' && !!contestAI(ctx, cfg.contestWho);
     const tellMeaning = () => {
-      try { bus.publish(MEANING_TOPIC, { by: ctx.instanceId || GAME, word: '', ...meaning, canAsk: canAskMeaning() }); } catch (err) { console.error('word_hands: meaning', err); }
+      try { bus.publish(MEANING_TOPIC, { by: ctx.instanceId || GAME, word: '', ...meaning, canAsk: canAskMeaning(), onTable: !!meaning && onTable(meaning.word) }); } catch (err) { console.error('word_hands: meaning', err); }
     };
     function showMeaning(now) { meaning = now; tellMeaning(); render(); if (now && now.state !== 'looking') say(now.item ? meaningWords(now.item) : noCardWords(now)); }
     async function readAbout(word) {
@@ -560,7 +568,7 @@ registerModule(
       showMeaning({ word, item: said ? askedItem(word, v) : null, state: said ? 'found' : 'none', unanswered: !v.ok && ai !== claude });
     }
     function stopReading() { reading = false; if (meaning) { meaning = null; tellMeaning(); } }
-    const meaningBox = () => (!meaning || meaningWatch?.shown() ? '' : `<section class="wh-mean wm" data-word="${esc(meaning.word)}"><div class="wm-card" aria-live="polite">`
+    const meaningBox = () => (!meaning || meaningWatch?.shown() ? '' : `<section class="wh-mean wm" data-word="${esc(meaning.word)}"><div class="wm-card"${meaning.item && onTable(meaning.word) ? ` data-note-item="word" data-note-source="${esc(creditWords(meaning.item))}"` : ''} aria-live="polite">`
       + `${meaning.item ? meaningHtml(meaning.item) : `<p>${esc(noCardWords(meaning))}</p>`}</div></section>`);
     /** The "?" beside a word that is one. */
     const askMark = (word) => (wordsShown().includes(word) ? `<button type="button" class="wh-what" data-mean="${esc(word)}" aria-label="What does ${esc(up(word))} mean?">?</button>` : '');
@@ -925,7 +933,7 @@ registerModule(
         const round = over ? '' : `<td>${r.words.map((w) => (wordsShown().includes(w) ? `<button type="button" class="wh-read" data-mean="${esc(w)}" aria-label="What does ${esc(up(w))} mean?">${esc(up(w))}</button>` : esc(up(w)))).join(' ') || 'No words'}${left}</td><td data-round>${r.points}</td>`;
         return `<tr${i ? '' : ' data-me'}><th scope="row">${esc(p.name)}</th>${round}<td data-total>${p.total}</td></tr>`;
       }).join('');
-      return `<div class="wh-sheet"><table class="wh-table"><thead><tr><th></th>${over ? '' : '<th>Words</th><th>This round</th>'}<th>Points</th></tr></thead><tbody>${rows}</tbody></table>`
+      return `<div class="wh-sheet"${playedNote()}><table class="wh-table"><thead><tr><th></th>${over ? '' : '<th>Words</th><th>This round</th>'}<th>Points</th></tr></thead><tbody>${rows}</tbody></table>`
         + chartHtml() + '</div>';
     }
     /** The round beside the others, as the Charts module's bars; the same in words for a screen reader. */

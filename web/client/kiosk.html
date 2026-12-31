@@ -471,7 +471,7 @@ function offerCat(kiosk) {
     early?.finish(kiosk.inputsReady);
     offerTour(kiosk);
     // The site's owner: a button to leave the team a comment on what is showing (talk_note.js, row 2.856).
-    if (who.siteOwner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: who.user })).catch((err) => console.error('comment button', err));
+    if (who.screen !== true) import('./talk_note.js').then((m) => m.mountNoteButton({ user: who.user, owner: who.siteOwner === true })).catch((err) => console.error('comment button', err));
   } catch (e) {
     boot.textContent = NOT_REACHED;
     console.error('kiosk boot failed', e);
