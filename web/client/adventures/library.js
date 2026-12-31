@@ -228,7 +228,7 @@ D........
           say: 'A tiger made of folded paper fills the stair. It growls, which sounds like somebody looking for a receipt.',
           choices: [
             { id: 'smooth', label: 'Smooth out its sore crease', when: 'has:smoother', take: ['smoother'], sleep: true, say: 'One long stroke, and the crease lies flat. The tiger goes loose all over, pours itself down the stair, and sleeps on the warm boards. It has kept the smoother. It is under one paw.' },
-            { id: 'ear', label: 'Scratch its paper ear', try: true, sleep: true, say: 'It leans into your hand until it is nearly a page again. Then it rustles down the stair to find somewhere flat to sleep.', miss: 'It folds its arms at you. That takes a while, and it is quite impressive.' },
+            { id: 'ear', label: 'Scratch its paper ear', try: true, kind: 'care brave', sleep: true, say: 'It leans into your hand until it is nearly a page again. Then it rustles down the stair to find somewhere flat to sleep.', miss: 'It folds its arms at you. That takes a while, and it is quite impressive.' },
           ] },
         { id: 'weather', label: 'The weather book', art: 'weather', on: [1, 1], solid: true,
           say: [['louder', '“The nearer the storm, the louder the thunder.” You have that one.'],
@@ -291,7 +291,7 @@ D........
           say: 'An ink blot the size of an armchair looks round. It wobbles, and spreads, and pulls itself in, and cannot get comfortable.',
           choices: [
             { id: 'paper', label: 'Unroll the blotting paper', when: 'has:blotter', take: ['blotter'], sleep: true, say: 'You lay it out on the floor. The blot pats it, turns round three times, and sinks in up to its chin. “Ahh,” it says, in blue.' },
-            { id: 'looks', label: 'Tell it what it looks like', try: true, sleep: true, say: '“A whale,” you say. “With a hat on.” It has waited all year for somebody to notice the hat. It slides down off the stand, delighted, and naps.', miss: '“A cloud?” you say. It sags. It had been trying for a castle.' },
+            { id: 'looks', label: 'Tell it what it looks like', try: true, kind: 'look', sleep: true, say: '“A whale,” you say. “With a hat on.” It has waited all year for somebody to notice the hat. It slides down off the stand, delighted, and naps.', miss: '“A cloud?” you say. It sags. It had been trying for a castle.' },
           ] },
         { id: 'manners', label: 'The book of manners', art: 'manners', on: [5, 2], solid: true,
           say: [['please', '“Never reach for the jam without first saying please.” You have that one.'],
@@ -355,7 +355,7 @@ D........
           say: 'A puddle has stood up on the steps. It spreads its arms, drips, and looks as if it would much rather be sitting down.',
           choices: [
             { id: 'bucket', label: 'Offer it the bucket', when: 'has:bucket', take: ['bucket'], sleep: true, say: 'It looks at the bucket. It looks at you. It pours itself in without spilling a drop, and the bucket begins to snore.' },
-            { id: 'read', label: 'Read it the tea packet', try: true, sleep: true, say: 'You read it aloud, slowly. It creeps closer at every line. By “leave to stand” it can hardly stand at all, and it slops into the mop bucket and sleeps.', miss: 'You get as far as “keep in a dry place.” That was not the line to open with.' },
+            { id: 'read', label: 'Read it the tea packet', try: true, kind: 'talk', sleep: true, say: 'You read it aloud, slowly. It creeps closer at every line. By “leave to stand” it can hardly stand at all, and it slops into the mop bucket and sleeps.', miss: 'You get as far as “keep in a dry place.” That was not the line to open with.' },
           ] },
         { id: 'pumpdoor', label: 'The pump room door', art: 'door', on: [7, 7], say: 'An iron door at the foot of the steps. Nothing is humming behind it, and something ought to be.', choices: [{ id: 'in', label: 'Go into the pump room', go: 'pumps' }] },
         { id: 'back', label: 'Back to the reading room', art: 'way', on: [3, 7], say: 'The way back to the reading room.', choices: [{ id: 'out', label: 'Go back', go: 'hall' }] },
@@ -446,7 +446,7 @@ P...>....`,
           say: 'A paper notice as tall as you bars the steps. “Overdue: one word out of every book. To: The Lake.” It droops. “I have knocked and knocked. It only waves.”',
           choices: [
             { id: 'stamp', label: 'Stamp it RETURNED', when: 'has:stamp', sleep: true, say: 'Thump. The notice reads itself, twice, and goes pink at the corners. It may be a little early, but it will be true by bedtime. It climbs into an envelope and sleeps.' },
-            { id: 'deliver', label: 'Offer to deliver it', try: true, sleep: true, say: '“In person?” It has been holding itself up by the corners for weeks. It tucks itself into an envelope, and is asleep before it can lick the flap.', miss: 'It asks you to sign for it. Then it asks you to sign to say that you signed. You are both quite tired by the end.' },
+            { id: 'deliver', label: 'Offer to deliver it', try: true, kind: 'care', sleep: true, say: '“In person?” It has been holding itself up by the corners for weeks. It tucks itself into an envelope, and is asleep before it can lick the flap.', miss: 'It asks you to sign for it. Then it asks you to sign to say that you signed. You are both quite tired by the end.' },
           ] },
         { id: 'snail', label: 'The water snail', art: 'snail', on: [7, 1], solid: true, when: '!snail', say: 'A water snail is crossing the edge of the great window, one word at a time.',
           choices: [{ id: 'read', label: 'Read along with it', set: ['snail'], say: 'It is on “hurry.” It has been on “hurry” since lunch, and you have never seen anybody get so much out of it.' }] },

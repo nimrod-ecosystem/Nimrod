@@ -672,6 +672,8 @@ const toTab = (m, id) => {
             TWICE.every((k) => !own.has(`set:${k}`)) && ['set:callSubtitlesIn', 'set:callSubtitlesOut', 'person:othersAvatars', 'person:othersAvatarsMove', 'person:wordLevel'].every((k) => own.has(k)),
             TWICE.filter((k) => own.has(`set:${k}`)).join(',') || 'a person\'s row is missing');
         }
+        const cl = kiosk.menu.items().find((i) => i.id === 'your-class');
+        check('*** "Your class in games" is there, and opens its page (person_class.js) ***', cl?.tab === 'people' && cl.page === 'your-class', JSON.stringify(cl && [cl.tab, cl.label, cl.page]));
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
           && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));

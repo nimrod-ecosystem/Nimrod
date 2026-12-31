@@ -39,6 +39,7 @@
 //      (Mike, 2026-10-02), on by default. OTHERS_AVATAR_FIELDS, below.
 
 import { readAvatar, renderAvatar, AVATAR_KEY } from './avatar.js';
+import { classIn } from './player_classes.js';
 import { renderFigure } from './avatar_figure.js';
 import { createMediaSourcesClient, resolveItemUrl, sourceById } from './media_sources.js';
 import { sanitizeSvg, svgMarkup, newSvgUid, looksLikeSvgPath, minAnimationMs, SVG_LIMITS } from './svg_sanitize.js';
@@ -383,7 +384,7 @@ export function createAvatarCache({ makePersonState = null, sourcesFor = null, u
     if (!e || dead) return;
     const r = row && typeof row === 'object' ? row : {};
     const a = readAvatar(r);
-    const key = JSON.stringify([a, r.animate === false ? 0 : r.animate === true ? 1 : null]);
+    const key = JSON.stringify([a, r.animate === false ? 0 : r.animate === true ? 1 : null, classIn(r)]);
     if (e.loaded && key === e.key) return;
     e.loaded = true; e.key = key; e.row = r;
     const picKey = a.use === 'picture' && a.picture ? `${a.picture.sourceId}\n${a.picture.path}` : null;
@@ -458,6 +459,7 @@ export function createAvatarCache({ makePersonState = null, sourcesFor = null, u
     const a = readAvatar(e.row);
     const pic = a.use === 'picture' && a.picture ? ensurePicture(pid, e, a.picture) : null;
     const view = avatarView(e.row, { picture: pic });
+    if (classIn(e.row)) view.playsAs = classIn(e.row);      // their class, for a game (player_classes.js). It has nothing to do with the face
     if (typeof context === 'function') {
       try { view.context = context() || null; } catch (err) { console.warn('avatar: motion context', err); view.context = null; }
     }

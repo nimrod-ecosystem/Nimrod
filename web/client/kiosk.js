@@ -320,6 +320,7 @@ import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
 import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
+import { classPage, CLASS_PAGE } from './person_class.js';   // (row 2.890) the class somebody is, in any game
 import { replyWordsPage, REPLY_WORDS_KEY } from './reply_words.js';   // (rows 2.345, 2.899) a person's own words for things to say back
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
@@ -6047,7 +6048,7 @@ export async function mountKiosk(root, {
   const DEVICE_ROW_IDS = new Set(['restart-open', `set:${ALL_SOUND_ROW}`, 'speaker-test', 'mic-test', 'user-folders', 'go-desktop',
     'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
   const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
-  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity', REPLY_WORDS_KEY]);
+  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity', REPLY_WORDS_KEY, CLASS_PAGE]);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
   const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
@@ -7495,6 +7496,9 @@ export async function mountKiosk(root, {
   const replyWordsCtx = () => (embedded ? { get personId() { return menuPid(); }, makePersonState: embedPersonState } : childCtx({ id: REPLY_WORDS_KEY }));
   const replyWordsItems = () => (!menuPerson()?.set || !menuPid() ? [] : [{ kind: 'item', id: REPLY_WORDS_KEY, page: REPLY_WORDS_KEY, label: 'Whose words to offer (beta)',
     hint: 'your own words for each kind of message, for the communication boards', ...MENU_TAB.people(3) }]);
+  // (row 2.890, beta) THE CLASS THEY ARE IN GAMES, a page: each needs a line to say what it is.
+  const classItems = () => (!menuPerson()?.set || !menuPid() ? [] : [{ kind: 'item', id: CLASS_PAGE, page: CLASS_PAGE, label: 'Your class in games (beta)',
+    hint: 'a knight, a bard, a scout, a healer, a wizard, or none', ...MENU_TAB.people(3) }]);
   function usualStartItems() {
     const pid = menuPid();
     if (!pid || torn) return [];
@@ -9597,7 +9601,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...deviceItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...deviceItems(), ...usualStartItems(), ...replyWordsItems(), ...classItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -10140,6 +10144,7 @@ export async function mountKiosk(root, {
       get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
       get 'device:dial'() { return ownDevicePage('dial'); },   // DEVICE_PAGE_PREFIX (device_page.js)
       get 'device:buttons'() { return ownDevicePage('buttons'); },
+      get [CLASS_PAGE]() { const owner = menuView(); return classPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
       get 'holiday-looks'() { return holidayLooksPage(); },   // (row 2.241) `holidayLooksPage` argues it
       // A PAGE SET UP SOMEWHERE ELSE, ON A SCREEN (2026-10-04; page_links.js): the address and a code to scan,
       // instead of opening /claude.html or /reviews.html over the dashboard. Back is the menu's own.

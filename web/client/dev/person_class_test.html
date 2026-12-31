@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>person_class — the class somebody is, kept on them — test</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#results{font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{font-weight:700}</style>
+</head>
+<body>
+<h1>person_class</h1>
+<p>A class is somebody's own, on every screen, and optional. Any module can ask for it, and one that does not is as it was. No server needed: the rows are fakes.</p>
+<div id="host" style="max-width:700px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { CLASSES, PLAYS_AS, aClass, classIn, classOf } from '../player_classes.js';
+import { watchClass, keepClass, classPage, classOptions } from '../person_class.js';
+import { createAvatarCache } from '../avatar_display.js';
+const out = document.getElementById('results'), J = JSON.stringify, sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` })); }
+/** What the site keeps, one row for each person and key, and a screen that can be handed to somebody else. */
+function site(rows) {
+  let person = 'pat'; const subs = new Set(), asked = [];
+  return { rows, asked, get personId() { return person; }, hand(to) { person = to; for (const f of [...subs]) f({ personId: to, settled: true }); },
+    personKnown: { get: () => ({ personId: person, settled: true }), subscribe(f) { subs.add(f); return () => subs.delete(f); } },
+    makePersonState(who, key) { asked.push(key); let v = {}; return { get: () => v, set(p) { v = { ...v, ...p }; rows[who] = { ...rows[who], ...p }; }, load: async () => { v = { ...rows[who] }; }, subscribe: () => () => {}, flush: async () => {}, destroy() {} }; } };
+}
+try {
+  check('each has a name, what they are like, and what they carry', CLASSES.length === 5 && CLASSES.every((c) => c.name && c.about.endsWith('.') && /^an? /.test(c.carries)) && new Set(CLASSES.map((c) => c.id)).size === 5);
+  check('*** anything that is not one of ours is none ***', [null, {}, { playsAs: 'duke' }, { playsAs: 7 }, { playsAs: null }].every((r) => classIn(r) === '') && classIn({ playsAs: 'bard' }) === 'bard' && classOf('toString') === null && aClass('') === '');
+  const s = site({ pat: { use: 'drawn', playsAs: 'wizard' }, sam: {} }), told = [];
+  const w = watchClass(s, (id) => told.push(id)), way = { wizard: 'zap', bard: 'la' };
+  check('*** not known yet is none, so nothing waits for it ***', w.id() === '' && w.pick(way) === null);
+  await w.ready();
+  check('*** any module can ask, and pick what it has for them ***', w.id() === 'wizard' && w.pick(way) === 'zap' && w.pick({ bard: 'la' }) === null && J(told) === '["wizard"]' && s.asked.join() === 'avatar', J([told, s.asked]));
+  const faces = createAvatarCache({ makePersonState: s.makePersonState, refreshOnVisible: false }); faces.get('pat'); faces.get('sam'); await sleep(5);
+  check('a game with several players has each one\'s beside their face', faces.get('pat').playsAs === 'wizard' && !('playsAs' in faces.get('sam')));
+  check('*** kept: only that one key, and everything on the page hears ***', await keepClass(s, 'pat', 'bard') && J(s.rows.pat) === J({ use: 'drawn', playsAs: 'bard' }) && w.id() === 'bard' && faces.get('pat').playsAs === 'bard', J([s.rows.pat, w.id()]));
+  await keepClass(s, 'pat', ''); check('and taken off: none, written down', s.rows.pat[PLAYS_AS] === null && w.id() === '');
+  await keepClass(s, 'pat', 'scout'); s.hand('sam');
+  check('*** the screen is somebody else\'s: the first person\'s class is gone at once ***', w.id() === '' && w.pick({ scout: 1 }) === null);
+  await w.ready(); check('... and the second has none of their own', w.id() === '');
+  check('with nobody there, nothing is kept and nothing breaks', await keepClass({}, null, 'bard') === false);
+  const no = watchClass({}); await no.ready(); check('on a page with no person: none', no.id() === ''); no.destroy();
+  w.destroy(); s.hand('pat');
+
+  const host = document.getElementById('host'), page = classPage({ ctx: s }).render(host); await page.ready(); await sleep();
+  const on = () => host.querySelector('[data-chp-pick][aria-pressed="true"]')?.dataset.chpPick;
+  check('the page: no class and the five, with theirs picked', host.querySelectorAll('[data-chp-pick]').length === classOptions().length && on() === 'scout', on());
+  host.querySelector('[data-chp-pick="healer"]').click(); await sleep(5);
+  check('*** one press keeps it, and says so ***', s.rows.pat.playsAs === 'healer' && on() === 'healer' && host.textContent.includes('Saved.'), J([s.rows.pat, on()]));
+  page.destroy(); faces.destroy();
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+const sum = document.getElementById('summary'); sum.textContent = `${passed} passed, ${failed} failed`; sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

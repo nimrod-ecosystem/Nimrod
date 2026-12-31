@@ -16,8 +16,9 @@
 //   say       a line, or [[when, line], ...], the first that holds
 //   foe       { hearts, rest: [x, z], art, artAsleep }: somebody in the way, a tin watchman unless it has its own drawings. It is in the way
 //             until it sleeps (or is made friends with), then is at `rest`. From then on the flag <spot id> holds
-//   choices   [{ id, label, when, say, miss, try, talk, sleep, set, clear, give, take, go, end }]
+//   choices   [{ id, label, when, say, miss, try, kind, talk, sleep, set, clear, give, take, go, end }]
 //     try     a roll (`miss` is said when it fails); without it, it works      talk    only talk: it does not end a turn
+//     kind    what sort of try it is, one or more of: brave talk look care. One is easier for a class that is good at it (player_classes.js)
 //     sleep   the watchman goes to sleep                                       go/end  to a board, or an ending
 //     set, clear, give, take   lists, done when it works, by conversation.js
 // No choice is a dead end: whatever can fail can be tried again and gets easier (brick_adventure.js).
