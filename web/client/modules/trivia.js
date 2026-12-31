@@ -1583,8 +1583,9 @@ registerModule(
       if (dead || !ledger || !(Number(cfg.readEvery ?? DEFAULTS.readEvery) > 0)) return;
       try {
         await ledger.load();
+        if (dead || !ledger) return;       // closed while it loaded: destroy() has let the ledger go
         const events = ledger.events();
-        if (dead || !readIds(events).length) return;
+        if (!readIds(events).length) return;
         const index = await (ctx.getResearch || sharedResearch)();
         // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
         if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'] }).filter((x) => !x.content));
