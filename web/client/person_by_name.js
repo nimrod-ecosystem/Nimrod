@@ -16,30 +16,38 @@ export function personByName(name, people) {
 }
 
 const EVERYONE = new Set(['everybody', 'everyone', 'all of them', 'them all', 'the whole house', 'all']);
-const ANYONE = new Set(['', 'somebody', 'someone', 'anybody', 'anyone', 'people', 'them']);
+const ANYONE = new Set(['', 'somebody', 'someone', 'anybody', 'anyone', 'people', 'them', 'him', 'her', 'he', 'she']);
 export const isEveryone = (name) => EVERYONE.has(plainWords(name));
-/** No name at all: "ask about do not disturb", "ask somebody to come". */
+/** No name at all: "ask about do not disturb", "ask somebody to come". "Her" and "him" too: a small model writes a short name down as one
+ *  ("ask her about do not disturb", Mike, 2026-12-31, in a room with two Pis). */
 export const isAnyone = (name) => ANYONE.has(plainWords(name));
 
-// Letters added, dropped or changed between two words, stopping at more than one.
-function oneLetterOff(a, b) {
-  if (a === b || Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
-  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+// How many letters differ (added, dropped, or changed).
+function lettersOff(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
 }
 
 /**
- * A name written down one letter off ("Robyn", "Robins"), when exactly one person fits. Only names of five letters or more: with
- * four, "Erin" and "Eric" are two people. Ask `personByName` first, among EVERYBODY known, so a real name is never taken for another's. PURE.
+ * A name written down a letter or two off ("Robyn", "Robbins"), when exactly one person fits: the same first letter, a name of five
+ * letters or more (with four, "Erin" and "Eric" are two people), and four or more heard. Ask `personByName` first, among EVERYBODY
+ * known, so a real name is never taken for another's. PURE.
  */
 export function personSoundingLike(name, people) {
   const want = plainWords(name);
-  if (want.length < 5) return null;
+  if (want.length < 4) return null;
   const hits = (Array.isArray(people) ? people : []).filter((p) => p && p.id
-    && [plainWords(p.name), plainWords(p.name).split(' ')[0]].some((n) => n.length >= 5 && n[0] === want[0] && oneLetterOff(n, want)));
+    && [plainWords(p.name), plainWords(p.name).split(' ')[0]].some((n) => n.length >= 5 && n[0] === want[0] && lettersOff(n, want) <= 2));
   return hits.length === 1 ? hits[0] : null;
 }
+
+// "The nurse", "my doctor", "mom": somebody in particular who is not on this account, not a name heard wrong.
+const SOMEBODY_ELSE = /^(?:the|a|an|my|our|your|his|her|their) |^(?:nurse|doctor|aide|helper|carer|caregiver|mom|mum|mommy|dad|daddy|mother|father|grandma|grandpa|police|computer|nimrod)$/;
 
 const list = (names) => (names.length < 3 ? names.join(' or ') : `${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}`);
 
@@ -49,8 +57,9 @@ const list = (names) => (names.length < 3 ? names.join(' or ') : `${names.slice(
  *   a name        that person                       `{ people: [p] }`
  *   everyone      all of them                       `{ people: [...] }`
  *   nobody named  the only one there is; with more than one, `{ why: 'which', say }`, which asks for a name
- * Else `{ why: 'nobody' | 'unknown' | 'theirs', person? }`. A NAME NOBODY HERE HAS IS NOBODY, even with only one person to ask: the
- * speaker said whom they meant, and "ask the nurse" must not reach somebody else. PURE.
+ * Else `{ why: 'nobody' | 'unknown' | 'theirs', person? }`. A NAME NOBODY HERE HAS, WITH ONE PERSON TO ASK, IS TAKEN AS THEIRS HEARD
+ * WRONG (Mike, 2026-12-31): the screen says whom it asked, and they are asked a question, so a wrong guess costs little. "The nurse" or
+ * "my doctor" is not a name heard wrong, and reaches nobody else. PURE.
  */
 export function whoIsMeant(name, able, known = able) {
   const can = (able || []).filter((p) => p && p.id);
@@ -64,5 +73,7 @@ export function whoIsMeant(name, able, known = able) {
   const theirs = personByName(name, known);
   if (theirs) return { why: 'theirs', person: theirs };
   const near = personSoundingLike(name, can);
-  return near ? { people: [near] } : { why: 'unknown' };
+  if (near) return { people: [near] };
+  const said = plainWords(name);
+  return can.length === 1 && said.split(' ').length <= 2 && !SOMEBODY_ELSE.test(said) ? { people: can } : { why: 'unknown' };
 }

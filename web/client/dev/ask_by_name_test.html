@@ -89,7 +89,7 @@ try {
   sam.say(`${W} turn off do not disturb please`);
   check('(it ends)', await until(async () => (await dnd('Sam')).phase === 'off'));
   sam.say(`${W} ask everyone about do not disturb`);
-  check('*** "ask everyone": Robin and Lee ***', await until(async () => { const r = await dnd('Sam'); return r.phase === 'asking' && r.ask?.length === 2 && !r.ask.includes(ppl.Sam.id); }), JSON.stringify(await dnd('Sam')));
+  check('*** "ask everyone": Robin and Lee ***', await until(async () => { const r = await dnd('Sam'); return r.phase === 'asking' && [ppl.Robin.id, ppl.Lee.id].every((id) => r.ask?.includes(id)) && !r.ask.includes(ppl.Sam.id); }), JSON.stringify(await dnd('Sam')));
   sam.say(`${W} end do not disturb`); await until(async () => (await dnd('Sam')).phase === 'off');
   spoken.length = 0;
   sam.say(`${W} ask somebody to come`);

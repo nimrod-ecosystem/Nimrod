@@ -408,8 +408,8 @@ export function dndFor(raw) {
   if (/^(ask|asking) (?:(?:everybody|everyone|them|people) )?(about|for) (the )?do not disturb$/.test(t)) return { act: 'start' };
   const one = t.match(/^ask (.+?) if (?:i|we) can (?:start|turn on|go on|go into|have|use|be on) (?:the )?do not disturb$/)
     || t.match(/^(?:ask|notify|tell|let) (.+?)(?: know)?(?: (?:about|for))?(?: the| my)? do not disturb$/);
-  if (one && one[1].split(' ').length <= 4 && !/^(?:me|us|him|her|it)$/.test(one[1])) {
-    return /^(?:everybody|everyone|them|people)$/.test(one[1]) ? { act: 'start' } : { act: 'start', to: one[1] };
+  if (one && one[1].split(' ').length <= 4 && !/^(?:me|us|it)$/.test(one[1])) {
+    return isAnyone(one[1]) || isEveryone(one[1]) ? { act: 'start' } : { act: 'start', to: one[1] };
   }
   if (/^(end|stop|cancel|turn off|switch off|no more) (the )?do not disturb$/.test(t) || /^do not disturb off$/.test(t)) return { act: 'off' };
   if (/^(resume (the )?do not disturb|do not disturb back on|back to do not disturb)$/.test(t)) return { act: 'done' };
@@ -435,13 +435,14 @@ export function dndFor(raw) {
 // says what to do. "Now" by itself never starts it without asking: that is only the plain "do not disturb now" above.
 function dndMeant(t) {
   const rest = ` ${t.replace(DND, ' # ')} `.replace(/\s+/g, ' ');
+  if (/^ (?:turn|switch|put|take) (?:the )?# off $/.test(rest)) return { act: 'off' };
   if (/^ (is|are|was|what|whats|when|why|how|who|does|did|has) /.test(rest) || / (not|dont|don t|never|minutes?|hours?|until) /.test(rest) || / # .*\b(?:over|off|ended|done|finished)\b/.test(rest)) return null;
   if (/^ (?:i )?(end|stop|cancel|turn off|switch off|quit|finish) /.test(rest)) return { act: 'off' };
   const ask = rest.match(/ (?:ask|asking|notify|tell|let|message|check with|find out from|see if|find out if|request) (.*)$/);
   if (ask) {
     // Whom: what stands before the words that lead to "do not disturb".
     const to = ask[1].split(/#| (?:about|for|if|whether|that|know|to|i|we|is|its|it s) |^(?:about|for|if|whether|that|to|i|we|the|my) /)[0].replace(/ (?:the|my|a)$/, '').trim();
-    if (/^(?:me|us|him|her|it)$/.test(to) || to.split(' ').length > 4) return null;
+    if (/^(?:me|us|it)$/.test(to) || to.split(' ').length > 4) return null;
     return isAnyone(to) || isEveryone(to) ? { act: 'start' } : { act: 'start', to };
   }
   if (/ (end|stop|cancel|off|over|finish|finished|quit|disable|done|no more|out of|get rid of) /.test(rest)) return { act: 'off' };

@@ -22,7 +22,7 @@ import { loginOver, loginPaused } from './auth.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
 const EVERYBODY = ['everybody', 'everyone'];
-const NOT_A_NAME = new Set(['me', 'us', 'you', 'him', 'her', 'them', 'it']);   // "let me know" asks nobody over
+const NOT_A_NAME = new Set(['me', 'us', 'you', 'it']);   // "let me know" asks nobody over
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[-–—]/g, ' ').replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -87,7 +87,7 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const meant = !id && isAnyone(name) ? whoIsMeant('', reachable(others)) : null;
     if (meant?.why === 'which') return done([], meant.say);
     const all = !id && EVERYBODY.includes(clean(name));
-    const one = meant?.people ? meant.people[0] : all ? null : find(others) || (id || find(everyone) ? null : personSoundingLike(name, others));
+    const one = meant?.people ? meant.people[0] : all ? null : find(others) || (id || find(everyone) ? null : whoIsMeant(name, reachable(others)).people?.[0] || personSoundingLike(name, others));
     // "Everybody" is this login's own people: somebody in another house said they may be asked, not that they are "everybody".
     const targets = all ? reachable(others) : one ? [one] : [];
     const shut = !all && !one ? find(everyone) : null;

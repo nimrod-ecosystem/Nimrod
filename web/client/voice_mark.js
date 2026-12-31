@@ -17,7 +17,7 @@ export const TROUBLE_AFTER_MS = 5000;
 export const TROUBLE_WORDS_MS = 20000;
 const STYLE_ID = 'voice-mark-style';
 const CSS = `
-.voice-mark{position:absolute;top:12px;right:12px;z-index:calc(var(--z-menus,1000) - 1);display:flex;align-items:center;gap:10px;box-sizing:border-box;
+.voice-mark{position:absolute;top:12px;right:12px;z-index:var(--z-floating,900);display:flex;align-items:center;gap:10px;box-sizing:border-box;
   min-width:44px;min-height:44px;max-width:calc(100% - 24px);padding:8px;border:2px solid var(--line,var(--text));border-radius:22px;
   background:var(--surface);color:var(--text);font:600 18px/1.3 var(--font,system-ui,sans-serif);text-align:left;cursor:pointer}
 .voice-mark[hidden],.voice-mark .vm-word[hidden]{display:none}

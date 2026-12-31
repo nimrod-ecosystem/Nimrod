@@ -46,6 +46,9 @@ try {
   same('nobody named, two people: asks which', ids(whoIsMeant('somebody', [R, L])), 'which');
   same('*** a name nobody has is nobody, even with one person there ***', ids(whoIsMeant('the nurse', [R])), 'unknown');
   same('a name one letter off', personSoundingLike('robyn', [R, L])?.id, 'r');
+  same('*** her, and one person there: that person ***', ids(whoIsMeant('her', [R])), ['r']);
+  same('*** a name heard quite wrong, and one person there: that person ***', ids(whoIsMeant('rubber', [R])), ['r']);
+  same('...with two people it is nobody', ids(whoIsMeant('rubber', [R, L])), 'unknown');
   same('...never between short names', personSoundingLike('erin', [{ id: 'e', name: 'Eric' }]), null);
   same('...and not when the name is somebody else\'s', ids(whoIsMeant('robyn', [R], [R, { id: 'y', name: 'Robyn' }])), 'theirs');
   const ppl = [S, R].map((p) => ({ ...p, kind: 'mine' }));
@@ -56,13 +59,13 @@ try {
   const start = { act: 'start' }, robin = { act: 'start', to: 'robin' };
   for (const [said, want] of [['ask about do not disturb', start], ['ask everyone about do not disturb', start], ['ask robin about do not disturb', robin], ['ask if i can turn on do not disturb', start],
     ['check with robin about do not disturb', robin], ['see if robin is okay with do not disturb', robin], ['ask robin whether do not disturb is okay', robin], ['message robin about do not disturb', robin],
-    ['ask about dnd', start], ['i want do not disturb', start], ['put on do not disturb', start], ['ask somebody about do not disturb', start],
+    ['ask her about do not disturb', start], ['ask about dnd', start], ['i want do not disturb', start], ['put on do not disturb', start], ['ask somebody about do not disturb', start],
     ['turn do not disturb off', { act: 'off' }], ['i am done with do not disturb', { act: 'off' }], ['stop asking about do not disturb', { act: 'off' }], ['do not disturb now', { act: 'now' }]]) same(`"${said}"`, dndFor(said), want);
   for (const said of ['is do not disturb on', 'do not ask robin about do not disturb', 'dont ask about do not disturb', 'tell robin do not disturb is over', 'ask me about do not disturb', 'what is do not disturb', 'do not disturb for a while maybe'])
     same(`*** "${said}" does nothing ***`, dndFor(said), null);
 
   // ---- come, intercom
-  for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask everyone to come here', 'everyone']])
+  for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask her to come here', ''], ['ask everyone to come here', 'everyone']])
     same(`"${said}" asks "${want}"`, comeAskFor(said)?.name, want);
   for (const said of ['ask me to come here', 'ask robin to come up with a name', 'let me know', 'here i come']) same(`"${said}" asks nobody`, comeAskFor(said), null);
   same('"start the intercom": whoever there is', intercomAskFor('start the intercom'), { act: 'ask', name: '' });

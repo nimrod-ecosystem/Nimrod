@@ -46,7 +46,8 @@ const iso = (t) => new Date(t).toISOString();
     check('*** Mike\'s sentence and its other forms ask for the intercom with a name ***', !badA.length, badA.join(' | '));
     check('"end intercom", "stop the intercom", "hang up the intercom", "intercom off" end it',
       ['end intercom', 'stop the intercom', 'hang up the intercom', 'intercom off', 'end the intercoms'].every((s) => intercomAskFor(s)?.act === 'end'));
-    check('anything else is not this command: no guessing', ['pause', 'request intercom', 'intercom', 'do not disturb', 'request intercom with the intercom'].every((s) => intercomAskFor(s) === null),
+    check('nobody named: it asks with no name, and the screen finds whom', J(intercomAskFor('request intercom')) === J({ act: 'ask', name: '' }));
+    check('anything else is not this command: no guessing', ['pause', 'intercom', 'do not disturb', 'request intercom with the intercom'].every((s) => intercomAskFor(s) === null),
       J(['request intercom', 'intercom'].map(intercomAskFor)));
     const ppl = [{ id: 'l', name: 'Lee' }, { id: 'r', name: 'Robin Smith' }, { id: 'r2', name: 'Robin Jones' }];
     check('a spoken name finds its person: whole name, then a first name that only one person has', personByName('lee', ppl)?.id === 'l'
