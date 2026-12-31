@@ -592,9 +592,10 @@ function loadPackCached(id) {
   return p;
 }
 
-/** The packs' questions for somebody who has read the card they are about (`afterReading`, ../packs.js). A pack that does not load gives none. */
+/** Questions for somebody who has read the card they are about (`afterReading`, ../packs.js), from the packs this page already asked for:
+ *  fetching every pack for a few of these would cost a panel set to one pack about a megabyte. A pack that does not load gives none. */
 async function afterReadingRows() {
-  const all = await Promise.all(TRIVIA_PACKS.map((p) => loadPackCached(p.id).then((pack) => packToTriviaBank(pack, { afterReading: true })).catch(() => [])));
+  const all = await Promise.all([...packCache.values()].map((p) => p.then((pack) => packToTriviaBank(pack, { afterReading: true })).catch(() => [])));
   return all.flat();
 }
 
