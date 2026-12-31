@@ -423,14 +423,14 @@ function minutesFrom(words) {
  * "DO NOT DISTURB" HEARD WRONG, put right: "do not disturbed", "do not the sturb", "due not disturb", "do not dis turb". `disturb` is a word no other
  * command here has, so anything near it, with the small words a recogniser puts before it, is this one. PURE.
  */
-const NEAR_DND = /\b(?:(?:do|due|dew|to|you|did|does|don ?t|dont|and|or|a|the) )?(?:(?:not|nut|knot|nod|no|now|naught|night) )?(?:(?:to|the|be|a|do) )?(?:dist[uei]r[bvp]\w*|dist[ue]rs?|(?:the|this|dis|does|did|do|it s|its) ?(?:st[uei]r[bp]s?|t[ue]rbs?|disturb)\w*)\b/g;
+const NEAR_DND = /\b(?:(?:do|doing|due|dew|to|you|did|does|don ?t|dont|and|or|a|the) )?(?:(?:not|nut|knot|nod|no|now|naught|night) )?(?:(?:to|the|be|a|do) )?(?:dist[uei]r[bvp]\w*|dist[ue]rs?|(?:the|this|dis|does|did|do|it s|its) ?(?:st[uei]r[bp]s?|t[ue]rbs?|disturb)\w*)\b/g;
 export const nearDnd = (t) => (t.includes(DND) ? t : t.replace(NEAR_DND, DND));
 
 /** `names`: the people this screen knows but its own person, so a sentence can be read by whom it names ("Robin, do not disturb"). */
 export function dndFor(raw, names = []) {
   // Other ways a recogniser writes it down, and people say it.
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '')
-    .replace(/\b(?:do not disturbed|do not disturbs|do not disturbing|don ?t disturb|do not to disturb|d n d|d and d|d in d|dnd)\b/g, DND);
+    .replace(/\b(?:do not disturbed|do not disturbs|do not disturbing|don ?t disturb|do not to disturb|d n d|d and d|d in d|d d|dnd)\b/g, DND);
   return dndRead(nearDnd(t), names);
 }
 
@@ -473,7 +473,9 @@ function dndMeant(t, names = []) {
   const named = peopleInside(t, (Array.isArray(names) ? names : []).map((name) => ({ id: name, name })));
   const whom = named.length === 1 ? named[0].name.toLowerCase() : '';
   if (/^ (?:turn|switch|put|take) (?:the )?# off $/.test(rest)) return { act: 'off' };
-  if (/^ (is|are|was|what|whats|when|why|how|who|does|did|has) /.test(rest) || / (not|dont|don t|never|minutes?|hours?|until) /.test(rest) || / # .*\b(?:over|off|ended|done|finished)\b/.test(rest)) return null;
+  if (/^ (is|are|was|what|whats|when|why|how|who|does|did|has) /.test(rest) || / (minutes?|hours?|until) /.test(rest)
+    // "Not": anywhere, unless it names somebody; then only "don't ask Robin", since "Robin, you are not allowed to disturb" is this heard wrong.
+    || (whom ? / (?:not|dont|don t|never|stop|without) (?:\w+ )?(?:ask|asking|tell|telling|bother|notify|let|message) / : / (not|dont|don t|never) /).test(rest) || / # .*\b(?:over|off|ended|done|finished)\b/.test(rest)) return null;
   if (/^ (?:i )?(end|stop|cancel|turn off|switch off|quit|finish) /.test(rest)) return { act: 'off' };
   if (whom && !/^ # /.test(rest) && !/ (end|stop|cancel|off|quit|over) /.test(rest)) return { act: 'start', to: whom };
   const ask = rest.match(/ (?:ask|asked|asks|asking|notify|tell|let|message|check with|find out from|see if|find out if|request) (.*)$/);
