@@ -142,7 +142,7 @@ export function mountAddDevice(root, {
         ${canInstall ? `<p class="pc-body pc-small">If it has no Nimrod firmware yet: ${installButton('Install Nimrod on it')}</p>` : ''}`;
     } else if (step === 'pick') {
       body = `<p class="pc-body">${esc(message)}</p>` + fits.map((t, i) =>
-        `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>`).join('');
+        `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>${t.about ? `<p class="pc-body pc-small">${esc(t.about)}</p>` : ''}`).join('');
     } else if (step === 'installed') {
       body = `<p class="pc-body">Nimrod is on the ${esc(installed || 'device')}, and it has started again. If it has no
         Wi-Fi saved yet, its own screen says Set up Wi-Fi, and it is not connected until this next step.</p>

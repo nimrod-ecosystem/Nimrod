@@ -33,17 +33,22 @@ TILE_GAMES = os.path.join(ROOT, 'firmware', 'nimrod_tilegames')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
 # (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater (its loop calls nimrod::serveUpdate): only those are
 # signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
+# (2026-12-31) Only the Dial on Wi-Fi, for now: the updater has run on that one alone. The dual button programs have it in
+# their code too and passed GitHub's compile with it; each gets its `updates: True` once it has been tried on its board.
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
 TARGETS = [
     {'id': 'core2_buttons', 'label': 'Dual Button on a Core2', 'chip': 'ESP32', 'fqbn': 'm5stack:esp32:m5stack_core2',
-     'options': '', 'sketch': 'dual_buttons', 'updates': True},
+     'options': '', 'sketch': 'dual_buttons'},
     {'id': 'atoms3r_buttons', 'label': 'Dual Button on an AtomS3R', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons', 'updates': True},
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
     {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
-     'options': S3, 'sketch': 'dual_buttons', 'updates': True},
+     'options': S3, 'sketch': 'dual_buttons'},
     {'id': 'dial_wifi', 'label': 'Dial on Wi-Fi (turn, press, hold)', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi', 'updates': True},
+     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi', 'updates': True,
+     # `about`: a few words under its button on the page.
+     'about': 'It can also run a scrolling sign and small games on M5Stack Puzzle units in a row on Port B. Plug only '
+     'Puzzle units into Port B. For its menu, hold the knob in for 3 seconds, then let go.'},
     # `wifi: False`: a USB keyboard or mouse. It has no Improv, so the page does not ask it for Wi-Fi; `after` is what
     # the page says instead. Built with the board's own flash size (their sketches' notes), not S3's 8 MB scheme.
     {'id': 'dial_keyboard', 'label': 'Dial as a USB keyboard (no Wi-Fi)', 'chip': 'ESP32-S3',
@@ -152,7 +157,7 @@ def put(t, version, key, a):
             f.write(data)
         out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
                           'sha256': hashlib.sha256(data).hexdigest()})
-    extra = {k: t[k] for k in ('wifi', 'after') if k in t}
+    extra = {k: t[k] for k in ('wifi', 'after', 'about') if k in t}
     entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'board': board_of(t)} | extra | {'parts': out_parts}
     if t.get('updates'):
         entry['update'] = sign_target(key, entry, version)
