@@ -196,6 +196,13 @@ export function legHoles(board, type, first) {
   return out.every((id) => pointsOf(board).has(id)) ? out : null;
 }
 
+/** What is in it, in a few words: "2 lights, 1 knob". */
+export function contentsOf(build) {
+  const words = { led: 'light', buzzer: 'buzzer', button: 'button', knob: 'knob' };
+  return Object.entries(words).map(([type, word]) => [build.parts.filter((p) => p.type === type).length, word]).filter(([n]) => n)
+    .map(([n, word]) => `${n} ${word}${n > 1 ? 's' : ''}`).join(', ');
+}
+
 /** Why a part cannot go in these holes, in words, or '' when it can. */
 export function whyNot(build, type, at) {
   const spec = PART_TYPES[type];

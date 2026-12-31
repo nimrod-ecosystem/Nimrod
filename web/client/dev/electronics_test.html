@@ -416,6 +416,43 @@ try {
       act('tool:wire');
     }
 
+    // *** the circuit without the bench ***
+    {
+      const vis = (el) => !!el && el.getClientRects().length > 0;
+      const face = () => view.face(); const lamp = () => Number(host.querySelector('[data-lamp]')?.getAttribute('opacity'));
+      act('example:light'); act('job:on'); const id = p().open;
+      act('alone:lights');
+      check('*** only its lights: the light and nothing else ***', face() === 'lights' && host.querySelectorAll('[data-lamp]').length === 1 && lamp() > 0 && !host.querySelector('[data-part]')
+        && !vis(host.querySelector('[data-act="tool:wire"]')) && !vis(host.querySelector('[data-say]')) && state.get().show === 'lights' && state.get().what === id);
+      check('the panel has the circuit’s name', inst.impl.titleNow() === p().build.name && /^Circuit \d/.test(inst.impl.titleNow()));
+      check('...and the settings offer it by name, with what is in it', inst.impl.settingsChoices().what.some((o) => o.value === id && / \(1 light\)$/.test(o.label)), J(inst.impl.settingsChoices()));
+      const parts = J(p().build.parts); view.press('here'); view.press('tool:remove'); bus.publish(`${TYPE}/here`, {}); key('Delete');
+      check('*** nothing here can change a wire ***', J(p().build.parts) === parts && face() === 'lights');
+      const seen = new Set(); for (let i = 0; i < 6; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
+      check('a switch reaches the way back, and only that', J([...seen]) === J(['bench']), J([...seen]));
+      check('...which is seen while the switch is on it', getComputedStyle(host.querySelector('[data-alone]')).opacity === '1');
+      // the same circuit changed on another bench
+      const k = BUILD_PREFIX + id; const kept = shared.get()[k];
+      shared.set({ [k]: { ...kept, parts: kept.parts.map((q) => (q.type === 'led' ? { ...q, kind: 'green' } : q)), updated: Date.now() } });
+      check('*** changed on another bench: it follows ***', p().build.parts.find((q) => q.type === 'led').kind === 'green' && face() === 'lights');
+      act('bench');
+      check('*** Change it: the bench, with the same circuit ***', face() === 'bench' && p().open === id && vis(host.querySelector('[data-act="tool:wire"]')) && inst.impl.titleNow() === '');
+      act('example:knob'); act('alone:board');
+      check('*** on its own: the drawing and the knob, with no ring and no parts to pick up ***', face() === 'board' && host.querySelectorAll('[data-part]').length === 8 && !host.querySelector('[data-cursor]')
+        && vis(host.querySelector('[data-act^="knob-"]')) && !vis(host.querySelector('[data-act="tool:wire"]')));
+      const g1 = glow(); host.querySelector('[data-act^="knob-"]').click(); check('its knob still turns', glow() < g1);
+      act('bench'); act('example:doorbell'); act('alone:lights');
+      const push = host.querySelector('[data-act^="push:"]');
+      check('only its lights, with a button in it: the button can still be pressed', vis(push) && (push.click(), host.querySelector('[data-sound]').getAttribute('opacity') === '1'));
+      act('bench'); act('example:path'); act('alone:lights'); act('sq:4');
+      check('*** the game path on its own: its squares still move the piece, and no parts list ***', vis(host.querySelector('[data-act="sq:4"]')) && !vis(host.querySelector('[data-act="real"]'))
+        && [...host.querySelectorAll('[data-lamp]')].map((l) => (Number(l.getAttribute('opacity')) > 0 ? 1 : 0)).join('') === '000010');
+      state.set({ what: id }); check('another one picked in the settings: it is shown', p().open === id && face() === 'lights');
+      shared.set({ [k]: null }); check('*** the one it shows is deleted: a bench again, not an empty panel ***', face() === 'bench');
+      act('new'); act('alone:lights'); check('an empty board is not shown on its own', face() === 'bench' && /Nothing is on the board/.test(p().say));
+      state.set({ show: 'bench', what: '' });
+    }
+
     // the button and the buzzer on the page
     act('example:doorbell');
     const cap = () => host.querySelector('[data-cap]'); const rings = () => host.querySelector('[data-sound]').getAttribute('opacity');

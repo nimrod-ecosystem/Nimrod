@@ -600,6 +600,9 @@
   {"key":"autoAdvance","label":"Move on by itself","kind":"toggle","default":true,"on":"Yes — after the time above","off":"No — wait to be moved on"},
   {"key":"directed","label":"Somebody else is driving","kind":"toggle","default":false,"on":"Yes — a person or a rule chooses what shows","off":"No — it picks its own"}
  ],
+ "electronics": [
+  {"key":"show","label":"What it shows","kind":"choice","default":"bench","options":[{"value":"bench","label":"The bench, to build on"},{"value":"board","label":"One circuit on its own, to use"},{"value":"lights","label":"Only its lights"}]}
+ ],
  "escape_maker": [
   {"key":"detail","label":"How much to choose","kind":"choice","default":"simple","options":[{"value":"simple","label":"A few choices"},{"value":"all","label":"Everything"}]}
  ],
