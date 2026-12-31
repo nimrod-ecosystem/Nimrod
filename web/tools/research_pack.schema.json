@@ -123,6 +123,7 @@
           }
         },
         "timelines": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 10, "description": "(HC 2) Sub-timelines the item belongs to (renaissance)." },
+        "panels": { "type": "array", "items": { "enum": ["didyouknow", "timeline", "history", "trivia"] }, "description": "Which of the site's panels it suits, when it does not suit them all: a catchphrase that says nothing by itself is a trivia question and not a card. Without it, every panel that reads its kind may use it." },
         "language": { "$ref": "#/$defs/language", "description": "(GN) The item's own language, when not the pack's." }
       }
     }

@@ -166,6 +166,11 @@ try {
   check('deep time: no month on a five-digit year, and no twelfth digit', !('when' in col({ when: { from: '-12000-05' } }))
     && !('when' in col({ when: { from: '-138000000000' } })) && col({ when: { from: '-66000000', to: '-0753' } }).when.to === '-0753');
   check('timelines: ids, lower case', J(col({ timelines: ['Renaissance', ''] }).timelines) === J(['renaissance']));
+  // (2026-12-31) Mike: "there should just be marks as to whether it's appropriate for did you know or whatever thing"
+  const two = buildIndex([{ name: 'p', items: [col({ id: 'any', tags: ['x'] }), col({ id: 'ask', tags: ['x', 'y'], panels: ['Trivia'] })] }]);
+  check('*** an item marked for one panel is left out of the others, and of a caller that does not say which it is ***',
+    J(ids(find(two, { panel: 'trivia' }))) === J(['any', 'ask']) && J(ids(find(two, { panel: 'didyouknow' }))) === J(['any']) && J(ids(find(two))) === J(['any'])
+    && J(topicsOf(two)) === J([{ tag: 'x', count: 1 }]) && !('panels' in col({})));
   check('language: the pack\'s, or the item\'s own; English is said by its absence', !('language' in col({}))
     && col({}, { language: 'fr' }).language === 'fr' && col({ language: 'ES' }, { language: 'fr' }).language === 'es'
     && !('language' in col({ language: 'English' })) && itemLanguage(col({})) === 'en');

@@ -38,6 +38,8 @@
 //   areas, tradition, later   (2026-12-26, row 2.714) the parts of history it belongs to, whose it is (a Bible verse says neither), and
 //               later moments that took it up again: [{ when, text, source, status }].
 //   timelines   ids of the sub-timelines the item belongs to ("renaissance"): a filter for the history timeline.
+//   panels      (2026-12-31) the panels it suits, when it does not suit them all: ["trivia"] is a question and not a card. Mike: "maybe
+//               there should just be marks as to whether it's appropriate for did you know or whatever thing". Without it, every panel.
 import { MONTH_NAMES, dayMonth, datesInText } from './date_words.js';
 import { mulberry32, shuffle } from './rng.js';
 import { KINDS as CONTENT_KINDS, contentHeld } from './word_filter.js';
@@ -184,6 +186,8 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
   if (later.length) item.later = later;
   const timelines = strList(raw.timelines, 10);
   if (timelines.length) item.timelines = timelines;
+  const panels = strList(raw.panels, 10);
+  if (panels.length) item.panels = panels;
   const lang = languageOf(raw.language) || languageOf(language);
   if (lang && lang !== DEFAULT_LANGUAGE) item.language = lang;
   return { item, problem: '' };
@@ -374,6 +378,9 @@ export function buildIndex(packs) {
   return { items, byId, problems };
 }
 
+/** Does it suit this panel? One with no mark suits them all; a marked one is kept from a panel that does not say which it is. PURE. */
+export const suits = (item, panel) => !item?.panels || item.panels.includes(panel);
+
 /** May this item be shown? `onlyChecked` (default true) is the modules' "Only checked ones". PURE. */
 export function mayShow(item, { onlyChecked = true } = {}) {
   if (!item || NEVER_SHOWN.includes(item.status)) return false;
@@ -389,6 +396,7 @@ export function mayShow(item, { onlyChecked = true } = {}) {
  *   level       a level 1-6 (any kind), a number or a list
  *   wordsAllowed the screen's "Words the games may use" ('adults' | 'everyone' | 'children'): an item whose `content` that
  *               setting holds back is left out. Absent: 'adults', so an item marked `slur` is never shown.
+ *   panel       which panel is asking ('didyouknow', 'timeline', 'history', 'trivia'): an item marked for others is left out
  *   language    'en', 'fr' ...: only items in that language (a pack's or an item's own)
  *   exclude     ids already shown
  *   seed        a number: the order is a seeded shuffle; none: the index's own order (by id)
@@ -401,7 +409,7 @@ export function find(index, q = {}) {
   const skip = new Set(q.exclude || []);
   const onlyChecked = q.onlyChecked !== false;
   let out = (index?.items || []).filter((it) => {
-    if (skip.has(it.id) || !mayShow(it, { onlyChecked })) return false;
+    if (skip.has(it.id) || !mayShow(it, { onlyChecked }) || !suits(it, q.panel)) return false;
     if (kinds ? !kinds.includes(it.kind) : NAMED_KINDS.includes(it.kind)) return false;
     if (q.topic && it.topic !== String(q.topic).toLowerCase()) return false;
     if (q.difficulty && it.difficulty !== q.difficulty) return false;
@@ -437,10 +445,10 @@ export function itemLine(item) {
 }
 
 /** The topics and tags present, for a "Which topics" choice: `[{ tag, count }]`, most first. PURE. */
-export function topicsOf(index, { kind = null, onlyChecked = true } = {}) {
+export function topicsOf(index, { kind = null, onlyChecked = true, panel } = {}) {
   const n = new Map();
   for (const it of index?.items || []) {
-    if ((kind ? it.kind !== kind : NAMED_KINDS.includes(it.kind)) || !mayShow(it, { onlyChecked }) || (it.content && contentHeld(it.content))) continue;
+    if ((kind ? it.kind !== kind : NAMED_KINDS.includes(it.kind)) || !mayShow(it, { onlyChecked }) || !suits(it, panel) || (it.content && contentHeld(it.content))) continue;
     for (const t of new Set([it.topic, ...it.tags].filter(Boolean))) n.set(t, (n.get(t) || 0) + 1);
   }
   return [...n].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : 1));

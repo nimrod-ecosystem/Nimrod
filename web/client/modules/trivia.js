@@ -1588,7 +1588,7 @@ registerModule(
         if (!readIds(events).length) return;
         const index = await (ctx.getResearch || sharedResearch)();
         // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
-        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'] }).filter((x) => !x.content));
+        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content));
       } catch (err) { console.error('trivia: what was read', err); }
     }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").

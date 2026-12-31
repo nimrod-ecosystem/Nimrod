@@ -144,7 +144,7 @@ export function atWordLevel(item, wordLevel, start = null) {
 /** The question this panel asks of the index. `wordsAllowed`: the screen's "Words the games may use" (note GN). PURE. */
 export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  return { kind: cfg.show === 'all' ? [...MIXED_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
+  return { panel: DYK_TYPE, kind: cfg.show === 'all' ? [...MIXED_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
     ...(wordsAllowed ? { wordsAllowed } : {}),
     ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && cfg.wordLevel !== 'auto' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
 }

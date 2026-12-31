@@ -70,7 +70,7 @@ try {
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
     && DYK_SETTINGS.every((f) => f.key && f.label));
   check('the query: kinds, topics as tags, a word level only when showing words',
-    J(dykQuery(dykConfig({ show: 'fact', topics: 'Space, animals' }), 1)) === J({ kind: 'fact', onlyChecked: true, seed: 1, tags: ['space', 'animals'] })
+    J(dykQuery(dykConfig({ show: 'fact', topics: 'Space, animals' }), 1)) === J({ panel: DYK_TYPE, kind: 'fact', onlyChecked: true, seed: 1, tags: ['space', 'animals'] })
     && dykQuery(dykConfig({ show: 'word', wordLevel: 2 }), 1).level === 2 && dykQuery(dykConfig({ wordLevel: 2 }), 1).level === undefined);
   check('a panel\'s seed is its own and steady', seedOf('a') === seedOf('a') && seedOf('a') !== seedOf('b'));
 

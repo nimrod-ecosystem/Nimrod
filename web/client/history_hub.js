@@ -48,7 +48,7 @@ export function cleanChoice(c = {}) {
 const byDate = (x, y) => (x.e ? 0 : 1) - (y.e ? 0 : 1) || (x.e && y.e ? x.e.a - y.e.a : 0) || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0);
 /** All of history here, oldest first and the undated last: [{ item, e }], `e` its years. PURE. */
 export function historyItems(index, { wordsAllowed } = {}) {
-  return find(index, { kind: ['fact', 'quote', 'verse'], ...(wordsAllowed ? { wordsAllowed } : {}) })
+  return find(index, { kind: ['fact', 'quote', 'verse'], panel: 'history', ...(wordsAllowed ? { wordsAllowed } : {}) })
     .filter((it) => it.when || it.kind === 'verse').map((item) => ({ item, e: extentOf(item.when) })).sort(byDate);
 }
 /** The words a search reads. PURE. */
