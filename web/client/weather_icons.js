@@ -23,7 +23,7 @@ const escAttr = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace
 
 // A cloud in a 64-unit box, moved and scaled. Overlapping filled shapes, no outline, so the joins
 // never show.
-function cloud(tx = 0, ty = 0, s = 1) {
+export function cloud(tx = 0, ty = 0, s = 1) {
   return `<g transform="translate(${tx} ${ty}) scale(${s})" ${paint('cloud')}>`
     + '<circle cx="23" cy="36" r="10"/><circle cx="35" cy="29" r="13"/><circle cx="46" cy="37" r="9"/>'
     + '<rect x="13" y="36" width="42" height="10" rx="5"/></g>';
@@ -45,12 +45,15 @@ function moon(cx = 32, cy = 32, r = 16) {
   const tx = (cx + r * 0.5).toFixed(1), ty1 = (cy - r * 0.866).toFixed(1), ty2 = (cy + r * 0.866).toFixed(1);
   return `<path ${paint('moon')} d="M${tx} ${ty1} A${r} ${r} 0 1 0 ${tx} ${ty2} A${r} ${r} 0 0 1 ${tx} ${ty1} Z"/>`;
 }
-const lines = (token, segs, width = 3.5) => `<g ${paint(token, 'stroke')} stroke-width="${width}" stroke-linecap="round">`
+// (row 2.921) `cloud`, `lines`, `dots`, `flake` and `bolt` are also the weather over the days drawn as people (weather_people.js).
+export const lines = (token, segs, width = 3.5) => `<g ${paint(token, 'stroke')} stroke-width="${width}" stroke-linecap="round">`
   + segs.map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`).join('') + '</g>';
-const dots = (token, pts, r = 2.4) => `<g ${paint(token)}>${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
-function flake(x, y, s = 4) {
+export const dots = (token, pts, r = 2.4) => `<g ${paint(token)}>${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
+export function flake(x, y, s = 4) {
   return lines('snow', [[x - s, y, x + s, y], [x - s * 0.5, y - s * 0.87, x + s * 0.5, y + s * 0.87], [x - s * 0.5, y + s * 0.87, x + s * 0.5, y - s * 0.87]], 2.2);
 }
+
+export const bolt = () => `<path ${paint('bolt')} d="M34 40 L24 54 H31 L27 64 L41 48 H34 L38 40 Z"/>`;
 
 const DRAW = {
   sun: () => sun(),
@@ -63,7 +66,7 @@ const DRAW = {
   rain: () => cloud(0, -8, 1) + lines('rain', [[22, 46, 18, 58], [34, 46, 30, 58], [46, 46, 42, 58]]),
   sleet: () => cloud(0, -8, 1) + lines('rain', [[22, 46, 18, 58], [42, 46, 38, 58]]) + flake(31, 53),
   snow: () => cloud(0, -8, 1) + flake(21, 50) + flake(33, 57) + flake(45, 50),
-  storm: () => cloud(0, -8, 1) + `<path ${paint('bolt')} d="M34 40 L24 54 H31 L27 64 L41 48 H34 L38 40 Z"/>`,
+  storm: () => cloud(0, -8, 1) + bolt(),
   unknown: () => cloud(0, -4, 1) + `<text x="32" y="42" text-anchor="middle" font-size="18" font-weight="700" ${paint('text')}>?</text>`,
 };
 
