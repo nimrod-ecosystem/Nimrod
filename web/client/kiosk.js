@@ -168,7 +168,7 @@ import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.2
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, mayAskMyAI, HEARING_TOPIC, CONVERSATION_TOPIC,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, SPEECH_ASK_TARGET_TOPIC, SPEECH_SWITCH_TOPIC, speechOpenMsFrom, mayAskMyAI, freeAI, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
 import { pressSpoken } from './spoken_choices.js';
 import { attachCursorDrive } from './cursor_drive.js';
@@ -1862,17 +1862,18 @@ export async function mountKiosk(root, {
   // program they chose on this device (nimrod_ai.js), or the account's Claude WITH ITS OWN KEY SAVED. Never a Claude somebody else
   // lends (`shared`): that spends their money on a sentence they never heard. No AI: null, and the screen asks to hear it again.
   // "Has it a key" is asked once and kept for ten minutes, so a key saved today is used without a reload.
-  let voiceAI = null;            // { at, ai } the last answer, null `ai` for none
-  async function myVoiceAI() {
-    if (voiceAI && Date.now() - voiceAI.at < 10 * 60 * 1000) return voiceAI.ai;
+  let voiceAI = null;            // { at, ai, which } the last answer, null `ai` for none
+  async function myVoiceAI(which) {
+    if (voiceAI && voiceAI.which === which && Date.now() - voiceAI.at < 10 * 60 * 1000) return voiceAI.ai;
     let ai = null;
     try {
-      if (makeVoiceAI) ai = await makeVoiceAI();
+      if (makeVoiceAI) ai = await makeVoiceAI(which);
       else if (!makeState || realRow) {
         const m = await import('./nimrod_ai.js');
         let chosen = null;
         try { chosen = globalThis.localStorage?.getItem(m.AI_BACKEND_KEY) || null; } catch { chosen = null; }
-        if (chosen && chosen !== 'claude') ai = m.deviceAI({ user });
+        if (which !== 'any' && !freeAI(chosen)) ai = null;
+        else if (chosen && chosen !== 'claude') ai = m.deviceAI({ user });
         else {
           const claude = m.accountAI({ user });
           const st = await claude.status();
@@ -1880,10 +1881,10 @@ export async function mountKiosk(root, {
         }
       }
     } catch (err) { console.error('kiosk: the AI for spoken commands', err); ai = null; }
-    voiceAI = { at: Date.now(), ai };
+    voiceAI = { at: Date.now(), ai, which };
     return ai;
   }
-  const understandWith = (r) => (mayAskMyAI(r) ? async (said, table) => { const ai = await myVoiceAI(); return ai && !torn ? askAI(ai, said, table) : null; } : null);
+  const understandWith = (r) => (mayAskMyAI(r) ? async (said, table) => { const ai = await myVoiceAI(mayAskMyAI(r)); return ai && !torn ? askAI(ai, said, table) : null; } : null);
   function startSpeechNow(r) {
     const sw = speechSwitchFrom(r);
     const subsOn = r.subtitlesOn === true;

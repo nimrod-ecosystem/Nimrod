@@ -95,6 +95,9 @@ try {
 
   // ---- the person's own AI
   const ai = (text) => ({ calls: [], chat(m) { this.calls.push(m); return Promise.resolve({ ok: true, text }); } });
+  { const { mayAskMyAI, freeAI, SPEECH_FIELDS } = await import('../input_speech.js'), f = SPEECH_FIELDS.find((x) => x.key === 'speechMyAI');
+    check('*** nothing said costs money until somebody chooses it: only an AI on this computer is asked ***', f.default === 'free' && mayAskMyAI({}) === 'free' && freeAI('local') && !freeAI('claude') && !freeAI('online') && !freeAI(null));
+    check('...the choice says a saved key can cost, and a choice made before counts', /cost/.test(f.options.find((o) => o.value === true).label) && mayAskMyAI({ speechMyAI: true }) === 'any' && mayAskMyAI({ speechMyAI: false }) === null); }
   const with_ = (a) => layer({ understand: (said, table) => askAI(a, said, table) });
   let a = ai('Volume up');
   k = with_(a);

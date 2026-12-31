@@ -1694,9 +1694,12 @@ export const SPEECH_FIELDS = [
   { key: 'speechNearMiss', label: 'When what it heard is one word off a command', kind: 'toggle',
     default: SPEECH_DEFAULTS.nearMiss, level: 'standard', onLabel: 'Ask “did you mean”', offLabel: 'Do nothing',
     note: 'It only ever acts after a yes.' },
-  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'toggle', default: true, level: 'standard',
-    onLabel: 'Ask my AI what I meant', offLabel: 'Do nothing',
-    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI, on your key or your own computer. It asks “did you mean” before doing anything.' },
+  // NOTHING SPENDS MONEY WITHOUT A YES (Mike's rule): out of the box only an AI running on this computer is asked. `true` and `false` are
+  // what the first version of this row saved, so a choice made then still counts.
+  { key: 'speechMyAI', label: 'When it knows no such command', kind: 'choice', default: 'free', level: 'standard',
+    options: [{ value: 'free', label: 'Ask my AI, only if it runs on this computer (costs nothing)' },
+      { value: true, label: 'Ask my AI, on a saved key too (can cost a little per sentence)' }, { value: false, label: 'Do nothing' }],
+    note: 'Only with an AI of your own connected. The words after the wake phrase go to that AI. With a saved key, each sentence it does not know can cost a little. It asks “did you mean” before doing anything.' },
   { key: 'speechNearMissLine', label: 'The question it asks', kind: 'text',
     default: SPEECH_DEFAULTS.nearMissLine, level: 'advanced',
     note: '{phrase} is the command it thinks it heard.' },
@@ -1782,8 +1785,10 @@ export const SPEECH_ON_FIELDS = [
     ] },
 ];
 
-/** Whether the person's own AI may be asked what was meant (kiosk.js `understandWith`). On unless turned off; it needs an AI of theirs. */
-export const mayAskMyAI = (row) => row?.speechMyAI !== false;
+/** Which AI of the person's own may be asked what was meant (kiosk.js `understandWith`): 'any' (they said yes to a key's cost), 'free', or
+ *  null. `free` is an AI program on this computer; an online address may be on a paid key, and the site cannot tell. */
+export const mayAskMyAI = (row) => (row?.speechMyAI === false ? null : row?.speechMyAI === true ? 'any' : 'free');
+export const freeAI = (backend) => backend === 'local';
 
 /** `{ on, engine }` from a settings row. Only a real `true` turns it on; a broken engine is 'local'. */
 export function speechSwitchFrom(values = {}) {
