@@ -369,11 +369,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Step two: five abdominal thrusts. Courses teach you to make a fist just above the navel and cover it with your other hand. Then you give quick inward and upward thrusts."
+    "text": "Step two, if it isn't out: have the person stand up straight, and move behind them. Make a fist just above the navel, and cover it with your other hand. Then give five quick abdominal thrusts, inward and upward."
    },
    "show": {
-    "kind": "picture",
-    "text": "A fist placed just above the navel with the other hand over it, pulling inward and upward"
+    "kind": "list",
+    "text": "Stand them up straight, and move behind them | Fist just above the navel, other hand over it | 5 abdominal thrusts, in and up"
    },
    "cite": [
     "s6",
@@ -548,11 +548,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Don't feel around in their mouth with your fingers. That can make it worse. The call-taker will guide you."
+    "text": "Don't feel around in their mouth with your fingers. That can make it worse. Trained helpers look in the mouth after each set of compressions, and take the object out only if they can see it. The call-taker will guide you."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Don't search the mouth with your fingers"
+    "kind": "list",
+    "text": "Don't search the mouth with your fingers | Trained helpers: take it out only if you can see it"
    },
    "cite": [
     "s1",
