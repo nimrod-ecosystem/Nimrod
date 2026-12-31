@@ -58,6 +58,7 @@ reward pushing past the target.
 
 ## Since 2026-12-31 the code follows this (`web/client/point_rates.js`)
 Mike: the games should have "some sort of translation ... so that you're not just farming points off of one game that just gives out
-points easy". When a game pays, its own points are turned into about the minutes they took (`worth`, one row for each game, with why), and
-no more than `most` a minute really played lands in the pool. The game's own score is kept beside it. A module somebody made has the same
-limit. Add a new source to that table; the older table above says what each paid before.
+points easy". When a learning game pays, how well it went decides what lands, and the
+minutes really played are the ceiling: up to a quarter more than the time, math up to twice. Half of what goes over is still points to
+spend, but not school time. An arcade game, and a module somebody made, lands at most a point a minute. The game's own score is kept beside it.
+Chores pay into the same School points. Add a new source to that table; the older table above says what each paid before.

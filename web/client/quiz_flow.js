@@ -843,7 +843,7 @@ export function createQuizEngine({
     if (paidSerial !== serial) {
       paidSerial = serial;
       rightCount += 1;
-      try { award({ amount: Number(c().correctPoints) || 0, game: gameId, item, answer }); }
+      try { award({ amount: Number(c().correctPoints) || 0, game: gameId, item, answer, misses }); }
       catch (err) { console.error('quiz: award', err); }
     }
     report({ right: true, answer });

@@ -12,9 +12,9 @@
 // the day is added up. So a rate can be changed at any time, and days already played follow it. AGAINST: last week's bar moves when a
 // rate does. FOR: the first rates are guesses, and a wrong one should not be stuck in the record.
 //
-// NEVER MORE THAN WAS PLAYED (Mike, 2026-12-31: "I don't know about just counting game points straight up as minutes"). An entry says how long was
-// really played for it (points.js `played`), and it counts for no more than that; math for up to twice that (point_rates.js says why). A setting
-// turns it off. Entries from before 2026-12-31 do not say, so they count by the rate alone, as they did.
+// HOW WELL IT WENT, WITH A CEILING FROM THE TIME (Mike, 2026-12-31: "I don't want to reward just spending time. I want to reward learning"). An entry says
+// how well it went and how long was really played for it, and point_rates.js says what that is worth: up to a quarter more than the time, math up
+// to twice. A setting takes the ceiling off. Entries from before 2026-12-31 do not say, so they count by the rate alone, as they did.
 //
 // WHAT COUNTS: School points only (an arcade game's are Play and never count), and never a chore, a quest's extra or a purchase.
 //
@@ -35,13 +35,14 @@ export const MARK_TAG = 'marked';
 //   words   1     what Word Forge has recorded since it was built. A word found or spelled is quicker than a math problem; AGAINST a
 //                 lower rate: it would shrink hours already on the bar.
 //   trivia  0.5   a question is answered in 10 to 20 seconds; half a minute pays for knowing it without making it the quickest day.
-//   hands   0.25  Mike: about 100 points in a 20 minute game. A quarter makes that game 25 minutes: a little more than it took.
+//   hands   1     a point there is a WORD set down, two or three a round of a couple of minutes. It was 0.25 for a day, by mistake: Mike's
+//                 "100 points in 20 minutes" is the game's score, which never was what it paid.
 export const RATE_STEPS = Object.freeze([0, 0.1, 0.25, 0.5, 1, 2]);
 export const RATES = Object.freeze([
-  { id: 'math', key: 'rateMath', label: 'Algebra', sources: ['algebra'], rate: GAMES.algebra.worth },
-  { id: 'words', key: 'rateWords', label: 'Word games', sources: WORD_GAMES, rate: GAMES.wordforge.worth },
+  { id: 'math', key: 'rateMath', label: 'Math', sources: ['algebra', 'simple_math'], rate: GAMES.algebra.worth },
+  { id: 'words', key: 'rateWords', label: 'Word games', sources: [...WORD_GAMES, 'spelling'], rate: GAMES.wordforge.worth },
   { id: 'hands', key: 'rateHands', label: 'Word Hands', sources: ['word_hands'], rate: GAMES.word_hands.worth },
-  { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia'], rate: GAMES.trivia.worth },
+  { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia', 'quiz_mix'], rate: GAMES.trivia.worth },
   { id: 'facts', key: 'rateFacts', label: 'Did you know', sources: ['didyouknow'], rate: 1 },
 ].map(Object.freeze));
 const OTHER_NAMES = Object.freeze({ sprint: 'Focus timer', lessons: 'Lessons', [MARK_SOURCE]: 'Marked' });
@@ -57,8 +58,8 @@ export const DAY_SETTINGS = [
   { key: 'schoolDay', label: 'School day: show how much is done today', kind: 'toggle', default: true, level: 'essential', onLabel: 'Yes', offLabel: 'No' },
   { key: 'hoursPerDay', label: 'School day: hours of learning in a day', kind: 'choice', default: 4, level: 'essential',
     options: DAY_HOURS.map((n) => ({ value: n, label: `${n} ${n === 1 ? 'hour' : 'hours'}` })) },
-  { key: 'heldToTime', label: 'School day: count a game for no longer than it was played', kind: 'toggle', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
-    note: 'Only while somebody was answering or taking turns. Algebra can count for up to twice as long.' },
+  { key: 'heldToTime', label: 'School day: hold a game to about the time it was played', kind: 'toggle', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Right answers decide how much counts. With this on, a game can count for up to a quarter more than the time it was played, and math for up to twice.' },
   ...RATES.map((r) => ({ key: r.key, label: `School day: what ${r.label} points count for`, kind: 'choice', default: r.rate, level: 'standard',
     options: RATE_STEPS.map((v) => ({ value: v, label: rateWords(v) })) })),
 ];
@@ -76,9 +77,10 @@ export function dayConfig(s = {}) {
 export function creditOf(ev, { rates, held } = dayConfig()) {
   const d = ev?.data || {};
   const value = d.own != null ? Number(d.own) * (Number(d.mult) > 0 ? Number(d.mult) : 1) : pointsValue(ev);
-  if (d.type !== SCHOOL_TYPE || !(value > 0)) return 0;
   const group = RATES.find((r) => r.sources.includes(d.source));
-  if (group) return worthOf(value, held && d.played != null ? Number(d.played) : null, { worth: rates[group.id] * (Number(d.slower) > 1 ? Number(d.slower) : 1), most: rateOf(d.source).most });
+  // (Trivia wrote its points as Bonus until 2026-12-31, so they never reached the day. They were for right answers like the rest.)
+  if (!(value > 0) || !(d.type === SCHOOL_TYPE || (group && d.type === 'Bonus'))) return 0;
+  if (group) return worthOf({ of: Number(d.of) || value, well: d.well ?? 1, minutes: held && d.played != null ? Number(d.played) : null }, { worth: rates[group.id] * (Number(d.slower) > 1 ? Number(d.slower) : 1), most: rateOf(d.source).most }).minutes;
   const m = Number(d.minutes);
   return Number.isFinite(m) && m > 0 ? m : 0;
 }

@@ -70,6 +70,7 @@
 import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
+import { wellAfter } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { triviaPool } from '../bank.js';
@@ -1779,7 +1780,7 @@ registerModule(
       // With players on the ladder, "Right answers earn points for" decides whose answers pay (asked before
       // the record below, while the question is still the ladder's dealt one).
       if (!levelled || !ladder || ladder.allowAward()) {
-        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), source: GAME,
+        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), of: worth(0), well: wellAfter(misses.length), type: 'School', source: GAME,
                                           note: q.question }))
           .catch((err) => console.error('trivia: points', err));
       }
@@ -1895,7 +1896,7 @@ registerModule(
       const out = contests ? contests.held() : null;
       passIfPlayedThrough();
       // Left unanswered (Skip): the ladder hears it as missed.
-      if (q && answered === null) recordToLadder({ skipped: true });
+      if (q && answered === null) { ledger?.missed?.(); recordToLadder({ skipped: true }); }
       let i = at + 1;
       // ...nor is one flagged wrong while reviewing (here, or on another device of the account).
       while (i < deck.length && ((out && out.size && isHeldItem(deck[i], out)) || isFlaggedItem(deck[i]))) i++;

@@ -32,6 +32,7 @@
 //     tags    free labels (subject, quest, task)
 //     note    human note (the sprint's task label, the reward bought)
 //     own     optional — a game's own score for this, when `amount` is what that was worth in the pool (point_rates.js, 2026-12-31)
+//     well    optional — how well it went, 0 to 1, when not as well as it could; `of`: the game's own points had it (point_rates.js)
 //     played  optional — the minutes really played for it, to a hundredth; with `own`. Entries from before have neither, and count as they did
 //     slower  optional — how many times slower than usual this person plays this game, when they do (point_rates.js `slowerOf`)
 //     minutes optional — focused MINUTES this event represents. Only school-time events
@@ -639,7 +640,7 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
   const offOwn = stream.subscribe?.(() => { all(); });
 
   async function award({ amount, source, mult = 1, type = 'Bonus', tags = [], note = '',
-                         minutes = null, subject = null, latencyMs = null, currency = null } = {}) {
+                         minutes = null, subject = null, latencyMs = null, currency = null, well = 1, of = null } = {}) {
     const n = Number(amount);
     if (!Number.isFinite(n) || n === 0) return null;           // nothing earned, nothing recorded
     // An Exchange cannot be recorded honestly without from/to/rate, and award() has none of
@@ -658,12 +659,15 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
     if (isGamePay(data)) {
       data.own = n;
       data.played = minutesPlayed();
+      if (well < 1) data.well = Math.max(0, Number(well) || 0);
+      if (Number(of) > 0 && Number(of) !== n) data.of = Number(of);
       const known = pointsEvents(all()).map((e) => e.data), slower = slowerOf(known.length ? known : paidHere, data.source);
       const rate = { ...rateOf(data.source) };
       rate.worth *= slower;
       if (slower > 1) data.slower = slower;
-      data.amount = worthOf(n, data.played, rate);
-      if (data.minutes) data.minutes = worthOf(data.minutes, data.played, rate);
+      const got = worthOf({ of: data.of ?? n, well: data.well ?? 1, minutes: data.played }, rate);
+      data.amount = got.points;
+      if (data.minutes) data.minutes = got.minutes;
       paidHere.push(data);
     }
     if (subject) data.subject = String(subject);
@@ -726,6 +730,8 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
 
   return {
     award,
+    // A question that ended with nothing to pay (its answer was shown, or it was skipped): its time is not the next one's.
+    missed: () => { minutesPlayed(); },
     spend,
     spendFrom,
     exchange,
