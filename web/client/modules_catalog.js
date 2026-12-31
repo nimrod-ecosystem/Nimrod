@@ -1847,7 +1847,8 @@ export const CATALOG = [
     why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs, buttons, LEDs and buzzers in a breadboard. The electricity is '
       + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs six small '
       + 'programs, and shows the code for each. One project lights up a path for a board game, square by square, with a parts '
-      + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'list for the real one. Find the fault gives you a circuit that does not work and a meter to find out why. '
+      + 'It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
   // Row 2.876 (2026-12-28): the volume of each panel, side by side.

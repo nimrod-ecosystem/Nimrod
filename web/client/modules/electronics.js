@@ -18,6 +18,9 @@
 // room with, and whoever is there may not be able to stop it, so it RESTS after SOUND_REST_MS without a press (10 s, a
 // guess: long enough to hear that it works). The drawing goes on showing that it sounds. "Sound: on" turns it off for good.
 //
+// "FIND THE FAULT" (../circuit_faults.js) borrows the board. The person's own circuit waits in the page and is put back after; one with
+// a fault in it is never kept, and Delete is off meanwhile, because what it would delete is not what is on the board.
+//
 // HARD-CODED, argued: Delete asks twice within DELETE_MS (5 s, as the brick builder does). No second press, no deletion.
 
 import { registerModule } from '../module.js';
@@ -75,7 +78,7 @@ registerModule(
       const q = (a) => view.el.querySelector(`[data-act="${a}"]`);
       view.el.querySelector('[data-name]').textContent = b.name;
       q('prev').disabled = q('next').disabled = !others;
-      q('delete').disabled = !kept;
+      q('delete').disabled = !kept || !!view.fault();
       q('delete').textContent = armed > Date.now() ? 'Press again to delete it' : 'Delete this one';
     }
     const soundOn = () => state?.get?.()?.sound !== false;
@@ -170,7 +173,7 @@ registerModule(
         offs.push(followPanelSpeaker(state, () => [tones]));
         for (const ev of ['pointerdown', 'keydown', 'input']) { mount.addEventListener(ev, pressed, true); offs.push(() => mount.removeEventListener(ev, pressed, true)); }
         for (const v of ['select', 'here']) offs.push(bus.subscribe(`${TYPE}/${v}`, pressed));
-        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist, onSound,
+        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist, onSound, onFault: () => sync(), rand: ctx.rand,
           minBlinkMs: () => minFlashPeriodMs(flashLimit(ctx)) });
         sync();
         if (!mine) view.tell('This one works. Turn the knob, or change a wire and see what it says.');

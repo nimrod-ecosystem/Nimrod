@@ -229,6 +229,7 @@ export function normalizeBuild(v) {
     if (!at || at.length !== (spec.legs?.length || 2) || whyNot(out, p.type, at)) continue;
     const part = { id: `p${out.parts.length + 1}`, type: p.type, at, kind: spec.kinds.includes(p.kind) ? p.kind : spec.kinds[0] };
     if (p.type === 'knob') part.turn = clamp01(p.turn ?? 0.5);
+    if (p.dead === true) part.dead = true;      // broken inside: it looks like a good one and nothing goes through it (circuit_faults.js)
     out.parts.push(part);
   }
   return out;
@@ -321,6 +322,7 @@ export function netsOf(build, held = {}) {
     if (a === 'gnd') up.set(b, a); else up.set(a, b);     // ground stays the name of its net
   };
   for (const p of build.parts) {
+    if (p.dead) continue;
     if (p.type === 'wire') join(p.at[0], p.at[1]);
     if (p.type === 'button') { join(p.at[0], p.at[1]); join(p.at[2], p.at[3]); if (held[p.id]) join(p.at[0], p.at[2]); }
   }
@@ -363,6 +365,7 @@ export function solve(build, { pins = {}, turns = {}, held = {}, pull = null } =
   for (const [pin, volts] of Object.entries(pins)) source(pin, `esp:${pin}`, volts, R_PIN);
   if (pull) source('pull', `esp:${pull}`, V33, R_PULL);
   for (const p of build.parts) {
+    if (p.dead) continue;
     const n = p.at.map((id) => at(net(id)));
     if (p.type === 'resistor') res.push([n[0], n[1], 1 / p.kind]);
     if (p.type === 'led') leds.push({ id: p.id, a: n[0], k: n[1], vf: LED_COLOURS[p.kind].vf, r: LED_R, on: false });
@@ -408,6 +411,7 @@ export function solve(build, { pins = {}, turns = {}, held = {}, pull = null } =
   }
   const amps = {}; const buzz = {};
   for (const l of leds) (l.buzz ? buzz : amps)[l.id] = l.on ? Math.max(0, (volt(l.a) - volt(l.k) - l.vf) / l.r) : 0;
+  for (const p of build.parts) if (p.dead) { if (p.type === 'led') amps[p.id] = 0; if (p.type === 'buzzer') buzz[p.id] = 0; }
   const out = {};
   for (const s of src) out[s.name] = (s.volts - volt(s.n)) * s.g;
   return { v: (id) => volt(at(net(id))), leds: amps, buzz, amps: out, net };
@@ -420,6 +424,7 @@ function reach(build, net, start, pressed = false) {
   for (let grew = true; grew;) {
     grew = false;
     for (const p of build.parts) {
+      if (p.dead) continue;
       if (p.type !== 'resistor' && p.type !== 'knob' && !(pressed && p.type === 'button')) continue;
       const ns = p.at.map(net);
       if (ns.some((n) => seen.has(n))) for (const n of ns) if (!seen.has(n)) { seen.add(n); grew = true; }
