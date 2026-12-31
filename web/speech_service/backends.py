@@ -233,6 +233,9 @@ class WhisperBackend:
         # under 10 s of sound, so nothing is cut in two; computer voices only, so `short_window=0` puts it back.
         if self.short_window and audio.size <= 10 * SAMPLE_RATE:
             extra['chunk_length'] = self.short_window
+            # AND IT CANNOT RUN ON. In noise the model can write one word over and over ("share, share, share"): one clip took 62 s, and
+            # everything said meanwhile was let go as late. Fast speech is about 7 tokens a second, so 10 a second and 20 over is room.
+            extra['max_new_tokens'] = 20 + 10 * math.ceil(audio.size / SAMPLE_RATE)
         with self._lock:
             segments, _info = self._model.transcribe(
                 audio, language='en', beam_size=self.beam_size, vad_filter=True, temperature=0.0,
