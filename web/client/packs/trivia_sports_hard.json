@@ -343,6 +343,7 @@
   },
   {
    "question": "From which royal residence did the 1908 London Olympic marathon start, helping to fix the race at 26 miles 385 yards?",
+   "about": "facts__sports__002",
    "answers": [
     "Hampton Court Palace",
     "Kensington Palace",
@@ -379,6 +380,7 @@
   },
   {
    "question": "In which year was the marathon added to the women's Olympic program?",
+   "about": "facts__sports__014",
    "answers": [
     "1972",
     "1976",
@@ -452,6 +454,7 @@
   },
   {
    "question": "How many players made up each team in the first basketball game, played in 1891?",
+   "about": "facts__sports__013",
    "answers": [
     "five",
     "seven",
@@ -1899,6 +1902,7 @@
   },
   {
    "question": "American Eddie Eagan won gold at the Summer Olympics in 1920 and at the Winter Olympics in 1932. In which two sports did he win?",
+   "about": "facts__sports__106",
    "answers": [
     "Boxing and bobsled",
     "Rowing and ice hockey",
@@ -2208,6 +2212,7 @@
   },
   {
    "question": "Japanese teammates Shuhei Nishida and Sueo Oe tied for second in the pole vault at the 1936 Olympics and were given a silver and a bronze. What did they do with the medals back in Japan?",
+   "about": "facts__sports__132",
    "answers": [
     "Threw them into the sea together",
     "Had them cut in half and rejoined",
@@ -2298,6 +2303,7 @@
   },
   {
    "question": "New baseballs are slick, so they are rubbed before a major league game to give pitchers a better grip. What have they traditionally been rubbed with?",
+   "about": "facts__sports__101",
    "answers": [
     "River mud from New Jersey",
     "Pine resin from Georgia",
@@ -2334,6 +2340,7 @@
   },
   {
    "question": "In 1939, England and South Africa met in Durban for a cricket match with no time limit. Why was it given up as a draw after nine days of play?",
+   "about": "facts__sports__133",
    "answers": [
     "The pitch had crumbled away",
     "England had to catch their ship",
@@ -2352,6 +2359,7 @@
   },
   {
    "question": "Chess boxing alternates rounds of chess with rounds of boxing. Where did Dutch artist Iepe Rubingh get the idea for the contests he staged?",
+   "about": "facts__sports__134",
    "answers": [
     "From a Soviet army training manual",
     "From a Dutch television quiz show",

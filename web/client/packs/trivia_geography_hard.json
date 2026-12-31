@@ -102,6 +102,7 @@
   },
   {
    "question": "According to UNESCO, roughly what share of the world's unfrozen freshwater reserve is held by Lake Baikal?",
+   "about": "facts__geography__010",
    "answers": [
     "About 5%",
     "About 20%",
@@ -392,6 +393,7 @@
   },
   {
    "question": "Which country has the highest lowest point of any nation, at about 1,400 m above sea level?",
+   "about": "facts__geography__110",
    "answers": [
     "Bhutan",
     "Lesotho",
@@ -2122,6 +2124,7 @@
   },
   {
    "question": "The Q'eswachaka bridge hangs over a gorge of the Apurimac River in Peru. What do the nearby Quechua communities do every year?",
+   "about": "facts__history__109",
    "answers": [
     "Take it down before the rains",
     "Drive their llamas across it",

@@ -1881,6 +1881,7 @@
   },
   {
    "question": "Monte Testaccio in Rome is an artificial hill made almost entirely of broken jars. What had most of the jars carried?",
+   "about": "facts__history__127",
    "answers": [
     "Wine",
     "Fish sauce",
@@ -1953,6 +1954,7 @@
   },
   {
    "question": "Which woman helped complete the official history of China's Western Han dynasty after her brother died in prison?",
+   "about": "facts__place-han-china__015",
    "answers": [
     "Cai Wenji",
     "Wang Zhaojun",

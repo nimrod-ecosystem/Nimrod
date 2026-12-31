@@ -730,6 +730,7 @@
   },
   {
    "question": "For which film did Charlie Chaplin win his only competitive Academy Award, at the 1973 ceremony?",
+   "about": "facts__film-and-tv__137",
    "answers": [
     "Limelight",
     "The Great Dictator",
@@ -2152,6 +2153,7 @@
   },
   {
    "question": "Silent films lasted into the mid-1930s in Japan, partly because of the popularity of the benshi. Who were the benshi?",
+   "about": "facts__film-and-tv__136",
    "answers": [
     "Live narrators",
     "Theater owners",

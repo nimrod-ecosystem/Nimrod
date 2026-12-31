@@ -2266,6 +2266,11 @@ Shared Q | Shared A` });
     check('a quote by who said it; not when it names them', of('q1')?.answer === 'Ann Smith' && of('q1').wrong.length === 3 && of('q5') === null);
     const paid = (id) => ({ data: { type: 'School', amount: 1, tags: ['didyouknow', `fact:${id}`] } });
     check('only what was read, the newest first', JSON.stringify(F.questionsFromRead([paid('venice'), paid('gone'), paid('q1')], items).map((q) => q.readId)) === '["q1","venice"]' && !F.questionsFromRead([], items).length);
+    const wrote = (n, about) => ({ question: `Question ${n}?`, answer: 'a', wrong: ['b', 'c', 'd'], about });
+    const both = F.questionsFromRead([paid('q1'), paid('venice'), paid('plain')], items, { asked: [wrote(1, 'venice'), wrote(2, 'plain'), wrote(3, 'venice'), wrote(4, 'twenties'), { question: 'Another?' }] });
+    check('*** a written question about what was read comes before the one made from its words, and each card gives one before any gives two ***',
+      JSON.stringify(both.map((q) => q.question.slice(0, 11))) === JSON.stringify(['Question 2?', 'Question 1?', 'Who said th', 'Question 3?', 'Which year ']), JSON.stringify(both.map((q) => q.question)));
+    check('a pack\'s row keeps what it is about', packToTriviaBank({ items: [{ question: 'q', answers: ['a', 'b'], correct: 'a', about: 'venice' }] })[0].about === 'venice');
     const site = find(await loadResearch(), { kind: ['fact', 'word', 'quote'] }), all = site.map((x) => F.questionFrom(x, site)).filter(Boolean);
     const part = (n) => /\((played|voiced) by/i.test(n), said = all.filter((q) => /^Who said/.test(q.question));
     check('a film character is asked beside characters, and a person beside people', said.some((q) => part(q.answer)) && said.every((q) => q.wrong.every((w) => part(w) === part(q.answer))), String(said.length));

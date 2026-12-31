@@ -1069,6 +1069,7 @@
   },
   {
    "question": "In 1698, the Russian ruler Peter the Great decided that men should pay a tax if they wanted to keep what?",
+   "about": "facts__history__126",
    "answers": [
     "Their boots",
     "Their beards",
@@ -1159,6 +1160,7 @@
   },
   {
    "question": "The Aztecs used which kind of bean as money as well as for making a drink?",
+   "about": "facts__food__015",
    "answers": [
     "Coffee beans",
     "Vanilla beans",
@@ -1250,6 +1252,7 @@
   },
   {
    "question": "In April 1961, who became the first human being to travel into space?",
+   "about": "facts__space__106",
    "answers": [
     "Yuri Gagarin",
     "Alan Shepard",

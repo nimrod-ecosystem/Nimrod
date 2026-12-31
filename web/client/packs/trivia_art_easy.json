@@ -31,6 +31,7 @@
   },
   {
    "question": "In which Paris museum does the Mona Lisa hang?",
+   "about": "facts__art__009",
    "answers": [
     "The Louvre",
     "Musée d'Orsay",
@@ -560,6 +561,7 @@
   },
   {
    "question": "Which artist created The Scream?",
+   "about": "facts__art__120",
    "answers": [
     "Edvard Munch",
     "Gustav Klimt",
@@ -615,6 +617,7 @@
   },
   {
    "question": "Who painted Girl with a Pearl Earring?",
+   "about": "facts__art__104",
    "answers": [
     "Johannes Vermeer",
     "Rembrandt van Rijn",
@@ -725,6 +728,7 @@
   },
   {
    "question": "Who sculpted The Thinker, the pensive seated nude male figure?",
+   "about": "facts__art__103",
    "answers": [
     "Auguste Rodin",
     "Edgar Degas",
@@ -1234,6 +1238,7 @@
   },
   {
    "question": "What happened to Banksy's Girl with Balloon moments after it was sold at auction in 2018?",
+   "about": "facts__art__012",
    "answers": [
     "It burst into flames",
     "It was stolen by a bidder",
@@ -1324,6 +1329,7 @@
   },
   {
    "question": "Which animals have long been kept at the Hermitage Museum in Saint Petersburg to control the mice?",
+   "about": "facts__art__132",
    "answers": [
     "Owls",
     "Cats",
@@ -1685,6 +1691,7 @@
   },
   {
    "question": "When Edgar Degas showed his wax sculpture of a 14-year-old ballet student in 1881, what unusual thing was on her head?",
+   "about": "facts__art__138",
    "answers": [
     "A wig of human hair",
     "A crown of real gold",
@@ -1721,6 +1728,7 @@
   },
   {
    "question": "Norman Rockwell painted more than 300 covers over 47 years for which American magazine?",
+   "about": "facts__place-america-1943__006",
    "answers": [
     "The Saturday Evening Post",
     "The New Yorker",
@@ -2119,6 +2127,7 @@
   },
   {
    "question": "Why did the television painter Bob Ross first get his famous curly perm?",
+   "about": "facts__art__136",
    "answers": [
     "To save money",
     "To win a bet",
@@ -2137,6 +2146,7 @@
   },
   {
    "question": "Which famous artist designed the logo for Chupa Chups lollipops in 1969?",
+   "about": "facts__art__115",
    "answers": [
     "Salvador Dalí",
     "Andy Warhol",

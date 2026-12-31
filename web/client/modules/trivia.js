@@ -270,6 +270,7 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
     // difficultyLevel: very easy 1, easy 2, medium 3, hard 4). Only when it has one; see QUESTIONS AT EVERY LEVEL below.
     const level = difficultyLevel(it.difficulty);
     if (level) row.level = level;
+    if (it.about) row.about = it.about;            // the fact or quote it asks about (../fact_questions.js)
     if (it.category) row.category = it.category;   // its subject, which has its own level (trivia_levels.js)
     // `spell` (2026-10-07, ../spell_aloud.js): its answers are spellings, read aloud letter by letter.
     if (it.spell === true) row.spell = true;
@@ -1588,7 +1589,7 @@ registerModule(
         if (!readIds(events).length) return;
         const index = await (ctx.getResearch || sharedResearch)();
         // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
-        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content));
+        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content), { asked: bank });
       } catch (err) { console.error('trivia: what was read', err); }
     }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").
@@ -2022,7 +2023,7 @@ registerModule(
         try {
           ladder = createAdaptiveSession({
             cfg: () => ({ ...cfg, review: 'off', aiWrite: 'off' }),
-            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
+            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.filter((b) => b.readId).map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
               return game && game !== GAME ? all.filter((b) => b.game === game) : all; },
             spanFor: (game) => subjects.get(game)?.span || spanAll(),
             levelName: (n, game) => nameOf(clampStep(n, subjects.get(game)?.span || spanAll())),
