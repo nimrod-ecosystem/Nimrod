@@ -4093,8 +4093,18 @@ _office = office_board.Board()
 _office_limit = notes.RateLimit(limit=30, window=60)
 
 
-def _office_people(user: str) -> list[str]:
-    return office_board.people_of(store.get_state(user, ACCOUNT_SCOPE, office_board.ROW).get("data"), store.ensure_default_person(user))
+def _office_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, office_board.ROW).get("data") or {}
+
+
+def _office_change(user: str, change) -> dict:
+    """Put `change(row)` on the account's row, and tell its screens. -> the row."""
+    for _ in range(last_changes.TRIES):
+        cur = store.get_state(user, ACCOUNT_SCOPE, office_board.ROW)
+        row = {**(cur.get("data") or {}), **change(cur.get("data") or {})}
+        if store.put_state(user, ACCOUNT_SCOPE, office_board.ROW, row, cur.get("version", 0))[0] == "ok":
+            return row
+    raise HTTPException(status_code=409, detail="That was being changed somewhere else. Try again.")
 
 
 @app.post(OFFICE_PATH + "/report")
@@ -4105,26 +4115,27 @@ def office_report(body: dict, request: Request, user: str = Depends(current_user
     computer = hashlib.sha256((request.headers.get("X-Device-Key") or "").encode()).hexdigest()[:16]
     if not _office_limit.hit(f"{user}|{computer}"):
         raise HTTPException(status_code=429, detail="That is a lot of reports in a minute.")
+    names = office_board.names_of(_office_row(user))
     try:
-        report = office_board.clean(body)
+        report = office_board.clean(body, names)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     if _office.put(user, computer, report):
         _push.publish(user, OFFICE_PATH)
-    return {"ok": True}
+    return {"ok": True, "names": names}        # whether to send the titles, from the next report on
 
 
 @app.get(OFFICE_PATH)
 def office_read(request: Request, person: str = "", user: str = Depends(current_user)):
-    """{may, given, can_change, view}. `given`: may, and is not the account's first person. `person`: who the page is for. `view` is None when no computer has reported lately, and is left out
+    """{may, given, can_change, names, view}. `given`: may, and is not the account's first person. `person`: who the page is for. `view` is None when no computer has reported lately, and is left out
     for somebody who may not see it. A page for nobody in particular: only for the account signed in, not for a screen."""
     can = _screen_may_change(request, user)
     if person:
         _check(person, ID_RE, "person id")
         owned_person(user, person)
-    may = person in _office_people(user) if person else can
-    given = bool(may and person and person != store.ensure_default_person(user))
-    return {"may": may, "given": given, "can_change": can, **({"view": _office.view(user)} if may else {})}
+    row, first = _office_row(user), store.ensure_default_person(user)
+    may = person in office_board.people_of(row, first) if person else can
+    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": office_board.names_of(row), **({"view": _office.view(user)} if may else {})}
 
 
 class OfficePerson(BaseModel):
@@ -4139,13 +4150,26 @@ def office_people(body: OfficePerson, request: Request, user: str = Depends(curr
     _signed_in_only(request, user)
     _check(body.person, ID_RE, "person id")
     owned_person(user, body.person)
-    for _ in range(last_changes.TRIES):
-        cur = store.get_state(user, ACCOUNT_SCOPE, office_board.ROW)
-        people = office_board.with_person(office_board.people_of(cur.get("data"), store.ensure_default_person(user)), body.person, body.on)
-        if store.put_state(user, ACCOUNT_SCOPE, office_board.ROW, {"people": people}, cur.get("version", 0))[0] == "ok":
-            _push.publish(user, OFFICE_PATH)
-            return {"ok": True, "may": body.person in people}
-    raise HTTPException(status_code=409, detail="That was being changed somewhere else. Try again.")
+    first = store.ensure_default_person(user)
+    row = _office_change(user, lambda r: {"people": office_board.with_person(office_board.people_of(r, first), body.person, body.on)})
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "may": body.person in row["people"]}
+
+
+class OfficeNames(BaseModel):
+    on: bool
+
+
+@app.put(OFFICE_PATH + "/names")
+def office_names(body: OfficeNames, request: Request, user: str = Depends(current_user)):
+    """The AIs' titles on every screen that shows the office, or not. A person signed in only. Off forgets those held, at once."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _office_change(user, lambda r: {"names": body.on})
+    if not body.on:
+        _office.forget_names(user)
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "names": body.on}
 
 
 # ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)

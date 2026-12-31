@@ -14,7 +14,7 @@
 // *** SINCE 2026-12-30 THE OFFICE BELONGS TO THE ACCOUNT *** (Mike: "that should just be set up by account ... so I don't have to go
 // to each screen and set it"). `createAccountFeed` asks the site, which the computer where the AIs work tells (web/team/report.py,
 // server/office_board.py), so no screen is set up for it and none but that computer is ever asked. Asking this computer, above, is
-// still how titles are seen: they are not sent to the site. `joinOffices` puts the two together.
+// still how titles are seen: they are sent to the site only when somebody signed in turns that on for the account (`names`, off at first). `joinOffices` puts the two together.
 
 import { isLoopbackUrl } from './screen_lock.js';
 import { readThreads } from './office_room.js';
@@ -102,18 +102,21 @@ export const OFFICE_PATH = '/api/office';
 // dropping once does not empty the office.
 const LOST_AFTER = 3;
 
-/** An answer from the site, checked: `{ may, can, given, view }`: `given` is somebody it was shown to by hand, who can be left out again; `view` as readOffice's, or null when no computer has reported. PURE. */
+/** An answer from the site, checked: `{ may, can, given, names, view }`: `given` is somebody it was shown to by hand, who can be left out again; `view` as readOffice's, or null when no computer has reported. PURE. */
 export function readAccount(v, stations) {
   if (!v || typeof v !== 'object') return null;
   const may = v.may === true;
-  return { may, can: v.can_change === true, given: may && v.given === true, view: may && v.view ? readOffice(v.view, stations) : null };
+  const view = may && v.view ? readOffice(v.view, stations) : null;
+  // A title that came through the site is one the account chose to show on its screens: `told`, so a screen draws it too.
+  if (view?.threads) view.threads = view.threads.map(({ open, ...t }) => (t.name || t.private ? { ...t, told: true } : t));
+  return { may, can: v.can_change === true, given: may && v.given === true, names: v.names === true, view };
 }
 
 /** This computer's own office and the account's, as one. What this computer says of its own AIs wins (it may have their titles). PURE. */
 export function joinOffices(here, account) {
   if (!here || !account) return here || account || null;
   const threads = here.threads || account.threads
-    ? [...new Map([...(account.threads || []), ...(here.threads || [])].map((t) => [t.id, t])).values()] : null;
+    ? [...[...(account.threads || []), ...(here.threads || [])].reduce((m, t) => m.set(t.id, { ...m.get(t.id), ...t }), new Map()).values()] : null;
   return { stations: { ...account.stations, ...here.stations }, baton: here.baton || account.baton,
     waiting: [...new Set([...here.waiting, ...account.waiting.filter((id) => !(id in here.stations))])], ...(threads ? { threads } : {}) };
 }

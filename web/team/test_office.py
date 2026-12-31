@@ -240,15 +240,16 @@ class ReportTest(unittest.TestCase):
     VIEW = {'stations': {'music': {'progress': 50.0, 'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': []}
 
     def reporter(self, key=lambda: {'site': 'https://site.example/', 'key': 'k1'}, status=200):
-        self.t, self.sent, self.said, self.status = [0], [], [], [status]
+        self.t, self.sent, self.said, self.status, self.names = [0], [], [], [status], False
         self.view = {**self.VIEW, 'threads': [{'id': 'ab', 'state': 'working', 'work': 'games', 'name': 'Card game', 'open': 'session_x'}]}
 
         def http(*a):
             self.sent.append(a)
             if self.status[0] is None:
                 raise OSError('no answer')
-            return self.status[0], {}
-        return Reporter(lambda: self.view, key=key, http=http, now=lambda: self.t[0], say=self.said.append)
+            return self.status[0], {'ok': True, 'names': self.names}
+        self.asked = []
+        return Reporter(lambda names: (self.asked.append(names), self.view)[1], key=key, http=http, now=lambda: self.t[0], say=self.said.append)
 
     def test_no_title_and_no_address_of_a_chat_is_sent(self):
         r = self.reporter()
@@ -258,6 +259,21 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(body, {'stations': {'music': {'done': 1, 'of': 2}}, 'baton': 'music', 'waiting': [],
                                 'threads': [{'id': 'ab', 'state': 'working', 'work': 'games'}]})
         self.assertNotIn('threads', told(self.VIEW))
+
+    def test_titles_go_only_once_the_site_says_the_account_shows_them(self):
+        r = self.reporter()
+        self.names = True
+        r.look()
+        self.assertEqual(self.asked, [False])
+        self.assertNotIn('name', self.sent[0][2]['threads'][0])
+        self.t[0] = 5
+        self.names = False
+        self.assertTrue(r.look())
+        self.assertEqual(self.sent[1][2]['threads'], [{'id': 'ab', 'state': 'working', 'work': 'games', 'name': 'Card game'}])
+        self.t[0] = 10
+        self.assertTrue(r.look())
+        self.assertNotIn('name', self.sent[2][2]['threads'][0])
+        self.assertEqual(told({**self.VIEW, 'threads': [{'id': 'a', 'state': 'resting', 'work': 'other', 'private': True}]}, True)['threads'][0]['private'], True)
 
     def test_a_change_goes_at_once_and_the_same_once_a_minute(self):
         r = self.reporter()

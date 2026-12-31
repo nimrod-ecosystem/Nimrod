@@ -13,7 +13,8 @@ nameplate and open the chat. *** The page asks for them only while the site's ow
 shows them on that page, and sends them nowhere. A PRIVATE title (below) is still never told: it says `private` instead.
 
 *** WHAT IS TOLD WITHOUT `names` ALSO GOES TO THE SITE (Mike, 2026-12-30), for the account's other screens: report.py says how, and
-how to keep it here. What `names` adds is never sent. ***
+how to keep it here. A title goes only when somebody
+turned names on for the account, and a session's own id never. ***
 
 WITHOUT `names`, PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one holding a word from this computer's own list of words that
 stay on it, gets the kind OTHER, the same as a title that says nothing: so the office cannot tell them apart either.

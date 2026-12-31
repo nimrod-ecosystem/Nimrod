@@ -206,7 +206,7 @@ export function teamWords(team, anyLinked) {
  * a link has set keeps the link's value, and the team fills the rest. `account(answer)` is what the site says of the whole account
  * (createAccountFeed), which every screen on it gets; `onShow` is a press on "Show it to them".
  */
-export function mountOffice(mount, { state, team = 'none', onLook = null, onShow = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+export function mountOffice(mount, { state, team = 'none', onLook = null, onShow = null, onNames = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
   now = () => new Date(), storage = pageStorage() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
@@ -248,8 +248,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    // Names are the owner's to see. Without the owner here, one that came anyway is dropped.
-    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work })) || null;
+    // Names are the owner's to see, or anybody's who sees the office once the account shows them (`told`). Any other that came is dropped.
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.told ? { ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();
@@ -282,6 +282,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
       + `${t.private ? ' Its title looks private, so it is not shown here.' : ''}</p>`
       + (t.open ? `<a class="ao-look" data-ao-open href="${chatAddress(t.open)}" target="_blank" rel="noopener noreferrer">Open this chat in Claude</a>`
         + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.name || 'What to call it here')}"></label>` : '')
+      + (onNames && account?.may && account.can ? `<label class="ao-names"><input type="checkbox" data-ao-names${account.names ? ' checked' : ''}> Show names on all my screens</label>`
+        + `<p>${account.names ? 'The names go through the website, which does not store them.' : 'Off: names are not sent to the website.'} Private titles are never sent.</p>` : '')
       + '<button type="button" class="ao-look" data-ao-shut>Close</button></div>';
   }
   function openWho(id) {
@@ -321,6 +323,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     if (el.closest('[data-ao-look]')) { looked = 'Looking…'; draw(); onLook?.(); return; }
     if (el.closest('[data-ao-show]')) { shown1 = 'Saving…'; draw(); onShow?.(!account?.may); return; }
     if (el.closest('[data-ao-shut]')) { shutWho(); return; }
+    if (el.matches('[data-ao-names]')) { onNames?.(el.checked); return; }
     if (el.closest('[data-ao-whocard]')) return;
     const cell = el.closest('[data-ao-who]');
     if (cell) { openWho(cell.getAttribute('data-ao-who')); return; }
@@ -352,6 +355,8 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
       hereState = view ? 'ok' : blocked ? 'blocked' : 'quiet'; here = view || null; heard();
     },
     account(answer) { account = answer; if (shown1) { shown1 = ''; soon(); } heard(); },
+    /** The site did not take the tick: drawn as it was. */
+    redraw: soon,
     /** The site did not take that press. */
     notShown() { shown1 = 'That could not be saved. Try again.'; soon(); },
     // (JZ 4 a) The list's text; '' (none, not allowed, not read) shows no cues. Redrawn only when the tasks changed.
@@ -421,6 +426,8 @@ registerModule(
         panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
           onShow: (on) => sendToSite('PUT', `${OFFICE_PATH}/people`, { person: person(), on }, site)
             .then((r) => { if (listTorn) return; if (r.ok) accountFeed?.read(); else panel?.notShown(); }),
+          onNames: (on) => sendToSite('PUT', `${OFFICE_PATH}/names`, { on }, site)
+            .then((r) => { if (listTorn) return; if (r.ok) accountFeed?.read(); else panel?.redraw(); }),
           onLook: () => lookHere({ stations: AO_STATIONS }).then(async (at) => {
             const no = !at && await blocked();
             if (listTorn) return;

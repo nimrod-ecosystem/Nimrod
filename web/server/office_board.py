@@ -6,8 +6,10 @@ screen on any other computer had nobody to ask. Now the computer where the AIs w
 screen on the account asks the site.
 
   1. WHAT A REPORT MAY SAY IS A CLOSED LIST, and everything else in it is dropped: for each AI a made-up id, a state and a kind of
-     work; for each station, how many jobs of how many; who holds the shared thing; who waits. No title, no address of a chat and no
-     nickname: those stay on the computer (web/team/threads.py). A screen in a room shows this, and the site has no use for more.
+     work; for each station, how many jobs of how many; who holds the shared thing; who waits. No address of a chat and no nickname.
+     A TITLE ONLY WHEN SOMEBODY SIGNED IN TURNED THAT ON for the account (`names` in the row, off to begin with): then the names are
+     on every screen that shows the office. Off, a title that comes anyway is dropped, and those held are forgotten at once. One about
+     health and the like never comes: the computer says `private` instead (web/team/threads.py).
   2. NOTHING IS STORED. The last report of each computer is held in memory, and forgotten when it is OLD_S old or the site restarts;
      the computer sends it again within EVERY_S. play_relay.py's rule 2, for the same reason: a history of who worked when is not
      the site's to have.
@@ -22,25 +24,34 @@ import re
 import threading
 import time
 
-ROW = "aiOffice"                   # the account's own row: {"people": [person id]}
+ROW = "aiOffice"                   # the account's own row: {"people": [person id], "names": true or false}
 PEOPLE_MAX = 50                    # a bound, not a limit anybody meets
 STATIONS = ("research", "drawing", "music", "checking")                 # web/team/office.py
 STATES = ("working", "waiting", "finished", "resting")                  # web/team/threads.py
 KINDS = ("lights", "devices", "games", "music", "drawing", "testing", "research", "writing", "site", "other")
 THREADS_MAX = 60                   # threads.py MOST
+NAME_MAX = 80                      # threads.py NAME_MAX
 COMPUTERS_MAX = 12                 # of one account at once; the longest silent goes first
 COUNT_MAX = 1_000_000
 # A computer says it is still there once a minute (report.py EVERY_S). Two and a half of those: one lost on the way does not empty the
 # office, and a computer that was turned off is gone from it within three minutes.
 OLD_S = 150
 _ID = re.compile(r"[0-9a-f]{1,16}")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
 def _count(v) -> int | None:
     return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= COUNT_MAX else None
 
 
-def clean(raw) -> dict:
+def _title(t: dict) -> dict:
+    if t.get("private") is True:
+        return {"private": True}
+    name = " ".join(_CONTROL.sub(" ", t["name"]).split())[:NAME_MAX] if isinstance(t.get("name"), str) else ""
+    return {"name": name} if name else {}
+
+
+def clean(raw, names: bool = False) -> dict:
     """A report, rebuilt field by field (rule 1). Raises ValueError when it is not one. PURE."""
     if not isinstance(raw, dict) or not isinstance(raw.get("stations"), dict):
         raise ValueError("That is not a report from the AI office.")
@@ -54,7 +65,8 @@ def clean(raw) -> dict:
     out = {"stations": stations, "baton": raw.get("baton") if raw.get("baton") in STATIONS else None,
            "waiting": [s for s in STATIONS if s in waiting], "threads": None}
     if isinstance(raw.get("threads"), list):
-        out["threads"] = [{"id": t["id"], "state": t["state"], "work": t["work"] if t.get("work") in KINDS else "other"}
+        out["threads"] = [{"id": t["id"], "state": t["state"], "work": t["work"] if t.get("work") in KINDS else "other",
+                           **(_title(t) if names else {})}
                           for t in raw["threads"][:THREADS_MAX]
                           if isinstance(t, dict) and isinstance(t.get("id"), str) and _ID.fullmatch(t["id"]) and t.get("state") in STATES]
     return out
@@ -79,6 +91,10 @@ def together(reports: list[dict]) -> dict:
             seen.setdefault(t["id"], t)
         out["threads"] = sorted(seen.values(), key=lambda t: (STATES.index(t["state"]), t["id"]))[:THREADS_MAX]
     return out
+
+
+def names_of(row) -> bool:
+    return isinstance(row, dict) and row.get("names") is True
 
 
 def people_of(row, first: str) -> list[str]:
@@ -118,6 +134,13 @@ class Board:
                 del got[min(got, key=lambda c: got[c][0])]
             self._by[account] = got
             return self.view(account) != before
+
+    def forget_names(self, account: str) -> None:
+        with self._lock:
+            for _, r in self._by.get(account, {}).values():
+                for t in r["threads"] or ():
+                    t.pop("name", None)
+                    t.pop("private", None)
 
     def view(self, account: str) -> dict | None:
         """The office, or None when no computer has reported lately."""

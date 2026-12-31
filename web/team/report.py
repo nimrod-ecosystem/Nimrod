@@ -7,8 +7,9 @@ It goes with the coordinator's --threads, and only on a computer whose Nimrod he
 logged. `--no-report` turns it off.
 
 WHAT IS SENT: `told` below, and nothing more. For each AI a made-up id, a state and a kind of work; for each station its count; who
-holds the shared thing. No title and no chat's address: they are not asked for (`office(names=False)`). The site keeps the last one in
-memory (server/office_board.py).
+holds the shared thing. No chat's address, and no title unless somebody signed in turned names on for the account: the site's answer to
+each report says so (`names`), and until it does they are not even asked for. A private title is never sent (threads.py). The site keeps
+the last report in memory (server/office_board.py).
 Tested: test_office.py.
 """
 from __future__ import annotations
@@ -22,12 +23,16 @@ EVERY_S = 60        # with nothing changed, still said this often, so the site k
 AFTER_NO_S = 60     # and this long after a refusal or no answer, so a site that is down is not asked every five seconds
 
 
-def told(view: dict) -> dict:
+def _one(t: dict, names: bool) -> dict:
+    return {k: t[k] for k in ('id', 'state', 'work', *(('name', 'private') if names else ())) if k in t}
+
+
+def told(view: dict, names: bool = False) -> dict:
     """The parts of the office's answer the site is told. PURE."""
     out = {'stations': {k: {'done': v['done'], 'of': v['of']} for k, v in view['stations'].items()},
            'baton': view['baton'], 'waiting': list(view['waiting'])}
     if view.get('threads') is not None:
-        out['threads'] = [{'id': t['id'], 'state': t['state'], 'work': t['work']} for t in view['threads']]
+        out['threads'] = [_one(t, names) for t in view['threads']]
     return out
 
 
@@ -42,10 +47,11 @@ def _send(*a, **kw):
 
 
 class Reporter:
-    """`office()` gives the view; `key()` the helper's {site, key} or None, asked each time, so pairing later needs no restart."""
+    """`office(names)` gives the view; `key()` the helper's {site, key} or None, asked each time, so pairing later needs no restart."""
 
     def __init__(self, office, *, key=_helper_key, http=_send, now=time.monotonic, say=print):
         self.office, self.key, self.http, self.now, self.say = office, key, http, now, say
+        self.names = False
         self._last, self._at, self._not_before, self._said = None, None, None, ''
 
     def _tell(self, words: str) -> None:
@@ -63,14 +69,15 @@ class Reporter:
             if not own:
                 self._tell('not sent, the helper here is not paired with an account')
                 return False
-            body = told(self.office())
+            body = told(self.office(self.names), self.names)
             if body == self._last and t - self._at < EVERY_S:
                 return False
-            status, _ = self.http('POST', own['site'].rstrip('/') + PATH, body, {'X-Device-Key': own['key']})
+            status, got = self.http('POST', own['site'].rstrip('/') + PATH, body, {'X-Device-Key': own['key']})
         except Exception as err:  # noqa: BLE001 - the coordinator goes on whatever happens here
             status = type(err).__name__
         if status == 200:
             self._last, self._at, self._not_before = body, t, None
+            self.names = isinstance(got, dict) and got.get('names') is True
             self._tell('the site has it')
             return True
         self._last, self._not_before = None, t + AFTER_NO_S

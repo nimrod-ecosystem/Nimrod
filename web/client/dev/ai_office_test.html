@@ -328,6 +328,9 @@ try {
     check('*** with a team here too: every AI once, this computer’s own word for its own ***', both.threads.length === 2 && both.threads.find((x) => x.id === 'a1').name === 'Fix the lamp'
       && J(both.stations) === J({ research: 50, music: 90 }) && both.baton === 'music' && both.waiting.length === 0 && joinOffices(null, null) === null);
 
+    const shown = readAccount({ ...site, names: true, view: { ...site.view, threads: [t('a1', 'working', { name: 'Fix the lamp', open: 'session_01AbCdEfGh' })] } }, AO_STATIONS);
+    check('a title through the site is marked as shown by the account, with no address of a chat', shown.names && shown.view.threads[0].told && shown.view.threads[0].name === 'Fix the lamp' && !('open' in shown.view.threads[0]) && !read.names);
+
     const asked = [], answers = []; let who, reply = async () => ({ ok: true, status: 200, json: async () => site });
     const f = createAccountFeed({ person: () => who, stations: AO_STATIONS, onAnswer: (a) => answers.push(a), fetchImpl: (u) => { asked.push(u); return reply(); }, setT: () => 1, clearT: () => {} });
     await f.read();
@@ -359,7 +362,17 @@ try {
     check('...a refusal is said', /could not be saved/.test(stage.querySelector('[data-ao-shown]').textContent));
     q.account({ may: true, can: true, given: true, view: read.view }); run(); btn().click();
     check('...and may stop again', /Stop/.test(btn().textContent) && J(presses) === J([true, false]));
-    q.destroy(); stage.innerHTML = '';
+    q.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const ticks = [], n = mountOffice(stage, { state: { get: () => ({}) }, onNames: (on) => ticks.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const press = () => stage.querySelector('[data-ao-who]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    n.account({ ...shown, can: false }); run(); press();
+    check('*** names the account shows are on a screen that is not signed in, which cannot change it ***', stage.innerHTML.includes('Fix the lamp') && !!stage.querySelector('[data-ao-whocard]') && !stage.querySelector('[data-ao-names]') && !stage.querySelector('[data-ao-open]'));
+    stage.querySelector('[data-ao-shut]').click(); n.account(read); run(); press();
+    const tick = stage.querySelector('[data-ao-names]');
+    check('*** somebody signed in has the choice on a cubicle’s card, off to begin with ***', !!tick && !tick.checked && !stage.innerHTML.includes('Fix the lamp') && tick.closest('label').getBoundingClientRect().height >= 44);
+    tick.click();
+    check('a tick asks for it once', J(ticks) === J([true]));
+    n.destroy(); stage.innerHTML = '';
   }
 
   section('the ports: any data can drive any station');
