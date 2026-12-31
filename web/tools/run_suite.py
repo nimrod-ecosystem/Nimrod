@@ -34,6 +34,7 @@ usable from a hook or CI.
     SUITE_WAIT     seconds to wait for a summary, default 90
     SUITE_HEAD     set to anything to watch it happen in a real window instead of headless
     SUITE_SOUND    set to anything to hear it: a run is silent by default, read-aloud included
+    SUITE_WINDOWS  set to anything to let a page open a new window (quiet_browser.py says what that needs)
     SUITE_SLOTS, SUITE_FAST   how many runs share the computer, and at what priority (quiet_browser.py)
     SUITE_NO_LINT  set to anything to skip the pre-step (see below)
 
@@ -319,6 +320,9 @@ async def run_one(cdp, name):
     # What a page reports without failing (`.report`: theme_missing_test.html), printed after its line as "note".
     said = await cdp.js("JSON.stringify([...document.querySelectorAll('.report')].map(e=>e.textContent.trimEnd()))")
     said = json.loads(said) if isinstance(said, str) else []
+    # Which suites reach the browser's own voice typing (quiet_browser.py's stand-in, which hears nothing). It fails nothing.
+    voice = await cdp.js('JSON.stringify(window.__voiceStarts || null)')
+    voice = json.loads(voice) if isinstance(voice, str) else None
 
     # *** "(no summary)" MEANT FOUR DIFFERENT THINGS, AND ONE OF THEM COST AN HOUR. ***
     #
@@ -357,7 +361,7 @@ async def run_one(cdp, name):
             'text': (text.strip() or '(no summary)') + detail,
             'passed': parsed[0] if parsed else 0,
             'failed': parsed[1] if parsed else -1,
-            'fails': fails, 'said': said}
+            'fails': fails, 'said': said, 'voice': voice}
 
 
 async def shoot(cdp, name, outdir, w, h):
@@ -458,8 +462,7 @@ async def main(names, shotdir=None):
             cdp = CDP(ws)
             await cdp.send('Page.enable')
             await cdp.send('Runtime.enable')
-            if quiet_browser.hush_script():
-                await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.HUSH)
+            await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
             hidden = await cdp.js('document.hidden')
             print(f'chrome up · document.hidden={hidden} · base={BASE}\n')
             if shotdir:
@@ -487,6 +490,11 @@ async def main(names, shotdir=None):
             print(f"        {f}")
         for s in r.get('said', []):
             print(f"note    {s}")
+    for r in results:
+        if r.get('voice') is None:
+            print(f"voice   {r['name']}: not known, the stand-in was not there")
+        elif r['voice']:
+            print(f"voice   {r['name']}: started {len(r['voice'])} time(s), first by {r['voice'][0][:200]}")
     print(f"\n{len(results) - bad} of {len(results)} suites clean")
     print('took    ' + ' '.join(f"{r['name']}:{r['took']:.1f}" for r in results))      # suite_parts.py learns from it
     if not lint_ok:
