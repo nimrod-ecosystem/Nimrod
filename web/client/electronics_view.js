@@ -29,6 +29,11 @@
 // work. The reasons under the board would give it away, so they wait until it is fixed, or until somebody asks to be shown. The
 // person's own circuit is put back when they leave, and a circuit with a fault is never kept as one of theirs.
 //
+// *** THE CIRCUIT WITHOUT THE BENCH (2026-12-31). ***  Mike, 2026-12-24: save what you build as its own module, even showing only the
+// light. `setFace('board')` is the drawing with its knobs and buttons to use; `setFace('lights')` is only the lights, large. Neither
+// can change a wire. A light that waits for a button keeps "Hold it down", and the game path its squares, or they could never
+// light; its knobs are left out, and stay where they were turned. "Change it" goes back to the bench; beside the lights it shows only while somebody is on the panel.
+//
 // COLORS: a breadboard is white, an ESP32 board is black and a red wire is red whatever the theme, because the point is to
 // recognise the real one. Everything round the drawing (buttons, words, the ring) is the theme's.
 
@@ -43,6 +48,8 @@ import { createControlWalk } from './control_walk.js';
 export const TOUCH_PX = 24;
 /** One press of a knob's button: ten presses from end to end. */
 export const KNOB_STEP = 0.1;
+/** The bench, the circuit on its own, or only its lights. */
+export const FACES = Object.freeze(['bench', 'board', 'lights']);
 
 const STYLE_ID = 'electronics-style';
 const CSS = `
@@ -78,6 +85,17 @@ const CSS = `
 .el-sq i{width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid currentColor}
 .el-sq.is-lit{box-shadow:0 0 0 3px var(--el-glow),0 0 16px 4px var(--el-glow)}
 .el-sq.is-lit i{background:var(--el-glow)}
+.el{position:relative}
+.el:not([data-face="bench"]) .el-in{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.el:not([data-face="bench"]) .el-board{grid-row:1;cursor:default}
+.el:not([data-face="bench"]) .el-side{max-height:45cqh}
+.el:not([data-face="bench"]) .el-now,.el:not([data-face="bench"]) .el-side>:not([data-path],[data-pushes],[data-knobs],[data-alone]),
+.el:not([data-face="bench"]) [data-path]>:is([data-act="real"],[data-real]),
+.el[data-face="bench"] [data-alone],.el[data-face="lights"] [data-knobs]{display:none !important}
+.el[data-face="lights"] .el-board{background:none}
+.el[data-face="lights"] [data-alone]{position:absolute;right:.5rem;top:.5rem}
+.el[data-face="lights"]:not(:hover):not(:focus-within) [data-alone]:not(:has(.is-scan)){opacity:0;pointer-events:none}
+.el-none{margin:auto;padding:1rem;font-weight:700}
 .el-list{margin:0;padding-left:1.2em;flex-basis:100%}
 .el-code{flex-basis:100%;margin:0;padding:.5rem;overflow:auto;border:1px solid var(--el-edge);border-radius:8px;background:var(--surface);
   color:var(--text);font:.85rem/1.4 ui-monospace,Consolas,monospace;user-select:text}
@@ -202,6 +220,23 @@ export function circuitSvg(build, { cursor = null, pending = null, red = null, b
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`;
 }
 
+/** Only its lights (and a buzzer's rings, for the sound it makes), in the order they were put in: up to six across, as the game path is. */
+export function lightsSvg(build) {
+  const list = build.parts.filter((p) => p.type === 'led' || p.type === 'buzzer');
+  const across = Math.min(6, list.length); const down = Math.ceil(list.length / 6);
+  const s = list.map((p, i) => {
+    const x = 30 + (i % 6) * 60; const y = 30 + Math.floor(i / 6) * 60;
+    if (p.type === 'buzzer') {
+      return `<g data-sound="${p.id}" opacity="0" fill="none" stroke="var(--text)" stroke-width="2"><circle cx="${x}" cy="${y}" r="21"/><circle cx="${x}" cy="${y}" r="27"/></g>`
+        + `<circle cx="${x}" cy="${y}" r="15" fill="#24262b" stroke="#8d9096"/><circle cx="${x}" cy="${y}" r="3" fill="#8d9096"/>`;
+    }
+    const css = LED_COLOURS[p.kind].css;
+    return `<circle data-glow="${p.id}" cx="${x}" cy="${y}" r="29" fill="${css}" opacity="0"/><circle cx="${x}" cy="${y}" r="17" fill="${css}" fill-opacity=".45" stroke="${css}" stroke-width="2"/>`
+      + `<circle data-lamp="${p.id}" cx="${x}" cy="${y}" r="14" fill="#fff" opacity="0"/>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${across * 60} ${down * 60}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`;
+}
+
 // ---- the page ------------------------------------------------------------------------------------------------------------
 /**
  * mountCircuitView(host, { build, onChange(build), onAct(act), onSound({ on, loud, any }), onFault(on), extraHtml, minBlinkMs(), rand }) -> view
@@ -218,11 +253,12 @@ export function mountCircuitView(host, opts = {}) {
   let square = 0;                                             // where the piece is on the path
   let held = {}; let capped = null; let onCap = false;      // buttons being pressed; the one a pointer is on
   let probe = null; let red = null; let black = 'esp:GND1';     // the probe in the hand, and where the two are: black starts on GND, as most measuring does
+  let face = 'bench';
   let fault = null; let mine = null; let shown = false; let fixed = false;      // the circuit to mend, the person's own meanwhile
   const startedAt = performance.now();
   const btn = (act, label, extra = '') => `<button type="button" class="el-btn" data-act="${act}"${extra}>${label}</button>`;
 
-  host.innerHTML = '<div class="el" data-el tabindex="0" role="group" aria-label="Electronics bench"><div class="el-in">'
+  host.innerHTML = '<div class="el" data-el data-face="bench" tabindex="0" role="group" aria-label="Electronics bench"><div class="el-in">'
     + '<div class="el-board" data-board role="img"></div>'
     + '<div class="el-now"><p class="el-say" data-say role="status" aria-live="polite"></p><p class="el-why" data-why></p></div>'
     + '<div class="el-side">'
@@ -236,6 +272,7 @@ export function mountCircuitView(host, opts = {}) {
     + `<div class="el-row"><p class="el-lab">The meter</p>${btn('probe:red', '<span class="el-dot" style="background:#c62828"></span>Red probe')}${btn('probe:black', '<span class="el-dot" style="background:#1b1b1b"></span>Black probe')}<p data-meter></p></div>`
     + '<div data-pushes></div>'
     + '<div data-knobs></div>'
+    + `<div class="el-row" data-alone>${btn('bench', 'Change it')}</div>`
     + '<div data-soundrow></div>'
     + `<div class="el-row"><p class="el-lab">What the ESP32 does</p>${Object.entries(PROGRAMS).map(([k, p]) => btn(`job:${k}`, p.label)).join('')}</div>`
     + `<div class="el-row" data-outrow><p class="el-lab">It drives pin <span data-out></span></p>${btn('out-', '◀ Pin', ' aria-label="Previous pin to drive"')}${btn('out+', 'Pin ▶', ' aria-label="Next pin to drive"')}</div>`
@@ -349,7 +386,12 @@ export function mountCircuitView(host, opts = {}) {
   }
   function draw() {
     const b = ed.get();
-    boardEl.innerHTML = circuitSvg(b, { cursor, pending: ed.pending(), red, black: red || probe === 'black' ? black : null });
+    if (face === 'lights') {
+      boardEl.style.setProperty('--el-min', '0');
+      boardEl.innerHTML = b.parts.some((p) => p.type === 'led' || p.type === 'buzzer') ? lightsSvg(b) : '<p class="el-none">There is no light in this one.</p>';
+      return;
+    }
+    boardEl.innerHTML = circuitSvg(b, face === 'board' ? {} : { cursor, pending: ed.pending(), red, black: red || probe === 'black' ? black : null });
     // The bigger board scrolls sideways before its holes get closer than on the small one at phone width.
     // No wider than the drawing is at the panel's height, or it would scroll through empty space.
     const { w, h } = sizeOf(b.board);
@@ -429,6 +471,7 @@ export function mountCircuitView(host, opts = {}) {
   /** Every move by name. True when something changed. */
   function press(act) {
     if (dead) return false;
+    if (face !== 'bench' && !/^(knob[-+]|push|sq):|^bench$/.test(act)) return false;      // on its own it is used, not changed
     const before = ed.get();
     const [verb, arg] = act.split(/:(.*)/);
     let ok = true;
@@ -479,6 +522,7 @@ export function mountCircuitView(host, opts = {}) {
   };
   function onBoard(e) {
     if (onCap) { onCap = false; return; }       // that was the button being pressed, not the hand being used
+    if (face !== 'bench') return;
     // Taking a button away: anywhere on it will do, not only its legs.
     const cap = !probe && ed.tool() === 'remove' && e.target.closest?.('[data-cap]');
     if (cap) { cursor = ed.get().parts.find((p) => p.id === cap.dataset.cap).at[0]; press('here'); return; }
@@ -499,6 +543,7 @@ export function mountCircuitView(host, opts = {}) {
   }
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'here', ' ': 'here', Escape: 'letGo' };
   function onKey(e) {
+    if (face !== 'bench') return;                 // its own buttons answer Enter and Space by themselves
     const tag = e.target.tagName;
     if (tag === 'INPUT' || (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' '))) return;
     let act = null;
@@ -513,7 +558,7 @@ export function mountCircuitView(host, opts = {}) {
     press(act);
   }
   const onDown = (e) => { touch = e.pointerType === 'touch'; try { root.focus({ preventScroll: true }); } catch { /* fine */ }
-    const cap = !ed.pending() && ed.tool() !== 'remove' ? e.target.closest?.('[data-cap]') : null;
+    const cap = face !== 'bench' || (!ed.pending() && ed.tool() !== 'remove') ? e.target.closest?.('[data-cap]') : null;
     onCap = !!cap;
     if (cap) { capped = cap.dataset.cap; push(capped, true); }
   };
@@ -533,6 +578,13 @@ export function mountCircuitView(host, opts = {}) {
   return {
     el: root, editor: ed, walk, press, render, tell,
     cursor: () => cursor, square: () => square, say: () => said, sim,
+    face: () => face,
+    setFace(to) {
+      if (!FACES.includes(to) || to === face) return;
+      face = to; root.dataset.face = to; held = {}; ed.letGo();
+      if (to === 'bench') tell(ed.prompt());
+      render();
+    },
     held: () => held, fault: () => fault, fixed: () => fixed,
     load(b) { ed.load(b); held = {}; square = 0; red = null; fault = null; mine = null; fixed = false; render(); },
     /** Off the screen: nothing blinks where nobody can see it. */
