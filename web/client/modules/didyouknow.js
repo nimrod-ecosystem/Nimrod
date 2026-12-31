@@ -187,7 +187,7 @@ export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
   } else if (item.kind === 'proverb') {
     const was = writtenAs(item);
     body = `<blockquote class="dyk-text">“${esc(sayingOf(item))}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
-      + (was ? `<p class="dyk-example" data-dyk-original>In its own words: “${esc(was)}”</p>` : '')
+      + (was ? `<p class="dyk-example" data-dyk-original>In its own words: <span translate="no">“${esc(was)}”</span></p>` : '')
       + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(inLanguage(item.means))}</p>` : '')
       + (item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : '');
   } else if (item.kind === 'verse') {

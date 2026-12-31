@@ -117,6 +117,7 @@ import {
 } from '../game_start.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'rhythm';
 export const SCORE_LABEL = 'Rhythm: on the beat';
@@ -1648,7 +1649,7 @@ registerModule(
       const hits = round ? round.hits : (lastResult ? lastResult.hits : 0);
       const of = round?.beats || lastResult?.beats || 0;
       const txt = own ? `✓ ${hits}${of ? ` of ${of}` : ''} on the beat${streak > 1 ? ` · ${streak} in a row` : ''}` : '';
-      if (scoreEl && scoreEl.textContent !== txt) { scoreEl.textContent = txt; scoreEl.hidden = !txt; }
+      if (scoreEl && newWords(scoreEl, txt)) { scoreEl.textContent = txt; scoreEl.hidden = !txt; }
       try {
         score?.set(hits, { target: of || null, detail: `${streak} in a row · best round ${Math.max(Number(stats.bestRound) || 0, hits)}` });
       } catch (err) { console.error('rhythm: score', err); }

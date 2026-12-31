@@ -69,6 +69,7 @@ import { createUnlockGate, lockWords } from '../unlocks.js';
 import { DEFAULT_CHARACTERS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
 import { followPerson } from '../person_known.js';
+import { newWords } from '../browser_translate.js';
 
 // *** THE MAKE-YOUR-OWN PROMPTS — chat's draft (room-as-home notes §7.4), unchanged in substance. ***
 export const PROMPT_PHOTO = [
@@ -575,7 +576,7 @@ registerModule(
       room.dataset.open = openPart || '';
       room.querySelector('[data-avatar-preview]').innerHTML = k.draw(draft);
       const desc = k.describe(draft), d = room.querySelector('[data-avatar-desc]');
-      if (d.textContent !== desc) d.textContent = desc;
+      if (newWords(d, desc)) d.textContent = desc;
       for (const t of room.querySelectorAll('.av-tab')) {
         const on = t.dataset.part === p.key;
         t.setAttribute('aria-pressed', String(on));
@@ -598,10 +599,10 @@ registerModule(
         t.setAttribute('aria-disabled', String(!!l));
         const name = p.options.find((x) => x.id === t.dataset.value)?.name || '';
         const words = l ? `${name} (locked)` : name, span = t.lastElementChild;
-        if (span.textContent !== words) span.textContent = words;
+        if (newWords(span, words)) span.textContent = words;
       }
       const earn = room.querySelector('[data-earn]'), how = locked.map(([x, s]) => `${x.name}. ${lockWords(s, x.name).how}`).join(' ');
-      if (earn.textContent !== how) earn.textContent = how;
+      if (newWords(earn, how)) earn.textContent = how;
       earn.hidden = !how;
       const free = box.querySelector('[data-free]');
       if (free) {

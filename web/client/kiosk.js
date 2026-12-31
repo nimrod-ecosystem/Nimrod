@@ -10080,7 +10080,7 @@ export async function mountKiosk(root, {
               el.innerHTML = peopleList.map((who) => {
                 const on = current && who.id === current;
                 return `<button class="st-item" type="button" data-person="${esc(who.id)}">
-                  <span class="st-label"><span data-avatar-slot>${face(who.id)}</span>${esc(who.name)}</span>
+                  <span class="st-label"><span data-avatar-slot>${face(who.id)}</span><span translate="no">${esc(who.name)}</span></span>
                   ${on ? `<span class="st-hint">this ${onPage ? 'page' : 'screen'} is theirs</span>` : ''}
                 </button>`;
               }).join('');

@@ -58,6 +58,7 @@ import { mountChoicePicker } from './choice_picker.js';
 import { mountPlayerPicker } from './player_picker.js';   // players (2026-10-06)
 import { normalizeField, fieldItems, fieldValue, displayValue, opensPicker, chooseModeOf, PICKER_OVER, showsAtLevel, pointerControl, stepValue } from './settings_fields.js';
 import { isFullscreen as fullscreenNow, toggleFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
+import { newWords } from './browser_translate.js';
 
 // SEARCH's words (row 2.94; `tabbed`). Site copy: plain, no names.
 export const SEARCH_WORDS = Object.freeze({
@@ -1000,7 +1001,7 @@ export function mountSettings(root, {
     if (findIn.value.trim() !== q) findIn.value = q;      // (somebody's own spaces while typing are left alone)
     const said = q ? items.find((it) => it.id === 'search-head')?.label || '' : '';
     const el = findBox.querySelector('[data-find-said]');
-    if (el.textContent !== said) el.textContent = said;
+    if (newWords(el, said)) el.textContent = said;
     findBox.querySelector('[data-by]')?.setAttribute('aria-pressed', by ? 'true' : 'false');
   }
   function openFind() { try { findIn.focus(); findIn.select(); } catch { /* no document */ } }

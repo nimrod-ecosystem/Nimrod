@@ -25,6 +25,7 @@ import { createPorts } from '../ports.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'studio';
 export const TITLE = 'Studio gear';
@@ -167,7 +168,7 @@ registerModule(
       if (had) (page.querySelector(`[data-walk-key="${doc.defaultView.CSS.escape(had)}"]`) || root).focus({ preventScroll: true });
       paint();
     }
-    function paint() { if (dead || !root) return; list.forEach((c, i) => { const el = c && $(`[data-word="${i}"]`); const v = holds.get(i)?.last(); const t = !c ? '' : c.button ? 'A button' : v == null ? 'A knob or fader' : pct(v); if (el && el.textContent !== t) el.textContent = t; }); }
+    function paint() { if (dead || !root) return; list.forEach((c, i) => { const el = c && $(`[data-word="${i}"]`); const v = holds.get(i)?.last(); const t = !c ? '' : c.button ? 'A button' : v == null ? 'A knob or fader' : pct(v); if (el && newWords(el, t)) el.textContent = t; }); }
     // The site's own list (choice_picker.js), which one switch can walk. One at a time.
     let choosing = null;
     function chooseFrom(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }

@@ -167,6 +167,7 @@ export const KID_WORDS = Object.freeze({
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.
 import { mountChoicePicker, previewOf } from '../choice_picker.js';
 import { memoryState, noEvents } from '../memory_state.js';
+import { newWords } from '../browser_translate.js';
 
 // The site's own things a page box can hold, loaded the first time one is on a page (page_sections.js SECTION_LIBRARY).
 const BOX_LOADERS = Object.freeze({
@@ -541,7 +542,7 @@ registerModule(
         const joined = p.kind === 'joined';
         const sub = p.via === 'shared' ? 'Shared with you' : `${kindSub(p)}${p.setUpTheirs ? `. ${SET_UP_WORDS.theirs(p.name)}` : ''}`;
         return card(`p:${p.id}`, `<div class="pp-who"><div class="pp-face">${faceOf(p, CARD_FACE)}</div>
-            <div><div class="pp-name"><span data-pp-name>${esc(p.name)}</span>${joined ? ` <span class="pp-joined" data-pp-joined>— ${esc(CLAIM_WORDS.joined)}</span>` : ''}</div>
+            <div><div class="pp-name"><span data-pp-name translate="no">${esc(p.name)}</span>${joined ? ` <span class="pp-joined" data-pp-joined>— ${esc(CLAIM_WORDS.joined)}</span>` : ''}</div>
             <p class="pp-sub" data-pp-sub>${esc(sub)}</p></div></div>
           <div class="pp-btns" data-pp-person="${esc(p.id)}">${acts.map((a) => button(a, `p:${p.id}`)).join('')}</div>${claimRow(p)}`);
       }).join('');
@@ -586,7 +587,7 @@ registerModule(
         if (none) {
           none.hidden = !box || !q || shown > 0;
           const said = none.hidden ? '' : FIND_WORDS.none(q);
-          if (none.textContent !== said) none.textContent = said;
+          if (newWords(none, said)) none.textContent = said;
         }
         if (kind === 'people') { const row = root.querySelector('[data-pp-card="all-people"]'); if (row) row.hidden = !!q; }
       }
@@ -789,7 +790,7 @@ registerModule(
       const list = people();
       const faces = list.length
         ? `<div class="pp-faces">${list.map((p) => `<div class="pp-who" data-pp-face="${esc(p.id)}"><div class="pp-face">${faceOf(p, CARD_FACE)}</div>
-            <div class="pp-name" data-pp-name>${esc(p.name)}</div></div>`).join('')}</div>`
+            <div class="pp-name" data-pp-name translate="no">${esc(p.name)}</div></div>`).join('')}</div>`
         : '<p class="pp-note" data-pp-nobody>Nobody here yet.</p>';
       let colours = null;
       try { colours = root ? themeQrColours(root) : null; } catch { colours = null; }
@@ -1001,7 +1002,7 @@ registerModule(
     }
     function paintBox(w, s) {
       const title = w.querySelector('[data-pp-box-title]');
-      if (title && title.textContent !== s.entry.name) title.textContent = s.entry.name;
+      if (title && newWords(title, s.entry.name)) title.textContent = s.entry.name;
       const host = w.querySelector('[data-pp-box]');
       const h = boxHeight(s.options);
       const vid = s.kind === 'video' ? videoOf(s.options) : null;
@@ -1022,7 +1023,7 @@ registerModule(
       }
       const whyEl = w.querySelector('[data-pp-sec-body] .pp-why');
       const said = why.get(`s:${s.id}`) || '';
-      if (whyEl && whyEl.textContent !== said) whyEl.textContent = said;
+      if (whyEl && newWords(whyEl, said)) whyEl.textContent = said;
     }
     // Mount the site's own thing in a box, the normal way. A video waits for Play (nothing plays by itself).
     async function mountBox(s, w) {

@@ -25,6 +25,7 @@
 // it too (`openChosen`), remembered in this browser (`rememberMic`), because a microphone belongs to a computer.
 // Conversation mode is spoken commands kept open, so it hears with the same one.
 import { PROFILES } from './mic_owner.js';
+import { newWords } from './browser_translate.js';
 
 export const MIC_KEY = 'micUse';
 export const MIC_LOCAL_KEY = 'nimrod.micUse';
@@ -363,7 +364,7 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
     try { said = String(voice.line?.() || ''); } catch { said = ''; }
     const text = [said && `Spoken commands: ${said}`, lastHeard && `Last heard: “${lastHeard}”`].filter(Boolean).join('. ');
     const p = el.querySelector('[data-mic-voice]');
-    if (p && p.textContent !== text) p.textContent = text;
+    if (p && newWords(p, text)) p.textContent = text;
   }
   const paint = () => {
     if (done) return;

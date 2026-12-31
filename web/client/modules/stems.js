@@ -29,6 +29,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'stems';
 export const TITLE = 'Song parts';
@@ -148,7 +149,7 @@ registerModule(
       return PARTS.map((p) => btn(`sound:${p.id}`, esc(soundLine(p)), ' aria-haspopup="dialog"')).join('');
     }
     // In place: that row changes with every knob turned in Synth, and somebody may be dragging a slider here.
-    function nameSounds() { for (const p of PARTS) { const el = $(`[data-act="sound:${p.id}"]`); const t = soundLine(p); if (el && el.textContent !== t) el.textContent = t; } }
+    function nameSounds() { for (const p of PARTS) { const el = $(`[data-act="sound:${p.id}"]`); const t = soundLine(p); if (el && newWords(el, t)) el.textContent = t; } }
     function draw() {
       if (dead || !root) return;
       const page = $('[data-page]'); const doc = root.ownerDocument; const had = page.contains(doc.activeElement) ? doc.activeElement.dataset.walkKey : null; const open = !!page.querySelector('details')?.open;
@@ -163,7 +164,7 @@ registerModule(
     // In place, so a slider somebody is dragging and a switch's light are left alone.
     function paint() {
       if (dead || !root) return;
-      const put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+      const put = (el, t) => { if (el && newWords(el, t)) el.textContent = t; };
       put($('[data-act="toggle"]'), on() ? 'Stop' : 'Play');
       for (const t of TRACKS) $(`[data-act="song:${t.id}"]`)?.setAttribute('aria-pressed', String(t.id === cfg.song));
       for (const p of PARTS) {
