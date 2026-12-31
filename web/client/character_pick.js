@@ -1,4 +1,4 @@
-// character_pick.js — WHO WILL YOU BE? The part of a game's start page every game with players can use (row 2.916, beta): "Use my own character", or "Change it
+// character_pick.js — WHO WILL YOU BE? The part of a game's start page every game with players can use (row 2.917, beta): "Use my own character", or "Change it
 // for this game", with the ones they have kept, a ready-made one, and a class; and a changed one can be kept for another day. What a character is: characters.js.
 //
 // Mike, 2026-12-30: "just go, okay, use my defaults, use my user settings. And then that could be another button like customize for this game".
@@ -74,9 +74,9 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
   const markup = (p, c) => (c.figure || !['own', 'initial', ''].includes(c.look) ? characterFace(c) : c.look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: idOf(p) }) : '');
   /** Their face with nothing round it, or '' when the game draws a letter. */
   const faceHtml = (p) => markup(p, now(p));
-  const face = (p, c, big = false) => `<span class="cp-face"${big ? ' data-big' : ''} aria-hidden="true">${markup(p, c) || letter?.(p) || ''}</span>`;
+  const face = (p, c, big = false) => { const html = markup(p, c) || letter?.(p) || ''; return html && `<span class="cp-face"${big ? ' data-big' : ''} aria-hidden="true">${html}</span>`; };
   const many = () => players().length > 1;
-  const lookWords = (p, c) => (c.figure ? nameFor(c) : c.look === 'own' ? (many() ? 'Own avatar' : 'Yourself') : c.look === 'initial' || !c.look ? 'Just the letter' : LOOKS.find((l) => l.id === c.look)?.name || '');
+  const lookWords = (p, c) => (c.figure ? nameFor(c) : c.look === 'own' ? (many() ? 'Own avatar' : 'Yourself') : c.look === 'initial' || !c.look ? (letter ? 'Just the letter' : 'Yourself') : LOOKS.find((l) => l.id === c.look)?.name || '');
   const wordsOf = (p, c) => [c.name || lookWords(p, c), classes ? aClass(c.playsAs) : ''].filter(Boolean).join(', ');
   const isScreens = (p) => !lock && !!ctx.personId && idOf(p) === ctx.personId && typeof ctx.makePersonState === 'function';
 

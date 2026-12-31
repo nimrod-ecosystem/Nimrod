@@ -46,7 +46,12 @@ import {
 } from '../story_ai.js';
 import { SPEECH_TOPICS, DELIVERY_TOPIC } from '../nimrod_ai.js';
 import { DEFAULT_CHARACTERS, figureSvg, courtOutfit } from '../character_kit.js';
-import { AVATAR_KEY, readAvatar, describeAvatar, renderAvatar } from '../avatar.js';
+import { describeAvatar } from '../avatar.js';
+import { describeFigure } from '../avatar_figure.js';
+import { createAvatarCache } from '../avatar_display.js';
+import { lookFigure } from '../player_looks.js';
+import { createCharacterPick } from '../character_pick.js';
+import { CLASSES, aClass, classOf } from '../player_classes.js';
 import { themeIdAt } from '../card_deck.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { kindFolder, handleStore } from '../user_folders.js';
@@ -170,6 +175,7 @@ const CSS = `
 /* It keeps its height, and the panel scrolls: shrunk in a small panel, the words went under the choices. */
 .adv-stage{flex:0 0 auto;display:flex;gap:14px;align-items:flex-start}
 .adv-face{flex:0 0 auto;width:clamp(64px,14vmin,140px)}
+.adv-face>span{width:100% !important;height:auto !important;aspect-ratio:1}
 .adv-face svg{width:100%;height:auto;display:block}
 .adv-words{flex:1 1 auto;min-width:0}
 .adv-say{margin:0;white-space:pre-line;font-size:clamp(1.25em,3.4vmin,2.1em);line-height:1.35}
@@ -184,6 +190,8 @@ const CSS = `
 .adv-thinking{font-weight:600}
 `;
 
+/** What a class does in a story here, beside each on the page for picking one. */
+const CLASS_WORDS = Object.freeze(Object.fromEntries(CLASSES.map((c) => [c.id, 'A storyteller is told, and offers something for one now and then.'])));
 registerModule(
   { type: ADVENTURE_TYPE, title: ADVENTURE_TITLE, core: 'new',
     description: 'Talk with the people in town, or play a story where you choose what happens: pick a choice, or say or type '
@@ -225,8 +233,20 @@ registerModule(
     let saidId = null;
     let hidden = false;
     let torn = false;
-    let hero = '';              // the person's avatar, in words, for the prompt
-    let heroSvg = '';
+    // WHO THE HERO IS (character_pick.js, row 2.917): their own character, or one for this story. The storyteller is told what they look like, the name
+    // somebody gave the character, and the class. A ready-made one is described and not named: it is a look here, and they are real characters with things
+    // they said they would not be put to saying (player_looks.js). Nobody's own name is sent.
+    const HERO = { id: 'player', name: '', index: 0 };
+    let characters = {}, avatars = null;
+    const pick = createCharacterPick({ ctx, players: () => [HERO], avatars: () => avatars, render: () => render(),
+      button: (a, label, { arg = '', main = false, name = '', pressed = null } = {}) => `<button type="button"${main ? ' class="primary" data-main' : ''} data-adv-act="${a}"${arg !== '' ? ` data-adv-arg="${esc(arg)}"` : ''}${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}>${label}</button>`,
+      get: () => characters, set: (c) => { characters = c; try { ctx.state?.set?.({ characters }); } catch (err) { console.error('adventure: save', err); } },
+      allow: (look) => !CHARACTER_IDS.includes(look), classes: CLASS_WORDS });
+    function heroWords() {
+      const c = pick.now(HERO), mine = c.look === 'own' && !c.figure ? avatars?.get(pick.idOf(HERO)) : null, figure = c.figure || lookFigure(c.look) || (mine?.show === 'figure' ? mine.figure : null), cls = classOf(c.playsAs);
+      return { hero: figure ? describeFigure(figure).replace(/^A full-body character: /, '') : mine?.show === 'drawn' && mine.drawn ? describeAvatar(mine.drawn).replace(/^A drawn avatar: /, '') : '',
+        heroIs: [c.name ? `The hero is called ${c.name}.` : '', cls ? `The hero is ${aClass(cls.id)}. ${cls.about} Now and then, make one of the choices something ${aClass(cls.id)} would think of.` : ''].filter(Boolean).join(' ') };
+    }
     const offs = [];
     const saveKey = () => String(ctx.instanceId || ADVENTURE_TYPE);
     const theme = () => { try { return townTheme(themeIdAt(mount)); } catch { return 'nimrod'; } };
@@ -311,12 +331,17 @@ registerModule(
         const c = DEFAULT_CHARACTERS[who];
         try { return figureSvg(c.look, { outfit: courtOutfit(who, theme()), role: who, pose: 'wave' }, c.name); } catch { return ''; }
       }
-      return heroSvg;
+      return pick.faceHtml(HERO);
     }
     function render() {
       if (!root || torn) return;
       const t = theme();
-      if (view === 'home') {
+      if (view !== 'home') pick.close();
+      if (view === 'home' && pick.open()) {
+        if (pick.busy()) return;      // the Avatar maker is open in the page, and draws itself
+        root.innerHTML = `<div class="adv-menu" data-adv-character>${pick.pageHtml()}</div>`;
+        pick.drawn(root);
+      } else if (view === 'home') {
         const saved = cfg.keepOnDevice ? loadStoryLocal(saveKey()) : null;
         const carry = saved ? (isFileTalk(saved) ? `Carry on with “${esc(saved.title || 'your story')}”` : saved.kind === 'talk' ? `Carry on talking with ${esc(characterInfo(saved.character, t).name)}` : 'Carry on the adventure') : '';
         // (row 2.235) A story written ahead: FIRST when no storyteller has ever answered on this device, so one switch (whose
@@ -334,6 +359,7 @@ registerModule(
           <div class="adv-who">${CHARACTER_IDS.map((id) => { const c = characterInfo(id, t);
             return `<button data-adv-act="talk" data-adv-who="${id}">Talk to ${esc(c.name)}<br><small class="adv-soft">at ${esc(c.home)}</small></button>`; }).join('')}</div>
           <button data-adv-act="fileview">Open a story file</button>
+          ${pick.rowsHtml()}
           ${note ? `<p class="adv-note" data-adv-note>${esc(note)}</p>` : ''}
         </div>`;
       } else if (view === 'file') {
@@ -507,7 +533,7 @@ registerModule(
       storyKind = kind === 'talk' ? 'talk' : 'adventure';
       character = CHARACTER_IDS.includes(who) ? who : 'king';
       ai = storyAIFor(ctx);
-      story = createStory({ ai, kind: storyKind, character, theme: theme(), hero: storyKind === 'adventure' ? hero : '',
+      story = createStory({ ai, kind: storyKind, character, theme: theme(), ...(storyKind === 'adventure' ? heroWords() : {}),
         settings: storySettings });
       return story;
     }
@@ -658,6 +684,7 @@ registerModule(
 
     function press(act, el) {
       if (act !== 'choose') pressed();
+      if (pick.act(act, el?.dataset?.advArg)) { if (cursor >= 0 && !pick.busy()) { cursor = Math.max(0, stops().findIndex((b) => b.hasAttribute('data-main'))); paint(); } return undefined; }
       switch (act) {
         case 'adventure': return begin('adventure');
         case 'written': return beginWritten();
@@ -682,6 +709,7 @@ registerModule(
     function verb(v) {
       if (torn) return false;
       pressed();
+      if (v === 'back' ? pick.back() : ['next', 'prev', 'select'].includes(v) && pick.verb(v)) return true;
       if (v === 'next') { stopLight(); step(1); }
       else if (v === 'prev') { stopLight(); step(-1); }
       else if (v === 'select') {
@@ -695,21 +723,6 @@ registerModule(
       else if (v === 'pause') { if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } saidId = null; } release(); }
       else return false;
       return true;
-    }
-
-    async function loadHero() {
-      const pid = ctx.personId || null;
-      if (!pid || typeof ctx.makePersonState !== 'function') return;
-      let h = null;
-      try { h = ctx.makePersonState(pid, AVATAR_KEY); } catch { h = null; }
-      if (!h) return;
-      try {
-        await h.load?.();
-        const a = readAvatar(h.get?.() || {});
-        if (a.drawn) { hero = describeAvatar(a.drawn).replace(/^A drawn avatar: /, ''); heroSvg = renderAvatar(a.drawn, { animate: false }); }
-      } catch { /* no avatar: the hero is "you" */ }
-      finally { try { h.destroy?.(); } catch { /* gone */ } }
-      if (view === 'story' && storyKind === 'adventure') render();
     }
 
     const onClick = (e) => {
@@ -779,8 +792,16 @@ registerModule(
         } catch (err) { console.error('adventure: town talk', err); }
         on(SPEECH_TOPICS.answer, heard);
         on(DELIVERY_TOPIC, (rec) => { if (holding && rec && saidId != null && rec.id === saidId) release(); });
+        const readCharacters = (s) => { characters = s?.characters && typeof s.characters === 'object' ? { ...s.characters } : {}; };
+        try { readCharacters(st?.get?.()); const off = st?.subscribe?.((s) => { readCharacters(s); if (view === 'home') render(); }); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }
+        if (typeof ctx.makePersonState === 'function') {
+          try {
+            avatars = createAvatarCache({ makePersonState: ctx.makePersonState, user: ctx.user || null, ...(typeof ctx.avatarContext === 'function' ? { context: () => ctx.avatarContext() } : {}) });
+            offs.push(avatars.subscribe(() => { if (!torn && (view === 'home' || (view === 'story' && storyKind === 'adventure'))) render(); }), avatars.bindErrors(root));
+          } catch (err) { console.error('adventure: avatars', err); avatars = null; }      // the hero is "you"
+        }
+        offs.push(pick.bind(root), () => { pick.destroy(); avatars?.destroy(); });
         render();
-        loadHero();
         warmAhead();
         // (row 2.235) The stories written ahead: the menus offer them once they are read.
         Promise.resolve(ctx.writtenStories ? ctx.writtenStories() : loadWrittenStories()).then((list) => {

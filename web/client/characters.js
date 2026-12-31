@@ -1,4 +1,4 @@
-// characters.js — CHARACTERS SOMEBODY CAN BE IN A GAME: their own, and any others they have kept (row 2.916, beta). Data and keeping; the page is character_pick.js.
+// characters.js — CHARACTERS SOMEBODY CAN BE IN A GAME: their own, and any others they have kept (row 2.917, beta). Data and keeping; the page is character_pick.js.
 //
 // Mike, 2026-12-30: "do I want to use my normal avatar, or do I want to build a custom one for this game?", "maybe you could save that as like a alternate
 // persona", and "I don't think that should be part of Brick Adventure ... taken and used in any game like we do with the settings menu".
