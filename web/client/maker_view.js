@@ -14,7 +14,8 @@ import { roomScene, poseOf, pointAt } from './world_room3d.js';
 import { attachHandles3d } from './handles3d.js';
 import { PRESS, middleOf, canOf, isSmall, askOf } from './world_handles.js';
 import { WALL, WALLS, TURN_STEP, doorsOf, sizeOf, keepIn, reach, thingIn, changeThing } from './world_place.js';
-import { isButton, labelOf, paperOf } from './world_things.js';
+import { isButton, labelOf, paperOf, bodyOf } from './world_things.js';
+import { stand } from './cast_body.js';
 import { workOut, whereIs } from './maker_people.js';
 import { frameOf } from './cast_paper.js';
 import { createWalker, WALK } from './walker.js';
@@ -95,6 +96,7 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
   let handles = null, late = false;               // the arrows and knobs on the picked thing (Build only); `late`: something changed while one was held
   const held = new Set(), nudges = [];
   // The people (cast_paper.js) in the picture: { name, it: the drawing's node, thing, p: what the line has for them, or none, show: what the room had them as, at }.
+  const stands = (f, how, get) => stand((j) => get(`${f.name}.it.${j}`), paperOf(f.thing.of), how);
   let figures = [], troupe = { place: null }, stood = new Map();
   /** What the line has for whom, worked out once for a place and a line. */
   const people = () => {
@@ -118,16 +120,18 @@ export function mountMakerView(el, { project, maker, row = () => null, still = (
     if (!figures.length || !scene && !fresh) return false;
     const s = project.second?.() ?? null, held = project.pace().held || still(), turn = facing().turn, line = project.get().line; let any = false;
     for (const f of figures) {
-      const w = f.p && s !== null ? whereIs(f.p, s, { held }) : null, how = w?.how || {}, key = JSON.stringify(how), paper = paperOf(f.thing.of);
+      const w = f.p && s !== null ? whereIs(f.p, s, { held }) : null, how = w?.how || {}, key = JSON.stringify(how), paper = paperOf(f.thing.of), body = bodyOf(f.thing);
       // The next half second's drawings are begun now: making one takes longer than a step does.
-      if (w && project.playing() && !held) for (const ahead of [0.1, 0.2, 0.3, 0.4, 0.5]) if (s + ahead <= line.long) frameOf(paper, whereIs(f.p, s + ahead).how);
+      if (w && !body && project.playing() && !held) for (const ahead of [0.1, 0.2, 0.3, 0.4, 0.5]) if (s + ahead <= line.long) frameOf(paper, whereIs(f.p, s + ahead).how);
       // A drawing that is not made yet is waited for: until then they stand as they did. Building, the room is drawn again when it comes.
-      if (key !== stood.get(f.id) && (frameOf(paper, how) || !project.playing() || !stood.has(f.id))) { stood.set(f.id, key); if (!fresh) { for (const q of f.it.pictures) q.how = how; scene.repaint(`${f.name}.it`); any = true; } }
-      if (fresh) for (const q of f.it.pictures) q.how = JSON.parse(stood.get(f.id));
+      if (body) { if (fresh) stands(f, how, (n) => find(f.it, n)); else if (key !== stood.get(f.id)) { stands(f, how, (n) => scene.node(n)); any = true; } stood.set(f.id, key); }
+      else if (key !== stood.get(f.id) && (frameOf(paper, how) || !project.playing() || !stood.has(f.id))) { stood.set(f.id, key); if (!fresh) { for (const q of f.it.pictures) q.how = how; scene.repaint(`${f.name}.it`); any = true; } }
+      if (fresh && !body) for (const q of f.it.pictures) q.how = JSON.parse(stood.get(f.id));
       const n = fresh ? null : scene.node(f.name); if (!n) continue;
       const show = w ? (f.show || f.name.startsWith('way.')) && w.room === room() : f.show, at = w ? [w.at[0], w.at[1], w.at[2]] : f.at;
-      if (n.show !== show || n.at.some((v, i) => v !== at[i])) any = true;
-      n.show = show; n.at = at; n.turn = [0, turn, 0];
+      const way = body ? w?.turn ?? f.thing.turn : turn;        // paper turns to whoever looks. A body looks where it goes
+      if (n.show !== show || n.at.some((v, i) => v !== at[i]) || (body && n.turn[1] !== way)) any = true;
+      n.show = show; n.at = at; n.turn = [0, way, 0];
     }
     return any;
   }

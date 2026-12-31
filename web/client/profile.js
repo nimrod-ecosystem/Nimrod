@@ -279,6 +279,11 @@ export function createProfilesClient({ user, baseURL = '' }) {
     accountLookURL: () => `${baseURL}/api/me/look`,
     // (row 2.878) What was saved as a module in the Module Maker (made_modules.py): one row for the whole login, the same shape.
     madeModulesURL: () => `${baseURL}/api/me/made`,
+    // The one a panel shows on a dashboard somebody shares with this login: { id, module, by }, or an error with its `status` (403: this login has them turned off).
+    shownModule: (pid, mid) => fetch(`${baseURL}/api/profiles/${pid}/modules/${mid}/made`, { headers: authHeaders(user) }).then(json),
+    // { show, kid, ask }: on a kid's login, `ask` names who can turn them on.
+    othersBuilt: () => fetch(`${baseURL}/api/me/others-built`, { headers: authHeaders(user) }).then(json),
+    showOthersBuilt: (show) => fetch(`${baseURL}/api/me/others-built`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders(user) }, body: JSON.stringify({ show }) }).then(json),
     // The account's screens (GET /api/screens): names and short ids, `this` on the one asking; never a secret.
     // `can_change`: false from a screen in a room (it may read, not change).
     screens: () => fetch(`${baseURL}/api/screens`, { headers: authHeaders(user) }).then(json),

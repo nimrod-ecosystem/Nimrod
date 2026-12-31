@@ -31,6 +31,12 @@ export const SET_UP_WORDS = Object.freeze({
   dash: 'My dashboards too',
   dashHow: (name) => `${name || 'They'} can open them, change them and make new ones. Panels about health, cameras and the home stay `
     + 'private, and so do notes, folders and what you watched. Only you can delete one.',
+  // What somebody built is said on its own: a yes to dashboards from before 2026-12-31 did not cover it, so it stays hidden until its button is pressed.
+  builtToo: 'Something you built in the Module Maker shows too, on a dashboard you put it on.',
+  builtOff: (name) => `${name || 'They'} can’t see what you built in the Module Maker. On your dashboards, its panel says so.`,
+  builtOn: (name) => `${name || 'They'} can see what you built in the Module Maker, on a dashboard you put it on. They can’t change it.`,
+  showBuilt: 'Show them what I built',
+  hideBuilt: 'Hide what I built',
   turnOn: 'Yes, turn it on',
   turnOff: 'Turn it off',
   changes: 'What they changed',
@@ -70,7 +76,9 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
     box.innerHTML = `<p class="cl-send" data-su-state>${esc(d.on ? W.on(name) : W.off(name))}</p>
       <p class="cl-lead">${esc(W.what(name))} ${esc(W.not)}</p>
       <label class="cl-opt"><input type="checkbox" data-su-dash${(d.on ? d.dashboards : dash) ? ' checked' : ''}> <span class="cl-h">${esc(W.dash)}</span></label>
-      <p class="cl-lead">${esc(W.dashHow(name))}</p>
+      <p class="cl-lead">${esc(W.dashHow(name))}${d.on && d.dashboards ? '' : ` ${esc(W.builtToo)}`}</p>
+      ${d.on && d.dashboards ? `<p class="cl-lead" data-su-built>${esc((d.built ? W.builtOn : W.builtOff)(name))}</p>
+      <button type="button" class="n-btn is-strong is-left cl-btn" data-su-act="built">${esc(d.built ? W.hideBuilt : W.showBuilt)}</button>` : ''}
       <button type="button" class="n-btn is-strong is-left cl-btn${d.on ? '' : ' is-go'}" data-su-act="${d.on ? 'off' : 'on'}">${esc(d.on ? W.turnOff : W.turnOn)}</button>
       ${d.on || d.changes.length ? `<p class="cl-h">${esc(W.changes)}</p>${d.changes.length
     ? `<ul data-su-changes>${d.changes.map((c) => `<li>${esc(when(c.at))}: ${esc(changeWords(c.keys))}</li>`).join('')}</ul>` : `<p class="cl-lead">${esc(W.none)}</p>`}` : ''}
@@ -88,14 +96,15 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
   function onClick(e) {
     const b = e.target instanceof Element ? e.target.closest('[data-su-act]') : null;
     if (!b) return;
+    if (b.dataset.suAct === 'built') { save(true, null, '[data-su-act="built"]', !d.built); return; }
     const on = b.dataset.suAct === 'on';
-    save(on, on ? !!dash : null, '[data-su-act]');
+    save(on, on ? !!dash : null, '[data-su-act="on"],[data-su-act="off"]', on ? !!dash : null);
   }
-  async function save(on, dashboards, focus) {
+  async function save(on, dashboards, focus, built = null) {
     if (busy) return;
     busy = true;
     let ok = false;
-    try { ok = take(await client.putSetUp(person.id, on, dashboards)); } catch { said = W.failed; }
+    try { ok = take(await client.putSetUp(person.id, on, dashboards, built)); } catch { said = W.failed; }
     busy = false;
     if (torn) return;
     render();
@@ -105,7 +114,7 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
   function onTick(e) {
     if (!e.target?.matches?.('[data-su-dash]')) return;
     dash = e.target.checked;
-    if (d?.on) save(true, dash, '[data-su-dash]');       // already on: the tick is the change
+    if (d?.on) save(true, dash, '[data-su-dash]', dash);       // already on: the tick is the change
   }
   box.addEventListener('click', onClick);
   box.addEventListener('change', onTick);

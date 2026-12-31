@@ -573,6 +573,9 @@
   {"key":"lineupFresh","label":"Give what has played less lately more turns","kind":"choice","default":"little","options":[{"value":"off","label":"No"},{"value":"little","label":"A little"},{"value":"lot","label":"A lot"}]},
   {"key":"picturesTurnMs","label":"Each turn of pictures lasts","kind":"choice","default":120000,"options":[{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"},{"value":600000,"label":"10 minutes"}]}
  ],
+ "drawing": [
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "dressup": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"dressMode","label":"How to play","kind":"choice","default":"prompt","options":[{"value":"prompt","label":"Asked for something (\"Put Jack in something warm\")"},{"value":"free","label":"Free play: dress them in anything"}]},

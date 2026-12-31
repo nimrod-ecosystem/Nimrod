@@ -55,8 +55,8 @@ import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
-import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
-import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
+import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf, BODY } from '../world_place.js';
+import { shelf, forWall, canHue, hasLight, canBody, bodyOf, createMaker } from '../world_things.js';
 import { newWords } from '../browser_translate.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
@@ -287,7 +287,7 @@ function mountNumbers(el, project) {
     const { e, t } = got, place = project.get().place, r = place.rooms[e.room];
     const hue = (key, label, v) => `<div class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own" aria-label="${label}">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</div>`;
     const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<div class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}" aria-label="${n.label}, in ${n.unit}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</div>`).join('')
-      + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
+      + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') + (canBody(t.of) ? `<div class="mk-row">${btn('body', bodyOf(t) ? 'Make it a paper cutout' : 'Give it a 3D body (beta)')}</div>` : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
     const d = project.does(e.id) || {}, word = (key, label, v, most) => `<label class="mk-word"><span>${label}</span><input type="text" data-word="${key}" maxlength="${most}" value="${esc(v || '')}" autocomplete="off"></label>`;
     const does = e.kind === 'room' ? '' : `<h3>When somebody plays</h3>${word('name', 'What it is called', d.name, NAME_MOST)}${word('say', e.kind === 'door' ? 'What it says when they go through' : locks(d) ? 'What it says once it is open' : 'What it says when it is pressed', d.say, SAY_MOST)}${lockHtml(e, d, word)}${clueHtml(e, d)}`
       + (e.kind !== 'door' && (d.say || d.later) ? word('later', 'What it says later, when a wire tells it to', d.later, SAY_MOST) : '')
@@ -340,7 +340,8 @@ function mountNumbers(el, project) {
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
       set(arg, stepNumber(arg, had, Number(by)));
-    } else if (a === 'choose') choose(arg, e);
+    } else if (a === 'body' && t) project.change({ place: changeThing(place, e.room, t.id, { ...t, look: bodyOf(t) ? '' : BODY }) });
+    else if (a === 'choose') choose(arg, e);
     else if (a === 'hidden') project.setDoes(e.id, { hidden: !project.does(e.id)?.hidden });
     else if (a === 'mixed') project.setDoes(e.id, { mixed: !project.does(e.id)?.mixed });
     else if (a === 'nocode') project.setDoes(e.id, { kind: '', code: '' });

@@ -455,6 +455,7 @@ import './modules/clips.js';   // row 2.876: loops to start and stop, and the no
 import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
 import './modules/songs.js';   // row 2.878: a song made of clips placed at bars
 import './modules/video_maker.js';   // row 2.878: your own videos, cut and layered
+import './modules/drawing.js';   // row 2.878: draw with shapes, or change one of our drawings
 import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
 import './modules/news.js';   // row 2.920: headlines on the topics and bands you pick
 import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
@@ -3156,6 +3157,8 @@ export async function mountKiosk(root, {
     makeMadeRow: (opts = {}) => (user && profiles?.madeModulesURL && (!makeState || embedded)
       ? createState({ url: profiles.madeModulesURL(), user, cacheKey: `account:${user}:made-modules`, push, ...opts })
       : null),
+    // (row 2.878) On a dashboard shared with this login: what somebody built that this panel shows, and the login's yes or no to all of those.
+    othersBuilt: user && profiles?.shownModule ? { shown: () => profiles.shownModule(arr.profile()?.id, mod.id), show: (on) => profiles.showOthersBuilt(on), may: () => profiles.othersBuilt?.() } : null,
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
     // knows them now; empty is the screen's person alone. `self()`: the screen's person. `subscribe(fn)`: told when

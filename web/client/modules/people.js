@@ -163,6 +163,8 @@ export const KID_WORDS = Object.freeze({
   on: 'This is a kid: Yes', off: 'This is a kid: No',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
   shortLinked: 'On your screens. On their own login it is set there',
+  shortJoined: 'On your screens, and what other people built is kept off their login. The rest of their login is set there',
+  built: (on) => `Things other people built: ${on ? 'On' : 'Off'}`, builtShort: 'On their own login. They can turn it off, and only you can turn it on',
 });
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.
 import { mountChoicePicker, previewOf } from '../choice_picker.js';
@@ -371,7 +373,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, othersBuilt: r.others_built || null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -717,8 +719,9 @@ registerModule(
       }
       if (kidRows.has(p.id)) {
         const yes = kidRows.get(p.id).get?.()?.[KID_KEY] === true;
-        btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : KID_WORDS.shortLinked, enabled: true }, key));
+        btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : p.othersBuilt ? KID_WORDS.shortJoined : KID_WORDS.shortLinked, enabled: true }, key));
       }
+      if (p.othersBuilt?.kid && !isScreen()) btns.push(button({ act: 'others-built', label: KID_WORDS.built(p.othersBuilt.show), short: KID_WORDS.builtShort, enabled: true }, key));
       btns.push(startButton(p.id, key));
       return `<div class="pp-btns" data-pp-claim="${esc(p.id)}">${btns.join('')}</div>${startChoices(p.id, key)}`;
     }
@@ -784,6 +787,14 @@ registerModule(
       if (torn) return;
       why = r.ok ? new Map() : new Map([[key, notSavedLine(r)]]);
       render();
+      if (r.ok && people().find((x) => x.id === pid)?.othersBuilt) await afterClaimChange();      // what other people built is kept off their login by it
+    }
+    /** May a kid whose login you set up be shown what other people built. */
+    async function toggleOthersBuilt(pid) {
+      const p = people().find((x) => x.id === pid); if (!p?.othersBuilt?.kid) return;
+      let r = null; try { r = await claimsClient().setOthersBuilt(pid, !p.othersBuilt.show); } catch { r = null; }
+      if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
+      await afterClaimChange();
     }
 
     function screenFaces() {
@@ -1526,6 +1537,7 @@ registerModule(
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
         case 'kid': toggleKid(pid); return;
+        case 'others-built': toggleOthersBuilt(pid); return;
         case 'start-open': { const id = key === 'self' ? selfId() : pid; startOpen = startOpen === id ? '' : id; render(); return; }
         case 'start-pick': pickStart(key === 'self' ? selfId() : pid, el.dataset.ppStart); return;
         case 'manage': openManage(); return;

@@ -1440,6 +1440,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
                           "set_up_theirs": bool(r["home_id"]) and _seats.on(link, r["home_id"], user),
                           **_come_ask_view(user, other, link, source),
+                          **({"others_built": {k: v2 for k, v2 in _others_built(other).items() if k != "grown_ups"}} if r["made_by"] == "claim" else {}),      # may a kid I set up see what other people built
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
                 if user in site_owner.owners():
@@ -3792,6 +3793,78 @@ def patch_made_modules(body: LastChanges, request: Request, user: str = Depends(
     return _last_changes(body, lambda: get_made_modules(user), lambda b: put_made_modules(b, request, user))
 
 
+def _others_built(user: str) -> dict:
+    """{ show, kid, grown_ups }: may this login see what other people built, is it a kid's, and the logins that set it up."""
+    me = store.person_row(store.ensure_default_person(user)) or {}
+    cards = [r for r in store.holders_of(me.get("home_id") or me.get("id")) if r["made_by"] == "claim" and r["source_id"] == me.get("id") and r["account_id"] != user]
+    marked = lambda account, person: (store.get_state(account, person_scope(person), "input-bindings").get("data") or {}).get("kid") is True  # noqa: E731
+    kid = marked(user, me.get("id")) or any(marked(r["account_id"], r["id"]) for r in cards)
+    grown_ups = sorted({r["account_id"] for r in cards})
+    return {"show": made_modules.may_show(store.get_state(user, ACCOUNT_SCOPE, made_modules.OTHERS_ROW).get("data"), kid, grown_ups), "kid": kid, "grown_ups": grown_ups}
+
+
+def _set_others_built(login: str, row: dict) -> None:
+    was = store.get_state(login, ACCOUNT_SCOPE, made_modules.OTHERS_ROW)
+    status, _ = store.put_state(login, ACCOUNT_SCOPE, made_modules.OTHERS_ROW, row, was.get("version", 0))
+    if status == "conflict":
+        raise HTTPException(status_code=409, detail="It was changed somewhere else just now. Try again.")
+
+
+# On a dashboard somebody shares with this login: the one that panel shows, and no other of theirs (made_modules.py `shown`).
+@app.get("/api/profiles/{pid}/modules/{mid}/made")
+def get_shown_module(pid: str, mid: str, user: str = Depends(current_user)):
+    _check(pid, ID_RE, "profile id")
+    _check(mid, ID_RE, "module id")
+    sc = _screen(user, pid)
+    if sc.type_of(mid) != "made":
+        raise HTTPException(status_code=404, detail="no such panel")
+    if not sc.mine and not _dashboards.built_on(store.get_link(user, sc.account), sc.profile["person_id"], user):
+        raise HTTPException(status_code=409, detail="What they built is not shared with you.")
+    if not sc.mine and not _others_built(user)["show"]:
+        raise HTTPException(status_code=403, detail="Things other people built are turned off on this login.")
+    got = made_modules.shown(store.get_state(sc.account, pid, mid).get("data"), store.get_state(sc.account, ACCOUNT_SCOPE, made_modules.MADE_ROW).get("data"),
+                             store.get_state(sc.account, pid, "module_maker").get("data"))
+    if got is None:
+        raise HTTPException(status_code=404, detail="nothing chosen")
+    return {**got, "by": (store.person_row(sc.profile.get("person_id")) or {}).get("name") or ""}
+
+
+class OthersBuilt(BaseModel):
+    show: bool
+
+
+@app.get("/api/me/others-built")
+def get_others_built(user: str = Depends(current_user)):
+    """`ask`: on a kid's login, the names of the grown-ups who can turn it on."""
+    got = _others_built(user)
+    return {"show": got["show"], "kid": got["kid"], "ask": [n for n in map(_inviter_name, got["grown_ups"]) if n] if got["kid"] else []}
+
+
+@app.put("/api/me/others-built")
+def put_others_built(body: OthersBuilt, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if body.show and _others_built(user)["kid"]:
+        raise HTTPException(status_code=403, detail="On a kid's login, only the grown-up who set it up can turn this on.")
+    _set_others_built(user, {"show": body.show})
+    return {"show": body.show}
+
+
+@app.put("/api/people/{person_id}/others-built")
+def put_their_others_built(person_id: str, body: OthersBuilt, request: Request, user: str = Depends(current_user)):
+    """The same for a kid whose login I set up, from my card for them. For a login that is no kid's, it is their own to choose."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    row, other, _link = _linked_row(user, person_id)
+    theirs = _others_built(other)
+    if row.get("made_by") != "claim" or user not in theirs["grown_ups"]:
+        raise HTTPException(status_code=404, detail="nothing shared here")
+    if not theirs["kid"]:
+        raise HTTPException(status_code=409, detail="That is theirs to choose, on their own login.")
+    _set_others_built(other, {"show": body.show, "by": user})
+    return {"show": body.show}
+
+
 @app.get("/api/people/{person_id}/notes/screens")
 def note_screens(person_id: str, user: str = Depends(current_user)):
     """Which of this person's screens a note can be left on - names and ids only."""
@@ -5241,6 +5314,7 @@ class InviteToken(BaseModel):
     scores_back: list | None = None
     set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
     set_up_dashboards: bool = False      # ...and my dashboards. Only with the yes above.
+    set_up_built: bool = False           # ...and what I build, on those. Said by a page whose words say so.
     name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
@@ -5505,6 +5579,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     if body.set_up is True and made["first"] == store.first_person_id(user):
         _seats.set(store.get_link(user, owner), made["first"], owner, True)
         _dashboards.set(store.get_link(user, owner), made["first"], owner, body.set_up_dashboards)
+        _dashboards.set_built(store.get_link(user, owner), made["first"], owner, body.set_up_built)
     carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
@@ -5801,11 +5876,12 @@ def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_use
 class SetUpPut(BaseModel):
     on: bool
     dashboards: bool | None = None       # nothing said: as it was
+    built: bool | None = None            # what I built, where a panel on one of them shows it. The same
 
 
 def _set_up_view(user: str, other: str, link: dict) -> dict:
     first = store.first_person_id(user)
-    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "name": _inviter_name(other),
+    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "built": _dashboards.built_on(link, first, other), "name": _inviter_name(other),
             "set_me_up": _seats.made_by(first, other), "changes": _seats.changes(user, first, other)}
 
 
@@ -5826,6 +5902,8 @@ def put_set_up(person_id: str, body: SetUpPut, request: Request, user: str = Dep
     _seats.set(link, first, other, body.on)
     if body.dashboards is not None:
         _dashboards.set(link, first, other, body.dashboards)
+    if body.built is not None:
+        _dashboards.set_built(link, first, other, body.built)
     for key in sorted(seats.SHARED_ROWS | {seats.MIXED_ROW}):
         for h in store.holders_of(first):
             if h["account_id"] == other:
