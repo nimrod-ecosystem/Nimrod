@@ -40,6 +40,8 @@ COUNT_MAX = 1_000_000
 OLD_S = 150
 _ID = re.compile(r"[0-9a-f]{1,16}")
 _AI_NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,23}")      # threads.py AI_NAME
+_OUTFIT = re.compile(r"[A-Za-z0-9]{1,30}")                   # an id in client/character_kit.js OUTFITS; a page that has no such one draws a plain worker
+HAIR = ("short", "long", "curly", "bun", "ponytail", "bald")  # character_kit.js HAIR_STYLES
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
@@ -74,8 +76,20 @@ def labeled(view: dict | None, labels: dict) -> dict | None:
     return {**view, "threads": [{**t, "label": labels[t["id"]]} if t["id"] in labels else t for t in view["threads"]]}
 
 
+def _look(v) -> dict | None:
+    """How an AI said it looks: places in the drawing kit's own lists, and nothing else."""
+    if not isinstance(v, dict) or v.get("hair") not in HAIR or not isinstance(v.get("outfit"), str) or not _OUTFIT.fullmatch(v["outfit"]):
+        return None
+    tone, color = _count(v.get("tone")), _count(v.get("color"))
+    if tone is None or color is None or tone > 30 or color > 30:
+        return None
+    return {"tone": tone, "hair": v["hair"], "color": color, "glasses": v.get("glasses") is True, "outfit": v["outfit"]}
+
+
 def _title(t: dict) -> dict:
     ai = {"ai": t["ai"]} if isinstance(t.get("ai"), str) and _AI_NAME.fullmatch(t["ai"]) else {}
+    if look := _look(t.get("look")):
+        ai["look"] = look
     if on := _words(t.get("on"), ON_MAX):
         ai["on"] = on
     if t.get("private") is True:
@@ -177,6 +191,7 @@ class Board:
                     t.pop("name", None)
                     t.pop("private", None)
                     t.pop("ai", None)
+                    t.pop("look", None)
                     t.pop("on", None)
 
     def view(self, account: str) -> dict | None:

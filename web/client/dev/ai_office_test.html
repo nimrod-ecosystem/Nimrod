@@ -22,7 +22,8 @@
 import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed, createAccountFeed, joinOffices, readAccount, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
-import { officeRoom, roomPlan, roomWords, readThreads, plainLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
+import { poolCharacter } from '../character_pool.js';
+import { officeRoom, roomPlan, roomWords, readThreads, plainLook, workerLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
 import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
@@ -270,6 +271,11 @@ try {
     const jd = new DOMParser().parseFromString(b1.svg, 'text/html');
     const ids = [...b1.svg.matchAll(/#(fg\d+) \.m-/g)].map((m) => m[1]);
     check('the arms and legs move: every motion’s CSS finds its own figure', ids.length > 0 && ids.every((i) => jd.getElementById(i)?.querySelector('[class^="m-"]')), ids.length);
+    const worn = readThreads([{ ...T('a1'), ai: 'Thimble' }, { ...T('b2'), ai: 'Relay' }, { ...T('c3'), ai: 'Inkwell', look: { tone: 5, hair: 'curly', color: 4, glasses: true, outfit: 'harvestApron' } },
+      { ...T('d4'), ai: 'Pebble', look: { tone: 99, hair: 'curly', color: 4, outfit: 'harvestApron' } }, { ...T('e5'), ai: 'Thimble', look: { tone: 0, hair: 'bun', color: 0, outfit: 'constructor' } }]).map(workerLook);
+    check('*** an AI is drawn as the character it wrote for itself, or as it said it looks; anything else is a plain worker ***', worn[0].look === poolCharacter('thimble').look && worn[0].outfit === poolCharacter('thimble').outfit
+      && worn[1].look.hairColor === '#4a6ab0' && J(worn[2].look) === J({ tone: '#a8714a', hair: 'curly', hairColor: '#c96a21', glasses: true }) && worn[2].outfit === 'harvestApron'
+      && J(worn[3]) === J(plainLook('d4')) && worn[4].look === poolCharacter('thimble').look && worn.every((w) => w.motion), J(worn));
     check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
     check('the sentence', roomWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs here: 2 working, 1 just finished, 1 resting.'
       && roomWords([]) === 'No AI is open right now.' && roomWords(null) === '');
