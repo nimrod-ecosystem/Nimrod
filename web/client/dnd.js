@@ -75,6 +75,17 @@ export const DND_FIELDS = Object.freeze([
       { value: 'large', label: 'Large, over the screen' },
       { value: 'corner', label: 'Small, in the corner' }],
     note: 'The large question has Later, which moves it to the corner. Nobody answering never starts it.' },
+  // (Mike, 2026-12-31: "it should be more obvious on his screen when he's being asked, because that's probably something like the corner
+  // of his eye ... an animated glow circling around them") The eye's edge notices movement and a change in brightness before it
+  // reads anything: a light travels round Yes and No, and the edge of the whole screen slowly brightens and dims. SLOW: one turn in
+  // 2.8 s and one breath in 4.8 s, far under the flash limit (three a second). Nothing but transform and opacity moves, so a Pi 400
+  // draws each once and then only moves it.
+  { key: 'dndAskGlow', label: 'Do not disturb: a light around the question', kind: 'choice', default: 'move', level: 'standard',
+    options: [{ value: 'move', label: 'Moving slowly' }, { value: 'still', label: 'Still' }, { value: 'off', label: 'None' }],
+    note: 'Around Yes and No, and at the edge of the screen, while the large question waits. Still for a person or a device that asks for less movement.' },
+  // The chime plays where this screen's sound plays (headphones too, when the screen's sound goes to them), and not while it is muted.
+  { key: 'dndAskChime', label: 'Do not disturb: a soft chime when this screen’s person is asked', kind: 'toggle', default: true, level: 'standard',
+    onLabel: 'Once', offLabel: 'No chime', note: 'Just before the question is said. Not in quiet hours, and not while the screen is muted.' },
   { key: 'dndEndingMs', label: 'Do not disturb: how long “Do not disturb is over” stays', kind: 'number',
     default: 6000, level: 'advanced', min: 3000, max: 60000, step: 1000, displayScale: 1000, unit: 'seconds', unitOne: 'second',
     note: 'Only with the picture shown. It goes by itself; nothing waits on it.' },
@@ -106,6 +117,12 @@ export function dndCallPlan(row, phase) {
   const r = row && typeof row === 'object' ? row : {};
   return { soundOnly: r[DND_CALLS_KEY] !== 'usual', quiet: r[DND_RING_KEY] !== 'usual' };
 }
+/** The light around a large question: 'move' | 'still' | 'off'. `calm`: this person or device asked for less movement. PURE. */
+export function askGlowOf(row, calm = false) {
+  const v = ['move', 'still', 'off'].includes(row?.dndAskGlow) ? row.dndAskGlow : 'move';
+  return v === 'move' && calm ? 'still' : v;
+}
+export const askChimes = (row) => row?.dndAskChime !== false;
 export const DND_PICTURE_KEY = 'dndPicture';
 export const DND_ENDING_KEY = 'dndEndingMs';
 /** The screen's "is over" time from its settings row: the number if it is one in range, else the default. */

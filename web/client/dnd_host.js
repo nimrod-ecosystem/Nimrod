@@ -67,6 +67,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // (the default here, so a caller from before draws what it always did), and `askBox()`, the element a large question
   // goes in (the person's notifications space on the dashboard), or null: over the whole screen.
   askLook = () => 'corner', askBox = () => null,
+  // (Mike, 2026-12-31) what makes a large question catch the eye from the side: 'move' | 'still' | 'off' (dnd.js `askGlowOf`), and
+  // `chime()`, one soft sound just before the question is said to the person being asked.
+  askGlow = () => 'off', chime = null,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
@@ -74,6 +77,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   const spoken = new Set();        // `${pid}:${setAt}` warnings already said
   const later = new Set();         // `${pid}:${setAt}` large questions put off to the corner ("Later") on this screen
   let frameEl = null;
+  let edgeEl = null;               // the light at the screen's edge while a large question waits here
   let lastSig = null;              // whose phase onChange last told
   let ticker = null;
   let torn = false;
@@ -202,6 +206,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const parent = big ? (into || host) : (onHere && into ? into : noticeStack(host));
     if (r.el.parentElement !== parent) parent.append(r.el);
     r.el.classList.toggle('dnd-ask-big', big);
+    let glow = 'off';
+    if (big) { try { glow = askGlow() || 'off'; } catch { glow = 'off'; } }
+    if (glow === 'off') delete r.el.dataset.askGlow; else r.el.dataset.askGlow = glow;
     r.el.classList.toggle('dnd-ask-in-space', big && !!into);
     r.el.classList.toggle('dnd-on-in-space', !big && onHere && !!into);
     // A named group, not a dialog: nothing behind it is made inert, and it takes no focus (as the notifications pop-up).
@@ -254,6 +261,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const key = `${pid}:${row0.setAt}`;
     if ((asked || mine) && ph.phase === 'asking' && !spoken.has(key) && typeof say === 'function') {
       spoken.add(key);
+      if (asked && !saidNo && !mine && typeof chime === 'function') { try { chime(); } catch (err) { console.error('dnd: the chime', err); } }
       const names = waitingOn();
       const line = asked && !saidNo
         ? `${mine ? '' : `${r.name || 'Somebody'} would like do not disturb. `}${questionOf(rowOf(self))}`
@@ -286,6 +294,14 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       frameEl.setAttribute('aria-hidden', 'true');
       host.append(frameEl);
     } else if (!want && frameEl) { frameEl.remove(); frameEl = null; }
+    const lit = [...rows.values()].map((r) => r.el?.dataset.askGlow || '').find(Boolean) || '';
+    if (lit && !edgeEl) {
+      edgeEl = doc.createElement('div');
+      edgeEl.className = 'dnd-ask-edge';
+      edgeEl.setAttribute('aria-hidden', 'true');
+      host.append(edgeEl);
+    } else if (!lit && edgeEl) { edgeEl.remove(); edgeEl = null; }
+    if (edgeEl && edgeEl.dataset.askGlow !== lit) edgeEl.dataset.askGlow = lit;
     // A second's tick only while something counts down.
     // (Asking, until its nudge: so "Start anyway" appears on time. A once-a-second repaint changes nothing on screen.)
     const counting = [...rows.keys()].some((pid) => { const n = dndNow(rowOf(pid), now());
@@ -362,6 +378,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } if (r.endT != null) { try { clearT(r.endT); } catch { /* gone */ } } r.el?.remove(); }
       rows.clear();
       frameEl?.remove(); frameEl = null;
+      edgeEl?.remove(); edgeEl = null;
     },
   };
 }
