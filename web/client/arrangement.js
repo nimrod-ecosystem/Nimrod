@@ -60,7 +60,7 @@ import {
 // import line.
 export { layoutChange };
 import { getManifest } from './module.js';
-import { DEFAULT_WORDS, SIGN_COLORS, SIGN_SAYS_MAX, cleanWords, readSign } from './sign_words.js';
+import { DEFAULT_WORDS, readSign, signRows } from './sign_words.js';
 import { MODULE_CATEGORIES } from './library.js';   // which modules are games (`gameAlone`)
 import { EDIT_DEFAULTS as MODEL_EDIT_DEFAULTS } from './edit_model.js';   // a drag stops where the Transform rows stop (note GS 2)
 const MODEL_LIMITS = MODEL_EDIT_DEFAULTS.limits;
@@ -1288,14 +1288,16 @@ export function createArrangement({
   // (layout.js normalizeSigns). Changed in place: the room is not drawn again. The weather is the dashboard's own Weather panel's.
   // (2026-12-30, row 2.858) Mostly they show the person's one saved message, which a sign beside the screen can show too (`sign`, above),
   // and how its colors go. Both are the person's, not the place's, so neither is saved here. The words typed for this place alone are.
-  const SIGN_FIELDS = [
+  const ownRows = sign ? signRows(sign) : null;
+  const WHEN_OWN = { which: (v) => !v.shows, said: (v) => !v.shows, colors: (v) => v.shows !== 'clock' };
+  const ownFields = (keys) => (ownRows ? ownRows.fields().filter((f) => keys.includes(f.key)).map((f) => ({ ...f, appliesWhen: WHEN_OWN[f.key] })) : []);
+  const signFields = () => [
     { key: 'shows', label: 'On the scrolling signs', kind: 'choice', level: 'essential', default: '', note: 'the weather comes from a Weather panel on this dashboard',
       options: [{ value: '', label: sign ? 'Your sign’s words' : DEFAULT_WORDS }, { value: 'clock', label: 'The time' }, { value: 'weather', label: 'The weather' }, { value: 'words', label: sign ? 'Other words, only here' : 'Your own words' }] },
-    ...(sign ? [{ key: 'said', label: 'What your sign says', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => !v.shows,
-      note: 'the same on every place with signs' }] : []),
+    ...ownFields(['which', 'said']),
     { key: 'words', label: 'The signs’ words', kind: 'text', level: 'essential', default: '', maxLength: SIGN_WORDS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => v.shows === 'words',
       note: 'when the stage is still, only five letters or fewer fit' },
-    ...(sign ? [{ key: 'colors', label: 'The sign’s colors', kind: 'choice', level: 'essential', default: '', options: SIGN_COLORS.map(({ value, label }) => ({ value, label })), appliesWhen: (v) => v.shows !== 'clock' }] : []),
+    ...ownFields(['colors']),
   ];
   const signNow = () => { try { return readSign(sign?.get?.()); } catch { return readSign(null); } };
   /** What the place's signs are to show: what is saved with the place, or the person's own message, in the person's colors. */
@@ -1321,16 +1323,16 @@ export function createArrangement({
   /** What the signs here show, and its rows; null where the place has none. */
   function signs() {
     if (!roomScene || is3dScene(layout?.scene) || !hasSigns(sceneRecipe(layout?.scene))) return null;
-    return { fields: SIGN_FIELDS, values: { shows: '', words: '', ...(sign ? { said: signNow().words || '', colors: signNow().colors } : {}), ...(normalizeSigns(layout.scene.signs) || {}) } };
+    return { fields: signFields(), values: { shows: '', words: '', ...(ownRows ? ownRows.values() : {}), ...(normalizeSigns(layout.scene.signs) || {}) } };
   }
   function setSigns(all) {
-    const { said, colors, ...patch } = all || {};
+    const { which, said, colors, ...patch } = all || {};
     const run = placeTurn.then(async () => {
-      if (sign && (said !== undefined || colors !== undefined)) {
+      if (ownRows && (which !== undefined || said !== undefined || colors !== undefined)) {
         if (!signs()) return { ok: false, reason: 'no signs here' };
-        const kept = await sign.set({ ...(said !== undefined ? { words: cleanWords(said) } : {}), ...(colors !== undefined ? { colors } : {}) });
-        if (!kept) { notify?.('The sign could not be changed just now'); return { ok: false, reason: 'not saved' }; }
+        if (!(await ownRows.set({ which, said, colors }))) { notify?.('The sign could not be changed just now'); return { ok: false, reason: 'not saved' }; }
         syncSigns();
+        if (which !== undefined) showSignsCard();
         if (!Object.keys(patch).length) return { ok: true };
       }
       const base = savedBase();
@@ -2855,7 +2857,7 @@ export function createArrangement({
     const lit = signs() ? [...(roomHost?.querySelectorAll('.cs-sign') || [])] : [];      // (none until the stage has loaded)
     if (lit.length) {
       out.push({ id: 'signs', label: 'The scrolling signs', el: lit[0], also: lit.slice(1), help: 'The scrolling signs: the time, the weather, or your own words.',
-        fields: SIGN_FIELDS, values: () => signs()?.values || {}, set: (patch) => { if (patch) setSigns(patch); } });
+        fields: signFields(), values: () => signs()?.values || {}, set: (patch) => { if (patch) setSigns(patch); } });
     }
     // The walls and the floor: the room itself, last (it holds everything above).
     const root = roomScene.root || roomHost;

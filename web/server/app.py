@@ -2347,7 +2347,7 @@ class SignSays(BaseModel):
 @app.post("/api/device/sign/{person_id}")
 def device_sign_says(person_id: str, body: SignSays, request: Request, user: str = Depends(current_user)):
     """THE SIGN'S WORDS TYPED ON A DIAL, OR ITS COLORS CHOSEN THERE (2026-12-30): kept in the person's own row, so every sign of
-    theirs shows them. Who may: who may ask, above. What is not sent stays. The answer is what the sign now says, in a sign's
+    theirs shows them (the light tiles alone, while the person keeps those apart). Who may: who may ask, above. What is not sent stays. The answer is what the sign now says, in a sign's
     letters."""
     _sign_theirs(person_id, user)
     if not _press_rate.allow((user, person_id)):
@@ -2361,7 +2361,7 @@ def device_sign_says(person_id: str, body: SignSays, request: Request, user: str
         raise HTTPException(status_code=400, detail="nothing to change")
     for _ in range(3):                                      # changed on a screen in the same moment: read again
         row = get_person_state(person_id, sign_status.SIGN_KEY, request, user)
-        put = StatePut(data={**(row.get("data") or {}), **said}, base_version=row.get("version", 0))
+        put = StatePut(data=sign_status.said_on_device(row.get("data"), said), base_version=row.get("version", 0))
         got = put_person_state(person_id, sign_status.SIGN_KEY, put, request, user)
         if not isinstance(got, JSONResponse):
             return sign_status.own_sign(got.get("data"))
