@@ -28,6 +28,7 @@ import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key 
 import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
+import { SETTINGS_ROW } from './settings_row.js';
 import { createEvents } from './events.js';
 import { createPackReviews, missingReviewBindings, REVIEW_KEY_BINDINGS } from './pack_reviews.js';
 import { createPush } from './push.js';
@@ -4790,7 +4791,7 @@ export async function mountKiosk(root, {
       profiles,
       // No local-first cache (`cacheKey: null`): "is this one of the ready-made ones, and is it finished?"
       // must be the server's answer, not a copy cached before another device made it.
-      makeSettings: (pid) => stateForProfile('settings', { cacheKey: null }, pid),
+      makeSettings: (pid) => stateForProfile('settings', { cacheKey: null, ...SETTINGS_ROW }, pid),
       makeInstanceState: (pid, mid) => stateForProfile(mid, { cacheKey: null }, pid),
       // Whose: the person this screen is for (resolved after boot), else the screen record's own.
       personId: () => personId || arr.profile()?.person_id || '',
@@ -6287,7 +6288,7 @@ export async function mountKiosk(root, {
     try {
       const modules = (arr.profile()?.modules || []).map((m) => ({ id: m.id, type: m.type, ...(m.stateKey ? { stateKey: m.stateKey } : {}) }));
       res = await copyDashboard({ profiles, fromId: profileId, modules, personId: screenPersonNow(),
-        makeSettings: (pid) => stateForProfile('settings', {}, pid),
+        makeSettings: (pid) => stateForProfile('settings', { ...SETTINGS_ROW }, pid),
         makeInstanceState: (pid, key) => stateForProfile(key, {}, pid) });
     } catch (err) { res = { ok: false, reason: String(err?.message || err) }; }
     savingAs = false;
