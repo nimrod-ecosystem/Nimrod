@@ -84,6 +84,7 @@ import pack_reviews
 import page_visits
 import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
+import screen_updates  # (2026-12-31) which screens have the site's new version, and whose turn it is to reload
 import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
@@ -3556,26 +3557,108 @@ def patch_speech_checker(body: LastChanges, request: Request, user: str = Depend
 RELOAD_ROW = "reload-all"
 
 
-def _reload_view(got: dict) -> dict:
-    at = (got.get("data") or {}).get("at")
-    return {"ago": max(0.0, round(time.time() - at, 2)) if isinstance(at, (int, float)) else None}
+class ScreenHere(BaseModel):
+    id: str = ""          # a browser's own id, made on it; a screen added with a code is known by its key instead
+    name: str = ""
+    version: str = ""
+    waiting: bool = False
+
+
+class ReloadTurn(BaseModel):
+    id: str = ""
+    night: bool = False
+
+
+class ReloadAuto(BaseModel):
+    auto: str = ""
+    hour: int = screen_updates.HOUR_DEFAULT
+
+
+def _reload_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW)
+
+
+def _reload_change(user: str, change):
+    """`change(row) -> (row, answer)`, saved. Read again when somebody else saved in between."""
+    for _ in range(6):      # a household's screens hearing one press together; six is past any seen
+        got = _reload_row(user)
+        row, answer = change(got.get("data") or {})
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, RELOAD_ROW, row, got.get("version", 0))
+        if status != "conflict":
+            return answer
+    raise HTTPException(status_code=503, detail="busy, ask again")
+
+
+def _paired_screens(user: str, key: str | None = None) -> list[dict]:
+    # Not the controllers: they have a program of their own (`firmware`), and no page to reload.
+    return [r for r in store.list_device_keys(user, key) if not r["firmware"]]
+
+
+def _which_screen(request: Request, user: str, given: str) -> tuple[str, str, bool]:
+    """(id, name or "", added with a code). A screen's own key says who it is; what it sends is not asked."""
+    if via_device_key(request):
+        for r in _paired_screens(user, request.headers.get("X-Device-Key")):
+            if r["this"]:
+                return f"k:{r['id']}", r["label"], True
+    sid = f"b:{given}"
+    if not screen_updates.ID_RE.match(sid):
+        raise HTTPException(status_code=400, detail="invalid screen id")
+    return sid, "", False
 
 
 @app.get("/api/me/reload")
 def get_reload_all(user: str = Depends(current_user)):
-    return _reload_view(store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW))
+    return screen_updates.view(_reload_row(user).get("data"), time.time())
+
+
+@app.get("/api/me/reload/screens")
+def get_reload_screens(request: Request, user: str = Depends(current_user)):
+    row, now = _reload_row(user).get("data"), time.time()
+    return {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user),
+            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now)}
 
 
 @app.post("/api/me/reload")
 def post_reload_all(request: Request, user: str = Depends(current_user)):
     named_or_same_login(request)
-    for _ in range(3):      # two screens pressed together: either moment does
-        base = store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW).get("version", 0)
-        status, _result = store.put_state(user, ACCOUNT_SCOPE, RELOAD_ROW, {"at": time.time()}, base)
-        if status != "conflict":
-            break
-    _push.publish(user, request.url.path)
-    return _reload_view(store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW))
+    now = time.time()
+    # A press starts the turns afresh: somebody is there now, whatever last night left behind.
+    out = _reload_change(user, lambda row: ({**screen_updates.clean(row), "at": now, "turn": None}, screen_updates.view({**row, "at": now}, now)))
+    _push.publish(user, "/api/me/reload")
+    return out
+
+
+@app.post("/api/me/reload/here")
+def post_screen_here(body: ScreenHere, request: Request, user: str = Depends(current_user)):
+    """A dashboard opened, or heard the press and is in use. It answers what `GET` does and whether it was added with a code."""
+    named_or_same_login(request)
+    sid, label, paired = _which_screen(request, user, body.id)
+    name = label or (body.name if NAME_RE.match(body.name or "") else "A browser")
+    now = time.time()
+
+    def change(row):
+        row = screen_updates.here(row, sid, name, paired, body.version, body.waiting, now)
+        return row, {**screen_updates.view(row, now), "paired": paired}
+    return _reload_change(user, change)
+
+
+@app.post("/api/me/reload/turn")
+def post_reload_turn(body: ReloadTurn, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    sid, _label, _paired = _which_screen(request, user, body.id)
+    return {"go": _reload_change(user, lambda row: screen_updates.take_turn(row, sid, body.night, time.time()))}
+
+
+@app.put("/api/me/reload/auto")
+def put_reload_auto(body: ReloadAuto, request: Request, user: str = Depends(current_user)):
+    """Which screens update by themselves, and from what hour. The account's, so a person's own device, not a screen in a room."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if body.auto not in screen_updates.AUTO or not 0 <= body.hour <= 23:
+        raise HTTPException(status_code=400, detail="invalid choice")
+    now = time.time()
+    change = {"auto": body.auto, "hour": body.hour}
+    return _reload_change(user, lambda row: ({**screen_updates.clean(row), **change}, screen_updates.view({**row, **change}, now)))
 
 
 @app.get("/api/me/look")
