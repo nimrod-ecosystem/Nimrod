@@ -89,6 +89,7 @@ async def read_page(base, page, ready, expr):
             cdp = RS.CDP(ws)
             await cdp.send('Page.enable')
             await cdp.send('Runtime.enable')
+            await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
             await cdp.send('Page.navigate', url=f'{base.rstrip("/")}/{page}')
             for _ in range(240):
                 if await cdp.js(ready):

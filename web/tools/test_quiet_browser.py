@@ -1,4 +1,4 @@
-"""quiet_browser.py: silent, low priority, a few at a time, and gone with the tool that started it.
+"""quiet_browser.py: silent, hearing nobody, low priority, a few at a time, and gone with the tool that started it.
     py -3.13 web/tools/test_quiet_browser.py
 """
 import os
@@ -24,16 +24,74 @@ class Quiet(unittest.TestCase):
     def test_silent_unless_asked(self):
         with mock.patch.object(qb.subprocess, 'Popen') as p, mock.patch.object(qb, '_low_job', return_value=None):
             qb.launch(['chrome', 'about:blank'])
-            self.assertEqual(p.call_args.args[0], ['chrome', '--mute-audio', 'about:blank'])
+            self.assertEqual(p.call_args.args[0], ['chrome', '--mute-audio', *qb.DEAF_ARGS, 'about:blank'])
             with mock.patch.dict(os.environ, SUITE_SOUND='1'):
                 qb.launch(['chrome', 'about:blank'])
-                self.assertEqual((p.call_args.args[0], qb.hush_script()), (['chrome', 'about:blank'], ''))
+                self.assertEqual((p.call_args.args[0], qb.hush_script(), qb.first_script()), (['chrome', *qb.DEAF_ARGS, 'about:blank'], '', qb.DEAF))
 
     def test_no_tool_starts_a_browser_another_way(self):
         # pi_bench and pi_scene_bench measure speed on the Raspberry Pi, not on somebody's desk.
         loud = [f.name for f in HERE.glob('*.py') if f.name not in ('pi_bench.py', 'pi_scene_bench.py', 'quiet_browser.py', Path(__file__).name)
                 and re.search(r'Popen\(\s*\[?\s*(?:\w+\.)?CHROME\b|CHROME\b[\s\S]{0,2000}?subprocess\.Popen\(args', f.read_text(encoding='utf-8'))]
         self.assertEqual(loud, [], 'start it with quiet_browser.launch()')
+
+    def test_every_tool_that_starts_a_browser_gives_its_pages_the_stand_in(self):
+        without = [f.name for f in HERE.glob('*.py') if f.name not in ('quiet_browser.py', Path(__file__).name)
+                   and 'quiet_browser.launch(' in (t := f.read_text(encoding='utf-8')) and 'quiet_browser.first_script()' not in t]
+        self.assertEqual(without, [], 'send first_script() after Page.enable')
+
+    def test_no_page_can_start_the_browsers_own_voice_typing(self):
+        # Asks who is behind the name BEFORE starting it: if it were ever Chrome's own, this must not be what listens to the room.
+        import asyncio
+        import json
+        import shutil
+        import run_suite as rs
+        if not rs.CHROME:
+            self.skipTest('no Chrome here')
+        page = '''(async () => {
+          const f = document.createElement('iframe'); f.src = '/b.html'; await new Promise((r) => { f.onload = r; document.body.append(f); });
+          const said = [], names = [];
+          for (const w of [window, f.contentWindow]) for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) {
+            const C = w[k], ours = !String(C).includes('[native code]');
+            names.push(ours);
+            if (!ours) continue;
+            await new Promise((r) => { const x = new C(); x.onerror = (e) => said.push(e.error); x.onresult = () => said.push('HEARD'); x.onend = r; x.start(); });
+          }
+          const mine = function Mine() {}; const opened = window.open('/b.html'); window.SpeechRecognition = mine;
+          return JSON.stringify({ names, said, count: window.__voiceStarts.length, opened: !!opened, mine: window.SpeechRecognition === mine });
+        })()'''
+
+        async def look(base):
+            profile = tempfile.mkdtemp(prefix='nimrod_suite_')
+            proc = qb.launch([rs.CHROME, '--headless=new', *os.environ.get('SUITE_CHROME_ARGS', '').split(), f'--remote-debugging-port={rs.PORT}',
+                              f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', 'about:blank'])
+            try:
+                t = next(t for t in rs.http_json('/json/list') if t['type'] == 'page')
+                async with rs.websockets.connect(t['webSocketDebuggerUrl'], max_size=None) as ws:
+                    c = rs.CDP(ws)
+                    await c.send('Page.enable')
+                    await c.send('Page.addScriptToEvaluateOnNewDocument', source=qb.first_script())
+                    await c.send('Page.navigate', url=base + '/a.html')
+                    for _ in range(100):
+                        if await c.js("location.pathname === '/a.html' && document.readyState === 'complete'"):
+                            break
+                        await asyncio.sleep(.1)
+                    return json.loads(await c.js(page))
+            finally:
+                proc.terminate()
+                proc.wait(timeout=20)
+                shutil.rmtree(profile, ignore_errors=True)
+        with tempfile.TemporaryDirectory() as d:
+            for n in 'ab':
+                Path(d, n + '.html').write_text('<!doctype html><body>', encoding='utf-8')
+            srv = qb.serve(d)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                got = asyncio.run(look(f'http://127.0.0.1:{srv.server_port}'))
+            finally:
+                srv.shutdown()
+                srv.server_close()
+        self.assertEqual(got, {'names': [True] * 4, 'said': ['not-allowed'] * 4, 'count': 4, 'opened': False, 'mine': True})
 
     def test_a_page_the_browser_never_answers_about_is_asked_for_again_then_given_up(self):
         import asyncio
@@ -81,7 +139,7 @@ class Quiet(unittest.TestCase):
         # A tool that starts a program and is then stopped without any chance to tidy up.
         code = ('import sys,time; sys.path.insert(0, sys.argv[1]); import quiet_browser as q\n'
                 'p = q.launch([sys.executable, "-c", "import time; time.sleep(60)"]) if q.QUIET_ARGS == () else None\n'
-                'print(p.pid, flush=True); time.sleep(60)').replace('import quiet_browser as q', 'import quiet_browser as q; q.QUIET_ARGS = ()')
+                'print(p.pid, flush=True); time.sleep(60)').replace('import quiet_browser as q', 'import quiet_browser as q; q.QUIET_ARGS = q.DEAF_ARGS = ()')
         tool = subprocess.Popen([sys.executable, '-c', code, str(HERE)], stdout=subprocess.PIPE, text=True)
         pid = int(tool.stdout.readline())
         import ctypes
