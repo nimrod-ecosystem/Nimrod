@@ -22,7 +22,7 @@ import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { arrive } from '../page_motion.js';
 import { createPorts } from '../ports.js';
-import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
+import { find, itemLine, proverbOf, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
@@ -46,7 +46,10 @@ export const DYK_PORTS = [
 // (2026-12-22, row 2.714) VERSES: "Bible verse of the day and things like that. Setting on your Did You Know." Only when chosen
 // here, never mixed into "Facts, quotes and words": a screen that asked for facts did not ask for scripture. ONE A DAY, the same
 // on every screen, changing at midnight, so there is no Next: a verse of the day that moves on every minute is not one.
-export const DYK_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'verse']);
+export const DYK_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'proverb', 'verse']);
+// (2026-12-30, row 2.907; Mike: "that could be a cool category, like folk wisdom") PROVERBS ARE IN THE MIX, where a verse is not: a saying
+// about fish or neighbors asks nothing of anybody, and there are about fifty beside some fifteen hundred other cards.
+const MIXED_KINDS = Object.freeze([...RESEARCH_KINDS, 'proverb']);
 // Which Bible. Douay-Rheims is the default (Mike, 2026-12-22), and it is out of copyright: the 1899 American Edition of Challoner's
 // revision (John Murphy Company, Baltimore), as eBible.org gives it (engDRA). A pack's `translation` is one of these names exactly.
 export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Version']);
@@ -63,8 +66,8 @@ export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025
 
 export const DYK_SETTINGS = [
   { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
-    options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
-      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'verse', label: 'Bible verse of the day' }],
+    options: [{ value: 'all', label: 'Facts, quotes, words, and folk wisdom' }, { value: 'fact', label: 'Facts' },
+      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'proverb', label: 'Folk wisdom' }, { value: 'verse', label: 'Bible verse of the day' }],
     note: 'The verse of the day stays all day and changes at midnight.' },
   { key: 'everyMs', label: 'A new one every', kind: 'choice', default: 60000, level: 'standard',
     options: DYK_EVERY.map((ms) => ({ value: ms, label: ms === 0 ? 'Only when Next is pressed'
@@ -139,7 +142,7 @@ export function atWordLevel(item, wordLevel, start = null) {
 /** The question this panel asks of the index. `wordsAllowed`: the screen's "Words the games may use" (note GN). PURE. */
 export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  return { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
+  return { kind: cfg.show === 'all' ? [...MIXED_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
     ...(wordsAllowed ? { wordsAllowed } : {}),
     ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && cfg.wordLevel !== 'auto' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
 }
@@ -169,7 +172,7 @@ export function seedOf(id) {
 // ---- the packs: research_load.js (one fetch per page, shared with the word games) ----------------------------------
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', verse: 'Bible verse of the day' };
+const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', proverb: 'Folk wisdom', verse: 'Bible verse of the day' };
 
 /** One card's inner HTML. PURE. */
 export function cardHtml(item, { showSource = true } = {}) {
@@ -178,6 +181,11 @@ export function cardHtml(item, { showSource = true } = {}) {
   if (item.kind === 'quote') {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote>`
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
+  } else if (item.kind === 'proverb') {
+    body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
+      + (item.original ? `<p class="dyk-example" data-dyk-original>“${esc(item.original)}”</p>` : '')
+      + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(item.means)}</p>` : '')
+      + (item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : '');
   } else if (item.kind === 'verse') {
     body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>${item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : ''}`;
   } else if (item.kind === 'word') {
@@ -196,7 +204,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   // (notes GZ, HC 2, 2026-11-28) When it happened, in words at its own precision ("1896", "about 1500", "the 16th century"). A
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
   const ww = item.when && !(item.kind === 'quote' && item.year) ? whenKnownWords(item.when) : '';
-  const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
+  const when = ww ? `<p class="dyk-when" data-dyk-when>${{ word: 'First recorded', proverb: 'Written down' }[item.kind] || 'When'}: ${esc(ww)}</p>` : '';
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
@@ -225,6 +233,7 @@ export function cardWords(item) {
       .filter(Boolean).map((t) => String(t).replace(/\.\s*$/, '')).join('. ') + '.';
   }
   if (item.kind === 'verse') return `${item.text} ${item.reference}.`;
+  if (item.kind === 'proverb') return [item.text, `${proverbOf(item)}.`, item.means].filter(Boolean).join(' ');
   const line = itemLine(item).replace(/[“”]/g, '');
   return item.kind === 'fact' && item.trueAsOf ? `${line} As of ${asOfWords(item.trueAsOf)}.` : line;
 }
@@ -370,7 +379,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     if (more) { if (canMore(it) && it.id === more.id) return; const old = more; more = null; old.view?.destroy(); }
     const empty = !index ? 'Finding facts…'
       : c.show === 'verse' ? noVerseWords(index, c)
-      : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
+      : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words', proverb: 'folk wisdom' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
       <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
@@ -394,7 +403,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
    *  the bar can have a Next of its own beside them. */
   function buttons() {
     const it = current(), verse = cfg().show === 'verse', one = list.length < 2;
-    const what = ['fact', 'quote', 'word'].includes(cfg().show) ? cfg().show : 'card';
+    const what = { fact: 'fact', quote: 'quote', word: 'word', proverb: 'saying' }[cfg().show] || 'card';
     return [
       ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one, does: 'prev' }]),
       { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
@@ -511,7 +520,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
 
 registerModule(
   { type: DYK_TYPE, title: 'Did you know', core: 'new', dependsOn: 'none', importance: 'optional',
-    description: 'A fact, a quote or a word, one at a time, each checked against a source. Show only facts, only quotes or only words if you like.',
+    description: 'A fact, a quote, a word, or a proverb, one at a time, each checked against a source. Show only one of them if you like.',
     ports: DYK_PORTS, settings: DYK_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;

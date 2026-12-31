@@ -240,7 +240,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
   const vv = (n, more = {}) => ({ id: `v${n}`, kind: 'verse', text: `Made-up words ${n}.`, reference: `Book ${n}:1`, translation: 'King James Version', status: 'verified', ...more });
   const vix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [vv(1), vv(2), vv(3, { translation: 'Douay-Rheims' }), vv(4, { status: 'unverified' }),
     { id: 'f', kind: 'fact', text: 'A fact.', status: 'verified' }] })]);
-  check('*** a verse is never in "Facts, quotes and words" ***', J(find(vix, dykQuery(dykConfig({}), 1)).map((x) => x.id)) === J(['f']) && find(vix, {}).length === 1);
+  check('*** a verse is never in the mix ***', J(find(vix, dykQuery(dykConfig({}), 1)).map((x) => x.id)) === J(['f']) && find(vix, {}).length === 1);
   check('a verse nobody has checked is never shown, even with "Only checked" off', J(find(vix, dykQuery(dykConfig({ show: 'verse', onlyChecked: false }), 1)).map((x) => x.id).sort()) === J(['v1', 'v2', 'v3']));
   check('a verse with no Bible named is refused, and said', readPack({ schema: RESEARCH_SCHEMA, items: [vv(5, { translation: '' })] }).problems.some((m) => /no translation/.test(m)));
   let today = new Date(2026, 11, 22, 9, 0);
@@ -418,14 +418,32 @@ check('a word: "First recorded"; a quote with its year: no second date',
     q.destroy();
   }
 
+  section('*** folk wisdom (row 2.907; Mike, 2026-12-30) ***');
+  {
+    const P = (id, more = {}) => ({ kind: 'proverb', id, text: `Saying ${id}.`, people: 'Made-up', note: 'Written down by somebody.', status: 'verified', when: { from: '1854' }, ...more });
+    const ix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [P('a', { original: 'Dicho a.', means: 'What the book says.' }), P('b', { status: 'unverified' }), { kind: 'fact', id: 'f', text: 'F.', status: 'verified' }] })]);
+    check('*** in the mix, and by itself when that is chosen ***', J(find(ix, dykQuery(dykConfig({}), 1)).map((x) => x.id).sort()) === J(['a', 'f']) && J(find(ix, dykQuery(dykConfig({ show: 'proverb' }), 1)).map((x) => x.id)) === J(['a']));
+    check('one nobody has checked is never shown', !find(ix, dykQuery(dykConfig({ show: 'proverb', onlyChecked: false }), 1)).some((x) => x.id === 'b'));
+    check('no other module gets one it did not ask for', !find(ix, {}).some((x) => x.kind === 'proverb'));
+    check('one that does not say whose it is is refused', readPack({ schema: RESEARCH_SCHEMA, items: [P('c', { people: '' })] }).problems.length === 1);
+    const h = cardHtml(ix.byId.get('a'));
+    check('*** the card: whose, its own language, what it means, who wrote it down, and "Written down", never "When" ***',
+      /Folk wisdom/.test(h) && /Made-up proverb/.test(h) && /Dicho a/.test(h) && /What it means: What the book says/.test(h) && /by somebody/.test(h) && /Written down: 1854/.test(h) && !/When:/.test(h), h);
+    check('words from a pack are never markup', !/<img/.test(cardHtml({ ...ix.byId.get('a'), people: '<img>', original: '<img>', means: '<img>', note: '<img>' })));
+    check('read aloud: the saying, whose, and what it means', cardWords(ix.byId.get('a')) === 'Saying a. Made-up proverb. What the book says.', cardWords(ix.byId.get('a')));
+    const all = site.items.filter((x) => x.kind === 'proverb');
+    check('*** the site has them, each with whose, a date, a book, and who wrote it down ***', all.length > 40 && all.every((x) => x.people && x.when && x.note && x.sources[0]?.title), J(all.length));
+    check('from many peoples', new Set(all.map((x) => x.people)).size > 15);
+  }
+
   section('registered, reachable, listed');
   check('a module, with its settings as data', getManifest(DYK_TYPE)?.settings === DYK_SETTINGS);
   check('*** a switch or a voice reaches it: next, prev, select (read it) ***', J(verbsFor(DYK_TYPE)) === J(['next', 'prev', 'select'])
     && verbTarget(DYK_TYPE, 'select')?.topic === 'didyouknow/select');
   check('in the catalog', CATALOG.some((c) => c.type === DYK_TYPE));
   const pre = presetItems().filter((x) => x.type === DYK_TYPE);
-  check('*** Facts, Quotes, Words and the verse of the day in the library: this module with "Show only these" set ***',
-    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word'], ['Bible verse of the day', 'verse']]), J(pre.map((x) => x.title)));
+  check('*** Facts, Quotes, Words, Folk wisdom, and the verse of the day in the library: this module with "Show only these" set ***',
+    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word'], ['Folk wisdom', 'proverb'], ['Bible verse of the day', 'verse']]), J(pre.map((x) => x.title)));
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

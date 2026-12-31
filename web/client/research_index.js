@@ -56,9 +56,11 @@ export const RESEARCH_KINDS = Object.freeze(['fact', 'quote', 'word']);
 //   verse   a Bible verse: `text`, `reference` ("John 3:16"), `translation` (named, because the words differ between them).
 //   book    a book somebody may read with a club: `title`, `author`, `topics` [{ topic, about }], and `text`, what it is about
 //           in one or two sentences of our own. From published summaries and reviews, never the book's own words.
-// Both only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
+//   proverb a folk saying (row 2.907, 2026-12-30): `people`, whose it is; `note`, who wrote it down; `original`, the same in its own
+//           language; `means`, where its book explains it. Its `when` is when it was WRITTEN DOWN, so it is on no timeline of what happened.
+// All only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
 // than none, and a topic a book does not have would be read out to a club.
-export const NAMED_KINDS = Object.freeze(['verse', 'book']);
+export const NAMED_KINDS = Object.freeze(['verse', 'book', 'proverb']);
 export const BOOK_TOPICS_MAX = 12;      // a short list, as asked for; more than a dozen is a page to read, not a list
 /** The kinds the second pass checks against a source: "Only checked ones" applies to these. */
 export const CHECKED_KINDS = Object.freeze(['fact', 'quote']);
@@ -121,6 +123,11 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
     if (raw.more === true) item.more = true;                // verse_more.js has more to say about it
     const note = str(raw.note, 300);
     if (note) item.note = note;                             // how its words came to be written down (a saying kept by mouth)
+  }
+  if (kind === 'proverb') {
+    item.people = str(raw.people, 80);
+    if (!item.people) return { item: null, problem: `${id}: a proverb with nobody whose it is` };
+    for (const k of ['note', 'original', 'means']) { const v = str(raw[k], 300); if (v) item[k] = v; }
   }
   if (kind === 'book') {
     item.title = str(raw.title, 200); item.author = str(raw.author, 200);
@@ -395,11 +402,14 @@ export function find(index, q = {}) {
   return out.slice(0, limit);
 }
 
+/** "Kanuri proverb". PURE. */
+export const proverbOf = (item) => `${item.people} proverb`;
 /** What a screen says or shows for an item, in one line: a quote with who said it, a word with its meaning. PURE. */
 export function itemLine(item) {
   if (!item) return '';
   if (item.kind === 'quote') return `“${item.text}” (${item.speaker}${item.work ? `, ${item.work}` : ''})`;
   if (item.kind === 'verse') return `“${item.text}” (${item.reference}, ${item.translation})`;
+  if (item.kind === 'proverb') return `“${item.text}” (${proverbOf(item)})`;
   if (item.kind === 'book') return `${item.title}${item.author ? ` by ${item.author}` : ''}`;
   if (item.kind === 'word') return item.definition ? `${item.word}: ${item.definition}` : item.word;
   return datesInText(item.text);
