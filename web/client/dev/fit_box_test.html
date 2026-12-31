@@ -32,6 +32,8 @@ import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { mountKiosk } from '../kiosk.js';
 import { registerModule, mountModule } from '../module.js';
+import { cardHtml } from '../modules/didyouknow.js';
+import { sharedResearch } from '../research_load.js';
 import { fitNow, FIT_STEPS, LEAST_PX, LEAST_PRESS, FIT_KEY, FIT_FIELD } from '../fit_box.js';
 
 const USER = 'fit-box-' + Math.floor(Math.random() * 1e6);
@@ -61,10 +63,11 @@ async function writeRow(pid, key, patch) {
 }
 
 
-async function quadScreen(name, types, extra = {}) {
+async function quadScreen(name, types, extra = {}, rows = {}) {
   const p = await profiles.create(name);
   const ids = [];
   for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  for (const [i, t] of types.entries()) if (rows[t]) await writeRow(p.id, ids[i], rows[t]);
   await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids } }, ...extra });
   return { ...p, ids };
 }
@@ -193,7 +196,8 @@ try {
   const SETS = [['weather', 'didyouknow', 'clock', 'trivia'], ['history', 'wordforge', 'calculator', 'lessons']];
   for (const [W, H] of [[1920, 1080], [1280, 800], [390, 844]]) for (const types of SETS) {
     section(`*** ${W} × ${H}: ${types.join(', ')} ***`);
-    const p = await quadScreen(`fit-${W}-${types[0]}`, types);
+    // Did you know in the same order each run: its first card was chance, and one of them failed a run that changed nothing here.
+    const p = await quadScreen(`fit-${W}-${types[0]}`, types, {}, { didyouknow: { sameOrder: true } });
     const k = await mountAt(p.id, W, H);
     await sleep(2500);        // the packs and the pictures
     const small = () => k.cells().flatMap((c, i) => [...c.querySelectorAll('.mod-host, .mod-host *')].filter((el) => el.clientHeight > 0 && over(el) > 1
@@ -220,6 +224,20 @@ try {
       look();
       check(`[${W}] *** no card of Through history has a small scroll bar: ${seen.size} looked at *** (smallest words ${least.px.toFixed(1)} px, ${least.of})`,
         seen.size > 20 && !bars.length, `${bars.length} of ${seen.size}: ${bars.slice(0, 6).join(' | ')}`);
+    }
+    // EVERY CARD OF DID YOU KNOW, of each kind, at this size. All of them and not only the longest: those scroll, as they should, and it is one
+    // a line over that gets the small scroll bar. (2026-12-30: a proverb is mostly small print, and could not be made to fit.)
+    if (types === SETS[0]) {
+      const card = k.cells()[1].querySelector('[data-dyk-card]'), mount = card.closest('.mod-host'), t0 = performance.now(), per = {};
+      const { items } = await sharedResearch(), bars = [];
+      for (const [i, it] of items.filter((x) => ['fact', 'quote', 'word', 'proverb'].includes(x.kind)).entries()) {
+        card.innerHTML = cardHtml(it); fitNow(mount);
+        const n = per[it.kind] ||= { seen: 0, scroll: 0 }; n.seen++;
+        if (over(card) > 1) { if (card.clientHeight / card.scrollHeight > 0.9) bars.push(`${it.id} ${card.clientHeight}/${card.scrollHeight}`); else n.scroll++; }
+        if (i % 40 === 39) await sleep(0);
+      }
+      check(`[${W}] *** no card of Did you know has a small scroll bar *** (${card.clientWidth} × ${card.clientHeight}, ${Object.entries(per).map(([kind, n]) => `${kind} ${n.seen}, ${n.scroll} long enough to scroll`).join('; ')}; ${Math.round(performance.now() - t0)} ms)`,
+        per.fact?.seen > 100 && per.proverb?.seen > 20 && !bars.length, `${bars.length}: ${bars.slice(0, 12).join(' | ')}`);
     }
     if (types === SETS[0]) {
       for (const h of k.rows) h.set({ [FIT_KEY]: false });
