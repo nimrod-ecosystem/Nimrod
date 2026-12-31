@@ -80,6 +80,7 @@ import { iceServers, gatheringDone, STALL_MS } from './call_transport.js';
 import { newSession as newPhoneSession } from './phone_mic.js';
 import { permsFor } from './screen_permissions.js';
 import { PROFILES as MIC_PROFILES } from './mic_owner.js';
+import { createBlurredStart } from './blurred_start.js';
 import { noticeStack } from './live_notices.js';
 import { openChosen } from './mic_choice.js';
 import { remotePressNow } from './sender.js';     // a press from another screen opens no microphone here
@@ -494,6 +495,7 @@ export function createIntercomReceiver({
   // hands in a clone from its camera owner) and its release. Absent: 'both' behaves as 'theirs' - no camera opens.
   getCamera = null,
   releaseCamera = null,
+  blurSeconds = () => 0,                     // how long that camera starts blurred when nobody pressed Answer (blurred_start.js)
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
@@ -510,7 +512,7 @@ export function createIntercomReceiver({
   const claims = new Map();   // session -> a claim waiting for the server's answer
 
   // `hear` / `see`: what of this room goes to them - now, once it is open; before that, what Answer would send.
-  const goingOut = () => (s.phase === 'open' ? { hear: !!s.mic, see: !!s.cam }
+  const goingOut = () => (s.phase === 'open' ? { hear: !!s.mic, see: !!s.cam, ...(s.early ? { blurred: true } : {}) }
     : { hear: true, see: !!s.wantVideo && (options() || {}).video === 'both' && typeof getCamera === 'function' });
   const list = () => (s && s.phase !== 'claiming'
     ? [{ session: s.session, name: s.name, personId: s.personId || null, phase: s.phase, since: s.since, video: !!s.videoStream, ...goingOut() }] : []);
@@ -533,6 +535,7 @@ export function createIntercomReceiver({
     else if (was.mic) { for (const t of was.mic.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } } }
     was.mic = null; was.micHeld = false;
     // ...and the room's camera, if 'both' opened it.
+    was.early?.stop(); was.early = null;
     if (was.cam) { try { was.cam.stop?.(); } catch { /* stopped */ } was.cam = null; try { releaseCamera?.(); } catch { /* gone */ } }
     was.videoStream = null;
     try { was.pc?.close(); } catch { /* closed */ }
@@ -638,7 +641,21 @@ export function createIntercomReceiver({
       const kind = t?.receiver?.track?.kind;
       if (kind !== 'video') continue;
       try {
-        if (vopt === 'both' && sess.cam) { await t.sender?.replaceTrack?.(sess.cam); t.direction = 'sendrecv'; }
+        if (vopt === 'both' && sess.cam) {
+          sess.camSender = t.sender;
+          if (!sess.early && !sess.answeredByHand && !sess.seen) {
+            sess.seen = true;            // once: a connection made again later goes on as it was
+            const sec = Number(blurSeconds());
+            if (sec > 0) {
+              sess.early = createBlurredStart(sess.cam, { seconds: sec, setTimer, clearTimer,
+                swap: async (cam) => { if (!sess.camSender?.replaceTrack) return false; await sess.camSender.replaceTrack(cam); return true; },
+                onClear: () => { sess.early = null; if (sess.cam) sess.cam.enabled = true; changed(); } });
+              if (sess.early.held()) sess.cam.enabled = false;
+              sess.early.begin();
+            }
+          }
+          await t.sender?.replaceTrack?.(sess.early ? sess.early.send : sess.cam); t.direction = 'sendrecv';
+        }
         else if (vopt === 'theirs' || vopt === 'both') t.direction = 'recvonly';
         else t.direction = 'inactive';
       } catch (err) { console.error('intercom: video direction', err); try { t.direction = 'inactive'; } catch { /* fixed */ } }
@@ -851,6 +868,7 @@ export function intercomText(sessions = []) {
   const what = x.hear && x.see ? 'hear and see this room' : x.hear ? 'hear this room' : x.see ? 'see this room, not hear it' : '';
   if (x.phase === 'asking') return `Intercom from ${x.name}${what ? `. Answer lets them ${what}.` : ''}`;
   if (x.phase !== 'open') return `Intercom opening: ${x.name}`;
+  if (x.see && x.blurred) return `Intercom open: ${x.name}. ${x.hear ? 'They can hear this room. ' : ''}The picture is blurred for a moment, then they can see this room.`;
   return `Intercom open: ${x.name}${what ? `. They can ${what}.` : x.hear === false ? '. They can’t hear this room.' : ''}`;
 }
 

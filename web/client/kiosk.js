@@ -88,7 +88,7 @@ import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS }
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, blurSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -2876,6 +2876,7 @@ export async function mountKiosk(root, {
     // `byOwner` (2026-10-14): the server's word that the caller owns these screens - the owner drops in once Auto answer is ticked for them.
     // (row 2.167, 2026-11-02) A call placed FROM A SCREEN never drops in: it rings and waits (the server's `byScreen`).
     // (quiet hours, 2026-11-07) a drop-in at night rings and waits unless the screen's row says "as by day".
+    blurSeconds: () => blurSecondsOf(personRow || {}),       // how long the room's picture is blurred when one did (blurred_start.js)
     mayDropIn: (from) => mayDropInNow(from) && quietDropInAnswers(quiet?.state?.()),
     // (quiet hours) the Call panel's spoken ring, left out at night for a caller the "calls ring for" row leaves out.
     // (row 2.456) ...and while this screen's person has Do not disturb on, unless the screen's "how a call rings" says As usual.
@@ -8830,7 +8831,7 @@ export async function mountKiosk(root, {
     } catch (err) { console.error('kiosk: call notice', err); callNotice = null; }
   }
   /** Host an answered call over the panels: the Call module, handed the call (call.js `takeCall`). */
-  async function openCallView(from, { ringStartedAt = null } = {}) {
+  async function openCallView(from, { ringStartedAt = null, byItself = false } = {}) {
     if (torn || typeof document === 'undefined') return false;
     if (callView) closeCallView('replaced');
     // voice open (2026-10-12): an answered call outranks a module opened by voice; it goes, and the call comes up.
@@ -8925,7 +8926,7 @@ export async function mountKiosk(root, {
       // The other end's request for subtitles takes the switch while it is up (callViewVerb): the lit look follows it.
       onAsking: () => { if (callView === cv) paintCallView(cv); } });
     let took = false;
-    try { took = await cv.inst.impl.takeCall(from, { ringStartedAt, camera: plan.camera, theirVideo: plan.theirVideo }); }
+    try { took = await cv.inst.impl.takeCall(from, { ringStartedAt, byItself, camera: plan.camera, theirVideo: plan.theirVideo }); }
     catch (err) { console.error('kiosk: answering in the call view', err); took = false; }
     if (callView === cv && !took && !live()) closeCallView('failed');
     // After answering: the microphone track the call was answered with (call.js mutes by switching that very track
@@ -10741,6 +10742,7 @@ export async function mountKiosk(root, {
               // 'Video both ways' (intercomVideo, 2026-10-13): a clone of the room camera's track, released at the end.
               getCamera: cameraOwner ? () => cameraOwner.acquireTrack('intercom') : null,
               releaseCamera: cameraOwner ? () => cameraOwner.release('intercom') : null,
+              blurSeconds: () => blurSecondsOf(personRow || {}),
               busy: () => { try { return !!callTransport?.isLive?.(); } catch { return false; } },
               // One that rings is as quiet as a call from the same person would be (quiet hours, Do not disturb).
               hush: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)) || dndCallNow().quiet,

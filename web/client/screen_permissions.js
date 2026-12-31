@@ -58,6 +58,12 @@ export const LENGTH_CHOICES = Object.freeze(['call', 15, 30, 60, 120]);
 export const DROP_IN_FIELD = 'dropInSeconds';
 export const DROP_IN_CHOICES = Object.freeze([0, 10, 20]);
 export const DROP_IN_DEFAULT_S = 10;
+// *** HOW LONG THE ROOM'S PICTURE STAYS BLURRED WHEN SOMETHING ANSWERED BY ITSELF (Mike, 2026-12-31; blurred_start.js): 10 SECONDS. *** As
+// Amazon's drop-in was described when it came out (2017). It comes after the countdown above, for somebody who only looks up once a
+// voice is in the room. 0 is for a person who can't use the time, and whose family wants to see them at once.
+export const BLUR_FIELD = 'dropInBlurSeconds';
+export const BLUR_CHOICES = Object.freeze([0, 5, 10, 20]);
+export const BLUR_DEFAULT_S = 10;
 
 const SWITCHES = ['guardian', 'see', 'seeAsk', 'autoAnswer', 'dropIn', 'call', 'bringOthers', 'intercom', 'checkIn'];
 
@@ -154,6 +160,7 @@ const pick = (row, key, choices, d) => {
 export const askSecondsOf = (row) => pick(row, ASK_FIELD, ASK_CHOICES, ASK_DEFAULT_S);
 export const lendMinutesOf = (row) => pick(row, LEND_FIELD, LEND_CHOICES, LEND_DEFAULT_MIN);
 export const dropInSecondsOf = (row) => pick(row, DROP_IN_FIELD, DROP_IN_CHOICES, DROP_IN_DEFAULT_S);
+export const blurSecondsOf = (row) => pick(row, BLUR_FIELD, BLUR_CHOICES, BLUR_DEFAULT_S);
 /** The length the screen offers first when it lends something on a call: 'call' unless somebody chose a set time. */
 export function lendLengthOf(row) {
   const v = row && row[LENGTH_FIELD];
@@ -316,7 +323,7 @@ export function mountScreenPermissions(root, {
           “Ask first”, the screen asks each time, and if nobody there answers, nothing is shared. While anyone sees it,
           the screen says “Sharing your screen with” their name. With “Auto answer”, their calls answer by themselves,
           the intercom opens by itself, and they can check in quietly, which is looking in and listening without the room
-          hearing anything. The screen shows who it is the whole time, and either side can end it. Tick it for one
+          hearing anything. Some call this dropping in. Nobody has it until you tick it, you included. The screen shows who it is the whole time, and either side can end it. Tick it for one
           person at a time. The guardian set is the other ticks at once, without Auto answer. Anyone you have added may
           call unless you untick it.</p>
         ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
@@ -353,6 +360,8 @@ export function mountScreenPermissions(root, {
           ${choiceRow(ASK_FIELD, 'A question to see the screen stays up for', ASK_CHOICES, askSecondsOf(row), (v) => `${v} seconds`)}
           ${choiceRow(DROP_IN_FIELD, 'When someone with Auto answer calls a screen with no Call panel, answer', DROP_IN_CHOICES, dropInSecondsOf(row),
             (v) => (v === 0 ? 'straight away' : `${v} seconds after ringing`))}
+          ${choiceRow(BLUR_FIELD, 'When a call or the intercom answers by itself, this room’s picture starts', BLUR_CHOICES, blurSecondsOf(row),
+            (v) => (v === 0 ? 'clear' : `blurred for ${v} seconds`))}
           ${choiceRow(LENGTH_FIELD, 'On a call, what the screen lets the caller see or control lasts', LENGTH_CHOICES, lendLengthOf(row), lengthWords)}
           ${checkInRows(row)}
         </div>
