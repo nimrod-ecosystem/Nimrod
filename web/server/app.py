@@ -2577,7 +2577,9 @@ async def _announce(room_key: str, person_id: str) -> None:
             - _call_only_count(room.drivers, (room_key, person_id)),
             "followers": _plays.count(room.drivers)}
     seeing = [d for d in room.drivers if _plays.following(d)]
-    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing)})
+    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing),
+                               # every call offer relayed to them says whether its sender may call (byMayCall)
+                               "marksCalls": True})
     await _tell(room.drivers, base)
 
 
@@ -2987,12 +2989,16 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 else:
                     # A CALL IS ONLY A CALL (2026-10-14), AND EACH KIND OF RING HAS ITS OWN PERMISSION, checked HERE on
                     # every offer (read fresh, so switching one off stops the next ring): a call needs "May call", the
-                    # intercom needs "May use the intercom", a phone joining as a microphone needs drive (as it always
+                    # intercom needs that or Auto answer, a phone joining as a microphone needs drive (as it always
                     # did). A refused offer rings nothing; the one who rang is told why on their own socket.
+                    rings = False
                     if sig.get("kind") == "offer":
                         purpose = sig.get("purpose")
                         if purpose == "intercom":
-                            ok, why = _intercom_allowed(user, person_id), "not-approved"
+                            # Without Auto answer it is a call (Mike, 2026-12-29): it rings, and the room says yes. The
+                            # ROOM decides which from the person's own row (client/intercom.js), so a caller's page can't.
+                            rings = _may_call(user, person_id)
+                            ok, why = rings or _intercom_allowed(user, person_id), "not-approved"
                         elif purpose == "checkin":
                             # the silent check-in (2026-10-14): "May check in quietly", its own permission.
                             ok, why = _check_in_allowed(user, person_id), "not-allowed"
@@ -3004,7 +3010,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                             # somebody who may already drive the screen, not everybody who may call it.
                             ok, why = can_drive, "not-allowed"
                         else:
-                            ok, why = _may_call(user, person_id), "not-allowed"
+                            rings = _may_call(user, person_id)
+                            ok, why = rings, "not-allowed"
                         if not ok:
                             no = {"kind": "bye", "reason": why}
                             for k in ("purpose", "session"):
@@ -3028,6 +3035,10 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     # intercom offer - the name the room should show (the list's, else their display name).
                     stamped["signal"]["byOwner"] = user == room_key
                     stamped["signal"]["byScreen"] = from_screen   # row 2.167: placed from a screen, so it rings
+                    # 2026-12-29: a call, and an intercom with no Auto answer, ring only on the server's word that the
+                    # sender may call: the screen's own second check. `marksCalls` (_announce) says this server gives it.
+                    if sig.get("kind") == "offer" and sig.get("purpose") in (None, "call", "intercom"):
+                        stamped["signal"]["byMayCall"] = bool(rings)
                     # row 2.167 (2026-11-02): a check is answered only on the server's word that its sender may drive.
                     if sig.get("purpose") == "check":
                         stamped["signal"]["byDrive"] = bool(can_drive)
