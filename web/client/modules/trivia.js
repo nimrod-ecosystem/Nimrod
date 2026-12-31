@@ -70,6 +70,7 @@
 import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
+import { wellAfter } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { triviaPool } from '../bank.js';
@@ -1789,7 +1790,7 @@ registerModule(
       // With players on the ladder, "Right answers earn points for" decides whose answers pay (asked before
       // the record below, while the question is still the ladder's dealt one).
       if (!levelled || !ladder || ladder.allowAward()) {
-        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), source: GAME,
+        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), of: worth(0), well: wellAfter(misses.length), type: 'School', source: GAME,
                                           note: q.question }))
           .catch((err) => console.error('trivia: points', err));
       }
@@ -1905,7 +1906,7 @@ registerModule(
       const out = contests ? contests.held() : null;
       passIfPlayedThrough();
       // Left unanswered (Skip): the ladder hears it as missed.
-      if (q && answered === null) recordToLadder({ skipped: true });
+      if (q && answered === null) { ledger?.missed?.(); recordToLadder({ skipped: true }); }
       let i = at + 1;
       // ...nor is one flagged wrong while reviewing (here, or on another device of the account).
       while (i < deck.length && ((out && out.size && isHeldItem(deck[i], out)) || isFlaggedItem(deck[i]))) i++;
@@ -2092,7 +2093,7 @@ registerModule(
         } catch (err) { contests = null; console.error('trivia: no contests log', err); }
         // Both streams, exactly as `wordforge` opens them — same constructors, same arguments,
         // so the points board and the progress dashboard pick this game up with no wiring at all.
-        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); }
+        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); }
         catch (err) { ledger = null; console.error('trivia: no points ledger', err); }
         // REVIEW POINTS (../review_points.js, Mike 2026-10-06): a ✓ / ✗ here, and opening a question's source, pay
         // THIS screen's points the way a right answer does — once per question. The reviews handle owns it, and its

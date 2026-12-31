@@ -636,7 +636,7 @@ try {
     b.pub('select'); playRound(b); b.clock.to(b.beat(b.playK(16)) + 50);
     await sleep(10);
     const ev = b.points.peek();
-    check('roundPoints 3: one award of 3 Play points', ev.length === 1 && ev[0].data.amount === 3 && ev[0].data.type === 'Play'
+    check('roundPoints 3: one award of 3 Play points', ev.length === 1 && ev[0].data.own === 3 && ev[0].data.type === 'Play'
       && ev[0].data.source === GAME, JSON.stringify(ev.map((e) => e.data)));
     b.inst.destroy();
     const c = mount({ saved: { roundPoints: 3 } });

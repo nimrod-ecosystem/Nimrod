@@ -557,7 +557,7 @@ try {
     const rows = r.points();
     check('*** exactly one row, however many presses and hearings followed ***', rows.length === 1, JSON.stringify(rows));
     check('...School points, from word_games, one point', rows[0]?.data.type === 'School'
-      && rows[0]?.data.source === 'word_games' && rows[0]?.data.amount === 1, JSON.stringify(rows[0]?.data));
+      && rows[0]?.data.source === 'word_games' && rows[0]?.data.own === 1, JSON.stringify(rows[0]?.data));
     check('the right count went up once', r.probe().rightCount === 1);
     r.inst.destroy();
 

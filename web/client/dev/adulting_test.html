@@ -152,7 +152,9 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
     const before = profileBLedger ? 0 : 0;
     const led = createPointsLedger({ makeEvents: (k, o) => makeEvents(k, o, profileB.id) });
     await led.load();
-    const start = led.total();
+    // What the game scored: what of it lands depends on the time played (point_rates.js; points_test has that).
+    const scored = () => led.events().reduce((n, e) => n + (e.data.own ?? e.data.amount), 0);
+    const start = scored();
 
     q('[data-idk]').click();
     await until(() => q('.wf-fb.is-wrong'));
@@ -165,11 +167,11 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
     check('the button offers to bank it', q('[data-next]').textContent.trim() === 'Got it');
 
     await led.load();
-    check('nothing is banked before acknowledging', led.total() === start, `${start} -> ${led.total()}`);
+    check('nothing is banked before acknowledging', scored() === start, `${start} -> ${scored()}`);
     q('[data-next]').click();
-    for (let i = 0; i < 20 && led.total() === start; i++) { await sleep(500); await led.load(); }
-    check('asking pays the same as guessing wrong', led.total() === start + DEFAULTS.tryPoints,
-      `${start} -> ${led.total()} (expected +${DEFAULTS.tryPoints})`);
+    for (let i = 0; i < 20 && scored() === start; i++) { await sleep(500); await led.load(); }
+    check('asking pays the same as guessing wrong', scored() === start + DEFAULTS.tryPoints,
+      `${start} -> ${scored()} (expected +${DEFAULTS.tryPoints})`);
     check('...which is what scoreFor says a miss is worth',
       scoreFor({ correct: false }).total === DEFAULTS.tryPoints);
 

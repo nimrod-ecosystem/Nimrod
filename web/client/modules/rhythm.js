@@ -1732,7 +1732,7 @@ registerModule(
         window.addEventListener('pointercancel', onPointerCancel, true);
         window.addEventListener('blur', letAllGo);
 
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('rhythm: no points ledger', err); }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null,
           onShownChange: () => render() });

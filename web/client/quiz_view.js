@@ -32,6 +32,7 @@
 
 import { reducedMotionOf } from './game_kit.js';
 import { createPointsLedger } from './points.js';
+import { wellAfter } from './point_rates.js';
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import {
   createQuizEngine, createScanBoard, createSpeechWatch, ANSWER_TOPIC, GRAMMAR_TOPIC, FLOW_DEFAULTS,
@@ -319,13 +320,13 @@ export function quizModule(spec) {
       announceGrammar({ open: words.length > 0, words, phase: engine.snapshot().phase });
     }
 
-    function award({ amount, game, item, answer }) {
+    function award({ amount, game, item, answer, misses = 0 }) {
       if (!ledger || !(amount > 0)) return;
       try { if (view.allowAward && view.allowAward({ amount, game, item, answer }) === false) return; }
       catch (err) { console.error(`${type}: allowAward`, err); }
       let note = `${game}: ${answer}`;
       try { if (view.pointNote) note = view.pointNote(game, item, answer); } catch { /* keep the plain one */ }
-      Promise.resolve(ledger.award({ amount, source: type, type: 'School', tags: [type, game], note }))
+      Promise.resolve(ledger.award({ amount, well: wellAfter(misses), source: type, type: 'School', tags: [type, game], note }))
         .catch((err) => console.error(`${type}: points`, err));
     }
 
@@ -345,7 +346,7 @@ export function quizModule(spec) {
       publishGrammar: (g) => announceGrammar(g),
       onReplay: (item) => view.onReplay?.(item, api),
       onDeal: (item) => view.onDeal?.(item, api),
-      onResult: (r) => view.onResult?.(r, api),
+      onResult: (r) => { if (!r.right) ledger?.missed?.(); view.onResult?.(r, api); },
       setTimer, clearTimer, ...(typeof ctx.now === 'function' ? { now: ctx.now } : {}),
     });
 
@@ -714,7 +715,7 @@ export function quizModule(spec) {
       hear: (result) => { if (begun && !paused) { engine.hear(result); playedNow(); } },
       init() {
         ensureQuizStyle(mount.ownerDocument || (typeof document !== 'undefined' ? document : null));
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error(`${type}: no points ledger`, err); }
         score = createScoreSource(bus, { source: type, label: scoreLabel, instance: ctx.instanceId || null,
           onShownChange: () => render() });

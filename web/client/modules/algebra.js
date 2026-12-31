@@ -25,6 +25,7 @@
 import { registerModule, extendCtx } from '../module.js';
 import { beginnerMath, beginnerSettings, DEFAULTS as BEGINNER_DEFAULTS } from '../math_beginner.js';
 import { createPointsLedger, streakBonus } from '../points.js';
+import { WELL_TRIED } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
 import { createLessons, gate, lockedTopics, LESSON_TOPIC,
          createQuestMode, ALL_UNLOCKED } from '../lessons.js';
@@ -140,7 +141,7 @@ export function availablePool(pool, unlocked, gens = GENERATORS) {
 }
 
 export function scoreFor({ correct, points = 1, streak = 0, cfg = DEFAULTS }) {
-  if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
+  if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints, well: WELL_TRIED };
   const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
   return { base: points, bonus, total: points + bonus };
 }
@@ -476,7 +477,7 @@ function calculatorFactory(ctx) {
       earned += award.total;
       try {
         await ledger.award({
-          amount: award.total, mult: 1,
+          amount: award.total, mult: 1, well: award.well, of: award.well < 1 ? Math.max(award.total, problem.points) : award.total,
           type: 'School', minutes: award.total, subject: cfg.subject,
           source: GAME, tags: ['algebra', problem.concept],
           note: problem.prompt,
@@ -588,7 +589,7 @@ function calculatorFactory(ctx) {
             <div class="al-held" data-held></div>
           </div>`;
 
-        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus });
+        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus });
         tel = createTelemetry({ makeEvents: ctx.makeEvents, bus });
         lessons = createLessons({ makeEvents: ctx.makeEvents, bus });
         mode = ctx.makeState ? createQuestMode({ makeState: ctx.makeState }) : null;

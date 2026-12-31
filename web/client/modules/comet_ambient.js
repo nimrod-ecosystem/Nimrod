@@ -312,7 +312,7 @@ registerModule(
           instance: ctx.instanceId || null, onShownChange: () => paintScore() });
         paintScore();
 
-        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); ledger.load().catch(() => {}); }
+        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); ledger.load().catch(() => {}); }
         catch (err) { ledger = null; console.error('comet_ambient: no points ledger', err); }
 
         offs.push(ctx.state?.subscribe?.(() => {

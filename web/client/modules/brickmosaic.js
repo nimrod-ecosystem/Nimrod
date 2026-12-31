@@ -539,7 +539,7 @@ registerModule(
         overlayEl = mount.querySelector('[data-start-host]');
         mount.addEventListener('pointerdown', onPointerDown);
         mount.addEventListener('keydown', onKey);
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('brickmosaic: no points ledger', err); }
 
         const applyCfg = (s = {}) => {

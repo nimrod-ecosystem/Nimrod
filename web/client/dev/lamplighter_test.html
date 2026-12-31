@@ -206,7 +206,7 @@ try {
     check('eight lamps: the town is lit', r.p().game.phase === 'done' && r.p().lamps === 8 && r.p().towns === 1, J(r.p().game.phase));
     check('*** the most stars in a town is kept, and said ***', r.state.get().stats.stars === r.p().game.stars && /Most stars: \d/.test(r.host.querySelector('.ll-score').textContent) && !/most yet/.test(r.say()), r.say());
     check('...said, with the name of the tune', r.say().includes(r.p().game.tune.name));
-    check('...one point, and the totals saved', r.points.peek().length === 1 && r.points.peek()[0].data.amount === 1 && r.state.get().stats.towns === 1);
+    check('...one point, and the totals saved', r.points.peek().length === 1 && r.points.peek()[0].data.own === 1 && r.state.get().stats.towns === 1);
     r.verb('select');
     check('a press in the same moment does not skip the lit town', r.p().game.phase === 'done');
     const serial = r.p().game.serial, was = r.p().cast[0], notes = r.sound.made.oscillators.length;

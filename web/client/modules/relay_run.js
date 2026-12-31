@@ -379,7 +379,7 @@ registerModule(
         mount.addEventListener('keydown', onKey);
 
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('relay_run: no points ledger', err); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); } catch (err) { console.error('relay_run: no points ledger', err); }
           if (typeof ctx.makeState === 'function') {
             try {
               gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, who: ctx });

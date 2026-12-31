@@ -273,7 +273,7 @@ check('*** the game ends for both, and the totals are the same two numbers ***',
   && a.p().g.players[0].total === b.p().g.players[1].total && a.p().g.players[1].total === b.p().g.players[0].total, J([a.p().g.phase, b.p().g.phase]));
 check('*** each round is in each person’s results once, as “with somebody” ***', a.kept.length === 3 && b.kept.length === 3 && a.kept.every((e) => e.data.way === 'friend') && a.kept[2].data.end === true, J(a.kept.map((e) => e.data)));
 check('*** each keeps their own words, never the other’s, and is paid once for a round with words ***', [a, b].every((s) => s.kept.every((e) => Array.isArray(e.data.words)) && s.paid.length === s.kept.filter((e) => e.data.words.length).length
-  && s.paid.reduce((n, e) => n + e.data.amount, 0) === s.kept.reduce((n, e) => n + e.data.words.length, 0)) && J(a.kept.map((e) => e.data.words)) !== J(b.kept.map((e) => e.data.words)), J([a.kept, a.paid]));
+  && s.paid.reduce((n, e) => n + e.data.own, 0) === s.kept.reduce((n, e) => n + e.data.words.length, 0)) && J(a.kept.map((e) => e.data.words)) !== J(b.kept.map((e) => e.data.words)), J([a.kept, a.paid]));
 check('the end is each one’s own stats, and Back shows the final score', [a, b].every((s) => s.p().hub?.view.span === 'game' && s.click('stats') && !s.p().hub && !!s.el.querySelector('.wh-table')));
 check('it says who won', /won|tie/i.test(text(a)), text(a));
 
