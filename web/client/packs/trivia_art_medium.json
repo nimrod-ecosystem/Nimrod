@@ -855,6 +855,7 @@
   },
   {
    "question": "In which year was Frida Kahlo's Casa Azul inaugurated as a museum?",
+   "afterReading": true,
    "answers": [
     "1954",
     "1958",

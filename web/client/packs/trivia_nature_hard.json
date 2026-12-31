@@ -339,6 +339,7 @@
   },
   {
    "question": "In which year were Forces 13 to 17 added to the Beaufort scale?",
+   "afterReading": true,
    "answers": [
     "1853",
     "1916",
@@ -357,6 +358,7 @@
   },
   {
    "question": "In which year did the US National Weather Service fully implement the Enhanced Fujita scale to replace the original Fujita scale?",
+   "afterReading": true,
    "answers": [
     "1987",
     "1997",
@@ -375,6 +377,7 @@
   },
   {
    "question": "What wind-speed estimate range does the Enhanced Fujita scale assign to an EF3 tornado?",
+   "afterReading": true,
    "answers": [
     "86–110 mph",
     "111–135 mph",
@@ -393,6 +396,7 @@
   },
   {
    "question": "Ratings on the Enhanced Fujita scale are based solely on the effects of which wind measure on a given damage indicator?",
+   "afterReading": true,
    "answers": [
     "3-second gusts",
     "1-minute sustained winds",
@@ -465,6 +469,7 @@
   },
   {
    "question": "A 2010 PNAS tracking study found Arctic terns from Greenland and Iceland traveled roughly how far in a year of migration?",
+   "afterReading": true,
    "answers": [
     "About 20,000 km",
     "About 40,000 km",
@@ -826,6 +831,7 @@
   },
   {
    "question": "The bombardier beetle Stenaptinus insignis ejects its defensive spray in pulses at about what rate?",
+   "afterReading": true,
    "answers": [
     "5 per second",
     "50 per second",
@@ -844,6 +850,7 @@
   },
   {
    "question": "What is the main component of the bombardier beetle's hot defensive spray?",
+   "afterReading": true,
    "answers": [
     "Formic acid",
     "Hydrogen cyanide",
@@ -862,6 +869,7 @@
   },
   {
    "question": "Roughly how many times can a bombardier beetle fire its spray before its stored chemicals run out?",
+   "afterReading": true,
    "answers": [
     "About 2",
     "About 20",
@@ -952,6 +960,7 @@
   },
   {
    "question": "In the tun state, a tardigrade's metabolic activity is reported to fall below roughly what fraction of normal?",
+   "afterReading": true,
    "answers": [
     "0.01%",
     "1%",
@@ -1132,6 +1141,7 @@
   },
   {
    "question": "According to USGS Earthshots, why do the short needles of oyamel fir suit overwintering monarchs?",
+   "afterReading": true,
    "answers": [
     "They let butterflies cluster together better",
     "They hold more dew for drinking",
@@ -1150,6 +1160,7 @@
   },
   {
    "question": "At roughly what elevation do the oyamel fir forests hosting overwintering monarchs grow in central Mexico?",
+   "afterReading": true,
    "answers": [
     "About 800 m",
     "About 1,500 m",
@@ -1204,6 +1215,7 @@
   },
   {
    "question": "Up to what share of the organic material made by zooxanthellae can be transferred to their coral host?",
+   "afterReading": true,
    "answers": [
     "About 10 percent",
     "About 40 percent",
@@ -1547,6 +1559,7 @@
   },
   {
    "question": "In a 2019 study of deep-sea video surveys, roughly what share of the seafloor animals seen could make their own light?",
+   "afterReading": true,
    "answers": [
     "Under 5%",
     "30–41%",

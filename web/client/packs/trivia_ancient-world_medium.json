@@ -488,6 +488,7 @@
   },
   {
    "question": "Roughly when did the Mature Harappan phase of the Indus civilization flourish?",
+   "afterReading": true,
    "answers": [
     "4500–3800 BCE",
     "1500–800 BCE",
@@ -831,6 +832,7 @@
   },
   {
    "question": "The Lascaux cave in France contains about 600 paintings and roughly how many engravings?",
+   "afterReading": true,
    "answers": [
     "About 150",
     "About 1,500",

@@ -380,6 +380,7 @@
   },
   {
    "question": "Bill Evans's liner notes describe \"All Blues\" as a twelve-measure blues form in which time signature?",
+   "afterReading": true,
    "answers": [
     "4/4",
     "6/8",
@@ -417,6 +418,7 @@
   },
   {
    "question": "Which of these was an early name for the theremin?",
+   "afterReading": true,
    "answers": [
     "Sonovox",
     "Trautonium",
@@ -561,6 +563,7 @@
   },
   {
    "question": "In what year was Shostakovich's Fourth Symphony, withdrawn before its planned premiere, first heard?",
+   "afterReading": true,
    "answers": [
     "1948",
     "1953",
@@ -579,6 +582,7 @@
   },
   {
    "question": "Who wrote the libretto for Monteverdi's L'Orfeo?",
+   "afterReading": true,
    "answers": [
     "Ottavio Rinuccini",
     "Alessandro Striggio",
@@ -598,6 +602,7 @@
   },
   {
    "question": "The earliest surviving opera, Euridice, is the work of which composer?",
+   "afterReading": true,
    "answers": [
     "Francesco Cavalli",
     "Heinrich Schütz",
@@ -617,6 +622,7 @@
   },
   {
    "question": "In which city was Monteverdi's L'Orfeo first performed in 1607?",
+   "afterReading": true,
    "answers": [
     "Venice",
     "Florence",
@@ -800,6 +806,7 @@
   },
   {
    "question": "Robert Johnson's two recording sessions produced how many distinct songs?",
+   "afterReading": true,
    "answers": [
     "17",
     "42",
@@ -1165,6 +1172,7 @@
   },
   {
    "question": "Which drummer was in Ornette Coleman's piano-less quartet on The Shape of Jazz to Come?",
+   "afterReading": true,
    "answers": [
     "Billy Higgins",
     "Ed Blackwell",
@@ -1184,6 +1192,7 @@
   },
   {
    "question": "Who produced Ornette Coleman's The Shape of Jazz to Come for Atlantic?",
+   "afterReading": true,
    "answers": [
     "Nesuhi Ertegun",
     "Ahmet Ertegun",
@@ -1203,6 +1212,7 @@
   },
   {
    "question": "Which group made one of the earliest covers of Coleman's \"Lonely Woman\", in January 1962?",
+   "afterReading": true,
    "answers": [
     "The Modern Jazz Quartet",
     "The Dave Brubeck Quartet",
@@ -1294,6 +1304,7 @@
   },
   {
    "question": "In what year was the first recording of L'Orfeo issued, in a freely adapted version by Giacomo Benvenuti?",
+   "afterReading": true,
    "answers": [
     "1939",
     "1928",

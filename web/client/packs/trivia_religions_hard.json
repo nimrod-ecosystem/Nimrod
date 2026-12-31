@@ -264,6 +264,7 @@
   },
   {
    "question": "Which Greek term, meaning 'of one substance', did the Creed of Nicaea use to affirm the divinity of Christ against Arianism?",
+   "afterReading": true,
    "answers": [
     "Theotokos",
     "Homoiousios",
@@ -337,6 +338,7 @@
   },
   {
    "question": "In what year were the mutual excommunications of 1054 between Rome and Constantinople revoked?",
+   "afterReading": true,
    "answers": [
     "1914",
     "1948",
@@ -521,6 +523,7 @@
   },
   {
    "question": "The Theravada Pāṭimokkha monastic code consists of how many rules for fully ordained monks (bhikkhus)?",
+   "afterReading": true,
    "answers": [
     "311",
     "227",
@@ -557,6 +560,7 @@
   },
   {
    "question": "Around which century was the Pali Canon followed by Theravada Buddhism first written down?",
+   "afterReading": true,
    "answers": [
     "5th century BCE",
     "3rd century BCE",
@@ -1065,6 +1069,7 @@
   },
   {
    "question": "In the Kojiki, from which part of Izanagi's body was the sun kami Amaterasu born as he purified himself?",
+   "afterReading": true,
    "answers": [
     "Left eye",
     "Right eye",
@@ -1083,6 +1088,7 @@
   },
   {
    "question": "In the Kojiki and Nihon Shoki, which kami danced to entice Amaterasu out of the cave where she had hidden?",
+   "afterReading": true,
    "answers": [
     "Ame-no-Uzume",
     "Ame-no-Koyane",
@@ -1121,6 +1127,7 @@
   },
   {
    "question": "What is the Shinto term for the creative principle that permeates all life, which has its own associated kami?",
+   "afterReading": true,
    "answers": [
     "Musubi",
     "Makoto",
@@ -1175,6 +1182,7 @@
   },
   {
    "question": "The founding of the Yogacara school is attributed to which pair of 4th-century brothers from northwest India?",
+   "afterReading": true,
    "answers": [
     "Asanga and Vasubandhu",
     "Nagarjuna and Aryadeva",
@@ -1193,6 +1201,7 @@
   },
   {
    "question": "Yogacara added two consciousnesses to the six of earlier schools: manas and which 'storehouse' consciousness?",
+   "afterReading": true,
    "answers": [
     "Alaya-vijnana",
     "Manovijnana",
@@ -1230,6 +1239,7 @@
   },
   {
    "question": "In Yogacara's doctrine of three natures, which one is the 'imagined' level of reality?",
+   "afterReading": true,
    "answers": [
     "Parikalpita",
     "Paratantra",
@@ -1577,6 +1587,7 @@
   },
   {
    "question": "On which Hebrew date does Hanukkah begin?",
+   "afterReading": true,
    "answers": [
     "25 Kislev",
     "14 Adar",
@@ -1761,6 +1772,7 @@
   },
   {
    "question": "Which name is an alternative term for Santería, the Afro-Cuban religion?",
+   "afterReading": true,
    "answers": [
     "Regla de Ocha",
     "Regla de Palo",
@@ -1798,6 +1810,7 @@
   },
   {
    "question": "Cheondoism, which calls God Hanulnim, grew out of which 19th-century Korean movement?",
+   "afterReading": true,
    "answers": [
     "Donghak",
     "Taejonggyo",
@@ -1816,6 +1829,7 @@
   },
   {
    "question": "Tenrikyo, which centers on 'God the Parent' and the 'Joyous Life', was founded by which woman?",
+   "afterReading": true,
    "answers": [
     "Nakayama Miki",
     "Deguchi Nao",

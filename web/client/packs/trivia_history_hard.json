@@ -1235,6 +1235,7 @@
   },
   {
    "question": "From which Somme estuary port did William of Normandy's fleet cross to England in late September 1066?",
+   "afterReading": true,
    "answers": [
     "Saint-Valery-sur-Somme",
     "Honfleur",
@@ -1253,6 +1254,7 @@
   },
   {
    "question": "Which Norman harbor town did William use as the first assembly point for his 1066 invasion fleet?",
+   "afterReading": true,
    "answers": [
     "Dives-sur-Mer",
     "Cherbourg",
@@ -1326,6 +1328,7 @@
   },
   {
    "question": "On 9 Thermidor (27 July 1794), which deputy first attacked Saint-Just in the National Convention and then denounced Robespierre's tyranny?",
+   "afterReading": true,
    "answers": [
     "Jean-Lambert Tallien",
     "Paul Barras",
@@ -1345,6 +1348,7 @@
   },
   {
    "question": "Which Jacobin, mayor of Paris, was guillotined with Robespierre on 10 Thermidor?",
+   "afterReading": true,
    "answers": [
     "Jean-Baptiste Fleuriot-Lescot",
     "Jean Sylvain Bailly",
@@ -1364,6 +1368,7 @@
   },
   {
    "question": "Which Convention member took up Tallien's attack on Robespierre on 9 Thermidor, before Robespierre's appeal to the right failed?",
+   "afterReading": true,
    "answers": [
     "Jacques Nicolas Billaud-Varenne",
     "Lazare Carnot",
@@ -1383,6 +1388,7 @@
   },
   {
    "question": "The Thermidorian Reaction ended in 1795 with which constitution, which set up the Directory?",
+   "afterReading": true,
    "answers": [
     "Constitution of the Year III",
     "Constitution of the Year I",
@@ -1401,6 +1407,7 @@
   },
   {
    "question": "Roughly how many Paris Commune members were executed on 29 July 1794 for staying loyal to Robespierre?",
+   "afterReading": true,
    "answers": [
     "About 70",
     "About 20",
@@ -1656,6 +1663,7 @@
   },
   {
    "question": "Which Confederate general was George Pickett's cousin?",
+   "afterReading": true,
    "answers": [
     "Henry Heth",
     "Lewis Armistead",
@@ -1675,6 +1683,7 @@
   },
   {
    "question": "Pickett's division missed Chancellorsville because it was taking part in which 1863 campaign?",
+   "afterReading": true,
    "answers": [
     "Suffolk Campaign",
     "Knoxville Campaign",

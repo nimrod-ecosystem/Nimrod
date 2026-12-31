@@ -156,6 +156,7 @@
   },
   {
    "question": "In which year did the US National Association of Jewelers meet in Kansas City and officially adopt a standard list of birthstones?",
+   "afterReading": true,
    "answers": [
     "1895",
     "1912",
@@ -210,6 +211,7 @@
   },
   {
    "question": "In which year did the modified code words used in the NATO phonetic alphabet become the international standard, once ICAO accepted them?",
+   "afterReading": true,
    "answers": [
     "1941",
     "1949",

@@ -116,7 +116,8 @@ function checkTriviaItem(it) {
   if (it.about !== undefined && (typeof it.about !== 'string' || !it.about.trim())) bad.push('about, if present, must be the id of a research item');
   // `afterReading` (2026-12-31): asked only of somebody who has opened and read the card it is `about`. Mike: trivia is "things that you would
   // think people might know", and what was learned is added to it; "if it's something obscure that no one would know, yeah, don't add it".
-  if (it.afterReading !== undefined && (typeof it.afterReading !== 'boolean' || !it.about)) bad.push('afterReading, if present, must be true or false, on a question with an about');
+  // One with no `about` has no card yet, so nobody is asked it: it is kept here until it gets one, or until the mark is taken off.
+  if (it.afterReading !== undefined && typeof it.afterReading !== 'boolean') bad.push('afterReading, if present, must be true or false');
   bad.push(...pictureProblems(it));
   return bad;
 }

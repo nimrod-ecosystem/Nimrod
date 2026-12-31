@@ -193,6 +193,7 @@
   },
   {
    "question": "The Danube's headwaters begin where which two streams join in southwestern Germany?",
+   "afterReading": true,
    "answers": [
     "The Iller and the Lech",
     "The Brigach and the Breg",
@@ -610,6 +611,7 @@
   },
   {
    "question": "Which Antarctic glacier hides a canyon whose bedrock lies about 3,500 m below sea level, the lowest known natural point on land?",
+   "afterReading": true,
    "answers": [
     "Lambert Glacier",
     "Beardmore Glacier",
@@ -1420,6 +1422,7 @@
   },
   {
    "question": "Besides Lake Tanganyika, which lake feeds the Lualaba River, the upper Congo?",
+   "afterReading": true,
    "answers": [
     "Lake Bangweulu",
     "Lake Kivu",
@@ -1438,6 +1441,7 @@
   },
   {
    "question": "What is the Congo River called upstream of Boyoma Falls?",
+   "afterReading": true,
    "answers": [
     "Lualaba",
     "Ubangi",
@@ -1456,6 +1460,7 @@
   },
   {
    "question": "Which river in Zambia is generally taken as the source of the Congo, following the practice of using the longest tributary?",
+   "afterReading": true,
    "answers": [
     "Luangwa",
     "Kafue",

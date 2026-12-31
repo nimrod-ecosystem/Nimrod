@@ -12,6 +12,7 @@
  "items": [
   {
    "question": "In the United States, the sustained winds used to place a hurricane on the Saffir-Simpson scale are averaged over what period?",
+   "afterReading": true,
    "answers": [
     "10 minutes",
     "3 seconds",
@@ -85,6 +86,7 @@
   },
   {
    "question": "In the western North Pacific, the term \"super typhoon\" is used for tropical cyclones with sustained winds exceeding what speed?",
+   "afterReading": true,
    "answers": [
     "111 mph",
     "130 mph",
@@ -103,6 +105,7 @@
   },
   {
    "question": "USGS says structural engineers usually contribute information for assigning Modified Mercalli intensity values at or above which level?",
+   "afterReading": true,
    "answers": [
     "V",
     "VI",
@@ -121,6 +124,7 @@
   },
   {
    "question": "Which Modified Mercalli intensity does USGS describe as felt quite noticeably indoors, with vibrations like a passing truck that many people do not recognize as an earthquake?",
+   "afterReading": true,
    "answers": [
     "II",
     "IV",
@@ -139,6 +143,7 @@
   },
   {
    "question": "Which pair of American seismologists developed the Modified Mercalli Intensity Scale used in the United States, in 1931?",
+   "afterReading": true,
    "answers": [
     "Charles Richter and Beno Gutenberg",
     "Harry Wood and Frank Neumann",
@@ -554,6 +559,7 @@
   },
   {
    "question": "Since which year has the NFPA been the official sponsor of Fire Prevention Week?",
+   "afterReading": true,
    "answers": [
     "1871",
     "1911",
@@ -572,6 +578,7 @@
   },
   {
    "question": "Which FEMA-managed system lets officials send alerts through both the Emergency Alert System and Wireless Emergency Alerts?",
+   "afterReading": true,
    "answers": [
     "NAWAS",
     "HAZUS",
@@ -590,6 +597,7 @@
   },
   {
    "question": "Before it was called the Commercial Mobile Alert System, what was Wireless Emergency Alerts originally known as?",
+   "afterReading": true,
    "answers": [
     "Personal Localized Alerting Network",
     "Public Location Alert Network",
@@ -608,6 +616,7 @@
   },
   {
    "question": "Wireless Emergency Alerts reach cell phones using which technology?",
+   "afterReading": true,
    "answers": [
     "Standard SMS text messaging",
     "Mobile app push notifications",
@@ -662,6 +671,7 @@
   },
   {
    "question": "The government has stated that the Emergency Alert System would let a president address the nation within about how long?",
+   "afterReading": true,
    "answers": [
     "2 minutes",
     "10 minutes",
@@ -717,6 +727,7 @@
   },
   {
    "question": "The U.S. Tsunami Warning Centers generally issue an advisory, rather than a warning, when the forecast tsunami height falls in which range?",
+   "afterReading": true,
    "answers": [
     "Under 0.3 meters",
     "0.3 to 1.0 meter",
@@ -807,6 +818,7 @@
   },
   {
    "question": "NFPA's Home Ignition Zone concept says a home's wildfire ignition depends on its condition and surroundings out to about how far from the foundation?",
+   "afterReading": true,
    "answers": [
     "50 feet",
     "150 feet",
@@ -825,6 +837,7 @@
   },
   {
    "question": "The NFPA Firewise fact sheet recommends driveways of what minimum size to allow emergency vehicle access?",
+   "afterReading": true,
    "answers": [
     "10 feet wide with 12 feet of vertical clearance",
     "15 feet wide with 12 feet of vertical clearance",
@@ -843,6 +856,7 @@
   },
   {
    "question": "For the intermediate zone 5–30 feet from a home, NFPA 1144-based guidance suggests a minimum of how much space between tree crowns?",
+   "afterReading": true,
    "answers": [
     "6 feet",
     "12 feet",
@@ -1185,6 +1199,7 @@
   },
   {
    "question": "The Great Fire of London in 1666 led to the first fire insurance companies. Who started the earliest of them, known as the Fire Office?",
+   "afterReading": true,
    "answers": [
     "Nicholas Barbon",
     "Christopher Wren",
