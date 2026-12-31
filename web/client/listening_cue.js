@@ -77,6 +77,9 @@ export const LISTENING_DEFAULTS = Object.freeze({
   // How long "Heard: ..." stays. 3 s: long enough to read six words across a room, short enough to be gone before
   // whatever the command opened has finished arriving. A guess, and an option.
   heardMs: 3000,
+  // How long "Heard ...: not a command" stays, at the least. 8 s: the person was talking across the room, has to look round and find it, and
+  // it is what tells them (and whoever fixes this) what the words were taken for (Mike, 2026-12-31: six tries, no idea why). A guess.
+  missMs: 8000,
   // The longest stretch of words shown; past it, an ellipsis (a dictated note can be a paragraph).
   heardChars: 60,
   // The "hearing you" mark (row 2.401 b). OFF: see the header.
@@ -237,7 +240,8 @@ export function mountListeningCue(host, {
         showing = 'heard';
         stopHeard();
         // Working it out: until the answer takes its place, or a little past the time the AI has (spoken_meaning.js AI_MEANING_MS).
-        heardTimer = setTimer(() => { heardTimer = null; if (showing === 'heard') hide(); }, p.thinking ? 12000 : Math.max(500, Number(heardMs) || LISTENING_DEFAULTS.heardMs));
+        heardTimer = setTimer(() => { heardTimer = null; if (showing === 'heard') hide(); }, p.thinking ? 12000
+          : Math.max(500, Number(heardMs) || LISTENING_DEFAULTS.heardMs, p.acted || !words ? 0 : LISTENING_DEFAULTS.missMs));
       } catch (err) { console.error('listening cue: heard', err); }
     })
     : () => {};
