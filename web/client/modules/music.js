@@ -123,6 +123,7 @@ const DEFAULTS = {
   spotifyShuffle: true,
   youtubeShuffle: true,    // row 2.805: a YouTube playlist played by this panel's own player
   spotifyEveryFirst: true, // 2026-11-26: every song once before any comes back (music_pick.js `everyFirst`)
+  spotifyBand: 'some',     // the band just heard, a little less likely (music_pick.js BAND_LEANS)
   songInfo: true,         // Mike, 2026-10-08: "Song info by default"
   playOn: '',              // play on: '' follows the screen's Devices -> Speakers row
   whenElsewhere: 'ask',    // play on (note BK item 4)
@@ -207,6 +208,16 @@ export const SETTINGS = [
     appliesWhen: (c) => spotifyIsOn(c) && c.spotifyShuffle !== false,
     onLabel: 'Plays every song once before any comes back', offLabel: 'Can bring a song back sooner (weights only)',
     note: 'For Spotify this starts again when the page is reloaded: Spotify’s rules are why its plays are not saved.' },
+  // Here and not a randomizer panel of its own: it is one choice, and this is where somebody shuffling music is already looking.
+  { key: 'spotifyBand', label: 'A band you have heard a lot lately', kind: 'choice', default: 'some', level: 'advanced',
+    appliesWhen: (c) => spotifyIsOn(c) && c.spotifyShuffle !== false,
+    options: [
+      { value: 'some', label: 'comes up a little less for a while' },
+      { value: 'more', label: 'comes up much less for a while' },
+      { value: 'off', label: 'comes up as often as any other' },
+    ],
+    note: 'A lot means more than its share of the playlist, so a band with one song is not played more because of this. '
+      + 'Songs added as a list of links do not say who the band is.' },
   { key: 'songInfo', label: 'While Spotify plays, show', kind: 'toggle', default: true, level: 'standard',
     appliesWhen: spotifyIsOn,
     onLabel: 'The song’s name, artist and picture', offLabel: 'The favorite’s name only' },
@@ -376,7 +387,7 @@ registerModule(
       ...(ctx.resolveListing ? { resolve: ctx.resolveListing } : {}),
       ...(ctx.resolveItem ? { resolveItem: ctx.resolveItem } : {}),
       ...(ctx.checkFromHere ? { check: ctx.checkFromHere } : {}),   // desktop prompt: the suites' seam
-      volume: volume(), order: 'shuffle',
+      volume: volume(), order: 'shuffle', stats: () => folderLog.stats(),
       deep: () => cfg[SUBFOLDERS_KEY] !== false,   // every folder inside: the row above (default on)
     });
 
@@ -388,7 +399,7 @@ registerModule(
     // open (plays.js `pagePlays` says why): not saved, not copied to a folder, not sent anywhere.
     const spPlays = ctx.pagePlays || pagePlays();
     const playLog = panelPlays(extendCtx(ctx, { events: null, history: null, plays: spPlays }), 'spotify');
-    const picker = createMusicPicker({ log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false });
+    const picker = createMusicPicker({ log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false, band: () => cfg.spotifyBand || 'some' });
     // (row 2.805) YouTube videos this panel plays itself, counted and picked the same way, under their own source.
     const ytLog = panelPlays(extendCtx(ctx, { events: null }), 'youtube');
     const ytPicker = createMusicPicker({ log: ytLog,

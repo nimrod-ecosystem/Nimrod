@@ -195,6 +195,17 @@ says a fact happened there is kept with the fact.
 
 ---
 
+## Folk wisdom - Did you know
+
+`web/client/research/proverbs__world.json`
+
+| | |
+|---|---|
+| **What** | 53 proverbs from 18 old books and articles, each copied by `web/tools/proverb_pack.py` |
+| **Source** | Project Gutenberg, the Internet Archive, and JSTOR's Early Journal Content. The tool lists each book, and each card names its own and who wrote the saying down |
+| **Licence** | Public domain in the US. **Changed:** marks left by the scans are mended, and a saying from the middle of a sentence gets a capital and a full stop. What a saying means is in our words, from what its book says |
+| **Credit shown** | On each card ("From The Proverbs of Wales, at Internet Archive (public domain in the US)") |
+
 ## Lines from many religions and philosophies - Through history
 
 `web/client/research/verses__world.json` once the first is checked, and `web/tools/verse_world.json` until then, written by `web/tools/verse_world.py`, which copies each line out of its source

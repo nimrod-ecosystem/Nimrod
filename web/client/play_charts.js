@@ -23,7 +23,7 @@
 // modules/music.js `historyWanted`). [Reading of the terms carried from plays.js, not re-checked this session.]
 
 import { dayMonth } from './date_words.js';
-import { playsOf, tally, PLAY_KIND, PLAY_LABELS_TOPIC } from './plays.js';
+import { playsOf, tally, isShown, PLAY_KIND, PLAY_LABELS_TOPIC } from './plays.js';
 import { weekStart } from './points.js';
 import { contrast } from './theme.js';
 
@@ -57,7 +57,7 @@ export const SOURCE_WORDS = Object.freeze({
 });
 export const WHAT_CHOICES = Object.freeze(['all', 'youtube', 'folder', 'photos', 'personal']);
 // 'history' (row 2.714): what Through history showed, so it opens on something new. Read, not played, and nobody's business in a chart.
-export const LEFT_OUT = Object.freeze(['spotify', 'history']);
+export const LEFT_OUT = Object.freeze(['spotify', 'history']);   // and everything else only shown (plays.js isShown)
 
 export const sourceWord = (s) => SOURCE_WORDS[s] || (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : 'Unknown');
 
@@ -68,7 +68,7 @@ export function countedPlays(events, { win = 'week', what = 'all', screen = null
   const { since, until } = windowRange(win, now);
   const rows = playsOf(events, { since, until, screen: screen || null });
   if (what && what !== 'all') return rows.filter((e) => e.data.source === what);
-  return rows.filter((e) => !(leftOut || []).includes(e.data.source));
+  return rows.filter((e) => !(leftOut || []).includes(e.data.source) && !isShown(e.data.source));
 }
 
 // ---------------------------------------------------------------------------------------------

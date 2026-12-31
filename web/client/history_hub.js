@@ -129,10 +129,14 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
     return pick(ids, stats, { now: clock(), rand, recent: Object.keys(stats).filter((id) => ids.includes(id)).sort((p, q) => stats[p].last - stats[q].last) });
   }
   const note = () => { if (sel && sel !== noted) { noted = sel; if (log) log.played(sel); else seen = record(seen, sel, clock()); } };
-  let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null;
-  const subs = new Set(), touched = new Set();
+  let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null, guest = null;
+  const subs = new Set(), touched = new Set(), maps = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
-  const pool = () => (all ||= index ? historyItems(index, { wordsAllowed: words }) : []);
+  const pool = () => {
+    if (all) return all;
+    const own = index ? historyItems(index, { wordsAllowed: words }) : [];
+    return (all = guest && !own.some((x) => x.item.id === guest.id) ? [...own, { item: guest, e: extentOf(guest.when) }].sort(byDate) : own);
+  };
   let pictures = new Map();                     // the item's id to its picture (history_pictures.js)
   const pictured = (id) => pictures.has(id), chosen = () => (list ||= choose(pool(), choice, pictured));
   /** The open one stays open while the choice still has it; else the nearest to it in time, when somebody opened it; else the day's
@@ -195,10 +199,24 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
       // Something from the notes may be outside the choice: the choice opens up to everything, or the timeline and map could not show it.
       if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
       sel = id; opened = true; like = null; note(); tell(); return true; },
+    /** A card another panel is showing (Did you know, row 2.907), opened here whatever it is: with no date or no place of its own it is still
+     *  the open one, and each panel says what it is missing. It may come before the index has. Not noted as shown: that panel has its own order. */
+    lead(item) {
+      if (!item || (item.id === sel && hub.current())) return;
+      const has = (l) => l.some((x) => x.item.id === item.id);
+      if (guest || !has(pool())) { guest = item; all = list = null; if (has(pool()) && !pool().some((x) => x.item === item)) guest = null; }
+      if (!has(chosen())) { choice = cleanChoice(); list = null; }
+      sel = item.id; opened = true; like = null; tell();
+    },
     step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
     /** Somebody pressed one of the panels: a slideshow holds still for them (modules/history.js). */
     touch() { for (const fn of [...touched]) { try { fn(); } catch (err) { console.error('history hub: touch', err); } } },
     onTouch(fn) { touched.add(fn); return () => touched.delete(fn); },
+    /** A map that is showing the open one says so here; a place named on another panel is then something to press (class `to-place`), and `toPlace`
+     *  puts it in the middle. Somebody pressed it, so a slideshow holds still. */
+    onPlace(fn) { maps.add(fn); tell(); return () => { maps.delete(fn); tell(); }; },
+    mapped: () => maps.size > 0,
+    toPlace() { hub.touch(); for (const fn of [...maps]) { try { fn(); } catch (err) { console.error('history hub: the map', err); } } return maps.size > 0; },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
     current: () => chosen().find((x) => x.item.id === sel)?.item || null,

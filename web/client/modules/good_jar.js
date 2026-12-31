@@ -15,8 +15,9 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle, paletteVar } from '../brick_face.js';
 import { jarSvg as jarDrawing } from '../jam_objects.js';
-import { KINDS, NOTE_MAX, newNote, notesIn, noteOfDay, createDraw, agoWords, dateWords } from '../good_jar.js';
+import { KINDS, NOTE_MAX, newNote, notesIn, noteOfDay, agoWords, dateWords } from '../good_jar.js';
 import { esc } from '../quiz_flow.js';
+import { createShown } from '../shown.js';
 
 export const TYPE = 'good_jar';
 export const TITLE = 'Good things jar';
@@ -64,7 +65,8 @@ registerModule(
     const rand = ctx.rand || Math.random;
     const setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms));
     const clearT = ctx.clearTimer || ((h) => clearTimeout(h));
-    const draw = createDraw(rand);
+    // Which note comes out: the shared randomizer (shown.js). None comes twice until all have been out, over days and not only today.
+    const taken = createShown(ctx, 'good-jar', { rand });
     let cfg = { ...DEFAULTS };
     let notes = [];
     let view = 'jar';          // jar | note | put
@@ -97,8 +99,10 @@ registerModule(
 
     function takeOne() {
       said = ''; lastIn = null; kind = null;
-      const n = draw(notes);
+      const id = taken.next(notes.map((x) => x.id));
+      const n = notes.find((x) => x.id === id);
       if (!n) { view = 'jar'; said = 'The jar is empty. Put the first good thing in.'; render(); return; }
+      taken.showed(id);
       out = n.id; view = 'note';
       plink(784); render();
       say(`${n.t} ${dateWords(n.at)}.`);
@@ -228,6 +232,7 @@ registerModule(
         dead = true;
         if (midnight != null) clearT(midnight);
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
+        taken.destroy();
         try { walk?.destroy(); } catch { /* gone */ }
         rootEl?.removeEventListener('click', onClick);
         rootEl?.removeEventListener('input', onInput);

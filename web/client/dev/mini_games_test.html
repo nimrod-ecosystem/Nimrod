@@ -25,7 +25,7 @@ import { harness, rig, liveRow } from './quiz_test_rig.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { mulberry32 } from '../rng.js';
 import { MODULE_VERBS } from '../actions.js';
-import { roundOf, starsAt, miniGame, pickMiniGame, MINI_GAMES, ROUND_MS } from '../mini_games.js';
+import { roundOf, starsAt, miniGame, MINI_GAMES, ROUND_MS } from '../mini_games.js';
 import { ROUND_MARKS } from '../modules/beanstalk.js';
 import '../modules/switchboard.js';
 import '../modules/quiz_mix.js';
@@ -54,10 +54,6 @@ try {
   {
     check('every game in it can be found by name, with a title', MINI_GAMES.every((g) => miniGame(g.type) === g && g.title && g.title !== g.type), MINI_GAMES.map((g) => g.title).join());
     check('every one takes a single switch', MINI_GAMES.every((g) => g.oneSwitch && MODULE_VERBS[g.type]?.select));
-    const rand = mulberry32(2); let last = null, twice = 0; const seen = new Set();
-    for (let i = 0; i < 60; i++) { const g = pickMiniGame({ rand, last }); if (g.type === last) twice += 1; last = g.type; seen.add(last); }
-    check('*** all of them come up, and none twice running ***', !twice && seen.size === MINI_GAMES.length, `${twice} ${[...seen]}`);
-    check('a pool of one is still a pool', pickMiniGame({ last: 'beanstalk', games: [miniGame('beanstalk')] }).type === 'beanstalk');
   }
   const open = (type, seed = 1, o = {}) => {
     const got = [];

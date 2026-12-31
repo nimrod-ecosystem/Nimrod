@@ -376,7 +376,7 @@ try {
     await until(() => !!on('fold:This town'), 3000); on('fold:This town')?.click();
     check(`[${W}] ...the map, and keeping the town, behind another`, await until(() => words() === '◂ This town,On the map,Keep this town', 3000), words());
     on('map')?.click();
-    check(`[${W}] ...the map open: its zoom joins them`, await until(() => words() === '◂ This town,Close the map,Zoom in,Zoom out,Keep this town', 4000), words());
+    check(`[${W}] ...the map open: its zoom joins them`, await until(() => words() === '◂ This town,Close the map,Zoom in,Zoom out,Center,Keep', 4000), words());
     await twoRows(W, 'the map', bars()[0]);
     on('map')?.click(); on('fold:This town')?.click();
 
@@ -408,7 +408,7 @@ try {
     of(past, '[data-hs-act="choose"]').click();
     check(`[${W}] ...Done: its buttons are on the bar again`, await until(() => !seen(of(past, '.dyk-bar')) && !of(past, '[data-hs-act="area"]'), 3000));
     touch(of(map, '[data-hs-where]'));
-    check(`[${W}] *** the map on the bar ***`, await until(() => words() === 'Earlier place,Later place,Zoom in,Zoom out', 4000), words());
+    check(`[${W}] *** the map on the bar ***`, await until(() => words() === 'Earlier place,Later place,Zoom in,Zoom out,Center', 4000), words());
     await twoRows(W, 'the map of history', bars()[0]);
     touch(of(notes, '[data-hs-body]'));
     check(`[${W}] *** the notes on the bar ***`, await until(() => /^(More about this verse,)?Read it$/.test(words()), 4000), words());

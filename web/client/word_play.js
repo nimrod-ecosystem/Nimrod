@@ -23,6 +23,8 @@ import { up } from './quiz_view.js';
 import { whenSharedWords, sharedWordsNow, loadSharedWords } from './shared_words.js';
 import { allowedWords } from './word_filter.js';
 import { kindsOfWord } from './word_meaning.js';
+import { createShown } from './shown.js';
+import { askedId } from './adaptive_play.js';
 
 export const STEPS = Object.freeze(['spell', 'kind', 'meaning', 'meaningVote', 'sentence', 'sentenceVote']);
 const isText = (it) => it?.step === 'meaning' || it?.step === 'sentence';
@@ -124,7 +126,16 @@ const CSS = `
 export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsOf = kindsOfWord }) {
   let api = null;
   let cur = null;                 // { e, step, also, mine: { meaning, sentence } }
-  let used = new Set();
+  // WHICH WORD: the shared randomizer (shown.js), from what this person has been asked on this device. Under the name Quiz mix's Spelling
+  // gives the same words, so one goes on from the other.
+  const shown = createShown(ctx, 'spelling', { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
+  const nameOf = (w) => askedId('spelling', `spelling:${w.word}`);
+  const draw = (list) => {
+    const id = shown.next(list.map(nameOf));
+    if (id == null) return null;
+    shown.showed(id);
+    return list.find((w) => nameOf(w) === id);
+  };
   let judged = 0;                 // spellings and kinds finished: what "3 of 4" is out of
   let kept = [];                  // this sitting's own words: { word, step, mine, theirs, vote }
   let stopWaiting = null;
@@ -135,13 +146,10 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
   const vals = (it) => ({ word: up(it.word), mine: noStop(own(it)), theirs: noStop(theirs(it)) });
   const box = () => ctx.mount?.querySelector?.('[data-wp-text]') || null;
 
-  function deal(rand, map, c) {
+  function deal(map, c) {
     const all = playWords(map, c.playLevel);
     if (!all.length) return null;
-    let left = all.filter((e) => !used.has(e.word));
-    if (!left.length) { used = new Set(); left = all; }
-    const e = left[Math.min(left.length - 1, Math.floor(rand() * left.length))];
-    used.add(e.word);
+    const e = draw(all);
     const w = { e, step: 0, also: new Set(), mine: {} };
     // Many words are more than one kind ("answer"): picking another real one is right too. Without the files, only the pack's.
     Promise.resolve().then(() => kindsOf(e.word)).then((ks) => { w.also = new Set(ks); }).catch(() => {});
@@ -149,7 +157,7 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
   }
 
   function items(c, rand) {
-    if (!playing(c)) { cur = null; return base.items(c, rand); }
+    if (!playing(c)) { cur = null; const one = draw(base.items(c, rand) || []); return one ? [one] : []; }
     const map = sharedWordsNow();
     if (!map.size) {
       loadSharedWords();
@@ -158,7 +166,7 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
     }
     const over = api?.engine.snapshot().phase === 'done';     // Play again: a new word, and a new list
     if (over) { kept = []; judged = 0; }
-    if (!cur || over || cur.step + 1 >= STEPS.length) cur = deal(rand, map, c);
+    if (!cur || over || cur.step + 1 >= STEPS.length) cur = deal(map, c);
     else cur.step += 1;
     return cur ? [{ word: cur.e.word, step: STEPS[cur.step], e: cur.e, mine: cur.mine, also: cur.also, of: cur }] : [];
   }
@@ -273,6 +281,7 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
     },
     destroy(a) {
       stopWaiting?.();
+      shown.destroy();
       ctx.mount?.removeEventListener('keydown', onTyping);
       baseView.destroy?.(a);
     },
