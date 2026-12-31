@@ -264,6 +264,8 @@ import { attachPressFeel, PRESS_MOVE_FIELD, PRESS_SOUND_FIELD } from './press_fe
 import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
+import { BEHIND, behindFields, pickBehind } from './panel_behind.js';   // (row 2.878) a color, a pattern, a shader, or a drawing behind one panel
+import { drawingsIn, ROW as DRAWING_BOOK } from './drawing_kept.js';
 import { createPanelThemes, PANEL_THEME_KEY, panelThemeOf } from './panel_theme.js';   // (row 2.781) one panel's own theme
 import { openAccountLook } from './person_look.js';
 import { ACCESS_THEMES } from './page_sections.js';
@@ -7014,7 +7016,23 @@ export async function mountKiosk(root, {
     paintSwapBtn(controlsEl?.querySelector?.('[data-act="swap"]'), s);
     if (useDashboard) { try { bus.publish(SHELL_STATE, { swap: s }); } catch { /* not load-bearing */ } }
   }
-  const PANEL_INSTANCE_FIELDS = () => [
+  // (row 2.878) Somebody's drawings, for "Which drawing": looked for when that row is shown, and again when "One of your drawings" is picked.
+  let drawingBook = null, drawingBookRead = false, drawingWhy = '';
+  function myDrawings() {
+    if (!drawingBook) { drawingBook = stateFor(DRAWING_BOOK); const mine = drawingBook; Promise.resolve(mine.load?.()).catch(() => {}).then(() => { if (drawingBook === mine) { drawingBookRead = true; menuAgain(); } }); }
+    return drawingBookRead ? drawingsIn(drawingBook.get()) : null;
+  }
+  function dropDrawings() { try { drawingBook?.destroy?.(); } catch { /* gone */ } drawingBook = null; drawingBookRead = false; }
+  function behindRows(rec) {
+    const row = rec?.state?.get?.() || {}, kind = row[BEHIND.kind];
+    let contrast = false; try { contrast = contrastFirst(); } catch { /* not yet */ }
+    let base = ''; try { base = shownPanelSurface(settings.get()); } catch { /* not yet */ }
+    const own = row.instancePanelSurface, solid = (['solid', 'veil', 'clear'].includes(own) ? own : base) === 'solid';
+    const rows = behindFields(row, { mine: kind === 'drawing' ? myDrawings() : null, solid, contrast });
+    if (drawingWhy && kind === 'drawing') rows.at(-1).status = drawingWhy;
+    return rows;
+  }
+  const PANEL_INSTANCE_FIELDS = (rec = null) => [
     // ADVANCED ("Everything"), argued: FOR standard, it is where Mike would look. AGAINST, and it decides it: every
     // panel's tab is walked one stop at a time by a switch user, and this is chosen once, by whoever sets the dashboard
     // up; "⇄ Swap" itself is on the bar at every level. [On Mike's list.]
@@ -7031,6 +7049,7 @@ export async function mountKiosk(root, {
         { value: 'veil', label: 'See-through' },
         { value: 'clear', label: 'Fully clear' },
       ] },
+    ...behindRows(rec),
     // A page that scrolls (row 2.127): offered only while the dashboard is laid out as one - elsewhere it would change
     // nothing, and a row that changes nothing is a stop on the switch walk for nothing.
     ...(isPagePreset(arr?.layout?.()?.preset) ? [PAGE_HEIGHT_FIELD] : []),
@@ -9837,6 +9856,8 @@ export async function mountKiosk(root, {
         onStep: (key, value) => {
           // Quick swap's partner is the dashboard's, kept by panel (see QUICK_SWAP_KEY), not the panel's own row.
           if (key === QUICK_SWAP_FIELD_KEY) { setQuickSwap(rec.id, value); return; }
+          if (key === BEHIND.kind) { drawingWhy = ''; dropDrawings(); }
+          if (key === BEHIND.pick) { const got = pickBehind(value, myDrawings()); drawingWhy = got.why || ''; if (got.set) rec.state.set(got.set); else menuAgain(); return; }      // the drawing goes with it (panel_behind.js)
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
           if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
@@ -9893,7 +9914,7 @@ export async function mountKiosk(root, {
       })();
       const items = fieldItems([
         ...sharedField.filter(Boolean),
-        ...PANEL_INSTANCE_FIELDS().map(normalizeField).filter(Boolean),
+        ...PANEL_INSTANCE_FIELDS(rec).map(normalizeField).filter(Boolean),
         ...fieldsFor(rec.instance.manifest, rec.instance),
         // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
       ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
@@ -10474,7 +10495,7 @@ export async function mountKiosk(root, {
   function plainMenu() { return !viewNow && !menuAll && hostAsksPlain(); }
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
-    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
+    'set:instancePanelSurface', ...Object.values(BEHIND).map((k) => `set:${k}`), 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
     `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {
@@ -13744,6 +13765,7 @@ export async function mountKiosk(root, {
       // (note HZ 1) ...and the computer's voice goes to the next page in line.
       try { voiceLock?.destroy(); } catch { /* already gone */ } voiceLock = null; speechWantRow = null;
       try { offPersonLook?.(); } catch { /* already gone */ } offPersonLook = null;
+      dropDrawings();
       try { offAccountLook?.(); if (!embedded) accountLook?.destroy?.(); } catch { /* already gone */ } accountLook = null;
       try { offEmbedVoice?.(); } catch { /* already gone */ } offEmbedVoice = null;
       try { enrolPanel?.close(); } catch { /* already gone */ } enrolPanel = null; enrolment = null;
