@@ -252,7 +252,7 @@ try {
     touch(cell(1).querySelector('.dyk-card'));
     check(`[${path}] *** touched: they are on the bar, under its name ***`, await until(() => bars().length === 1 && /Did you know/i.test(bars()[0].textContent), 4000), bars().map((b) => b.textContent).join('|'));
     const words = () => [...(bars()[0]?.querySelectorAll('[data-picked]') || [])].map((b) => b.dataset.picked).join();
-    check(`[${path}] previous, read it, next`, /^prev,say,(more,)?next/.test(words()), words());
+    check(`[${path}] previous, read it, next`, /^prev,say,(more,)?(where,)?next/.test(words()), words());
     const said = (key) => bars()[0]?.querySelector(`[data-picked="${key}"]`)?.textContent;
     check(`[${path}] *** they say of what, for the bar has a Next of its own ***`, said('prev') === 'Previous card' && said('next') === 'Next card', `${said('prev')}|${said('next')}`);
     await twoRows(W, 'Did you know?', bars()[0]);

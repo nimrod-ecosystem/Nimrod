@@ -20,6 +20,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountDidYouKnow, verseOfDay, noVerseWords, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
+import { mountFactWhere, nearThen } from '../fact_where.js';
 import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
 import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
@@ -60,7 +61,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -319,6 +320,69 @@ check('a word: "First recorded"; a quote with its year: no second date',
     worth = 0; el.querySelector('[data-dyk-act="next"]').click();
     check('set to none, nothing waits and nothing is paid', !wait.q.length);
     p.destroy(); fp.destroy(); other.destroy();
+  }
+
+  section('*** a map and a timeline beside a card that has a place or a date (row 2.907; Mike, 2026-12-30) ***');
+  {
+    const when = (y) => ({ from: String(y) });
+    const F = (id, more = {}) => ({ kind: 'fact', id, text: `Fact ${id}.`, topic: 'space', status: 'verified', ...more });
+    const place = { name: 'Cape Canaveral, Florida', lat: 28.39, lon: -80.6 };
+    const dated = buildIndex([pack('facts', [F('both', { when: when(1969), place }), F('date', { topic: 'art', when: when(1970) }), F('near', { topic: 'music', when: when(1975) }),
+      F('far', { topic: 'math', when: when(1500) }), F('none', { topic: 'nature' })])]);
+    const id = (x) => dated.byId.get(x);
+    const near = nearThen(dated, id('both'), { nowYear: 2026 });
+    check('*** the line: the fact first, then what was near it, and not what was 400 years off or has no date ***', J(near.map((x) => x.text)) === J(['Fact both.', 'Fact date.', 'Fact near.']), J(near.map((x) => x.text)));
+    check('no date, no line', nearThen(dated, id('none')).length === 0);
+
+    const stage = document.getElementById('stage'), timers = fakeTimers();
+    const st = memState({ sameOrder: true, show: 'fact' });
+    const p = mountDidYouKnow(stage, { getIndex: async () => dated, state: st, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    await settle();
+    const go = (x) => { for (let i = 0; i < 12 && p.current().id !== x; i++) p.next(); return p.current().id === x; };
+    const btn = () => stage.querySelector('[data-dyk-act="where"]'), box = () => stage.querySelector('[data-dyk-where-box]');
+    const wait = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25)); return !!f(); };
+    check('(setup) the card with no place and no date is up', go('none'));
+    check('*** a card with neither offers neither ***', !btn() && !p.buttons().some((b) => b.key === 'where'));
+    go('date');
+    check('a date and no place: "Dates"', btn()?.textContent === 'Dates');
+    go('both');
+    check('*** both: "Map and dates", for the bar too, and nothing opens by itself ***', p.buttons().some((b) => b.key === 'where' && b.label === 'Map and dates') && !box());
+    p.where();
+    check('*** opened: the map and the line are drawn, and the words stay up ***', await wait(() => stage.querySelector('[data-fw-map] canvas') && stage.querySelectorAll('.fw-line .tl-mark').length === 3) && /Fact both/.test(stage.querySelector('[data-dyk-card]').textContent),
+      box()?.innerHTML.slice(0, 300));
+    const r = (el) => el.getBoundingClientRect(), side = r(box()), card = r(stage.querySelector('[data-dyk-card]'));
+    check('in a wide panel they stand side by side, and inside it', card.right <= side.left && side.right <= r(stage).right && side.width > 100 && r(stage.querySelector('[data-fw-map]')).height >= 100, J([card, side]));
+    check('the line has no buttons or card of its own on show', !r(stage.querySelector('.fw-line .tl-buttons')).height && !r(stage.querySelector('.fw-line .tl-card')).height);
+    stage.querySelector('.fw-line [data-tl-id="d2"]').click();
+    check('*** a mark pressed says what it was, and the card stays ***', /^1975: Fact near/.test(stage.querySelector('[data-fw-then]').textContent) && p.current().id === 'both', stage.querySelector('[data-fw-then]').textContent);
+    const canvas = stage.querySelector('[data-fw-map] canvas');
+    p.refresh();
+    check('a card drawn again keeps the same map', stage.querySelector('[data-fw-map] canvas') === canvas && !!canvas);
+    check('the bar says how to put them away', p.buttons().find((b) => b.key === 'where').label === 'Hide map and dates');
+    stage.style.width = '300px'; stage.style.height = '620px';
+    await new Promise((f) => setTimeout(f, 60));
+    check('in a tall panel they stand under the card', r(stage.querySelector('[data-dyk-card]')).bottom <= r(box()).top);
+    stage.style.width = stage.style.height = '';
+    p.where();
+    check('pressed again, they go', !box());
+    p.where(); timers.fire(); await settle();
+    check('*** the next card closes them ***', !box());
+    st.set({ mapDates: 'always' }); p.refresh(); go('date');
+    check('*** Always: open by itself, a line and no map for one with no place, and no button to ask ***', await wait(() => stage.querySelector('.fw-line .tl-mark')) && !stage.querySelector('[data-fw-map]') && !btn());
+    go('none');
+    check('...and one with neither has the whole panel', !box() && !stage.querySelector('.dyk-both'));
+    p.destroy();
+    const small = mountDidYouKnow(stage, { getIndex: async () => dated, state: memState({ sameOrder: true, show: 'fact', mapDates: 'always' }), maps: false, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+    await settle();
+    let shown = false; for (let i = 0; i < 5; i++) { shown ||= !!box() || !!btn(); small.next(); }
+    check('a small card in a game has neither', !shown);
+    small.destroy();
+    const lost = document.createElement('div');
+    const v = mountFactWhere(lost, { item: id('both'), index: dated, makeMap: async () => { throw new Error('test: no map'); } });
+    await v.ready; await settle();
+    check('a map that does not load says so, and the line still shows', /map did not load/.test(lost.textContent) && lost.querySelectorAll('.tl-mark').length === 3, lost.textContent);
+    v.destroy();
+    stage.innerHTML = '';
   }
 
   section('registered, reachable, listed');

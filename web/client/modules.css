@@ -1936,6 +1936,17 @@ html[data-live-scene] body{background:transparent}
 .dyk blockquote{margin:0}
 .dyk-bar{display:flex;gap:10px;flex-wrap:wrap}
 .dyk-bar[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
+/* A map and a line beside the card (row 2.907, fact_where.js): next to it in a wide panel, under it in a tall one. The card's words are sized by its
+   own half (its container), as they are by the panel when it has the panel to itself. */
+.dyk-both{flex:1;min-height:0;display:flex;gap:max(10px,3cqmin)}
+.dyk-both>.dyk-card{flex:1 1 0;min-width:0;min-height:0;container-type:size;justify-content:safe center}
+.fw{flex:1 1 0;min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:clamp(12px,3cqmin,24px);line-height:1.3}
+.fw-map{position:relative;flex:1 0 110px;overflow:hidden;border-radius:max(8px,1.6cqmin)}
+.fw-line{flex:1 0 150px}
+.fw-line .tl{padding:0;justify-content:safe center}
+.fw-line .tl-card,.fw-line .tl-buttons{display:none}   /* the card is beside it already, and buttons are the bar's */
+.fw-small{margin:0}
+@container (max-aspect-ratio:1/1){ .dyk-both{flex-direction:column} }
 /* More about a verse (verse_more.js). In .dyk, so its buttons are the panel's own. */
 .vm-ref{margin:0;font-weight:700;font-size:clamp(13px,4cqmin,28px)}
 .vm-body{flex:1;min-height:0;overflow:auto;font-size:clamp(15px,4.2cqmin,34px);line-height:1.4}
