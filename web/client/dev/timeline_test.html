@@ -190,6 +190,26 @@ try {
     p.destroy(); stage.innerHTML = '';
   }
 
+  section('a point for one opened by a press (2026-12-30)');
+  {
+    const stage = document.getElementById('stage');
+    let row = {};
+    const log = [];
+    const facts = { opened: (it) => log.push(it.id), closed: () => log.push('-') };
+    const p = mountTimeline(stage, { getIndex: async () => INDEX, facts, state: { get: () => row, set: (x) => { row = { ...row, ...x }; } }, now: () => NOW });
+    await tick(); await tick();
+    check('opening it pays for nothing', !log.some((x) => x !== '-'), J(log));
+    log.length = 0; stage.querySelector('[data-tl-act="next"]').click();
+    check('*** Later opens one ***', J(log) === J(['f2']), J(log));
+    log.length = 0; p.goYear(1450);
+    check('*** a year from a link does not, and ends the wait ***', J(log) === J(['-']), J(log));
+    log.length = 0; stage.querySelector('[data-tl-id="f5"]').click(); p.prev(); p.say();
+    check('a mark, a switch, and Read it do', log.length === 3 && log[0] === 'f5' && !log.includes('-') && log[1] === log[2], J(log));
+    log.length = 0; row = { ...row, sel: 'f1' }; p.refresh();
+    check('changed from somewhere else, the wait ends', J(log) === J(['-']), J(log));
+    p.destroy(); stage.innerHTML = '';
+  }
+
   section('the module');
   {
     const { familiar, LANDMARKS, PERIODS, articleOf } = await import('../time_landmarks.js');

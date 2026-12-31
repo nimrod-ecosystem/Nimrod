@@ -600,6 +600,32 @@ try {
     check('a panel saved under "lesson_player" plays the same lesson', old.probe().title === 'Numbers 0 to 9');
     old.done();
   }
+  section('*** A FINISHED LESSON COUNTS THE MINUTES SPENT ON IT (Mike, 2026-12-30) ***');
+  {
+    let t = 1e12;
+    const events = [], paid = () => events.filter((e) => e.data?.source === 'lessons');
+    const makeEvents = () => ({ append: async (kind, data) => { events.push({ kind, data, created_at: 'now' }); }, load: async () => ({ events }),
+      get: () => ({ events }), subscribe: () => () => {}, startPolling() {}, destroy() {} });
+    const extra = { makeEvents, now: () => t }, wait = () => new Promise((r) => setTimeout(r, 10));
+    const through = (w, ms) => { for (let i = 0; i < 200 && w.probe().at < w.probe().total; i++) { t += ms; w.q('[data-lp-act="next"]')?.click(); } };
+    const quick = mountLesson(fakeRow({ form: 'slides' }), extra); through(quick, 100); await wait();
+    check('*** pressed through in a few seconds: nothing ***', !paid().length, J(paid()));
+    quick.done();
+    const st = fakeRow({ form: 'slides' }), a = mountLesson(st, extra), parts = a.probe().total;
+    t += 60000; a.q('[data-lp-act="next"]').click(); a.done();
+    const b = mountLesson(st, extra); through(b, 60000); await wait();
+    check('*** a minute a part, in two sittings: every minute, once, as School points ***', paid().length === 1 && paid()[0].data.type === 'School' && paid()[0].data.minutes >= parts && paid()[0].data.amount === paid()[0].data.minutes && paid()[0].data.tags.includes('lesson:numbers-0-9'), J([parts, paid()]));
+    b.done();
+    events.length = 0;
+    const c = mountLesson(fakeRow({ form: 'slides' }), extra); t += 5 * 3600000; through(c, 0); await wait();
+    check('*** left on one part all afternoon: three minutes ***', paid()[0]?.data.minutes === 3, J(paid()));
+    c.done(); events.length = 0;
+    const d = mountLesson(fakeRow({ form: 'watch' }), extra);
+    for (let i = 0; i < 400 && d.probe().at < d.probe().total; i++) { t += 60000; d.timers.fire(); await Promise.resolve(); }
+    await wait();
+    check('*** Watch playing to nobody, to the end: nothing ***', d.probe().at === d.probe().total && !paid().length, J([d.probe(), paid()]));
+    d.done();
+  }
   section('*** a Lineup\'s turn (row 2.108: Lessons replace Educational) ***');
   {
     const w = mountLesson(fakeRow({ form: 'watch' }));

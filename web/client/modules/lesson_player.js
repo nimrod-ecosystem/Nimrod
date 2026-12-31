@@ -54,6 +54,7 @@ import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // 
 export const COURSE_PREFIX = 'course:';
 /** A course's class file, fetched when it is played (lessons/courses/<id>/class_NNN.json). */
 export const classURL = (courseId, file) => new URL(`../lessons/courses/${encodeURIComponent(courseId)}/${encodeURIComponent(file)}`, import.meta.url).href;
+import { createPointsLedger, SCHOOL_TYPE } from '../points.js';   // a finished lesson's minutes (2026-12-30)
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
@@ -75,6 +76,13 @@ export const DEFAULT_LESSON_FORM = 'slides';   // the header, "DEFAULT"
 //                        as it always did. [A guess, on Mike's list.]
 export const WATCH_HOLD_MS = 3000;
 export const ASK_WAIT_MS = 30000;
+// A FINISHED LESSON'S MINUTES GO TO THE POINTS (Mike, 2026-12-30: a point is about a minute of learning). The minutes are the ones spent,
+// not the ones a class says it takes: pressing through to the end earns what it took, so there is nothing to gain by it, and taking a
+// lesson again is learning again. No press in the whole lesson: nothing is paid, since Watch plays on a screen nobody may be looking at.
+// AGAINST: somebody watching quietly gets nothing for it; they can mark it on the Quests panel.
+// PART_MAX_MS: the most one part counts for. Three minutes is the longest part said slowly and a question thought over; a screen left on a
+// part all afternoon counts three minutes and no more.
+export const PART_MAX_MS = 3 * 60 * 1000;
 // How long the AI on this computer is given to write a lesson. The transcript quiz measured a 7B model on a CPU-only
 // desktop at 1-4 minutes for three questions; a whole lesson is far more, so the same 15 minutes it defaults to, with
 // Cancel on screen the whole time. [A guess, on Mike's list; a setting when anybody needs another.]
@@ -639,6 +647,7 @@ function lessonsModule(ctx) {
     let fresh = true;           // just arrived: too big means the teaching first. Once the question has shown, it stays.
     let unsized = false;        // drawn with no size (hidden, not laid out yet), so whether it fits is not known
     let finished = false;       // this lesson's end was reached (and told to the log) since it last started over
+    let spent = 0, partAt = null, touched = false, ledger = null;   // the minutes on it, and whether anybody pressed
     let unlocks = null;         // lessons.js's log of finished lessons, made when first needed
     const rows = [];            // the two question rows, to let go of
     let tlog = null;            // the transcript quiz's review log (its approved questions go to the games too)
@@ -756,6 +765,9 @@ function lessonsModule(ctx) {
       // (2026-12-13) the questions where the setting puts them (placeQuestions).
       beats = lesson ? placeQuestions([...beatsOf(lesson), ...closingBeats(lesson, { otherSide: otherSideOn() })], setting('questions', 'during')) : [];
       at = Math.max(0, Math.min(beats.length, Number(state?.get?.()?.at) || 0));
+      const had = state?.get?.()?.spent;
+      partAt = null; touched = false;
+      spent = lesson && had?.key === lessonKeyNow() ? Math.max(0, Number(had.ms) || 0) : 0;
     }
     /** On to the course's next class, from its start. */
     function nextClass() {
@@ -825,7 +837,26 @@ function lessonsModule(ctx) {
       try { ctx.output?.cancel?.(speechId); } catch { /* already said */ }
       speechId = null;
     }
-    function keepAt() { try { state?.set?.({ at }); } catch { /* memory only */ } }
+    function keepAt() { try { state?.set?.({ at, spent: { key: lesson ? lessonKeyNow() : '', ms: Math.round(spent) } }); } catch { /* memory only */ } }
+    // The time on this lesson (PART_MAX_MS), kept with where it got to, so one taken in two sittings counts both.
+    const clockNow = () => (typeof ctx.now === 'function' ? ctx.now() : Date.now());
+    function spend(going = begun && !paused) {
+      const t = clockNow();
+      if (partAt != null && at < beats.length) spent += Math.max(0, Math.min(PART_MAX_MS, t - partAt));
+      partAt = going ? t : null;
+    }
+    function payLesson() {
+      const minutes = Math.floor(spent / 60000);
+      spent = 0;
+      const pressed = touched;
+      touched = false;
+      if (!pressed || minutes < 1 || !lesson || typeof ctx.makeEvents !== 'function') return;
+      try {
+        ledger = ledger || createPointsLedger({ makeEvents: ctx.makeEvents, bus: bus || null });
+        Promise.resolve(ledger.award({ amount: minutes, minutes, type: SCHOOL_TYPE, source: 'lessons', subject: lesson.about.subject || 'Lessons',
+          tags: ['lesson', `lesson:${lessonKeyNow()}`], note: lessonTitleNow() })).catch((e) => console.error('lessons: points', e));
+      } catch (e) { console.error('lessons: points', e); }
+    }
     const paceMs = () => Math.max(500, Number(setting('holdMs', WATCH_HOLD_MS)) || WATCH_HOLD_MS);
     /** How long a question waits for its answer, or null: until it is answered. */
     function askWaitMs() {
@@ -845,10 +876,12 @@ function lessonsModule(ctx) {
     function go(n) {
       stopTimer();
       hush();
+      spend();
       at = Math.max(0, Math.min(beats.length, n));
       picked = null; lit = -1;
       step = null; shrink = 0; fresh = true;
       if (at === 0) finished = false;
+      if (at >= beats.length) payLesson();
       keepAt();
       render();
       enter();
@@ -945,6 +978,7 @@ function lessonsModule(ctx) {
     function begin() {
       if (begun || dead) return false;
       begun = true; paused = false;
+      spend();
       report(true);
       render();
       enter();
@@ -953,6 +987,8 @@ function lessonsModule(ctx) {
     function pauseLesson() {
       if (!begun) return;          // waiting for Start: nothing is playing to pause
       paused = true;
+      spend();
+      if (lesson) keepAt();
       stopTimer();
       hush();
       report(false);
@@ -962,12 +998,13 @@ function lessonsModule(ctx) {
       if (begin()) return;
       if (!paused) { if (timer == null && !after.pending()) enter(); return; }
       paused = false;
+      spend();
       report(true);
       render();
       enter();
     }
     // A press while it waits is Start, and nothing else.
-    const gateInput = () => (!begun && !maker ? (begin(), true) : false);
+    const gateInput = () => (!begun && !maker ? (touched = true, begin(), true) : false);
 
     // (2026-12-13) At the end, each person's score in this lesson: "Sam: 4 of 5 right". Nothing when nobody answered.
     function scoresHTML() {
@@ -1150,11 +1187,13 @@ function lessonsModule(ctx) {
       stopTimer();
       hush();
       picked = a;
+      touched = true;
       render();
       keepAnswer(b);
       sayResult(b);
     }
     function act(name) {
+      touched = true;
       if (name === 'next') forward();
       else if (name === 'back') backward();
       else if (name === 'again') go(0);
@@ -1565,6 +1604,7 @@ function lessonsModule(ctx) {
         startOrWait(ctx, { decide: () => lessonStartsByItself(cfg, { alone: panelAlone(ctx) }), waiting: () => !dead && !begun,
           start: (late) => { if (late) begin(); else begun = true; } });
         report(begun);
+        spend();
         render();
         enter();
         if (at >= beats.length) finished = true;   // it opened at the end: told already, when it got there
@@ -1580,7 +1620,7 @@ function lessonsModule(ctx) {
           } catch { tlog = null; routeQuestions(); }
         } else routeQuestions();
       },
-      onShow() { if (unsized) { refit(); if (step === 'teach') return; } if (!paused && timer == null && !after.pending()) enter(); },
+      onShow() { spend(); if (unsized) { refit(); if (step === 'teach') return; } if (!paused && timer == null && !after.pending()) enter(); },
       // "Which lesson" offers the account's own lessons too (board.js's pattern: what only the mounted panel knows).
       settingsChoices: () => ({ lessonId: allLessons().map((l) => ({ value: l.id,
         label: l.made ? `${l.label} (made)` : l.file ? `${l.label} (your Lessons folder)`
@@ -1600,7 +1640,7 @@ function lessonsModule(ctx) {
             hint: `“${cur.label}”, made on this account`, run: () => openMaker('remove') }] : []),
         ];
       },
-      onHide() { stopTimer(); try { state?.flush?.(); } catch { /* nothing to do */ } },
+      onHide() { stopTimer(); spend(false); if (lesson) keepAt(); try { state?.flush?.(); } catch { /* nothing to do */ } },
       onResize() { refit(); },
       destroy() {
         dead = true;
@@ -1623,6 +1663,7 @@ function lessonsModule(ctx) {
         hush();
         for (const r of rows) { try { r.destroy?.(); } catch { /* gone */ } }
         try { unlocks?.destroy?.(); } catch { /* gone */ }
+        try { ledger?.destroy?.(); } catch { /* gone */ }
         try { tlog?.destroy?.(); } catch { /* gone */ }
         try { record?.destroy?.(); } catch { /* gone */ }
         report(false);
