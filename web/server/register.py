@@ -48,6 +48,7 @@ ONE_HOME = {
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
     r'[/\'"`]plain_meanings/': ('word_meaning.js', 'reading our own plain meanings of the common words'),
     r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
+    r'[/\'"`]word_origins_wiktionary/': ('word_origin.js', 'reading where a word came from, from Wiktionary (share-alike: shown on a card, copied nowhere)'),
 }
 
 # THE SHARED PARTS, BY THE WORDS PEOPLE USE (Mike, 2026-12-24: "is there already a timer? Is there already a scoreboard? Okay,

@@ -28,6 +28,7 @@ import { loadResearch, sharedResearch, forgetResearchForTest } from '../research
 import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
+import { originHtml, withOrigin, loadOrigins } from '../word_origin.js';   // where a word came from (row 2.907)
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
@@ -193,7 +194,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
-  return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${src}`;
+  return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${item.kind === 'word' ? originHtml(item) : ''}${src}`;
 }
 
 // *** THE CREDIT (note FV, 2026-11-08). *** A word's meaning is REWORDED from its source, so it says "based on ... reworded" with
@@ -227,12 +228,13 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
   const joined = () => (base ? { ...base, items: extra.length ? [...(base.items || []), ...extra] : base.items } : null);
   let list = [];
+  let words = null, asking = null;
   let timer = null;
   let torn = false;
   // MORE ABOUT THE VERSE (row 2.714; verse_more.js): in the card's place until Back, for a verse that has more. Loaded at the press.
@@ -320,6 +322,12 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     list = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
     // Their level was not picked here, so it never empties a panel (a topic whose only words are basic ones).
     if (!list.length && cfg().wordLevel === 'auto') list = all;
+    // Where each word came from, read once a page and only when words are shown (`origins`; word_origin.js).
+    if (words) list = list.map((it) => withOrigin(it, words));
+    else if (origins && !asking && list.some((it) => it.kind === 'word')) {
+      asking = Promise.resolve().then(origins).then((w) => { if (torn) return; words = w; recompute(); if (current()?.origin) render(); },
+        (err) => { asking = null; console.warn('didyouknow: where words came from', err); });
+    }
   }
   function current() { return list.length ? list[pos() % list.length] : null; }
   function arm() {
@@ -517,7 +525,7 @@ registerModule(
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
-        panel = mountDidYouKnow(mount, { facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        panel = mountDidYouKnow(mount, { origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),

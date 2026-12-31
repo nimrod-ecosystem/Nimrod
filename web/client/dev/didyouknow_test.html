@@ -21,6 +21,7 @@
 <script type="module">
 import { mountDidYouKnow, verseOfDay, noVerseWords, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
 import { mountFactWhere, nearThen } from '../fact_where.js';
+import { loadOrigins, originHtml, withOrigin } from '../word_origin.js';
 import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
 import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
@@ -383,6 +384,30 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('a map that does not load says so, and the line still shows', /map did not load/.test(lost.textContent) && lost.querySelectorAll('.tl-mark').length === 3, lost.textContent);
     v.destroy();
     stage.innerHTML = '';
+  }
+
+  section('*** where a word came from, and when (row 2.907; Mike, 2026-12-30) ***');
+  {
+    const origins = await loadOrigins();
+    const cards = site.items.filter((i) => i.kind === 'word').map((i) => withOrigin(i, origins));
+    const known = cards.filter((i) => i.origin);
+    // 540 of 592 cards on 2026-12-30. Under four in five: the words changed, and word_origins_wiktionary.py has not been run since.
+    check('*** most of the site\'s own word cards have one ***', known.length > cards.length * 0.8, `${known.length} of ${cards.length}`);
+    const w = cards.find((i) => i.word === 'pillow'), h = cardHtml(w, { showSource: false });
+    check('the card says it, and names the page it is from even with sources off', /Where it came from: .*Old English/.test(h) && /en\.wiktionary\.org\/wiki\/pillow \(CC BY-SA 4\.0\)/.test(h), h);
+    check('*** a date somebody read says when it was first written, and the card can go on the line ***', /First recorded: 1754/.test(cardHtml(cards.find((i) => i.word === 'serendipity'))));
+    check('a word nobody has a date for says none', !w.when && !/First recorded/.test(h));
+    check('a card without one is as it was, and so is a fact', originHtml(ix.byId.get('f1')) === '' && withOrigin(ix.byId.get('f1'), origins) === ix.byId.get('f1') && withOrigin(ix.byId.get('w1'), {}) === ix.byId.get('w1'));
+    check('...and a word named like something of the language\'s own', !withOrigin({ kind: 'word', word: 'constructor', partOfSpeech: 'noun' }, origins).origin);
+    const el = document.createElement('div');
+    const p = mountDidYouKnow(el, { getIndex: async () => ix, state: memState({ show: 'word' }), origins: async () => ({ all: { determiner: { from: 'Old English eall' } } }), setTimer: () => 1, clearTimer: () => {} });
+    await settle();
+    check('it comes to the card that is up once it is read', /Old English eall/.test(el.textContent), el.textContent);
+    p.destroy();
+    const q = mountDidYouKnow(el, { getIndex: async () => ix, state: memState({ show: 'word' }), origins: async () => { throw new Error('test: not there'); }, setTimer: () => 1, clearTimer: () => {} });
+    await settle();
+    check('when it cannot be read, the card is still there', q.current()?.id === 'w1' && !/Where it came from/.test(el.textContent));
+    q.destroy();
   }
 
   section('registered, reachable, listed');
