@@ -1980,7 +1980,10 @@ html[data-live-scene] body{background:transparent}
 .fills>.fills-over button{pointer-events:auto;text-shadow:var(--see-words,none)}
 .fills>.fills-over p{margin:0}
 .vm-under{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.vm-zoom{display:flex;gap:8px}
+/* A place's name that takes the map there (to_place.js): underlined with dots, so it can be told from the words round it. */
+.to-place{cursor:pointer;pointer-events:auto;text-decoration:underline dotted;text-underline-offset:.2em}
+.to-place:hover{text-decoration-style:solid}
+.vm-zoom{display:flex;gap:8px;flex-wrap:wrap}
 .vm-zoom button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(14px,3.6cqmin,28px)/1.1 var(--font,inherit);cursor:pointer}
 .vm .dyk-bar button{font-size:clamp(14px,3.6cqmin,32px);flex:1 1 auto}
