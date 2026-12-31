@@ -3480,13 +3480,15 @@ export async function mountKiosk(root, {
     // screen's own rows for the theme's moving scene (the ones the ⚙ menu's Theme tab shows, written the same way).
     // Not on an embed (its page owns the background), nor where this screen's layout cannot be changed here.
     background: () => (embedded || !canChangeLayout() ? null : backgroundInfo()),
+    panelActions: (id) => (embedded || !canChangeLayout() ? [] : behindActions(id)),
   });
   // Home's backdrop list (home_profile.js), loaded the first time the background is edited; until then the card has the
   // scene's own rows only, and is drawn again with the list once it is here.
   let homeSceneLib = null;
   let homeSceneLoading = null;
   function loadHomeScenes() {
-    if (homeSceneLib || homeSceneLoading) return;
+    if (homeSceneLib) return Promise.resolve();
+    if (homeSceneLoading) return homeSceneLoading;
     homeSceneLoading = import('./home_profile.js').then((m) => {
       homeSceneLib = m;
       try {
@@ -3494,6 +3496,15 @@ export async function mountKiosk(root, {
         if (a && (a.id === BACKGROUND_PANEL_ID || (a.id === ROOM_PANEL_ID && (!a.target || a.target === 'room')))) arr.editSelect(a.target || null);
       } catch { /* not being edited */ }
     }).catch((err) => console.error('kiosk: the backdrop list', err)).finally(() => { homeSceneLoading = null; });
+    return homeSceneLoading;
+  }
+  /** "Put this behind the others", or back in front, on a panel being edited (2026-12-31, row 2.864). */
+  function behindActions(id) {
+    const now = arr.layout?.() || null, behind = now?.scene?.kind === 'room' && (now.placed || []).some((p) => p?.id === id && p.slot === 'behind');
+    const go = (make) => loadHomeScenes().then(() => changeScene((layout, o) => make(homeSceneLib, layout, o))).catch((err) => console.error('kiosk: behind the others', err));
+    return [behind
+      ? { id: 'in-front', label: 'Bring this back in front', note: 'it goes to a free place, and the background is the theme’s again', run: () => go((lib, layout, o) => lib.bringInFront(layout, o)) }
+      : { id: 'behind', label: 'Put this behind the others', note: 'it fills the screen, with your other panels in front of it', run: () => go((lib, layout, o) => lib.putBehind(layout, id, o)) }];
   }
   function backgroundInfo() {
     loadHomeScenes();
@@ -3576,7 +3587,7 @@ export async function mountKiosk(root, {
     // Your pictures or a video (`sceneWants`): a panel of that kind already here, one that is not showing first; else a new one.
     const wants = homeSceneLib.sceneWants(id);
     let behind = null, added = false;
-    if (wants) {
+    if (wants && wants !== 'any') {       // ('any': the panel is picked in the spot's own row)
       const used = new Set(homeSceneLib.layoutIds((doc.get?.() || {}).kiosk?.layout));
       const have = mods.filter((m) => m.type === wants);
       behind = (have.find((m) => !used.has(m.id)) || have[0])?.id || null;
@@ -3584,8 +3595,14 @@ export async function mountKiosk(root, {
         try { behind = (await addBehind(wants)).id; added = true; } catch (err) { console.error('kiosk: a panel for the background', err); return false; }
       }
     }
+    return changeScene((layout, o) => homeSceneLib.applyScene(layout, id, { ...o, behind }), { added });
+  }
+  /** Change what is behind the panels: `make(layout, { theme, ids })` -> { layout, theme }, saved and drawn. `added`: a panel was made for it. */
+  async function changeScene(make, { added = false } = {}) {
+    if (!homeSceneLib || !canChangeLayout()) return false;
+    const doc = layoutDoc(), mods = arr.profile()?.modules || [];
     const cur = (doc.get?.() || {}).kiosk || {};      // (as it is after the wait)
-    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id), behind });
+    const r = make(cur.layout ?? null, { theme: shownTheme(), ids: mods.map((m) => m.id) });
     if (!r) return false;
     if (r.theme !== undefined && r.theme !== shownTheme()) lookWrite('theme', r.theme);
     if (JSON.stringify(r.layout ?? null) === JSON.stringify(cur.layout ?? null)) return true;
