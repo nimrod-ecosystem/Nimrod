@@ -379,6 +379,14 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('a small card in a game has neither', !shown);
     small.destroy();
     const lost = document.createElement('div');
+    // 2026-12-30, seen on a screen: the map opened on the equator, because one with the whole world in view cannot move up or down.
+    const frame = document.createElement('div'); frame.style.cssText = 'width:600px;height:500px;display:flex'; document.body.append(frame);
+    let made = null; const real = await import('../world_map.js');
+    const w0 = mountFactWhere(frame, { item: id('both'), index: dated, makeMap: async () => ({ ...real, createWorldMap: (...a) => (made = real.createWorldMap(...a)) }) });
+    await w0.ready;
+    const seenAt = made.look(), spotAt = id('both').place;
+    check('*** the map opens on the place, close in ***', made.level() === 3 && Math.abs(seenAt.lat - spotAt.lat) < 0.5 && Math.abs(seenAt.lon - spotAt.lon) < 0.5, JSON.stringify([seenAt, spotAt]));
+    w0.destroy(); frame.remove();
     const v = mountFactWhere(lost, { item: id('both'), index: dated, makeMap: async () => { throw new Error('test: no map'); } });
     await v.ready; await settle();
     check('a map that does not load says so, and the line still shows', /map did not load/.test(lost.textContent) && lost.querySelectorAll('.tl-mark').length === 3, lost.textContent);

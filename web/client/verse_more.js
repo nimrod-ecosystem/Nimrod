@@ -143,6 +143,7 @@ export function mountVerseMore(mount, { item, onlyChecked = true, load = loadVer
       live = mod.createWorldMap(body.querySelector('[data-vm-world]'), { places: spots, at: spots[0].id, onPick: (p) => live?.show(p) });
       // Three steps in: a country and its neighbors, which says where a town is. The whole world is too far off to, and closer is all land.
       live.zoom(3);
+      live.show(spots[0].id);      // again: with the whole world in view the map cannot move up or down, so it opened on the equator
     } else if (id === 'words') {
       const got = await Promise.all(more.words.map(async (w) => {
         if (w.means) return { ...w, credit: '' };

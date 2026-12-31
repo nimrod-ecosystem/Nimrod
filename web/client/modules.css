@@ -1945,7 +1945,8 @@ html[data-live-scene] body{background:transparent}
 .fw-map{position:relative;flex:1 0 110px;overflow:hidden;border-radius:max(8px,1.6cqmin)}
 .fw-line{flex:1 0 150px}
 .fw-line .tl{padding:0;justify-content:safe center}
-.fw-line .tl-card,.fw-line .tl-buttons{display:none}   /* the card is beside it already, and buttons are the bar's */
+.fw-line .tl-tick,.fw-line .tl-band{font-size:14px}
+.fw-line .tl-card,.fw-line .tl-buttons,.fw-line [data-tl-more]{display:none}   /* the card is beside it already, and buttons are the bar's */
 .fw-small{margin:0}
 @container (max-aspect-ratio:1/1){ .dyk-both{flex-direction:column} }
 /* More about a verse (verse_more.js). In .dyk, so its buttons are the panel's own. */

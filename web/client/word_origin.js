@@ -35,5 +35,5 @@ export function originHtml(item) {
   const o = item?.origin;
   if (!o) return '';
   return `${o.from ? `<p class="dyk-origin" data-dyk-origin>Where it came from: ${esc(o.from)}</p>` : ''}
-    <p class="dyk-source" data-dyk-origin-source>${o.from ? 'Where it came from' : 'The date'}: Wiktionary, ${esc(o.page)} (CC BY-SA 4.0), shortened</p>`;
+    <p class="dyk-source" data-dyk-origin-source>${o.from ? 'Origin' : 'Date'} from Wiktionary, ${esc(o.page)} (CC BY-SA 4.0), shortened</p>`;
 }
