@@ -126,18 +126,21 @@ check("a sign's letters: a straight quote, no accent, and a space for what it ca
 U = f"/api/device/sign/{robin}"
 w0 = c.get(U + "?words=1", headers=H_("pat")).json()
 check("*** never chosen: no words, so a Dial keeps its own ***", w0 == {"status": "", "words": None, "colors": ""}, str(w0))
-w1 = c.put(U, json={"words": '  dnd "any"  words\n at all '}, headers=H_("pat"))
+w1 = c.post(U, json={"words": '  dnd "any"  words\n at all '}, headers=H_("pat"))
 check("*** typed on a Dial: kept as typed, on one line ***", w1.status_code == 200 and w1.json()["words"] == 'dnd "any" words at all', w1.text)
 row = c.get(f"/api/people/{robin}/state/sign", headers=H_("pat")).json()
 check("*** in the person's own row, where their screens read it ***", row["data"] == {"words": 'dnd "any" words at all'}, str(row))
 c.put(f"/api/people/{robin}/state/sign", json={"data": {"words": "Hi", "colors": "against"}, "base_version": row["version"]}, headers=H_("pat"))
 w2 = c.get(U + "?words=1&who=person", headers=H_("pat")).json()
 check("*** changed on a screen, a Dial hears it ***", w2 == {"status": "", "words": "Hi", "colors": "against"}, str(w2))
-w3 = c.put(U, json={"words": ""}, headers=H_("pat")).json()
+w3 = c.post(U, json={"words": ""}, headers=H_("pat")).json()
 check("the colors are kept, and no words is not the same as never chosen", w3 == {"words": "", "colors": "against"}, str(w3))
 check("*** a Dial that does not ask is told only the status, as before ***", c.get(U, headers=H_("pat")).json() == {"status": ""})
-check("longer than a sign takes is cut", len(c.put(U, json={"words": "x" * 900}, headers=H_("pat")).json()["words"]) == ss.SIGN_SAYS_MAX)
-no = [c.put(f"/api/device/sign/{p}", json={"words": "mine"}, headers=H_(u)) for p, u in ((robin, "mike"), (robin, "eve"), ("nosuchperson0", "eve"))]
+w4 = c.post(U, json={"colors": "still"}, headers=H_("pat")).json()
+check("*** its colors, chosen on a Dial, leave the words ***", w4 == {"words": "", "colors": "still"}, str(w4))
+check("nothing sent, or a color there is not, changes nothing", [c.post(U, json=j, headers=H_("pat")).status_code for j in ({}, {"colors": "loud"})] == [400, 400])
+check("longer than a sign takes is cut", len(c.post(U, json={"words": "x" * 900}, headers=H_("pat")).json()["words"]) == ss.SIGN_SAYS_MAX)
+no = [c.post(f"/api/device/sign/{p}", json={"words": "mine"}, headers=H_(u)) for p, u in ((robin, "mike"), (robin, "eve"), ("nosuchperson0", "eve"))]
 check("*** a grantee, a stranger, and nobody: the same 403 ***", all(r.status_code == 403 and r.json() == r3.json() for r in no), str([r.text for r in no]))
 
 print(f"\n{passed} passed, {failed} failed")

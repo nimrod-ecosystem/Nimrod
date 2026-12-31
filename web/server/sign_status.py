@@ -92,7 +92,7 @@ def own_sign(row) -> dict:
     """What a device is told of the person's own sign: {"words": text or None (never chosen), "colors"}. PURE."""
     r = row if isinstance(row, dict) else {}
     words = r.get("words")
-    return {"words": sign_letters(clean_words(words)) if isinstance(words, str) else None,
+    return {"words": sign_letters(clean_words(words))[:SIGN_SAYS_MAX] if isinstance(words, str) else None,
             "colors": r.get("colors") if r.get("colors") in SIGN_COLORS else ""}
 
 
