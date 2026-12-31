@@ -22,6 +22,8 @@ somebody really makes: a missing resistor, a backwards LED, both legs in one col
 <script type="module">
 import * as C from '../circuit.js';
 import { circuitSvg, mountCircuitView } from '../electronics_view.js';
+import { FAULTS, FAULT_CIRCUITS, faultsOf, makeFault, worksAs, meterReading } from '../circuit_faults.js';
+import { mulberry32 } from '../rng.js';
 import { TYPE, SHARED_KEY, BUILD_PREFIX, SOUND_REST_MS, savedCircuits } from '../modules/electronics.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
@@ -204,6 +206,43 @@ try {
     check('the code names the real pins', /LED_PIN = 23;[\s\S]*KNOB_PIN = 34;[\s\S]*analogWrite/.test(C.sketchFor({ job: 'dim', out: 'D23', in: 'D34' })) && /LED_PIN = 17;/.test(C.sketchFor({ job: 'on', out: 'TX2' })));
   }
 
+  section('*** the meter, against sums done by hand ***');
+  {
+    const b = C.exampleBuild('light'); const v = (red, black = 'esp:GND1') => meterReading(b, red, black);
+    // on: 3.3 V behind 25 ohm at the pin; 5.88 mA through 25 + 220 + 10 and a 1.8 V LED
+    check('the pin: 3.15 V on, 0 off', near(v('esp:D23').on, 3.3 - 0.00588 * 25, 0.01) && near(v('esp:D23').off, 0, 0.01), J(v('esp:D23')));
+    check('after the resistor: the LED’s own 1.86 V', near(v('bb:g16').on, 1.8 + 0.00588 * 10, 0.01), v('bb:g16').on);
+    check('the probes the other way round: the same, less than nothing', near(v('esp:GND1', 'esp:3V3').on, -3.3, 0.01) && v('esp:GND1', 'esp:3V3').text === '−3.3 V', v('esp:GND1', 'esp:3V3').text);
+    check('it says both when the pin changes it, and once when it does not', v('esp:D23').text === '3.2 V when pin D23 is on, 0 V when it is off' && v('esp:3V3').text === '3.3 V' && v('bb:a16').text === '0 V', v('esp:D23').text);
+  }
+
+  section('*** faults to find: each fails at its job, each is safe, each can be mended ***');
+  {
+    check('each circuit does its job before anything is wrong', Object.keys(FAULT_CIRCUITS).every((c) => worksAs(c, C.exampleBuild(c))));
+    let all = 0; const bad = []; const kinds = new Set();
+    for (const c of Object.keys(FAULT_CIRCUITS)) for (const k of Object.keys(FAULTS)) for (const f of faultsOf(c, k)) {
+      all++; kinds.add(k);
+      const good = C.exampleBuild(c);
+      const diff = f.build.parts.filter((p, i) => J(p) !== J(good.parts[i])).length;
+      if (diff !== 1 || worksAs(c, f.build) || C.explain(f.build).some((m) => m.level === 'danger') || !C.pointsOf(f.build.board).has(f.where) || !f.what) bad.push(f.key);
+    }
+    check(`*** ${all} faults, every kind: one part wrong in each, none works, none is dangerous ***`, all >= 20 && kinds.size === Object.keys(FAULTS).length && !bad.length, `${all} ${[...kinds]} ${bad}`);
+    // A broken wire and a burnt-out LED: the voltage stops where the break is.
+    const wire = faultsOf('light', 'brokenWire').find((f) => f.build.parts[0].dead);
+    const at = (f, id) => meterReading(f.build, id, 'esp:GND1').on;
+    check('*** a broken wire: 3.3 V at the pin end, nothing at the other ***', near(at(wire, 'esp:D23'), 3.3, 0.01) && near(at(wire, 'bb:j12'), 0, 0.01), J([at(wire, 'esp:D23'), at(wire, 'bb:j12')]));
+    const lamp = faultsOf('light', 'burntOut')[0];
+    check('a burnt-out LED: 3.3 V on one side, nothing on the other', near(at(lamp, 'bb:f16'), 3.3, 0.01) && near(at(lamp, 'bb:e16'), 0, 0.01));
+    const ed = C.createEditor(wire.build);
+    ed.setTool('remove'); ed.press('bb:j12'); ed.setTool('wire'); ed.press('esp:D23'); ed.press('bb:j12');
+    check('*** taken away and a new one put in: it works ***', worksAs('light', ed.get()) && !ed.get().parts.some((p) => p.dead));
+    const ed2 = C.createEditor(wire.build); ed2.press('esp:D22'); ed2.press('bb:i12'); ed2.setProgram({ out: 'D22' });
+    check('mended another way, it counts too', worksAs('light', ed2.get()));
+    const rand = mulberry32(7); let last = null; let again = 0; const seen = new Set(); const circuits = new Set();
+    for (let i = 0; i < 200; i++) { const f = makeFault({ rand, last }); if (f.key === last) again++; last = f.key; seen.add(f.kind); circuits.add(f.circuit); }
+    check('200 in a row: every kind and circuit comes up, and none comes twice running', again === 0 && seen.size === Object.keys(FAULTS).length && circuits.size === 3);
+  }
+
   section('putting parts in');
   {
     const ed = C.createEditor(null);
@@ -324,8 +363,8 @@ try {
 
     // a switch: the whole circuit's worth of moves is on the walk
     const ring = new Set();
-    for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
-    const need = ['tool:wire', 'tool:led', 'tool:resistor', 'tool:knob', 'tool:button', 'tool:buzzer', 'tool:remove', 'job:press', 'left', 'up', 'down', 'right', 'here', 'job:on', 'job:dim', 'out+', 'undo', 'board', 'example:knob', 'new', 'code'];
+    for (let i = 0; i < 80; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
+    const need = ['probe:red', 'probe:black', 'fault:new', 'tool:wire', 'tool:led', 'tool:resistor', 'tool:knob', 'tool:button', 'tool:buzzer', 'tool:remove', 'job:press', 'left', 'up', 'down', 'right', 'here', 'job:on', 'job:dim', 'out+', 'undo', 'board', 'example:knob', 'new', 'code'];
     check('*** every move is a stop for a switch ***', need.every((a) => ring.has(a)), need.filter((a) => !ring.has(a)).join());
     while (p().lit !== 'job:on') bus.publish(`${TYPE}/next`, {});
     bus.publish(`${TYPE}/select`, {});
@@ -344,12 +383,37 @@ try {
       check('*** the square glows on the screen, and its LED is the one that is lit ***', glows() === '4' && lamps() === '000010' && sq(4).style.getPropertyValue('--el-glow') === C.LED_COLOURS.yellow.css, `${glows()} ${lamps()}`);
       const row = J(shared.get()); act('sq:2'); check('moving the piece is not a change to keep', J(shared.get()) === row && glows() === '2');
       check('the parts list is a press away', host.querySelector('[data-real]').hidden && (act('real'), !host.querySelector('[data-real]').hidden) && /19 × Jumper wires/.test(host.querySelector('[data-real]').textContent) && /Nobody has built/.test(host.querySelector('[data-real]').textContent));
-      const seen = new Set(); for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
+      const seen = new Set(); for (let i = 0; i < 80; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
       check('a switch reaches every square and the list', ['sq:0', 'sq:5', 'real'].every((a) => seen.has(a)));
       const place = host.querySelector('[data-board]'); const wide = host.style.cssText; host.style.width = '359px'; host.style.height = '470px';
       const edge = host.querySelector('[data-part]').getBoundingClientRect().left - place.getBoundingClientRect().left;
       check('in a small panel the bigger board does not open on empty space', place.scrollWidth <= place.clientHeight * 1.6 + 1 || edge < place.clientWidth / 2, `${place.scrollWidth} in ${place.clientWidth}, ${Math.round(edge)}`); host.style.cssText = wide;
       act('job:on'); check('another program: the path is put away', host.querySelector('[data-path]').hidden && !host.querySelector('[data-outrow]').hidden);
+    }
+
+    // the meter, and Find the fault, on the page
+    {
+      const vis = (q) => { const el = host.querySelector(q); return !!el && !el.closest('[hidden]'); };
+      const text = (q) => host.querySelector(q).textContent;
+      act('example:light'); act('job:on');
+      act('probe:red'); click('esp:D23');
+      check('*** the red probe on the pin says its volts, and is drawn ***', /Red on ESP32 pin D23, black on ESP32 pin GND: 3\.2 V when pin D23 is on/.test(text('[data-meter]')) && host.querySelectorAll('[data-probe]').length === 2, text('[data-meter]'));
+      check('measuring puts nothing on the board', p().build.parts.length === 4 && view.editor.pending() === null);
+      const own = J(p().build); const row = J(shared.get()); const wasOpen = p().open;
+      act('fault:new');
+      const f = view.fault();
+      check('*** one to mend: it says what it should do, and not what is wrong ***', !!f && vis('[data-fault]') && text('[data-should]').startsWith(f.should) && !vis('[data-reportrow]')
+        && !host.textContent.includes(f.what) && !host.querySelector('[data-board]').getAttribute('aria-label').includes('backwards') && vis('[data-act="fault:show"]'), text('[data-should]'));
+      check('...and Delete is off, for it is not theirs', host.querySelector('[data-act="delete"]').disabled);
+      act('tool:wire'); click('bb:a1'); click('bb:b1');
+      check('*** changing it keeps nothing ***', J(shared.get()) === row);
+      act('fault:show');
+      check('asked, it says what is wrong and the ring goes there', text('[data-should]').includes(f.what) && view.cursor() === f.where && p().say === f.what && !vis('[data-act="fault:show"]'));
+      view.editor.load(C.exampleBuild(f.circuit)); view.render();
+      check('*** mended: it says so, and the reasons are back ***', view.fixed() && /^✓ Fixed/.test(text('[data-should]')) && p().say === 'Fixed. It works.' && vis('[data-reportrow]'));
+      act('fault:leave');
+      check('*** their own circuit is back as it was ***', J(p().build) === own && p().open === wasOpen && J(shared.get()) === row && !vis('[data-fault]') && vis('[data-faultstart]'));
+      act('tool:wire');
     }
 
     // the button and the buzzer on the page

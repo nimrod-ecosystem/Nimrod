@@ -24,6 +24,11 @@
 // a square glows only when the drawn LED for it really lights, in that LED's color. It is the screen's half of "the light on the
 // board and the glow on the screen are the same thing", with the bench's board standing in for a real one.
 //
+// *** THE METER, AND FIND THE FAULT (circuit_faults.js, 2026-12-31). ***  The two probes are things in the hand like any part: pick
+// one, choose a hole, and it says the volts between them. It works on any circuit. "Find the fault" hands over one that does not
+// work. The reasons under the board would give it away, so they wait until it is fixed, or until somebody asks to be shown. The
+// person's own circuit is put back when they leave, and a circuit with a fault is never kept as one of theirs.
+//
 // COLORS: a breadboard is white, an ESP32 board is black and a red wire is red whatever the theme, because the point is to
 // recognise the real one. Everything round the drawing (buttons, words, the ring) is the theme's.
 
@@ -31,6 +36,7 @@ import {
   PITCH, ESP_TOP, ESP_BOTTOM, BOARDS, PART_TYPES, PROGRAMS, PATH_PINS, PATH_REAL, OUT_PINS, IN_PINS, BTN_PINS, WIRE_COLOURS, LED_COLOURS, EXAMPLES, GOALS,
   pointsOf, sizeOf, nearestPoint, stepPoint, pinLabel, ohmWords, createEditor, simulate, explain, goalsMet, sketchFor,
 } from './circuit.js';
+import { makeFault, worksAs, meterReading } from './circuit_faults.js';
 import { createControlWalk } from './control_walk.js';
 
 /** Holes closer together than this on the screen need a second tap from a finger: WCAG 2.5.8's smallest target. */
@@ -60,6 +66,7 @@ const CSS = `
 .el-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.5rem;padding:.15rem}
 .el-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .el-lab{flex-basis:100%;margin:.1rem 0 0;font-weight:700;color:var(--text-strong, var(--text))}
+.el-side p:not(.el-lab){margin:0}
 .el-btn{min-height:44px;min-width:44px;padding:.15em .7em;border-radius:10px;border:2px solid var(--el-edge);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font);cursor:pointer}
 .el-btn[disabled]{opacity:.45;cursor:default}
@@ -168,13 +175,23 @@ function partSvg(p, pts) {
     + `<path data-needle="${p.id}" d="M${b.x} ${cy}L${n1(b.x + Math.sin(ang) * 7)} ${n1(cy - Math.cos(ang) * 7)}" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>`;
 }
 
-/** The whole drawing. `cursor` and `pending` are holes; pure, so a build can be drawn anywhere. */
-export function circuitSvg(build, { cursor = null, pending = null } = {}) {
+/** A meter's probe, touching a hole: a pointed tip and a fat handle, away from the hole so its place can be seen. It goes up, or down
+ *  from the ESP32's lower row, whose names are printed above it. */
+function probeSvg(name, at, css, side) {
+  const dir = at.row === 1 ? 1 : -1;
+  return `<g data-probe="${name}" pointer-events="none"><path d="M${at.x} ${at.y}l${side * 9} ${dir * 13}" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
+    + `<path d="M${at.x} ${at.y}l${side * 9} ${dir * 13}" stroke="#8d9096" stroke-width="1.6"/><path d="M${at.x + side * 4} ${at.y + dir * 5.8}l${side * 5} ${dir * 7.2}" stroke="${css}" stroke-width="4.4" stroke-linecap="round"/></g>`;
+}
+
+/** The whole drawing. `cursor`, `pending`, `red` and `black` (the meter's probes) are holes; pure, so a build can be drawn anywhere. */
+export function circuitSvg(build, { cursor = null, pending = null, red = null, black = null } = {}) {
   const pts = pointsOf(build.board);
   const { w, h } = sizeOf(build.board);
   const order = { resistor: 0, led: 1, button: 2, buzzer: 2, knob: 2, wire: 3 };
   let s = boardsSvg(build.board);
   for (const p of [...build.parts].sort((x, y) => order[x.type] - order[y.type])) s += `<g data-part="${p.id}"${p.type === 'wire' ? ' pointer-events="none"' : ''}>${partSvg(p, pts)}</g>`;   // a wire over a button does not stop a press
+  if (black) s += probeSvg('black', pts.get(black), '#1b1b1b', -1);
+  if (red) s += probeSvg('red', pts.get(red), '#c62828', 1);
   if (pending) { const p = pts.get(pending); s += `<circle data-pending="" cx="${p.x}" cy="${p.y}" r="3.4" fill="var(--accent)" stroke="#fff" stroke-width="1"/>`; }
   if (cursor) {
     // The holes joined to this one, faintly: a breadboard's whole secret is which holes are one piece of metal.
@@ -187,7 +204,8 @@ export function circuitSvg(build, { cursor = null, pending = null } = {}) {
 
 // ---- the page ------------------------------------------------------------------------------------------------------------
 /**
- * mountCircuitView(host, { build, onChange(build), onAct(act), onSound({ on, loud, any }), extraHtml, minBlinkMs() }) -> view
+ * mountCircuitView(host, { build, onChange(build), onAct(act), onSound({ on, loud, any }), onFault(on), extraHtml, minBlinkMs(), rand }) -> view
+ * `onFault`: "Find the fault" began or ended. `onChange` says nothing while it is on: what is on the board is not theirs.
  * `onAct`: a button this view does not know (the module's own, in `extraHtml`). `minBlinkMs`: the screen's flash limit.
  * `onSound`: told what the buzzers are doing each time the lights are drawn, and off when the page goes away.
  */
@@ -199,6 +217,8 @@ export function mountCircuitView(host, opts = {}) {
   let dead = false; let timer = 0; let touch = false; let codeOpen = false; let realOpen = false; let said = '';
   let square = 0;                                             // where the piece is on the path
   let held = {}; let capped = null; let onCap = false;      // buttons being pressed; the one a pointer is on
+  let probe = null; let red = null; let black = 'esp:GND1';     // the probe in the hand, and where the two are: black starts on GND, as most measuring does
+  let fault = null; let mine = null; let shown = false; let fixed = false;      // the circuit to mend, the person's own meanwhile
   const startedAt = performance.now();
   const btn = (act, label, extra = '') => `<button type="button" class="el-btn" data-act="${act}"${extra}>${label}</button>`;
 
@@ -206,12 +226,14 @@ export function mountCircuitView(host, opts = {}) {
     + '<div class="el-board" data-board role="img"></div>'
     + '<div class="el-now"><p class="el-say" data-say role="status" aria-live="polite"></p><p class="el-why" data-why></p></div>'
     + '<div class="el-side">'
+    + `<div class="el-row" data-fault hidden><p class="el-lab">Find the fault</p><p data-should></p>${btn('fault:show', 'Show me what is wrong')}${btn('fault:new', 'Another one')}${btn('fault:leave', 'Back to my circuit')}</div>`
     + `<div class="el-row" data-path hidden><p class="el-lab">The path. Press a square to put the piece there.</p>${PATH_PINS.map((p, i) => btn(`sq:${i}`, `${i + 1}<i></i>`).replace('el-btn', 'el-btn el-sq')).join('')}`
     + `${btn('real', '')}<div data-real hidden><p>For the real one, once it works here. Nobody has built this one yet.</p><ul class="el-list">${PATH_REAL.parts.map((p) => `<li><b>${p.n} × ${p.what}.</b> ${p.note}</li>`).join('')}</ul>`
     + `<ol class="el-list">${PATH_REAL.steps.map((t) => `<li>${t}</li>`).join('')}</ol></div></div>`
     + `<div class="el-row"><p class="el-lab">In your hand</p>${Object.entries(PART_TYPES).map(([k, t]) => btn(`tool:${k}`, t.label)).join('')}${btn('tool:remove', 'Take away')}</div>`
     + '<div class="el-row" data-kinds></div>'
     + `<div class="el-row"><p class="el-lab">Where: <span data-where></span></p>${btn('left', '←', ' aria-label="Left"')}${btn('up', '↑', ' aria-label="Up"')}${btn('down', '↓', ' aria-label="Down"')}${btn('right', '→', ' aria-label="Right"')}${btn('here', 'Use this hole')}</div>`
+    + `<div class="el-row"><p class="el-lab">The meter</p>${btn('probe:red', '<span class="el-dot" style="background:#c62828"></span>Red probe')}${btn('probe:black', '<span class="el-dot" style="background:#1b1b1b"></span>Black probe')}<p data-meter></p></div>`
     + '<div data-pushes></div>'
     + '<div data-knobs></div>'
     + '<div data-soundrow></div>'
@@ -219,9 +241,10 @@ export function mountCircuitView(host, opts = {}) {
     + `<div class="el-row" data-outrow><p class="el-lab">It drives pin <span data-out></span></p>${btn('out-', '◀ Pin', ' aria-label="Previous pin to drive"')}${btn('out+', 'Pin ▶', ' aria-label="Next pin to drive"')}</div>`
     + `<div class="el-row" data-inrow><p class="el-lab">It reads the <span data-reads></span> on pin <span data-in></span></p>${btn('in-', '◀ Pin', ' aria-label="Previous pin to read"')}${btn('in+', 'Pin ▶', ' aria-label="Next pin to read"')}</div>`
     + `<div class="el-row">${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}${btn('board', '')}</div>`
-    + '<div class="el-row"><p class="el-lab">What is happening</p><ul class="el-list" data-report></ul></div>'
-    + '<div class="el-row"><p class="el-lab">Things to try</p><ul class="el-list" data-goals></ul></div>'
+    + '<div class="el-row" data-reportrow><p class="el-lab">What is happening</p><ul class="el-list" data-report></ul></div>'
+    + '<div class="el-row" data-try><p class="el-lab">Things to try</p><ul class="el-list" data-goals></ul></div>'
     + `<div class="el-row"><p class="el-lab">Start from one that works</p>${Object.entries(EXAMPLES).map(([k, e]) => btn(`example:${k}`, e.label)).join('')}</div>`
+    + `<div class="el-row" data-faultstart><p class="el-lab">Or find the fault in one that does not</p>${btn('fault:new', 'Give me one to mend')}</div>`
     + (opts.extraHtml || '')
     + `<div class="el-row">${btn('code', 'Show the code')}<pre class="el-code" data-code hidden></pre><p data-codenote hidden>For the Arduino program, with an ESP32 board chosen. It has not been tried on a real board yet.</p></div>`
     + '</div></div></div>';
@@ -257,10 +280,25 @@ export function mountCircuitView(host, opts = {}) {
     }
     return s;
   }
+  /** The two probes, in words. */
+  function meterText(s) {
+    const pts = pointsOf(ed.get().board);
+    const on = (id) => pts.get(id).words;
+    return red ? `Red on ${on(red)}, black on ${on(black)}: ${meterReading(ed.get(), red, black, s).text}.` : `Black is on ${on(black)}. Put red somewhere to measure.`;
+  }
   function facts() {
     const b = ed.get();
     const s = light();
-    const list = explain(b, s);
+    $('[data-meter]').textContent = meterText(s);
+    const mended = !!fault && worksAs(fault.circuit, b);
+    if (mended && !fixed) tell('Fixed. It works.');
+    fixed = mended;
+    const hush = !!fault && !fixed;             // the reasons would give it away
+    $('[data-fault]').hidden = !fault; $('[data-faultstart]').hidden = !!fault;
+    $('[data-try]').hidden = !!fault; $('[data-reportrow]').hidden = hush;
+    $('[data-act="fault:show"]').hidden = !hush || shown;
+    if (fault) $('[data-should]').textContent = fixed ? `✓ Fixed. What was wrong: ${fault.what}` : `${fault.should} It does not. ${shown ? fault.what : 'One thing is wrong. Look, or measure with the meter.'}`;
+    const list = hush ? [{ level: 'problem', text: `${fault.should} It does not yet.` }] : explain(b, s);
     const mark = { danger: '⚠ ', problem: '', ok: '✓ ' };
     $('[data-why]').textContent = list.length ? mark[list[0].level] + list[0].text : '';
     $('[data-report]').innerHTML = '';
@@ -311,7 +349,7 @@ export function mountCircuitView(host, opts = {}) {
   }
   function draw() {
     const b = ed.get();
-    boardEl.innerHTML = circuitSvg(b, { cursor, pending: ed.pending() });
+    boardEl.innerHTML = circuitSvg(b, { cursor, pending: ed.pending(), red, black: red || probe === 'black' ? black : null });
     // The bigger board scrolls sideways before its holes get closer than on the small one at phone width.
     // No wider than the drawing is at the panel's height, or it would scroll through empty space.
     const { w, h } = sizeOf(b.board);
@@ -322,12 +360,15 @@ export function mountCircuitView(host, opts = {}) {
     const b = ed.get();
     const pts = pointsOf(b.board);
     if (!pts.has(cursor)) cursor = 'bb:f9';
+    if (red && !pts.has(red)) red = null;
+    if (!pts.has(black)) black = 'esp:GND1';
     const reads = PROGRAMS[b.program.job].reads;
     draw();
-    for (const el of root.querySelectorAll('[data-act^="tool:"]')) el.setAttribute('aria-pressed', String(el.dataset.act === `tool:${ed.tool()}`));
+    for (const el of root.querySelectorAll('[data-act^="tool:"]')) el.setAttribute('aria-pressed', String(!probe && el.dataset.act === `tool:${ed.tool()}`));
+    for (const el of root.querySelectorAll('[data-act^="probe:"]')) el.setAttribute('aria-pressed', String(el.dataset.act === `probe:${probe}`));
     const kinds = $('[data-kinds]');
     const spec = PART_TYPES[ed.tool()];
-    kinds.hidden = !spec || spec.kinds.length < 2;
+    kinds.hidden = !!probe || !spec || spec.kinds.length < 2;
     if (!kinds.hidden) {
       if (kinds.dataset.of !== ed.tool()) {
         kinds.dataset.of = ed.tool();
@@ -363,7 +404,25 @@ export function mountCircuitView(host, opts = {}) {
   function turnKnob(id, to) {
     if (!ed.turn(id, to)) return false;
     draw(); knobRows(); facts();
-    opts.onChange?.(ed.get());
+    if (!fault) opts.onChange?.(ed.get());
+    return true;
+  }
+  /** Begin, show or leave "Find the fault". None of it is a change to the person's own circuit. */
+  function faultPress(what) {
+    if (what === 'new') {
+      const next = makeFault({ rand: opts.rand, last: fault?.key });
+      if (!next) return false;
+      if (!fault) mine = ed.get();
+      ed.load(next.build); held = {}; red = null; fault = next; shown = false; fixed = false;
+      opts.onFault?.(true);
+      tell(`${next.should} It does not. One thing is wrong.`);
+    } else if (what === 'show' && fault) { shown = true; cursor = fault.where; tell(fault.what); }
+    else if (what === 'leave' && fault) {
+      ed.load(mine); held = {}; red = null; fault = null; mine = null; fixed = false;
+      opts.onFault?.(false);
+      tell('Your own circuit is back.');
+    } else return false;
+    render();
     return true;
   }
   const cycle = (list, now, d) => list[(list.indexOf(now) + d + list.length) % list.length];
@@ -373,9 +432,12 @@ export function mountCircuitView(host, opts = {}) {
     const before = ed.get();
     const [verb, arg] = act.split(/:(.*)/);
     let ok = true;
+    if (verb === 'fault') return faultPress(arg);
     if (['left', 'right', 'up', 'down'].includes(act)) cursor = stepPoint(before.board, cursor, act);
+    else if (verb === 'probe') { ed.letGo(); probe = arg; tell(`${arg === 'red' ? 'Red' : 'Black'} probe: choose where it goes.`); }
+    else if (act === 'here' && probe) { if (probe === 'red') red = cursor; else black = cursor; tell(meterText(sim())); }
     else if (act === 'here') { const r = ed.press(cursor); ok = r.ok; tell(ed.pending() || !r.ok ? r.text : `${r.text} ${ed.prompt()}`); }
-    else if (verb === 'tool') { ed.setTool(arg); tell(ed.prompt()); }
+    else if (verb === 'tool') { probe = null; ed.setTool(arg); tell(ed.prompt()); }
     else if (verb === 'kind') { ed.setKind(ed.tool() === 'resistor' ? Number(arg) : arg); tell(ed.prompt()); }
     else if (verb === 'job') { ed.setProgram({ job: arg }); tell(`The ESP32: ${PROGRAMS[arg].label.toLowerCase()}.`); }
     else if (act === 'out-' || act === 'out+') {
@@ -407,7 +469,7 @@ export function mountCircuitView(host, opts = {}) {
     else ok = !!opts.onAct?.(act);
     if (ed.get() !== before) held = {};       // parts are numbered again after a change, so no button is still down
     render();
-    if (ed.get() !== before) opts.onChange?.(ed.get());
+    if (ed.get() !== before && !fault) opts.onChange?.(ed.get());
     return ok;
   }
 
@@ -418,7 +480,7 @@ export function mountCircuitView(host, opts = {}) {
   function onBoard(e) {
     if (onCap) { onCap = false; return; }       // that was the button being pressed, not the hand being used
     // Taking a button away: anywhere on it will do, not only its legs.
-    const cap = ed.tool() === 'remove' && e.target.closest?.('[data-cap]');
+    const cap = !probe && ed.tool() === 'remove' && e.target.closest?.('[data-cap]');
     if (cap) { cursor = ed.get().parts.find((p) => p.id === cap.dataset.cap).at[0]; press('here'); return; }
     const svg = boardEl.querySelector('svg');
     const m = svg?.getScreenCTM();
@@ -445,7 +507,7 @@ export function mountCircuitView(host, opts = {}) {
       act = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : (k === 'y' ? 'redo' : null);
     } else if (!e.altKey) act = KEYS[e.key] || null;
     if (e.key === 'Escape' && !ed.pending()) return;      // nothing held: Escape is the page's
-    if (e.key === 'Delete') { const was = ed.tool(); e.preventDefault(); ed.setTool('remove'); press('here'); ed.setTool(was); render(); return; }
+    if (e.key === 'Delete') { const was = ed.tool(); const p = probe; e.preventDefault(); probe = null; ed.setTool('remove'); press('here'); ed.setTool(was); probe = p; render(); return; }
     if (!act) return;
     e.preventDefault(); e.stopPropagation();
     press(act);
@@ -471,8 +533,8 @@ export function mountCircuitView(host, opts = {}) {
   return {
     el: root, editor: ed, walk, press, render, tell,
     cursor: () => cursor, square: () => square, say: () => said, sim,
-    held: () => held,
-    load(b) { ed.load(b); held = {}; square = 0; render(); },
+    held: () => held, fault: () => fault, fixed: () => fixed,
+    load(b) { ed.load(b); held = {}; square = 0; red = null; fault = null; mine = null; fixed = false; render(); },
     /** Off the screen: nothing blinks where nobody can see it. */
     pause() { clearTimeout(timer); opts.onSound?.({ on: false, loud: 0, any: false }); },
     destroy() { dead = true; clearTimeout(timer); win.removeEventListener('pointerup', onUp); win.removeEventListener('pointercancel', onUp); walk.destroy(); host.innerHTML = ''; },
