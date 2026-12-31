@@ -12,6 +12,8 @@
 //   title         human. Shown in menus.
 //   description   human.
 //   settings      declared as DATA, so the shell can render them and a cursor can walk them.
+//   setup         [{ id, text, where, how }]: what somebody has to do before it works, as data, so a page can say how many
+//                 steps a module needs without opening it. Drawn as a to-do list by setup_steps.js (row 2.912). Absent: nothing.
 //   dependsOn     none | local | server | network - how exposed it is, for picking a fallback.
 //                 Assumed `server` if absent, which is the pessimistic answer on purpose.
 //   importance    critical | normal | optional - how loudly the audit complains about it.

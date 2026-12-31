@@ -15,8 +15,9 @@ computer) and the Home controls panel. The bridge itself is tested by <code>kios
 <script type="module">
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
-import { haBridgeFrom, createHaClient, buttonsFor, stateWords, thingName, HA_BRIDGE_KEY, ACTION_WORDS } from '../home_assistant.js';
+import { bridgeIsOff, haBridgeFrom, createHaClient, buttonsFor, stateWords, thingName, HA_BRIDGE_KEY, ACTION_WORDS } from '../home_assistant.js';
 import { TYPE, NOT_SET_UP } from '../modules/home_controls.js';
+import { HOME_SETUP, stepsFrom } from '../home_setup.js';
 import { CATALOG } from '../modules_catalog.js';
 import { expectFor } from '../health.js';
 
@@ -38,11 +39,14 @@ function fakeTimers() {
   return { setTimer: (fn, ms) => { const id = ++seq; armed.push({ id, fn, ms }); return id; }, clearTimer: (id) => { armed = armed.filter((t) => t.id !== id); },
     fire() { const due = armed; armed = []; due.forEach((t) => t.fn()); }, pending: () => armed.length, last: () => armed[armed.length - 1] };
 }
-function mount(client, state = { get: () => ({}), subscribe() {} }) {
+// A panel's settings that keep what is set, as the site's do.
+function keeps(init = {}) { let d = { ...init }; const subs = new Set(); return { get: () => ({ ...d }), set(p) { d = { ...d, ...p }; subs.forEach((f) => f({ ...d })); }, subscribe(f) { subs.add(f); return () => subs.delete(f); } }; }
+const until = async (fn) => { const t0 = performance.now(); while (performance.now() - t0 < 3000) { if (fn()) return true; await new Promise((r) => setTimeout(r, 10)); } return false; };
+function mount(client, state = { get: () => ({}), subscribe() {} }, more = {}) {
   const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box);
   const timers = fakeTimers();
   const inst = mountModule(TYPE, { mount: box, bus: createBus(), state, user: 'u', instanceId: `hc-${Math.random().toString(36).slice(2)}`, personId: null,
-    setTimer: timers.setTimer, clearTimer: timers.clearTimer, haClient: client });
+    setTimer: timers.setTimer, clearTimer: timers.clearTimer, haClient: client, ...more });
   inst.init();
   return { box, timers, inst, probe: () => inst.impl.__probe(), q: (s) => box.querySelector(s), done() { inst.destroy(); box.remove(); } };
 }
@@ -104,8 +108,16 @@ try {
   check('registered on the new core; in the catalog (beta); health knows it waits', getManifest(TYPE)?.core === 'new' && CATALOG.some((m) => m.type === TYPE && m.stage === 'beta')
     && expectFor(TYPE).idle === true);
   const p0 = mount(none);
-  check('*** not set up on this screen: it says so in words, sends nothing, and looks for nothing ***', p0.q('[data-hc="unset"]')?.textContent.trim() === NOT_SET_UP
-    && p0.timers.pending() === 0 && fetched === 0);
+  await tick(); await tick();
+  check('*** not set up on this screen: the steps, all of them, and nothing is sent or looked for ***', p0.box.querySelectorAll('[data-sus-step]').length === HOME_SETUP.length
+    && p0.q('[data-sus-count]').textContent === '5 steps.' && p0.timers.pending() === 0 && fetched === 0, p0.box.textContent);
+  const away = keeps({ setupAway: true });
+  const p0b = mount(none, away);
+  check('*** put away before: one line in words, with a way back to the steps ***', p0b.q('[data-hc="unset"] .hc-note')?.textContent.trim() === NOT_SET_UP
+    && !p0b.q('[data-setup-steps]') && !!p0b.q('[data-hc-setup]'));
+  p0b.q('[data-hc-setup]').click();
+  check('...which shows them', !!p0b.q('[data-setup-steps]'));
+  p0b.done();
   check('...and says nothing about a person or "her screen"', !/cici|her screen/i.test(NOT_SET_UP + getManifest(TYPE).description));
   p0.done();
 
@@ -129,13 +141,61 @@ try {
   p.done();
   check('taken down: nothing left looking', p.timers.pending() === 0);
 
+  section('*** setting it up (row 2.912) ***');
+  check('the manifest says the steps, so a page can count them without opening the panel', getManifest(TYPE).setup === HOME_SETUP && HOME_SETUP.length === 5);
+  check('*** no bridge: its step is not done, and nobody can tick it by hand; the house and the key are theirs to say ***', J(stepsFrom(null)) === J({ bridge: false, connect: false, choose: false }));
+  check('connected proves there is a Home Assistant and a key', J(stepsFrom({ ok: true, connected: true, chosen: {} })) === J({ bridge: true, connect: true, choose: false, ha: true, key: true }));
+  check('a launcher that said there is no bridge is believed', bridgeIsOff('?haBridge=off') && !bridgeIsOff('') && !bridgeIsOff('?haBridge=http://127.0.0.1:8766'));
+  {
+    const kept0 = localStorage.getItem(HA_BRIDGE_KEY);
+    const br = { connected: false, chosen: {}, sent: [] };
+    const all = [{ entity_id: 'light.lamp', domain: 'light', name: 'Lamp', state: 'on', ticked: false, label: '', actions: ['toggle'] },
+      { entity_id: 'fan.f', domain: 'fan', name: 'Fan', state: 'off', ticked: false, label: '', actions: ['toggle'] }];
+    const bridge = { usable: true, status: async () => ({ ok: true, connected: br.connected, chosen: br.chosen }),
+      states: async () => (br.connected ? { ok: true, states: all.filter((x) => br.chosen[x.entity_id] !== undefined) } : { ok: false, reason: 'not connected' }),
+      connect: async (url, token) => { br.sent.push([url, token]); if (token !== 'good') return { ok: false, reason: 'Home Assistant did not take that token' }; br.connected = true; return { ok: true }; },
+      entities: async () => ({ ok: true, entities: all.map((x) => ({ ...x })) }),
+      choose: async (id, on) => { if (on) br.chosen[id] = ''; else delete br.chosen[id]; return { ok: true }; }, call: async () => ({ ok: true }) };
+    const st5 = keeps();
+    const found = [];
+    const p5 = mount(none, st5, { haSetup: { find: (b) => { found.push(b); return bridge; }, off: false } });
+    await until(() => p5.probe().setup?.looked);
+    const step = (id) => p5.q(`[data-sus-open="${id}"]`);
+    check('*** nothing looks for the bridge until somebody presses ***', found.length === 0);
+    step('ha').click(); p5.q('[data-sus-mark="ha"]').click();
+    check('"I’ve done this" ticks the step, and the next one opens', step('ha').getAttribute('aria-pressed') === 'true' && p5.probe().setup.open === 'bridge');
+    p5.q('[data-hs-find]').click();
+    check('*** "Look for it": found, its step is done ***', await until(() => step('bridge')?.getAttribute('aria-pressed') === 'true') && found.length === 1 && p5.probe().setup.open === 'key');
+    p5.q('[data-sus-mark="key"]').click();
+    const form = () => p5.q('form');
+    form().elements.token.value = 'bad'; form().requestSubmit();
+    check('*** a key it does not take: said in words, and what was typed is still there ***', await until(() => /did not take that token/.test(p5.q('[data-sus-said]').textContent)) && form().elements.token.value === 'bad');
+    form().elements.token.value = 'good'; form().requestSubmit();
+    check('connected: what it has is listed to choose from', await until(() => p5.box.querySelectorAll('[data-hs-thing]').length === 2) && p5.probe().setup.open === 'choose');
+    check('*** the key is not kept by the page: not in the panel’s settings, not in this browser ***', !/good/.test(J(st5.get())) && !Object.values(localStorage).some((v) => v === 'good') && !/good/.test(p5.box.innerHTML));
+    p5.q('[data-hs-thing="light.lamp"]').click();
+    await until(() => p5.q('[data-hs-thing="light.lamp"]')?.getAttribute('aria-pressed') === 'true');
+    p5.timers.fire(); await tick(); await tick();
+    check('*** ticking the first thing does not take the list away from the second ***', !!p5.q('[data-hs-thing="fan.f"]'));
+    p5.q('[data-hs-thing="fan.f"]').click();
+    await until(() => p5.q('[data-hs-thing="fan.f"]')?.getAttribute('aria-pressed') === 'true');
+    p5.q('[data-hs-done]').click();
+    check('*** done: the controls take the list’s place by themselves ***', await until(() => p5.box.querySelectorAll('[data-hc-thing]').length === 2) && !p5.q('[data-setup-steps]') && st5.get().setupAway === true, p5.box.textContent);
+    st5.set({ showSetup: true });
+    check('"Setup: Show the steps" in the settings brings them back, and they stay', await until(() => p5.probe().setup?.looked) && p5.q('[data-sus-count]').textContent === '5 steps, all done.' && !!p5.q('[data-setup-steps]'));
+    [...p5.box.querySelectorAll('button')].find((b) => b.textContent === 'Back to the controls').click();
+    check('...until "Back to the controls"', await until(() => !!p5.q('[data-hc-thing]')) && !st5.get().showSetup);
+    p5.done();
+    if (kept0 === null) localStorage.removeItem(HA_BRIDGE_KEY); else localStorage.setItem(HA_BRIDGE_KEY, kept0);
+  }
+
   const sad = { usable: true, states: async () => ({ ok: false, reason: 'Home Assistant did not answer at that address' }), call: async () => ({ ok: false, reason: 'x' }) };
-  const p2 = mount(sad);
+  const p2 = mount(sad, keeps({ setupAway: true }));
   await tick(); await tick();
-  check('*** Home Assistant down: the panel says why, in words ***', /Home controls: Home Assistant did not answer at that address\./.test(p2.box.textContent), p2.box.textContent);
+  check('*** it worked before and Home Assistant is down: the panel says why, not a list of chores ***', /Home controls: Home Assistant did not answer at that address\./.test(p2.box.textContent), p2.box.textContent);
   p2.done();
   const empty = { usable: true, states: async () => ({ ok: true, states: [] }), call: async () => ({ ok: true }) };
-  const p3 = mount(empty);
+  const p3 = mount(empty, keeps({ setupAway: true }));
   await tick(); await tick();
   check('nothing ticked yet: said so, not a blank panel', /Nothing is ticked for this screen yet\./.test(p3.box.textContent));
   p3.done();

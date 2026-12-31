@@ -472,7 +472,7 @@ export const SUITES = [
   // 2026-10-25 (row 2.123): change the site's words where they are, `?wording=1`; copied for --apply-page-edits.
   'wording_edit',
   // 2026-10-25 (row 2.125): Home controls, through the screen's Home Assistant bridge (sends nothing unless told where).
-  'home_controls',
+  'home_controls', 'setup_steps',
   // 2026-10-25 (row 2.124): "this game can flash", a note over the game that goes by itself (never a gate).
   'flash_warning',
   // 2026-10-26 (notes CW/CX): which microphone, by name, and "Test the microphones" with a live level.
