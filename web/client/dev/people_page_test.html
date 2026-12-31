@@ -27,6 +27,7 @@ import {
   PEOPLE_TYPE, HELPER_TYPE, ACTIONS, ACTION_LABELS, WHY, connectionsFrom, actionsFor,
   noteStatusFrom, scanModeOf, stepCursor, incomingFrom, HELPER_OPEN_TOPIC, PEOPLE_VERB_TOPICS, PEOPLE_SETTINGS,
 } from '../people_page.js';
+import { callablePeople } from '../callable.js';
 import { PREBUILT_DASHBOARDS, LANDING_KEY, START_KEY, LANDING_KEYS, recordProblems, prebuiltRecord, layoutFor, EXAMPLE_ORDER, HELPER_SPOT } from '../dashboards.js';
 import * as HD from '../home_dashboard.js';
 import { createProfilesClient } from '../profile.js';
@@ -85,6 +86,13 @@ try {
     shared: [{ person_id: 's', name: 'Sam' }, { person_id: 'r', name: 'Robin again' }, { person_id: 'me', name: 'me' }], selfId: 'me' });
   check('*** connections: your account’s people (not you), then shared ones, each once, the account’s own winning ***',
     J(conn) === J([{ id: 'r', name: 'Robin', via: 'account' }, { id: 'x', name: 'Someone', via: 'account' }, { id: 's', name: 'Sam', via: 'shared' }]), J(conn));
+  check('*** somebody you are connected with and may call is one card, not two ***',
+    J(connectionsFrom({ own: [{ id: 'c', name: 'Sam', reach: 's' }], shared: [{ person_id: 's', name: 'Samuel', connected: true }] })) === J([{ id: 'c', name: 'Sam', via: 'account' }]));
+  const ring = callablePeople([{ id: 'me', name: 'Pat', reach: 'me' }, { id: 'c', name: 'Sam', reach: 's' }, { id: 'd', name: 'Lee', reach: 'l' }],
+    [{ person_id: 's', name: 'Samuel', connected: true }, { person_id: 'z', name: 'Zoe' }]);
+  check('*** a page that rings screens: each person once, by your name for them, with the id that rings; not somebody who has not said yes ***',
+    J(ring) === J([{ id: 'me', name: 'Pat' }, { id: 's', name: 'Sam' }, { id: 'z', name: 'Zoe' }]), J(ring));
+  check('nothing to list is an empty list', J(callablePeople(null, undefined)) === '[]');
   const a = (o) => actionsFor({ id: 'p', name: 'Sam' }, o);
   check('*** every card has the same four, in order: Call, Send a message, Recommend a song or video, Share a picture ***',
     J(a({}).map((x) => x.act)) === J(ACTIONS) && J(ACTIONS) === J(['call', 'message', 'recommend', 'picture'])

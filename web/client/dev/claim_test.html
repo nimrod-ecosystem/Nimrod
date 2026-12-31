@@ -110,6 +110,7 @@ try {
     { id: 'm', name: 'Mom', kind: 'mine', home: true }, { id: 'x', name: 'Lent', kind: 'shared', home: false }], { exclude: 'm' });
   check('*** who can be shared: the people you look after, you first, never the one handed over, never a profile you only hold ***',
     J(sh.map((s) => [s.id, s.you])) === J([['me', true], ['r', false]]), J(sh));
+  check('calls only for who is ticked for them', J(sharesFrom(['me', 'r'], new Set(), null, new Set(['r']))) === J([{ person_id: 'me', messages: false }, { person_id: 'r', messages: false, calls: true }]));
   check('the shares sent, from the ticks', J(sharesFrom(['me', 'r'], new Set(['me']))) === J([{ person_id: 'me', messages: true }, { person_id: 'r', messages: false }]));
   check('*** two presses: the first arms, a second within the time stops, a late one arms again ***',
     twoPress(0, 1000) === 'arm' && twoPress(1000, 1000 + STOP_CONFIRM_MS - 1) === 'fire' && twoPress(1000, 1000 + STOP_CONFIRM_MS + 1) === 'arm' && STOP_CONFIRM_MS === 6000);
@@ -195,6 +196,9 @@ try {
   check('*** messages ticked under you; under Robin dimmed (not shared), with why ***',
     q(`[data-cl-msg="${pat.id}"]`).checked === true && q(`[data-cl-msg="${robin.id}"]`).disabled === true
     && /Tick Robin first/.test(q(`[data-cl-msg="${robin.id}"]`).closest('label').title));
+  check('*** calls the same way: ticked under you, dimmed under Robin until ticked, and it says somebody has to answer ***',
+    q(`[data-cl-call="${pat.id}"]`).checked === true && q(`[data-cl-call="${robin.id}"]`).disabled === true
+    && /somebody has to answer/.test(q(`[data-cl-call="${pat.id}"]`).closest('label').textContent));
   check('nothing made by opening it', (await call('GET', `/api/people/${mom.id}/invites`, A)).invites.length === 0);
   q(`[data-cl-share="${robin.id}"]`).click();
   check('ticking Robin: messages for Robin can be chosen, ticked', await until(() => q(`[data-cl-msg="${robin.id}"]`)?.disabled === false && q(`[data-cl-msg="${robin.id}"]`).checked));
@@ -279,8 +283,9 @@ try {
   check('*** signed in as Mom: "Pat set up “Mom” for you", it becomes hers, who comes with it, and Make this mine ***',
     jp.__probe().phase === 'ready' && jbox.querySelector('[data-jp-title]')?.textContent === 'Pat set up “Mom” for you'
     && /change the name, the picture and the page/.test(jbox.textContent)
-    && J([...jbox.querySelectorAll('[data-jp-also] li')].map((l) => l.textContent)) === J(['Pat, and you can leave Pat messages', 'Robin, and you can leave Robin messages'])
+    && J([...jbox.querySelectorAll('[data-jp-also] li')].map((l) => l.textContent)) === J(['Pat, and you can call Pat and leave Pat messages', 'Robin, and you can call Robin and leave Robin messages'])
     && jbox.querySelector('[data-jp-act="make"]')?.textContent === 'Make this mine' && !!jbox.querySelector('[data-jp-other]'), jbox.textContent);
+  check('*** "Let Pat call you": ticked by default, and it rings ***', jbox.querySelector('[data-jp-back-call]')?.checked === true && /Let Pat call you\. It rings/.test(jbox.textContent));
   check('*** "Let Pat leave messages for you": ticked by default ***', jbox.querySelector('[data-jp-back]')?.checked === true && /Let Pat leave messages for you/.test(jbox.textContent));
   check('*** NAMES NOBODY on the join page ***', !/her screen|cici/i.test(jbox.textContent), String(jbox.textContent).slice(0, 200));
   check('nothing accepted by opening it', (await call('GET', '/api/people', M)).people.length === 1);
@@ -389,8 +394,9 @@ try {
     J([...box3.querySelectorAll('[data-pp-name]')].map((n) => n.textContent)));
   check('*** Send a message is live for Robin (the invite allowed it) ***',
     card3('Robin').querySelector('[data-pp-act="message"]').getAttribute('aria-disabled') !== 'true', J(inst.impl?.__probe?.().notes));
-  check('*** Call is dimmed, with why: calls only where already allowed ***',
-    card3('Robin').querySelector('[data-pp-act="call"]').getAttribute('aria-disabled') === 'true' && /Not shared yet/.test(card3('Robin').querySelector('[data-pp-act="call"]').textContent));
+  check('*** Call is live for Robin (the invite allowed it), and rings Robin on Pat’s login ***',
+    await until(() => card3('Robin').querySelector('[data-pp-act="call"]').getAttribute('aria-disabled') !== 'true', 8000)
+    && (card3('Robin').querySelector('[data-pp-act="call"]').getAttribute('href') || '').includes(robin.id), card3('Robin').querySelector('[data-pp-act="call"]').outerHTML);
   check('Pat has no screen: a message is dimmed, saying so', /has no screen yet/.test(card3('Pat').querySelector('[data-pp-act="message"]').dataset.ppWhy || ''));
   check('*** no Invite under people whose profile is somebody else’s - I call them… instead, and Stop sharing ***',
     !q3('[data-pp-act="invite"]') && !!card3('Robin').querySelector('[data-pp-act="call-name"]') && !!card3('Pat').querySelector('[data-pp-act="stop-share"]'));
@@ -401,6 +407,13 @@ try {
   q3('[data-pp-close]').click();
   // Messages and games are two switches (row 2.749).
   const act3 = (n, a) => card3(n)?.querySelector(`[data-pp-act="${a}"]`);
+  check('calls from them: on, beside messages', act3('Pat', 'claim-calls')?.textContent.includes(CLAIM_WORDS.callsOn));
+  act3('Pat', 'claim-calls').click();
+  check('*** pressed: calls off, on the card and on the site, and messages stay on ***', await until(() => act3('Pat', 'claim-calls')?.textContent.includes(CLAIM_WORDS.callsOff), 8000)
+    && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn) && (await call('GET', '/api/people', M)).people.some((p) => p.calls_from_them === false && p.messages_from_them === true));
+  act3('Pat', 'claim-calls').click();
+  check('*** on again: it says whom they can call, and that somebody has to answer ***', await until(() => act3('Pat', 'claim-calls')?.textContent.includes(CLAIM_WORDS.callsOn), 8000)
+    && card3('Pat').textContent.includes(CLAIM_WORDS.callsNow('Pat', ['Mom'])), card3('Pat').textContent);
   check('games they start with you: on, beside messages', act3('Pat', 'claim-games')?.textContent.includes(CLAIM_WORDS.gamesOn));
   act3('Pat', 'claim-msg').click();
   check('*** turning messages off asks about games, and turns nothing else off by itself ***', await until(() => q3('[data-pp-sheet="askgames"]'), 8000)
@@ -490,9 +503,10 @@ try {
   await jp.ready;
   check('*** Jamie opens it: "Pat wants to connect with you", Pat on his page, and Connect ***',
     jp.__probe().phase === 'ready' && jbox.querySelector('[data-jp-title]')?.textContent === 'Pat wants to connect with you'
-    && J([...jbox.querySelectorAll('[data-jp-also] li')].map((l) => l.textContent)) === J(['Pat, and you can leave Pat messages'])
+    && J([...jbox.querySelectorAll('[data-jp-also] li')].map((l) => l.textContent)) === J(['Pat, and you can call Pat and leave Pat messages'])
     && jbox.querySelector('[data-jp-act="make"]')?.textContent === 'Connect' && !/her screen|cici/i.test(jbox.textContent), jbox.textContent);
   jbox.querySelector('[data-jp-back]').click();      // Jamie would rather Pat did not leave him messages
+  jbox.querySelector('[data-jp-back-call]').click();      // ...nor call him
   jbox.querySelector('[data-jp-act="make"]').click();
   check('*** Connect: done, "You and Pat are connected" ***', await until(() => jp.__probe().phase === 'done', 8000)
     && /You and Pat are connected/.test(jbox.textContent) && jp.__probe().messagesBack === false, jbox.textContent);

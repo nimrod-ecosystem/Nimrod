@@ -15,6 +15,7 @@
 // It ends when Stop is pressed, when the page is closed or navigated away (`pagehide`), and whenever the room ends it
 // (its time limit, a press at the screen, End) - and then it says why.
 
+import { callablePeople } from './callable.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createCheckInSender, newSession, END_REASONS, MEDIA_CHOICES, mediaWords, allowedKinds } from './checkin.js';
@@ -78,12 +79,7 @@ export async function mountCheckInPage(root, {
     const mine = await getJSON('/api/people');
     let shared = { people: [] };
     try { shared = await getJSON('/api/drive/shared'); } catch { /* none shared is fine */ }
-    const out = [];
-    for (const p of mine.people || []) if (p && p.id) out.push({ id: p.id, name: p.name || 'My screen' });
-    for (const p of shared.people || []) {
-      if (p && p.person_id && !out.some((x) => x.id === p.person_id)) out.push({ id: p.person_id, name: p.name || 'A shared screen' });
-    }
-    return out;
+    return callablePeople(mine.people, shared.people);
   }
   /** What this login may do on that person's screens; null when the site could not say (the server still checks). */
   async function loadMay(personId) {

@@ -28,8 +28,8 @@
 //                  opened, that person becomes the opener's own profile (their name, picture and page) - your card
 //                  keeps what you called them, says "— joined", and you can no longer rename them or change the
 //                  picture (I call them… instead).
-//                  On a card a connection put here: I call them… (your own name for them), Messages from them:
-//                  on / off, and Stop sharing (two presses; it ends the connection with that login). Call, message
+//                  On a card a connection put here: I call them… (your own name for them), Messages from them
+//                  and Calls from them: on / off, and Stop sharing (two presses; it ends the connection with that login). Call, message
 //                  and recommend go where that person can be reached (`reach`, from the server), each live or dimmed
 //                  by the same rules as everybody else's.
 //                  ONE CARD AT A TIME (claims.py): "Remove just this card" on such a card (two presses; the
@@ -371,7 +371,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, callsFromThem: !!r.calls_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -695,6 +695,7 @@ registerModule(
         if (p.linked) {
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
+            button({ act: 'claim-calls', label: p.callsFromThem ? CLAIM_WORDS.callsOn : CLAIM_WORDS.callsOff, short: CLAIM_WORDS.callsShort, enabled: true }, key),
             button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'come-ask', label: COME_CARD_WORDS.button(p.comeMine), short: COME_CARD_WORDS.short, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
@@ -1516,6 +1517,7 @@ registerModule(
         case 'call-name': openCallName(pid); return;
         case 'stop-share': stopSharing(pid, `${key}|stop-share`); return;
         case 'claim-msg': toggleClaimMessages(pid); return;
+        case 'claim-calls': toggleClaimCalls(pid); return;
         case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
         case 'alpha': toggleAlpha(pid); return;
@@ -1897,6 +1899,16 @@ registerModule(
       if (!ok) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
       if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
+    }
+    async function toggleClaimCalls(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      let r = null;
+      try { r = await claimsClient().setCalls(pid, !p.callsFromThem); } catch { r = null; }
+      const who = Array.isArray(r?.body?.who) ? r.body.who : [];
+      if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
+      else if (r.body?.calls && who.length) why = new Map([[`p:${pid}`, CLAIM_WORDS.callsNow(p.name, who)]]);
+      await afterClaimChange();
     }
     // Alpha access for the login behind this card (alpha.js): a list of modules and nothing else, so one press, and one to undo it.
     async function toggleAlpha(pid) {

@@ -72,8 +72,8 @@ import score_pass   # pure: which games' scores can be shared, one capability ea
 CAPABILITIES = (
     # --- reaching her -------------------------------------------------------
     "messages",       # may send messages, which JOIN HER ROTATION
-    "call_audio",     # may place an audio call
-    "call_video",     # may place a video call - shows the room, not just a face
+    "call_audio",     # may place an audio call. NOT USED YET: a call here has one permission, the next one
+    "call_video",     # may call: ring their screens, where somebody still has to answer (claims.py "MAY CALL", app.py _may_reach)
     # --- putting things on her screens --------------------------------------
     "push_rotation",  # may put photos/messages IN FRONT OF HER, between the photos
     "push_video",     # may send a recommended video with a note from the sender

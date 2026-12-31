@@ -161,6 +161,7 @@ export function mountRemote(root, {
   let rowRead = false;        // the same for the person's own row, where the other lists are
   let fixed = false;          // the lists are shown here and changed somewhere else (canChange)
   let shared = [];
+  let callers = [];               // who may call because they are connected: said here, changed on their card
   let target = { id: personId, name: personName, mine: true };
   let state = 'offline';
   let presence = { screens: 0, drivers: 0 };
@@ -243,7 +244,9 @@ export function mountRemote(root, {
           ${String(g.role || '') === 'caller' ? '<span class="h-hint"> — may call only, not control</span>' : ''}
           ${fixed ? '' : `<button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>`}
         </li>`).join('')}</ul>`
-        : '<p class="h-hint">Nobody yet. Only you can control these screens.</p>'}`;
+        : '<p class="h-hint">Nobody yet. Only you can control these screens.</p>'}
+      ${callers.length ? `<p class="h-hint" data-connected-callers>May call because you are connected, and not control anything: <b>${callers.map((c) => esc(c.name)).join(', ')}</b>.
+        A call still waits for an answer, unless “Auto answer” is ticked for them. Change it on their card, with your people.</p>` : ''}`;
   }
 
   // WHO MAY OPEN THE INTERCOM (row 2.44). Owner-only, for the owner's own person, exactly like the
@@ -477,6 +480,7 @@ export function mountRemote(root, {
     if (!profiles || !personId) return;
     const may = Promise.resolve().then(canChange).catch(() => true);
     try { grants = await profiles.driveGrants(personId); grantsRead = true; } catch { grantsRead = false; }
+    try { callers = (await profiles.connectedCallers?.(personId)) || []; } catch { callers = []; }
     fixed = (await may) === false;
     if (torn) return;
     renderGrants();

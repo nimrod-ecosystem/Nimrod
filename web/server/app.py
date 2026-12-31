@@ -1435,6 +1435,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                     names[other] = _inviter_name(other)
                 v.update({"linked": True, "from": names[other],
                           "messages_from_them": store.link_messages(link["id"], user, other),
+                          "calls_from_them": store.link_calls(link["id"], user, other),
                           "games_from_them": store.link_games(link["id"], user, other),
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
@@ -2157,9 +2158,10 @@ def _may_drive(user: str, person_id: str) -> bool:
 
 
 def _may_reach(user: str, person_id: str) -> bool:
-    """A socket onto this person's screens at all (2026-10-14): the owner, a drive grant, or a call-only grant. What the
+    """A socket onto this person's screens at all (2026-10-14): the owner, a drive grant, a call-only grant, or (2026-12-30) a
+    connection that says "may call", which is worth what a call-only grant is. What the
     socket may then DO is decided per message (verbs: drive; a call: "May call"; the intercom: its list)."""
-    return may_reach(person_id, account=user, owner=_person_owner(person_id),
+    return store.may_capability("call_video", actor=user, person_id=person_id) or may_reach(person_id, account=user, owner=_person_owner(person_id),
                      grants=store.grants_on_person(person_id), now_iso=_now_iso())
 
 
@@ -2212,7 +2214,9 @@ def list_drive_grants(person_id: str, user: str = Depends(current_user)):
     """The owner's view: who may drive this person's screens."""
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
-    return {"grants": store.list_grants(user, person_id)}
+    # `callers`: who may call because they are connected, by their own name. Changed on their card, not here.
+    return {"grants": store.list_grants(user, person_id),
+            "callers": [{"name": _inviter_name(a) or notes.SOMEONE} for a in store.callers_by_connection(person_id)]}
 
 
 @app.post("/api/people/{person_id}/drive-grants")
@@ -2283,6 +2287,14 @@ def shared_with_me(user: str = Depends(current_user)):
             # 2026-10-14: 'caller' = may call these screens, not drive them (a page that drives leaves those out).
             "role": g.get("role") or normalize_role(None), "drive": not is_call_only(g),
         })
+    # ...and whoever a connection lets this login call (claims.py "MAY CALL"): the same shape, `connected`, no grant to hand back.
+    have = {o["person_id"] for o in out}
+    for r in store.callable_by_connection(user):
+        person = None if r["person_id"] in have else store.get_person(r["owner"], r["person_id"], profile=True)
+        if person:
+            have.add(r["person_id"])
+            out.append({"grant_id": "", "person_id": r["person_id"], "name": person["name"], "owner_id": r["owner"], "label": "",
+                        "expires_at": None, "role": CALL_ONLY, "drive": False, "connected": True})
     return {"people": out}
 
 
@@ -5228,6 +5240,7 @@ class InviteToken(BaseModel):
     token: str = ""
     # The join page's own tick: may whoever sent the link leave messages for you (claims.MESSAGES_BACK).
     messages_back: bool = claims.MESSAGES_BACK
+    calls_back: bool = False     # ...and may they call. Nothing said is no (claims.py "MAY CALL")
     # ...and the games whose scores they share back (score_pass.py). None unless ticked.
     scores_back: list | None = None
     set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
@@ -5256,7 +5269,7 @@ def _invite_view(inv: dict, now: str, names: dict[str, str] | None = None) -> di
     return {"id": inv["id"], "kind": inv.get("kind", "claim"), "created_at": inv["created_at"],
             "expires_at": inv["expires_at"], "state": claims.invite_state(inv, now),
             "family": inv.get("max_uses", 1) > 1, "uses": inv.get("uses", 0), "max_uses": inv.get("max_uses", 1),
-            "shares": [{"person_id": s.get("person_id"), "messages": bool(s.get("messages")),
+            "shares": [{"person_id": s.get("person_id"), "messages": bool(s.get("messages")), "calls": bool(s.get("calls")),
                         "name": (names or {}).get(s.get("person_id"), "")} for s in shares]}
 
 
@@ -5443,7 +5456,7 @@ def peek_invite(body: InviteToken, request: Request):
         # Names as the person opening the link may see them: the names on the cards, never the inviter's labels.
         names = {p["id"]: p["name"] for p in store.list_people(owner, profile=True)}
         sender = _inviter_name(owner)
-        shares = [{"name": names.get(s["person_id"], ""), "messages": bool(s.get("messages")), "scores": s.get("scores") or [],
+        shares = [{"name": names.get(s["person_id"], ""), "messages": bool(s.get("messages")), "calls": bool(s.get("calls")), "scores": s.get("scores") or [],
                    "sender": s["person_id"] == store.first_person_id(owner)}
                   for s in store.invite_shares(inv) if s.get("person_id") in names]
         out.update({"name": names.get(row["id"], "") if out["kind"] == "claim" else (sender or names.get(row["id"], "")),
@@ -5486,7 +5499,8 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     owner = inv["owner_id"]
     # The name on the card (not what the inviter calls them): it may become the claimer's own name just below.
     claimed_name = (store.get_person(owner, inv["person_id"], profile=True) or {}).get("name", "")
-    status, made = store.accept_invite(inv["id"], user, messages_back=bool(body.messages_back), scores_back=scores_back)
+    status, made = store.accept_invite(inv["id"], user, messages_back=bool(body.messages_back), scores_back=scores_back,
+                                       calls_back=bool(body.calls_back))
     if status != "ok":
         return _refused(status if status in ("claimed", "ended") else "used", 409)
     if called and made["kind"] == "connect" and _unnamed(user):
@@ -5575,6 +5589,20 @@ def link_messages(person_id: str, body: MessagesPut, request: Request, user: str
     _row, other, link = _linked_row(user, person_id)
     store.set_link_messages(link["id"], user, other, bool(body.on))
     return {"ok": True, "messages": store.link_messages(link["id"], user, other)}
+
+
+@app.put("/api/people/{person_id}/calls")
+def link_calls(person_id: str, body: MessagesPut, request: Request, user: str = Depends(current_user)):
+    """"Calls from them: on / off": may the login behind this card ring the screens of the people of yours they have on their
+    page. Read again at each ring. A screen may not change it: it opens a way to a room, as a grant does."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
+    _row, other, link = _linked_row(user, person_id)
+    store.set_link_calls(link["id"], user, other, bool(body.on))
+    # `who`: everybody of yours it covers, said when it goes on - the invite may have ticked only one of them.
+    names = {p["id"]: p["name"] for p in store.list_people(user)}
+    return {"ok": True, "calls": store.link_calls(link["id"], user, other),
+            "who": [names[p] for p in store.shared_people(link["id"], user, other) if p in names]}
 
 
 @app.put("/api/people/{person_id}/games")

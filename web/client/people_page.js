@@ -40,7 +40,7 @@ export const ACTION_LABELS = Object.freeze({
 export const WHY = Object.freeze({
   // row 2.167 (2026-10-31): a screen can call its people from a Call panel now; the cards here still do not.
   callOnScreen: 'Calls are made from the Call panel, or from a phone or computer.',
-  callNotAllowed: 'You can call once whoever looks after their screen shares it with you.',
+  callNotAllowed: 'You can call once they let you, or once whoever looks after their screen shares it with you.',
   checking: 'Checking…',
   messageOnScreen: 'Messages are sent from a phone or computer, not from this screen.',
   messageRefused: (name) => `${name || 'They'} can’t get messages from you yet. Whoever looks after their screen can allow it.`,
@@ -64,13 +64,15 @@ export const WHY = Object.freeze({
  */
 export function connectionsFrom({ own = [], shared = [], selfId = '' } = {}) {
   const out = [];
+  // Somebody you are connected with, and may call, is in `shared` too: their card here is that person already.
+  const reached = new Set((Array.isArray(own) ? own : []).map((p) => p && p.reach).filter(Boolean));
   for (const p of Array.isArray(own) ? own : []) {
     if (!p || !p.id || p.id === selfId || out.some((x) => x.id === p.id)) continue;
     out.push({ id: String(p.id), name: String(p.name || '').trim() || 'Someone', via: 'account' });
   }
   for (const g of Array.isArray(shared) ? shared : []) {
     const id = g && g.person_id ? String(g.person_id) : '';
-    if (!id || id === selfId || out.some((x) => x.id === id)) continue;
+    if (!id || id === selfId || reached.has(id) || out.some((x) => x.id === id)) continue;
     out.push({ id, name: String(g.name || '').trim() || 'Someone', via: 'shared' });
   }
   return out;

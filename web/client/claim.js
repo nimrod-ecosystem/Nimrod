@@ -61,7 +61,7 @@ export const CLAIM_WORDS = Object.freeze({
   connectShort: 'Text them a link, or show a code',
   connectTitle: 'Connect with someone',
   connectLead: 'Send somebody a link. When they open it and sign in with their own login, you are on each other’s '
-    + 'page. You can then send each other messages.',
+    + 'page. You can then send each other messages, and call each other.',
   connectLine: 'Send somebody a link. When they open it and sign in, you show on each other’s page. Made someone '
     + 'here for a relative or friend? Press “Invite them to use this” on their card instead, and it becomes theirs. '
     + 'Whoever looks after a screen can also share it with you, and that person shows up here.',
@@ -69,6 +69,7 @@ export const CLAIM_WORDS = Object.freeze({
   sharesLead: 'Who they will see on their page:',
   shareYou: (name) => `${name || 'You'} (you)`,
   shareMsg: (name) => `…and may leave messages for ${name || 'them'}`,
+  shareCall: (name) => `…and may call ${name === 'you' ? 'you' : name || 'them'}: it rings, and somebody has to answer (beta)`,
   shareScores: (name, title) => `…and share ${name === 'you' ? 'your' : `${name || 'their'}’s`} ${title} scores, if they share theirs (beta)`,
   noneToShare: 'Nobody else to share yet.',
   make: 'Make the link',
@@ -134,13 +135,18 @@ export const CLAIM_WORDS = Object.freeze({
   stopLinked: (from) => `Stops everything ${from || 'they'} shared with you`,
   stopAgain: 'Press again to stop sharing',
   // shown on the card from the first press on, so it can be read for as long as it takes
-  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, send messages, or start games together, and notices between you stop. `
+  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, call through this connection, send messages, or start games together, and notices between you stop. `
     + `${name || 'They'} will be told. To connect again, one of you sends a new link.`,
   stopped: (name) => `Stopped. ${name || 'They'} no longer show${name ? 's' : ''} here, and you no longer show on ${poss(name)} page.`,
   stoppedJoined: (name) => `Stopped. ${name || 'They'} no longer use${name ? 's' : ''} this, and it is yours again.`,
   msgOn: 'Messages from them: on',
   msgOff: 'Messages from them: off',
   msgShort: 'Press to change',
+  // It rings, and somebody has to answer: a call that answers by itself is Auto answer, on the Remote page.
+  callsOn: 'Calls from them: on',
+  callsOff: 'Calls from them: off',
+  callsShort: 'They ring. Press to change',
+  callsNow: (name, who) => `${name || 'They'} can now call ${who.join(', ')}. It rings, and somebody has to answer.`,
   // GAMES ARE THEIR OWN SWITCH (Mike, 2026-12-23: "have a pop-up come if you turn off messages for someone, but have it be a
   // setting that whether or not they can start games with you"). Closing the question leaves games as they were.
   gamesOn: 'Games they start with you: on',
@@ -228,8 +234,8 @@ export function shareable(own, { exclude = '' } = {}) {
 }
 
 /** The shares the window sends, from its ticks. PURE. */
-export function sharesFrom(picked, msgs, scores = null) {
-  return [...picked].map((id) => ({ person_id: id, messages: msgs.has(id), ...(scores?.get(id)?.size ? { scores: [...scores.get(id)] } : {}) }));
+export function sharesFrom(picked, msgs, scores = null, calls = null) {
+  return [...picked].map((id) => ({ person_id: id, messages: msgs.has(id), ...(calls?.has(id) ? { calls: true } : {}), ...(scores?.get(id)?.size ? { scores: [...scores.get(id)] } : {}) }));
 }
 
 /** A two-press button's state: the first press arms, the second (within `ms`) fires. PURE over `now`. */
@@ -270,6 +276,7 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     setComeAsks: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-asks`, { on: !!on }),
     askToKeep: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { ask: !!on }),
     answerKeep: (personId, yes) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { answer: !!yes }),
+    setCalls: (personId, on) => call('PUT', `/api/people/${pid(personId)}/calls`, { on: !!on }),
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
     setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
     putSetUp: (personId, on, dashboards = null) => call('PUT', `/api/people/${pid(personId)}/set-up`,
@@ -285,8 +292,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     unshare: (personId, holderId) => call('DELETE', `/api/people/${pid(personId)}/holders/${pid(holderId)}`),
     removeCard: (personId) => call('DELETE', `/api/people/${pid(personId)}/card`),
     peek: (token) => call('POST', '/api/invites/peek', { token }),
-    accept: (token, { messagesBack = true, scoresBack = [], name = '', setUp = null, setUpDashboards = false } = {}) => call('POST', '/api/invites/accept',
-      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(setUp === null ? {} : { set_up: setUp, set_up_dashboards: !!(setUp && setUpDashboards) }), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
+    accept: (token, { messagesBack = true, callsBack = false, scoresBack = [], name = '', setUp = null, setUpDashboards = false } = {}) => call('POST', '/api/invites/accept',
+      { token, messages_back: !!messagesBack, calls_back: !!callsBack, ...(name ? { name } : {}), ...(setUp === null ? {} : { set_up: setUp, set_up_dashboards: !!(setUp && setUpDashboards) }), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
   };
 }
 
@@ -312,7 +319,7 @@ export const INVITE_STYLE = `
 
 /**
  * The window that makes a link: who comes with it (a tick per person you look after - just you by default - and,
- * under each, whether they may leave messages for them), Make the link, then the link (Copy) and a code to scan,
+ * under each, whether they may leave messages for them, and call them), Make the link, then the link (Copy) and a code to scan,
  * and Take the link back. Mounted into `host` (Your people's window over the page).
  *   kind     'claim' (hand `person` over) | 'connect' (connect like friends)
  *   person   { id, name } for a claim
@@ -332,6 +339,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   // GUESS (claims.py DEFAULT_SHARES): just you, ticked; messages ticked under each person that is ticked.
   const picked = new Set(options.filter((o) => o.you).map((o) => o.id));
   const msgs = new Set(options.map((o) => o.id));
+  const calls = new Set(msgs);    // may call them: ticked to start, as messages are (Mike, 2026-12-30)
   const scores = new Map();       // person -> the games ticked for them (score_pass.js). Off until ticked.
   let goes = null;                // what would go with them (handover.py): { dashboards, settings, themes }
   const goPicked = new Set();
@@ -358,7 +366,8 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       // DIMMED WITH WHY rather than hidden: messages for somebody not shared cannot be allowed, and the box says so.
       return `<div class="cl-share" data-cl-share-row="${esc(o.id)}">
         <label class="cl-opt"><input type="checkbox" data-cl-share="${esc(o.id)}" ${on ? 'checked' : ''}> ${esc(o.you ? W.shareYou(o.name) : o.name)}</label>
-        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-msg="${esc(o.id)}" ${on && msgs.has(o.id) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareMsg(o.you ? 'you' : o.name))}</label>${isClaim ? '' : Object.entries(SCORE_GAMES).map(([g, title]) => `
+        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-msg="${esc(o.id)}" ${on && msgs.has(o.id) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareMsg(o.you ? 'you' : o.name))}</label>
+        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-call="${esc(o.id)}" ${on && calls.has(o.id) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareCall(o.you ? 'you' : o.name))}</label>${isClaim ? '' : Object.entries(SCORE_GAMES).map(([g, title]) => `
         <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-score="${esc(o.id)}" data-game="${esc(g)}" ${on && scores.get(o.id)?.has(g) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareScores(o.you ? 'you' : o.name, title))}</label>`).join('')}</div>`;
     }).join('')}`;
   }
@@ -448,7 +457,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
 
   async function make() {
     said = '';
-    const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores);
+    const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores, calls);
     try {
       const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares, family });
       if (torn) return;
@@ -515,6 +524,8 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       render();
     } else if (t?.matches?.('[data-cl-msg]')) {
       if (t.checked) msgs.add(t.dataset.clMsg); else msgs.delete(t.dataset.clMsg);
+    } else if (t?.matches?.('[data-cl-call]')) {
+      if (t.checked) calls.add(t.dataset.clCall); else calls.delete(t.dataset.clCall);
     } else if (t?.matches?.('[data-cl-score]')) {
       const had = scores.get(t.dataset.clScore) || new Set();
       if (t.checked) had.add(t.dataset.game); else had.delete(t.dataset.game);
@@ -529,7 +540,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     ready,
     destroy() { torn = true; box.removeEventListener('click', onClick); box.removeEventListener('change', onInput); style.remove(); box.remove(); },
     __probe: () => ({ kind: isClaim ? 'claim' : 'connect', phase, waiting, made: made ? { token: made.token, expires_at: made.invite?.expires_at } : null, said,
-      options: options.map((o) => ({ ...o })), shares: sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores) }),
+      options: options.map((o) => ({ ...o })), shares: sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores, calls) }),
   };
 }
 

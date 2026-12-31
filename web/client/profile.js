@@ -251,6 +251,10 @@ export function createProfilesClient({ user, baseURL = '' }) {
     driveGrants: (personId) =>
       fetch(`${baseURL}/api/people/${personId}/drive-grants`, { headers: jsonHeaders() })
         .then(json).then((r) => r.grants),
+    // Who may call this person because they are connected: [{ name }] (the server's claims.py "MAY CALL").
+    connectedCallers: (personId) =>
+      fetch(`${baseURL}/api/people/${personId}/drive-grants`, { headers: jsonHeaders() })
+        .then(json).then((r) => r.callers || []),
     // `role`: 'caller' is a CALL-ONLY grant (2026-10-14, "a call is only a call"): reach and call, never drive.
     grantDrive: (personId, subjectId, { kind = 'account', label = '', days = null, role = null } = {}) =>
       fetch(`${baseURL}/api/people/${personId}/drive-grants`, {
