@@ -479,6 +479,7 @@ REFUSAL_TEXT = {
     "cancelled": "Whoever sent this link took it back. Ask them for a new one.",
     "screen": "Open this on your own phone or computer, not on a screen in a room.",
     "screen-change": "Do this on your own phone or computer, signed in - not from a screen in a room.",
+    "not-connected": "You are not connected with that login. Connect with them first: Connect with someone, with your people, makes a link to send.",
     "signed-out": "Sign in first, with your own login.",
     "own": "This came from your own login. Send it to the person it is for.",
     "claimed": "Somebody already uses this with their own login.",

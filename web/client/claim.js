@@ -19,6 +19,7 @@
 //
 // NOTHING IS MADE WITHOUT A PRESS. Opening the window reads whether a link is waiting; "Make the link" makes one.
 
+import { GROUP_WORDS, groupButtons, mountGroupsEditor } from './connection_groups.js';
 import { dateLocale } from './date_words.js';
 import { authHeaders } from './auth.js';
 import { qrSVG } from './qr.js';
@@ -135,7 +136,7 @@ export const CLAIM_WORDS = Object.freeze({
   stopLinked: (from) => `Stops everything ${from || 'they'} shared with you`,
   stopAgain: 'Press again to stop sharing',
   // shown on the card from the first press on, so it can be read for as long as it takes
-  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, call through this connection, send messages, or start games together, and notices between you stop. `
+  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, call, use each other’s screens, send messages, or start games together, and notices between you stop. `
     + `${name || 'They'} will be told. To connect again, one of you sends a new link.`,
   stopped: (name) => `Stopped. ${name || 'They'} no longer show${name ? 's' : ''} here, and you no longer show on ${poss(name)} page.`,
   stoppedJoined: (name) => `Stopped. ${name || 'They'} no longer use${name ? 's' : ''} this, and it is yours again.`,
@@ -262,11 +263,15 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
   return {
     invites: (personId) => call('GET', `/api/people/${pid(personId)}/invites`),
     handover: (personId) => call('GET', `/api/people/${pid(personId)}/handover`),
-    invite: (personId, { shares = null, dashboards = null, settings = false, days = null } = {}) =>
-      call('POST', `/api/people/${pid(personId)}/invites`, withDays({ ...(shares ? { shares } : {}), ...(dashboards ? { dashboards, settings: !!settings } : {}) }, days)),
+    invite: (personId, { shares = null, dashboards = null, settings = false, days = null, group = '' } = {}) =>
+      call('POST', `/api/people/${pid(personId)}/invites`, withDays({ ...(shares ? { shares } : {}), ...(dashboards ? { dashboards, settings: !!settings } : {}), ...(group ? { group } : {}) }, days)),
     cancel: (personId, inviteId) => call('DELETE', `/api/people/${pid(personId)}/invites/${pid(inviteId)}`),
-    connect: ({ shares = null, days = null, family = false } = {}) => call('POST', '/api/connect/invites',
-      withDays({ ...(shares ? { shares } : {}), ...(family ? { family: true } : {}) }, days)),
+    connect: ({ shares = null, days = null, family = false, group = '' } = {}) => call('POST', '/api/connect/invites',
+      withDays({ ...(shares ? { shares } : {}), ...(family ? { family: true } : {}), ...(group ? { group } : {}) }, days)),
+    // Family, Friend, and your own (connection_groups.js): what an invite starts with
+    groups: () => call('GET', '/api/me/connection-groups'),
+    saveGroups: (groups, version, apply = []) => call('PUT', '/api/me/connection-groups', { groups, base_version: version, apply }),
+    setGroup: (personId, group, apply = false) => call('PUT', `/api/people/${pid(personId)}/group`, { group, apply: !!apply }),
     connectInvites: () => call('GET', '/api/connect/invites'),
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
     whyNot,
@@ -349,6 +354,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   let waiting = null;             // a live claim invite already waiting ({ id, expires_at })
   let made = null;                // { token, invite }
   let family = false;             // one code for several people
+  let groups = null;              // your groups (connection_groups.js), or null: not read, so not offered
+  let groupsVersion = 0;
+  let group = '';                 // the one picked: it fills the ticks in
+  let editor = null;
   let said = '';
   let torn = false;
   const style = host.ownerDocument.createElement('style');
@@ -357,6 +366,45 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   box.className = 'cl-box';
   box.setAttribute('data-cl-invite', isClaim ? (person?.id || '') : 'connect');
   host.append(style, box);
+
+  function groupHTML() {
+    if (!groups) return '';
+    return `<div data-cl-groups><p class="cl-h">${esc(GROUP_WORDS.lead)}</p>${groupButtons(groups, group, 'data-cl-group')}
+      <p class="cl-lead">${esc(GROUP_WORDS.how)}</p>
+      <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="groups">${esc(GROUP_WORDS.change)}</button></div>`;
+  }
+  /** Pick a group: its ticks, for everybody on the list. Pressed again: no group, and the ticks stay as they are. */
+  function pickGroup(id) {
+    group = group === id ? '' : id;
+    const g = groups?.find((x) => x.id === group);
+    if (!g) return;
+    msgs.clear(); calls.clear(); scores.clear();
+    for (const o of options) {
+      if (g.messages) msgs.add(o.id);
+      if (g.calls) calls.add(o.id);
+      if (!isClaim && g.scores.length) scores.set(o.id, new Set(g.scores));
+    }
+  }
+  async function loadGroups() {
+    let r = null;
+    try { r = await client.groups?.(); } catch { r = null; }
+    if (torn || r?.status !== 200) return;
+    groups = r.body.groups; groupsVersion = r.body.version;
+  }
+  function editGroups() {
+    editor = mountGroupsEditor(host, { client, groups, version: groupsVersion, onDone: (got) => {
+      editor?.destroy(); editor = null;
+      if (got) {
+        groups = got.groups; groupsVersion = got.version;
+        const was = group; group = '';
+        if (was && groups.some((g) => g.id === was)) pickGroup(was);
+      }
+      box.hidden = false;
+      render();
+      box.querySelector('[data-cl-act="groups"]')?.focus();
+    } });
+    box.hidden = true;
+  }
 
   function sharesHTML() {
     const W = CLAIM_WORDS;
@@ -405,10 +453,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
           <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
       }
       if (!isClaim) {
-        h += `${sharesHTML()}<div class="cl-share"><label class="cl-opt"><input type="checkbox" data-cl-family ${family ? 'checked' : ''}> ${esc(W.family)}</label>
+        h += `${groupHTML()}${sharesHTML()}<div class="cl-share"><label class="cl-opt"><input type="checkbox" data-cl-family ${family ? 'checked' : ''}> ${esc(W.family)}</label>
           ${family ? `<p class="cl-lead" data-cl-family-how>${esc(W.familyHow)}${waiting ? ` ${esc(W.familyAgain)}` : ''}</p>` : ''}</div>
           <button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="make">${esc(W.make)}</button>`;
-      } else h += `${goesHTML()}${sharesHTML()}<button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
+      } else h += `${goesHTML()}${groupHTML()}${sharesHTML()}<button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
     }
     if (phase === 'made' && made) {
       const url = joinURL(made.token, loc);
@@ -432,8 +480,9 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   async function load() {
     if (!isClaim) {                 // a family code that is on is said, and can be turned off, from here
       render();
+      await loadGroups();
       try { const r = await client.connectInvites?.(); waiting = (r?.body?.invites || []).find((i) => i.family) || null; } catch { waiting = null; }
-      if (waiting && !torn && phase === 'choose') render();
+      if ((waiting || groups) && !torn && phase === 'choose' && !editor) render();
       return;
     }
     try {
@@ -441,6 +490,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       if (torn) return;
       if (r.status !== 200) { phase = 'error'; render(); return; }
       waiting = (r.body?.invites || [])[0] || null;
+      await loadGroups();
       const g = await client.handover?.(person.id);
       if (torn) return;
       if (g?.status === 200) {
@@ -459,7 +509,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     said = '';
     const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores, calls);
     try {
-      const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares, family });
+      const r = isClaim ? await client.invite(person.id, { shares, group, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares, family, group });
       if (torn) return;
       if (r.status !== 200 || !r.body?.token) { said = r.body?.text || r.body?.detail || CLAIM_WORDS.failed; render(); return; }
       made = { token: r.body.token, invite: r.body.invite };
@@ -502,9 +552,18 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   }
 
   function onClick(e) {
+    const picking = e.target instanceof Element ? e.target.closest('[data-cl-group]') : null;
+    if (picking) {
+      const id = picking.dataset.clGroup;
+      pickGroup(id);
+      render();
+      box.querySelector(`[data-cl-group="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
     const b = e.target instanceof Element ? e.target.closest('[data-cl-act]') : null;
     if (!b || !box.contains(b)) return;
     const a = b.dataset.clAct;
+    if (a === 'groups') { editGroups(); return; }
     if (a === 'text') { text(); return; }
     if (a === 'make') make();
     else if (a === 'cancel') cancel();
@@ -516,6 +575,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       if (t.checked) goPicked.add(t.dataset.clGo); else goPicked.delete(t.dataset.clGo);
     } else if (t?.matches?.('[data-cl-family]')) {
       family = t.checked;
+      if (family && !group && groups?.some((g) => g.id === 'family')) pickGroup('family');
       render();
       box.querySelector('[data-cl-family]')?.focus();
     } else if (t?.matches?.('[data-cl-look]')) goLook = t.checked;
@@ -538,8 +598,8 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   const ready = load();
   return {
     ready,
-    destroy() { torn = true; box.removeEventListener('click', onClick); box.removeEventListener('change', onInput); style.remove(); box.remove(); },
-    __probe: () => ({ kind: isClaim ? 'claim' : 'connect', phase, waiting, made: made ? { token: made.token, expires_at: made.invite?.expires_at } : null, said,
+    destroy() { torn = true; editor?.destroy(); box.removeEventListener('click', onClick); box.removeEventListener('change', onInput); style.remove(); box.remove(); },
+    __probe: () => ({ kind: isClaim ? 'claim' : 'connect', phase, group, groups, waiting, made: made ? { token: made.token, expires_at: made.invite?.expires_at } : null, said,
       options: options.map((o) => ({ ...o })), shares: sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores, calls) }),
   };
 }

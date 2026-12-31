@@ -126,6 +126,7 @@ export const DAY_CHOICES = [
 /** Why giving or ending access did not work. 403: a browser with a screen's key and nobody signed in (claims.py "screen-change"). */
 export const grantWhy = (err, read = true) => (err?.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.'
   // No answer: the list read again afterwards says it did not go in, or (`read` false) nobody could be asked.
+  : err?.status === 409 ? 'You are not connected with that login. Connect with them first: “Connect with someone”, with your people on Home, makes a link to send.'
   : !err?.status ? (read ? `${NOT_SAVED} The site did not answer. Try again in a little while.`
     : 'The site did not answer, so this page can’t tell whether that was saved. Open this page again in a little while to see.') : String(err?.message || err));
 
@@ -234,7 +235,8 @@ export function mountRemote(root, {
           ${DAY_CHOICES.map((c) => `<option value="${c.days}"${c.days === 30 ? ' selected' : ''}>for ${c.label}</option>`).join('')}
         </select>
         <button type="submit" class="h-btn h-primary">Allow</button>
-      </form>`}
+      </form>
+      <p class="h-hint">Only somebody you are connected with can be added here. To connect, use “Connect with someone”, with your people on Home.</p>`}
       <p class="r-msg" data-grant-msg></p>
       ${!grantsRead ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : grants.length ? `<ul class="r-list">${grants.map((g) => `
         <li>
@@ -242,6 +244,7 @@ export function mountRemote(root, {
           ${g.label ? `<span class="h-hint"> — ${esc(g.label)}</span>` : ''}
           <span class="h-hint"> ${g.expires_at ? `until ${esc(isoWords(g.expires_at))}` : 'until you take it back'}</span>
           ${String(g.role || '') === 'caller' ? '<span class="h-hint"> — may call only, not control</span>' : ''}
+          ${g.connected === false ? '<span class="h-hint" data-not-connected> — not connected with you. This keeps working until it ends, or you take it back</span>' : ''}
           ${fixed ? '' : `<button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>`}
         </li>`).join('')}</ul>`
         : '<p class="h-hint">Nobody yet. Only you can control these screens.</p>'}

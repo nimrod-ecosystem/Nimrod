@@ -89,6 +89,7 @@ def H_(u):
 
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
+appmod.store.create_link("pat", "mike", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
 
 r0 = c.post(f"/api/device/press/{robin}", json={"device": "dial", "word": "next"}, headers=H_("pat"))

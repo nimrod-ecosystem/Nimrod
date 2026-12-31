@@ -323,6 +323,7 @@ def J(o):
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
 for who in ("mike", "ann"):
+    appmod.store.create_link("pat", who, "pat")        # a grant is for somebody connected (row 2.914)
     c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": who}, headers=H_("pat"))
 version = [0]
 
@@ -529,6 +530,7 @@ with ws_for("pat", "screen") as P:
 
     get_row()
     set_row({"screenPeople": []})
+    appmod.store.create_link("pat", "carl", "pat")        # a grant is for somebody connected (row 2.914)
     r_ = c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "carl", "role": "caller", "days": 0},
                 headers=H_("pat"))
     check("the owner gives a CALL-ONLY grant (role 'caller'), kept as itself", r_.status_code == 200
@@ -697,6 +699,8 @@ appmod.store._conn.commit()
 ROOM = {"X-Device-Key": "nk_test_pat_room"}
 grants_url = f"/api/people/{robin}/drive-grants"
 held = lambda: sorted((g["id"], g["subject_id"]) for g in c.get(grants_url, headers=H_("pat")).json()["grants"])  # noqa: E731
+for who in ("zed", "sam"):
+    appmod.store.create_link("pat", who, "pat")        # a grant is for somebody connected (row 2.914)
 kept = c.post(grants_url, json={"subject_id": "zed"}, headers=H_("pat")).json()["id"]
 before = held()
 r = c.post(grants_url, json={"subject_id": "sam", "days": 0}, headers=ROOM)

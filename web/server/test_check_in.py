@@ -88,7 +88,9 @@ def J(o):
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_(OWN)).json()["id"]
 for who in ("mike", "ann"):
+    appmod.store.create_link(OWN, who, OWN)        # a grant is for somebody connected (row 2.914)
     c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": who}, headers=H_(OWN))
+appmod.store.create_link(OWN, "carl", OWN)        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "carl", "role": "caller", "days": 0}, headers=H_(OWN))
 version = [0]
 

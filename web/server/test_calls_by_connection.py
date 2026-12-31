@@ -182,10 +182,23 @@ check("Robin is there once, as the grant", [(p["person_id"], p["drive"]) for p i
 c.delete(f"/api/people/{robin}/drive-grants/{g['id']}", headers=H(OWN))
 check("the grant gone, Sam may still call and not drive", c.get(f"/api/drive/may/{robin}", headers=H(FRIEND)).json()["drive"] is False)
 
+section("*** a grant needs a connection; one given before that keeps working, and is marked ***")
+r = c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "acct-nobody-i-know"}, headers=H(OWN))
+check("*** somebody I am not connected with: refused, in words ***", r.status_code == 409 and "Connect with them first" in r.text, r.text)
+r = c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "acct-nobody-i-know", "role": "caller"}, headers=H(OWN))
+check("*** ...to call only, the same ***", r.status_code == 409, r.text)
+store.add_grant(OWN, robin, "account", "acct-from-before")
+c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": FRIEND}, headers=H(OWN))
+marks = {g["subject_id"]: g["connected"] for g in c.get(f"/api/people/{robin}/drive-grants", headers=H(OWN)).json()["grants"]}
+check("*** an older one is marked, and still works ***", marks == {"acct-from-before": False, FRIEND: True}
+      and c.get(f"/api/drive/may/{robin}", headers=H("acct-from-before")).json()["drive"] is True, str(marks))
+
 section("*** Stop sharing ends it, both ways ***")
 check("(setup) stopped", c.delete(f"/api/people/{sams['id']}/link", headers=H(OWN)).status_code == 200)
 check("*** neither may call the other ***", ticket(FRIEND, robin).status_code == 403 and ticket(OWN, sam).status_code == 403
       and shared(FRIEND) == {} and shared(OWN) == {})
+check("*** and the grant to use the screens went with it; the older one to somebody else did not ***",
+      [g["subject_id"] for g in c.get(f"/api/people/{robin}/drive-grants", headers=H(OWN)).json()["grants"]] == ["acct-from-before"])
 check("...and nobody is listed", c.get(f"/api/people/{robin}/drive-grants", headers=H(OWN)).json()["callers"] == [])
 
 print(f"\n{'ALL PASS' if not failed else 'FAILURES'}: {passed} passed, {failed} failed")

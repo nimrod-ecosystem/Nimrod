@@ -107,6 +107,7 @@ import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, remo
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
 import { mountComeCard, COME_CARD_WORDS } from '../come_ask_card.js';     // "come here", with somebody on their own login (row 2.831)
 import { ALPHA_WORDS, giveAlpha } from '../alpha.js';
+import { mountGroupChoice, GROUP_WORDS } from '../connection_groups.js';     // Family, Friend, and your own (row 2.914)
 import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
@@ -371,7 +372,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, callsFromThem: !!r.calls_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, callsFromThem: !!r.calls_from_them, group: r.group || '', groupName: r.group_name || '', gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -696,6 +697,7 @@ registerModule(
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'claim-calls', label: p.callsFromThem ? CLAIM_WORDS.callsOn : CLAIM_WORDS.callsOff, short: CLAIM_WORDS.callsShort, enabled: true }, key),
+            button({ act: 'claim-group', label: GROUP_WORDS.button(p.groupName), short: GROUP_WORDS.short, enabled: true }, key),
             button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'come-ask', label: COME_CARD_WORDS.button(p.comeMine), short: COME_CARD_WORDS.short, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
@@ -1517,6 +1519,7 @@ registerModule(
         case 'call-name': openCallName(pid); return;
         case 'stop-share': stopSharing(pid, `${key}|stop-share`); return;
         case 'claim-msg': toggleClaimMessages(pid); return;
+        case 'claim-group': openGroupChoice(pid); return;
         case 'claim-calls': toggleClaimCalls(pid); return;
         case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
@@ -1899,6 +1902,17 @@ registerModule(
       if (!ok) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
       if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
+    }
+    function openGroupChoice(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      const host = openSheet('group', GROUP_WORDS.choiceTitle(p.name));
+      host.style.padding = '12px';
+      try {
+        sheet.child = mountGroupChoice(host, { person: { id: p.id, name: p.name }, current: p.group, client: claimsClient(), onSaved: () => { afterClaimChange(); } });
+        sheet.personId = p.id;
+        Promise.resolve(sheet.child.ready).then(() => paintCursor());
+      } catch (err) { console.error('people: group', err); host.textContent = CLAIM_WORDS.failed; }
     }
     async function toggleClaimCalls(pid) {
       const p = people().find((x) => x.id === pid);

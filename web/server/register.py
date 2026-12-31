@@ -242,6 +242,7 @@ PARTS = [
     # notices, words, files
     ('Lights that follow something', 'home assistant bulb lamp floodlight spotlight color sync wiz brmesh', 'light_cues.js', 'createLightCues LIGHT_CUE_TOPIC', 'Publish a color on `lights/cue`; the person picks which light follows.'),
     ('A camera that starts blurred', 'blur drop in privacy frosted video call', 'blurred_start.js', 'createBlurredStart blurTrack', 'Blurred before it leaves this device.'),
+    ('Groups of the people you are connected with', 'family friend doctor invite permission group tag default call message', 'connection_groups.js', 'mountGroupsEditor mountGroupChoice groupButtons', 'What an invite to somebody in a group starts with. The rules are the server\'s connection_groups.py.'),
     ('Whom a page can ring', 'call list people connected shared intercom check in who may', 'callable.js', 'callablePeople', 'Your people and the screens shared with you, each person once, with the id that rings.'),
     ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
     ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),

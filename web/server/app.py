@@ -64,6 +64,7 @@ import ask_more
 import links
 import notes
 import made_modules
+import connection_groups  # row 2.914 (2026-12-30): Family, Friend, and what an invite to one starts with
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import come_asks   # "come here when you have a minute", to somebody with their own login (row 2.831)
@@ -1398,6 +1399,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
     if not rows:
         return []
     first = rows[0]["id"]
+    conn_groups = _conn_groups.row(user)[0]
     labels = store.person_labels(user, viewer) if viewer else {}
     screens = store.screens_by_person(user)
     held = store.holder_counts(user)
@@ -1436,6 +1438,8 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                 v.update({"linked": True, "from": names[other],
                           "messages_from_them": store.link_messages(link["id"], user, other),
                           "calls_from_them": store.link_calls(link["id"], user, other),
+                          "group": connection_groups.group_of(conn_groups, link["id"]),
+                          "group_name": connection_groups.name_of(conn_groups, link["id"]),
                           "games_from_them": store.link_games(link["id"], user, other),
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
@@ -2215,7 +2219,10 @@ def list_drive_grants(person_id: str, user: str = Depends(current_user)):
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     # `callers`: who may call because they are connected, by their own name. Changed on their card, not here.
-    return {"grants": store.list_grants(user, person_id),
+    # `connected`: false for one given to somebody before a grant needed a connection (create_drive_grant).
+    friends = {x["other"] for x in store.list_links(user)}
+    return {"grants": [{**g, "connected": g.get("subject_kind") != "account" or g.get("subject_id") in friends}
+                       for g in store.list_grants(user, person_id)],
             "callers": [{"name": _inviter_name(a) or notes.SOMEONE} for a in store.callers_by_connection(person_id)]}
 
 
@@ -2238,6 +2245,11 @@ def create_drive_grant(person_id: str, body: GrantCreate, request: Request, user
     # future reader's wasted hour.
     if kind == "account" and subject == user:
         raise HTTPException(status_code=400, detail="you already own these screens")
+    # ONLY SOMEBODY YOU ARE CONNECTED WITH (Mike, 2026-12-30: "there shouldn't be any way for anyone that I'm not connected to
+    # call or send a message"). A grant is the way to a screen, and the older way to leave a note, so it is asked here. Grants
+    # given before this keep working, and the Remote page marks them: ending them would cut somebody off with nobody told.
+    if kind == "account" and not links.link_is_active(store.get_link(user, subject)):
+        raise HTTPException(status_code=409, detail=claims.REFUSAL_TEXT["not-connected"])
 
     days = DEFAULT_TTL_DAYS if body.days is None else int(body.days)
     if days < 0 or days > MAX_TTL_DAYS:
@@ -2620,6 +2632,8 @@ def _screens_of(room) -> list:
 # not drive them (a call-only grant): id(socket) -> the account. Its verbs are dropped (drive_socket) unless the screen
 # lent that account "drive" on a call, and presence does not count it as helping - it is calling, not pressing.
 _call_only: dict = {}
+# Whose each open driver socket is: id(socket) -> the account. Read by _game_relation (who is on the call).
+_driver_login: dict = {}
 
 
 def _call_only_count(conns, room) -> int:
@@ -2953,6 +2967,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     left_by_sign_out = False
     await ws.accept()
     _rooms.join(room_key, person_id, role, ws)
+    if role == "driver":
+        _driver_login[id(ws)] = user
     if role == "driver" and not can_drive:
         _call_only[id(ws)] = user          # 2026-10-14: may call (if "May call" allows), may not press - unless lent
     # `?follow=1` (row 2.79): a driver socket opened only to watch along is decided BEFORE the first presence goes
@@ -3217,6 +3233,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         _plays.left(ws)                        # watching along: who followed, its rate counter - all forgotten
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket
+        _driver_login.pop(id(ws), None)
         _call_only.pop(id(ws), None)           # 2026-10-14: a call-only socket - forgotten with it
         _screen_targets.left(ws)               # 2026-10-25: which device it was - forgotten with it
         # who may see (2026-10-12): an ask it was waiting on goes from the screens; a yes it rode on starts its grace.
@@ -3246,6 +3263,13 @@ def _game_relation(account: str, host_account: str, call_person: str | None) -> 
         return None
     if account == host_account:
         return "same"
+    # Somebody connected who is on the call joins at once, like any caller (2026-12-31: a grant needs a connection now, so
+    # every caller is a connected one, and "wait for the host" would ask a press of somebody who may not be able to). ON the
+    # call, not merely allowed to call: the logins the invitation was sent to. Anybody else connected waits, as before.
+    if call_person and _may_call(account, call_person):
+        room = _rooms.get(_person_owner(call_person), call_person)
+        if room and any(_driver_login.get(id(d)) == account for d in room.drivers):
+            return "call"
     try:
         if links.linked(store.get_link(account, host_account), account, host_account):
             return "connected"
@@ -5218,6 +5242,7 @@ _invite_limit = notes.RateLimit(limit=20, window=3600.0)
 _handover = handover.Handover(store, ACCOUNT_SCOPE, person_scope)
 _seats = seats.Seats(store, ACCOUNT_SCOPE, person_scope)       # one person, seen from two logins
 _dashboards = seats.Dashboards(_seats)                         # ...and their dashboards, with a second yes
+_conn_groups = connection_groups.ConnectionGroups(store, ACCOUNT_SCOPE)
 
 
 class InviteCreate(BaseModel):
@@ -5234,6 +5259,7 @@ class InviteCreate(BaseModel):
     dashboards: list | None = None
     settings: bool = False
     family: bool = False         # a connect link that works for several people (claims.FAMILY_USES)
+    group: str = ""              # which of the sender's own groups they go in (connection_groups.py). Not shown to them.
 
 
 class InviteToken(BaseModel):
@@ -5317,6 +5343,10 @@ def _make_invite(user: str, person_id: str, kind: str, body: InviteCreate, reque
     inv = store.create_invite(user, person_id, claims.hash_token(token), _iso_in_days(days), kind=kind,
                               shares=shares, sweep_before=_iso_in_days(-claims.KEEP_DEAD_INVITE_DAYS),
                               max_uses=claims.FAMILY_USES if family else 1)
+    if body.group:
+        now = _now_iso()
+        waiting = [i["id"] for k in claims.INVITE_KINDS for i in store.list_invites(user, kind=k) if claims.invite_state(i, now) == "live"]
+        _conn_groups.choose(user, inv["id"], body.group, waiting)
     return {"invite": _invite_view({**inv, "used_at": None, "cancelled_at": None}, _now_iso(), names),
             "token": token, "path": f"/join.html?invite={token}"}
 
@@ -5506,6 +5536,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     if called and made["kind"] == "connect" and _unnamed(user):
         store.rename_person(user, made["first"], called)
         _sign_as(user, called)
+    _conn_groups.joined(owner, inv["id"], made["link_id"])
     sender = _inviter_name(owner)
     if body.set_up is True and made["first"] == store.first_person_id(user):
         _seats.set(store.get_link(user, owner), made["first"], owner, True)
@@ -5603,6 +5634,53 @@ def link_calls(person_id: str, body: MessagesPut, request: Request, user: str = 
     names = {p["id"]: p["name"] for p in store.list_people(user)}
     return {"ok": True, "calls": store.link_calls(link["id"], user, other),
             "who": [names[p] for p in store.shared_people(link["id"], user, other) if p in names]}
+
+
+class GroupsPut(BaseModel):
+    groups: list
+    base_version: int = 0
+    apply: list[str] = []        # the groups whose people get the new ticks too: asked in the window, never assumed
+
+
+class GroupPut(BaseModel):
+    group: str = ""
+    apply: bool = False          # ...and give them that group's own calls and messages now
+
+
+@app.get("/api/me/connection-groups")
+def get_connection_groups(user: str = Depends(current_user)):
+    """This login's groups of the people it is connected with, and how many are in each (connection_groups.py)."""
+    return _conn_groups.view(user)
+
+
+@app.put("/api/me/connection-groups")
+def put_connection_groups(body: GroupsPut, request: Request, user: str = Depends(current_user)):
+    """All the groups at once: names, ticks, added and removed ones. Signed in only: they say who may ring a room."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
+    try:
+        status = _conn_groups.save(user, body.groups, body.base_version)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **_conn_groups.view(user)})
+    changed = sum(_conn_groups.apply(user, g) for g in dict.fromkeys(body.apply))
+    return {**_conn_groups.view(user), "changed": changed}
+
+
+@app.put("/api/people/{person_id}/group")
+def put_in_group(person_id: str, body: GroupPut, request: Request, user: str = Depends(current_user)):
+    """Which of your groups the login behind this card is in ('' for none)."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
+    _row, other, link = _linked_row(user, person_id)
+    if body.group and body.group not in {g["id"] for g in _conn_groups.view(user)["groups"]}:
+        raise HTTPException(status_code=404, detail="That group is gone. Open this again.")
+    _conn_groups.put_in(user, link["id"], body.group)
+    if body.apply and body.group:
+        _conn_groups.apply(user, body.group, only=link["id"])
+    return {"ok": True, "group": body.group, "calls": store.link_calls(link["id"], user, other),
+            "messages": store.link_messages(link["id"], user, other)}
 
 
 @app.put("/api/people/{person_id}/games")

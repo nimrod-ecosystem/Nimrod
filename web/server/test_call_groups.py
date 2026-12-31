@@ -337,8 +337,11 @@ def J(o):
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
 gran = c.post("/api/people", json={"name": "Gran"}, headers=H_("quinn")).json()["id"]
+appmod.store.create_link("pat", "mike", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
+appmod.store.create_link("pat", "sam", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "sam"}, headers=H_("pat"))
+appmod.store.create_link("quinn", "mike", "quinn")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{gran}/drive-grants", json={"subject_id": "mike"}, headers=H_("quinn"))
 c.put("/api/me/display-name", json={"name": "Mike"}, headers=H_("mike"))
 c.put("/api/me/display-name", json={"name": "Sam"}, headers=H_("sam"))

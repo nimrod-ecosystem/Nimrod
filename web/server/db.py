@@ -998,6 +998,8 @@ class _Store:
             that account called it, with whatever picture and page it had before the claim (the claimer's
             later changes stay the claimer's), and rows that were shared FROM it point at it again;
           * links.py's break: every permission on the link goes, and the link is marked broken.
+          * and every grant to use or ring each other's screens goes too (2026-12-31): somebody no longer connected has no
+            way to call (Mike, row 2.914). It used to stay, and the Remote page was the only place that showed it.
         Never a home row. Message history is left alone (break_link says why). 1 if a link was broken, else 0."""
         link = self.get_link(a, b)
         if not link or not links.link_is_active(link):
@@ -1025,6 +1027,9 @@ class _Store:
                 cur.execute(self._q("DELETE FROM people WHERE id=? AND account_id=?"), (r["id"], r["account_id"]))
             cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=?"), (lid,))
             cur.execute(self._q("DELETE FROM score_letters WHERE link_id=?"), (lid,))
+            for owner, subject in ((a, b), (b, a)):
+                cur.execute(self._q("DELETE FROM drive_grants WHERE owner_id=? AND subject_kind='account' AND subject_id=?"),
+                            (owner, subject))
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"), (ts, broken_by, lid))
         return 1
 
