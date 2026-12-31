@@ -101,7 +101,7 @@ const CSS = `
 .ba *{box-sizing:border-box}
 .ba [hidden]{display:none !important}
 .ba:is([data-by="switch"],[data-steps]) .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
-.ba:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible){outline:none}
+.ba:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible,[aria-pressed="true"]){outline:none}
 .ba-page{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.8rem;padding:3.6rem 1rem 1rem;text-align:center}
 .ba-page h2{margin:0;font-size:clamp(24px,7cqmin,52px);color:var(--text-strong)}
 .ba-page p{margin:0;max-width:36em;font-size:clamp(16px,2.8cqmin,24px);line-height:1.4}

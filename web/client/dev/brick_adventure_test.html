@@ -458,6 +458,7 @@ try {
     const r = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
     check('*** the game starts with the class that is theirs everywhere ***', words(r, 'class').startsWith('Class: Bard') && !r.q('[data-act="keep"]'), words(r, 'class'));
     r.press('[data-act="class"]'); check('six to pick from, theirs first and lit', r.all('[data-act="play"]').length === 6 && r.q('[data-act="play"][aria-pressed="true"]').dataset.arg === 'mine' && r.all('[data-act="play"][aria-pressed="true"]').length === 1);
+    check('*** and it can be seen: the one a switch would press next had its outline taken off ***', getComputedStyle(r.q('[data-act="play"][aria-pressed="true"]')).outlineStyle === 'solid');
     r.press('[data-act="play"][data-arg="wizard"]');
     check('*** another one in this game only: their own is as it was ***', words(r, 'class').startsWith('Class: Wizard') && rows.p1.playsAs === 'bard' && r.row().classes);
     r.press('[data-act="start"]'); check('... and that is who plays', r.p().g.players[0].playsAs === 'wizard'); r.press('[data-act="setup"]');
