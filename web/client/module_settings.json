@@ -1523,7 +1523,7 @@
   {"key":"readAloud","label":"Read the story aloud","kind":"toggle","default":true,"on":"Yes","off":"No, show the words"},
   {"key":"storyText","label":"Size of the words","kind":"choice","default":"normal","options":[{"value":"normal","label":"Normal: the picture stays big"},{"value":"large","label":"Large: easy to read across a room"}]},
   {"key":"heroOutfit","label":"What your character wears in the story","kind":"choice","default":"own","options":[{"value":"own","label":"What you dressed them in"},{"value":"theme","label":"Dressed for the theme, like the others"}]},
-  {"key":"afterStory","label":"After a story","kind":"choice","default":"next","options":[{"value":"next","label":"A rest, then the next story"},{"value":"again","label":"A rest, then the same story again"},{"value":"stop","label":"Stay on \"The end\" until pressed"}]},
+  {"key":"afterStory","label":"After a story","kind":"choice","default":"next","options":[{"value":"next","label":"A rest, then another story"},{"value":"again","label":"A rest, then the same story again"},{"value":"stop","label":"Stay on \"The end\" until pressed"}]},
   {"key":"storyRestMs","label":"Rest between stories","kind":"choice","default":60000,"options":[{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"}]},
   {"key":"storySource","label":"Where the stories come from","kind":"choice","default":"builtin","options":[{"value":"builtin","label":"The stories built in"},{"value":"ai","label":"The AI storyteller writes a new one (once it is set up)"}]}
  ],
