@@ -307,6 +307,7 @@ import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
 import { authHeaders, pageIsOver } from './auth.js';
+import { createScreenIdle, createReloadAll, soundNeedsNoPress, mountFullAgain, RELOAD_ALL_URL, RELOAD_ALL_TOPIC } from './screen_idle.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -12717,12 +12718,44 @@ export async function mountKiosk(root, {
     };
     // THE RELOAD BUTTON (Mike, 2026-12-31): a Pi has no keyboard, so a new version is a press away on every dashboard, whether or not it
     // picks versions up by itself. Pressed, it goes now: the person at the screen decided, so none of the holds above apply.
-    const reloadNow = () => { if (!torn) { markKeepPlace(session, { boot: bootProfileId, id: profileId }); reloadPage(); } };
-    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: reloadNow });
+    // It comes back to the same dashboard, with the module opened over it, the panel made bigger, and full screen (below the first mount).
+    const reloadNow = (more = null) => {
+      if (torn) return;
+      let over = null, bigger = null;
+      try { const c = voiceOpen.current(); if (c) over = { type: c.type, place: c.place }; } catch { /* nothing open */ }
+      try { bigger = promotedScreen || arr.promotedId?.() || null; } catch { /* none */ }
+      markKeepPlace(session, { boot: bootProfileId, id: profileId, over, bigger, screen: !!promotedScreen, full: fullscreenKind(fsOpts()) === 'page', shuffle: more?.shuffle === true });
+      reloadPage();
+    };
+    // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
+    let musicNow = null, soundFree = false;
+    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
+    const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
+    const askReload = async (method) => {
+      const r = await fetch(RELOAD_ALL_URL, { method, cache: 'no-store', headers: authHeaders(user) });
+      if (!r.ok) throw new Error(`reload all: ${r.status}`);
+      return r.json();
+    };
+    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET')), sign: screenIdle, between: () => quietKindNow() !== 'video',
+      skipOk: () => soundFree && !!musicNow?.shuffle, act: ({ skip }) => reloadNow({ shuffle: skip }),
+      ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}), ...(vo.checkMs != null ? { checkMs: vo.checkMs } : {}) });
+    const everyScreen = async () => {
+      await (vo.pressReload ? vo.pressReload() : askReload('POST'));
+      reloadAll.look();
+      return 'Each screen reloads once nobody is using it and its music stops';
+    };
+    offsScreen.push(bus.subscribe(MUSIC_NOW_TOPIC, (n) => { const was = musicNow; musicNow = n || null; if (was?.playing && (!n?.playing || n.paused)) reloadAll.check(); }));
+    offsScreen.push(bus.subscribe('music/track-next', () => { reloadAll.skipped(); }));
+    offsScreen.push(bus.subscribe(RELOAD_ALL_TOPIC, (p) => { try { p?.claim?.(); } catch { /* its own */ } everyScreen().then(sayNote, () => sayNote('That did not reach the site. Try again.')); }));
+    if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
+    offsScreen.push(() => reloadAll.destroy());
+    reloadAll.start();
+    const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen });
     let newer = null;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
     offsScreen.push(() => reloadChip.destroy());
-    offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, reloadNow));
+    offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, () => reloadNow()));
     try { const off = settings.subscribe?.(paintChip); if (typeof off === 'function') offsScreen.push(off); } catch { /* read at the next version */ }
     try {
       versionWatch = createVersionWatch({
@@ -12732,7 +12765,7 @@ export async function mountKiosk(root, {
         hold: versionHold,
         quietKind: quietKindNow,
         // after a restart (row 2.70): a new version is not a restart -- the person comes back where they were.
-        act: reloadNow,
+        act: () => reloadNow(),
         storage: vo.storage !== undefined ? vo.storage
           : (session || (() => { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch { return null; } })()),
         ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}),
@@ -12982,6 +13015,21 @@ export async function mountKiosk(root, {
   // place, with Home behind it on the trail. One that has gone since (or will not load) leaves Home showing.
   if (keepPlace && keepPlace.boot === bootProfileId && keepPlace.id && keepPlace.id !== profileId && !plan.redirectTo) {
     try { await showScreen(keepPlace.id); } catch (err) { console.error('kiosk: back to where it was', err); }
+  }
+  if (keepPlace && keepPlace.boot === bootProfileId && !plan.redirectTo) {
+    try {
+      if (typeof keepPlace.over?.type === 'string') voiceOpen.open(keepPlace.over.type, { place: keepPlace.over.place });
+      else if (typeof keepPlace.bigger === 'string') { promotePanel(keepPlace.bigger); if (keepPlace.screen && promotedScreen !== keepPlace.bigger) promotePanel(keepPlace.bigger); }
+    } catch (err) { console.error('kiosk: what was over it', err); }
+    if (keepPlace.full && fullscreenKind(fsOpts()) === 'none') {
+      enterFullscreen(root).then((r) => {
+        if (torn || r.ok) return;
+        const again = mountFullAgain({ host: kioskEl, enter: () => enterFullscreen(root), isFull: () => fullscreenKind(fsOpts()) !== 'none' });
+        offsScreen.push(() => again.destroy());
+      });
+    }
+    // A shuffle that a reload went into the gap of goes on. The Music panel is up by now or a moment later: 2 s is a guess at the slowest Pi.
+    if (keepPlace.shuffle) { const t = setTimeout(() => { if (!torn) bus.publish('music/shuffle', {}); }, 2000); offsScreen.push(() => clearTimeout(t)); }
   }
   // *** `?wording=1` ON A DASHBOARD: THE ONE EDITOR, ITS WORDS SHOWN (row 2.145 step 3, 2026-10-31). *** The proposal's
   // step 3 ("`?wording=1` becomes 'the editor, Words shown'"). kiosk.html tells theme.js not to open its page editor here

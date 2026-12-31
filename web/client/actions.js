@@ -516,7 +516,8 @@ export const PHOTO_ACTIONS = [
 
 // PICK UP A NEW VERSION (Mike, 2026-12-31): the same as pressing Reload on "A new version is ready", for a switch, a key, or a voice.
 export const SCREEN_RELOAD_TOPIC = 'screen/reload';
-export const RELOAD_ACTIONS = [{ id: 'screen/reload-page', label: 'Reload this screen (picks up a new version)', topic: SCREEN_RELOAD_TOPIC, group: 'Screen' }];
+export const RELOAD_ACTIONS = [{ id: 'screen/reload-page', label: 'Reload this screen (picks up a new version)', topic: SCREEN_RELOAD_TOPIC, group: 'Screen' },
+  { id: 'screen/reload-every', label: 'Reload all my screens, each when nobody is using it', topic: 'screen/reload-all', group: 'Screen' }];
 
 // CONVERSATION MODE (row 2.776, Mike 2026-12-25; input_speech.js "CONVERSATION MODE" holds the rules). On, off, and one that
 // does whichever it is not, so a single switch can start it and stop it. SCREEN actions: they are about what the screen
