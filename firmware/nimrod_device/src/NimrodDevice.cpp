@@ -289,6 +289,10 @@ static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const Stri
     if (got >= 0) answer = body;
     else {
       if (cutOff) *cutOff = true;
+      // On the USB line, to find out why (2026-12-31). Numbers only: how much came is a length, not the answer.
+      Serial.printf("nimrod: an answer stopped at %lu s: %s, code %d, error %d, %u letters came, free heap %u\n",
+                    (unsigned long)(millis() / 1000), &client == &tls ? "press connection" : "second connection", code, got,
+                    (unsigned)body.length(), (unsigned)ESP.getFreeHeap());
       // Asking has no answer, then: the sign took an empty one for "nothing to show". A press keeps its code: the site had it.
       if (strcmp(method, "GET") == 0) code = got;
     }
