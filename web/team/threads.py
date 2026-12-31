@@ -12,6 +12,10 @@ keep the same face between two looks; it is salted afresh each time the program 
 nameplate and open the chat. *** The page asks for them only while the site's owner is signed in (web/client/team_office.js),
 shows them on that page, and sends them nowhere. A PRIVATE title (below) is still never told: it says `private` instead.
 
+*** WHAT IS TOLD WITHOUT `names` ALSO GOES TO THE SITE (Mike, 2026-12-30), for the account's other screens: report.py says how, and
+how to keep it here. A title goes only when somebody
+turned names on for the account, and a session's own id never. ***
+
 WITHOUT `names`, PRIVATE WORK LOOKS LIKE ANY OTHER. A title about health, or one holding a word from this computer's own list of words that
 stay on it, gets the kind OTHER, the same as a title that says nothing: so the office cannot tell them apart either.
 
@@ -24,6 +28,11 @@ The mark goes by itself when the session starts working again (`look`, from the 
     py -3.13 -m team.threads answered     takes it away by hand: for a session whose background work kept it "busy" all along
 That is an empty file named after the session, in ~/.nimrod_team/waiting on this computer: not what was asked, nor of whom. While the
 session works it is drawn working, whatever the mark says.
+
+WHICH AI IT IS (Mike, 2026-12-30: "the more obvious thing be the name of the AI that's doing it"). Nothing on the computer says, so each
+says it itself, once, by the name it picked:
+    py -3.13 -m team.threads name Splice
+Kept the same way, in ~/.nimrod_team/names, and told with `names` only, as `ai`.
 """
 from __future__ import annotations
 
@@ -86,8 +95,8 @@ def state_of(status, age_s: float) -> str | None:
     return None
 
 
-def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False, asked=()) -> list[dict]:
-    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`) and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds; `asked` the ids of those that wait for an answer. PURE."""
+def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False, asked=(), called=None) -> list[dict]:
+    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`), `ai` and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds; `asked` the ids of those that wait for an answer. PURE."""
     order = ('working', 'waiting', 'finished', 'resting')
     out = []
     for s in sessions:
@@ -107,6 +116,9 @@ def threads_view(sessions, now: float, salt: str, private_words=(), names: bool 
                 t['private'] = True
             elif title:
                 t['name'] = title[:NAME_MAX]
+            ai = (called or {}).get(s.get('sessionId'))
+            if ai and not is_private(ai, private_words):
+                t['ai'] = ai
             if _OPENS.fullmatch(str(s.get('bridgeSessionId') or '')):
                 t['open'] = s['bridgeSessionId']
         out.append(t)
@@ -179,16 +191,48 @@ def say_waiting(session, on: bool, folder=None) -> bool:
     return True
 
 
+NAMES_DIR = Path.home() / '.nimrod_team' / 'names'
+AI_NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,23}")      # the team room's rule for an AI's name (server/team_room.py)
+
+
+def ai_names(folder=None) -> dict[str, str]:
+    """{session id: the name its AI picked}."""
+    out = {}
+    try:
+        files = list(Path(folder or NAMES_DIR).iterdir())
+    except OSError:
+        return out
+    for f in files:
+        try:
+            name = f.read_text(encoding='utf-8').strip() if f.stat().st_size < 200 else ''
+        except (OSError, ValueError):
+            continue
+        if AI_NAME.fullmatch(name):
+            out[f.name] = name
+    return out
+
+
+def say_name(session, name, folder=None) -> bool:
+    """Keep the name this session's AI picked. False: not a session, or not a name."""
+    name = ' '.join(str(name or '').split())
+    if not _SESSION.fullmatch(str(session or '')) or not AI_NAME.fullmatch(name):
+        return False
+    f = Path(folder or NAMES_DIR) / session
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(name, encoding='utf-8')
+    return True
+
+
 class Threads:
     """Calling it reads the folder and answers threads_view. Read at most once in `keep_s`, however many pages ask."""
 
-    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2, waiting=None):
+    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2, waiting=None, called=None):
         self.folder = Path(folder) if folder else Path.home() / '.claude' / 'sessions'
         self.now, self.alive, self.keep_s = now, alive, keep_s
         self.words = private_words() if words is None else list(words)
         self.salt = secrets.token_hex(16)
-        self.waiting = waiting
-        self._at, self._last, self._asked = None, [], set()
+        self.waiting, self.called = waiting, called
+        self._at, self._last, self._asked, self._called = None, [], set(), {}
 
     def look(self) -> None:
         """Take away the mark of every session that began to work after it was put there. With no marks, no session file is read."""
@@ -206,8 +250,8 @@ class Threads:
     def __call__(self, names: bool = False) -> list[dict]:
         t = self.now()
         if self._at is None or not 0 <= t - self._at < self.keep_s:
-            self._at, self._last, self._asked = t, self._read(), asked_now(self.waiting)
-        return threads_view(self._last, t, self.salt, self.words, names, self._asked)
+            self._at, self._last, self._asked, self._called = t, self._read(), asked_now(self.waiting), ai_names(self.called)
+        return threads_view(self._last, t, self.salt, self.words, names, self._asked, self._called)
 
     def _read(self) -> list[dict]:
         got = []
@@ -229,8 +273,12 @@ class Threads:
 
 def main(argv=None) -> int:
     what = (sys.argv[1:] if argv is None else argv) or ['']
+    if what[0] == 'name':
+        ok = say_name(os.environ.get('CLAUDE_CODE_SESSION_ID'), ' '.join(what[1:]))
+        print('That is the name on your desk in the AI office.' if ok else 'A name is up to 24 letters, numbers and spaces, starting with a letter, and is said from inside a Claude session.')
+        return 0 if ok else 1
     if what[0] not in ('waiting', 'answered'):
-        print('say: waiting, or answered')
+        print('say: waiting, answered, or name and the name you picked')
         return 2
     if not say_waiting(os.environ.get('CLAUDE_CODE_SESSION_ID'), what[0] == 'waiting'):
         print('This is not inside a Claude session, so there is nobody to mark.')

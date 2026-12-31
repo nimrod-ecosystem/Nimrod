@@ -72,6 +72,8 @@ import cards       # ...and a card in it (row 2.809)
 import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
+import hashlib
+import office_board   # the AI office on every screen of an account
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import account_look  # (row 2.781) the account's own theme
@@ -2639,7 +2641,9 @@ async def _announce(room_key: str, person_id: str) -> None:
             - _call_only_count(room.drivers, (room_key, person_id)),
             "followers": _plays.count(room.drivers)}
     seeing = [d for d in room.drivers if _plays.following(d)]
-    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing)})
+    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing),
+                               # every call offer relayed to them says whether its sender may call (byMayCall)
+                               "marksCalls": True})
     await _tell(room.drivers, base)
 
 
@@ -3049,12 +3053,16 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 else:
                     # A CALL IS ONLY A CALL (2026-10-14), AND EACH KIND OF RING HAS ITS OWN PERMISSION, checked HERE on
                     # every offer (read fresh, so switching one off stops the next ring): a call needs "May call", the
-                    # intercom needs "May use the intercom", a phone joining as a microphone needs drive (as it always
+                    # intercom needs that or Auto answer, a phone joining as a microphone needs drive (as it always
                     # did). A refused offer rings nothing; the one who rang is told why on their own socket.
+                    rings = False
                     if sig.get("kind") == "offer":
                         purpose = sig.get("purpose")
                         if purpose == "intercom":
-                            ok, why = _intercom_allowed(user, person_id), "not-approved"
+                            # Without Auto answer it is a call (Mike, 2026-12-29): it rings, and the room says yes. The
+                            # ROOM decides which from the person's own row (client/intercom.js), so a caller's page can't.
+                            rings = _may_call(user, person_id)
+                            ok, why = rings or _intercom_allowed(user, person_id), "not-approved"
                         elif purpose == "checkin":
                             # the silent check-in (2026-10-14): "May check in quietly", its own permission.
                             ok, why = _check_in_allowed(user, person_id), "not-allowed"
@@ -3066,7 +3074,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                             # somebody who may already drive the screen, not everybody who may call it.
                             ok, why = can_drive, "not-allowed"
                         else:
-                            ok, why = _may_call(user, person_id), "not-allowed"
+                            rings = _may_call(user, person_id)
+                            ok, why = rings, "not-allowed"
                         if not ok:
                             no = {"kind": "bye", "reason": why}
                             for k in ("purpose", "session"):
@@ -3090,6 +3099,10 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     # intercom offer - the name the room should show (the list's, else their display name).
                     stamped["signal"]["byOwner"] = user == room_key
                     stamped["signal"]["byScreen"] = from_screen   # row 2.167: placed from a screen, so it rings
+                    # 2026-12-29: a call, and an intercom with no Auto answer, ring only on the server's word that the
+                    # sender may call: the screen's own second check. `marksCalls` (_announce) says this server gives it.
+                    if sig.get("kind") == "offer" and sig.get("purpose") in (None, "call", "intercom"):
+                        stamped["signal"]["byMayCall"] = bool(rings)
                     # row 2.167 (2026-11-02): a check is answered only on the server's word that its sender may drive.
                     if sig.get("purpose") == "check":
                         stamped["signal"]["byDrive"] = bool(can_drive)
@@ -4145,6 +4158,93 @@ def kept(person_id: str, body: KeptIds, user: str = Depends(current_user)):
     ids = [i for i in body.messages[:chats.WAITING_MAX] if i in may]
     return {"messages": store.chat_saved(person_id, ids),
             "notes": store.notes_saved(user, list(_screen_names(user, person_id)), body.notes[:chats.WAITING_MAX])}
+
+
+# ------------------------------------------------------------ THE AI OFFICE, BY ACCOUNT (office_board.py, row 2.877)
+# A computer says what its AIs are doing; every screen on the account may ask. What may be said and who may see it: its four rules.
+OFFICE_PATH = "/api/office"
+_office = office_board.Board()
+# A computer looks every five seconds and sends what changed: twelve a minute at most. Thirty leaves room for a restart in between.
+_office_limit = notes.RateLimit(limit=30, window=60)
+
+
+def _office_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, office_board.ROW).get("data") or {}
+
+
+def _office_change(user: str, change) -> dict:
+    """Put `change(row)` on the account's row, and tell its screens. -> the row."""
+    for _ in range(last_changes.TRIES):
+        cur = store.get_state(user, ACCOUNT_SCOPE, office_board.ROW)
+        row = {**(cur.get("data") or {}), **change(cur.get("data") or {})}
+        if store.put_state(user, ACCOUNT_SCOPE, office_board.ROW, row, cur.get("version", 0))[0] == "ok":
+            return row
+    raise HTTPException(status_code=409, detail="That was being changed somewhere else. Try again.")
+
+
+@app.post(OFFICE_PATH + "/report")
+def office_report(body: dict, request: Request, user: str = Depends(current_user)):
+    """A program paired with this account says what the AIs on its computer are doing. Held in memory only."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="This is for a computer paired with the account.")
+    computer = hashlib.sha256((request.headers.get("X-Device-Key") or "").encode()).hexdigest()[:16]
+    if not _office_limit.hit(f"{user}|{computer}"):
+        raise HTTPException(status_code=429, detail="That is a lot of reports in a minute.")
+    names = office_board.names_of(_office_row(user), user in site_owner.owners())
+    try:
+        report = office_board.clean(body, names)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if _office.put(user, computer, report):
+        _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "names": names}        # whether to send the titles, from the next report on
+
+
+@app.get(OFFICE_PATH)
+def office_read(request: Request, person: str = "", user: str = Depends(current_user)):
+    """{may, given, can_change, names, view}. `given`: may, and is not the account's first person. `person`: who the page is for. `view` is None when no computer has reported lately, and is left out
+    for somebody who may not see it. A page for nobody in particular: only for the account signed in, not for a screen."""
+    can = _screen_may_change(request, user)
+    if person:
+        _check(person, ID_RE, "person id")
+        owned_person(user, person)
+    row, first = _office_row(user), store.ensure_default_person(user)
+    may = person in office_board.people_of(row, first) if person else can
+    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": office_board.names_of(row, user in site_owner.owners()), **({"view": _office.view(user)} if may else {})}
+
+
+class OfficePerson(BaseModel):
+    person: str
+    on: bool = True
+
+
+@app.put(OFFICE_PATH + "/people")
+def office_people(body: OfficePerson, request: Request, user: str = Depends(current_user)):
+    """Show the office to one of the account's people, or stop. A person signed in only, never a screen."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _check(body.person, ID_RE, "person id")
+    owned_person(user, body.person)
+    first = store.ensure_default_person(user)
+    row = _office_change(user, lambda r: {"people": office_board.with_person(office_board.people_of(r, first), body.person, body.on)})
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "may": body.person in row["people"]}
+
+
+class OfficeNames(BaseModel):
+    on: bool
+
+
+@app.put(OFFICE_PATH + "/names")
+def office_names(body: OfficeNames, request: Request, user: str = Depends(current_user)):
+    """The AIs' titles on every screen that shows the office, or not. A person signed in only. Off forgets those held, at once."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _office_change(user, lambda r: {"names": body.on})
+    if not body.on:
+        _office.forget_names(user)
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "names": body.on}
 
 
 # ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)

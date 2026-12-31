@@ -130,6 +130,7 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
     callTransport, events, now: () => nowRef.t,
     ...(makePersonState ? { makePersonState } : {}),
     ...(dropIn === null ? {} : { mayDropIn: typeof dropIn === 'function' ? dropIn : () => dropIn }),
+    blurSeconds: () => 0,          // this suite's camera is not a real one, so it cannot be blurred: blurred_start_test.html has that
     ...(lendScreen ? { lendScreen } : {}),
     ...(personRow ? { personRow: () => personRow } : {}),
     ...extraCtx,

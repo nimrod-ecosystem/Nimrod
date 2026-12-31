@@ -57,10 +57,15 @@
 // calls; auto answer on by default; sound only by default, video as an option; so any device in someone's household
 // can announce something." What that changed, argued:
 //   * ITS OWN PERMISSION, CHECKED BY THE SERVER. "May use the intercom" (screen_permissions.js permsFor, the same rule
-//     as server/screen_access.may_intercom): the owner's own devices and the guardian set by default, anybody else when
-//     ticked (this file's older list `intercomAllowed` still counts). The server now refuses an intercom offer from
+//     as server/screen_access.may_intercom): given with Auto answer, to one named person at a time, to
+//     nobody by default (Mike, 2026-12-29; this file's older list `intercomAllowed` still counts). The server now refuses an intercom offer from
 //     anybody else before it reaches a screen (app.py); the screen still checks too, by the server's stamp (rule 1).
-//     Being able to call gives no intercom, and the intercom gives no call.
+//     Being able to call gives no intercom that opens by itself, and the intercom gives no call.
+//   * WITHOUT AUTO ANSWER IT RINGS (Mike, 2026-12-29: whatever sends out this room's microphone or camera needs a yes here).
+//     Somebody who may call but has no Auto answer is not refused: every screen of the person says "Intercom from <name>",
+//     and what Answer would let them hear or see, and it opens only when somebody there presses Answer. Argued: refusing
+//     them made a yes given on "ask for the intercom" (intercom_ask.js) worth nothing. That yes is asked again here, on
+//     purpose: it may have been pressed on another screen, and this is the room about to be heard.
 //   * AUTO ANSWER ON BY DEFAULT (`intercomAutoAnswer`) - what it always did: an intercom ANNOUNCES. Off makes it ring
 //     like a call instead: "Intercom from <name>" with Answer and Not now, gone by itself after `answerWaitMs` (20 s,
 //     inside the phone's own 30 s wait) - nobody answering means it never opened, never a state only a press can leave.
@@ -75,8 +80,10 @@ import { iceServers, gatheringDone, STALL_MS } from './call_transport.js';
 import { newSession as newPhoneSession } from './phone_mic.js';
 import { permsFor } from './screen_permissions.js';
 import { PROFILES as MIC_PROFILES } from './mic_owner.js';
+import { createBlurredStart } from './blurred_start.js';
 import { noticeStack } from './live_notices.js';
 import { openChosen } from './mic_choice.js';
+import { remotePressNow } from './sender.js';     // a press from another screen opens no microphone here
 import { serverCaller, createCallerFace } from './caller_face.js';
 
 export const INTERCOM_PURPOSE = 'intercom';
@@ -223,21 +230,26 @@ export function intercomOptionsFrom(values = {}) {
  * them). Returns { account, name, personId } or null. Fails closed: no stamp, no entry. With no row in the options (an
  * older caller of this file), only the older list decides who may - exactly as before.
  *
+ * `ring`: may they RING instead, for somebody here to answer? That is "May call", and it takes the server's word on this
+ * very offer (`byMayCall`, app.py; a page's own is removed). Without it nothing rings: a caller the server did not confirm,
+ * or an older server that says nothing, is refused here too, so the server's check is not the only one.
+ *
  * THE NAME (2026-11-01): the server's `byName` FIRST - the same lookup a call uses (app.py `_caller_on_screen`: the
  * caller's card as this screen's person knows them, else the owner's name for them on the list, else their display
  * name), so one person is named one way on a call and on the intercom. Then, as before, the older list's name, the
  * screen list's name, and the words for nobody known. `personId`: the server's card, for the picture (caller_face.js).
  */
-export function admitFor(o, sig) {
+export function admitFor(o, sig, { ring = false } = {}) {
   const by = sig && typeof sig.by === 'string' && sig.by ? sig.by : null;
   if (!by) return null;
   const known = serverCaller(sig);
   const named = (fallback) => ({ account: by, name: String(known.name || fallback).slice(0, 60), personId: known.personId });
   const listed = admits((o || {}).allowed, by);
   const row = o && o.row;
-  if (!row || typeof row !== 'object') return listed ? named(listed.name) : null;
-  const ok = permsFor(row, by, sig.byOwner === true ? by : null).intercom === true;
-  if (!ok) return null;
+  if (!row || typeof row !== 'object') return listed && !ring ? named(listed.name) : null;
+  if (ring && sig.byMayCall !== true) return null;
+  const p = permsFor(row, by, sig.byOwner === true ? by : null, { reach: ring });
+  if (!(ring ? p.call : p.intercom)) return null;
   if (listed) return named(listed.name);
   const ent = (Array.isArray(row.screenPeople) ? row.screenPeople : []).find((e) => e && e.account === by);
   return named((ent && typeof ent.name === 'string' && ent.name.trim()) || (sig.byOwner === true ? 'Your other device' : 'Someone'));
@@ -265,7 +277,7 @@ export const newSession = (rand) => newPhoneSession(rand).replace(/^pm-/, 'ic-')
 // What the phone is told when the room says no, and what the phone page says. Kept here so both ends
 // agree on the words.
 export const END_REASONS = Object.freeze({
-  'not-approved': 'This room has not added you to its intercom. Whoever looks after the screen can add you, with Auto answer.',
+  'not-approved': 'This account may not call this screen, so it can’t use the intercom either. Whoever looks after the screen can allow it.',
   // The server's own refusal of a call offer on an intercom-only socket (2026-10-14), for completeness.
   'not-allowed': 'This account may not do that on this screen.',
   busy: 'The intercom is already open with somebody else.',
@@ -472,6 +484,7 @@ export function createIntercomReceiver({
   audio = null,                              // the audio bus: the caller's voice on the call tier
   output = null,                             // "Intercom from <name>", by the person's own routing
   chime = null,                              // () => void; default: a short two-note chime
+  hush = () => false,                        // (sig) => true: a ring shows but makes no sound (quiet hours, Do not disturb)
   busy = () => false,                        // e.g. a call is live: refuse rather than talk over it
   bus = null,
   PeerConnection = (typeof RTCPeerConnection !== 'undefined' ? RTCPeerConnection : null),
@@ -482,6 +495,7 @@ export function createIntercomReceiver({
   // hands in a clone from its camera owner) and its release. Absent: 'both' behaves as 'theirs' - no camera opens.
   getCamera = null,
   releaseCamera = null,
+  blurSeconds = () => 0,                     // how long that camera starts blurred when nobody pressed Answer (blurred_start.js)
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
@@ -497,8 +511,11 @@ export function createIntercomReceiver({
   const offs = [];
   const claims = new Map();   // session -> a claim waiting for the server's answer
 
+  // `hear` / `see`: what of this room goes to them - now, once it is open; before that, what Answer would send.
+  const goingOut = () => (s.phase === 'open' ? { hear: !!s.mic, see: !!s.cam, ...(s.early ? { blurred: true } : {}) }
+    : { hear: true, see: !!s.wantVideo && (options() || {}).video === 'both' && typeof getCamera === 'function' });
   const list = () => (s && s.phase !== 'claiming'
-    ? [{ session: s.session, name: s.name, personId: s.personId || null, phase: s.phase, since: s.since, video: !!s.videoStream }] : []);
+    ? [{ session: s.session, name: s.name, personId: s.personId || null, phase: s.phase, since: s.since, video: !!s.videoStream, ...goingOut() }] : []);
   function changed() {
     const sessions = list();
     try { onChange?.(sessions); } catch (err) { console.error('intercom onChange', err); }
@@ -518,6 +535,7 @@ export function createIntercomReceiver({
     else if (was.mic) { for (const t of was.mic.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } } }
     was.mic = null; was.micHeld = false;
     // ...and the room's camera, if 'both' opened it.
+    was.early?.stop(); was.early = null;
     if (was.cam) { try { was.cam.stop?.(); } catch { /* stopped */ } was.cam = null; try { releaseCamera?.(); } catch { /* gone */ } }
     was.videoStream = null;
     try { was.pc?.close(); } catch { /* closed */ }
@@ -623,7 +641,21 @@ export function createIntercomReceiver({
       const kind = t?.receiver?.track?.kind;
       if (kind !== 'video') continue;
       try {
-        if (vopt === 'both' && sess.cam) { await t.sender?.replaceTrack?.(sess.cam); t.direction = 'sendrecv'; }
+        if (vopt === 'both' && sess.cam) {
+          sess.camSender = t.sender;
+          if (!sess.early && !sess.answeredByHand && !sess.seen) {
+            sess.seen = true;            // once: a connection made again later goes on as it was
+            const sec = Number(blurSeconds());
+            if (sec > 0) {
+              sess.early = createBlurredStart(sess.cam, { seconds: sec, setTimer, clearTimer,
+                swap: async (cam) => { if (!sess.camSender?.replaceTrack) return false; await sess.camSender.replaceTrack(cam); return true; },
+                onClear: () => { sess.early = null; if (sess.cam) sess.cam.enabled = true; changed(); } });
+              if (sess.early.held()) sess.cam.enabled = false;
+              sess.early.begin();
+            }
+          }
+          await t.sender?.replaceTrack?.(sess.early ? sess.early.send : sess.cam); t.direction = 'sendrecv';
+        }
         else if (vopt === 'theirs' || vopt === 'both') t.direction = 'recvonly';
         else t.direction = 'inactive';
       } catch (err) { console.error('intercom: video direction', err); try { t.direction = 'inactive'; } catch { /* fixed */ } }
@@ -673,10 +705,12 @@ export function createIntercomReceiver({
     const check = intercomOfferCheck(sig.sdp);
     if (!check.ok) { send(session, 'bye', { reason: check.why }); return; }
     const o = options() || intercomOptionsFrom({});
-    // "MAY USE THE INTERCOM", BY THE SERVER'S STAMP (admitFor: the owner, the guardian set, the list). Read at every
-    // offer, so a person taken off the list cannot reconnect either.
-    const entry = admitFor(o, sig);
-    if (!entry) {
+    // AUTO ANSWER, OR ELSE IT RINGS, BY THE SERVER'S STAMP (admitFor). Read at every offer, so somebody whose Auto answer is
+    // taken away cannot reconnect to an intercom that opened by itself; one somebody here answered goes on.
+    const auto = admitFor(o, sig);
+    const entry = auto || admitFor(o, sig, { ring: true });
+    const same = !!s && s.session === session;
+    if (!entry || (same && !auto && s.phase !== 'asking' && !s.answeredByHand)) {
       if (s && s.session === session) end('not-approved');       // taken off the list mid-intercom
       else send(session, 'bye', { reason: 'not-approved' });
       return;
@@ -701,29 +735,36 @@ export function createIntercomReceiver({
     // Two different "no"s, so the phone says the true one: another intercom is open, or the room is on a call.
     if (s) { send(session, 'bye', { reason: 'busy' }); return; }
     if (busy()) { send(session, 'bye', { reason: 'in-a-call' }); return; }
-    const sess = { session, by: sig.by, byOwner: sig.byOwner === true, name: entry.name, personId: entry.personId || null,
+    const sess = { session, by: sig.by, byOwner: sig.byOwner === true, byMayCall: sig.byMayCall === true, name: entry.name, personId: entry.personId || null,
                    phase: 'claiming', since: now(), sdp: sig.sdp,
                    wantVideo: !!check.video, videoStream: null, cam: null,
                    pc: null, mic: null, micHeld: false, el: null, warn: null, stall: null, limit: null, ask: null };
     s = sess;
+    if (!auto || o.autoAnswer === false) { ring(sess, o, sig); return; }
     // NOTHING happens in the room until the server says this screen is the one (CLAIM_MS above).
     askServer(session).then((won) => {
       if (destroyed || s !== sess) return;
       if (!won) { end('answered-elsewhere', { tell: false }); return; }
-      if (o.autoAnswer === false) {
-        // AUTO ANSWER OFF (2026-10-13): it rings like a call. Nothing opens until Answer; nobody answering ends it by
-        // itself after `answerWaitMs` and the phone is told - never a state only a press can leave.
-        sess.phase = 'asking';
-        sess.since = now();
-        changed();
-        playChime(o);
-        if (o.announce) { try { output?.alert?.(`Intercom from ${entry.name}`, { source: 'intercom' }); } catch { /* optional */ } }
-        sess.ask = setTimer(() => { if (s === sess && sess.phase === 'asking') { sess.ask = null; end('unanswered'); } },
-          o.answerWaitMs || INTERCOM_DEFAULTS.answerWaitMs);
-        return;
-      }
       openAfterWarning(sess, o, entry);
     }).catch((err) => { console.error('intercom: claim', err); if (s === sess) end('failed', { tell: false }); });
+  }
+
+  // IT RINGS LIKE A CALL: for a caller with no Auto answer, or a room that turned the intercom's own off (2026-10-13).
+  // Nothing opens until Answer; nobody answering ends it by itself after `answerWaitMs` and the phone is told - never a
+  // state only a press can leave. ON EVERY SCREEN of the person, like a call (2026-12-29): the server is asked which one
+  // when somebody presses Answer, not before, or it would ring in one room while the person is in another.
+  function ring(sess, o, sig) {
+    sess.phase = 'asking';
+    sess.since = now();
+    changed();
+    let quiet = false;
+    try { quiet = hush(sig) === true; } catch (err) { console.error('intercom: quiet', err); }
+    if (!quiet) {
+      playChime(o);
+      if (o.announce) { try { output?.alert?.(`Intercom from ${sess.name}`, { source: 'intercom' }); } catch { /* optional */ } }
+    }
+    sess.ask = setTimer(() => { if (s === sess && sess.phase === 'asking') { sess.ask = null; end('unanswered'); } },
+      o.answerWaitMs || INTERCOM_DEFAULTS.answerWaitMs);
   }
 
   function openAfterWarning(sess, o, entry) {
@@ -744,12 +785,17 @@ export function createIntercomReceiver({
     else go();
   }
 
-  /** Auto answer off: Answer pressed in the room. */
+  /** Answer pressed in the room. One screen opens: the server is asked, and a no closes this one. */
   function accept() {
-    if (!s || s.phase !== 'asking') return false;
+    if (!s || s.phase !== 'asking' || s.answeredByHand || remotePressNow()) return false;
+    const sess = s;
     clearT('ask');
-    s.answeredByHand = true;
-    openAfterWarning(s, options() || intercomOptionsFrom({}), { name: s.name });
+    sess.answeredByHand = true;
+    askServer(sess.session).then((won) => {
+      if (destroyed || s !== sess) return;
+      if (!won) { end('answered-elsewhere', { tell: false }); return; }
+      openAfterWarning(sess, options() || intercomOptionsFrom({}), { name: sess.name });
+    }).catch((err) => { console.error('intercom: claim', err); if (s === sess) end('failed'); });
     return true;
   }
   offs.push(link.onSignal ? link.onSignal(onSignal) : null);
@@ -769,8 +815,11 @@ export function createIntercomReceiver({
     endAll(reason = 'room-ended') { return end(reason); },
     /** The person's row changed: somebody taken off the list while talking is cut off now, not later. */
     recheck() {
-      if (s && !admitFor(options() || {}, { by: s.by, byOwner: !!s.byOwner })) return end('not-approved');
-      return false;
+      if (!s) return false;
+      const who = { by: s.by, byOwner: !!s.byOwner, byMayCall: !!s.byMayCall };
+      const ok = admitFor(options() || {}, who)
+        || ((s.phase === 'asking' || s.answeredByHand) && admitFor(options() || {}, who, { ring: true }));
+      return ok ? false : end('not-approved');
     },
     destroy() {
       end('room-ended');
@@ -815,13 +864,30 @@ function defaultChime() {
 export function intercomText(sessions = []) {
   const x = sessions[0];
   if (!x) return '';
-  if (x.phase === 'asking') return `Intercom from ${x.name}`;
-  return x.phase === 'open' ? `Intercom open: ${x.name}` : `Intercom opening: ${x.name}`;
+  // WHAT IS GOING OUT, in words (Mike, 2026-12-29), as call_sign.js says it for a call.
+  const what = x.hear && x.see ? 'hear and see this room' : x.hear ? 'hear this room' : x.see ? 'see this room, not hear it' : '';
+  if (x.phase === 'asking') return `Intercom from ${x.name}${what ? `. Answer lets them ${what}.` : ''}`;
+  if (x.phase !== 'open') return `Intercom opening: ${x.name}`;
+  if (x.see && x.blurred) return `Intercom open: ${x.name}. ${x.hear ? 'They can hear this room. ' : ''}The picture is blurred for a moment, then they can see this room.`;
+  return `Intercom open: ${x.name}${what ? `. They can ${what}.` : x.hear === false ? '. They can’t hear this room.' : ''}`;
 }
+
+// HOW LONG THE SWITCH STAYS WITH THE SCREEN after "Use the screen", with nobody pressing, before the notice takes it back.
+// 60 s, argued: shorter would take a talk board away from somebody who composes slowly between presses; longer leaves
+// somebody with one switch and no Back that much longer before End is in reach again. A best guess, not a setting.
+export const SWITCH_RETURN_MS = 60000;
 
 /**
  * "Intercom opening / open: <name>", with an End button - the one thing in the notice column that
  * takes a press. It does not block anything else on the screen. NO SETTING HIDES IT.
+ *
+ * *** BY SWITCH, AS A CALL (2026-12-29; call_notice.js argues the ring, kiosk.js `callViewVerb` the open call). *** The
+ * screen gives this its scan (`holdScan`) from the ring until the end, and `verb` walks it. Nothing is lit at first, so a
+ * stray select does nothing. Ringing: Not now, then Answer; Back is Not now. Open: End, then "Use the screen"; Back ends it.
+ * "USE THE SCREEN" is the one stop a call has not got. Argued: a call covers the panels, so there is nothing else to press;
+ * the intercom leaves the talk board showing, and somebody who speaks with it would be heard for half an hour unable to say
+ * a word. It gives the switch back to the panels. Back still ends the intercom then, and after `returnMs` with no press in
+ * the room (`pressed`) the walk comes back here by itself, so End is in reach of somebody with one switch too.
  * `avatars` (2026-11-01): the screen's avatar cache, or a function returning it - the caller's picture beside their
  * name when the server named their card (caller_face.js). At the avatar display's own size and STILL, its defaults
  * (avatar_display.js DISPLAY_DEFAULTS, argued there): this pill stays up the whole time the intercom is open, and a
@@ -831,6 +897,10 @@ export function mountIntercomNotice(host, {
   receiver = null,
   bus = null,
   avatars = null,
+  holdScan = null,                           // (on) => void: the screen gives its switch scan to this, or takes it back
+  returnMs = SWITCH_RETURN_MS,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
   doc = host?.ownerDocument || (typeof document !== 'undefined' ? document : null),
 } = {}) {
   if (!host || !doc) throw new Error('mountIntercomNotice: a host element is required');
@@ -862,6 +932,13 @@ export function mountIntercomNotice(host, {
   no.textContent = 'Not now';
   no.dataset.icDecline = '';
   no.hidden = true;
+  // A switch's own stop: shown only while the walk is on this notice (a pointer can press the screen without it).
+  const use = doc.createElement('button');
+  use.type = 'button';
+  use.className = 'ic-end ic-use';
+  use.textContent = 'Use the screen';
+  use.dataset.icUse = '';
+  use.hidden = true;
   // The caller's picture, when the room's intercom video setting shows it (2026-10-13). Muted: the sound plays elsewhere.
   const vid = doc.createElement('video');
   vid.className = 'ic-video';
@@ -872,12 +949,63 @@ export function mountIntercomNotice(host, {
   vid.hidden = true;
   vid.style.cssText = 'display:block;width:12em;max-width:40vw;border-radius:.4em;margin-top:.3em';
   const face = createCallerFace({ doc, avatars });
-  el.append(dot, face.el, word, yes, no, btn, vid);
+  // Not now before Answer, and End before the rest: the order a switch walks them, and a Tab.
+  el.append(dot, face.el, word, no, yes, btn, use, vid);
   noticeStack(host, doc).append(el);
-  btn.addEventListener('click', () => {
+  const endIt = () => {
     if (receiver) receiver.endAll('room-ended');
     else bus?.publish?.(INTERCOM_END_TOPIC, {});
-  });
+  };
+  btn.addEventListener('click', endIt);
+  use.addEventListener('click', () => { lend(); });
+
+  // ---- the switch walk ----
+  let key = '';            // the session and whether it rings: a change starts the walk again, with nothing lit
+  let lit = -1;
+  let lent = false;        // "Use the screen": the panels have the switch
+  let backT = null;
+  let held = false;
+  const ringing = () => el.dataset.phase === 'asking';
+  const stops = () => (el.hidden || !receiver ? [] : ringing() ? [no, yes] : [btn, use]);
+  const stopTimer = () => { if (backT != null) { try { clearTimer(backT); } catch { /* gone */ } backT = null; } };
+  function paint() {
+    const at = lent ? null : stops()[lit] || null;
+    use.hidden = el.hidden || ringing() || !at;
+    for (const b of [no, yes, btn, use]) {
+      if (b === at) b.dataset.lit = '1'; else delete b.dataset.lit;
+      b.style.boxShadow = b === at ? '0 0 0 4px var(--scan-ring, var(--focus))' : '';
+    }
+  }
+  function syncHold() {
+    const on = !el.hidden && !!receiver && !lent;
+    if (held === on) return;
+    held = on;
+    try { holdScan?.(on); } catch (err) { console.error('intercom: scan', err); }
+  }
+  function armReturn() {
+    stopTimer();
+    backT = setTimer(() => { backT = null; lent = false; lit = -1; paint(); syncHold(); }, returnMs);
+  }
+  function lend() {
+    if (el.hidden || !receiver || ringing()) return;
+    lent = true;
+    lit = -1;
+    armReturn();
+    paint();
+    syncHold();
+  }
+  /** A verb from the screen. True when this took it. */
+  function verb(v) {
+    const list = stops();
+    if (!list.length) return false;
+    if (v === 'back') { if (ringing()) receiver.decline?.(); else endIt(); return true; }
+    if (lent) return false;
+    if (v === 'next') lit = lit < 0 ? 0 : (lit + 1) % list.length;
+    else if (v === 'prev') lit = lit < 0 ? 0 : (lit - 1 + list.length) % list.length;
+    else if (v === 'select' && lit >= 0) { list[lit].click(); return true; }
+    paint();
+    return true;
+  }
   yes.addEventListener('click', () => { receiver?.accept?.(); });
   no.addEventListener('click', () => { receiver?.decline?.(); });
   function show(sessions) {
@@ -893,6 +1021,11 @@ export function mountIntercomNotice(host, {
     const st = receiver?.videoStream?.() || null;
     if (vid.srcObject !== st) { try { vid.srcObject = st; vid.play?.()?.catch?.(() => {}); } catch { /* no video here */ } }
     vid.hidden = !st || !t;
+    const s0 = (sessions || [])[0];
+    const k = t && s0 ? `${s0.session || ''}/${asking ? 'ring' : 'open'}` : '';
+    if (k !== key) { key = k; lit = -1; lent = false; stopTimer(); }
+    paint();
+    syncHold();
   }
   show(receiver ? receiver.sessions() : []);
   const offBus = bus && typeof bus.subscribe === 'function' ? bus.subscribe(INTERCOM_TOPIC, (p) => show((p && p.sessions) || [])) : () => {};
@@ -902,7 +1035,13 @@ export function mountIntercomNotice(host, {
     /** The caller's picture as drawn, or null when there is none (2026-11-01). */
     face: () => face.html(),
     button: () => btn,
+    verb,
+    /** Does the walk belong to this notice now? */
+    holding: () => held,
+    lit: () => { const b = lent ? null : stops()[lit]; return b === no ? 'decline' : b === yes ? 'answer' : b === btn ? 'end' : b === use ? 'use' : null; },
+    /** Somebody pressed something in the room: they are using the screen, so the walk stays with it a while longer. */
+    pressed() { if (lent) armReturn(); },
     refresh() { show(receiver ? receiver.sessions() : []); },
-    destroy() { try { offBus(); } catch { /* gone */ } face.destroy(); el.remove(); },
+    destroy() { try { offBus(); } catch { /* gone */ } stopTimer(); face.destroy(); el.hidden = true; syncHold(); el.remove(); },
   };
 }

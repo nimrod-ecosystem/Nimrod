@@ -1083,6 +1083,48 @@ try {
   }
 
   // =====================================================================================
+  section('*** may they call: the server\'s mark, checked again on the screen (2026-12-29) ***');
+  {
+    const link = fakeLink(); const { PC } = fakePeer();
+    let marks = true;
+    link.marksCalls = () => marks;
+    const t = createCallTransport({ link, role: 'screen', PeerConnection: PC, Stream: FakeStream });
+    const rings = [];
+    t.onIncoming((f) => rings.push(f));
+    const offer = (extra) => {
+      const session = newCallSession();
+      link.deliver({ kind: 'offer', sdp: 'O', purpose: CALL_PURPOSE, session, by: 'acct-x', ...extra });
+      return session;
+    };
+    const refused = (s) => link.sent.some((x) => x.kind === 'bye' && x.session === s && x.reason === 'not-allowed');
+    const s1 = offer({});
+    check('*** no mark from a server that gives one: nothing rings, and the caller is told ***',
+      rings.length === 0 && t.__probe().pendingOffer === false && refused(s1), JSON.stringify(link.sent));
+    const s2 = offer({ byMayCall: 'yes', from: { name: 'Mike', byMayCall: true } });
+    check('*** a mark the page wrote for itself (in its own words, or not a real yes) is no mark ***', rings.length === 0 && refused(s2));
+    link.deliver({ kind: 'offer', sdp: 'O', by: 'acct-x' });
+    check('...nor does an untagged offer (an older caller page) get round it', rings.length === 0);
+    const s3 = offer({ byMayCall: true });
+    check('*** the server says they may: it rings ***', rings.length === 1 && t.__probe().pendingOffer === true && !refused(s3));
+    t.hangup('declined');
+    marks = false;
+    const s4 = offer({});
+    check('*** a server from before the mark: an ordinary call still rings ***', rings.length === 2 && !refused(s4));
+    t.hangup('declined');
+    const s5 = offer({ byMayCall: false });
+    check('a mark of "no" refuses, whatever the server said about marks', rings.length === 2 && refused(s5));
+    delete link.marksCalls;
+    offer({});
+    check('*** an older link that cannot say: it rings, as before ***', rings.length === 3);
+    await t.answer({ outgoing: { kind: 'audio' } });
+    link.marksCalls = () => true;
+    const sentBefore = link.sent.length;
+    link.deliver({ kind: 'offer', sdp: 'O2', by: 'acct-x' });
+    check('*** a refused offer never ends the call already going on ***', t.isLive() === true && link.sent.length === sentBefore);
+    t.destroy();
+  }
+
+  // =====================================================================================
   section('*** who is calling, as the SERVER names them (row 2.167: "I show up as other") ***');
   {
     const link = fakeLink(); const { PC } = fakePeer();
