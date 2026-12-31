@@ -28,6 +28,7 @@
 // loud in a room with the person in it, which is the test Mike applies to this vocabulary.
 
 import { avatarHtml } from './avatar_display.js';
+import { keptNow } from './screen_person.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -53,7 +54,10 @@ export function pickCurrent(list, wantedId) {
   return people.find((p) => p.id === wantedId) || people[0];
 }
 
+/** Who this browser is for: the person it is kept for (screen_person.js), else the one picked last. */
 export function readLastPerson(storage = globalThis.localStorage) {
+  const kept = keptNow(storage);
+  if (kept) return kept.id;
   try { return storage.getItem(LAST_PERSON_KEY) || ''; } catch { return ''; }
 }
 

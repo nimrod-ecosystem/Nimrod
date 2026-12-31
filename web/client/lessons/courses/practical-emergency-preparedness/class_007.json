@@ -17,7 +17,7 @@
    "publisher": "American Red Cross",
    "date": "undated on page",
    "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s2",
@@ -25,15 +25,15 @@
    "publisher": "American Red Cross",
    "date": "undated on page",
    "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s3",
    "title": "Updated CPR guidelines tackle choking response, opioid-related emergencies and revised chain of survival",
    "publisher": "American Heart Association (newsroom)",
-   "date": "undated on page (about the October 2025 guidelines)",
+   "date": "2025-10-22",
    "link": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s4",
@@ -170,9 +170,39 @@
    "date": "undated",
    "link": "https://www.dshs.wa.gov/sites/default/files/publications/documents/22-1877.pdf",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "First Aid/CPR/AED Pediatric Ready Reference Card",
+   "publisher": "American Red Cross",
+   "date": "October 2025 (the file's own date)",
+   "link": "https://www.redcross.org/content/dam/redcross/training-services/no-index/First_Aid-CPR-AED_Pediatric_Ready_Reference_Card.pdf",
+   "read": "2026-12-31"
   }
  ],
  "beats": [
+  {
+   "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
   {
    "say": {
     "who": "A",
@@ -364,22 +394,34 @@
     "s17",
     "s18"
    ],
-   "move": "count-in"
+   "move": "count-in",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
     "who": "B",
-    "text": "Step two: five abdominal thrusts. Courses teach you to make a fist just above the navel and cover it with your other hand. Then you give quick inward and upward thrusts."
+    "text": "Step two, if it isn't out: have the person stand up straight, and move behind them. Make a fist just above the navel, and cover it with your other hand. Then give five quick abdominal thrusts, inward and upward."
    },
    "show": {
-    "kind": "picture",
-    "text": "A fist placed just above the navel with the other hand over it, pulling inward and upward"
+    "kind": "list",
+    "text": "Stand them up straight, and move behind them | Fist just above the navel, other hand over it | 5 abdominal thrusts, in and up"
    },
    "cite": [
     "s6",
     "s1"
    ],
-   "move": "slide-in-left"
+   "move": "slide-in-left",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -405,7 +447,17 @@
      "Chest thrusts first, then a drink of water"
     ],
     "why": "The Red Cross and the AHA both teach alternating five back blows with five abdominal thrusts for adults."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    },
+    {
+     "words": "Heart Association: 2025 update, with videos",
+     "url": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival"
+    }
+   ]
   },
   {
    "say": {
@@ -433,7 +485,13 @@
    "cite": [
     "s1"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -473,7 +531,13 @@
     "s1",
     "s17"
    ],
-   "move": "fade"
+   "move": "fade",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -488,26 +552,111 @@
     "s1",
     "s22"
    ],
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Now babies under one year old. Their steps are different. Call 911 first, on speaker. No phone in reach? Don't go looking. Start, and shout for help. Never give a baby abdominal thrusts."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Babies under 1: their own steps | 911 on speaker, then start | No phone in reach? Start, and shout | Never abdominal thrusts"
+   },
+   "cite": [
+    "s2",
+    "s3",
+    "s23"
+   ],
+   "links": [
+    {
+     "words": "Red Cross: baby steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking"
+    },
+    {
+     "words": "Heart Association: 2025 update, with videos",
+     "url": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival"
+    }
+   ],
+   "move": "title-rise"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "First, five back blows. Hold the baby face-down along your forearm, resting on your thigh, with the head lower than the body. Support the head and neck, and don't cover the mouth. Strike firmly between the shoulder blades with the heel of your hand."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Face-down on your forearm and thigh, head lower than the body | Support the head and neck, mouth clear | 5 firm back blows, heel of your hand"
+   },
+   "cite": [
+    "s2",
+    "s23"
+   ],
+   "links": [
+    {
+     "words": "Red Cross: baby steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking"
+    }
+   ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Babies under one year old are different. Never give a baby abdominal thrusts. Hold the baby face-down along your forearm, head lower than the body, and give five firm back blows. Then turn the baby face-up, head still lower, for five chest thrusts."
+    "text": "Then five chest thrusts. Turn the baby face-up, with the head still lower than the body. Keep supporting the head and neck. Push quickly on the center of the chest, five times. The Red Cross says about an inch and a half deep."
    },
    "show": {
-    "kind": "two_columns",
-    "text": "Adult, and child over 1: 5 back blows, then 5 abdominal thrusts, and repeat || Baby under 1: 5 back blows, then 5 chest thrusts, and repeat. Never abdominal thrusts"
+    "kind": "list",
+    "text": "Turn face-up, head still lower | Keep supporting the head and neck | 5 quick chest thrusts, center of the chest"
    },
    "cite": [
     "s2",
-    "s4"
+    "s23"
+   ],
+   "links": [
+    {
+     "words": "Red Cross: baby steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking"
+    }
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "A",
+    "text": "Where do your hands go? Here, the two groups differ. The Red Cross says two fingers, just below the nipple line. The American Heart Association's October 2025 news release says the heel of one hand. Ask your instructor. In an emergency, do what the 911 call-taker says."
+   },
+   "show": {
+    "kind": "two_columns",
+    "text": "Red Cross: two fingers, just below the nipple line || Heart Association (October 2025 news release): the heel of one hand || In an emergency: do what the 911 call-taker says"
+   },
+   "cite": [
+    "s2",
+    "s23",
+    "s3"
+   ],
+   "links": [
+    {
+     "words": "Red Cross: baby steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking"
+    },
+    {
+     "words": "Heart Association: 2025 update, with videos",
+     "url": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival"
+    }
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "Keep alternating, five back blows and five chest thrusts, until the baby can cough or cry, or becomes unresponsive."
    },
    "show": {
@@ -528,7 +677,17 @@
      "Wait and see if it passes."
     ],
     "why": "Babies get back blows and chest thrusts. The AHA and the Red Cross both say abdominal thrusts are not used on babies. Waiting costs time that a baby who can't breathe doesn't have."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: baby steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking"
+    },
+    {
+     "words": "Heart Association: 2025 update, with videos",
+     "url": "https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival"
+    }
+   ]
   },
   {
    "say": {
@@ -543,22 +702,34 @@
     "s1",
     "s4"
    ],
-   "move": "title-rise"
+   "move": "title-rise",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
     "who": "B",
-    "text": "Don't feel around in their mouth with your fingers. That can make it worse. The call-taker will guide you."
+    "text": "Don't feel around in their mouth with your fingers. That can make it worse. Trained helpers look in the mouth after each set of compressions, and take the object out only if they can see it. The call-taker will guide you."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Don't search the mouth with your fingers"
+    "kind": "list",
+    "text": "Don't search the mouth with your fingers | Trained helpers: take it out only if you can see it"
    },
    "cite": [
     "s1",
     "s4"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -572,7 +743,13 @@
    "cite": [
     "s1"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -586,7 +763,13 @@
    "cite": [
     "s1"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps, with a video",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking"
+    }
+   ]
   },
   {
    "say": {
@@ -771,6 +954,15 @@
     "s4",
     "s1",
     "s21"
+   ]
+  },
+  {
+   "claim": "For a baby's chest thrusts, everyone teaches the same hand position.",
+   "other_view": "They don't. The American Red Cross says two fingers in the center of the chest, just below the nipple line, on its web page (read December 31, 2026) and on its October 2025 card. The American Heart Association's October 22, 2025, announcement says the heel of one hand.",
+   "cite": [
+    "s2",
+    "s23",
+    "s3"
    ]
   },
   {

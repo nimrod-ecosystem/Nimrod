@@ -79,7 +79,8 @@ class Seats:
         was = self.on(link, person_id, helper)
         self.store.set_link_switch(link["id"], person_id, CAP, helper, on)
         if not on:
-            self.store.set_link_switch(link["id"], person_id, DASH, helper, False)      # inside this one: ends with it
+            for cap in (DASH, BUILT):
+                self.store.set_link_switch(link["id"], person_id, cap, helper, False)      # inside this one: ends with it
         if on and not was:
             self._fill(person_id, helper)
 
@@ -193,6 +194,7 @@ class Seats:
 #   deleting  a dashboard, or moving it to another person, is for the login it is on: neither can be undone from here.
 # =====================================================================================================================
 DASH = "share_dashboards"
+BUILT = "share_built"           # what they built, where a panel on one of those shows it (made_modules.py). A yes to dashboards from before 2026-12-31 does not cover it
 PRIVATE_PANEL = "kept_private"
 SETTINGS_ROW = "settings"
 # Games that are only games. A therapy exercise (think_games, spelling, brain_games) is not one: its scores are progress, which
@@ -348,6 +350,14 @@ class Dashboards:
 
     def set(self, link: dict, person_id: str, helper: str, on: bool) -> None:
         self.store.set_link_switch(link["id"], person_id, DASH, helper, bool(on) and self.seats.on(link, person_id, helper))
+        if not on:
+            self.store.set_link_switch(link["id"], person_id, BUILT, helper, False)
+
+    def built_on(self, link, person_id: str, helper: str) -> bool:
+        return self.on(link, person_id, helper) and self.store.link_switch(link["id"], person_id, BUILT, helper)
+
+    def set_built(self, link: dict, person_id: str, helper: str, on: bool) -> None:
+        self.store.set_link_switch(link["id"], person_id, BUILT, helper, bool(on) and self.on(link, person_id, helper))
 
     def home_of(self, user: str, person_id: str) -> tuple[dict, dict] | None:
         """(the row on `user`'s login, the person's own row) when that person shares their dashboards with `user`."""

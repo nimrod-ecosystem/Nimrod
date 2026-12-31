@@ -317,7 +317,19 @@ function timedFailingFetch(failCount, { thenOk = () => new Response(JSON.stringi
       check('...and still kept retrying at all, rather than giving up entirely',
         calls.length >= 3, calls.length);
     }
-  } catch (e) {
+  section('*** a live connection that has been down for a while: a healthy row is asked for more slowly (2026-12-31) ***');
+  for (const [kind, make, body] of [['state', createState, { data: {}, version: 0 }], ['events', createEvents, { events: [], total: 0 }]]) {
+    const count = async (downFor) => {
+      const { calls, fetchImpl } = timedFailingFetch(0, { thenOk: () => new Response(JSON.stringify(body), { status: 200 }) });
+      window.fetch = fetchImpl;
+      const h = make({ url: `/fake-${kind}-down`, user: 'u', pollMs: 20, push: { isConnected: () => false, downFor, subscribe: () => () => {} } });
+      h.startPolling(); await sleep(400); h.destroy(); window.fetch = realFetch;
+      return calls.length;
+    };
+    const fresh = await count(() => 5000), long = await count(() => 5 * 60000);
+    check(`*** ${kind}: just dropped, the normal rate; down five minutes, far fewer ***`, fresh >= 6 && long <= 3, `${fresh} then ${long}`);
+  }
+} catch (e) {
     window.fetch = realFetch;
     check('unexpected error', false, String((e && e.stack) || e));
   }

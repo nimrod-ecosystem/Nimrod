@@ -4492,12 +4492,12 @@
   },
   {
    "kind": "verse",
-   "text": "When the morning stars praised me together, and all the sons of God made a joyful melody?",
-   "reference": "Job 38:7",
+   "text": "Thine is the day, and thine is the night: thou hast made the morning light and the sun.",
+   "reference": "Psalm 73:16 (Psalm 74 in most Bibles)",
    "translation": "Douay-Rheims",
    "sources": [
     {
-     "url": "https://ebible.org/engDRA/JOB38.htm",
+     "url": "https://ebible.org/engDRA/PSA073.htm",
      "title": "The Holy Bible, Douay-Rheims, 1899 American Edition",
      "publisher": "eBible.org",
      "licence": "public domain"
@@ -4507,7 +4507,7 @@
    "ai_written": false,
    "tags": [
     "creation",
-    "job"
+    "psalm"
    ],
    "id": "verses__douay-rheims__126",
    "written": {
@@ -4517,7 +4517,7 @@
    "check": {
     "by": "web/tools/verse_pack.py",
     "on": "2026-12-26",
-    "source_url": "https://ebible.org/engDRA/JOB38.htm",
+    "source_url": "https://ebible.org/engDRA/PSA073.htm",
     "problem": "",
     "fix": ""
    },
@@ -12712,12 +12712,12 @@
   },
   {
    "kind": "verse",
-   "text": "Loving one another with the charity of brotherhood, with honour preventing one another.",
-   "reference": "Romans 12:10",
+   "text": "Behold what manner of charity the Father hath bestowed upon us, that we should be called, and should be the sons of God. Therefore the world knoweth not us, because it knew not him.",
+   "reference": "1 John 3:1",
    "translation": "Douay-Rheims",
    "sources": [
     {
-     "url": "https://ebible.org/engDRA/ROM12.htm",
+     "url": "https://ebible.org/engDRA/1JN03.htm",
      "title": "The Holy Bible, Douay-Rheims, 1899 American Edition",
      "publisher": "eBible.org",
      "licence": "public domain"
@@ -12727,7 +12727,7 @@
    "ai_written": false,
    "tags": [
     "love",
-    "romans"
+    "1 john"
    ],
    "id": "verses__douay-rheims__357",
    "written": {
@@ -12737,7 +12737,7 @@
    "check": {
     "by": "web/tools/verse_pack.py",
     "on": "2026-12-26",
-    "source_url": "https://ebible.org/engDRA/ROM12.htm",
+    "source_url": "https://ebible.org/engDRA/1JN03.htm",
     "problem": "",
     "fix": ""
    },

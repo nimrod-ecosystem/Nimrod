@@ -33,6 +33,7 @@
 // photos panel adopts by itself. `media_sources.sourceById` finds it by id instead.
 // (photo sources first, 2026-10-09: UNLESS somebody added pictures here FOR PHOTOS - `devicePhotosOn`, below.)
 
+import { keptPlace } from './auth.js';
 import { kindOf, isSvgFile, svgDataUrl } from './folder_source.js';
 
 export const DEVICE_SOURCE_ID = 'device-pictures';
@@ -46,7 +47,7 @@ const STORE = 'pictures';
 
 const idbOf = (idb) => idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
 
-function openDb({ idb, dbName = DB_NAME } = {}) {
+function openDb({ idb, dbName = keptPlace(DB_NAME) } = {}) {
   const db = idbOf(idb);
   if (!db) return Promise.reject(new Error('This browser has no storage for pictures.'));
   return new Promise((resolve, reject) => {

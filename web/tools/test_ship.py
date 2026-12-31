@@ -6,12 +6,12 @@ import datetime
 import io
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import own_temp  # noqa: E402
 import ship as S  # noqa: E402
 
 
@@ -40,7 +40,8 @@ class SecretTest(unittest.TestCase):
 
 class SizeTest(unittest.TestCase):
     def test_over_the_limit_fails_and_large_is_said(self):
-        d = Path(tempfile.mkdtemp())
+        d = Path(own_temp.folder('nimrod_test_ship_'))
+        self.addCleanup(own_temp.remove, d)
         old = S.ROOT
         try:
             S.ROOT = d
@@ -112,7 +113,8 @@ class PushesWhatItCheckedTest(unittest.TestCase):
     """A real repo and a real place to push to, both in a scratch folder. What happens during the tests is played by `meanwhile`."""
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp())
+        self.d = Path(own_temp.folder('nimrod_test_ship_'))
+        self.addCleanup(own_temp.remove, self.d)
         subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(self.d / 'far')], check=True)
         subprocess.run(['git', 'init', '-q', '-b', 'main', str(self.d / 'near')], check=True)
         self.root = self.d / 'near'

@@ -31,7 +31,8 @@
 // setSinkId (speakers.js says it all). A chosen attached speaker is said, not silently ignored.
 
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
-import { parseSpotifyUri } from './music_favourites.js';
+import { parseSpotifyUri, LIKED_URI } from './music_favourites.js';
+import { SPOTIFY_MESSAGES } from './music_spotify.js';
 
 export const IFRAME_API_URL = 'https://open.spotify.com/embed/iframe-api/v1';
 // Listed for Mike with the argument; none of these is a thing a household tunes.
@@ -72,8 +73,10 @@ export const EMBED_WORDS = Object.freeze({
     + 'then come back and press play again. Being signed in to the Spotify app does not count. Whole songs may also need '
     + 'Spotify Premium. Still previews? In this browser’s Settings, Privacy and security, Third-party cookies, add '
     + 'spotify.com under “Allowed to use third-party cookies”.',
-  'own-order': 'This plays in Spotify’s own order here. For the site’s shuffle, connect your own Spotify app (for a '
-    + 'playlist you made or share), or add the songs themselves: “Change the list” says how.',
+  'own-order': 'This plays in Spotify’s own order here. For the site’s shuffle, connect your own Spotify app on '
+    + 'this device, or add the songs themselves: “Change the list” says how.',
+  'list-failed': 'Spotify did not give this screen the list of songs just now, so this plays in Spotify’s own order. Press '
+    + 'play again later for the site’s shuffle.',
   'default-speaker': 'Spotify’s player always uses this computer’s own speaker. Its sound cannot be sent to another one from '
     + 'this page.',
   stalled: 'Spotify stopped after a song. If there were more songs, Spotify’s own player stopped between them, which it '
@@ -159,7 +162,8 @@ export function createEmbedPlayer({
   // `stopped`: why the last run ended by itself, when that is worth saying ('stalled', 'would-not-start'); null otherwise.
   const st = { status: 'idle', uri: null, playing: false, busPaused: false, durationMs: 0, positionMs: 0,
     preview: false, ours: false, note: '', reason: null, stopped: null };
-  let run = null;          // { ours, pool, current, endedFor, type, tries, stalls }
+  let run = null;          // { ours, pool, current, endedFor, type, tries, stalls, from }
+  let heard = null;        // the song's address as Spotify last reported it
   const read = (f, d) => { try { const v = typeof f === 'function' ? f() : f; return v ?? d; } catch { return d; } };
   const tell = () => { try { onChange?.(state()); } catch (err) { console.error('spotify embed: onChange', err); } };
   const clearWait = () => { if (waitTimer != null) { try { clearTimer(waitTimer); } catch { /* gone */ } waitTimer = null; } };
@@ -185,6 +189,14 @@ export function createEmbedPlayer({
       run.stalls = (run.stalls || 0) + 1;
       if (run.stalls >= STALL_LIMIT || !nextOurs()) { st.stopped = 'would-not-start'; finished(); }
     }, START_WAIT_MS);
+  }
+
+  // SPOTIFY MAY PLAY A TWIN: the same recording under another address than the one asked for. In the site's order nothing else
+  // can start in this frame, so a song that is not the one before (`run.from`, whose late reports still come) is the one asked
+  // for. Without this the watch above would start it over, and then skip it.
+  function songOf(raw) {
+    if (!run?.ours || !raw || raw === run.current) return raw;
+    return raw === run.from ? st.uri : run.current;
   }
 
   function busActive(on) {
@@ -233,6 +245,7 @@ export function createEmbedPlayer({
     if (!nxt) return false;
     (run.back ||= []).push(run.current);   // (2026-11-10) what Previous track goes back to
     run.current = nxt;
+    run.from = heard;
     try { ctl.loadUri(nxt); ctl.play(); } catch { return false; }
     armStart();
     return true;
@@ -240,7 +253,9 @@ export function createEmbedPlayer({
 
   function onUpdate(u) {
     if (dead || !u) return;
-    const uri = parseSpotifyUri(u.playingURI) || st.uri;
+    const raw = parseSpotifyUri(u.playingURI);
+    const uri = raw ? songOf(raw) : st.uri;
+    if (raw) heard = raw;
     const playing = !u.isPaused;
     st.durationMs = Number(u.duration) || 0;
     st.positionMs = Number(u.position) || 0;
@@ -354,8 +369,9 @@ export function createEmbedPlayer({
       // (2026-11-29) With the app's song list, the site loads each song itself in BOTH orders: shuffled by our picker,
       // or the list's own order with the shuffle off. Leaving "in order" to Spotify's player is what stalled (above).
       // (row 2.805) A pasted list of songs (`songs`) is its own song list: no app needed.
+      const liked = u === LIKED_URI;
       const given = Array.isArray(songs) && songs.length > 1 ? { ok: true, tracks: songs.map((id) => ({ id })) } : null;
-      if ((given || (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album'))) && (picker || !read(shuffle, true))) {
+      if ((given || (typeof tracksFor === 'function' && (liked || type === 'playlist' || type === 'album' || (type === 'artist' && picker && read(shuffle, true))))) && (picker || !read(shuffle, true))) {
         const inOrder = !picker || !read(shuffle, true);
         let t = null;
         try { t = given || await tracksFor(u, { inOrder }); } catch { t = null; }
@@ -364,7 +380,14 @@ export function createEmbedPlayer({
           const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);
           if (pick) { first = pick; ours = true; chosen = { ours: true, source: t, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
         }
-        if (!chosen) st.note = EMBED_WORDS['own-order'];
+        // Spotify's frame cannot open Liked Songs at all; the rest it plays in its own order, and the reason is said.
+        if (!chosen && liked) return { ok: false, reason: t?.reason === 'signed-out' || !t ? 'liked-needs-app' : t.reason || 'no-tracks' };
+        if (!chosen) {
+          st.note = !t || t.reason === 'signed-out' ? EMBED_WORDS['own-order']
+            : ['needs-permission', 'not-listable', 'no-tracks'].includes(t.reason) ? SPOTIFY_MESSAGES[t.reason] : EMBED_WORDS['list-failed'];
+        }
+      } else if (liked) {
+        return { ok: false, reason: 'liked-needs-app' };
       } else if (type === 'playlist' || type === 'album' || type === 'artist' || type === 'show') {
         st.note = EMBED_WORDS['own-order'];
       }
@@ -373,6 +396,7 @@ export function createEmbedPlayer({
       if (!e.ok) return e;
       run = chosen || { ours: false, pool: [], current: first, endedFor: null };
       run.type = type;
+      run.from = heard;
       run.source?.whole?.then(() => { if (run?.source?.short && g === gen && !dead) tell(); });   // drawn again, with the words
       st.uri = null;           // the first report of the song counts it
       st.ours = ours;
@@ -403,6 +427,7 @@ export function createEmbedPlayer({
       try {
         if (!prev) { ctl.seek(0); return true; }
         run.current = prev;
+        run.from = heard;
         ctl.loadUri(prev); ctl.play();
         armStart();
         return true;
@@ -428,6 +453,6 @@ export function createEmbedPlayer({
       registered = false;
     },
   };
-  function state() { return { ...st, note: st.note || run?.source?.short || '', steering: !!run, timer: waitTimer != null, current: run?.current || null }; }
+  function state() { return { ...st, note: st.note || run?.source?.short || '', steering: !!run, shuffled: !!(run?.ours && !run.inOrder), timer: waitTimer != null, current: run?.current || null }; }
   return api;
 }

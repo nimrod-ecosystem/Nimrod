@@ -31,6 +31,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { TODO_DUE_TOPIC, TODO_DUE_ASK } from '../todo_due.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'band';
 export const TITLE = 'Background band';
@@ -163,7 +164,7 @@ registerModule(
         <div class="bn-parts" data-walk-section aria-label="The parts">${PLACES.map((p) => `<button type="button" class="n-btn is-tool bn-part" data-bn="part:${p}" data-walk-key="${p}"><span>${esc(PLACE_WORDS[p])}</span><small></small></button>`).join('')}</div>`;
     }
     // Words are changed in place, so a part coming in does not take a switch's light away.
-    function put(el, words) { if (el && el.textContent !== words) el.textContent = words; }
+    function put(el, words) { if (el && newWords(el, words)) el.textContent = words; }
     function paint() {
       if (!root || dead) return;
       const s = band.state();

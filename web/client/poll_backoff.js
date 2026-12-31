@@ -35,3 +35,18 @@ export function nextPollDelay(baseMs, consecutiveFailures, maxMs) {
   const scaled = baseMs * (2 ** Math.min(consecutiveFailures, 30));
   return Math.min(scaled, maxMs);
 }
+
+/**
+ * HOW OFTEN TO ASK WHILE THE LIVE CONNECTION (push.js) IS DOWN. A screen asks for each of its saved rows this often, answered or
+ * not, so a screen whose connection never came back asked for twenty rows every 1.5 s, all day: by estimate over 500 MB of the
+ * month's traffic a day (2026-12-31). For the first minute, the normal rate: a dropped connection is usually back in seconds,
+ * and somebody may be arranging this screen from another one. Then half as often with each minute, to once in 15 s: a change made
+ * elsewhere still shows while a person is standing there, at a tenth of the traffic. A row slower than that already keeps its own rate.
+ * `downMs`: how long it has been down; 0 or nothing: not down, or a handle with no live connection at all, which is as before. PURE.
+ */
+export const DOWN_FAST_MS = 60 * 1000;
+export const DOWN_SLOW_MS = 15 * 1000;
+export function downPollDelay(baseMs, downMs) {
+  const minutes = Math.floor((Number(downMs) || 0) / DOWN_FAST_MS);
+  return minutes < 1 || baseMs >= DOWN_SLOW_MS ? baseMs : Math.min(baseMs * 2 ** Math.min(minutes, 30), DOWN_SLOW_MS);
+}

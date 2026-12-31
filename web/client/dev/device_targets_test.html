@@ -20,6 +20,8 @@
 
 <script type="module">
 import { mountDeviceTargets, targetOf, withTarget, TARGET_MODES } from '../device_targets.js';
+import { signRows, readSign } from '../sign_words.js';
+import { deviceKind, deviceKinds, kindsToShow, byteButtons, devicePage } from '../device_page.js';
 import { connectDrive, attachDriveToBus, ACTIVE_EVERY_MS } from '../drive.js';
 import { createBus } from '../bus.js';
 import { ACTIVATION_TOPIC } from '../input.js';
@@ -75,6 +77,63 @@ try {
   await c2.ready;
   check('chosen with no screen on: says how to get one listed', !!h2.querySelector('[data-dt-none]'));
   c2.destroy();
+
+  section('what is plugged into the Dial, and a device\'s own page (row 2.913)');
+  const h3 = document.createElement('div'); document.body.append(h3);
+  const s3 = fakeState({ dial: { mode: 'all', screens: [] } });
+  const c3 = mountDeviceTargets(h3, { state: s3, devices: ['dial', 'joystick'] });
+  await c3.ready;
+  const joy = () => h3.querySelector('[data-dt-device="joystick"] [data-dt-mode]');
+  check('only the devices asked for, by their names', h3.querySelectorAll('[data-dt-device]').length === 2 && /A joystick on the Dial/.test(h3.textContent));
+  check('*** a joystick on the Dial says it goes where the Dial goes, which is what the server does ***', joy().value === 'same');
+  joy().value = 'recent'; joy().dispatchEvent(new Event('change', { bubbles: true }));
+  check('...can be given a choice of its own', s3.get().joystick?.mode === 'recent' && joy().value === 'recent');
+  joy().value = 'same'; joy().dispatchEvent(new Event('change', { bubbles: true }));
+  check('...and put back, the Dial untouched', !s3.get().joystick && joy().value === 'same' && s3.get().dial.mode === 'all');
+  c3.destroy();
+  const fw = (target) => ({ firmware: { target, version: '0.3.7' } });
+  check('which device: by the program it runs', deviceKind(fw('dial_wifi')) === 'dial' && deviceKind(fw('core2_buttons')) === 'buttons'
+    && deviceKind(fw('dial_buttons')) === 'buttons' && deviceKind(fw('coreink')) === null);
+  check('...an older one by its name, and a browser screen by neither', deviceKind({ label: 'Desk Dial' }) === 'dial' && deviceKind({ label: 'Dial TV', any_module: true }) === null);
+  check('*** no Dial on the account: no Dial page ***', kindsToShow(deviceKinds([{ label: 'TV', any_module: true }])).length === 0);
+  check('...one just used here: its page', J(kindsToShow(deviceKinds([]), ['dial'])) === J(['dial']));
+  check('...the list could not be read: nothing is hidden', kindsToShow(deviceKinds(undefined)).length === 2);
+  const bb = byteButtons({ bindings: [{ device: 'bytebutton', control: 'b5', actionId: 'x/y' }] }, () => 'Next picture');
+  check('the Byte Button: what it does as it comes, what was bound, and nothing yet', bb[0].does === 'Yes, as it comes' && bb[4].does === 'Next picture' && bb[7].does === 'nothing yet', J(bb));
+  const h4 = document.createElement('div'); document.body.append(h4);
+  let setTo = null;
+  const pg = devicePage('dial', { rows: [{ label: 'Desk Dial', ...fw('dial_wifi') }], targets: () => ({ state: fakeState({}) }),
+    field: { label: 'Show it', options: [{ value: '6', label: 'six' }, { value: 'off', label: 'no' }], value: '6', set: (v) => { setTo = v; } } });
+  const ctl = pg.render(h4); await ctl.ready;
+  const f = h4.querySelector('[data-dp-field]'); f.value = 'off'; f.dispatchEvent(new Event('change', { bubbles: true }));
+  check('the page: its setting is saved, its version is said, its screens and what is plugged in are listed',
+    setTo === 'off' && /0\.3\.7/.test(h4.querySelector('[data-dp-runs]')?.textContent || '') && h4.querySelectorAll('[data-dt-device]').length === 4);
+  ctl.next(); const one = h4.querySelector('.on'); ctl.next();
+  check('a switch\'s turn goes from one control to the next', !!one && h4.querySelector('.on') !== one);
+  ctl.destroy();
+  check('no sign to change: nothing about one on the page', !h4.querySelector('[data-dp-signs]'));
+
+  // THE SIGN'S WORDS (row 2.913): the Theme tab's own rows, over the person's one saved message.
+  let saved = {}, arrive, save = true;
+  const came = new Promise((r) => { arrive = r; });
+  const signs = signRows({ get: () => readSign(saved), set: async (p) => { if (!save) return false; saved = { ...saved, ...p }; return true; } });
+  const ctl2 = devicePage('dial', { sign: { rows: signs, ready: () => came, onSet: (p) => signs.set(p) } }).render(h4);
+  const box = (k) => h4.querySelector(`[data-dp-sign="${k}"]`);
+  const put = async (k, v) => { box(k).value = v; box(k).dispatchEvent(new Event('change', { bubbles: true })); await tick(5); };
+  check('*** the light tiles\' sign is on the Dial\'s page: which signs, the words, the colors; folded ***',
+    ['which', 'said', 'colors'].every((k) => !!box(k)) && h4.querySelector('[data-dp-signs]').open === false && box('which').value === '');
+  saved = { words: 'HELLO' }; arrive(); await tick(5);
+  check('...what was saved shows once it arrives', box('said').value === 'HELLO', box('said').value);
+  await put('said', 'Welcome home');
+  check('...words typed there go on both signs', saved.words === 'Welcome home' && readSign(saved).lights === null, J(saved));
+  await put('which', 'lights'); await put('said', 'Only here'); await put('colors', 'still');
+  check('*** "Only the light tiles": the stage keeps its own words and colors ***', saved.words === 'Welcome home' && !saved.colors
+    && saved.lights?.words === 'Only here' && saved.lights?.colors === 'still', J(saved));
+  await put('which', '');
+  check('...back on both while they differ: the box is empty and says so', box('said').value === '' && box('said').placeholder === 'different words on each', box('said').placeholder);
+  save = false; await put('which', 'stage'); await put('said', 'lost');
+  check('...words that could not be saved do not stay in the box as if they were', box('said').value === 'Welcome home', box('said').value);
+  ctl2.destroy();
 
   section('a screen says a person used it');
   // A fake socket, so the screen side can be watched without a server.

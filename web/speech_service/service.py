@@ -107,6 +107,11 @@ MAX_UTTERANCE_S = 30.0
 # The two numbers are flags (`--max-wait-s`, `--queue-max`).
 MAX_WAIT_S = 15.0
 QUEUE_MAX = 4
+# A SCREEN THAT ONLY WANTS COMMANDS says so (`mode` with "commands": true: no subtitles, no dictation, no conversation). In a room
+# with a TV on, a command waited behind talk nobody asked for: 42 of one evening's 119 log lines were about things that had waited too long
+# (2026-12-31). So for that screen 3 wait, not 4, and the one let go is the LONGEST, not the oldest: a command is a few seconds long and
+# talk off a TV is not. The newest is never the one let go. Not "commands first": "Computer please", a pause, then the rest must stay in order.
+COMMAND_QUEUE = 3
 # subtitle learning (2026-10-09): the most learned words one screen may lean the recogniser towards, and the
 # longest one may be. NOT settings, argued: plumbing nobody in a room can judge. 40 words of a few tokens each,
 # comma-separated, stays well inside the 223 tokens faster-whisper keeps of its prompt (backends.hint_text); a
@@ -274,6 +279,7 @@ class Session:
         self._send = send
         self._close = close
         self.secret = secret or None
+        self.commands = False      # COMMAND_QUEUE
         self.max_bytes = int(max(0.5, float(max_utterance_s)) * SAMPLE_RATE * 2)
         self.greeted = False
         self.grammar = None
@@ -373,6 +379,7 @@ class Session:
             g = msg.get('grammar')
             ok = msg.get('mode') == 'grammar' and isinstance(g, list) and all(isinstance(x, str) for x in g)
             self.grammar = [x for x in g if x] if ok else None
+            self.commands = msg.get('commands') is True
         elif t == 'hints':
             # subtitle learning: accepted from any screen, used only by a backend that says it can (hello's hints).
             self.hints = clean_hints(msg.get('words'))
@@ -496,10 +503,10 @@ class Session:
             c['ended_at'] = time.monotonic()
             self.waiting.append(c)
             # Nothing being worked on: the first in line is about to start, so it is not one of those waiting behind it.
-            room = self.queue_max + (0 if self.working else 1)
+            room = (min(self.queue_max, COMMAND_QUEUE) if self.commands else self.queue_max) + (0 if self.working else 1)
             mine = [w for w in self.waiting if not w.get('enrol') and not w.get('skip')]
             if len(mine) > room:
-                self._let_go(mine[0], 'queue')
+                self._let_go(max(mine[:-1], key=lambda w: w['bytes']) if self.commands and len(mine) > 1 else mine[0], 'queue')
         # IN ORDER: each utterance's decode waits for the one before it, so finals come back in the
         # order things were said (a screen reading them as a conversation depends on it).
         task = asyncio.ensure_future(self._finish(c, self._last))

@@ -92,6 +92,7 @@ mountVersionChip();
 import { createProfilesClient, resolveTheme } from './profile.js';
 import { applyTheme, DEFAULT_THEME, holdPageTheme } from './theme.js';
 import { createState } from './state.js';
+import { createSettingsRow } from './settings_row.js';
 import { createEvents } from './events.js';
 import { createPush } from './push.js';
 import { createBus } from './bus.js';
@@ -184,6 +185,7 @@ import './modules/module_maker.js';   // row 2.878: Module Maker, and its three 
 import './modules/world_builder.js';   // row 2.837: World Builder
 import './modules/stranded.js';   // row 2.881: Stranded in Time
 import './modules/inventory.js';   // row 2.896: Inventory
+import './modules/living_village.js';   // row 2.902: Living village
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -201,7 +203,10 @@ import './modules/clips.js';   // row 2.876: loops to start and stop, and the no
 import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
 import './modules/songs.js';   // row 2.878: a song made of clips placed at bars
 import './modules/video_maker.js';   // row 2.878: your own videos, cut and layered
+import './modules/drawing.js';   // row 2.878: draw with shapes, or change one of our drawings
 import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/news.js';   // row 2.920: headlines on the topics and bands you pick
+import './modules/pico.js';   // row 2.918: a Pico, or another small board on a USB cable, as a box with wires
 import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
 import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
@@ -419,7 +424,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
       // The composer edits each screen's `settings` blob — the same key the kiosk reads
       // its theme, voice and layout from.
       makeSettings: signedIn
-        ? (pid) => createState({ url: profiles.stateURL(pid, 'settings'), user: me.user, push })
+        ? (pid, opts) => createSettingsRow({ url: profiles.stateURL(pid, 'settings'), user: me.user, push, ...opts })
         : backend.makeSettings,
       // The Adulting tab mounts a real module, so it needs the same handle factories a
       // screen gives one. `forPid` lets a mounted module make sibling handles (its points

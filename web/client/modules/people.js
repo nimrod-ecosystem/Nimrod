@@ -163,10 +163,13 @@ export const KID_WORDS = Object.freeze({
   on: 'This is a kid: Yes', off: 'This is a kid: No',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
   shortLinked: 'On your screens. On their own login it is set there',
+  shortJoined: 'On your screens, and what other people built is kept off their login unless you turn it on. The rest of their login is set there',
+  built: (on) => `Things other people built: ${on ? 'On' : 'Off'}`, builtShort: 'On their own login. They can turn it off, and only you can turn it on',
 });
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.
 import { mountChoicePicker, previewOf } from '../choice_picker.js';
 import { memoryState, noEvents } from '../memory_state.js';
+import { newWords } from '../browser_translate.js';
 
 // The site's own things a page box can hold, loaded the first time one is on a page (page_sections.js SECTION_LIBRARY).
 const BOX_LOADERS = Object.freeze({
@@ -370,7 +373,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, comeMine: r.come_mine || {}, comeTheirs: r.come_theirs || {}, alpha: typeof r.alpha === 'boolean' ? r.alpha : null, othersBuilt: r.others_built || null, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -541,7 +544,7 @@ registerModule(
         const joined = p.kind === 'joined';
         const sub = p.via === 'shared' ? 'Shared with you' : `${kindSub(p)}${p.setUpTheirs ? `. ${SET_UP_WORDS.theirs(p.name)}` : ''}`;
         return card(`p:${p.id}`, `<div class="pp-who"><div class="pp-face">${faceOf(p, CARD_FACE)}</div>
-            <div><div class="pp-name"><span data-pp-name>${esc(p.name)}</span>${joined ? ` <span class="pp-joined" data-pp-joined>— ${esc(CLAIM_WORDS.joined)}</span>` : ''}</div>
+            <div><div class="pp-name"><span data-pp-name translate="no">${esc(p.name)}</span>${joined ? ` <span class="pp-joined" data-pp-joined>— ${esc(CLAIM_WORDS.joined)}</span>` : ''}</div>
             <p class="pp-sub" data-pp-sub>${esc(sub)}</p></div></div>
           <div class="pp-btns" data-pp-person="${esc(p.id)}">${acts.map((a) => button(a, `p:${p.id}`)).join('')}</div>${claimRow(p)}`);
       }).join('');
@@ -586,7 +589,7 @@ registerModule(
         if (none) {
           none.hidden = !box || !q || shown > 0;
           const said = none.hidden ? '' : FIND_WORDS.none(q);
-          if (none.textContent !== said) none.textContent = said;
+          if (newWords(none, said)) none.textContent = said;
         }
         if (kind === 'people') { const row = root.querySelector('[data-pp-card="all-people"]'); if (row) row.hidden = !!q; }
       }
@@ -716,8 +719,9 @@ registerModule(
       }
       if (kidRows.has(p.id)) {
         const yes = kidRows.get(p.id).get?.()?.[KID_KEY] === true;
-        btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : KID_WORDS.shortLinked, enabled: true }, key));
+        btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : p.othersBuilt ? KID_WORDS.shortJoined : KID_WORDS.shortLinked, enabled: true }, key));
       }
+      if (p.othersBuilt?.kid && !isScreen()) btns.push(button({ act: 'others-built', label: KID_WORDS.built(p.othersBuilt.show), short: KID_WORDS.builtShort, enabled: true }, key));
       btns.push(startButton(p.id, key));
       return `<div class="pp-btns" data-pp-claim="${esc(p.id)}">${btns.join('')}</div>${startChoices(p.id, key)}`;
     }
@@ -783,13 +787,21 @@ registerModule(
       if (torn) return;
       why = r.ok ? new Map() : new Map([[key, notSavedLine(r)]]);
       render();
+      if (r.ok && people().find((x) => x.id === pid)?.othersBuilt) await afterClaimChange();      // what other people built is kept off their login by it
+    }
+    /** May a kid whose login you set up be shown what other people built. */
+    async function toggleOthersBuilt(pid) {
+      const p = people().find((x) => x.id === pid); if (!p?.othersBuilt?.kid) return;
+      let r = null; try { r = await claimsClient().setOthersBuilt(pid, !p.othersBuilt.show); } catch { r = null; }
+      if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
+      await afterClaimChange();
     }
 
     function screenFaces() {
       const list = people();
       const faces = list.length
         ? `<div class="pp-faces">${list.map((p) => `<div class="pp-who" data-pp-face="${esc(p.id)}"><div class="pp-face">${faceOf(p, CARD_FACE)}</div>
-            <div class="pp-name" data-pp-name>${esc(p.name)}</div></div>`).join('')}</div>`
+            <div class="pp-name" data-pp-name translate="no">${esc(p.name)}</div></div>`).join('')}</div>`
         : '<p class="pp-note" data-pp-nobody>Nobody here yet.</p>';
       let colours = null;
       try { colours = root ? themeQrColours(root) : null; } catch { colours = null; }
@@ -1001,7 +1013,7 @@ registerModule(
     }
     function paintBox(w, s) {
       const title = w.querySelector('[data-pp-box-title]');
-      if (title && title.textContent !== s.entry.name) title.textContent = s.entry.name;
+      if (title && newWords(title, s.entry.name)) title.textContent = s.entry.name;
       const host = w.querySelector('[data-pp-box]');
       const h = boxHeight(s.options);
       const vid = s.kind === 'video' ? videoOf(s.options) : null;
@@ -1022,7 +1034,7 @@ registerModule(
       }
       const whyEl = w.querySelector('[data-pp-sec-body] .pp-why');
       const said = why.get(`s:${s.id}`) || '';
-      if (whyEl && whyEl.textContent !== said) whyEl.textContent = said;
+      if (whyEl && newWords(whyEl, said)) whyEl.textContent = said;
     }
     // Mount the site's own thing in a box, the normal way. A video waits for Play (nothing plays by itself).
     async function mountBox(s, w) {
@@ -1525,6 +1537,7 @@ registerModule(
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
         case 'kid': toggleKid(pid); return;
+        case 'others-built': toggleOthersBuilt(pid); return;
         case 'start-open': { const id = key === 'self' ? selfId() : pid; startOpen = startOpen === id ? '' : id; render(); return; }
         case 'start-pick': pickStart(key === 'self' ? selfId() : pid, el.dataset.ppStart); return;
         case 'manage': openManage(); return;

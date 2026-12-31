@@ -171,7 +171,7 @@ TOOLS = {
                      "owner": _S, "check": _S, "tell": _S}, ["me", "id"]),
 }
 
-READS = frozenset({"list_todo", "list_dashboards", "read_settings", "check_change"})
+READS = frozenset({"list_todo", "list_dashboards", "read_settings", "check_change", "team_read"})
 
 
 def who_calls(names, raw) -> str:
@@ -183,9 +183,10 @@ def who_calls(names, raw) -> str:
     return me
 
 
-def mcp(msg, call, more: dict | None = None) -> dict | None:
+def mcp(msg, call, more: dict | None = None, says: str = "") -> dict | None:
     """One JSON-RPC message -> the answer, or None for a notification. `call(tool, args)` -> text, raising ValueError or
-    PermissionError in words. `more`: the tools this key was given beside the list's (ai_access.tools_for)."""
+    PermissionError in words. `more`: the tools this key was given beside the list's (ai_access.tools_for, team_connections.TOOLS).
+    `says`: what else the key opens, in words."""
     tools = {**TOOLS, **(more or {})}
     if not isinstance(msg, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "one JSON-RPC message, please"}}
@@ -203,7 +204,7 @@ def mcp(msg, call, more: dict | None = None) -> dict | None:
                    "instructions": ("The hand-over list of a Nimrod account: work people and AIs give each other. Every chat on this login "
                                     "sees this, and most are not on the list. Use it only if the person you work for has told you your name on "
                                     "it. Then send that name as `me` each time, and call list_todo when you start work. " + PRIVATE
-                                    + (" This key also opens the person's Nimrod dashboards: list_dashboards first." if more else ""))})
+                                    + (" This key also opens the person's Nimrod dashboards: list_dashboards first." if "list_dashboards" in tools else "") + says)})
     if method == "ping":
         return ok({})
     if method == "tools/list":

@@ -610,7 +610,7 @@ export function quizModule(spec) {
         const fb = !f ? (s.voiceSeen ? '<p class="wg-say wg-soft">Say your answer.</p>' : '')
           : f.kind === 'wrong'
             ? `<p class="wg-say" data-feedback="wrong">${f.via === 'voice'
-              ? fillHtml(cfg.wrongLine, { heard: q(f.heard) }) : esc(f.text)}</p>${f.hint ? hintP(f.hint) : ''}`
+              ? fillHtml(cfg.wrongLine, { heard: q(f.heard) }) : esc(f.text)}</p>${viewPart('wrongHtml', s)}${f.hint ? hintP(f.hint) : ''}`
             : f.kind === 'hint' ? hintP(f.hint)
               : `<p class="wg-say" data-feedback="${esc(f.kind)}">${esc(f.text)}</p>`;
         st = `${fb}${s.entryMode && view.entryHtml ? view.entryHtml(s, cfg) : ''}`;
@@ -686,7 +686,7 @@ export function quizModule(spec) {
       if (view.explainHtml) return view.explainHtml(s, cfg);
       return esc(s.pair?.explain || '');
     }
-    // A view's optional after-answer part (`moreHtml`, `sourceHtml`, `pointsHtml`; row 2.66), '' when it has none.
+    // A view's optional part (after an answer: `moreHtml`, `sourceHtml`, `pointsHtml`, row 2.66; after a miss: `wrongHtml`), '' when it has none.
     function viewPart(name, s) {
       try { return typeof view[name] === 'function' ? String(view[name](s, cfg) || '') : ''; }
       catch (err) { console.error(`${type}: ${name}`, err); return ''; }

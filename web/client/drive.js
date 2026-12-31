@@ -28,7 +28,7 @@
 // says "not connected" — so state changes are reported and reconnection backs off rather
 // than hammering.
 
-import { authHeaders, httpError } from './auth.js';
+import { authHeaders, httpError, onLoginPause } from './auth.js';
 import { verbTopic } from './actions.js';
 import { ACTIVATION_TOPIC } from './input.js';
 import { asRemotePress, gatePermits, senderMeta, DEFAULT_REMOTE_ROLE } from './sender.js';
@@ -146,6 +146,7 @@ export function connectDrive({
   let attempt = 0;
   let timer = null;
   let presence = { screens: 0, drivers: 0 };
+  let marksCalls = false;         // this socket's server says on every call offer whether its sender may call (byMayCall)
   let driving = !idle;            // row 2.83: what this driver last told the server (sent again on every reconnect)
 
   // SIGNALS ARE SUBSCRIBED TO, NOT HANDED IN ONCE. The kiosk opens this socket at boot and
@@ -167,11 +168,35 @@ export function connectDrive({
   const barSubs = new Set();        // a driver: a screen's bar, or that it went
   const barAskSubs = new Set();     // a screen: somebody has its bar open, or nobody does any more
   const barInputSubs = new Set();   // a screen: a press on it, or the trackpad
+  const showsSubs = new Set();      // a driver: what is on a screen, in words, for a note
+  const showsAskSubs = new Set();   // a screen: a phone asks for that
   let watchingBar = false;          // what this driver last asked for, sent again on every reconnect
   const fanBar = (subs, m) => { for (const fn of [...subs]) { try { fn(m); } catch (err) { console.error('drive: bar', err); } } };
   const lendWaits = new Map();      // session -> [{ resolve, timer }]: a lend waiting for the server's answer
   const pings = new Map();          // n -> { sent, resolve, timer }: pings waiting for their pong
   let pingSeq = 0;
+  // WHOEVER THIS PAGE WAS OPENED FOR HAS SIGNED OUT (auth.js): every call on this link is hung up, at the other end and here, and it
+  // stays closed. The site does the same (server/open_connections.py).
+  const calls = new Map();          // purpose and session -> { purpose, session }, from the signals as they pass
+  const CALLS_MAX = 20;             // more than a page has at once: a screen hears offers that another screen takes, and no end to those
+  const noteCall = ({ kind, purpose, session }) => {
+    if (typeof session !== 'string' || !session) return;
+    const key = JSON.stringify([purpose ?? null, session]);
+    calls.delete(key);
+    if (kind === 'offer' || kind === 'answer') calls.set(key, { ...(purpose == null ? {} : { purpose }), session });
+    if (calls.size > CALLS_MAX) calls.delete(calls.keys().next().value);
+  };
+  let left = false;
+  const offLogin = onLoginPause((what) => {
+    if (what === 'on' && left) { left = false; open(); return; }
+    if ((what !== 'left' && what !== 'over') || left) return;
+    const had = [...calls.values()]; calls.clear();
+    for (const c of had) sendSignal({ kind: 'bye', reason: 'hangup', ...c });
+    left = true;
+    for (const c of had) fanSignal({ kind: 'bye', reason: 'hangup', ...c });
+    clearTimer(timer);
+    try { sock?.close(); } catch { /* already gone */ }
+  });
   const fanSignal = (sig) => {
     for (const fn of [...signalSubs]) {
       try { fn(sig); } catch (err) { console.error('drive: signal subscriber', err); }
@@ -189,7 +214,7 @@ export function connectDrive({
   }
 
   function retry() {
-    if (closed) return;
+    if (closed || left) return;
     const wait = backoff[Math.min(attempt, backoff.length - 1)];
     attempt += 1;
     clearTimer(timer);
@@ -197,7 +222,7 @@ export function connectDrive({
   }
 
   async function open() {
-    if (closed) return;
+    if (closed || left) return;
     setState('connecting');
     let ticket;
     try {
@@ -209,7 +234,7 @@ export function connectDrive({
       retry();
       return;
     }
-    if (closed) return;
+    if (closed || left) return;
 
     try {
       sock = new SocketImpl(wsURL(base, personId, ticket, role, follow, !driving, device, deviceName, callAs));
@@ -237,6 +262,8 @@ export function connectDrive({
         const watchers = Array.isArray(msg.watchers)
           ? msg.watchers.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 60)).slice(0, 8)
           : [];
+        // Kept for this socket only: a page may reconnect to a server from before or after an update.
+        if (role === 'screen' && msg.marksCalls === true) marksCalls = true;
         presence = { screens: msg.screens | 0, drivers: msg.drivers | 0, followers: msg.followers | 0, watchers };
         onPresence?.({ ...presence, watchers: [...watchers] });
         return;
@@ -265,6 +292,8 @@ export function connectDrive({
       // among the buttons this screen is showing (screen_bar.js).
       if (role === 'driver' && (msg.type === 'bar' || msg.type === 'bar-gone')) { fanBar(barSubs, msg); return; }
       if (role === 'screen' && msg.type === 'bar-ask') { fanBar(barAskSubs, { on: msg.on === true }); return; }
+      if (role === 'driver' && msg.type === 'shows') { fanBar(showsSubs, msg); return; }
+      if (role === 'screen' && msg.type === 'shows-ask') { fanBar(showsAskSubs, msg); return; }
       if (role === 'screen' && (msg.type === 'bar-press' || msg.type === 'pad')) { fanBar(barInputSubs, msg); return; }
       // A pong for one of OUR numbered pings (row 2.79): the round trip and the server's clock, for play_sync.js.
       if (msg.type === 'pong') {
@@ -295,6 +324,7 @@ export function connectDrive({
       // BOTH roles accept signals — a call is a conversation and the answer has to get
       // home. Handed to the caller's callback and never to the bus; see SIGNAL_KINDS.
       if (msg.type === 'signal' && msg.signal && SIGNAL_KINDS.includes(msg.signal.kind)) {
+        noteCall(msg.signal);
         fanSignal(msg.signal);
       }
       // THE SERVER'S PICK of which screen answers an offer (drive.py Answerers, row 2.44). It comes
@@ -328,6 +358,7 @@ export function connectDrive({
     };
     sock.onclose = () => {
       sock = null;
+      marksCalls = false;
       for (const [, p] of pings) { clearTimer(p.timer); p.resolve(null); }   // no pong is coming on a closed socket
       pings.clear();
       presence = { screens: 0, drivers: 0, followers: 0, watchers: [] };
@@ -373,6 +404,9 @@ export function connectDrive({
   }
   /** A screen: what its bar shows now ({ title, items, boards }). */
   const sendBar = (bar) => role === 'screen' && sendRaw({ ...bar, type: 'bar' });
+  /** For a note left from a phone (phone_note.js): a driver asks one screen what is on it, and the screen answers in words. */
+  const askShows = (screen) => role === 'driver' && sendRaw({ type: 'shows-ask', screen });
+  const sendShows = (words) => role === 'screen' && sendRaw({ type: 'shows', words });
   const listen = (subs) => (cb) => { if (typeof cb !== 'function') return () => {}; subs.add(cb); return () => subs.delete(cb); };
 
   // CONNECTED, NOT PRESSING (row 2.83): tell the server whether this driver is pressing the screen right now. Off ->
@@ -392,6 +426,7 @@ export function connectDrive({
   // rules about who may originate them.
   function sendSignal(signal) {
     if (!signal || !SIGNAL_KINDS.includes(signal.kind)) return false;
+    if (!left) noteCall(signal);
     if (!sock || state !== 'connected') return false;
     try { sock.send(JSON.stringify({ type: 'signal', signal })); return true; } catch { return false; }
   }
@@ -502,7 +537,8 @@ export function connectDrive({
     answerSee,
     lend,
     askGame,
-    watchBar, pressBar, pad, sendBar,
+    watchBar, pressBar, pad, sendBar, askShows, sendShows,
+    onShows: listen(showsSubs), onShowsAsk: listen(showsAskSubs),
     onBar: listen(barSubs), onBarAsk: listen(barAskSubs), onBarInput: listen(barInputSubs),
     /** A caller asking this screen to open a game on the call (`{ game, name }`). Screens only. Returns an unsubscribe. */
     onGameAsk(cb) {
@@ -548,6 +584,8 @@ export function connectDrive({
     },
     state: () => state,
     presence: () => ({ ...presence }),
+    /** Does the server on this socket mark every call offer with whether its sender may call? (call_transport.js) */
+    marksCalls: () => marksCalls,
     close() {
       closed = true;
       signalSubs.clear();
@@ -556,13 +594,14 @@ export function connectDrive({
       groupSubs.clear();
       playSubs.clear();
       followSubs.clear();
-      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear();
+      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear(); showsSubs.clear(); showsAskSubs.clear();
       accessSubs.clear();
       for (const [, waits] of lendWaits) for (const w of waits) { clearTimer(w.timer); w.resolve(null); }
       lendWaits.clear();
       for (const [, p] of pings) { clearTimer(p.timer); p.resolve(null); }
       pings.clear();
       clearTimer(timer);
+      offLogin();
       try { sock?.close(); } catch { /* already gone */ }
       sock = null;
       setState('offline');

@@ -33,6 +33,7 @@ import { roundOf } from '../mini_games.js';
 import * as T from '../postcard_train.js';
 import { PEOPLE, CARDS, CARD_COUNT, LAST_CARDS, storiesTold, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { houseSvg, envelopeSvg, postOfficeSvg, sceneSvg, engineSvg, carSvg, starSvg } from '../postcard_train_art.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'postcard_train';
 export const TITLE = 'Postcard Express';
@@ -451,7 +452,7 @@ registerModule(
         for (const el of rootEl.querySelectorAll('[data-mail]')) el.innerHTML = envelopeSvg(news.some((c) => c.to === who[el.dataset.mail]));
         if (phase !== 'move') placeTrain(route.length - 1);
         const line = rootEl.querySelector('.pt-say'), words = lineNow();
-        if (line.textContent !== words) line.textContent = words;
+        if (newWords(line, words)) line.textContent = words;
         const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
         const show = (sel, html) => { const el = rootEl.querySelector(sel); if (el.innerHTML !== html && el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } };
         show('[data-top]', finale && phase === 'done' ? cardHtml(finale, 'Mail Train') : card ? cardHtml(card, personOf(card.to).name) : '');

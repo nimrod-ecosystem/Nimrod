@@ -24,7 +24,7 @@ editor, the edit bar and its trays as data, and undo as a plan. No server. The p
 <script type="module">
 import {
   ADD_PIECES, pieceState, layoutIds, whereIs, swapInLayout, remapLayoutIds, removeFromLayout, addToLayout,
-  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, sceneWants, ROOM_ROWS, roomRows,
+  nudgeInLayout, resizeInLayout, withPlaced, sceneChoices, currentScene, applyScene, sceneWants, putBehind, bringInFront, behindNow, ROOM_ROWS, roomRows,
   cycleRoomRow, roomRecipe, editBarModel, changeTrayModel, stepThing, restorePlan, createUndo, swapStep, remapStep,
   MOVE_STEP, SIZE_RANGE, UNDO_LIMIT, ADD_SPOTS_ROOM, SCENE_KINDS, editScanStep, scanAt, trayOwner,
   ADD_SPOTS_ROOM3D, ADD_SIZE_ROOM3D, room3dSpot, ROOM3D_ROWS, ROOM3D_DEPTHS, SCENE_ROWS,
@@ -85,8 +85,8 @@ try {
       // with a small clock overlay". overlay_test checks the record.)
       // (2026-12-15: "Your data", the four data panels, is a fourth still one, after Photos with a clock.)
       // (2026-12-24: Word quests is a fifth.) (2026-12-26: Through history is a sixth, row 2.714.)
-      // (2026-12-27: the Concert stage is a fourth room.)
-      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
+      // (2026-12-27: the Concert stage is a fourth room.) (2026-12-30: Did you know, on a map and a timeline, is a seventh still one, row 2.907.)
+      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
     check('...the tutorial is not a card (Nimrod, the ⚙ menu, the bar’s tray and "tutorial" reach it)', !EXAMPLE_ORDER.includes('tutorial'));
     {
       // 2026-10-02 (Mike: "3d if possible"): the CSS-3D room, appended after the rooms.
@@ -236,7 +236,7 @@ try {
     const stages = applyScene(null, 'room:concertPlace', { ids: ['m1', 'm2'] }).layout.placed;
     check('with no arrangement yet, the first is on the screen and none is lost', stages[0].slot === 'screen' && J(stages.map((p) => p.id)) === J(['m1', 'm2']) && !stages[1].slot, J(stages));
     // 2026-12-27: your own pictures, or a video, behind the panels.
-    check('your pictures and a video say which panel they are for, and a stage does not', sceneWants('room:ownPictures') === 'photos' && sceneWants('room:ownVideo') === 'youtube' && !sceneWants('room:concertPlace') && !sceneWants('theme:dusk'));
+    check('your pictures and a video say which panel they are for, and a stage does not', sceneWants('room:ownPictures') === 'photos' && sceneWants('room:ownVideo') === 'youtube' && sceneWants('room:ownVillage') === 'living_village' && !sceneWants('room:concertPlace') && !sceneWants('theme:dusk'));
     const pics = applyScene(grid, 'room:ownPictures', { behind: 'P', theme: 'fall' });
     check('*** your pictures behind: every panel in front stays, and Photos fills the spot ***', J(pics.layout.slots) === J(grid.slots) && J(pics.layout.placed) === J([{ id: 'P', place: 'scene', slot: 'behind' }]) && pics.theme === DEFAULT_THEME, J(pics));
     check('*** one panel that fills the screen stays in front of them ***', J(applyScene({ preset: 'full', slots: ['a'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J(['a']));
@@ -247,6 +247,16 @@ try {
     check('a Photos panel that is in the grid goes behind, and leaves its place open', J(applyScene({ preset: 'side', slots: ['P', 'b'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J([null, 'b']));
     const turns = applyScene(null, 'room:ownPictures', { ids: ['m1', 'm2', 'P'], behind: 'P' }).layout;
     check('one at a time, the others are laid out in front', turns.preset === 'side' && J(turns.slots) === J(['m1', 'm2']) && turns.placed[0].id === 'P', J(turns));
+    // 2026-12-31: any panel, put behind the others and back.
+    const pb = putBehind(grid, grid.slots[0], { theme: 'dusk' });
+    check('*** any panel can go behind the others, and its place is left open ***', behindNow(pb.layout) === grid.slots[0] && pb.layout.slots[0] === null && J(pb.layout.slots.slice(1)) === J(grid.slots.slice(1)) && pb.layout.scene.preset === 'ownPanel', J(pb));
+    const sw = putBehind(pb.layout, grid.slots[1]).layout;
+    check('...a second one changes places with it', behindNow(sw) === grid.slots[1] && sw.slots[1] === grid.slots[0] && sw.placed.length === 1, J(sw));
+    const free = putBehind({ ...pb.layout, placed: [...pb.layout.placed, { id: 'z', place: 'screen', x: 20, y: 30, w: 20, h: 20 }] }, 'z').layout;
+    check('...one that was placed by hand too, where it stood', behindNow(free) === 'z' && J(free.placed.find((p) => p.id === grid.slots[0])) === J({ id: grid.slots[0], place: 'screen', x: 20, y: 30, w: 20, h: 20 }), J(free));
+    const back = bringInFront(pb.layout, { theme: 'dusk' }).layout;
+    check('*** and back in front: the dashboard is as it was ***', J(back.slots) === J(grid.slots) && !back.scene && behindNow(back) === null, J(back));
+    check('nothing behind: nothing to bring back', bringInFront(grid) === null);
     const empty = { preset: 'full', slots: [null], scene: { kind: 'room', preset: 'concertPlace' } };
     const a1 = addToLayout(empty, 'x'), a2 = addToLayout(a1, 'y');
     check('adding to it: the empty screen first, then beside it', a1.placed[0].slot === 'screen' && a2.placed.length === 2 && !a2.placed[1].slot, J(a2));

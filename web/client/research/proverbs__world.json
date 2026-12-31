@@ -1,0 +1,2630 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "proverbs",
+ "name": "world",
+ "generated": "2026-12-30",
+ "items": [
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__001",
+   "text": "Better to shave the heart than to shave the head.",
+   "people": "Japanese Buddhist",
+   "note": "Chosen and translated by Lafcadio Hearn, with the help of a Japanese friend.",
+   "original": "Atama soru yori kokoro wo soré.",
+   "means": "Monks and nuns shave their heads. It is better to mend the heart than only to look the part.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8128",
+     "title": "In Ghostly Japan",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "japanese buddhist"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/8128",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1899",
+    "to": "1899",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lafcadio_Hearn"
+   },
+   "place": {
+    "name": "Japan",
+    "lat": 36,
+    "lon": 138,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Japan"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__002",
+   "text": "Meeting is only the beginning of separation.",
+   "people": "Japanese Buddhist",
+   "note": "Chosen and translated by Lafcadio Hearn, with the help of a Japanese friend.",
+   "original": "Au wa wakaré no hajimé.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/8128",
+     "title": "In Ghostly Japan",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "japanese buddhist"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/8128",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1899",
+    "to": "1899",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lafcadio_Hearn"
+   },
+   "place": {
+    "name": "Japan",
+    "lat": 36,
+    "lon": 138,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Japan"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__003",
+   "text": "A year's opportunities depend on the spring, a day's on the dawn.",
+   "people": "Chinese and Japanese",
+   "note": "A Chinese saying that became a Japanese one. Written down in English by Michitaro Hisa.",
+   "means": "The first steps decide how a thing goes, or a life.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-532978",
+     "title": "Some Japanized Chinese Proverbs, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "chinese and japanese"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-532978",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1896",
+    "to": "1896",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-532978"
+   },
+   "place": {
+    "name": "Japan",
+    "lat": 36,
+    "lon": 138,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Japan"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__004",
+   "text": "Spilled water cannot be gathered up again; a broken mirror cannot again reflect.",
+   "people": "Chinese and Japanese",
+   "note": "A Chinese saying that became a Japanese one. Written down in English by Michitaro Hisa.",
+   "means": "Like “no use crying over spilled milk”. It was often said of a divorce.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-532978",
+     "title": "Some Japanized Chinese Proverbs, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "chinese and japanese"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-532978",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1896",
+    "to": "1896",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-532978"
+   },
+   "place": {
+    "name": "Japan",
+    "lat": 36,
+    "lon": 138,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Japan"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__005",
+   "text": "Better return home and make a net than stand on the bank and regard the fishes with longing eyes.",
+   "people": "Chinese and Japanese",
+   "note": "A Chinese saying that became a Japanese one. Written down in English by Michitaro Hisa.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-532978",
+     "title": "Some Japanized Chinese Proverbs, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "chinese and japanese"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-532978",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1896",
+    "to": "1896",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-532978"
+   },
+   "place": {
+    "name": "Japan",
+    "lat": 36,
+    "lon": 138,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Japan"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__006",
+   "text": "The stick is not stronger than the sabre.",
+   "people": "Martinique Creole",
+   "note": "Collected and translated by Lafcadio Hearn.",
+   "original": "Báton pas fò passé sabe.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/44866",
+     "title": "Gombo Zhèbes: Little Dictionary of Creole Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "martinique creole"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/44866",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/44866"
+   },
+   "place": {
+    "name": "Martinique",
+    "lat": 14.65,
+    "lon": -61.015,
+    "note": "the island, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Martinique"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__007",
+   "text": "Shingles cover everything.",
+   "people": "Mauritius Creole",
+   "note": "Collected and translated by Lafcadio Hearn.",
+   "original": "Bardeaux couvert tout.",
+   "means": "A family’s roof hides a good many faults. Only the rich had a shingled roof.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/44866",
+     "title": "Gombo Zhèbes: Little Dictionary of Creole Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "mauritius creole"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/44866",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/44866"
+   },
+   "place": {
+    "name": "Mauritius",
+    "lat": -20.2,
+    "lon": 57.5,
+    "note": "the island, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mauritius"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__008",
+   "text": "The rat’s gains are for the serpent.",
+   "people": "Martinique Creole",
+   "note": "Collected and translated by Lafcadio Hearn.",
+   "original": "Bénéfice ratt, c’est pou sèpent.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/44866",
+     "title": "Gombo Zhèbes: Little Dictionary of Creole Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "martinique creole"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/44866",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/44866"
+   },
+   "place": {
+    "name": "Martinique",
+    "lat": 14.65,
+    "lon": -61.015,
+    "note": "the island, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Martinique"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__009",
+   "text": "Bathe other people’s children; but don’t wash behind their ears.",
+   "people": "Trinidad Creole",
+   "note": "Collected and translated by Lafcadio Hearn.",
+   "means": "Help people, but there is no need to be servile about it.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/44866",
+     "title": "Gombo Zhèbes: Little Dictionary of Creole Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "trinidad creole"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/44866",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/44866"
+   },
+   "place": {
+    "name": "Trinidad",
+    "lat": 10.5,
+    "lon": -61.3,
+    "note": "the island, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Trinidad"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__010",
+   "text": "Patien' man dribe jackass.",
+   "people": "Jamaican",
+   "note": "Written down in Jamaican Creole by William C. Bates.",
+   "plain": {
+    "en": "A patient man drives a donkey."
+   },
+   "means": {
+    "en": "The quickest way is not always the best way. Patience pays off."
+   },
+   "means_source": {
+    "url": "https://jamaicans.com/jamaican-proverbs-on-patience/",
+    "title": "Jamaican Proverbs on Patience",
+    "publisher": "Jamaicans.com"
+   },
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-532992",
+     "title": "Creole Folk-Lore from Jamaica, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "jamaican"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-532992",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1896",
+    "to": "1896",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-532992"
+   },
+   "place": {
+    "name": "Jamaica",
+    "lat": 18.18,
+    "lon": -77.4,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Jamaica"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__011",
+   "text": "Tek time watch ants, you see how him mek.",
+   "people": "Jamaican",
+   "note": "Written down in Jamaican Creole by William C. Bates.",
+   "plain": {
+    "en": "Take time to watch ants, and you see how they are made."
+   },
+   "means": {
+    "en": "Anything can be learned by watching closely, even how an ant is made."
+   },
+   "means_source": {
+    "url": "https://archive.org/details/jstor-532992",
+    "title": "Creole Folk-Lore from Jamaica, Journal of American Folk-Lore",
+    "publisher": "JSTOR Early Journal Content"
+   },
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-532992",
+     "title": "Creole Folk-Lore from Jamaica, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "jamaican"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-532992",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1896",
+    "to": "1896",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-532992"
+   },
+   "place": {
+    "name": "Jamaica",
+    "lat": 18.18,
+    "lon": -77.4,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Jamaica"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__012",
+   "text": "It is the tone that makes the music.",
+   "people": "French",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "C’est le ton qui fait la musique.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "french"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "France",
+    "lat": 47,
+    "lon": 2,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/France"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__013",
+   "text": "The days follow each other and are not alike.",
+   "people": "French",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Les jours se suivent et ne se ressemblent pas.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "french"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "France",
+    "lat": 47,
+    "lon": 2,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/France"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__014",
+   "text": "Tired folks are quarrelsome.",
+   "people": "French",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Les gens fatigués sont querelleurs.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "french"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "France",
+    "lat": 47,
+    "lon": 2,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/France"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__015",
+   "text": "Wake not a sleeping dog.",
+   "people": "Italian",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Non svegliare il can che dorme.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "italian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Italy",
+    "lat": 43,
+    "lon": 12,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Italy"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__016",
+   "text": "He who has a good neighbour has a good morning.",
+   "people": "Italian",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Chi ha buon vicino, ha buon mattino.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "italian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Italy",
+    "lat": 43,
+    "lon": 12,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Italy"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__017",
+   "text": "After rain comes sunshine.",
+   "people": "German",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Auf Regen folget Sonnenschein.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "german"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Germany",
+    "lat": 51,
+    "lon": 9,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Germany"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__018",
+   "text": "The sun-dial counts only the bright hours.",
+   "people": "German",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Die Sonnenuhr zählt nur die heitern Stunden.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "german"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Germany",
+    "lat": 51,
+    "lon": 9,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Germany"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__019",
+   "text": "New songs are eagerly sung.",
+   "people": "German",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "Neue Liedlein singt man gern.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "german"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Germany",
+    "lat": 51,
+    "lon": 9,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Germany"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__020",
+   "text": "A good neighbour is better than a brother far off.",
+   "people": "Danish",
+   "note": "Collected by Henry G. Bohn, a London publisher.",
+   "original": "God Nabo er bedre end Broder i anden By.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/51090",
+     "title": "A Polyglot of Foreign Proverbs",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "danish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/51090",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1857",
+    "to": "1857",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/51090"
+   },
+   "place": {
+    "name": "Denmark",
+    "lat": 56,
+    "lon": 10,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Denmark"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__021",
+   "text": "Three silences that are better than speech: silence during instruction, silence during music, silence during preaching.",
+   "people": "Irish",
+   "note": "From a collection of sayings in threes, in Old Irish. Translated by Kuno Meyer in 1906.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/31672",
+     "title": "The Triads of Ireland",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "irish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/31672",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "0850",
+    "to": "0900",
+    "precision": "year",
+    "about": true,
+    "note": "when the collection was made, going by its language",
+    "known": "estimate",
+    "source": "https://www.gutenberg.org/ebooks/31672"
+   },
+   "place": {
+    "name": "Ireland",
+    "lat": 53.4494,
+    "lon": -7.5031,
+    "note": "the island, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ireland"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__022",
+   "text": "As lang lives the merry man as the sad.",
+   "people": "Scottish",
+   "note": "Collected by Alexander Hislop, in Edinburgh.",
+   "plain": {
+    "en": "The merry man lives as long as the sad one."
+   },
+   "means": {
+    "en": "Be merry: worrying pays for nothing."
+   },
+   "means_source": {
+    "url": "https://www.gutenberg.org/ebooks/10336",
+    "title": "The Two Angry Women of Abington, a play of 1599",
+    "publisher": "Project Gutenberg"
+   },
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/26150",
+     "title": "The Proverbs of Scotland",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "scottish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/26150",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1868",
+    "to": "1868",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/26150"
+   },
+   "place": {
+    "name": "Scotland",
+    "lat": 57,
+    "lon": -4,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Scotland"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__023",
+   "text": "A sma' leak will sink a great ship.",
+   "people": "Scottish",
+   "note": "Collected by Alexander Hislop, in Edinburgh.",
+   "plain": {
+    "en": "A small leak will sink a great ship."
+   },
+   "means": {
+    "en": "Small things add up to a great loss. Benjamin Franklin said it of small expenses."
+   },
+   "means_source": {
+    "url": "https://www.gutenberg.org/ebooks/43855",
+    "title": "Benjamin Franklin’s The Way to Wealth",
+    "publisher": "Project Gutenberg"
+   },
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/ebooks/26150",
+     "title": "The Proverbs of Scotland",
+     "publisher": "Project Gutenberg",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "scottish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://www.gutenberg.org/ebooks/26150",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1868",
+    "to": "1868",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://www.gutenberg.org/ebooks/26150"
+   },
+   "place": {
+    "name": "Scotland",
+    "lat": 57,
+    "lon": -4,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Scotland"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__024",
+   "text": "After travelling everywhere pleasant is home.",
+   "people": "Welsh",
+   "note": "Collected and put into English by T. R. Roberts, in Penmaenmawr, Wales.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/proverbswalesac00robegoog",
+     "title": "The Proverbs of Wales",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "welsh"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/proverbswalesac00robegoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/proverbswalesac00robegoog"
+   },
+   "place": {
+    "name": "Wales",
+    "lat": 52.3,
+    "lon": -3.8,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Wales"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__025",
+   "text": "The best neighbour is the peacemaker.",
+   "people": "Welsh",
+   "note": "Collected and put into English by T. R. Roberts, in Penmaenmawr, Wales.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/proverbswalesac00robegoog",
+     "title": "The Proverbs of Wales",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "welsh"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/proverbswalesac00robegoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/proverbswalesac00robegoog"
+   },
+   "place": {
+    "name": "Wales",
+    "lat": 52.3,
+    "lon": -3.8,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Wales"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__026",
+   "text": "Better a cottage for a home than a palace to visit as a stranger.",
+   "people": "Welsh",
+   "note": "Collected and put into English by T. R. Roberts, in Penmaenmawr, Wales.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/proverbswalesac00robegoog",
+     "title": "The Proverbs of Wales",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "welsh"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/proverbswalesac00robegoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1885",
+    "to": "1885",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/proverbswalesac00robegoog"
+   },
+   "place": {
+    "name": "Wales",
+    "lat": 52.3,
+    "lon": -3.8,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Wales"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__027",
+   "text": "He who seeks finds.",
+   "people": "Māori",
+   "note": "Written down and translated by Richard Taylor, an English missionary.",
+   "original": "Ko te kai rapu, ko ia te kite.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/teikamauiornewze00tayl",
+     "title": "Te Ika a Maui; or, New Zealand and Its Inhabitants",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "māori"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/teikamauiornewze00tayl",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1870",
+    "to": "1870",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/teikamauiornewze00tayl"
+   },
+   "place": {
+    "name": "Whanganui, New Zealand",
+    "lat": -39.9325,
+    "lon": 175.0519,
+    "note": "one of the two places the book was published",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Whanganui"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__028",
+   "text": "We can thoroughly search every corner of a house; but those of the heart we cannot.",
+   "people": "Māori",
+   "note": "Written down and translated by Richard Taylor, an English missionary.",
+   "original": "He kokonga ware e taea te rapurapu; he kokonga ngakau ekore e taea.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/teikamauiornewze00tayl",
+     "title": "Te Ika a Maui; or, New Zealand and Its Inhabitants",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "māori"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/teikamauiornewze00tayl",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1870",
+    "to": "1870",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/teikamauiornewze00tayl"
+   },
+   "place": {
+    "name": "Whanganui, New Zealand",
+    "lat": -39.9325,
+    "lon": 175.0519,
+    "note": "one of the two places the book was published",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Whanganui"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__029",
+   "text": "The good thought springs up as grass, but it is immediately cut down.",
+   "people": "Māori",
+   "note": "Written down and translated by Richard Taylor, an English missionary.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/teikamauiornewze00tayl",
+     "title": "Te Ika a Maui; or, New Zealand and Its Inhabitants",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "māori"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/teikamauiornewze00tayl",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1870",
+    "to": "1870",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/teikamauiornewze00tayl"
+   },
+   "place": {
+    "name": "Whanganui, New Zealand",
+    "lat": -39.9325,
+    "lon": 175.0519,
+    "note": "one of the two places the book was published",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Whanganui"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__030",
+   "text": "When the stomach is full, the birds sing, the men laugh.",
+   "people": "Māori",
+   "note": "Written down and translated by Richard Taylor, an English missionary.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/teikamauiornewze00tayl",
+     "title": "Te Ika a Maui; or, New Zealand and Its Inhabitants",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "māori"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/teikamauiornewze00tayl",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1870",
+    "to": "1870",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/teikamauiornewze00tayl"
+   },
+   "place": {
+    "name": "Whanganui, New Zealand",
+    "lat": -39.9325,
+    "lon": 175.0519,
+    "note": "one of the two places the book was published",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Whanganui"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__031",
+   "text": "Venom loses the day when met by experience.",
+   "people": "Malay",
+   "note": "Written down and translated by W. E. Maxwell, a British official.",
+   "means": "Hatred and prejudice lose their power once people know each other well.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/biostor-176445",
+     "title": "Malay Proverbs",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "malay"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/biostor-176445",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1879",
+    "to": "1879",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/biostor-176445"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__032",
+   "text": "The tongue has no bone, it speaks.",
+   "people": "Turkish",
+   "note": "Printed by Armenian monks in Venice, who do not say who collected it.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/turkishproverbs00unkngoog",
+     "title": "Turkish Proverbs Translated into English",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "turkish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/turkishproverbs00unkngoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1880",
+    "to": "1880",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/turkishproverbs00unkngoog"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__033",
+   "text": "Every fish that escapes appears larger than it is.",
+   "people": "Turkish",
+   "note": "Printed by Armenian monks in Venice, who do not say who collected it.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/turkishproverbs00unkngoog",
+     "title": "Turkish Proverbs Translated into English",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "turkish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/turkishproverbs00unkngoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1880",
+    "to": "1880",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/turkishproverbs00unkngoog"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__034",
+   "text": "To the wise the noise of a gnat is sufficient, to the unwise the sound of a bass drum availeth not.",
+   "people": "Turkish",
+   "note": "Printed by Armenian monks in Venice, who do not say who collected it.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/turkishproverbs00unkngoog",
+     "title": "Turkish Proverbs Translated into English",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "turkish"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/turkishproverbs00unkngoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1880",
+    "to": "1880",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/turkishproverbs00unkngoog"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__035",
+   "text": "A crooked chimney but the smoke goes up straight.",
+   "people": "Bulgarian",
+   "note": "Translated by Henry Bernard, in a book made with the Bulgarian poet Pencho Slaveikov.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/shadebalkansbei00dillgoog",
+     "title": "The Shade of the Balkans",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "bulgarian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/shadebalkansbei00dillgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1904",
+    "to": "1904",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/shadebalkansbei00dillgoog"
+   },
+   "place": {
+    "name": "Bulgaria",
+    "lat": 43,
+    "lon": 25,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Bulgaria"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__036",
+   "text": "Many winds have blown over the world.",
+   "people": "Bulgarian",
+   "note": "Translated by Henry Bernard, in a book made with the Bulgarian poet Pencho Slaveikov.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/shadebalkansbei00dillgoog",
+     "title": "The Shade of the Balkans",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "bulgarian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/shadebalkansbei00dillgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1904",
+    "to": "1904",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/shadebalkansbei00dillgoog"
+   },
+   "place": {
+    "name": "Bulgaria",
+    "lat": 43,
+    "lon": 25,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Bulgaria"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__037",
+   "text": "Only the nightingale can understand the rose.",
+   "people": "Bulgarian",
+   "note": "Translated by Henry Bernard, in a book made with the Bulgarian poet Pencho Slaveikov.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/shadebalkansbei00dillgoog",
+     "title": "The Shade of the Balkans",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "bulgarian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/shadebalkansbei00dillgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1904",
+    "to": "1904",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/shadebalkansbei00dillgoog"
+   },
+   "place": {
+    "name": "Bulgaria",
+    "lat": 43,
+    "lon": 25,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Bulgaria"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__038",
+   "text": "At the bottom of patience there is heaven.",
+   "people": "Kanuri",
+   "note": "Written down by Sigismund Koelle, a missionary, in Sierra Leone. Ali Eisami, a Kanuri man who had been enslaved and freed, taught him the language.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/africannativelit00koel",
+     "title": "African Native Literature",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "kanuri"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/africannativelit00koel",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1854",
+    "to": "1854",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/africannativelit00koel"
+   },
+   "place": {
+    "name": "Borno, Nigeria",
+    "lat": 11.5,
+    "lon": 13,
+    "note": "the region Ali Eisami came from",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ali_Eisami"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__039",
+   "text": "Hope is the pillar of the world.",
+   "people": "Kanuri",
+   "note": "Written down by Sigismund Koelle, a missionary, in Sierra Leone. Ali Eisami, a Kanuri man who had been enslaved and freed, taught him the language.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/africannativelit00koel",
+     "title": "African Native Literature",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "kanuri"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/africannativelit00koel",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1854",
+    "to": "1854",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/africannativelit00koel"
+   },
+   "place": {
+    "name": "Borno, Nigeria",
+    "lat": 11.5,
+    "lon": 13,
+    "note": "the region Ali Eisami came from",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ali_Eisami"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__040",
+   "text": "Wisdom is not in the eye, but in the head.",
+   "people": "Kanuri",
+   "note": "Written down by Sigismund Koelle, a missionary, in Sierra Leone. Ali Eisami, a Kanuri man who had been enslaved and freed, taught him the language.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/africannativelit00koel",
+     "title": "African Native Literature",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "kanuri"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/africannativelit00koel",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1854",
+    "to": "1854",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/africannativelit00koel"
+   },
+   "place": {
+    "name": "Borno, Nigeria",
+    "lat": 11.5,
+    "lon": 13,
+    "note": "the region Ali Eisami came from",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ali_Eisami"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__041",
+   "text": "If the fly flies, the frog goes not supperless to bed.",
+   "people": "Wolof",
+   "note": "Put into a book by Richard F. Burton, a British official.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/witandwisdomfro01burtgoog",
+     "title": "Wit and Wisdom from West Africa",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "wolof"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/witandwisdomfro01burtgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1865",
+    "to": "1865",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/witandwisdomfro01burtgoog"
+   },
+   "place": {
+    "name": "Senegal",
+    "lat": 14,
+    "lon": -14,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Senegal"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__042",
+   "text": "The great calabash-tree has had a seed for its mother.",
+   "people": "Wolof",
+   "note": "Put into a book by Richard F. Burton, a British official.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/witandwisdomfro01burtgoog",
+     "title": "Wit and Wisdom from West Africa",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "wolof"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/witandwisdomfro01burtgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1865",
+    "to": "1865",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/witandwisdomfro01burtgoog"
+   },
+   "place": {
+    "name": "Senegal",
+    "lat": 14,
+    "lon": -14,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Senegal"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__043",
+   "text": "Before eating, open thy mouth.",
+   "people": "Wolof",
+   "note": "Put into a book by Richard F. Burton, a British official.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/witandwisdomfro01burtgoog",
+     "title": "Wit and Wisdom from West Africa",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "wolof"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/witandwisdomfro01burtgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1865",
+    "to": "1865",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/witandwisdomfro01burtgoog"
+   },
+   "place": {
+    "name": "Senegal",
+    "lat": 14,
+    "lon": -14,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Senegal"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__044",
+   "text": "If you make friends on the road, your knife will be lost.",
+   "people": "Twi (Ghana)",
+   "note": "Put into a book by Richard F. Burton, a British official.",
+   "means": "Take care with a sudden friendship with a stranger.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/witandwisdomfro01burtgoog",
+     "title": "Wit and Wisdom from West Africa",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "twi (ghana)"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/witandwisdomfro01burtgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1865",
+    "to": "1865",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/witandwisdomfro01burtgoog"
+   },
+   "place": {
+    "name": "Kumasi, Ghana",
+    "lat": 6.7,
+    "lon": -1.625,
+    "note": "the Ashanti capital; Twi is spoken around it",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kumasi"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__045",
+   "text": "He who fetches water breaks the pot.",
+   "people": "Twi (Ghana)",
+   "note": "Put into a book by Richard F. Burton, a British official.",
+   "means": "Things get broken by the person who does the work, not by the one who stayed away.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/witandwisdomfro01burtgoog",
+     "title": "Wit and Wisdom from West Africa",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "twi (ghana)"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/witandwisdomfro01burtgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1865",
+    "to": "1865",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/witandwisdomfro01burtgoog"
+   },
+   "place": {
+    "name": "Kumasi, Ghana",
+    "lat": 6.7,
+    "lon": -1.625,
+    "note": "the Ashanti capital; Twi is spoken around it",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kumasi"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__046",
+   "text": "The strength of the crocodile is in the water.",
+   "people": "Ndau",
+   "note": "Written down by Kamba Simango, who was Ndau, with Franz Boas.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-535015",
+     "title": "Tales and Proverbs of the Vandau of Portuguese South Africa, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "ndau"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-535015",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1922",
+    "to": "1922",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-535015"
+   },
+   "place": {
+    "name": "Machanga, Mozambique",
+    "lat": -20.94,
+    "lon": 34.959,
+    "note": "the district Kamba Simango was born in",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Columbus_Kamba_Simango"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__047",
+   "text": "The elephant does not feel the weight of his trunk.",
+   "people": "Ndau",
+   "note": "Written down by Kamba Simango, who was Ndau, with Franz Boas.",
+   "means": "The rich do not feel their wealth as a burden.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-535015",
+     "title": "Tales and Proverbs of the Vandau of Portuguese South Africa, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "ndau"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-535015",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1922",
+    "to": "1922",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-535015"
+   },
+   "place": {
+    "name": "Machanga, Mozambique",
+    "lat": -20.94,
+    "lon": 34.959,
+    "note": "the district Kamba Simango was born in",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Columbus_Kamba_Simango"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__048",
+   "text": "Fish follow their river.",
+   "people": "Ndau",
+   "note": "Written down by Kamba Simango, who was Ndau, with Franz Boas.",
+   "means": "People stand by their own family.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-535015",
+     "title": "Tales and Proverbs of the Vandau of Portuguese South Africa, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "ndau"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-535015",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1922",
+    "to": "1922",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-535015"
+   },
+   "place": {
+    "name": "Machanga, Mozambique",
+    "lat": -20.94,
+    "lon": 34.959,
+    "note": "the district Kamba Simango was born in",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Columbus_Kamba_Simango"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__049",
+   "text": "A deer, although toothless, may accomplish something.",
+   "people": "Tsimshian",
+   "note": "Written down by Odille Morison, who was Tsimshian.",
+   "means": "Do not judge people by how they look.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-534042",
+     "title": "Tsimshian Proverbs, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "tsimshian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-534042",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1889",
+    "to": "1889",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-534042"
+   },
+   "place": {
+    "name": "Metlakatla, British Columbia",
+    "lat": 54.3358,
+    "lon": -130.4433,
+    "note": "where Odille Morison wrote from",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Metlakatla,_British_Columbia"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__050",
+   "text": "It seems you think that Nass River is always calm!",
+   "people": "Tsimshian",
+   "note": "Written down by Odille Morison, who was Tsimshian.",
+   "means": "The mouth of the Nass is rough nearly all year, and dangerous for a canoe.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/jstor-534042",
+     "title": "Tsimshian Proverbs, Journal of American Folk-Lore",
+     "publisher": "JSTOR Early Journal Content",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "tsimshian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/jstor-534042",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1889",
+    "to": "1889",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/jstor-534042"
+   },
+   "place": {
+    "name": "Nass River, British Columbia",
+    "lat": 54.9769,
+    "lon": -129.8894,
+    "note": "its mouth",
+    "known": "text",
+    "source": "https://en.wikipedia.org/wiki/Nass_River"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__051",
+   "text": "A guest has not to thank the host, but the host the guest.",
+   "people": "Russian",
+   "note": "From a paper by James Long, a missionary.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/india.history.resource.40350",
+     "title": "On Russian Proverbs, as Illustrating Russian Manners and Customs",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "russian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/india.history.resource.40350",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1876",
+    "to": "1876",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/india.history.resource.40350"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__052",
+   "text": "A kind word is better than a pie.",
+   "people": "Russian",
+   "note": "From a paper by James Long, a missionary.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/india.history.resource.40350",
+     "title": "On Russian Proverbs, as Illustrating Russian Manners and Customs",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "russian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/india.history.resource.40350",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1876",
+    "to": "1876",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/india.history.resource.40350"
+   }
+  },
+  {
+   "kind": "proverb",
+   "id": "proverbs__world__053",
+   "text": "What can I think of thy good qualities, O onion!",
+   "people": "Egyptian",
+   "note": "Written down in Cairo by Jean Louis Burckhardt, a Swiss traveler.",
+   "means": "Every bite of an onion draws tears. It was said of people like that.",
+   "sources": [
+    {
+     "url": "https://archive.org/details/arabicproverbso00burcgoog",
+     "title": "Arabic Proverbs; or, The Manners and Customs of the Modern Egyptians",
+     "publisher": "Internet Archive",
+     "licence": "public domain in the US"
+    }
+   ],
+   "status": "verified",
+   "ai_written": false,
+   "tags": [
+    "folk wisdom",
+    "egyptian"
+   ],
+   "written": {
+    "by": "copied by web/tools/proverb_pack.py",
+    "on": "2026-12-30"
+   },
+   "check": {
+    "by": "web/tools/proverb_pack.py, and read in its place in the book",
+    "on": "2026-12-30",
+    "source_url": "https://archive.org/details/arabicproverbso00burcgoog",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "public domain in the US",
+   "when": {
+    "from": "1817",
+    "to": "1817",
+    "precision": "year",
+    "about": false,
+    "known": "record",
+    "source": "https://archive.org/details/arabicproverbso00burcgoog"
+   },
+   "place": {
+    "name": "Cairo",
+    "lat": 30.0444,
+    "lon": 31.2358,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Cairo"
+   }
+  }
+ ]
+}

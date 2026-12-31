@@ -573,16 +573,18 @@ const host = document.getElementById('host');
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px;height:900px';
       document.body.append(ifr);
-      await new Promise((res) => { ifr.onload = res; ifr.src = `../modules.html?user=${encodeURIComponent(USER)}&m=photos`; });
+      await new Promise((res) => { ifr.onload = res; ifr.src = `../modules.html?user=${encodeURIComponent(USER)}&m=people`; });      // one Home keeps (2026-12-31); Photos is picked below
       const doc = ifr.contentDocument, win = ifr.contentWindow;
       const until = async (fn, ms = 8000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await sleep(50); } return false; };
       const stageOf = () => doc.getElementById('stage');
 
+      await until(() => doc.querySelector('[data-pick="photos"]') && stageOf()?.querySelector('.kiosk'), 30000);
+      doc.querySelector('[data-pick="photos"]').click();
       check('*** picking Photos puts the real kiosk in the stage, with its bar ***',
         await until(() => stageOf()?.querySelector('.kiosk.k-embed .k-controls [data-act="settings"]')),
         stageOf()?.innerHTML.slice(0, 120));
-      check('the stage note says what is in the box (live, this one part, the bar below)',
-        /live/i.test(doc.getElementById('stagenote').textContent) && /bar below/i.test(doc.getElementById('stagenote').textContent),
+      check('the stage note says what is in the box (this one part, to try, the bar below)',
+        /live|try it here/i.test(doc.getElementById('stagenote').textContent) && /bar below/i.test(doc.getElementById('stagenote').textContent),
         doc.getElementById('stagenote').textContent);
       check('the stage box is positioned, so the embed can size to it', win.getComputedStyle(stageOf()).position === 'relative');
       const nkiosks = () => doc.querySelectorAll('.kiosk').length;

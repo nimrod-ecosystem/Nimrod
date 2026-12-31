@@ -159,7 +159,7 @@
     background:color-mix(in srgb,var(--surface) 60%,transparent)}
   /* While a place behind the panels (a stage, your pictures) is edited it comes in front of them, or they would cover its card and
      the things to press on it. Done puts it back. `!important`: arrangement.js `layerFor` writes the depth on the layer itself. */
-  .k-placed-scene:has(> [data-editing]){z-index:calc(var(--z-panels,200) + 60)!important}
+  .k-placed-scene:has(> [data-editing], .rs-fill [data-editing]){z-index:calc(var(--z-panels,200) + 60)!important}
   /* (2026-10-07) `--panel-halo` is derived by theme.js `panelHalo`: a moving theme's own `--board-halo`, exactly;
      on a still theme a halo the opposite of its words (the old dark halo smudged Nimrod light's dark words, and
      clear is the default now).

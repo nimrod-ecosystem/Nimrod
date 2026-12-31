@@ -34,6 +34,7 @@ import { createGameKit, readSettings } from '../game_kit.js';
 import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { esc } from '../quiz_flow.js';
 import { shuffle } from '../rng.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'card_box';
 export const TITLE = 'The Card Box';
@@ -286,7 +287,7 @@ registerModule(
       if (kit.dead || !root) return;
       root.classList.toggle('cbx-full', full);
       const w = started && !full ? word() : (full ? 'All filed!' : TITLE);
-      if (wordEl && wordEl.textContent !== w) { wordEl.textContent = w; cardEl?.classList.remove('cbx-go'); }
+      if (wordEl && newWords(wordEl, w)) { wordEl.textContent = w; cardEl?.classList.remove('cbx-go'); }
       const showHint = started && !full && (cfg.help === 'always' || (cfg.help === 'after_miss' && missedThis));
       const want = started && !full ? right() : -1;
       drawersEl?.querySelectorAll('[data-i]').forEach((el) => {
@@ -296,7 +297,7 @@ registerModule(
         const c = notes.filter((x) => x.label === ranges[i].label).length;
         const cEl = el.querySelector('[data-count]');
         const txt = c ? `${c} card${c === 1 ? '' : 's'}` : '';
-        if (cEl && cEl.textContent !== txt) cEl.textContent = txt;
+        if (cEl && newWords(cEl, txt)) cEl.textContent = txt;
       });
       if (notesEl) {
         const html = notes.map((x) => `<li value="${x.n}">${esc(x.word)} <span>(${esc(x.label)})</span></li>`).join('');

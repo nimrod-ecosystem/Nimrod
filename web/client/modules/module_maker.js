@@ -30,10 +30,13 @@ import { SHARED_KEY } from '../brick_models.js';
 import { skyFrom } from '../sky.js';
 import { getManifest } from '../module.js';
 import { allPortsOf, SET } from '../wires.js';
+import { namedEnds } from '../ports.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { mountWiresPanel } from '../wires_panel.js';
 import { musicFor } from '../maker_music.js';
 import { songsIn, ROW as SONG_BOOK } from '../songs_kept.js';
+import { drawingsIn, ROW as DRAWING_BOOK } from '../drawing_kept.js';
+import { isDrawn, drawnOf, drawnIn, withDrawing, withDrawings } from '../maker_drawings.js';
 import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject, openProject, readProject, fromFile } from '../maker_project.js';
 import { createSaved, readSaved, handOver, FILE_MOST } from '../save_as.js';
@@ -55,8 +58,9 @@ import { GUIDES, readGuide, mountGuide } from '../maker_guide.js';
 import { createOpened, mayOpen } from '../maker_opened.js';
 import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
-import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf } from '../world_place.js';
-import { shelf, forWall, canHue, hasLight, createMaker } from '../world_things.js';
+import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf, BODY } from '../world_place.js';
+import { shelf, forWall, canHue, hasLight, canBody, bodyOf, createMaker } from '../world_things.js';
+import { newWords } from '../browser_translate.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
 /** What Numbers shows for a thing: [{ key, label, value, step, min, max, unit }]. Pure. */
@@ -112,7 +116,7 @@ function projectFor(ctx) {
     const state = row(ROW), bricks = row(SHARED_KEY), old = row(OLD_ROOMS), ask = takeAsk();
     const p = createProject({ state, rootBus: root, brickRow: () => { try { return bricks?.get?.() || {}; } catch { return {}; } },
       panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => !Object.values(MAKER_TYPES).includes(x.type)); } catch { return []; } },
-      portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)),   // a panel's setting takes a rule, which the Edit panel makes
+      portsOfPanel: (type, id) => namedEnds(root, id, allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET))),   // a panel's setting takes a rule, which the Edit panel makes
        titleOf: (type) => getManifest(type)?.title || type,
        clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: reducedMotionOf(ctx), flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => p.rowFor(SOUNDS)) });
     p.opened = createOpened({ project: p, panelRec: (id) => ctx.panelRec?.(id) || null, manifestOf: getManifest });
@@ -121,6 +125,7 @@ function projectFor(ctx) {
     const rows = new Map(); p.rowFor = (k) => { if (!rows.has(k)) rows.set(k, row(k)); return rows.get(k); };
     // Asked each time: Songs may be a panel on another screen.
     p.songBook = async () => { const h = p.rowFor(SONG_BOOK); await h?.load?.(); if (h?.answered && !await h.answered()) throw new Error('not known'); return songsIn(h?.get?.()); };
+    p.drawingBook = async () => { const h = p.rowFor(DRAWING_BOOK); await h?.load?.(); if (h?.answered && !await h.answered()) throw new Error('not known'); return drawingsIn(h?.get?.()); };
     p.made = createMadeRows({ here: state, keepHere: p.keepBeside, openLogin: (o) => ctx.makeMadeRow?.(o) }); const end = p.destroy; p.destroy = () => { p.made.destroy(); end(); };
     p.bricks = bricks; p.old = old; p.handOver = ctx.handOver; p.models = ctx.models; Promise.resolve(old?.load?.()).catch(() => {});
     // Not saved over a project that is still on its way: a row that has not been read yet looks empty.
@@ -129,7 +134,10 @@ function projectFor(ctx) {
   });
 }
 const thingOf = (project) => { const e = project.ends().find((x) => x.id === project.picked()); return e ? { e, t: e.part.thing ? thingIn(project.get().place, e.room, e.part.thing) : null } : null; };
-const makerFor = (project) => createMaker({ row: () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } } });
+const makerFor = (project) => createMaker({ row: () => project.thingRow() });
+const own = (o, k) => !!o && Object.hasOwn(o, k), NO_ROOM = 'There is no room to keep that drawing. Delete a project you do not need first.';
+/** Somebody's drawings, as they are now, or null when that could not be found out, which is said. */
+async function drawingsOf(project) { try { return await project.drawingBook?.() || []; } catch { project.tell('Your drawings could not be checked. Try again when the connection is back.'); return null; } }
 const boxFor = (project) => { const maker = makerFor(project); return (t) => maker.get(t).size; };
 const STOP_FIRST = '<p>Press Stop to change things.</p>';
 
@@ -255,19 +263,34 @@ function mountThings(el, project, root, light, keepLight = (f) => f()) {
     const place = project.get().place, room = project.room(), all = project.ends().filter((e) => e.room === room && e.kind !== 'room');
     if (project.playing()) { el.innerHTML = `<h2>Things</h2>${STOP_FIRST}`; return; }
     el.innerHTML = adding
-      ? `<h2>Add something</h2><div class="mk-row">${btn('list', '◀ Back', ' is-go')}</div>${shelf(project.bricks?.get?.() || {}, { people: true }).map((g) => `<h3>${esc(g.group)}</h3><div class="mk-row">${g.items.map((i) => btn(`add:${i.of}`, i.label)).join('')}</div>`).join('')}`
+      ? `<h2>Add something</h2><div class="mk-row">${btn('list', '◀ Back', ' is-go')}</div><h3>From Drawing</h3><div class="mk-row">${btn('draw:hang', 'Hang a drawing on the wall', ' aria-haspopup="dialog"')}${btn('draw:stand', 'Stand a drawing up', ' aria-haspopup="dialog"')}</div>${shelf(project.bricks?.get?.() || {}, { people: true }).map((g) => `<h3>${esc(g.group)}</h3><div class="mk-row">${g.items.map((i) => btn(`add:${i.of}`, i.label)).join('')}</div>`).join('')}`
       : `<h2>Things in ${esc(place.rooms[room].name)}</h2><div class="mk-row">${Object.entries(place.rooms).map(([k, r]) => btn(`room:${k}`, r.name, ` aria-pressed="${k === room}"`)).join('')}</div>
         <h3>Here</h3><div class="mk-row">${all.map((e) => btn(`pick:${e.id}`, e.name.replace(` in ${place.rooms[room].name}`, ''), ` aria-pressed="${project.picked() === e.id}"`)).join('')}${btn('add', 'Add something', ' is-go')}</div>`;
+  }
+  /** One more thing, in the first free spot. `more`: what else changes with it. */
+  function add(of, on, more = {}) {
+    const place = project.get().place, room = project.room(), got = addThing(place, room, of, on ? { wall: 'north', y: on.up } : {}); if (!got) return false;
+    const was = thingIn(got.place, room, got.id), sized = Object.keys(more).length ? boxFor({ thingRow: () => withDrawings(project.thingRow(), more) }) : box, t = openSpot(got.place, room, was, sized), full = was.wall && t === was, kept = keepIn(got.place, room, t, sized(t));
+    adding = false; project.change({ ...more, place: changeThing(got.place, room, got.id, kept) }, full ? 'There is no free spot on this wall, so it’s in the middle. Move it where you want it.' : ''); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return true;
+  }
+  /** A list of somebody's drawings, to put one in the room. The project gets a copy (maker_drawings.js). */
+  async function pickDrawing(hang) {
+    const all = await drawingsOf(project); if (!all || project.playing() || !el.isConnected) return;
+    if (!all.length) { project.tell('You have no drawings yet. Make one in Drawing first.'); return; }
+    const shut = () => { project.choosing = null; }; project.choosing?.close?.();
+    project.choosing = openChoiceDialog({ title: hang ? 'Hang which drawing?' : 'Stand which drawing up?', options: all.map((d, i) => ({ value: String(i), label: d.name })), onCancel: shut, onPick: (v) => {
+      shut(); const d = all[Number(v)], had = project.get().drawings, got = own(had, d.id) ? { drawings: had } : withDrawing(had, d);
+      if (got.why) { project.tell(got.why); return; } if (!project.fits(got)) { project.tell(NO_ROOM); return; }
+      add(drawnOf(d.id), hang ? { up: 1.5 } : null, got);
+    } });
   }
   // What is added can have a colon in its own name, `brick:<id>` or `cast:<id>` (world_things.js), and that came apart: every one of them went in as "Something that is gone".
   function act(a, first, more) {
     const arg = more === undefined ? first : `${first}:${more}`;
+    if (a === 'draw') { pickDrawing(arg === 'hang'); return; }
     if (a === 'list') adding = false; else if (a === 'room') { project.enter(arg); return; } else if (a === 'pick') { project.pick(arg); return; }
     else if (a === 'add' && !arg) adding = true;
-    else if (a === 'add') {
-      const place = project.get().place, room = project.room(), on = forWall(arg), got = addThing(place, room, arg, on ? { wall: 'north', y: on.up } : {});
-      if (got) { const was = thingIn(got.place, room, got.id), t = openSpot(got.place, room, was, box), full = was.wall && t === was, kept = keepIn(got.place, room, t, box(t)); adding = false; project.change({ place: changeThing(got.place, room, got.id, kept) }, full ? 'There is no free spot on this wall, so it’s in the middle. Move it where you want it.' : ''); project.pick(`${place.id}.${place.rooms[room].id}.${got.id}`); return; }
-    }
+    else if (a === 'add') { if (add(arg, forWall(arg))) return; }
     draw();
   }
   // The models somebody brought in are kept on this device, and it has to be asked for them once. Without this they were on the shelf in the World Builder and not here.
@@ -286,7 +309,7 @@ function mountNumbers(el, project) {
     const { e, t } = got, place = project.get().place, r = place.rooms[e.room];
     const hue = (key, label, v) => `<div class="mk-num"><span>${label}</span>${btn(`step:${key}:-15`, '−', ` aria-label="${label}: less"`)}<input type="number" inputmode="decimal" data-num="${key}" min="0" max="359" step="15" value="${Number.isFinite(v) ? v : ''}" placeholder="its own" aria-label="${label}">${btn(`step:${key}:15`, '+', ` aria-label="${label}: more"`)}</div>`;
     const rows = t ? numbersOf(t, sizeOf(place, e.room)).map((n) => `<div class="mk-num"><span>${n.label} (${n.unit})</span>${btn(`step:${n.key}:${-n.step}`, '−', ` aria-label="${n.label}: less"`)}<input type="number" inputmode="decimal" data-num="${n.key}" step="${n.step}" value="${n.value}" aria-label="${n.label}, in ${n.unit}">${btn(`step:${n.key}:${n.step}`, '+', ` aria-label="${n.label}: more"`)}</div>`).join('')
-      + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
+      + (canHue(t) ? hue('hue', 'Color, 0 to 359', t.hue) : '') + (canBody(t.of) ? `<div class="mk-row">${btn('body', bodyOf(t) ? 'Make it a paper cutout' : 'Give it a 3D body (beta)')}</div>` : '') + (isDrawn(t.of) ? `<div class="mk-row">${btn('hang', t.wall ? 'Stand it on the floor' : 'Hang it on the wall')}${btn('newest', 'Use the newest one from Drawing')}</div><p>This is a copy. A change you make in Drawing comes here when you press that.</p>` : '') : e.kind === 'room' ? hue('wallhue', 'Wall color, 0 to 359', r.wallhue) + hue('floorhue', 'Floor color, 0 to 359', r.floorhue) : '<p>A door’s look is changed in the World Builder, for now.</p>';
     const d = project.does(e.id) || {}, word = (key, label, v, most) => `<label class="mk-word"><span>${label}</span><input type="text" data-word="${key}" maxlength="${most}" value="${esc(v || '')}" autocomplete="off"></label>`;
     const does = e.kind === 'room' ? '' : `<h3>When somebody plays</h3>${word('name', 'What it is called', d.name, NAME_MOST)}${word('say', e.kind === 'door' ? 'What it says when they go through' : locks(d) ? 'What it says once it is open' : 'What it says when it is pressed', d.say, SAY_MOST)}${lockHtml(e, d, word)}${clueHtml(e, d)}`
       + (e.kind !== 'door' && (d.say || d.later) ? word('later', 'What it says later, when a wire tells it to', d.later, SAY_MOST) : '')
@@ -323,6 +346,15 @@ function mountNumbers(el, project) {
     if (!all.length && !d.about) return '';
     return `${pick('about', e, d)}${d.about ? '<p>{all} in its words is the whole code, and {1} is the first part.</p>' : ''}`;
   }
+  /** The project's copy of a drawing, changed for the one that is in Drawing now. */
+  async function newest(of) {
+    const all = await drawingsOf(project); if (!all || project.playing() || !el.isConnected) return;
+    const mine = drawnIn(of, project.thingRow()), d = mine && all.find((x) => x.id === mine.id);
+    if (!d) { project.tell('That one is not in your Drawing. The copy here stays as it is.'); return; }
+    const got = withDrawing(project.get().drawings, d); if (got.why) { project.tell(got.why); return; }
+    if (!project.fits(got)) { project.tell(NO_ROOM); return; }
+    if (!project.change(got, `“${d.name}” is the newest one now.`)) project.tell('It is the newest one already.');
+  }
   function set(key, v) {
     const got = thingOf(project); if (!got) return;
     const { e, t } = got, place = project.get().place;
@@ -339,7 +371,12 @@ function mountNumbers(el, project) {
     if (a === 'step') {
       const r = place.rooms[e.room], had = t ? t[arg] : r[arg];
       set(arg, stepNumber(arg, had, Number(by)));
-    } else if (a === 'choose') choose(arg, e);
+    } else if (a === 'body' && t) project.change({ place: changeThing(place, e.room, t.id, { ...t, look: bodyOf(t) ? '' : BODY }) });
+    else if (a === 'hang' && t) {
+      const next = t.wall ? { ...t, wall: undefined, along: undefined, x: 0, z: 0, y: 0, turn: 0 } : { ...t, wall: 'north', along: 0, y: 1.5, x: undefined, z: undefined, turn: undefined };
+      project.change({ place: changeThing(place, e.room, t.id, keepIn(place, e.room, openSpot(place, e.room, next, box), box(next))) });
+    } else if (a === 'newest' && t) newest(t.of);
+    else if (a === 'choose') choose(arg, e);
     else if (a === 'hidden') project.setDoes(e.id, { hidden: !project.does(e.id)?.hidden });
     else if (a === 'mixed') project.setDoes(e.id, { mixed: !project.does(e.id)?.mixed });
     else if (a === 'nocode') project.setDoes(e.id, { kind: '', code: '' });
@@ -600,7 +637,7 @@ function make(type, pane) {
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
       (DO[a] || hand?.acts[a])?.(rest.join(':'));
     });
-    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
+    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && newWords(p, t)) p.textContent = t; };
     const DO = {
       play() { hand.play(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },
@@ -690,7 +727,7 @@ function make(type, pane) {
           return;
         }
         hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, say, speaks: () => cfg.speak, onEscape() { project.stop(); el.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); } });
-        const row = () => { try { return project.bricks?.get?.() || {}; } catch { return {}; } };
+        const row = () => project.thingRow();
         const maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
         const reduced = () => ctx.reducedMotion ?? !!doc.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         openView = () => mountMakerView(el.querySelector('.mk-stage'), { project, maker, row, still: reduced, snap: () => cfg.snap, onSay: (t) => hand.say(t), onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });

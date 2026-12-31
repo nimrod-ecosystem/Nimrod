@@ -15,6 +15,7 @@
 //   THE WORDS: one plain, short step at a time, and what happened first. Splice, an AI on Nimrod's team, edited them. They were written ahead of time, and the first line says so.
 import { tellsTime } from './world_things.js';
 import { named } from './world_place.js';
+import { newWords } from './browser_translate.js';
 
 const DAY = 'day', TIME = 'time';
 const act = (a) => `[data-act="${a}"]`, wire = (a, id) => `[data-wire-act="${a}"]${id === undefined ? '' : `[data-id="${id}"]`}`;
@@ -124,9 +125,9 @@ export function mountGuide(el, page, { project, btn, still = () => false }) {
     const now = guideSays(g, project.get(), { before, was, playing: project.playing() });
     before = now.done; was = now.said; at = now.step;
     if (mode !== 'guide') { mode = 'guide'; el.innerHTML = '<div role="status"><p data-gask></p><p data-gsaid></p></div><div data-gbtn></div>'; }
-    const put = (q, text) => { const p = el.querySelector(q); if (p.textContent !== text) p.textContent = text; };
+    const put = (q, text) => { const p = el.querySelector(q); const fresh = newWords(p, text); if (fresh) p.textContent = text; return fresh; };
     // What to do next is first: on a low panel the line scrolls, and only the first of it is in sight.
-    const other = el.querySelector('[data-gask]').textContent !== now.ask; put('[data-gask]', now.ask); put('[data-gsaid]', now.said); if (other) el.scrollTop = 0;
+    const other = put('[data-gask]', now.ask); put('[data-gsaid]', now.said); if (other) el.scrollTop = 0;
     const how = now.over ? 'guidedone' : 'guideaway', box = el.querySelector('[data-gbtn]');
     if (box.dataset.gbtn !== how) { const held = box.contains(el.ownerDocument.activeElement); box.dataset.gbtn = how; box.innerHTML = btn(how, now.over ? 'Close the guide' : 'Leave the guide'); if (held) box.firstChild.focus({ preventScroll: true }); }
     ring();

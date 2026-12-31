@@ -12,7 +12,7 @@
 // is from, in words and not as a link: a link on a screen with one switch is a way out of the panel with no way back.
 //
 // WHERE THAT IS (world_map.js, the site's one map). "On the map" puts the map in the window's place, with the town marked and the others on it;
-// a press on one goes there. Zoom in and Zoom out are buttons while it is open, so a switch has them too.
+// a press on one goes there. Zoom in, Zoom out, and Center are buttons while it is open, so a switch has them too.
 //
 // LEFT ALONE it stays true (the minute, the light) and moves on by itself now and then. It says nothing aloud unless asked: a
 // panel that talks on a timer talks to an empty room. Nothing here waits on anybody.
@@ -26,6 +26,7 @@ import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, vie
 import { FACTS } from '../hello_facts.js';
 import { createWorldMap, ZOOMS, MAP_STYLES, CREDIT as MAP_CREDIT } from '../world_map.js';
 import { esc } from '../quiz_flow.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'hello_window';
 export const TITLE = 'Hello from somewhere';
@@ -157,6 +158,7 @@ registerModule(
       map: () => { movedAt = now().getTime(); openMap(!map); plan(); },
       closer: () => { movedAt = now().getTime(); map?.zoom(1); mapButtons(); plan(); },
       farther: () => { movedAt = now().getTime(); map?.zoom(-1); mapButtons(); plan(); },
+      center: () => { if (!map) return; movedAt = now().getTime(); map?.center(); mapButtons(); plan(); },
       keep,
       ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, () => jump(k)])),
     };
@@ -164,7 +166,9 @@ registerModule(
     function mapButtons() {
       put(el.map, map ? 'Back to the window' : 'On the map');
       el.map.dataset.bar = map ? 'Close the map' : '';      // shorter on the bar, so a phone keeps to two rows
-      el.closer.hidden = el.farther.hidden = !map;
+      el.keep.dataset.bar = map && !kept.includes(at) ? 'Keep' : '';      // the same, with the map's own beside it
+      el.closer.hidden = el.farther.hidden = el.center.hidden = !map;
+      el.town.classList.toggle('to-place', !!map);      // the town's name goes there too (world_map.js `center`)
       el.closer.disabled = map?.level() === ZOOMS;
       el.farther.disabled = map?.level() === 0;
     }
@@ -198,7 +202,7 @@ registerModule(
       else { render(false); plan(); }
     }
 
-    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    const put = (node, text) => { if (newWords(node, text)) node.textContent = text; };
     function render(fresh) {
       if (dead || !root) return;
       const p = place(), v = view();
@@ -220,11 +224,12 @@ registerModule(
       const isKept = kept.includes(p.id);
       el.keep.setAttribute('aria-pressed', String(isKept));
       put(el.keep, isKept ? 'Kept' : 'Keep this town');
+      mapButtons();
       el.day.disabled = !placesFor('day', pool(), now(), opts()).length;
       el.day.title = el.day.disabled ? 'Right now it is the same day in every town here' : '';
     }
 
-    const onClick = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-act]') : null; if (b && !b.disabled) ACTS[b.dataset.act]?.(); };
+    const onClick = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-act]') : null; if (b && !b.disabled) ACTS[b.dataset.act]?.(); else if (el.town.contains(e.target)) ACTS.center(); };
 
     const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => VERBS[v]) });
     return {
@@ -232,19 +237,19 @@ registerModule(
       __probe: () => ({ at, map: map ? { level: map.level(), look: map.look() } : null, kept: [...kept], cfg: { ...cfg }, planned: timer != null, lit: walk?.current()?.dataset.act || null }),
       __tick: tick,
       init() {
-        const FOLDS = { map: 'This town', closer: 'This town', farther: 'This town', keep: 'This town', ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, 'Time of day'])) };
+        const FOLDS = { map: 'This town', closer: 'This town', farther: 'This town', center: 'This town', keep: 'This town', ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, 'Time of day'])) };
         const btn = (act, label) => `<button type="button" data-bar${FOLDS[act] ? ` data-bar-fold="${FOLDS[act]}"` : ''} data-act="${act}">${esc(label)}</button>`;
         ensurePageMotion(doc);
         mount.innerHTML = `<style>${CSS}</style><div class="hw"><div class="hw-top"><div class="hw-pane"><div class="hw-view"></div><div class="hw-map" hidden></div></div>
           <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p><p class="hw-fact" hidden></p></div></div>
-          <div class="hw-acts" data-bar-has role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('map', 'On the map')}${btn('closer', 'Zoom in')}${btn('farther', 'Zoom out')}${btn('keep', 'Keep this town')}</div></div>`;
+          <div class="hw-acts" data-bar-has role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('map', 'On the map')}${btn('closer', 'Zoom in')}${btn('farther', 'Zoom out')}${btn('center', 'Center')}${btn('keep', 'Keep this town')}</div></div>`;
         root = mount.querySelector('.hw');
         for (const k of ['pane', 'time', 'town', 'when', 'sun', 'hello', 'fact']) el[k] = root.querySelector(`.hw-${k}`);
         el.readFact = root.querySelector('[data-act="fact"]');
-        for (const k of ['map', 'closer', 'farther']) el[k] = root.querySelector(`[data-act="${k}"]`);
+        for (const k of ['map', 'closer', 'farther', 'center']) el[k] = root.querySelector(`button[data-act="${k}"]`);
         el.view = root.querySelector('.hw-view'); el.world = root.querySelector('.hw-map');
-        mapButtons();
         el.keep = root.querySelector('[data-act="keep"]');
+        mapButtons();
         el.day = root.querySelector('[data-act="day"]');
         root.addEventListener('click', onClick);
         read(state?.get?.() || {});

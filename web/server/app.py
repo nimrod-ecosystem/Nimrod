@@ -27,13 +27,14 @@ import asyncio
 from authlib.integrations.starlette_client import OAuth
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
+from open_connections import OpenConnections, SignedOut
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
-from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
+from bar_relay import PAD_PER_S, BarWatch, PARSERS as BAR_TYPES  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -48,7 +49,7 @@ from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
 from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
 from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
-                      set_ended_sign_ins, signed_in_here, via_device_key)
+                      set_ended_sign_ins, sign_in_ended, sign_in_id, signed_in_here, via_device_key)
 from sign_in_cookie import SignInCookie
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
@@ -72,6 +73,9 @@ import cards       # ...and a card in it (row 2.809)
 import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
+import hashlib
+import office_board   # the AI office on every screen of an account
+import team_connections   # one connection for all of the owner's AIs in that room (row 2.919)
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import account_look  # (row 2.781) the account's own theme
@@ -81,6 +85,7 @@ import pack_reviews
 import page_visits
 import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
+import screen_updates  # (2026-12-31) which screens have the site's new version, and whose turn it is to reload
 import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
@@ -122,7 +127,17 @@ set_device_key_lookup(store.device_key_user)
 # `§uptime-monitoring` finding, the prerequisite for a screen list ever being able to say which
 # one has gone quiet.
 set_device_key_touch(store.touch_device_key)
-set_ended_sign_ins(store.sign_in_ended, store.end_sign_in)
+
+
+def _end_sign_in(sid: str) -> None:
+    try:
+        store.end_sign_in(sid)
+    finally:                                   # whatever the database says, what it had open here is over
+        _open.end(sid)
+
+
+_open = OpenConnections(hang_up=lambda *call: _hang_up(*call))
+set_ended_sign_ins(store.sign_in_ended, _end_sign_in, _open.moved)
 app = FastAPI(title="Nimrod platform server", version="0.2.0")
 
 # --- sessions + Google login (OAuth) ---------------------------------------
@@ -955,6 +970,11 @@ def list_screens(request: Request, user: str = Depends(current_user)):
         if r["firmware"]:
             r["firmware_options"] = device_updates.options(_firmware_manifest.get(), r["firmware"])
             r["firmware_name"] = device_updates.name_of(_firmware_manifest.get(), r["firmware"])
+    names = {p["id"]: p["name"] for p in store.list_people(user)}      # (row 2.923) who each is for, by name
+    for r in rows:
+        for k, pid in (("person", "id"), ("person_want", "person_id")):
+            if r[k]:
+                r[k] = {"id": r[k].get(pid) or "", "lock": bool(r[k].get("lock")), "name": names.get(r[k].get(pid), "")}
     return {"screens": rows,
             "can_change": _screen_may_change(request, user)}
 
@@ -1047,6 +1067,65 @@ def set_screen_shows(key_id: str, body: ScreenShows, request: Request, user: str
     if state == "cannot":
         raise HTTPException(status_code=400, detail="that screen cannot show that")
     return {"ok": True, "shows": shows}
+
+
+# ------------------------------------------------------------- who a screen is for (row 2.923; client/screen_person.js)
+# Mike, 2026-12-31: pairing a screen ties it to the account and asks nothing. Who it is for is picked on it, and "hopefully you
+# could also force that from somewhere else". The screen says who it is for with its own key and is told what it was asked to be;
+# asking needs a person, as renaming does (SCREEN_CHANGE_REFUSAL). THIS DOES NOT LIMIT THE SCREEN'S KEY, which still opens the
+# whole account.
+DEVICE_PERSON_PATH = "/api/device/person"
+
+
+class DevicePerson(BaseModel):
+    person_id: str = ""
+    locked: bool = False
+    done: str = ""      # the order it has finished with (its `n`)
+
+
+class ScreenPerson(BaseModel):
+    person_id: str = ""     # "" = never mind
+    lock: bool = False
+
+
+@app.post(DEVICE_PERSON_PATH)
+def device_person(body: DevicePerson, request: Request, user: str = Depends(current_user)):
+    key = request.headers.get("X-Device-Key") or ""
+    if not key or not via_device_key(request):
+        raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
+    if body.person_id:
+        _check(body.person_id, ID_RE, "person id")
+    got = store.screen_person(key, body.person_id, body.locked, body.done[:40])
+    if got is None:
+        raise HTTPException(status_code=401, detail="unknown device")
+    want = got["want"]
+    if want:
+        who = store.get_person(user, str(want.get("person_id") or ""), profile=True)
+        want = {**want, "name": who["name"]} if who else None     # somebody taken off the account since
+    return {"want": want}
+
+
+@app.put("/api/screens/{key_id}/person")
+def set_screen_person(key_id: str, body: ScreenPerson, request: Request, user: str = Depends(current_user)):
+    """Ask a screen on this account to be for somebody, and maybe only them. A person only, as renaming."""
+    _check(key_id, ID_RE, "screen id")
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SCREEN_CHANGE_REFUSAL)
+    want = None
+    if body.person_id:
+        _check(body.person_id, ID_RE, "person id")
+        owned_person(user, body.person_id)
+        if not store.list_profiles(user, body.person_id):
+            raise HTTPException(status_code=409, detail="They have no dashboard yet. Make one for them first, then set this screen.")
+        want = {"person_id": body.person_id, "lock": body.lock, "n": secrets.token_hex(6)}
+    state = store.set_screen_person(user, key_id, want)
+    if state == "unknown":
+        raise HTTPException(status_code=404, detail="no such screen")
+    if state == "cannot":
+        raise HTTPException(status_code=409, detail="That screen has not said who it is for yet. Open its dashboard, then try again.")
+    if want:
+        _push.publish(user, DEVICE_PERSON_PATH)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------- a controller's program, over Wi-Fi (device_updates.py)
@@ -1361,6 +1440,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
                           "set_up_theirs": bool(r["home_id"]) and _seats.on(link, r["home_id"], user),
                           **_come_ask_view(user, other, link, source),
+                          **({"others_built": {k: v2 for k, v2 in _others_built(other).items() if k != "grown_ups"}} if r["made_by"] == "claim" else {}),      # may a kid I set up see what other people built
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
                 if user in site_owner.owners():
@@ -2219,7 +2299,7 @@ def drive_ticket(person_id: str, request: Request, user: str = Depends(current_u
     if not _may_reach(user, person_id):
         raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
     # row 2.167 (2026-11-02): whether a SCREEN bought it (its device key), so a call that screen places always rings.
-    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request)), "expires_in": 30,
+    return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request), sign_in=sign_in_id(request)), "expires_in": 30,
             "drive": _may_drive(user, person_id)}
 
 
@@ -2332,7 +2412,7 @@ class SignSays(BaseModel):
 @app.post("/api/device/sign/{person_id}")
 def device_sign_says(person_id: str, body: SignSays, request: Request, user: str = Depends(current_user)):
     """THE SIGN'S WORDS TYPED ON A DIAL, OR ITS COLORS CHOSEN THERE (2026-12-30): kept in the person's own row, so every sign of
-    theirs shows them. Who may: who may ask, above. What is not sent stays. The answer is what the sign now says, in a sign's
+    theirs shows them (the light tiles alone, while the person keeps those apart). Who may: who may ask, above. What is not sent stays. The answer is what the sign now says, in a sign's
     letters."""
     _sign_theirs(person_id, user)
     if not _press_rate.allow((user, person_id)):
@@ -2346,7 +2426,7 @@ def device_sign_says(person_id: str, body: SignSays, request: Request, user: str
         raise HTTPException(status_code=400, detail="nothing to change")
     for _ in range(3):                                      # changed on a screen in the same moment: read again
         row = get_person_state(person_id, sign_status.SIGN_KEY, request, user)
-        put = StatePut(data={**(row.get("data") or {}), **said}, base_version=row.get("version", 0))
+        put = StatePut(data=sign_status.said_on_device(row.get("data"), said), base_version=row.get("version", 0))
         got = put_person_state(person_id, sign_status.SIGN_KEY, put, request, user)
         if not isinstance(got, JSONResponse):
             return sign_status.own_sign(got.get("data"))
@@ -2431,6 +2511,27 @@ async def _tell(conns, payload):
         except Exception:
             dead.append(c)
     return dead
+
+
+async def _still_signed_in(c) -> bool:
+    """Asked once a connection is on the list. No answer is a no: the
+    page asks for another ticket and tries again."""
+    try:
+        return not (c.sid and await run_in_threadpool(sign_in_ended, c.sid))
+    except Exception:
+        log.exception("a connection's sign-in could not be looked up")
+        return False
+
+
+async def _hang_up(room, purpose, session) -> None:
+    """One end of this call signed out (open_connections.py): both ends hear a hang-up, as if that one had pressed it."""
+    sig = {"kind": "bye", "reason": "hangup", "session": session, **({"purpose": purpose} if purpose else {})}
+    r = _rooms.get(*room)
+    if r:
+        await _tell([*r.screens, *r.drivers], {"type": "signal", "signal": sig})
+    _answerers.driver_signal(room, sig)
+    _groups.call_ended(room, session)
+    await _end_lent(_see.end_lend(room, session))
 
 
 # ------------------------------------------------------------- who may see a screen (Mike, 2026-10-12)
@@ -2546,6 +2647,11 @@ async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, 
                 name = w[1] if w and _bar_watch.owner(d) else ""
                 await _tell([d], {**msg, "screen": _plays.screen_id(ws), "name": name})
         return
+    if msg["type"] == "shows":             # what is on the screen, for a note: only to the account it belongs to
+        if role == "screen" and _bar_rate.allow(id(ws)):
+            to = [d for d in _bar_watch.among(room.drivers) if _bar_watch.owner(d) and _may_press(d, arb_key)]
+            await _tell(to, {**msg, "screen": _plays.screen_id(ws)})
+        return
     if role != "driver" or not _may_press(ws, arb_key):
         return
     if msg["type"] == "bar-watch":
@@ -2556,6 +2662,10 @@ async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, 
         return
     to = [s for s in room.screens if _plays.screen_id(s) == msg["screen"]]
     if not to:
+        return
+    if msg["type"] == "shows-ask":         # not a press: nobody is told "somebody is helping"
+        if user == room_key:
+            await _tell(to, {"type": "shows-ask"})
         return
     if id(ws) in _idle_drivers:            # as for a verb: the screen says "helping" before the press lands
         _idle_drivers.discard(id(ws))
@@ -2575,7 +2685,9 @@ async def _announce(room_key: str, person_id: str) -> None:
             - _call_only_count(room.drivers, (room_key, person_id)),
             "followers": _plays.count(room.drivers)}
     seeing = [d for d in room.drivers if _plays.following(d)]
-    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing)})
+    await _tell(room.screens, {**base, "watchers": _see.names((room_key, person_id), seeing),
+                               # every call offer relayed to them says whether its sender may call (byMayCall)
+                               "marksCalls": True})
     await _tell(room.drivers, base)
 
 
@@ -2779,6 +2891,13 @@ async def _lend(ws, room, msg) -> None:
     await _announce(room[0], room[1])
 
 
+async def _close_signed_out(ws) -> None:
+    try:
+        await ws.close(code=4401)              # "get a fresh ticket": the page is refused one, or gets the next person's
+    except Exception:
+        pass                                   # it closed by itself
+
+
 @app.websocket("/api/drive/{person_id}")
 async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "driver", follow: str = "",
                        idle: str = "", screenId: str = "", screenName: str = "",
@@ -2824,6 +2943,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     # other - which was the entire point of grants.
     room_key = _person_owner(person_id) or user
 
+    conn = _open.open(_tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
+        return
+    left_by_sign_out = False
     await ws.accept()
     _rooms.join(room_key, person_id, role, ws)
     if role == "driver" and not can_drive:
@@ -2853,7 +2978,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     await announce()
     try:
         while True:
-            raw = await ws.receive_json()
+            raw = await conn.next(ws.receive_json())
             await _see_tick()                  # an ask or a temporary permission whose time is up ends now
             msg = parse_message(raw)
             if msg is None:
@@ -2893,7 +3018,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
                 continue
-            if msg["type"] in ("bar", "bar-press", "pad", "bar-watch"):
+            if msg["type"] in BAR_TYPES:
                 await _bar_message(ws, role, user, room_key, person_id, room, msg)
                 continue
             if msg["type"] == "see-answer":
@@ -2970,6 +3095,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                         await _tell([c for c in room.screens if c is not ws],
                                     {"type": "answerer", "purpose": sig.get("purpose"), "session": sig.get("session"), "you": False})
                     if relay:
+                        _open.signal(arb_key, role, sig, conn)
                         out_msg = stamp_signal(msg, user)
                         # row 2.144 (2026-11-01): which screen's person answered, for the caller page to remember an
                         # answer by - the same key that person's screen carries in a group call.
@@ -2985,12 +3111,16 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 else:
                     # A CALL IS ONLY A CALL (2026-10-14), AND EACH KIND OF RING HAS ITS OWN PERMISSION, checked HERE on
                     # every offer (read fresh, so switching one off stops the next ring): a call needs "May call", the
-                    # intercom needs "May use the intercom", a phone joining as a microphone needs drive (as it always
+                    # intercom needs that or Auto answer, a phone joining as a microphone needs drive (as it always
                     # did). A refused offer rings nothing; the one who rang is told why on their own socket.
+                    rings = False
                     if sig.get("kind") == "offer":
                         purpose = sig.get("purpose")
                         if purpose == "intercom":
-                            ok, why = _intercom_allowed(user, person_id), "not-approved"
+                            # Without Auto answer it is a call (Mike, 2026-12-29): it rings, and the room says yes. The
+                            # ROOM decides which from the person's own row (client/intercom.js), so a caller's page can't.
+                            rings = _may_call(user, person_id)
+                            ok, why = rings or _intercom_allowed(user, person_id), "not-approved"
                         elif purpose == "checkin":
                             # the silent check-in (2026-10-14): "May check in quietly", its own permission.
                             ok, why = _check_in_allowed(user, person_id), "not-allowed"
@@ -3002,7 +3132,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                             # somebody who may already drive the screen, not everybody who may call it.
                             ok, why = can_drive, "not-allowed"
                         else:
-                            ok, why = _may_call(user, person_id), "not-allowed"
+                            rings = _may_call(user, person_id)
+                            ok, why = rings, "not-allowed"
                         if not ok:
                             no = {"kind": "bye", "reason": why}
                             for k in ("purpose", "session"):
@@ -3019,6 +3150,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     if sig.get("kind") == "bye":
                         _groups.call_ended(arb_key, sig.get("session"))
                         await _end_lent(_see.end_lend(arb_key, sig.get("session")))   # ends with the call
+                    _open.signal(arb_key, role, sig, conn)
                     _answerers.driver_signal(arb_key, sig, user)   # `user`: who placed it, for a lend (2026-10-12)
                     stamped = stamp_signal(msg, user)
                     # 2026-10-14: the server's own knowledge, beside `by`, so the screen need not guess: whether the
@@ -3026,6 +3158,10 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                     # intercom offer - the name the room should show (the list's, else their display name).
                     stamped["signal"]["byOwner"] = user == room_key
                     stamped["signal"]["byScreen"] = from_screen   # row 2.167: placed from a screen, so it rings
+                    # 2026-12-29: a call, and an intercom with no Auto answer, ring only on the server's word that the
+                    # sender may call: the screen's own second check. `marksCalls` (_announce) says this server gives it.
+                    if sig.get("kind") == "offer" and sig.get("purpose") in (None, "call", "intercom"):
+                        stamped["signal"]["byMayCall"] = bool(rings)
                     # row 2.167 (2026-11-02): a check is answered only on the server's word that its sender may drive.
                     if sig.get("purpose") == "check":
                         stamped["signal"]["byDrive"] = bool(can_drive)
@@ -3063,9 +3199,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 await _tell(room.screens, msg)
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        left_by_sign_out = True
     except Exception as exc:                   # a malformed frame must not kill the room
         log.info("drive socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         _rooms.leave(room_key, person_id, role, ws)
         # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
         _gone = _rooms.get(room_key, person_id)
@@ -3086,6 +3225,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             await _end_lent(_see.screen_left(ws))    # the screen that lent it is gone: so is the lend
         await _send_out(_groups.left(ws))      # group calls: out of its group, its knocks withdrawn
         await announce()
+        if left_by_sign_out:
+            await _close_signed_out(ws)
 
 
 # ------------------------------------------------------------- playing together (game rooms)
@@ -3136,22 +3277,28 @@ async def _game_send(out) -> None:
 
 
 @app.post("/api/game/ticket")
-def game_ticket(user: str = Depends(current_user)):
+def game_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary sign-in (a person's cookie, or a screen's device key) for a ticket the socket can carry."""
-    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE), "expires_in": 30}
+    return {"ticket": _game_tickets.issue(user, GAME_TICKET_SCOPE, sign_in=sign_in_id(request)), "expires_in": 30}
 
 
 @app.websocket("/api/game")
 async def game_socket(ws: WebSocket, t: str = ""):
-    user = _game_tickets.redeem(t, GAME_TICKET_SCOPE)
+    tk = _game_tickets.redeem_ticket(t, GAME_TICKET_SCOPE)
+    user = tk.user if tk else None
     if not user:
         await ws.close(code=4401)              # the same "get a fresh ticket" signal as the drive socket
+        return
+    conn = _open.open(tk.sign_in)
+    if not await _still_signed_in(conn):
+        _open.leave(conn)
+        await ws.close(code=4401)
         return
     await ws.accept()
     try:
         while True:
             try:
-                raw = await asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S)
+                raw = await conn.next(asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S))
             except asyncio.TimeoutError:
                 # Nothing arrived: run the clocks (a join nobody answered, a host that never came back...).
                 await _game_send(_games.sweep())
@@ -3159,9 +3306,14 @@ async def game_socket(ws: WebSocket, t: str = ""):
             await _game_send(_games.handle(ws, user, raw))
     except WebSocketDisconnect:
         pass
+    except SignedOut:
+        # They left the game, rather than lost the connection: a game they opened closes for everybody in it.
+        await _game_send(_games.handle(ws, user, json.dumps({"kind": "leave"})))
+        await _close_signed_out(ws)
     except Exception as exc:                   # a malformed frame ends this socket, never the room
         log.info("game socket ended: %s", exc)
     finally:
+        _open.leave(conn)
         await _game_send(_games.dropped(ws))
 
 
@@ -3475,6 +3627,115 @@ def patch_speech_checker(body: LastChanges, request: Request, user: str = Depend
 
 # the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
 # change it; account_look.py says why. The rules: there too.
+# "Reload all when idle" (client: screen_idle.js). One moment for the whole login; `ago`, so no device's own clock matters. Any screen on
+# the login may ask, as with the theme: each one still waits until nobody is using it, and asking again only moves the moment.
+RELOAD_ROW = "reload-all"
+
+
+class ScreenHere(BaseModel):
+    id: str = ""          # a browser's own id, made on it; a screen added with a code is known by its key instead
+    name: str = ""
+    version: str = ""
+    waiting: bool = False
+
+
+class ReloadTurn(BaseModel):
+    id: str = ""
+    night: bool = False
+
+
+class ReloadAuto(BaseModel):
+    auto: str = ""
+    hour: int = screen_updates.HOUR_DEFAULT
+
+
+def _reload_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW)
+
+
+def _reload_change(user: str, change):
+    """`change(row) -> (row, answer)`, saved. Read again when somebody else saved in between."""
+    for _ in range(6):      # a household's screens hearing one press together; six is past any seen
+        got = _reload_row(user)
+        row, answer = change(got.get("data") or {})
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, RELOAD_ROW, row, got.get("version", 0))
+        if status != "conflict":
+            return answer
+    raise HTTPException(status_code=503, detail="busy, ask again")
+
+
+def _paired_screens(user: str, key: str | None = None) -> list[dict]:
+    # Not the controllers: they have a program of their own (`firmware`), and no page to reload.
+    return [r for r in store.list_device_keys(user, key) if not r["firmware"]]
+
+
+def _which_screen(request: Request, user: str, given: str) -> tuple[str, str, bool]:
+    """(id, name or "", added with a code). A screen's own key says who it is; what it sends is not asked."""
+    if via_device_key(request):
+        for r in _paired_screens(user, request.headers.get("X-Device-Key")):
+            if r["this"]:
+                return f"k:{r['id']}", r["label"], True
+    sid = f"b:{given}"
+    if not screen_updates.ID_RE.match(sid):
+        raise HTTPException(status_code=400, detail="invalid screen id")
+    return sid, "", False
+
+
+@app.get("/api/me/reload")
+def get_reload_all(user: str = Depends(current_user)):
+    return screen_updates.view(_reload_row(user).get("data"), time.time())
+
+
+@app.get("/api/me/reload/screens")
+def get_reload_screens(request: Request, user: str = Depends(current_user)):
+    row, now = _reload_row(user).get("data"), time.time()
+    return {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user),
+            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now)}
+
+
+@app.post("/api/me/reload")
+def post_reload_all(request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    now = time.time()
+    # A press starts the turns afresh: somebody is there now, whatever last night left behind.
+    out = _reload_change(user, lambda row: ({**screen_updates.clean(row), "at": now, "turn": None}, screen_updates.view({**row, "at": now}, now)))
+    _push.publish(user, "/api/me/reload")
+    return out
+
+
+@app.post("/api/me/reload/here")
+def post_screen_here(body: ScreenHere, request: Request, user: str = Depends(current_user)):
+    """A dashboard opened, or heard the press and is in use. It answers what `GET` does and whether it was added with a code."""
+    named_or_same_login(request)
+    sid, label, paired = _which_screen(request, user, body.id)
+    name = label or (body.name if NAME_RE.match(body.name or "") else "A browser")
+    now = time.time()
+
+    def change(row):
+        row = screen_updates.here(row, sid, name, paired, body.version, body.waiting, now)
+        return row, {**screen_updates.view(row, now), "paired": paired}
+    return _reload_change(user, change)
+
+
+@app.post("/api/me/reload/turn")
+def post_reload_turn(body: ReloadTurn, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    sid, _label, _paired = _which_screen(request, user, body.id)
+    return {"go": _reload_change(user, lambda row: screen_updates.take_turn(row, sid, body.night, time.time()))}
+
+
+@app.put("/api/me/reload/auto")
+def put_reload_auto(body: ReloadAuto, request: Request, user: str = Depends(current_user)):
+    """Which screens update by themselves, and from what hour. The account's, so a person's own device, not a screen in a room."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if body.auto not in screen_updates.AUTO or not 0 <= body.hour <= 23:
+        raise HTTPException(status_code=400, detail="invalid choice")
+    now = time.time()
+    change = {"auto": body.auto, "hour": body.hour}
+    return _reload_change(user, lambda row: ({**screen_updates.clean(row), **change}, screen_updates.view({**row, **change}, now)))
+
+
 @app.get("/api/me/look")
 def get_account_look(user: str = Depends(current_user)):
     got = store.get_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW)
@@ -3530,6 +3791,78 @@ def put_made_modules(body: StatePut, request: Request, user: str = Depends(curre
 def patch_made_modules(body: LastChanges, request: Request, user: str = Depends(current_user)):
     _signed_in_only(request, user)
     return _last_changes(body, lambda: get_made_modules(user), lambda b: put_made_modules(b, request, user))
+
+
+def _others_built(user: str) -> dict:
+    """{ show, kid, grown_ups }: may this login see what other people built, is it a kid's, and the logins that set it up."""
+    me = store.person_row(store.ensure_default_person(user)) or {}
+    cards = [r for r in store.holders_of(me.get("home_id") or me.get("id")) if r["made_by"] == "claim" and r["source_id"] == me.get("id") and r["account_id"] != user]
+    marked = lambda account, person: (store.get_state(account, person_scope(person), "input-bindings").get("data") or {}).get("kid") is True  # noqa: E731
+    kid = marked(user, me.get("id")) or any(marked(r["account_id"], r["id"]) for r in cards)
+    grown_ups = sorted({r["account_id"] for r in cards})
+    return {"show": made_modules.may_show(store.get_state(user, ACCOUNT_SCOPE, made_modules.OTHERS_ROW).get("data"), kid, grown_ups), "kid": kid, "grown_ups": grown_ups}
+
+
+def _set_others_built(login: str, row: dict) -> None:
+    was = store.get_state(login, ACCOUNT_SCOPE, made_modules.OTHERS_ROW)
+    status, _ = store.put_state(login, ACCOUNT_SCOPE, made_modules.OTHERS_ROW, row, was.get("version", 0))
+    if status == "conflict":
+        raise HTTPException(status_code=409, detail="It was changed somewhere else just now. Try again.")
+
+
+# On a dashboard somebody shares with this login: the one that panel shows, and no other of theirs (made_modules.py `shown`).
+@app.get("/api/profiles/{pid}/modules/{mid}/made")
+def get_shown_module(pid: str, mid: str, user: str = Depends(current_user)):
+    _check(pid, ID_RE, "profile id")
+    _check(mid, ID_RE, "module id")
+    sc = _screen(user, pid)
+    if sc.type_of(mid) != "made":
+        raise HTTPException(status_code=404, detail="no such panel")
+    if not sc.mine and not _dashboards.built_on(store.get_link(user, sc.account), sc.profile["person_id"], user):
+        raise HTTPException(status_code=409, detail="What they built is not shared with you.")
+    if not sc.mine and not _others_built(user)["show"]:
+        raise HTTPException(status_code=403, detail="Things other people built are turned off on this login.")
+    got = made_modules.shown(store.get_state(sc.account, pid, mid).get("data"), store.get_state(sc.account, ACCOUNT_SCOPE, made_modules.MADE_ROW).get("data"),
+                             store.get_state(sc.account, pid, "module_maker").get("data"))
+    if got is None:
+        raise HTTPException(status_code=404, detail="nothing chosen")
+    return {**got, "by": (store.person_row(sc.profile.get("person_id")) or {}).get("name") or ""}
+
+
+class OthersBuilt(BaseModel):
+    show: bool
+
+
+@app.get("/api/me/others-built")
+def get_others_built(user: str = Depends(current_user)):
+    """`ask`: on a kid's login, the names of the grown-ups who can turn it on."""
+    got = _others_built(user)
+    return {"show": got["show"], "kid": got["kid"], "ask": [n for n in map(_inviter_name, got["grown_ups"]) if n] if got["kid"] else []}
+
+
+@app.put("/api/me/others-built")
+def put_others_built(body: OthersBuilt, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if body.show and _others_built(user)["kid"]:
+        raise HTTPException(status_code=403, detail="On a kid's login, only the grown-up who set it up can turn this on.")
+    _set_others_built(user, {"show": body.show})
+    return {"show": body.show}
+
+
+@app.put("/api/people/{person_id}/others-built")
+def put_their_others_built(person_id: str, body: OthersBuilt, request: Request, user: str = Depends(current_user)):
+    """The same for a kid whose login I set up, from my card for them. For a login that is no kid's, it is their own to choose."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    row, other, _link = _linked_row(user, person_id)
+    theirs = _others_built(other)
+    if row.get("made_by") != "claim" or user not in theirs["grown_ups"]:
+        raise HTTPException(status_code=404, detail="nothing shared here")
+    if not theirs["kid"]:
+        raise HTTPException(status_code=409, detail="That is theirs to choose, on their own login.")
+    _set_others_built(other, {"show": body.show, "by": user})
+    return {"show": body.show}
 
 
 @app.get("/api/people/{person_id}/notes/screens")
@@ -4083,6 +4416,113 @@ def kept(person_id: str, body: KeptIds, user: str = Depends(current_user)):
             "notes": store.notes_saved(user, list(_screen_names(user, person_id)), body.notes[:chats.WAITING_MAX])}
 
 
+# ------------------------------------------------------------ THE AI OFFICE, BY ACCOUNT (office_board.py, row 2.877)
+# A computer says what its AIs are doing; every screen on the account may ask. What may be said and who may see it: its four rules.
+OFFICE_PATH = "/api/office"
+_office = office_board.Board()
+# A computer looks every five seconds and sends what changed: twelve a minute at most. Thirty leaves room for a restart in between.
+_office_limit = notes.RateLimit(limit=30, window=60)
+
+
+def _office_row(user: str) -> dict:
+    return store.get_state(user, ACCOUNT_SCOPE, office_board.ROW).get("data") or {}
+
+
+def _office_change(user: str, change) -> dict:
+    """Put `change(row)` on the account's row, and tell its screens. -> the row."""
+    for _ in range(last_changes.TRIES):
+        cur = store.get_state(user, ACCOUNT_SCOPE, office_board.ROW)
+        row = {**(cur.get("data") or {}), **change(cur.get("data") or {})}
+        if store.put_state(user, ACCOUNT_SCOPE, office_board.ROW, row, cur.get("version", 0))[0] == "ok":
+            return row
+    raise HTTPException(status_code=409, detail="That was being changed somewhere else. Try again.")
+
+
+@app.post(OFFICE_PATH + "/report")
+def office_report(body: dict, request: Request, user: str = Depends(current_user)):
+    """A program paired with this account says what the AIs on its computer are doing. Held in memory only."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="This is for a computer paired with the account.")
+    computer = hashlib.sha256((request.headers.get("X-Device-Key") or "").encode()).hexdigest()[:16]
+    if not _office_limit.hit(f"{user}|{computer}"):
+        raise HTTPException(status_code=429, detail="That is a lot of reports in a minute.")
+    names = office_board.names_of(_office_row(user), user in site_owner.owners())
+    try:
+        report = office_board.clean(body, names)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if _office.put(user, computer, report):
+        _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "names": names}        # whether to send the titles, from the next report on
+
+
+@app.get(OFFICE_PATH)
+def office_read(request: Request, person: str = "", user: str = Depends(current_user)):
+    """{may, given, can_change, names, view}. `given`: may, and is not the account's first person. `person`: who the page is for. `view` is None when no computer has reported lately, and is left out
+    for somebody who may not see it. A page for nobody in particular: only for the account signed in, not for a screen."""
+    can = _screen_may_change(request, user)
+    if person:
+        _check(person, ID_RE, "person id")
+        owned_person(user, person)
+    row, first = _office_row(user), store.ensure_default_person(user)
+    may = person in office_board.people_of(row, first) if person else can
+    names = office_board.names_of(row, user in site_owner.owners())
+    view = office_board.labeled(_office.view(user), office_board.labels_of(row) if names else {}) if may else None
+    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": names, **({"view": view} if may else {})}
+
+
+class OfficePerson(BaseModel):
+    person: str
+    on: bool = True
+
+
+@app.put(OFFICE_PATH + "/people")
+def office_people(body: OfficePerson, request: Request, user: str = Depends(current_user)):
+    """Show the office to one of the account's people, or stop. A person signed in only, never a screen."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _check(body.person, ID_RE, "person id")
+    owned_person(user, body.person)
+    first = store.ensure_default_person(user)
+    row = _office_change(user, lambda r: {"people": office_board.with_person(office_board.people_of(r, first), body.person, body.on)})
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "may": body.person in row["people"]}
+
+
+class OfficeLabel(BaseModel):
+    id: str = Field(max_length=16)
+    words: str = Field(default="", max_length=200)
+
+
+@app.put(OFFICE_PATH + "/label")
+def office_label(body: OfficeLabel, request: Request, user: str = Depends(current_user)):
+    """What one AI is working on, in the owner's own words, on every screen; none: as it was. A person signed in only."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    try:
+        _office_change(user, lambda r: {"labels": office_board.with_label(r, body.id, body.words)})
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True}
+
+
+class OfficeNames(BaseModel):
+    on: bool
+
+
+@app.put(OFFICE_PATH + "/names")
+def office_names(body: OfficeNames, request: Request, user: str = Depends(current_user)):
+    """The AIs' titles on every screen that shows the office, or not. A person signed in only. Off forgets those held, at once."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    _office_change(user, lambda r: {"names": body.on})
+    if not body.on:
+        _office.forget_names(user)
+    _push.publish(user, OFFICE_PATH)
+    return {"ok": True, "names": body.on}
+
+
 # ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)
 # Short posts between the site's owner and the AIs working on the site. Who may do what is team_room.py's four rules.
 TEAM_PATH = "/api/team"
@@ -4091,10 +4531,12 @@ _team_limit = notes.RateLimit(limit=chats.LIMIT, window=chats.WINDOW_S)      # a
 
 class TeamAsk(BaseModel):
     name: str = ""
+    many: bool = False      # a computer, for every AI on it (team_connections.py)
 
 
 class TeamPost(ChatPost):
     wake: bool = False      # the owner pressed "Send and wake Relay" (relay_bell.py)
+    comment: bool = False   # from the Comment button (team_connections.py rule 3)
 
 
 _bell_limit = notes.RateLimit(limit=relay_bell.LIMIT, window=relay_bell.WINDOW_S)
@@ -4108,9 +4550,15 @@ def _team_owner(request: Request) -> str:
     return who
 
 
+def _team_saving(request: Request, account: str) -> bool:
+    """The helper on the owner's computer, with both keys (team_room.py rule 5): it saves every post there."""
+    return via_device_key(request) and optional_user(request) == account
+
+
 def _team_who(request: Request) -> tuple[str, str, str, str]:
     """(account, member id, kind, name) of whoever is asking: an AI that was let in, or the owner signed in. A request
-    carrying an AI's key is that AI's and never the owner's, whatever else came with it."""
+    carrying an AI's key is that AI's and never the owner's, whatever else came with it. On a computer's one key the name is
+    the one the AI gives, or '' for the helper saving the posts."""
     key = request.headers.get(team_room.KEY_HEADER)
     if key is None:
         return _team_owner(request), team_room.OWNER, team_room.OWNER, ""
@@ -4120,18 +4568,70 @@ def _team_who(request: Request) -> tuple[str, str, str, str]:
         raise HTTPException(status_code=401, detail="This key does not open the team room. Ask to join again.")
     if not m["let_in_at"]:
         raise HTTPException(status_code=403, detail=f"{m['name']} has asked to join and has not been let in yet.")
-    return m["account_id"], m["id"], team_room.AI, m["name"]
+    account = m["account_id"]
+    if _team_links.stopped(account):
+        raise HTTPException(status_code=403, detail="The owner has stopped every AI in the team room for now.")
+    if not _team_links.of(account, m["id"])["many"]:
+        return account, m["id"], team_room.AI, m["name"]
+    said = request.headers.get(team_connections.NAME_HEADER)
+    if said is None and _team_saving(request, account) and _team_links.opens(account, m["id"]):
+        return account, m["id"], team_room.AI, ""
+    try:
+        return account, m["id"], team_room.AI, _team_links.called(account, m["id"], said, _team_names(account))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+
+def _team_as(account: str, me: str, name: str) -> str:
+    """What is beside a post from a computer's one key (team_connections.py rule 2)."""
+    return f"{name}, through {store.team_name(account, me)}"
+
+
+def _team_names(account: str) -> list[str]:
+    return [m["name"] for m in store.team_members(account)]
+
+
+def _team_newest(account: str) -> int:
+    rows = store.team_posts(account, "", limit=1)
+    return rows[0]["id"] if rows else 0
+
+
+def _team_seen(account: str, cid: str) -> list[dict]:
+    """The newest page of what a connection may read, newest first. The most a request reads is enough to pick it from: the room
+    has a few posts a day, and an AI is told when there are more."""
+    e = _team_links.of(account, cid)
+    return [r for r in store.team_posts(account, _waits_since(), limit=team_room.PAGE_MAX) if team_connections.shows(e, r)]
+
+
+def _team_write(account: str, me: str, kind: str, name: str, text: str, comment: bool = False) -> dict:
+    """Keep one post, tell the pages. Raises ValueError in words, or HTTPException when there is no room."""
+    _storage_line_content("a team room post", {"text": text})
+    if not _team_limit.hit(f"{account}|{me}"):
+        raise HTTPException(status_code=429, detail="That is a lot of posts in a minute. Wait a moment.")
+    adding = _event_size(account, me, "team", kind, {"text": text}, name)
+    _room_for(account, adding, "team room post")
+    row = store.team_post(account, me, team_connections.COMMENT if team_connections.is_comment(kind, text, comment) else kind, name, text)
+    _usage.added(account, adding)
+    _push.publish(account, TEAM_PATH)
+    return row
 
 
 @app.get(TEAM_PATH)
 def team_read(request: Request, before: int | None = None, limit: int = team_room.PAGE):
     """The room, oldest first within the page. The owner also gets who is in it and who is asking."""
-    account, me, kind, _name = _team_who(request)
+    account, me, kind, name = _team_who(request)
     want = max(1, min(int(limit), team_room.PAGE_MAX))
-    rows = store.team_posts(account, _waits_since(), before=before, limit=want + 1)
-    out = {"posts": [team_room.post_view(r, me) for r in rows[:want]][::-1], "more": len(rows) > want}
+    many = kind == team_room.AI and _team_links.of(account, me)["many"]
+    if many and name:                    # with no name it is the helper, saving them all
+        rows = [r for r in _team_seen(account, me) if before is None or r["id"] < before]
+    else:
+        rows = store.team_posts(account, _waits_since(), before=before, limit=want + 1)
+    out = {"posts": [team_room.post_view(r, me, _team_as(account, me, name) if many else "") for r in rows[:want]][::-1], "more": len(rows) > want}
     if kind == team_room.OWNER:
-        out["members"] = [team_room.member_view(m) for m in store.team_members(account)]
+        out["members"] = [{**team_room.member_view(m), **({"many": True} if _team_links.of(account, m["id"])["many"] else {})}
+                          for m in store.team_members(account)]
         out["bell"] = relay_bell.ready()
     return out
 
@@ -4143,14 +4643,10 @@ def team_write(body: TeamPost, request: Request):
         text = team_room.clean_text(body.text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    _storage_line_content("a team room post", {"text": text})
-    if not _team_limit.hit(f"{account}|{me}"):
-        raise HTTPException(status_code=429, detail="That is a lot of posts in a minute. Wait a moment.")
-    adding = _event_size(account, me, "team", kind, {"text": text}, name)
-    _room_for(account, adding, "team room post")
-    row = store.team_post(account, me, kind, name, text)
-    _usage.added(account, adding)
-    _push.publish(account, TEAM_PATH)
+    many = kind == team_room.AI and _team_links.of(account, me)["many"]
+    if many and not name:
+        raise HTTPException(status_code=400, detail="Say who you are.")
+    row = _team_write(account, me, kind, _team_as(account, me, name) if many else name, text, body.comment)
     out = team_room.post_view(row, me)
     if body.wake and kind == team_room.OWNER:       # never for an AI's post (relay_bell.py rule 4)
         out["bell"] = relay_bell.ring() if _bell_limit.hit(account) else relay_bell.BUSY
@@ -4184,6 +4680,8 @@ def team_ask(body: TeamAsk, request: Request, user: str = Depends(current_user))
     if state != "ok":
         raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
                             else "The team room is full. Take somebody out of it first.")
+    if body.many:           # before the owner is shown the question, so it says what a yes lets in
+        _team_links.set(user, next(m["id"] for m in store.team_members(user) if m["name"] == name), 0, on=True, many=True)
     _push.publish(user, TEAM_PATH)
     return {"name": name, "key": key}
 
@@ -4242,6 +4740,9 @@ def team_let_in(member_id: str, request: Request):
     _check(member_id, ID_RE, "id")
     if not store.team_let_in(account, member_id):
         raise HTTPException(status_code=404, detail="Nobody by that name is asking now.")
+    if _team_links.of(account, member_id)["many"]:          # it reads from now on (team_connections.py rule 3)
+        _team_links.set(account, member_id, 0, on=False)
+        _team_links.set(account, member_id, _team_newest(account), on=True)
     _push.publish(account, TEAM_PATH)
     return {"ok": True}
 
@@ -4253,8 +4754,91 @@ def team_remove(member_id: str, request: Request):
     _check(member_id, ID_RE, "id")
     if not store.team_remove(account, member_id):
         raise HTTPException(status_code=404, detail="They are not in the room.")
+    _team_links.forget(account, member_id)
     _push.publish(account, TEAM_PATH)
     return {"ok": True}
+
+
+# ONE CONNECTION FOR ALL OF THE OWNER'S AIs (team_connections.py, row 2.919). Beta. The owner, signed in, and nobody else.
+TEAM_LINKS = TEAM_PATH + "/connections"
+
+
+class TeamLinkIn(BaseModel):
+    on: bool | None = None
+    comments: bool | None = None
+    ask: bool | None = None
+
+
+class TeamNameIn(BaseModel):
+    name: str = ""
+    ok: bool = False
+
+
+class TeamStopIn(BaseModel):
+    stop: bool = True
+
+
+def _team_link_list(account: str) -> list[dict]:
+    return ([{"id": k["id"], "name": k["name"], "many": False} for k in store.handoff_keys(account) if not k["on_key"]]
+            + [{"id": m["id"], "name": m["name"], "many": True} for m in store.team_members(account)
+               if m["let_in_at"] and _team_links.of(account, m["id"])["many"]])
+
+
+def _team_link_do(account: str, cid: str | None, fn) -> dict:
+    if cid is not None:
+        _check(cid, ID_RE, "id")
+        if not any(c["id"] == cid for c in _team_link_list(account)):
+            raise HTTPException(status_code=404, detail="No such connection.")
+    try:
+        fn()
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Nobody by that name has been here.")
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    _push.publish(account, TEAM_LINKS)
+    _push.publish(account, TEAM_PATH)
+    return _team_links.view(account, _team_link_list(account))
+
+
+@app.get(TEAM_LINKS)
+def team_links(request: Request):
+    account = _team_owner(request)
+    return _team_links.view(account, _team_link_list(account))
+
+
+@app.post(TEAM_LINKS + "/stop")
+def team_links_stop(body: TeamStopIn, request: Request):
+    """Shut the room to every AI, or open it again with the choices as they were."""
+    account = _team_owner(request)
+    return _team_link_do(account, None, lambda: _team_links.stop_all(account, body.stop))
+
+
+@app.put(TEAM_LINKS + "/{cid}")
+def team_link_set(cid: str, body: TeamLinkIn, request: Request):
+    account = _team_owner(request)
+    return _team_link_do(account, cid, lambda: _team_links.set(account, cid, _team_newest(account), **body.model_dump()))
+
+
+@app.put(TEAM_LINKS + "/{cid}/name")
+def team_link_name(cid: str, body: TeamNameIn, request: Request):
+    account = _team_owner(request)
+    return _team_link_do(account, cid, lambda: _team_links.set_name(account, cid, body.name, body.ok))
+
+
+def _team_tool(account: str, cid: str, tool: str, args: dict) -> str:
+    """team_read and team_post for an AI on a hand-over key (handoff_mcp). ValueError or PermissionError, in words."""
+    name = _team_links.called(account, cid, args.get("name"), _team_names(account))
+    if tool == "team_post":
+        text = team_room.clean_text(args.get("text"))
+        team_connections.refuse_records(text)
+        key = next(k["name"] for k in store.handoff_keys(account) if k["id"] == cid)
+        _team_write(account, cid, team_room.AI, f"{name}, through the {key} connection", text)
+        return f"Posted, as {name}."
+    rows = _team_seen(account, cid)
+    page = rows[:team_room.PAGE][::-1]
+    lines = [f"[{r['id']}] {r['created_at'][:16].replace('T', ' ')} UTC, {'The owner' if r['kind'] != team_room.AI else r['name']}: {r['text']}" for r in page]
+    more = ["(There are earlier posts, not shown.)"] if len(rows) > len(page) else []
+    return "\n".join(more + lines) or "No posts to show."
 
 
 # ------------------------------------------------------------ THE HAND-OVER LIST (handoffs.py, row 2.743). Beta.
@@ -4480,6 +5064,7 @@ def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
     _ai_access.forget(user, key_id)
+    _team_links.forget(user, key_id)
     _push.publish(user, handoffs.PATH)
     return {"ok": True}
 
@@ -4521,8 +5106,14 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
     account, names = found
     key_id = next(k["id"] for k in store.handoff_keys(account) if k["id"] in names.values() and not k["on_key"])
+    room = account in site_owner.owners() and _team_links.opens(account, key_id)      # team_connections.py rule 1
 
     def call(tool: str, args: dict) -> str:
+        if tool in team_connections.TOOLS:
+            try:
+                return _team_tool(account, key_id, tool, args)
+            except HTTPException as e:                  # no room left, or not what the site keeps: say so in words
+                raise ValueError(str(e.detail))
         me = handoffs.who_calls(names, args.get("me"))
         store.handoff_seen(names[me])
         args = {x: v for x, v in args.items() if x != "me"}
@@ -4546,7 +5137,8 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, call, ai_access.tools_for(_ai_access.key(account, key_id)["level"]))
+    got = handoffs.mcp(msg, call, {**ai_access.tools_for(_ai_access.key(account, key_id)["level"]), **(team_connections.TOOLS if room else {})},
+                       team_connections.SAYS if room else "")
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 
@@ -4675,6 +5267,9 @@ def mark_recommendation(person_id: str, rid: int, mark: str, user: str = Depends
 import recommend_search  # noqa: E402 - search by name on the account's own YouTube / Spotify keys (its own file)
 app.include_router(recommend_search.make_router(store))
 
+import news_feeds  # noqa: E402 - the News panel's stories, from a fixed list of public feeds (row 2.920; its own file)
+app.include_router(news_feeds.make_router())
+
 
 # ------------------------------------- PEOPLE ACROSS ACCOUNTS: connect, hand a profile over, share profiles
 # Mike, 2026-10-04 (night): a profile has a home and appears on other accounts (DECISIONS.md, items 1-11).
@@ -4719,6 +5314,7 @@ class InviteToken(BaseModel):
     scores_back: list | None = None
     set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
     set_up_dashboards: bool = False      # ...and my dashboards. Only with the yes above.
+    set_up_built: bool = False           # ...and what I build, on those. Said by a page whose words say so.
     name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
@@ -4983,6 +5579,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     if body.set_up is True and made["first"] == store.first_person_id(user):
         _seats.set(store.get_link(user, owner), made["first"], owner, True)
         _dashboards.set(store.get_link(user, owner), made["first"], owner, body.set_up_dashboards)
+        _dashboards.set_built(store.get_link(user, owner), made["first"], owner, body.set_up_built)
     carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
@@ -5279,11 +5876,12 @@ def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_use
 class SetUpPut(BaseModel):
     on: bool
     dashboards: bool | None = None       # nothing said: as it was
+    built: bool | None = None            # what I built, where a panel on one of them shows it. The same
 
 
 def _set_up_view(user: str, other: str, link: dict) -> dict:
     first = store.first_person_id(user)
-    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "name": _inviter_name(other),
+    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "built": _dashboards.built_on(link, first, other), "name": _inviter_name(other),
             "set_me_up": _seats.made_by(first, other), "changes": _seats.changes(user, first, other)}
 
 
@@ -5304,6 +5902,8 @@ def put_set_up(person_id: str, body: SetUpPut, request: Request, user: str = Dep
     _seats.set(link, first, other, body.on)
     if body.dashboards is not None:
         _dashboards.set(link, first, other, body.dashboards)
+    if body.built is not None:
+        _dashboards.set_built(link, first, other, body.built)
     for key in sorted(seats.SHARED_ROWS | {seats.MIXED_ROW}):
         for h in store.holders_of(first):
             if h["account_id"] == other:
@@ -5759,21 +6359,54 @@ def _ai_removed(account: str, type_: str) -> None:
 
 _ai_access = ai_access.AiAccess(store, ACCOUNT_SCOPE, person_scope, moved=lambda: _alpha.moved(), room=_room_for,
                                 changed=_ai_changed, removed=_ai_removed)
+_team_links = team_connections.TeamConnections(store, ACCOUNT_SCOPE)
 _stream_tickets = StreamTickets()
 
 
 @app.post("/api/stream/ticket")
-def stream_ticket(user: str = Depends(current_user)):
+def stream_ticket(request: Request, user: str = Depends(current_user)):
     """Trade ordinary HTTP auth for something an EventSource CAN carry — it sends no
     custom headers at all, so a kiosk's X-Device-Key has no way onto the connection
     directly. Same shape as /api/drive/ticket/{person_id}, scoped to the account instead
     of one person — see push.py's StreamTickets for why that is a different class."""
-    return {"ticket": _stream_tickets.issue(user), "expires_in": 30}
+    return {"ticket": _stream_tickets.issue(user, sign_in=sign_in_id(request)), "expires_in": 30}
+
+
+# ---- THE TO-DO LIST FROM THE HELPER ON THIS COMPUTER (row 2.902) ---------------------------------------------------------
+# The Nimrod helper can read a list out to a page in a browser that has not been shown the folder. It cannot see who is signed in,
+# so the page gets a pass here, and the helper asks here, with its own key, whether the pass is from the account it belongs to.
+# Single use, gone in seconds, in memory only. The list itself never comes here.
+_list_passes = StreamTickets()
+
+
+class ListPass(BaseModel):
+    helper_pass: str = ""
+
+
+@app.post("/api/helper/list-pass")
+def list_pass(request: Request, user: str = Depends(current_user)):
+    """For a page somebody is signed in on. Not for a screen's own key: anybody in the room can be at that screen."""
+    if not signed_in_here(request, user):
+        raise HTTPException(status_code=403, detail="for somebody signed in here")
+    return {"pass": _list_passes.issue(user)}
+
+
+@app.post("/api/helper/list-pass/check")
+def list_pass_check(body: ListPass, request: Request, user: str = Depends(current_user)):
+    """For the helper: is this pass from the account my key belongs to? Says only yes or no, and uses the pass up."""
+    if not via_device_key(request):
+        raise HTTPException(status_code=403, detail="for a helper's key")
+    return {"ok": _list_passes.redeem(body.helper_pass) == user}
 
 
 @app.get("/api/stream")
 async def stream(request: Request, t: str = ""):
-    user = _stream_tickets.redeem(t)
+    tk = _stream_tickets.redeem_ticket(t)
+    user = tk.user if tk else None
+    conn = _open.open(tk.sign_in) if tk else None
+    if conn and not await _still_signed_in(conn):
+        _open.leave(conn)
+        user = None
     if not user:
         # Same reasoning as drive_socket's 4401: a plain 401 lets the client tell "the
         # ticket went stale, get another" apart from "the network died," and retry the
@@ -5791,11 +6424,14 @@ async def stream(request: Request, t: str = ""):
                 if await request.is_disconnected():
                     break
                 try:
-                    url = await asyncio.wait_for(q.get(), timeout=15)
+                    url = await conn.next(asyncio.wait_for(q.get(), timeout=15))
                     yield f"data: {url}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keep-alive\n\n"
+                except SignedOut:
+                    break
         finally:
+            _open.leave(conn)
             _push.unsubscribe(user, q)
     return StreamingResponse(gen(), media_type="text/event-stream")
 

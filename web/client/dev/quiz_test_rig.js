@@ -5,6 +5,7 @@
 
 import { fakeSongs } from './game_music_checks.js';
 import { createBus } from '../bus.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountModule, getManifest } from '../module.js';
 import { createAudioBus, DUCK_TO } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -105,6 +106,7 @@ export function rig(type, { saved = {}, reducedMotion = false, rand = () => 0, s
     mount: host, bus, rand, output: out, reducedMotion, instanceId: `${type}-1`, personId: null,
     chime: (lv) => chimes.push(lv), setTimer: timers.set, clearTimer: timers.clear,
     state, events, user: 'suite',
+    plays: createPlays({ store: memoryPlayStore() }),      // what was asked is remembered on the device (shown.js): here, by this mount only
     makeEvents: (name) => ({ name,
       append: async (k, d) => { (store[name] ||= []).push({ id: ++nextId, kind: k, data: d }); },
       load: async () => {}, flush: async () => {}, get: () => ({ events: store[name] || [] }),
@@ -464,9 +466,11 @@ export function quizMusicChecks({ check, type, name = type, saved = {}, extra = 
  *   saved         what picks the kind of question checked ({ game: 'numbers' })
  *   right(r)      the right answer, as the tiles and the switch carry it
  *   say(r)        what somebody says for it (default: right(r))
+ *   noIsRight(r)  true when "no" is itself a right answer to what was drawn (it rhymes with "go"): then it IS the answer, by
+ *                 design, and another question is drawn for the yes / no part
  *   defaults, manifest, expect   the module's DEFAULTS and manifest, and the default argued for it
  */
-export function answerByChecks({ check, mount, type, name = type, saved = {}, right, say = right,
+export function answerByChecks({ check, mount, type, name = type, saved = {}, right, say = right, noIsRight = () => false,
   defaults, manifest, expect = 'choices' }) {
   const norm = (t) => String(t == null ? '' : t).toLowerCase().trim();
   const row = (manifest.settings || []).find((s) => s.key === 'answerBy');
@@ -513,7 +517,8 @@ export function answerByChecks({ check, mount, type, name = type, saved = {}, ri
   s.inst.destroy();
 
   // 5. YES / NO IS THE OPTION: "Is it ...?", Yes / No, and a spoken yes or no answers the offer.
-  const y = mount({ ...saved, answerBy: 'yesno' });
+  let y = mount({ ...saved, answerBy: 'yesno' });
+  for (let tries = 0; tries < 30 && noIsRight(y); tries += 1) { y.inst.destroy(); y = mount({ ...saved, answerBy: 'yesno' }); }   // 30: only so it ends
   const yw = String(right(y));
   check(`${name}: *** yes / no: one answer offered, and said ***`, y.probe().offers === 'yesno' && !!y.probe().candLine
     && y.said.join(' ').includes(y.probe().candLine) && y.eng.stops().slice(0, 2).map((x) => x.act).join() === 'yes,no', y.last());

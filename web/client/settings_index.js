@@ -65,7 +65,7 @@ export function withScope(items, scope) {
 // THE LIST
 // ---------------------------------------------------------------------------------------------------
 // Rows that are the menu's own furniture (the path, the tabs, the ways out, the search itself), not settings.
-const FURNITURE = new Set(['subject-pick', 'tabs', 'set:menuSearch', 'close', 'home', 'fullscreen', 'search-head', 'search-clear']);
+const FURNITURE = new Set(['subject-pick', 'tabs', 'set:menuSearch', 'close', 'home', 'fullscreen', 'search-head', 'search-clear', 'by-off', 'by-type', 'by-about', 'by-who', 'by-show', 'by-order']);
 const furniture = (it) => !it || !!it.disabled || !it.id || it.kind === 'heading' || FURNITURE.has(it.id) || /^(search-keep|place-pick):/.test(String(it.id));   // (row 2.814) towns to pick from are about where somebody lives
 
 const plain = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();

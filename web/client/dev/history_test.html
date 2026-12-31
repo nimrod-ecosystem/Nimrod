@@ -21,7 +21,7 @@
 <script type="module">
 import { HISTORY_TYPE, HISTORY_CHOOSE_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE, historyCard, laterOf, notesHtml, pickAt, nextPlace } from '../modules/history.js';
 import { TL_TYPE } from '../modules/timeline.js';
-import { verseOfDay, dykConfig, cardHtml } from '../modules/didyouknow.js';
+import { verseOfDay, dykConfig, cardHtml, mountDidYouKnow, DYK_TYPE } from '../modules/didyouknow.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { verbsFor } from '../actions.js';
@@ -123,6 +123,15 @@ try {
   check('*** pressed on the timeline, all four go there ***', shows('plum'), hub.current()?.id);
   m.press('next');
   check('and from the map', shows('stoic'), hub.current()?.id);
+  {
+    // Mike, 2026-12-30: "clicking on, any location in the text could center the map."
+    let went = 0; const off = hub.onPlace(() => { went++; });
+    const name = p.el.querySelector('.to-place'); name?.click();
+    check('*** the place on the card is something to press, and the map is told ***', /Rome/.test(name?.textContent || '') && went === 1, name?.textContent);
+    off();
+    const here = m.el.querySelector('[data-hs-where] .to-place'), mid = m.el.querySelector('.dyk-bar [data-hs-act="center"]');
+    check('...so is the one over the map, and Center is beside its zoom', !!here && !!mid && !mid.disabled && mid.previousElementSibling?.dataset.hsAct === 'out');
+  }
   check('the timeline has only what is chosen', !t.el.querySelector('[data-tl-id="gear"]') && t.el.querySelectorAll('[data-tl-id]').length === 4);
   hub.open('bible');
   n.el.querySelector('.hs-also[data-id="gear"]').click();
@@ -286,7 +295,7 @@ try {
     const onBar = () => [...d.querySelectorAll('[data-picked-bar] [data-picked]')].filter((b) => b.getClientRects().length).map((b) => b.textContent).join();
     const where = world?.querySelector('[data-hs-where]'), at0 = where?.getBoundingClientRect();
     where?.dispatchEvent(new f.contentWindow.PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch', clientX: at0.left + 5, clientY: at0.top + 5 }));
-    check('*** touched, its buttons are on the bar, and none are over the map ***', await until(() => onBar() === 'Earlier place,Later place,Zoom in,Zoom out' && over() === 0), J([onBar(), over()]));
+    check('*** touched, its buttons are on the bar, and none are over the map ***', await until(() => onBar() === 'Earlier place,Later place,Zoom in,Zoom out,Center' && over() === 0), J([onBar(), over()]));
     // It opens on something new each time, and a few have nothing else from close to their time (5 of 257 on 2026-12-27), so this opens one that has.
     const theirs = f.contentWindow.hub, busy = theirs?.all().find((x) => x.item.place && alsoThen(theirs.all(), x.item).length);
     if (busy) theirs.open(busy.item.id);
@@ -331,6 +340,55 @@ try {
   fresh.open('gear'); fresh.set({ area: 'sayings' });
   check('a new choice goes to the nearest in time to what somebody had open', fresh.current().id === 'stoic2', fresh.current().id);
 
+  section('*** Did you know leads them (row 2.907; Mike, 2026-12-30) ***');
+  {
+    const lh = createHistoryHub(), row = rowOf({ leads: true, show: 'all', sameOrder: true, everyMs: 0 }), el = document.createElement('div');
+    document.getElementById('stage').append(el);
+    const map2 = mount(HISTORY_MAP_TYPE, {}, { historyHub: lh }), line2 = mount(TL_TYPE, { source: 'history' }, { historyHub: lh }), notes2 = mount(HISTORY_NOTES_TYPE, {}, { historyHub: lh });
+    const dyk = mountDidYouKnow(el, { getIndex, state: row, hub: lh, say: () => {} });
+    await dyk.ready; await until(() => lh.status() === 'ready' && line2.el.querySelector('[data-tl-id]'));
+    const card = () => el.querySelector('[data-dyk-card]').textContent, to = (id) => { for (let i = 0; i < 9 && dyk.current().id !== id; i++) dyk.next(); return dyk.current().id === id; };
+    check('*** the card that is up is the one they show, from the start ***', lh.current()?.id === dyk.current().id, J([lh.current()?.id, dyk.current().id]));
+    check('...and after Next', to('gear') && lh.current().id === 'gear' && line2.el.querySelector('[data-tl-id="gear"]').getAttribute('aria-pressed') === 'true');
+    check('*** a date and no place: the map says so ***', /no place on the map/.test(map2.el.textContent));
+    check('*** neither: the timeline and the notes say so too, and the card stays ***', to('nodate') && lh.current()?.id === 'nodate' && /has no date yet/.test(line2.el.textContent) && /has no date yet/.test(notes2.el.textContent) && /Fact nodate/.test(card()),
+      `${line2.el.textContent.slice(-200)} | ${notes2.el.textContent.slice(0, 200)}`);
+    to('gear');
+    check('the one with no date goes when the next is up', !lh.all().some((x) => x.item.id === 'nodate'));
+    line2.el.querySelector('[data-tl-id="stoic"]').click();
+    check('*** pressed on the timeline, the card shows it, a saying as well as a fact ***', dyk.current().id === 'stoic' && /Words of stoic/.test(card()) && /Rome/.test(map2.el.textContent), card());
+    dyk.prev();
+    check('...and Previous goes back to the card that was up', dyk.current().id === 'gear' && lh.current().id === 'gear', dyk.current().id);
+    row.set({ leads: false }); dyk.refresh(); lh.open('plum');
+    check('turned off, each goes its own way', dyk.current().id === 'gear' && lh.current().id === 'plum');
+    row.set({ onlyDated: true }); dyk.refresh();
+    const seen2 = new Set(); for (let i = 0; i < 9; i++) { seen2.add(dyk.current().id); dyk.next(); }
+    check('only ones with a date, when that is chosen', seen2.has('gear') && seen2.has('song') && !seen2.has('nodate'), J([...seen2]));
+    dyk.destroy(); for (const x of [map2, line2, notes2]) x.h.destroy(); el.remove();
+    lh.open('song');
+  }
+
+  section('a point for one opened by a press (2026-12-30)');
+  {
+    const kept = [], makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {},
+      append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
+    let armed = [], n = 0;
+    const clock = { setTimer: (fn, ms) => { armed.push({ id: ++n, fn, ms }); return n; }, clearTimer: (id) => { armed = armed.filter((x) => x.id !== id); } };
+    const fire = async () => { const due = armed; armed = []; for (const x of due) x.fn(); await new Promise((r) => setTimeout(r, 30)); };
+    const h4 = createHistoryHub(), a = mount(HISTORY_TYPE, { opens: 'day' }, { historyHub: h4, makeEvents, ...clock }), b = mount(HISTORY_CHOOSE_TYPE, {}, { historyHub: h4, makeEvents, ...clock });
+    await until(() => h4.status() === 'ready');
+    h4.open(h4.items()[0].item.id); await fire();
+    check('opened, but not by a press here: nothing', !kept.length, J(kept));
+    a.press('next'); const id = h4.current().id; await fire();
+    check('*** Later, and left up: one School point, marked with it ***', kept.length === 1 && kept[0].data.type === 'School' && kept[0].data.tags.includes(`fact:${id}`), J(kept));
+    a.press('next'); h4.shuffle(); await fire();
+    check('*** changed by itself before it was read: nothing ***', kept.length === 1, J(kept));
+    b.press('shuffle'); await fire();
+    check('Shuffle, pressed, is a press', kept.length === 2 || kept.filter((x) => x.data.tags.includes(`fact:${h4.current().id}`)).length === 1, J(kept));
+    for (const x of [a, b]) { x.h.destroy(); x.el.remove(); }
+    check('no timer is left', !armed.length);
+  }
+
   section('left and listed');
   const were = [p, m, t, n]; for (const x of were) x.h.destroy();
   check('gone when removed, and the hub no longer calls them', were.every((x) => x === t || !x.el.innerHTML));
@@ -340,6 +398,8 @@ try {
   check('*** the ready-made dashboard: all four, the timeline following ***', EXAMPLE_ORDER.includes('history') && J(D.history.modules.map((x) => x.type)) === J([HISTORY_TYPE, HISTORY_CHOOSE_TYPE, TL_TYPE, HISTORY_NOTES_TYPE])
     && D.history.quickSwaps.choose === HISTORY_MAP_TYPE
     && D.history.modules[2].state.source === 'history');
+  check('*** and the one with Did you know, the map, the timeline, and the notes ***', EXAMPLE_ORDER.includes('facts') && J(D.facts.modules.map((x) => x.type)) === J([DYK_TYPE, HISTORY_MAP_TYPE, TL_TYPE, HISTORY_NOTES_TYPE])
+    && dykConfig(D.facts.modules[0].state).leads && D.facts.modules[2].state.source === 'history' && !dykConfig({}).leads);
 
   section('the site’s own store');
   const site = await loadResearch();

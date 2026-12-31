@@ -79,18 +79,19 @@
 /* (2026-12-13, notes JI 3 and JJ 5) A QUESTION TO THIS SCREEN'S PERSON, LARGE (dnd.js askLookOf argues it): out of the
    column, over most of the screen (or filling the person's notifications space, `.dnd-ask-in-space`), the words large and
    Yes / No large under them, Later beside them. The caption pair again, so it chooses no colour of its own; still. Not a
-   dialog: nothing behind it is made inert, and Later puts it in the corner. */
+   dialog: nothing behind it is made inert, and Later puts it in the corner.
+   ALL OF IT SHOWS (Mike, 2026-12-31): ask_fit.js sets `--ask-k` (how big) and `--ask-under` (what the bar takes from the bottom). */
 .dnd-live.dnd-ask-big {
-  position: fixed; inset: 8vmin 6vmin auto; z-index: calc(var(--z-floating, 900) + 1);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2.4vmin;
-  max-height: calc(100% - 16vmin); overflow: auto; box-sizing: border-box;
-  padding: 4vmin 5vmin; border-radius: 2.4vmin;
+  position: fixed; inset: 8vmin 6vmin auto; z-index: calc(var(--z-transport, 900) + 1);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(2.4vmin * var(--ask-k, 1));
+  max-height: calc(100% - 8vmin - max(8vmin, var(--ask-under, 0px))); overflow: auto; box-sizing: border-box;
+  padding: calc(4vmin * var(--ask-k, 1)) calc(5vmin * var(--ask-k, 1)); border-radius: 2.4vmin;
   background: var(--letterbox, #111); color: var(--on-dark, #fff);
   box-shadow: 0 0 0 .5vmin var(--on-dark, #fff);
-  font: 800 clamp(24px, 6.4vmin, 84px)/1.15 var(--font, system-ui, sans-serif);
+  font: 800 max(18px, calc(clamp(24px, 6.4vmin, 84px) * var(--ask-k, 1)))/1.15 var(--font, system-ui, sans-serif);
   text-align: center; pointer-events: auto;
 }
-.dnd-live.dnd-ask-big.dnd-ask-in-space { position: absolute; inset: 0; max-height: none; border-radius: inherit; }
+.dnd-live.dnd-ask-big.dnd-ask-in-space { position: absolute; inset: 0 0 var(--ask-under, 0px); z-index: 2; max-height: none; border-radius: inherit; }
 /* A grid cell is not positioned of its own; a placed panel already is (and must stay as it is). */
 .k-cell:has(> .dnd-ask-in-space), .k-cell:has(> .dnd-on-in-space) { position: relative; }
 /* (Mike, 2026-12-14) ON, in the person's notifications space: the space is the sign. The words as large as the space
@@ -114,13 +115,40 @@
 .dnd-live.dnd-ask-big .ml-dot, .dnd-live.dnd-ask-big .dnd-art, .dnd-live.dnd-ask-big .dnd-who { display: none; }
 .dnd-live.dnd-ask-big .ml-word { flex-basis: 100%; }
 .dnd-live.dnd-ask-big .dnd-btn {
-  cursor: pointer; min-height: max(64px, 12vmin); min-width: max(120px, 22vmin); padding: 0 1em; border-radius: 1em;
-  border: .5vmin solid currentColor; background: transparent; color: inherit; font: inherit; font-size: .8em;
+  cursor: pointer; min-height: max(48px, calc(max(64px, 12vmin) * var(--ask-k, 1))); min-width: max(80px, calc(max(120px, 22vmin) * var(--ask-k, 1))); padding: 0 .8em; border-radius: 1em;
+  border: max(2px, .5vmin) solid currentColor; background: transparent; color: inherit; font: inherit; font-size: max(16px, .8em);
 }
 .dnd-live.dnd-ask-big .dnd-btn[data-dnd-act="later"], .dnd-live.dnd-ask-big .dnd-btn[data-dnd-act="off"] {
-  font-size: .5em; min-height: max(48px, 8vmin); min-width: max(88px, 14vmin); border-width: .3vmin;
+  font-size: max(14px, .5em); min-height: max(44px, calc(max(48px, 8vmin) * var(--ask-k, 1))); min-width: max(64px, calc(max(88px, 14vmin) * var(--ask-k, 1))); border-width: max(2px, .3vmin);
 }
 .dnd-live.dnd-ask-big .dnd-btn:focus-visible { outline: .6vmin solid var(--on-dark, #fff); outline-offset: .4vmin; }
+/* While a large question is up, the microphone in the corner is not drawn: a see-through question (the person's own choice) sits over it
+   on a small screen, and two sets of words on top of each other cannot be read. It is back with the answer. */
+.kiosk:has(.dnd-ask-big) :is(.voice-mark, .voice-fix) { visibility: hidden; }
+/* THE LIGHT AROUND IT (Mike, 2026-12-31; dnd.js argues it): a bright tail goes round Yes and No, inside each one's border, and the
+   screen's edge breathes. Only transform and opacity are animated. Still: the same light, not moving. The words' own color and the
+   theme's accent, so it reads on every theme; the button's face stays plain behind its word. */
+.dnd-live[data-ask-glow] { --ask-face: var(--letterbox, #111); }
+.dnd-live.dnd-ask-in-space[data-ask-glow], .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .dnd-live[data-ask-glow] { --ask-face: var(--surface); }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"]) { position: relative; isolation: isolate; overflow: hidden; }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: conic-gradient(transparent 35%, var(--accent, currentColor) 72%, currentColor 98%, transparent);
+}
+.dnd-live[data-ask-glow="still"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { background: var(--accent, currentColor); }
+.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::after {
+  content: ""; position: absolute; z-index: -1; inset: max(5px, 1vmin); border-radius: .7em; background: var(--ask-face);
+}
+.dnd-ask-edge {
+  position: fixed; inset: 0; pointer-events: none; z-index: var(--z-floating, 900);
+  box-shadow: inset 0 0 0 max(6px, 1.2vmin) var(--on-dark, #fff), inset 0 0 max(40px, 12vmin) max(14px, 3vmin) var(--accent, #fff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dnd-live[data-ask-glow="move"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { animation: dnd-ask-round 2.8s linear infinite; }
+  .dnd-ask-edge[data-ask-glow="move"] { animation: dnd-ask-breathe 2.4s ease-in-out infinite alternate; }
+}
+@keyframes dnd-ask-round { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(1turn); } }
+@keyframes dnd-ask-breathe { from { opacity: .2; } to { opacity: 1; } }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
    still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
 .dnd-frame {
@@ -165,7 +193,7 @@
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 10vh);
   left: 50%; transform: translateX(-50%);
-  z-index: var(--z-floating, 900);
+  z-index: calc(var(--z-transport, 900) + 1);      /* the bar never covers an answer (Mike, 2026-12-31) */
   box-sizing: border-box;
   width: min(36em, calc(100% - 32px));
   max-height: 70vh; overflow: auto;
@@ -232,6 +260,11 @@
 .kiosk[data-panel-surface="veil"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space),
 .kiosk[data-panel-surface="clear"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) {
   background: var(--notice-veil, var(--surface)); color: var(--text); box-shadow: 0 0 0 .5vmin currentColor;
+}
+/* ...but not on a small screen, where it covers another panel's words line for line (looked at, 480 by 320, 2026-12-31): the theme's own
+   surface there. 600 px high or 900 wide is a small Pi screen or a phone; a bigger one has room round the question. */
+@media (max-height: 600px), (max-width: 900px) {
+  .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) { background: var(--surface); }
 }
 .kiosk[data-panel-surface="veil"] .notify-pop, .kiosk[data-panel-surface="clear"] .notify-pop { background: var(--notice-veil, var(--surface)); }
 .kiosk[data-panel-surface="veil"] .live-notices .live-note:not([data-urgent]),

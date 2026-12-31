@@ -21,16 +21,17 @@ from __future__ import annotations
 import re
 
 LEFT_OUT = frozenset({
-    "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "timeline", "progress", "page_records",      # health and records
+    "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "living_village", "timeline", "progress", "page_records",      # health and records
     "history", "history_choose", "history_map", "history_notes", # whose sayings somebody chose says what they believe
+    "news",                                               # which news somebody wants, or will not have, says what they think
     "puzzle_lock",                                        # what somebody hid, and how to open it
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })
 CARRIES = frozenset({
     "adventure", "algebra", "ask_ball", "band", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
-    "bedtime", "bricks", "calculator", "card_box", "card_sort", "clips", "clock", "comet", "comet_ambient", "crossword", "dice", "didyouknow", "dressup", "drum_pads", "electronics",
+    "bedtime", "bricks", "calculator", "card_box", "card_sort", "clips", "clock", "comet", "comet_ambient", "crossword", "dice", "didyouknow", "drawing", "dressup", "drum_pads", "electronics",
     "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hearts", "hello_window", "how_big", "indoor_weather", "instruments", "inventory", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
-    "livecams", "made", "maker_numbers", "maker_things", "maker_wires", "mixing_board", "module_maker", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
+    "livecams", "made", "maker_numbers", "maker_things", "maker_wires", "mixing_board", "module_maker", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "pico", "play_objects", "pond", "postcard_train",
     "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "readout", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
     "songofday", "songs", "sortbricks", "spelling", "sprint", "stackline", "stems", "stranded", "studio", "switchboard", "synth", "think_games", "town", "trivia", "video_maker", "video_quiz", "village",
     "wallpaper", "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "world_builder", "youtube",

@@ -168,7 +168,19 @@ try {
 
     // Somebody else's dashboard.
     let asked = 0; const s = await open('made', kept(), { state: kept({ what: built.id }), more: { sharedHere: () => true, makeMadeRow: () => { asked += 1; return login(); } } });
-    check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
+    check('*** on a dashboard shared with you and with no way to ask for theirs, it says so, and nothing of yours is offered ***', /can’t be reached/.test(s.el.textContent) && s.acts().join() === 'again' && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
+    {
+      localStorage.removeItem('nimrod.othersBuilt.ok'); let gives = { id: built.id, module: makeMade(built), by: 'Pat <b>' }, refuses = 0, set = []; const fail = (status) => Object.assign(new Error('no'), { status });
+      const others = { shown: async () => { if (refuses) throw fail(refuses); return gives; }, show: async (on) => { set.push(on); if (on === null) throw fail(403); refuses = on ? 0 : 403; } }, visit = () => open('made', kept(), { state: kept(), more: { sharedHere: () => true, othersBuilt: others } });
+      const a = await visit(); await wait(40); check('*** it says that it is custom, and whose, before anything of it shows ***', /Pat <b> built this/.test(a.el.textContent) && /did not come with Nimrod/.test(a.el.textContent) && !a.el.querySelector('p b') && !a.playing() && a.acts().join() === 'okay,others:off', a.el.textContent.slice(0, 160));
+      a.press('okay'); await wait(40); check('*** a yes shows it, and it plays ***', a.playing()); a.end(); const b = await visit(); await wait(40); check('it does not ask twice for the same one', b.playing()); b.end();
+      gives = { ...gives, id: 'other1' }; const c = await visit(); await wait(40); check('it does for another one', !c.playing() && c.acts()[0] === 'okay'); c.press('others:off'); await wait(40); check('*** the lock: none of them show, from anybody ***', J(set) === '[false]' && /turned off/.test(c.el.textContent) && !c.playing(), c.el.textContent.slice(0, 120)); c.end();
+      const d = await visit(); await wait(40); check('... on the next visit too, and it can be opened again', /turned off/.test(d.el.textContent) && d.acts().join() === 'others:on'); others.show = async () => { throw fail(403); }; d.press('others:on'); await wait(40); check('*** a screen in a room can not open it, and says why ***', /your own phone or computer/.test(d.el.textContent) && !d.playing()); d.end();
+      others.may = async () => ({ show: false, kid: true, ask: ['Pat <b>'] }); const k = await visit(); await wait(40); check('*** on a kid’s login there is no button to open it, and it says who to ask ***', /Ask Pat <b> to turn them on/.test(k.el.textContent) && !k.el.querySelector('p b') && k.acts().join() === 'again', k.el.textContent.slice(0, 160)); k.end();
+      others.may = async () => ({ show: false, kid: true, ask: [] }); const k2 = await visit(); await wait(40); check('... and with nobody connected, a grown-up', /Ask a grown-up/.test(k2.el.textContent) && k2.acts().join() === 'again'); k2.end(); delete others.may;
+      refuses = 409; const n = await visit(); await wait(40); check('*** not shared by whoever built it: it says so, and how they would ***', /isn’t shared with you/.test(n.el.textContent) && !n.playing() && n.acts().join() === 'again', n.el.textContent.slice(0, 140)); n.end();
+      refuses = 0; gives = { id: 'x', module: { format: 'nimrod.made.v9' }, by: '' }; const e = await visit(); await wait(40); check('one that can’t be read is not offered', /newer Nimrod/.test(e.el.textContent) && !e.acts().includes('okay')); e.end(); localStorage.removeItem('nimrod.othersBuilt.ok');
+    }
     check('nothing left open', hs.size === 0, hs.size);
   }
   section('which one is the panel\'s own');
@@ -201,7 +213,7 @@ try {
     // The Modules page itself, where the picture was a thin strip at 1264 wide (2026-12-29).
     for (const w of [390, 1040, 1264, 1600]) {
       const page = Object.assign(document.createElement('iframe'), { style: `position:fixed;left:-9999px;top:0;width:${w}px;height:800px` }); document.body.append(page);
-      await new Promise((yes) => { page.onload = yes; page.src = `../modules.html?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
+      await new Promise((yes) => { page.onload = yes; page.src = `/modules?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
       let box = null; for (let i = 0; i < 300 && !box; i += 1) { box = page.contentDocument.querySelector('#stage .mk-top [data-act="play"]') && page.contentDocument.getElementById('stage'); if (!box) await new Promise((yes) => setTimeout(yes, 50)); }
       await new Promise((yes) => setTimeout(yes, 200)); const f = box && fits(box); check(`*** the Modules page, ${w} wide: the picture can be seen ***`, !!f?.ok, J(f)); page.remove();
     }

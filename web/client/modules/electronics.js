@@ -18,10 +18,18 @@
 // room with, and whoever is there may not be able to stop it, so it RESTS after SOUND_REST_MS without a press (10 s, a
 // guess: long enough to hear that it works). The drawing goes on showing that it sounds. "Sound: on" turns it off for good.
 //
+// "FIND THE FAULT" (../circuit_faults.js) borrows the board. The person's own circuit waits in the page and is put back after; one with
+// a fault in it is never kept, and Delete is off meanwhile, because what it would delete is not what is on the board.
+//
+// *** ON ITS OWN (2026-12-31). ***  Mike, 2026-12-24: save what you build as its own module, even showing only the light. It is a SETTING
+// OF THIS PANEL, "What it shows", not a second module. FOR a second one: its own name in the list of modules. AGAINST, and it won:
+// the sound, the knobs and the row are all here already, one press goes from the bench to the light and back, and the panel is called
+// what the circuit is called (`titleNow`). Changed on a bench somewhere else, it follows. Deleted, the panel is a bench again.
+//
 // HARD-CODED, argued: Delete asks twice within DELETE_MS (5 s, as the brick builder does). No second press, no deletion.
 
 import { registerModule } from '../module.js';
-import { newBuild, normalizeBuild, exampleBuild, EXAMPLES, BUZZ_HZ } from '../circuit.js';
+import { newBuild, normalizeBuild, exampleBuild, contentsOf, EXAMPLES, BUZZ_HZ } from '../circuit.js';
 import { mountCircuitView } from '../electronics_view.js';
 import { bindWalk } from '../control_walk.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -41,6 +49,8 @@ export function savedCircuits(row) {
   return Object.entries(row || {}).filter(([k, v]) => k.startsWith(BUILD_PREFIX) && v && typeof v === 'object')
     .map(([, v]) => normalizeBuild(v)).filter(Boolean).sort((a, b) => b.updated - a.updated);
 }
+/** What makes two copies of a circuit the same one: everything but when it was kept. Pure. */
+const sameAs = (b) => { const { name, board, parts, program } = normalizeBuild(b); return JSON.stringify([name, board, parts, program]); };
 /** "Circuit 3": the first free number. */
 export function nextName(list) {
   const taken = new Set(list.map((b) => b.name));
@@ -52,7 +62,13 @@ export function nextName(list) {
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
     description: 'wire an ESP32, a breadboard, wires, resistors, knobs, buttons, LEDs and buzzers on the screen, and see whether it works '
-      + 'and why; by mouse, touch, keys or a switch' },
+      + 'and why; by mouse, touch, keys or a switch',
+    settings: [
+      { key: 'show', label: 'What it shows', kind: 'choice', default: 'bench', level: 'standard', keepWithPanel: true,
+        options: [{ value: 'bench', label: 'The bench, to build on' }, { value: 'board', label: 'One circuit on its own, to use' }, { value: 'lights', label: 'Only its lights' }] },
+      { key: 'what', label: 'Which circuit', kind: 'choice', default: '', level: 'standard', emptyLabel: 'The last one open in this panel', liveChoices: true, keepWithPanel: true,
+        options: [{ value: '', label: 'The last one open in this panel' }], note: 'Your circuits from the bench.', appliesWhen: (v) => ['board', 'lights'].includes(v?.show) },
+    ] },
   (ctx) => {
     const { mount, bus, state } = ctx;
     let shared = null; let view = null; let dead = false;
@@ -66,7 +82,8 @@ registerModule(
     const remember = (id) => { try { state?.set?.({ open: id }); } catch { /* this place only */ } };
     const btn = (act, label) => `<button type="button" class="el-btn" data-act="${act}">${label}</button>`;
     const EXTRA = `<div class="el-row"><p class="el-lab">Your circuits: <span data-name></span></p>${btn('prev', '◀ Previous')}${btn('next', 'Next ▶')}`
-      + `${btn('new', 'New, empty')}${btn('delete', 'Delete this one')}</div>`;
+      + `${btn('new', 'New, empty')}${btn('delete', 'Delete this one')}</div>`
+      + `<div class="el-row"><p class="el-lab">Show it without the bench</p>${btn('alone:board', 'The circuit on its own')}${btn('alone:lights', 'Only its lights')}</div>`;
 
     function sync() {
       if (!view) return;
@@ -75,7 +92,8 @@ registerModule(
       const q = (a) => view.el.querySelector(`[data-act="${a}"]`);
       view.el.querySelector('[data-name]').textContent = b.name;
       q('prev').disabled = q('next').disabled = !others;
-      q('delete').disabled = !kept;
+      q('delete').disabled = !kept || !!view.fault();
+      for (const a of ['alone:board', 'alone:lights']) q(a).disabled = !!view.fault();
       q('delete').textContent = armed > Date.now() ? 'Press again to delete it' : 'Delete this one';
     }
     const soundOn = () => state?.get?.()?.sound !== false;
@@ -118,8 +136,31 @@ registerModule(
       view.load(b);
       if (isKept) remember(b.id);
     }
+    /** The bench, or the circuit this panel was set to show, as it is kept now. */
+    function look() {
+      if (dead || !view) return;
+      const s = state?.get?.() || {};
+      const to = s.show === 'board' || s.show === 'lights' ? s.show : 'bench';
+      const it = to === 'bench' ? null : savedCircuits(row()).find((b) => b.id === (s.what || s.open));
+      if (it) {
+        if (open !== it.id || view.fault() || sameAs(it) !== sameAs(view.editor.get())) show(it, true);
+        shared?.startPolling?.();        // so a change made on another bench is heard
+      }
+      view.setFace(it ? to : 'bench');
+      sync();
+    }
+    const setMine = (patch) => { try { state?.set?.(patch); } catch (err) { console.error('electronics: what it shows', err); } look(); };
     function onAct(act) {
       const list = savedCircuits(row());
+      if (act === 'bench') { setMine({ show: 'bench' }); view.el.focus({ preventScroll: true }); return true; }
+      if (act.startsWith('alone:')) {
+        const b = view.editor.get();
+        if (view.fault()) return false;
+        if (!b.parts.length) { view.tell('Nothing is on the board yet.'); return false; }
+        if (!kept) persist(b);
+        setMine({ show: act.slice(6), what: open });
+        return true;
+      }
       if (act === 'prev' || act === 'next') {
         if (!list.length) return false;
         const i = list.findIndex((s) => s.id === open);
@@ -157,7 +198,7 @@ registerModule(
 
     return {
       async init() {
-        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; } catch { shared = null; }
+        try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; } catch { shared = null; }
         try { await state?.load?.(); } catch { /* nothing kept here */ }
         try { await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
         if (dead) return;
@@ -170,16 +211,18 @@ registerModule(
         offs.push(followPanelSpeaker(state, () => [tones]));
         for (const ev of ['pointerdown', 'keydown', 'input']) { mount.addEventListener(ev, pressed, true); offs.push(() => mount.removeEventListener(ev, pressed, true)); }
         for (const v of ['select', 'here']) offs.push(bus.subscribe(`${TYPE}/${v}`, pressed));
-        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist, onSound,
+        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist, onSound, onFault: () => sync(), rand: ctx.rand,
           minBlinkMs: () => minFlashPeriodMs(flashLimit(ctx)) });
         sync();
         if (!mine) view.tell('This one works. Turn the knob, or change a wire and see what it says.');
         offs.push(bindWalk(bus, TYPE, view.walk));
         for (const d of ['left', 'right', 'up', 'down']) offs.push(bus.subscribe(`${TYPE}/${d}`, () => view.press(d)));
         offs.push(bus.subscribe(`${TYPE}/here`, () => view.press('here')));
-        const off = shared?.subscribe?.(() => { if (!dead) sync(); });
-        if (typeof off === 'function') offs.push(off);
+        for (const from of [shared, state]) { const off = from?.subscribe?.(look); if (typeof off === 'function') offs.push(off); }
+        look();
       },
+      settingsChoices: () => ({ what: savedCircuits(row()).map((b) => { const has = contentsOf(b); return { value: b.id, label: has ? `${b.name} (${has})` : b.name }; }) }),
+      titleNow: () => (view && view.face() !== 'bench' ? view.editor.get().name : ''),
       onShow() { view?.render(); },
       onHide() { view?.pause(); tones?.setActive(false); try { (shared || state)?.flush?.(); } catch { /* fine */ } },
       destroy() {

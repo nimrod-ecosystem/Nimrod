@@ -20,6 +20,7 @@ import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'bedtime';
 export const TITLE = 'Bedtime song';
@@ -95,7 +96,7 @@ registerModule(
     const offs = [];
     const here = () => { try { return state?.get?.() || {}; } catch { return {}; } };
     const $ = (q) => root.querySelector(q);
-    const tell = (t) => { const el = root && $('[data-say]'); if (el && el.textContent !== t) el.textContent = t; };
+    const tell = (t) => { const el = root && $('[data-say]'); if (el && newWords(el, t)) el.textContent = t; };
     const btn = (act, label) => `<button type="button" class="n-btn is-tool" data-act="${act}" data-walk-key="${act}">${label}</button>`;
     const items = () => [{ key: 'toggle', label: begun !== null ? 'Stop' : 'Start', title: begun !== null ? 'stop the song' : 'start the bedtime song' }, { key: 'next_song', label: 'Next song', title: 'another lullaby' }];
     const own = createPanelButtons(ctx, { items, press: (k) => press(k), redraw: () => draw() });

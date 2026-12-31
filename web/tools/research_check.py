@@ -142,9 +142,16 @@ def check_packs(files, schema=None):
                 report[name]['errors'].append(f'{it["id"]}: a quote with nobody who said it')
             # (row 2.714, 2.715) a verse says where it is and in which Bible; a book has a title, and something to check it against
             for kind, field in (('verse', 'reference'), ('verse', 'translation'), ('book', 'title'), ('book', 'topics'),
-                                ('verse', 'sources'), ('book', 'sources')):
+                                ('verse', 'sources'), ('book', 'sources'), ('proverb', 'people'), ('proverb', 'note'), ('proverb', 'sources')):
                 if it.get('kind') == kind and not it.get(field):
                     report[name]['errors'].append(f'{it["id"]}: a {kind} with no {field}')
+            # (2026-12-31) A saying in a dialect says it in plain English too, and what it means, and who says that is what it means.
+            if it.get('kind') == 'proverb' and it.get('plain'):
+                for field, words in (('plain', 'plain English'), ('means', 'meaning')):
+                    if not (it.get(field) or {}).get('en'):
+                        report[name]['errors'].append(f'{it["id"]}: a saying in a dialect with no {words}')
+                if not (it.get('means_source') or {}).get('url'):
+                    report[name]['errors'].append(f'{it["id"]}: a meaning with no source')
     for name, pack in packs.items():
         no_level = 0
         for it in pack.get('items', []) if isinstance(pack.get('items'), list) else []:

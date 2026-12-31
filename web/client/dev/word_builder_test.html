@@ -147,7 +147,9 @@ try {
       && personWordLevel({ kid: true, wordLevel: 'everyone' }) === 'everyone' && personWordLevel({ wordLevel: 'adults' }) === 'adults'
       && personWordLevel({}) === null && personWordLevel(null) === null && personWordLevel({ kid: 'yes', wordLevel: 'x' }) === null);
     check('with several playing, the strictest; nobody with a choice, the screen\'s, as before', wordLevelFor('adults', []) === 'adults' && wordLevelFor('everyone', [{}, null]) === 'everyone'
-      && wordLevelFor('adults', [{}, { kid: true }]) === 'children' && wordLevelFor('children', [{ wordLevel: 'adults' }]) === 'adults' && wordLevelFor('everyone', [{ wordLevel: 'adults' }, {}]) === 'everyone');
+      && wordLevelFor('adults', [{}, { kid: true }]) === 'children' && wordLevelFor('everyone', [{ wordLevel: 'adults' }, {}]) === 'everyone');
+    check('*** a screen with a stricter choice of its own keeps it, whoever plays; one with none leaves it to the person (row 2.913) ***',
+      wordLevelFor('children', [{ wordLevel: 'adults' }]) === 'children' && wordLevelFor('adults', [{ wordLevel: 'everyone' }]) === 'everyone' && wordLevelFor(wordLevelFrom({ wordLevel: '' }), [{ wordLevel: 'adults' }]) === 'adults');
     {
       const rowsOf = { p1: {}, p2: { kid: true } }, subs = {}, seatFns = [];
       let seats = [], asked = [];

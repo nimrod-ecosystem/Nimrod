@@ -8,8 +8,9 @@
 // WHO WORKS HERE
 //   the device team's four stations (ai_office.js OFFICE_THEMES), with Design's furniture and progress objects. Beside the AI
 //     sessions they are here only while they have a job.
-//   each AI session open on this computer (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
-//     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs, and which session is which AI is not known here.
+//   each AI session open on the computers where they work (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
+//     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), under the name its AI picked (2026-12-30: "the more obvious
+//     thing be the name of the AI"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs.
 // WHERE THEY ARE: working, waiting (a lit lamp on the desk, and a lit plate) or asleep at their own desk; just finished, up and about in the break area.
 //
 // MOVING. A worker whose place changed walks there, along the aisles. Now and then somebody working goes for a coffee,
@@ -101,22 +102,32 @@ const strip = (svg) => {
   return `<g${id ? ` id="${id}"` : ''}>${s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, '')}</g>`;
 };
 
+const words = (k, v) => (typeof v === 'string' && v.trim() ? { [k]: v.trim().slice(0, ON_MAX) } : {});
 /** The `threads` of an answer from GET /office, checked: known states and kinds only. null when there is no list. PURE. */
 export function readThreads(v) {
   if (!Array.isArray(v)) return null;
   return v.filter((t) => t && typeof t.id === 'string' && /^[0-9a-f]{1,16}$/.test(t.id) && THREAD_STATES.includes(t.state)).slice(0, 60)
     .map((t) => ({ id: t.id, state: t.state, work: Object.hasOwn(WORK_LABELS, t.work) ? t.work : 'other',
+      ...(typeof t.ai === 'string' && /^[A-Za-z][A-Za-z0-9 '-]{0,23}$/.test(t.ai) ? { ai: t.ai } : {}),
+      ...(t.local === true ? { local: true } : {}), ...(t.room === true ? { room: true } : {}), ...words('label', t.label), ...words('on', t.on),
       ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 80) } : {}), ...(t.private === true ? { private: true } : {}),
       ...(typeof t.open === 'string' && /^session_[A-Za-z0-9]{8,64}$/.test(t.open) ? { open: t.open } : {}) }));
 }
 
-/** What a thread's nameplate says: its nickname, its title, "Private", or without any of them its kind of work. PURE. */
-export const threadName = (t) => t.nick || t.name || (t.private ? 'Private' : WORK_LABELS[t.work]);
-/** ...and the line under it. PURE. */
-export const threadDoing = (t) => (t.state === 'waiting' ? 'Waiting for an answer' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
+/** The longest label, two lines on a nameplate (team/threads.py ON_MAX). */
+export const ON_MAX = 40;
+/** What it is working on: what the owner typed, else what its AI said, else its title, or "Private"; '' when they are not told here. PURE. */
+export const threadTitle = (t) => t.label || t.on || t.name || (t.private ? 'Private' : '');
+/** The big line on a nameplate: its nickname, or the name its AI picked. "New here" for one that has not picked, and without any
+ *  names here its kind of work. PURE. */
+export const threadName = (t) => t.nick || t.ai || (t.local ? 'Local AI' : threadTitle(t) ? 'New here' : WORK_LABELS[t.work]);
+/** ...and the small one under it: what it is working on, else how it is doing, in a joke. PURE. */
+export const threadDoing = (t) => threadTitle(t) || (t.local && t.state === 'resting' ? (t.room ? 'Making room for you' : 'Asleep, no work yet') : t.state === 'waiting' ? 'Waiting for an answer' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
   : WORK_JOKES[t.work][(parseInt(t.id, 16) || 0) % 3]);
 /** The longer sentence, for pointing at a cubicle and for its card. PURE. */
 export function whoWords(t) {
+  // An AI of the house's own (team/local_ai.py): free, slower, and it gives way to people.
+  if (t.local) return `${t.state === 'working' ? 'Working right now.' : t.room ? 'It has work, and waits until the computer is free.' : 'Asleep until there is work for it and the computer is free.'} It runs on one of your own computers and costs nothing.`;
   const on = t.work === 'other' ? '' : ` Its kind of work: ${WORK_LABELS[t.work].toLowerCase()}.`;
   return `${{ working: 'Working right now.', waiting: 'Waiting for an answer.', finished: 'Finished in the last half hour.', resting: 'Open, with nothing to do.' }[t.state]}${on}`;
 }
@@ -140,12 +151,13 @@ export function plainLook(id) {
 /** The sentence about them, or ''. PURE. */
 export function roomWords(threads) {
   if (!threads) return '';
-  const n = (s) => threads.filter((t) => t.state === s).length, parts = [];
+  const n = (s) => threads.filter((t) => t.state === s && !(t.local && s === 'resting')).length, parts = [], asleep = threads.filter((t) => t.local && t.state === 'resting').length;
   if (n('working')) parts.push(`${n('working')} working`);
   if (n('waiting')) parts.push(`${n('waiting')} waiting for an answer`);
   if (n('finished')) parts.push(`${n('finished')} just finished`);
   if (n('resting')) parts.push(`${n('resting')} resting`);
-  return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open on this computer.';
+  if (asleep) parts.push(`${asleep} of your own asleep`);
+  return parts.length ? `AIs here: ${parts.join(', ')}.` : 'No AI is open right now.';
 }
 
 /**
@@ -207,6 +219,8 @@ const walls = (d, cw, c, n) => `<rect x="${r1(d.x - cw / 2)}" y="${d.y - 172}" w
   + `<rect x="${r1(d.x - cw / 2)}" y="${d.y - 178}" width="${cw}" height="10" fill="${c.post}"/>`
   + [-1, 1].map((k) => `<path d="M${r1(d.x + k * cw / 2)} ${d.y - 178}v196h${-k * 9}v-196Z" fill="${c.post}"/>`).join('');
 const decor = (d, cw, n) => at(d.x - cw / 2 + 38, d.y - 128, PUT_UP[n % PUT_UP.length]) + at(d.x + cw / 2 - 38, d.y - 124, PUT_UP[(n * 3 + 2 + Math.floor(n / 5)) % PUT_UP.length]);
+// Beside an AI of the house's own: the computer it runs on, where the others have the tool of their work.
+const TOWER = '<rect x="-14" y="-46" width="28" height="46" rx="3" fill="#5f7079" stroke="#2a1e12" stroke-width="2"/><path d="M-8 -38h16M-8 -31h16" stroke="#2a1e12" stroke-width="2.4"/><circle cy="-12" r="4" fill="#6abf69" stroke="#2a1e12" stroke-width="1.4"/>';
 const TOOL = {
   lights: '<path d="M-4 0v-16h8v16Z" fill="#8a8a92"/><circle cy="-28" r="14" fill="#f6d77a" stroke="#2a1e12" stroke-width="2"/>',
   devices: '<rect x="-17" y="-22" width="34" height="22" rx="3" fill="#2f4a3a" stroke="#2a1e12" stroke-width="2"/><circle cx="-8" cy="-11" r="4" fill="#d9534a"/><circle cx="6" cy="-11" r="4" fill="#6abf69"/>',
@@ -224,14 +238,14 @@ const TOOL = {
 const LAMP = '<g class="ao-lamp"><g class="glow"><circle cy="-44" r="46" fill="#ffc21f" opacity=".32"/><circle cy="-44" r="30" fill="#ffc21f" opacity=".5"/></g>'
   + `<path d="M-15 -28v-14a15 15 0 0 1 30 0v14Z" fill="#ffb000" stroke="${ink}" stroke-width="2.6"/><path d="M-7 -34v-8a7 7 0 0 1 6 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="-21" y="-28" width="42" height="28" rx="4" fill="#4a4a52" stroke="${ink}" stroke-width="2.6"/></g>`;
 const nameplate = (d, t, room) => {
-  const lines = nameLines(threadName(t)), says = threadDoing(t), w = Math.min(room, 34 + Math.max(...lines.map((l) => l.length * 11), says.length * 9)), h = 28 + lines.length * 22;
+  const big = nameLines(threadName(t), NAME_LINE).slice(0, 1), says = nameLines(threadDoing(t), NAME_LINE + 5), w = Math.min(room, 34 + Math.max(...big.map((l) => l.length * 12.5), ...says.map((l) => l.length * 9))), h = 33 + says.length * 19;
   const fit = (s, px) => (s.length * px > w - 14 ? ` textLength="${r1(w - 18)}" lengthAdjust="spacingAndGlyphs"` : '');
   return at(d.x, d.y + 8, (t.state === 'waiting' ? `<rect class="glow" x="${r1(-w / 2 - 6)}" y="-6" width="${r1(w + 12)}" height="${h + 12}" rx="12" fill="#ffc21f"/>` : '') + `<rect x="${r1(-w / 2)}" width="${r1(w)}" height="${h}" rx="7" fill="${t.state === 'waiting' ? '#f6d77a' : '#fbf6ec'}" stroke="${ink}" stroke-width="2.4"/>`
-    + lines.map((l, i) => `<text y="${21 + i * 22}" text-anchor="middle" ${FONT} font-size="20"${fit(l, 11)} fill="${ink}">${esc(l)}</text>`).join('')
-    + `<text y="${h - 9}" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-size="16.5" font-style="italic"${fit(says, 8.6)} fill="${ink}">${esc(says)}</text>`);
+    + big.map((l) => `<text y="22" text-anchor="middle" ${FONT} font-size="23"${fit(l, 12.5)} fill="${ink}">${esc(l)}</text>`).join('')
+    + says.map((l, i) => `<text y="${43 + i * 19}" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-size="16.5"${threadTitle(t) ? '' : ' font-style="italic"'}${fit(l, 8.6)} fill="${ink}">${esc(l)}</text>`).join(''));
 };
-const deskOf = (d, c, work) => at(d.x, d.y, `<rect x="-92" y="-84" width="184" height="12" rx="3" fill="${c.desk}" stroke="${ink}" stroke-width="2.6"/><rect x="-84" y="-72" width="30" height="72" fill="${c.desk}" stroke="${ink}" stroke-width="2.4"/><path d="M-78 -48h18M-78 -24h18M80 -72V0" stroke="${ink}" stroke-width="5"/>`
-  + `<path d="M-32 -86L-38 -122H24L30 -86Z" fill="#3f4a52" stroke="${ink}" stroke-width="2.4"/>` + (work ? at(64, -84, TOOL[work]) : ''));
+const deskOf = (d, c, work, local) => at(d.x, d.y, `<rect x="-92" y="-84" width="184" height="12" rx="3" fill="${c.desk}" stroke="${ink}" stroke-width="2.6"/><rect x="-84" y="-72" width="30" height="72" fill="${c.desk}" stroke="${ink}" stroke-width="2.4"/><path d="M-78 -48h18M-78 -24h18M80 -72V0" stroke="${ink}" stroke-width="5"/>`
+  + `<path d="M-32 -86L-38 -122H24L30 -86Z" fill="#3f4a52" stroke="${ink}" stroke-width="2.4"/>` + (local ? at(64, -84, TOWER) : work ? at(64, -84, TOOL[work]) : ''));
 
 // ---- the break area's things, each standing on 0 0, about 240 wide ----
 // Two to a sofa: a figure is as wide as half of one.
@@ -376,9 +390,9 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
     s += row.map((d) => walls(d, plan.cellW, c, d.n + r) + (d.p ? decor(d, plan.cellW, d.n + r) : '')).join('') + row.map((d) => (d.p && !d.p.back ? d.p.art : '')).join('');
     for (const d of row) {
       const p = d.p;
-      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null) + (p?.state === 'waiting' ? at(d.x - 62, d.y - 84, LAMP) : ''); if (p && labels) s += nameplate(d, p, plan.cellW - 10);
+      if (!p?.sid) { s += deskOf(d, c, p ? p.work : null, p?.local) + (p?.state === 'waiting' ? at(d.x - 62, d.y - 84, LAMP) : ''); if (p && labels) s += nameplate(d, p, plan.cellW - 10);
         // The whole cubicle is the button: pointing at it says more, and a press opens its card (modules/ai_office.js).
-        if (p) { const say = esc(`${threadName(p)}. ${whoWords(p)}`); s += `<rect class="ao-cell" data-ao-who="${p.id}" role="button" tabindex="0" aria-label="${say}" x="${r1(d.x - plan.cellW / 2 + 4)}" y="${d.y - 214}" width="${plan.cellW - 8}" height="290" rx="8" fill="#fff" fill-opacity="0" style="cursor:pointer"><title>${say}</title></rect>`; }
+        if (p) { const say = esc(`${threadName(p)}. ${threadTitle(p) ? `${threadTitle(p)}. ` : ''}${whoWords(p)}`); s += `<rect class="ao-cell" data-ao-who="${p.id}" role="button" tabindex="0" aria-label="${say}" x="${r1(d.x - plan.cellW / 2 + 4)}" y="${d.y - 214}" width="${plan.cellW - 8}" height="290" rx="8" fill="#fff" fill-opacity="0" style="cursor:pointer"><title>${say}</title></rect>`; }
         continue; }
       const kind = kindOf(p.sid), away = p.sid === user;
       s += at(d.x, d.y, T.stations[p.sid].furniture(), STATION);

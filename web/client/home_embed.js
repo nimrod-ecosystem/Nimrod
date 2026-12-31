@@ -61,7 +61,7 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
       navigate: () => {},
       reloadPage: () => { rebuild().catch((err) => console.error('home_embed: rebuild', err)); },
       storage: memoryStorage(), session: memoryStorage(),
-      sources: createLocalMediaSources(),
+      sources: createLocalMediaSources({ user: user || personHost?.user || null }),
       embedded: true,
       dashboardModule: true,
       ...(host ? { host } : {}),

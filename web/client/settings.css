@@ -411,6 +411,25 @@
 .st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl) { padding: 2px clamp(6px, 1vmin, 10px); font-size: clamp(0.78rem, 1.5vmin, 0.95rem); }
 .st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl):not(.on) { background: none; }
 .st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl) .st-hint { display: none; }
+/* ---- 2026-12-30 (row 2.913): SORT AND FILTER, AND SECTIONS THAT FOLD (settings.js `byRows`, `folded`). ---- */
+.st-find { flex-wrap: wrap; }
+.st-find .st-find-in { flex-basis: 10em; }
+.st-find [data-by][aria-pressed="true"] { text-shadow: none; background: var(--link, CanvasText); border-color: var(--link, CanvasText); color: var(--bg, Canvas); font-weight: 700; }
+.st-by { display: grid; grid-template-columns: minmax(4.5em, auto) minmax(0, 1fr); align-items: center; gap: 6px; }
+.st-by > .st-item { align-items: center; align-content: center; padding: 2px clamp(6px, 1vmin, 10px); min-height: 44px; font-size: clamp(0.85rem, 1.8vmin, 1.05rem); }
+.st-by > .st-item:not(.on) { background: none; }
+.st-by > .st-item .st-hint { display: none; }
+.st-by > .st-item .st-label::after, .st-opens .st-label:has(> .st-for)::after { content: none; }
+.st-fold {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; min-height: 44px; text-align: left; font-family: inherit; cursor: pointer;
+  border: 0; border-top: 1px solid var(--border, currentColor); background: none;
+}
+.st-fold > span:first-child { font-weight: 700; color: var(--text, CanvasText); }
+.st-fold > span:first-child::before { content: "\25B8\00a0\00a0"; }
+.st-fold[aria-expanded="true"] > span:first-child::before { content: "\25BE\00a0\00a0"; }
+.st-fold-has { letter-spacing: 0; text-transform: none; color: var(--text, CanvasText); overflow-wrap: anywhere; }
+.st-fold:focus-visible, .st-fold:hover { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; border-radius: 10px; }
 /* Who a row is for: small, and never by colour alone (it is words). */
 .st-for { font-size: 0.8em; font-weight: 400; letter-spacing: 0; text-transform: none; color: inherit; }
 .st-for::before { content: "\00a0 · "; }

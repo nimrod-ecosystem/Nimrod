@@ -440,6 +440,8 @@ const PAINTS = {
   brass: (id, c) => sweep(id, [1, 1], [[0, toward(c, '#fff4c8', 0.5)], [0.5, c], [1, toward(c, '#3a2a10', 0.35)]]),
   iron: (id, c) => sweep(id, [0, 1], [[0, lit(c, 0.15)], [1, c]]),
   stone: (id, c) => repeat(id, 48, 48, `<rect width="48" height="48" fill="${c}"/>${[[6, 8, 2], [30, 14, 1.6], [16, 32, 2.2], [40, 38, 1.4], [24, 4, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dim(c, 0.22)}"/>`).join('')}<path d="M0 24H22M26 24H48" stroke="${dim(c, 0.15)}" stroke-width="1.2"/>`),
+  brick: (id, c) => repeat(id, 48, 32, `<rect width="48" height="32" fill="${lit(c, 0.55)}"/><path d="M1 1H47V15H1ZM-23 17H23V31H-23ZM25 17H71V31H25Z" fill="${c}"/><path d="M1 15H47M-23 31H23M25 31H71" stroke="${dim(c, 0.25)}" stroke-width="1.6"/>`),
+  grass: (id, c) => repeat(id, 36, 28, `<rect width="36" height="28" fill="${c}"/><path d="M4 12L6 3L8 12M20 9L23 1L25 9M12 26L15 16L17 26M28 24L30 15L33 24" fill="none" stroke="${dim(c, 0.22)}" stroke-width="1.6"/><path d="M10 9L11 4M30 7L31 2M22 24L23 18" fill="none" stroke="${lit(c, 0.2)}" stroke-width="1.4"/>`),
   glass: (id, c) => sweep(id, [1, 1], [[0, '#ffffff', 0.55], [0.4, c, 0.35], [1, c, 0.5]]),
   fabric: (id, c) => repeat(id, 8, 8, `<rect width="8" height="8" fill="${c}"/><path d="M0 2H8M0 6H8" stroke="${lit(c, 0.18)}" stroke-width="1.2"/><path d="M2 0V8M6 0V8" stroke="${dim(c, 0.15)}" stroke-width="1.2"/>`),
   fur: (id, c) => repeat(id, 14, 14, `<rect width="14" height="14" fill="${c}"/>${[[2, 12, 4, 3], [7, 13, 9, 5], [11, 11, 13, 4], [4, 6, 6, 0], [10, 6, 12, 0]].map(([a, b, x, y], i) => `<path d="M${a} ${b}Q${a + 1} ${(b + y) / 2} ${x} ${y}" fill="none" stroke="${i % 2 ? lit(c, 0.22) : dim(c, 0.22)}" stroke-width="1.3" stroke-linecap="round"/>`).join('')}`),

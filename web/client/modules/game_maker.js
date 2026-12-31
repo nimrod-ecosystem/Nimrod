@@ -29,6 +29,7 @@ import { BY_MOST, TEXT_MOST, cleanBy, makeShare, readShare, readShareFile } from
 import { createRun, buttonsOf } from '../game_run.js';
 import { isThing, fieldFace, moveField, acrossField } from '../game_field.js';
 import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords, pictureSvg } from '../game_pieces.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'game_maker';
 export const TITLE = 'Game Maker';
@@ -234,7 +235,7 @@ registerModule(
       if (had) ([...stage.querySelectorAll('button')].find((b) => (b.dataset.press || b.dataset.act) === had) || stage.querySelector('button'))?.focus({ preventScroll: true });
       // Read out: the words, and only when they are new.
       const words = [...of('words').map(([id]) => v.words[id]), wait].filter(Boolean).join(' '), hear = q('[data-hear]');
-      if (hear && hear.textContent !== words) hear.textContent = words;
+      if (hear && newWords(hear, words)) hear.textContent = words;
       light?.restart();
     }
     function beat() {
@@ -382,7 +383,7 @@ registerModule(
       fresh.innerHTML = lookPage();
       const pairs = (sel) => { const a = [...el.querySelectorAll(sel)], b = [...fresh.querySelectorAll(sel)]; return a.map((x, i) => [x, b[i]]).filter(([, y]) => y); };
       for (const [x, y] of pairs('[data-e]')) if (x.value !== y.value) x.value = y.value;
-      for (const [x, y] of pairs('h2,[data-note],[data-advice]')) if (x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML;
+      for (const [x, y] of pairs('h2,[data-note],[data-advice]')) if (newWords(x, y.innerHTML, x.innerHTML)) x.innerHTML = y.innerHTML;
       for (const [x, y] of pairs('.gm-rules li')) [...x.childNodes].forEach((n, i) => { if (n.nodeType === 3) n.textContent = y.childNodes[i]?.textContent ?? ''; });
     }
     const apply = (s = {}) => { cfg = { ...DEFAULTS }; for (const k of Object.keys(DEFAULTS)) if (s?.[k] !== undefined) cfg[k] = s[k]; };

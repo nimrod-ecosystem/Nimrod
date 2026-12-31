@@ -68,13 +68,14 @@ export function pickQuestion(cands, { expectedOf = () => null, stats = {}, recen
 
 /**
  * A `chooser` for adaptive_play.js `deal` (its pool is [{ id, rating, item }] and it passes the player's rating):
- * the same draw, with the chance from the ladder's Elo. `statsFor()` / `now()` / `rand` as above.
+ * the same draw, with the chance from the ladder's Elo. `statsFor()` / `now()` / `rand` as above; `stats` in the pool's options is what
+ * the player's own record holds (shown.js), under what the caller counted.
  */
 export function ladderChooser({ statsFor = () => ({}), now = () => 0, rand = Math.random, scale = RATING_DEFAULTS.scale,
   target = FIT_DEFAULTS.target, width = FIT_DEFAULTS.width } = {}) {
-  return (pool, { playerRating = RATING_DEFAULTS.start, recentIds = [] } = {}) => pickQuestion(pool, {
+  return (pool, { playerRating = RATING_DEFAULTS.start, recentIds = [], stats = {} } = {}) => pickQuestion(pool, {
     expectedOf: (q) => chanceOf(playerRating, q.rating, scale),
-    stats: statsFor(), recent: recentIds, now: now(), rand, target, width,
+    stats: { ...stats, ...statsFor() }, recent: recentIds, now: now(), rand, target, width,
   });
 }
 

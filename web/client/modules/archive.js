@@ -54,6 +54,7 @@ import { stallFields, createStallReporter } from '../playback_stall.js';
 // on the Media page and used by any Internet Archive panel that picks it - YouTube's preset pattern (youtube.js).
 import { createPresetLibrary } from '../presets.js';
 import { followPerson } from '../person_known.js';
+import { createShown } from '../shown.js';
 import {
   parseArchiveId, parseItemList, itemListText, fetchItem, playableFiles, itemView, whatItHolds, itemType,
   embedUrl, tileUrl, itemAddress, ARCHIVE_MESSAGES, FILES_MAX_DEFAULT, FRAME_FOR, ITEMS_MAX, searchArchive, searchKindWords,
@@ -213,6 +214,9 @@ registerModule(
     let loading = false;
     let fileAt = -1;
     let played = new Set();        // shuffle: the files of this item already played
+    const heard = createShown(ctx, 'archive', { rand });      // what this person has been played, on this device (shown.js)
+    const nameOf = (i) => `${currentId()}/${files.files[i].name}`;
+    const draw = (from) => { const id = heard.next(from.map(nameOf)); return from.find((i) => nameOf(i) === id) ?? from[0]; };
     let history = [];              // for "previous"
     let el = null;                 // the <audio> or <video>
     let elKind = '';
@@ -400,6 +404,7 @@ registerModule(
       if (history.length > n) history = history.slice(-n);
       fileAt = idx;
       played.add(idx);
+      heard.showed(nameOf(idx));
       const f = list[idx];
       ensureBus();
       if (!el || elKind !== f.kind) makeEl(f.kind);
@@ -423,7 +428,7 @@ registerModule(
         const left = [];
         for (let i = 0; i < n; i += 1) if (!played.has(i)) left.push(i);
         if (!left.length) return null;
-        return left[Math.min(left.length - 1, Math.floor(rand() * left.length))];
+        return draw(left);
       }
       return fileAt + 1 < n ? fileAt + 1 : null;
     }
@@ -435,7 +440,7 @@ registerModule(
       // 'again', a one-item list going "round again", or a press on Next at the end: from the top.
       played = new Set();
       history = [];
-      playFile(cfg.order === 'shuffle' ? Math.floor(rand() * files.files.length) : 0, { push: false });
+      playFile(cfg.order === 'shuffle' ? draw(files.files.map((_, i) => i)) : 0, { push: false });
     }
 
     function onEnded() {
@@ -828,6 +833,7 @@ registerModule(
       destroy() {
         stallReport.gone();
         dead = true;
+        heard.destroy();
         loadGen += 1;
         try { offPerson?.(); } catch { /* gone */ }
         try { presetsLib?.destroy(); } catch { /* gone */ }

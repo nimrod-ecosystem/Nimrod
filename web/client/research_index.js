@@ -56,9 +56,11 @@ export const RESEARCH_KINDS = Object.freeze(['fact', 'quote', 'word']);
 //   verse   a Bible verse: `text`, `reference` ("John 3:16"), `translation` (named, because the words differ between them).
 //   book    a book somebody may read with a club: `title`, `author`, `topics` [{ topic, about }], and `text`, what it is about
 //           in one or two sentences of our own. From published summaries and reviews, never the book's own words.
-// Both only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
+//   proverb a folk saying (row 2.907, 2026-12-30): `people`, whose it is; `note`, who wrote it down; `original`, the same in its own
+//           language; `plain`, a dialect's words in plain ones; `means`, what it means, and `meansSource`, who says so when its book does not. Its `when` is when it was WRITTEN DOWN, so it is on no timeline of what happened.
+// All only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
 // than none, and a topic a book does not have would be read out to a club.
-export const NAMED_KINDS = Object.freeze(['verse', 'book']);
+export const NAMED_KINDS = Object.freeze(['verse', 'book', 'proverb']);
 export const BOOK_TOPICS_MAX = 12;      // a short list, as asked for; more than a dozen is a page to read, not a list
 /** The kinds the second pass checks against a source: "Only checked ones" applies to these. */
 export const CHECKED_KINDS = Object.freeze(['fact', 'quote']);
@@ -70,6 +72,17 @@ export const PACK_ITEMS_MAX = 2000;
 
 const str = (v, max = TEXT_MAX) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const strList = (v, max = 40) => (Array.isArray(v) ? v.map((x) => str(x, 80).toLowerCase()).filter(Boolean).slice(0, max) : []);
+
+/** Words kept by language, `{ en: "...", es: "..." }`, or one string, which is English. As `{ en }` with only words in it, or null. PURE. */
+export function byLanguage(v, max = 300) {
+  const all = typeof v === 'string' ? { en: v } : v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const out = Object.fromEntries(Object.entries(all).filter(([k]) => /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(k)).map(([k, w]) => [k.toLowerCase(), str(w, max)]).filter(([, w]) => w));
+  return Object.keys(out).length ? out : null;
+}
+// The language the site is read in. English until it can be chosen (the plan for other languages, 2026-12-31); this is the one place to change for it.
+export const readIn = () => 'en';
+/** Those words in `lang`, or the language without its country, or English. PURE. */
+export const inLanguage = (v, lang = readIn()) => (typeof v === 'string' ? v : v ? v[lang] || v[String(lang).split('-')[0]] || v.en || '' : '');
 
 function cleanSources(v) {
   if (!Array.isArray(v)) return [];
@@ -121,6 +134,14 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
     if (raw.more === true) item.more = true;                // verse_more.js has more to say about it
     const note = str(raw.note, 300);
     if (note) item.note = note;                             // how its words came to be written down (a saying kept by mouth)
+  }
+  if (kind === 'proverb') {
+    item.people = str(raw.people, 80);
+    if (!item.people) return { item: null, problem: `${id}: a proverb with nobody whose it is` };
+    for (const k of ['note', 'original']) { const v = str(raw[k], 300); if (v) item[k] = v; }
+    for (const k of ['plain', 'means']) { const v = byLanguage(raw[k]); if (v) item[k] = v; }
+    const from = cleanSources([raw.means_source])[0];
+    if (from) item.meansSource = from;
   }
   if (kind === 'book') {
     item.title = str(raw.title, 200); item.author = str(raw.author, 200);
@@ -395,11 +416,21 @@ export function find(index, q = {}) {
   return out.slice(0, limit);
 }
 
+// A SAYING IN ANOTHER LANGUAGE OR DIALECT (2026-12-31). Mike, of a Jamaican one: "it seems to be in Jamaican, so I don't know what it says. So
+// if they're in a different language, they should be translated to English. or whatever your language is set at." `plain` is the saying in
+// plain words, by language, and it is what is shown big, said aloud and searched; the words as the book has them are under it.
+/** A proverb's words for somebody reading in `lang`. PURE. */
+export const sayingOf = (item, lang) => inLanguage(item.plain, lang) || item.text;
+/** The saying as it was written down, when that is not what `sayingOf` gives. PURE. */
+export const writtenAs = (item, lang) => (inLanguage(item.plain, lang) ? item.text : item.original || '');
+/** "Kanuri proverb". PURE. */
+export const proverbOf = (item) => `${item.people} proverb`;
 /** What a screen says or shows for an item, in one line: a quote with who said it, a word with its meaning. PURE. */
 export function itemLine(item) {
   if (!item) return '';
   if (item.kind === 'quote') return `“${item.text}” (${item.speaker}${item.work ? `, ${item.work}` : ''})`;
   if (item.kind === 'verse') return `“${item.text}” (${item.reference}, ${item.translation})`;
+  if (item.kind === 'proverb') return `“${sayingOf(item)}” (${proverbOf(item)})`;
   if (item.kind === 'book') return `${item.title}${item.author ? ` by ${item.author}` : ''}`;
   if (item.kind === 'word') return item.definition ? `${item.word}: ${item.definition}` : item.word;
   return datesInText(item.text);

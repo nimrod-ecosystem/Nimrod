@@ -51,6 +51,15 @@ export function haBridgeFrom({ search = (typeof location !== 'undefined' ? locat
   return kept && isLoopbackUrl(kept) ? kept.replace(/\/+$/, '') : null;
 }
 
+/** The address the bridge has unless somebody moved it (nimrod-ha-bridge.py PORT). Called only from a press (home_setup.js). */
+export const HA_BRIDGE_USUAL = 'http://127.0.0.1:8766';
+/** Did this screen's launcher say there is no bridge, or no policy to reach one? Then a press must not try either. PURE. */
+export function bridgeIsOff(search = (typeof location !== 'undefined' ? location.search : '')) {
+  try { return new URLSearchParams(search || '').get(HA_BRIDGE_PARAM) === 'off'; } catch { return false; }
+}
+/** A press found it: kept as the launcher's own would be. */
+export const rememberBridge = (base, storage = defaultStorage()) => haBridgeFrom({ search: `?${HA_BRIDGE_PARAM}=${encodeURIComponent(base)}`, storage });
+
 /** The buttons a thing shows: its domain's, among the actions the bridge says it has. PURE. */
 export function buttonsFor(thing = {}) {
   const have = new Set(thing.actions || []);
@@ -102,6 +111,10 @@ export function createHaClient({ base = null, fetchImpl = (...a) => globalThis.f
     usable,
     status: () => ask('GET', '/ha/status'),
     states: () => ask('GET', '/ha/states'),
+    // (row 2.912, home_setup.js) setting it up: the address and key, what Home Assistant has, and what this screen may use.
+    connect: (url, token) => ask('POST', '/ha/connect', { url, token }),
+    entities: () => ask('GET', '/ha/entities'),
+    choose: (entityId, on, label = '') => ask('POST', '/ha/choose', { entity_id: entityId, on: !!on, label }),
     call: (entityId, action) => ask('POST', '/ha/call', { entity_id: entityId, action }),
     // (2026-12-17, status_light.js) the status light: 'emergency' | 'call' | 'dnd' | null.
     show: (status) => ask('POST', '/ha/show', { status: status ?? null }),

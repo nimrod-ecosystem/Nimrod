@@ -24,6 +24,8 @@
 // NOT YET: a copy in the person's Nimrod folder, as recipes have, so that their other computer has them too.
 
 const BODY = ['hips', 'leftUpperLeg', 'rightUpperLeg'];          // as model_moves.js canMove, which is only loaded when something moves
+import { keptPlace } from './auth.js';
+
 const DB = 'nimrod-models', STORE = 'models', MINE = 'mine:';
 export const isMine = (of) => of.startsWith(MINE);
 export const mineOf = (id) => MINE + id;
@@ -34,7 +36,7 @@ export function moveName(clip, model, n = 0, of = 1) {
   const s = String(clip).replace(/^.*\|/, '').replace(/_+/g, ' ').trim();
   return s && !/^(mixamo\.com|take ?\d*|animation ?\d*|action|scene|movement \d+)$/i.test(s) ? s.slice(0, 60) : of > 1 ? `${model} ${n + 1}` : model;
 }
-export function createModelsKept({ idb = null, dbName = DB, now = () => Date.now(), read = null } = {}) {
+export function createModelsKept({ idb = null, dbName = null, now = () => Date.now(), read = null } = {}) {
   const known = new Map(), open = new Map();           // id -> { id, name, tags, scale }; id -> { look } or { wait: [later] } or { bad }
   /** The kept row of the same files, byte for byte, or null. Sizes are looked at first, so nearly always nothing is read. */
   async function already(files, m) {
@@ -53,7 +55,7 @@ export function createModelsKept({ idb = null, dbName = DB, now = () => Date.now
     const from = idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     if (!from) return Promise.reject(new Error('this browser keeps nothing'));
     return new Promise((yes, no) => {
-      const r = from.open(dbName, 1);
+      const r = from.open(dbName || keptPlace(DB), 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' }); };
       r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error);
     });

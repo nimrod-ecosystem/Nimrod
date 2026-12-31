@@ -50,10 +50,11 @@ import {
 } from '../music_spotify.js';
 import { connectHelperHtml, callbackAccepted, copyText, CONNECT_WORDS, SPOTIFY_DASHBOARD_URL, SPOTIFY_DASHBOARD_ADDRESS } from '../spotify_connect.js';
 import { createMusicRouter, messageFor } from '../music_player.js';
-import { createSpotifyPlayer, imageOf, SPOTIFY_MESSAGES, FIRST_LOOK_MS, END_SLACK_MS, IDLE_LOOK_MS } from '../music_spotify.js';
-import { createMusicPicker, RECENT_CAP } from '../music_pick.js';
+import { createSpotifyPlayer, imageOf, SPOTIFY_MESSAGES, FIRST_LOOK_MS, END_SLACK_MS, IDLE_LOOK_MS, HAND_SONGS, RETRY_MS } from '../music_spotify.js';
+import { LIKED_URI, normalizeSource, describeSource } from '../music_favourites.js';
+import { createMusicPicker, bandWeights, BAND_LEANS, RECENT_CAP } from '../music_pick.js';
 import { createPlays, memoryPlayStore, panelPlays } from '../plays.js';
-import { pick, mulberry32, statsFromEvents } from '../rng.js';
+import { pick, weightOf, mulberry32, statsFromEvents } from '../rng.js';
 import { spotifyRef } from '../recommend.js';
 import { showsAtLevel } from '../settings_fields.js';
 import { SETTINGS as MUSIC_SETTINGS } from '../modules/music.js';
@@ -623,7 +624,7 @@ const FAVS = normalizeFavourites([
         t.tracks[0].channel === 'ar0' && t.tracks[0].durationSec === 180, J(t.tracks[0]));
       const al = await sp.tracks('spotify:album:4aawyAB9vmqN3uQ7FjRGTy');
       check('an album\'s songs come from /albums/{id}/tracks', al.ok && al.tracks.length === 2);
-      check('an artist is not listed (Spotify removed top tracks): it plays in Spotify\'s order', (await sp.tracks('spotify:artist:4aawyAB9vmqN3uQ7FjRGTy')).reason === 'no-tracks');
+      check('a show is not listed: it plays in Spotify\'s order', (await sp.tracks('spotify:show:4aawyAB9vmqN3uQ7FjRGTy')).reason === 'no-tracks');
       await sp.playTracks({ uris: [`spotify:track:${T22(9)}`], device: '' });
       const put = f.calls.filter((c) => c.method === 'PUT').at(-1);
       check('one chosen song is played as uris, on the device', put.url.endsWith('/me/player/play?device_id=d1') && J(JSON.parse(put.body)) === J({ uris: [`spotify:track:${T22(9)}`] }));
@@ -633,6 +634,37 @@ const FAVS = normalizeFavourites([
       check('the next one goes in the queue, on the same device', qc.method === 'POST'
         && qc.url === `https://api.spotify.com/v1/me/player/queue?uri=${encodeURIComponent(`spotify:track:${T22(8)}`)}&device_id=d1`, qc.url);
       check('*** still every request to Spotify, none to this site ***', f.calls.every((c) => /^https:\/\/(accounts|api)\.spotify\.com\//.test(c.url)));
+    }
+    {
+      // (2026-12-31) An artist, read by album; and Liked Songs, with its own permission.
+      const AR = '4aawyAB9vmqN3uQ7FjRGTy';
+      const [A1, A2] = ['1'.repeat(22), '2'.repeat(22)];
+      const song = (n, name, artist = AR) => ({ ...tr(n, artist), name });
+      const storage = mem();
+      const signIn = (scopes) => storage.setItem(tokenKey('abc'), JSON.stringify({ access: 'A', refresh: 'R', expiresAt: Date.now() + 3600e3, scopes }));
+      signIn([...SPOTIFY_SCOPE_SETS.play]);
+      const f = fakeSpotifyFetch({
+        [`GET https://api.spotify.com/v1/artists/${AR}/albums`]: { json: { items: [{ id: A1 }, { id: A2 }], next: null, total: 2 } },
+        'GET https://api.spotify.com/v1/albums': { json: { albums: [
+          { tracks: { items: [song(1, 'Blue'), song(2, 'Green')] } }, { tracks: { items: [song(3, 'blue'), song(4, 'Guest', 'someoneelse')] } }] } },
+        'GET https://api.spotify.com/v1/me/tracks': { json: { items: [{ track: song(5, 'Kept') }, { track: song(6, 'Too') }], next: null, total: 2 } },
+      });
+      const sp = createSpotify({ clientId: 'abc', storage, fetchFn: f });
+      const a = await sp.tracks(`spotify:artist:${AR}`);
+      check('*** an artist: the songs of their albums and singles, each title once, only theirs ***',
+        a.ok && J(a.tracks.map((t) => t.name)) === J(['Blue', 'Green']), J(a));
+      check('...ten albums at a time (the most Spotify lists), their songs in one more request',
+        f.calls.length === 2 && /limit=10&offset=0/.test(f.calls[0].url) && f.calls[1].url.endsWith(`/albums?ids=${A1},${A2}`), J(f.calls.map((c) => c.url)));
+      const n = f.calls.length;
+      const no = await sp.tracks(LIKED_URI);
+      check('*** Liked Songs without its permission: said, nothing sent ***', no.reason === 'liked-permission' && f.calls.length === n, J(no));
+      check('...asked for only when it is wanted', !scopesFor({ shuffle: true }).includes('user-library-read') && scopesFor({ liked: true }).includes('user-library-read'));
+      signIn([...SPOTIFY_SCOPE_SETS.play, 'user-library-read']);
+      const yes = await sp.tracks(LIKED_URI);
+      check('*** with it, Liked Songs are listed for our shuffle ***', yes.ok && J(yes.tracks.map((t) => t.name)) === J(['Kept', 'Too']), J(yes));
+      check('its links are read, and nothing else is taken for it', ['https://open.spotify.com/collection/tracks', 'open.spotify.com/collection/tracks?si=1', 'spotify:user:me:collection', 'spotify:collection']
+        .every((l) => parseSource(l)?.uri === LIKED_URI) && normalizeSource({ kind: 'spotify', uri: LIKED_URI })?.uri === LIKED_URI
+        && !parseSource('https://open.spotify.com/collection/albums') && describeSource({ kind: 'spotify', uri: LIKED_URI }) === 'Spotify Liked Songs');
     }
     {
       const storage = mem();
@@ -741,6 +773,48 @@ const FAVS = normalizeFavourites([
         check('...on: a song already played this pass is never picked while others are left', s0b === 0, String(s0b));
         loose.destroy(); strict.destroy();
       }
+      // (2026-12-30) The band as well as the song: Mike, "a slight nudge", and not one that lets one-hit wonders win.
+      {
+        const H = 3600e3, at = H * 24 * 400;
+        const big = Array.from({ length: 100 }, (_, i) => ({ id: `big${i}`, channel: 'big' }));
+        const ones = Array.from({ length: 100 }, (_, i) => ({ id: `one${i}`, channel: `solo${i}` }));
+        const all = [...big, ...ones], ids = all.map((t) => t.id), channels = Object.fromEntries(all.map((t) => [t.id, t.channel]));
+        const heardOf = (list, ago = 0.1) => Object.fromEntries(list.map((id) => [id, { n: 1, last: at - ago * H }]));
+        const lean = (stats, how = 'some', ch = channels) => bandWeights(ids, { stats, channels: ch, now: at, lean: how }).factor || (() => 1);
+        const six = heardOf(big.slice(0, 6).map((t) => t.id));
+        const some = lean(six)('big50'), more = lean(six, 'more')('big50');
+        check('*** a band heard more than its share lately comes up less, and much less on the stronger choice ***', some < 0.7 && more < some, J([some, more]));
+        check('*** never as much less as the same song: at any time since, the band keeps more of its chance ***',
+          [0.1, 1, 6, 24, 72].every((h) => ['some', 'more'].every((how) => lean(heardOf(['big0'], h), how)('big50')
+            > weightOf('big0', { n: 1, last: at - h * H }, at, {}) / weightOf('big50', null, at, {}))));
+        check('...and it wears off: a day later there is next to nothing left of it', lean(heardOf(big.slice(0, 6).map((t) => t.id), 24))('big50') > 0.95);
+        const even = heardOf([...big.slice(0, 5), ...ones.slice(0, 5)].map((t) => t.id));
+        check('a band heard only as much as its share is left alone', Math.abs(lean(even)('big50') - 1) < 0.02, String(lean(even)('big50')));
+        check('*** a band with one song gains next to nothing from it ***', lean(six)('one50') < 1.05, String(lean(six)('one50')));
+        check('within its bounds however much was heard', lean(heardOf(big.map((t) => t.id)), 'more')('big0') >= 1 / BAND_LEANS.more.most - 1e-9);
+        check('a song whose band nobody knows is left alone', lean(six, 'some', Object.fromEntries(ids.map((id) => [id, id])))('big50') === 1
+          && lean(six, 'some', {})('big50') === 1);
+        check('off: no nudge, and the band just played counts for nothing either', J(bandWeights(ids, { stats: six, channels, now: at, lean: 'off' })) === J({ channelPenalty: 1 }));
+        check('a choice nobody offers is the usual one', lean(six, 'loads')('big50') === some);
+        // The whole shuffle, every song once, as the players run it (the song playing is left out of the next pool).
+        const play = (band, seed) => {
+          let clock = at, was = null;
+          const p = createMusicPicker({ rand: mulberry32(seed), now: () => clock, everyFirst: true, band }), out = [];
+          for (let i = 0; i < 200; i++) { was = p.next(all.filter((t) => t.id !== was)); p.played(was); out.push(was); clock += 216e3; }
+          p.destroy();
+          return out;
+        };
+        const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+        const runs = (band) => seeds.map((s) => play(band, s));
+        const early = (rs) => rs.reduce((n, r) => n + r.slice(0, 60).filter((id) => id.startsWith('big')).length, 0) / (60 * rs.length);
+        const longest = (rs) => rs.reduce((n, r) => n + Math.max(...r.join(' ').split(/one\d+/).map((x) => x.trim().split(' ').filter(Boolean).length)), 0) / rs.length;
+        const was = runs(null), now = runs('some'), strong = runs('more');
+        const said = J({ share: [early(was), early(now), early(strong)], endRun: [longest(was), longest(now), longest(strong)] });
+        check('*** one-hit wonders do not win by it: the band with half the songs is heard nearer half the time than before ***',
+          early(now) > early(was) && early(strong) > early(was) && early(strong) <= 0.52, said);
+        check('...and its songs are not left in one long run for the end', longest(now) < longest(was) && longest(strong) < longest(was), said);
+        check('every song still plays once before any comes back', [...now, ...strong].every((r) => new Set(r).size === 200));
+      }
       heavy.destroy(); dv.destroy();
       const before = p.state().stats.c.n;
       p.destroy();
@@ -768,10 +842,11 @@ const FAVS = normalizeFavourites([
         log,
         setNow: (n) => { now = { ok: true, durationMs: 200000, progressMs: 10000, isPlaying: true, name: 'Song', artists: ['Someone'], image: 'https://i.scdn.co/image/c', ...n }; },
         available: () => true, connected: () => true,
-        async tracks(uri) { log.push(['tracks', uri]); return listable ? { ok: true, tracks: songs.map((s) => ({ id: s.uri, channel: s.artists[0].id, durationSec: s.duration_ms / 1000 })) } : { ok: false, reason: 'not-listable' }; },
+        async tracks(uri) { log.push(['tracks', uri]); return listable ? { ok: true, tracks: songs.map((s) => ({ id: s.uri, name: s.name || '', channel: s.artists[0].id, durationSec: s.duration_ms / 1000 })) } : { ok: false, reason: 'not-listable' }; },
         async playTracks({ uris, device }) { log.push(['playTracks', uris.join(), device]); return { ok: true, device: 'Speaker' }; },
         async play({ uri, device }) { log.push(['play', uri, device]); return { ok: true, device: 'Speaker' }; },
-        async queue(uri) { log.push(['queue', uri]); return { ok: true }; },
+        async queue(uri) { log.push(['queue', uri]); return { ok: !c.queueFails }; },
+        async shuffleOff() { log.push(['shuffleOff']); return { ok: true }; },
         async nowPlaying() { log.push(['now']); return now; },
         async pause() { log.push(['pause']); return { ok: true }; },
         async resume() { log.push(['resume']); return { ok: true }; },
@@ -788,20 +863,25 @@ const FAVS = normalizeFavourites([
         songInfo: () => true, onNow: (i) => seen.push(i), onEnded: () => { ended++; } });
       const r = await player.play({ uri: PL, device: 'kitchen' });
       const first = c.log.find((l) => l[0] === 'playTracks');
-      check('*** a playlist with shuffle on: its songs are read, ONE chosen song is played, on the named speaker ***',
-        r.ok && r.order === 'ours' && c.log[0][0] === 'tracks' && first && first[1].split(',').length === 1 && first[2] === 'kitchen', J(c.log));
-      check('...the chosen one is counted as played', p.state().recent.at(-1) === first[1]);
+      const mine = first?.[1].split(',') || [];
+      check('*** a playlist with shuffle on: its songs are read, and OUR next ones are handed over, each once, on the named speaker ***',
+        r.ok && r.order === 'ours' && c.log[0][0] === 'tracks' && mine.length === 3 && new Set(mine).size === 3 && first[2] === 'kitchen', J(c.log));
+      check('...only the one playing is counted as played', J(p.state().recent) === J([mine[0]]));
       check('...and Spotify is asked what is playing a moment later, not on a steady tick', T2.live.size === 1 && T2.lastMs() === FIRST_LOOK_MS);
-      c.setNow({ uri: first[1] });
+      c.setNow({ uri: mine[0], shuffled: true });
       await T2.fire();
-      const q1 = c.log.filter((l) => l[0] === 'queue');
-      check('*** the next pick goes in Spotify\'s queue (one ahead), and it is not the song playing ***', q1.length === 1 && q1[0][1] !== first[1], J(c.log));
+      check('*** Spotify\'s own shuffle found on is turned off: it would reorder our songs and add its own ***', c.log.filter((l) => l[0] === 'shuffleOff').length === 1);
+      check('nothing goes in the account\'s queue while songs of ours are still to come', !c.log.some((l) => l[0] === 'queue'));
       check('the next look is just after this song should end', T2.lastMs() === 190000 + END_SLACK_MS, String(T2.lastMs()));
       check('the song-info card heard the song', seen.at(-1)?.name === 'Song' && seen.at(-1)?.artists[0] === 'Someone');
-      c.setNow({ uri: q1[0][1] });
+      c.setNow({ uri: mine[1] });
       await T2.fire();
-      check('*** when the queued song starts it is counted, and another is queued ***',
-        p.state().recent.at(-1) === q1[0][1] && c.log.filter((l) => l[0] === 'queue').length === 2 && player.state().current === q1[0][1], J(player.state()));
+      check('*** the next of ours starts: it is counted, and nothing is asked of Spotify ***',
+        p.state().recent.at(-1) === mine[1] && player.state().current === mine[1] && !c.log.some((l) => l[0] === 'queue'), J(player.state()));
+      c.setNow({ uri: mine[2] });
+      await T2.fire();
+      const q1 = c.log.filter((l) => l[0] === 'queue');
+      check('*** the last of them: one more pick goes in Spotify\'s queue, and it is not the song playing ***', q1.length === 1 && q1[0][1] !== mine[2], J(c.log));
       c.setNow({ uri: 'spotify:track:somebodyelsechose0000' });
       await T2.fire();
       check('*** something nobody here chose (picked on a phone): the run ends, their choice is left alone ***',
@@ -820,6 +900,63 @@ const FAVS = normalizeFavourites([
       check('*** stop: no timer left, Spotify paused ***', T2.live.size === 0 && !player.state().steering && c.log.at(-1)[0] === 'pause');
       player.destroy();
     }
+    // (Mike, 2026-12-31: "It seems like we're still playing through Spotify and not our own randomizer.")
+    {
+      const songs = Array.from({ length: 30 }, (_, i) => ({ ...tr(i, `artist${i}`), name: `Song ${i}` }));
+      const start = async () => {
+        const T = heldTimers(); const c = fakeConnector({ songs }); c.skip = async () => ({ ok: true }); const p = createMusicPicker({ rand: mulberry32(3), everyFirst: () => true });
+        let ended = 0;
+        const player = createSpotifyPlayer({ spotify: c, picker: p, setTimer: T.setTimer, clearTimer: T.clearTimer, onEnded: () => { ended++; } });
+        await player.play({ uri: PL, device: 'kitchen' });
+        const handed = () => c.log.filter((l) => l[0] === 'playTracks').map((l) => l[1].split(','));
+        return { T, c, p, player, handed, ended: () => ended };
+      };
+      let s = await start();
+      const list = s.handed()[0];
+      check(`*** ${HAND_SONGS} songs of ours are handed over at once, none twice ***`, list.length === HAND_SONGS && new Set(list).size === HAND_SONGS, String(list.length));
+      // A twin: the same recording under another address.
+      const t1 = songs.find((x) => x.uri === list[1]);
+      s.c.setNow({ uri: 'spotify:track:atwinundanotheraddress', name: t1.name, artistIds: [t1.artists[0].id] });
+      await s.T.fire();
+      check('*** Spotify plays our song under another address: still ours, and our song is the one counted ***',
+        s.ended() === 0 && s.player.state().current === list[1] && s.p.state().recent.at(-1) === list[1], J(s.player.state()));
+      s.c.setNow({ uri: 'spotify:track:another', linked: list[2], name: 'x' });
+      await s.T.fire();
+      check('...and when Spotify says which song it stands in for', s.player.state().current === list[2]);
+      // This page was asleep for a while.
+      s.c.setNow({ uri: list[6] });
+      await s.T.fire();
+      check('*** a look that comes songs late: the run goes on, and the songs between are counted ***',
+        s.ended() === 0 && s.player.state().current === list[6] && s.p.state().recent.length === 7 && s.player.state().ahead === HAND_SONGS - 7, J(s.player.state()));
+      check('the song before is there for Previous track', (await s.player.skip(-1)) && J(s.handed().at(-1).slice(0, 3)) === J([list[5], list[6], list[7]]), J(s.handed().at(-1)));
+      s.player.destroy();
+
+      // The end of our songs, with the queue refused.
+      s = await start();
+      s.c.queueFails = true;
+      const last = s.handed()[0].at(-1);
+      s.c.setNow({ uri: last });
+      await s.T.fire();
+      check('a queue that failed is tried again before the song ends', s.T.lastMs() === RETRY_MS && s.player.state().ahead === 0, String(s.T.lastMs()));
+      s.c.setNow({ uri: 'spotify:track:spotifyssuggestion', name: 'A hit', artistIds: ['zz'] });
+      await s.T.fire();
+      check('*** our songs ran out and Spotify went on with its own: OUR next songs take over, on the same speaker ***',
+        s.ended() === 0 && s.handed().length === 2 && s.handed()[1][0] !== last && s.c.log.at(-1)[2] === 'kitchen' && s.player.state().steering, J(s.player.state()));
+      check('...the ones not heard yet come first', s.handed()[1].slice(0, 10).every((u) => !s.handed()[0].includes(u)), J(s.handed()[1]));
+      s.c.setNow({ uri: 'spotify:track:spotifyssuggestion', name: 'A hit', artistIds: ['zz'] });
+      await s.T.fire();
+      check('*** and if that does not hold it lets go: no tug of war with a person ***', s.ended() === 1 && s.handed().length === 2 && s.T.live.size === 0);
+      s.player.destroy();
+
+      s = await start();
+      s.c.queueFails = true;
+      s.c.setNow({ uri: s.handed()[0].at(-1) });
+      await s.T.fire();
+      s.c.setNow({ uri: 'spotify:track:theirs', name: 'Theirs', context: 'spotify:playlist:37i9dQZF1DX4xuWVBs4FgJ' });
+      await s.T.fire();
+      check('*** somebody started a playlist of their own on their phone: theirs, even then ***', s.ended() === 1 && s.handed().length === 1);
+      s.player.destroy();
+    }
     {
       const T2 = heldTimers();
       const c = fakeConnector({ listable: false });
@@ -831,6 +968,10 @@ const FAVS = normalizeFavourites([
       const c2 = fakeConnector();
       const off = createSpotifyPlayer({ spotify: c2, picker: createMusicPicker(), shuffle: () => false, setTimer: T2.setTimer, clearTimer: T2.clearTimer });
       const r2 = await off.play({ uri: PL });
+      const nl = fakeConnector(); nl.tracks = async () => ({ ok: false, reason: 'liked-permission' });
+      const r4 = await createSpotifyPlayer({ spotify: nl, picker: createMusicPicker() }).play({ uri: LIKED_URI });
+      check('*** Liked Songs that cannot be listed: nothing plays, and it says what is missing ***', !r4.ok && r4.reason === 'liked-permission'
+        && !nl.log.some((l) => l[0] === 'play' || l[0] === 'playTracks') && /Liked Songs/.test(messageFor(r4.reason)), J(r4));
       check('shuffle off: the playlist goes to Spotify whole, as before', r2.order === 'spotify' && !c2.log.some((l) => l[0] === 'tracks') && c2.log.at(-1)[1] === PL);
       const r3 = await createSpotifyPlayer({ spotify: fakeConnector(), picker: createMusicPicker() }).play({ uri: 'spotify:track:6rqhFgbbKwnb9MLmUQDhG6' });
       check('a single song plays as itself', r3.ok && r3.order === 'spotify');
@@ -844,18 +985,18 @@ const FAVS = normalizeFavourites([
       c.seekTo = async (ms) => { c.log.push(['seekTo', ms]); return { ok: true }; };
       const player = createSpotifyPlayer({ spotify: c, picker: createMusicPicker({ rand: mulberry32(9) }), setTimer: T2.setTimer, clearTimer: T2.clearTimer });
       await player.play({ uri: PL, device: 'kitchen' });
-      const first = c.log.find((l) => l[0] === 'playTracks')[1];
+      const [first, second] = c.log.find((l) => l[0] === 'playTracks')[1].split(',');
       check('the site\'s order: it can change track', player.canSkip() === true);
       check('*** Previous track with nothing before it: this song from the start, NOT Spotify\'s own previous (a song the watch did not choose) ***',
         (await player.skip(-1)) === true && c.log.at(-1)[0] === 'seekTo' && c.log.at(-1)[1] === 0 && !c.log.some((l) => l[0] === 'skip'), J(c.log));
-      check('*** Next track: the next pick is queued, then Spotify moves on to it ***', (await player.skip(1)) === true
-        && c.log.at(-2)[0] === 'queue' && c.log.at(-1)[0] === 'skip' && c.log.at(-1)[1] === 1, J(c.log.slice(-3)));
-      const queued = c.log.filter((l) => l[0] === 'queue').at(-1)[1];
+      check('*** Next track: Spotify moves on to the next of ours ***', (await player.skip(1)) === true
+        && c.log.at(-1)[0] === 'skip' && c.log.at(-1)[1] === 1 && player.state().current === second, J(c.log.slice(-3)));
+      const queued = second;
       c.setNow({ uri: queued });
       await T2.fire();
       check('...and the watch counts it as ours (the run goes on)', player.state().steering && player.state().current === queued, J(player.state()));
-      check('*** Previous track: the song before it, played again on the same speaker ***', (await player.skip(-1)) === true
-        && c.log.at(-1)[0] === 'playTracks' && c.log.at(-1)[1] === first && c.log.at(-1)[2] === 'kitchen' && player.state().current === first, J(c.log.slice(-2)));
+      check('*** Previous track: the song before it, played again on the same speaker, with the rest after it ***', (await player.skip(-1)) === true
+        && c.log.at(-1)[0] === 'playTracks' && c.log.at(-1)[1].split(',')[0] === first && c.log.at(-1)[1].split(',')[1] === second && c.log.at(-1)[2] === 'kitchen' && player.state().current === first, J(c.log.slice(-2)));
       await player.play({ uri: 'spotify:track:6rqhFgbbKwnb9MLmUQDhG6' });
       check('*** Spotify\'s own order: Spotify\'s own next and previous ***', (await player.skip(1)) === true && c.log.at(-1)[0] === 'skip'
         && (await player.skip(-1)) === true && c.log.at(-1)[1] === -1, J(c.log.slice(-2)));
@@ -1365,18 +1506,19 @@ const FAVS = normalizeFavourites([
       await tick();
       [...h.querySelectorAll('[data-act="play"]')].find((b) => b.textContent === 'Dinner music').click();
       await tick(); await tick();
-      check('*** the panel\'s Spotify plays through the site\'s picker: one chosen song ***',
+      check('*** the panel says who is choosing: this site\'s shuffle ***', /This site’s shuffle is choosing/.test(hq('[data-who-picks]')?.textContent || ''));
+      check('*** the panel\'s Spotify plays through the site\'s picker ***',
         c.log.some((l) => l[0] === 'tracks') && c.log.some((l) => l[0] === 'playTracks') && m.impl.__probe().status.kind === 'spotify', J(c.log));
       check('the card\'s first moment is the favourite\'s own title and picture, from oEmbed through this site',
         asked[0] === 'https://open.spotify.com/playlist/37i9dQZF1DX4xuWVBs4FgJ' && /Dinner Jazz/.test(hq('[data-song-name]')?.textContent || '')
         && hq('[data-song-cover]')?.getAttribute('src') === 'https://i.scdn.co/image/pl', h.innerHTML.slice(0, 600));
-      const firstSong = c.log.find((l) => l[0] === 'playTracks')[1];
+      const [firstSong, nextSong] = c.log.find((l) => l[0] === 'playTracks')[1].split(',');
       c.setNow({ uri: firstSong, name: 'Take Five', artists: ['Dave Brubeck'], image: 'https://i.scdn.co/image/tf' });
       await T3.fire();
       check('*** then the song itself: its name, its artist and its cover, "from Spotify" ***',
         hq('[data-song-name]')?.textContent === 'Take Five' && hq('[data-song-who]')?.textContent === 'Dave Brubeck'
         && hq('[data-song-cover]')?.getAttribute('src') === 'https://i.scdn.co/image/tf' && /from Spotify/.test(h.textContent), h.innerHTML.slice(0, 600));
-      c.setNow({ uri: c.log.filter((l) => l[0] === 'queue').at(-1)[1], name: 'Blue Rondo', artists: ['Dave Brubeck'], image: 'https://evil.example/x.jpg' });
+      c.setNow({ uri: nextSong, name: 'Blue Rondo', artists: ['Dave Brubeck'], image: 'https://evil.example/x.jpg' });
       await T3.fire();
       check('a cover from anywhere but Spotify\'s image hosts is not drawn', hq('[data-song-name]')?.textContent === 'Blue Rondo' && !hq('[data-song-cover]'));
       st.set({ songInfo: false });
@@ -1607,8 +1749,8 @@ const FAVS = normalizeFavourites([
         sv && sv[1] === 'spotify' && sv[2] === J({ client_id: ID1 }) && sv[3] === 'account', J(keys.log));
       check('*** ...and it goes straight on to Spotify\'s sign-in, with the new Client ID ***',
         conn.log.some((l) => l[0] === 'login') && made.at(-1)?.clientId === ID1 && typeof made.at(-1)?.wants === 'function', J({ log: conn.log.slice(-2), made: made.map((x) => x.clientId) }));
-      check('*** the connector is told which features are on: shuffle (on by default), no history ***',
-        J(made.at(-1).wants()) === J({ shuffle: true, history: false }));
+      check('*** the connector is told which features are on: shuffle (on by default), no history, no Liked Songs ***',
+        J(made.at(-1).wants()) === J({ shuffle: true, history: false, liked: false }));
       check('nothing went into the panel\'s own settings', !st.get().spotifyClientId);
       check('the steps are gone: Connect and "Change the Client ID", and which one is in use',
         !hq('[data-sp-helper]') && !!hq('[data-act="spotify-connect"]') && !!hq('[data-act="sp-change-id"]') && /ending …cdef/.test(hq('[data-sp-where]')?.textContent || ''), h.textContent.slice(0, 400));

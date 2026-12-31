@@ -92,6 +92,7 @@ CAPABILITIES = (
     # --- their games' levels and look, kept once and changed from either login (seats.py, row 2.747). Theirs to give -------
     "set_up",
     "share_dashboards",   # ...and their dashboards, the same way. Only while `set_up` is there (seats.py)
+    "share_built",   # ...and what they built in the Module Maker, where a panel there shows it. A yes of its own: an older yes to dashboards did not say so
     # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
     *score_pass.CAPABILITIES,
     # --- "come here when you have a minute", to somebody with their own login (come_asks.py, row 2.831) ----------------

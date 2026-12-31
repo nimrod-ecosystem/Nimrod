@@ -97,7 +97,15 @@ export const CURSOR_DEFAULTS = {
   // a 24/7 panel it is also a static bright shape sitting in one spot. 0 = never fade.
   // Unset, a device's own time in IDLE_BY_DEVICE applies; a number set here, 0 included, is the person's and wins.
   idleMs: 0,
+  // *** WITH A MOUSE, IT GOES TO SLEEP WHEN THE MOUSE IS STILL (row 2.918). *** Mike, 2026-12-30, of a television that is "mostly
+  // sitting there, again, as a background": "I would rather have that cursor like go to sleep. So it's not always on the screen."
+  // ONLY A MOUSE. Moving one costs a nudge, and the cursor is back where it was. A step by switch or voice, a hand a camera follows,
+  // a phone or a stick is slower and dearer, so none of them is touched by this (the last two have their own time, below).
+  //   10 seconds. FOR about 3, as video players do: gone sooner. AGAINST: somebody stops to read before pressing, and a cursor
+  //   wanted big is wanted because it is hard to find. FOR a minute: more of that. AGAINST: it sits on the picture for all of it.
+  restMs: 10000,
 };
+export const MOUSE_DEVICE = 'pointer:mouse';
 
 // (2026-12-27) A DEVICE WHOSE CIRCLE FADES WITHOUT BEING ASKED. The joystick on a Dial, and only that. Switched to a USB
 // mouse it moves the computer's own pointer and tells this page nothing, so its last circle stayed on the screen and
@@ -129,7 +137,7 @@ export const SYSTEM_DRAWN = ['pointer:mouse'];
 // rather than numeric for the reason photos' interval is: with one switch you travel one way,
 // one press at a time, so the NUMBER OF STOPS is the cost.
 export const SETTINGS = [
-  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'standard',
+  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'essential',
     options: [
       { value: 'tracking', label: 'when a hand, a marker or a finger on the screen moves it, not a mouse' },
       { value: 'always', label: 'always, including with a mouse' },
@@ -146,10 +154,10 @@ export const SETTINGS = [
   // The one-button cost is real and it is PAID rather than dodged: `stepValue` walks a number
   // field by `step`, so a switch user crossing this range one press at a time faces 112 presses
   // instead of 3. That is the reason the step is 2px rather than 1, and the reason this field
-  // stays `standard` while the shape above it is the thing most people actually change. A host
+  // is still a number at every level (`essential` since row 2.913: finding the cursor is part of seeing the screen at all). A host
   // that wants coarse jumps for a switch can declare its own larger step; a caregiver with a
   // finger and a slider gets the fine control that was asked for.
-  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'standard',
+  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'essential',
     min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, unit: 'px' },
   { key: 'style', label: 'Cursor shape', kind: 'choice', default: 'halo', level: 'standard',
     options: [
@@ -166,7 +174,45 @@ export const SETTINGS = [
       { value: '#FFFFFF', label: 'white' },
       { value: '#111111', label: 'black' },
     ] },
+  { key: 'restMs', label: 'When the mouse is still, hide the cursor after', kind: 'choice', default: 10000, level: 'standard',
+    note: 'Moving the mouse brings it back.',
+    options: [
+      { value: 3000, label: '3 seconds' },
+      { value: 10000, label: '10 seconds' },
+      { value: 30000, label: '30 seconds' },
+      { value: 120000, label: '2 minutes' },
+      { value: 0, label: 'Never' },
+    ] },
 ];
+
+// ---------------------------------------------------------------------------------------------------
+// WHOSE CURSOR IT IS (row 2.913). Mike, 2026-12-30: "You want to be wiring everything at the account level". A cursor picked on
+// one screen is the person's, on every screen of theirs. A screen may have its own instead ("Only on this screen"): the size that
+// is right across a room is not the one for a phone. A cursor set on a screen before this was only ever that screen's, so it is
+// read as its own and nothing changes there until somebody says otherwise. Pure: the host reads and writes the rows.
+// ---------------------------------------------------------------------------------------------------
+const PICKED = SETTINGS.map((f) => f.key);
+const some = (row) => PICKED.filter((k) => row?.[k] != null);
+export const WHERE_FIELD = Object.freeze({ key: 'where', label: 'Where this cursor is used', kind: 'choice', default: 'all', level: 'standard',
+  options: [{ value: 'all', label: 'On all my screens' }, { value: 'here', label: 'Only on this screen' }] });
+/** Has this screen a cursor of its own? */
+export const cursorIsHere = (own) => some(own).length > 0;
+/** The cursor in force: the screen's own answers, then the person's, then what was picked on this device with nobody known. */
+export const cursorInForce = ({ own, person, device } = {}) => ({ ...(device || {}), ...(person || {}), ...(own || {}) });
+/** What to write for a pick: `{ own?, person?, device? }`, whole rows. `person` is null where the screen has nobody. */
+export function cursorPick(change, { own, person = null, device } = {}) {
+  if (!person) return { own: { ...own, ...change }, device: { ...device, ...change } };
+  return cursorIsHere(own) ? { own: { ...own, ...change } } : { person: { ...person, ...change } };
+}
+/** "Only on this screen" keeps the cursor showing as this screen's; "On all my screens" gives it to the person. */
+export function cursorWhere(where, rows = {}) {
+  const now = cursorInForce(rows);
+  const shown = Object.fromEntries(PICKED.map((k) => [k, now[k] ?? CURSOR_DEFAULTS[k]]));
+  if (where === 'here') return { own: { ...rows.own, ...shown } };
+  const own = { ...rows.own };
+  for (const k of PICKED) delete own[k];      // (how far a spoken "cursor left" goes is kept beside these, and stays)
+  return { own, person: { ...rows.person, ...shown } };
+}
 
 // A ring is drawn as a ring rather than a filled circle on purpose: it does not hide what it is
 // pointing at, which matters when the thing under it is a photograph of somebody's family.
@@ -239,6 +285,8 @@ export function mountCursor(root, {
   let idleTimer = null;
   let at = null;                 // last aim actually drawn
   let systemHidden = false;
+  let asleep = false;            // put away because the mouse is still; its place (`at`) is kept
+  let drawnAs = '';              // the settings and window it was last drawn with (see `refresh`)
 
   const cfg = () => ({ ...CURSOR_DEFAULTS, ...(settings() || {}) });
 
@@ -263,9 +311,19 @@ export function mountCursor(root, {
     return true;
   }
 
+  const look = () => JSON.stringify([cfg(), view?.innerWidth, view?.innerHeight]);
+  // A browser says "the mouse moved" when the PAGE moves under a still one: every new picture, every line that scrolls by. Those carry
+  // the same spot, and counting them would keep the cursor up all day on just the screens this is for.
+  const still = (a) => !!a && !!at && a.device === MOUSE_DEVICE && at.device === MOUSE_DEVICE && a.x === at.x && a.y === at.y && (asleep || !el.hidden);
+  // A press without a move is somebody there.
+  const onDown = (e) => { if (asleep && e.pointerType === 'mouse') { try { place(at); } catch { /* never fatal */ } } };
+  documentRef?.addEventListener?.('pointerdown', onDown, { capture: true, passive: true });
+
   function place(a) {
     const c = cfg();
     const want = wanted(a, c);
+    asleep = false;
+    clearTimer(idleTimer); idleTimer = null;      // first: one left running after it was turned off would still take the arrow away
     syncSystem(!!c.hideSystem && want);
     // No aim (a finger lifted: aim.js `release`) forgets the last one too, so `refresh()` on a settings change
     // cannot bring the ring back where nobody is pointing any more.
@@ -279,17 +337,24 @@ export function mountCursor(root, {
     el.style.top = `${a.y * h}px`;
     el.hidden = false;
     at = { ...a };
+    drawnAs = look();
 
-    clearTimer(idleTimer); idleTimer = null;
     const own = settings()?.idleMs;
-    const idle = Math.max(0, Number(own ?? IDLE_BY_DEVICE[a.device] ?? CURSOR_DEFAULTS.idleMs) || 0);
-    if (idle > 0) idleTimer = setTimer(hide, idle);
+    const mouse = a.device === MOUSE_DEVICE;
+    const idle = Math.max(0, Number(own ?? (mouse ? c.restMs : IDLE_BY_DEVICE[a.device]) ?? CURSOR_DEFAULTS.idleMs) || 0);
+    if (idle > 0) idleTimer = setTimer(mouse ? function rest() {
+      // Not in the middle of a dwell: holding still IS the press then, and its ring is how somebody sees it coming.
+      if (el.dataset.dwelling === '1') { idleTimer = setTimer(rest, idle); return; }
+      asleep = true;
+      hide();
+      syncSystem(true);          // the computer's own arrow with it: a small one left behind is still a cursor on the picture
+    } : hide, idle);
     return at;
   }
 
   // An overlay must never be able to break the screen it is drawn on — the same catch
   // press_overlay uses, and for the same reason.
-  const off = bus.subscribe(aimTopic, (a) => { try { place(a); } catch { /* never fatal */ } });
+  const off = bus.subscribe(aimTopic, (a) => { try { if (!still(a)) place(a); } catch { /* never fatal */ } });
 
   // Pick up an aim that already happened, so a freshly mounted shell is not blank.
   const seed = aim?.latest?.();
@@ -325,9 +390,12 @@ export function mountCursor(root, {
     },
     // Re-read the settings without waiting for the next movement, so changing the size in a
     // panel shows the new size immediately rather than the next time somebody moves.
-    refresh: () => place(at),
+    // A row written for some other reason is not a change of the cursor's, and does not wake it.
+    refresh: () => (still(at) && look() === drawnAs ? at : place(at)),
+    isAsleep: () => asleep,
     destroy() {
       clearTimer(idleTimer);
+      documentRef?.removeEventListener?.('pointerdown', onDown, { capture: true });
       try { off(); } catch { /* already gone */ }
       syncSystem(false);
       root.innerHTML = '';

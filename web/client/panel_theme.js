@@ -21,6 +21,14 @@
 // once cost a small computer more. AGAINST, and it decides it: a slow computer is already given still scenes (kiosk.js
 // sceneMotion), and one panel in a theme somebody picked for its world should have that world. A solid panel gets no scene:
 // nothing would show through.
+//
+// WHAT IS BEHIND IT (row 2.878, 2026-12-31; Mike: "change the color or put a shader or a pattern on this, panel or that panel"): the same layer, for a panel
+// with a theme of its own or without. panel_behind.js is the choice and fill_paint.js the paint. THE WORDS: over it goes as much of the panel's own surface
+// color as they need (fill_paint.js veilFor), and High contrast takes all of it away. A SOLID PANEL WOULD HIDE IT, so it is drawn see-through while there is
+// something behind it, and the row says so. Its own choice is not changed, and is back when there is nothing behind it.
+import { behindOf } from './panel_behind.js';
+import { createPaints, veilFor } from './fill_paint.js';
+import { normalizeHex } from './color_picker.js';
 import { wearColours } from './their_theme.js';
 import { paintedTheme, resolveThemeId, applyTheme } from './theme.js';
 import { syncScene } from './livescene.js';
@@ -39,14 +47,16 @@ export function panelThemeOf(row) {
 export function createPanelThemes({ env = () => ({}) } = {}) {
   const all = new Set();
   const read = () => { try { return env() || {}; } catch { return {}; } };
+  const paints = createPaints({ flashLimit: () => { const f = read().flashLimit; return (typeof f === 'function' ? f() : f) ?? Infinity; }, still: () => read().motion === 'still' });
 
   function watch(host, state) {
     if (!host || typeof state?.subscribe !== 'function') return () => {};
-    let row = {}, layer = null, seen = null, gone = false, words = null;
+    let row = {}, layer = null, seen = null, gone = false, words = null, opened = false, veil = null;
     const drop = () => {
       seen?.disconnect(); seen = null;
       if (!layer) return;
       try { syncScene(layer, null); } catch { /* it had none */ }
+      paints.put(layer, null); veil = null;
       layer.parentElement?.style.removeProperty('isolation');
       layer.remove(); layer = null;
     };
@@ -59,12 +69,24 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
       cell.style.isolation = 'isolate';
       cell.append(layer);
     };
+    /** What is behind the panel, and over it what its words need. A see-through panel has a sheet of its own (kiosk.css), so only a clear one is given some. */
+    const cover = (fill, surface) => {
+      const el = paints.put(layer, fill); if (!el) { veil?.remove(); veil = null; return; }
+      el.style.zIndex = '1';      // over the theme's scene
+      if (!veil?.isConnected) { veil = layer.ownerDocument.createElement('div'); veil.dataset.veil = ''; veil.style.cssText = 'position:absolute;inset:0;z-index:2'; layer.append(veil); }
+      const look = getComputedStyle(host), rgb = /^rgba?\((\d+), (\d+), (\d+)/.exec(look.color), text = rgb ? `#${rgb.slice(1).map((v) => Number(v).toString(16).padStart(2, '0')).join('')}` : '';
+      const share = surface === 'clear' ? veilFor(fill, text, normalizeHex(look.getPropertyValue('--surface')) || '') : 0;
+      veil.style.background = share ? `color-mix(in srgb,var(--surface) ${share}%,transparent)` : 'none';
+    };
     const paint = () => {
       const e = read();
       const id = gone || e.contrast ? '' : panelThemeOf(row);
       const theme = id ? paintedTheme(id) : null;
       // The painted theme's own id: "With the seasons" on a panel changes with the season.
       wearColours(host, theme ? theme.id : '', { ground: false });
+      const behind = gone || e.contrast ? null : behindOf(row), own = row.instancePanelSurface;
+      if (opened) { opened = false; if (['solid', 'veil', 'clear'].includes(own)) host.dataset.panelSurface = own; else delete host.dataset.panelSurface; }
+      if (behind && (host.dataset.panelSurface || e.surface) === 'solid') { opened = true; host.dataset.panelSurface = 'clear'; }
       const surface = host.dataset.panelSurface || e.surface;
       // Its words too: a panel in a corner over the screen (the small clock) has white ones of its own, made for a dark picture.
       if (theme) {
@@ -72,7 +94,8 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
         host.style.color = 'var(--text)';
         host.style.textShadow = surface === 'solid' ? 'none' : surface === 'clear' ? 'var(--words-edge-own)' : 'var(--panel-halo)';
       } else if (words) { host.style.color = words.color; host.style.textShadow = words.shadow; words = null; }
-      if (!theme || surface === 'solid') { drop(); return; }
+      if ((!theme && !behind) || surface === 'solid') { drop(); return; }
+      if (layer && !theme && layer.dataset.panelTheme) drop();      // it had a theme's colors on it
       if (!layer) {
         layer = host.ownerDocument.createElement('div');
         layer.dataset.panelTheme = '';
@@ -82,11 +105,14 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
         // Told when the panel is moved to another cell (a new layout, full screen), and nothing in between.
         try { seen = new ResizeObserver(place); seen.observe(host); } catch { /* placed at the next paint */ }
       }
-      layer.dataset.panelTheme = theme.id;
+      layer.dataset.panelTheme = theme ? theme.id : '';
       place();
+      cover(behind, surface);
+      if (!theme) return;
       applyTheme(layer, theme.id, { flashLimit: e.flashLimit, motion: e.motion, sceneSettings: e.sceneSettings });
       // What "With the seasons" adds to a theme is on the painted one, not on its id (theme.js paintedTheme).
-      syncScene(layer, theme, { flashLimit: e.flashLimit, motion: e.motion, sceneSettings: e.sceneSettings });
+      // Its scene can only be seen past a drawing, which may have nothing in places.
+      syncScene(layer, !behind || behind.kind === 'drawing' ? theme : null, { flashLimit: e.flashLimit, motion: e.motion, sceneSettings: e.sceneSettings });
       layer.style.background = 'var(--bg)';
     };
     all.add(paint);

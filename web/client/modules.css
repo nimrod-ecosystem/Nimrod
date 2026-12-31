@@ -830,6 +830,20 @@
 .quests .q-goal .q-item-main{flex:1}
 .quests .q-goal-note{margin:8px 0 0}
 .quests .q-collect{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);text-shadow:none;color:var(--on-accent);cursor:pointer;white-space:nowrap}
+.quests .q-day{padding:8px 10px;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
+.quests .q-day p{margin:0}
+.quests .q-day .q-track{display:block;margin:5px 0;background:var(--surface)}
+.quests .q-day-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quests .q-day-btns .q-ask-btn{min-height:44px;margin:0;padding:4px 12px;font-size:.85rem}
+/* The Today tab grows with its panel, so it can be read across a room (a TV drew it at 12 to 15 pixels). The floor is what a phone
+   had; the top is where a longer quest still fits one line of a full screen. The list may use the height left under the header. */
+.quests .q-day,.quests .q-goal{--q-text:clamp(.95rem,min(4cqh,2.4cqw),1.7rem);font-size:var(--q-text)}
+.quests :is(.q-day,.q-goal) :is(.q-item-name,.q-item-pts,.q-collect,.q-ask-btn){font-size:1em}
+.quests :is(.q-day,.q-goal) .q-item-note{font-size:max(.8rem,.8em)}
+.quests :is(.q-day,.q-goal) .q-track{height:max(8px,.6em)}
+.quests .q-day .q-track{border-color:var(--see-line,var(--border))}
+.quests .q-day-btns :is(.q-collect,.q-ask-btn){min-height:max(44px,2.4em)}
+.quests .q-panel:has(.q-day,.q-goal){max-height:max(360px,calc(100cqh - 190px))}
 .quests .q-item-main{display:flex;flex-direction:column;gap:1px;min-width:0}
 .quests .q-item-name{font-weight:600;font-size:.9rem}
 .quests .q-item-note{font-size:.74rem;color:var(--text-muted)}
@@ -1935,6 +1949,30 @@ html[data-live-scene] body{background:transparent}
 .dyk-origin{margin:6px 0 0;font-size:clamp(13px,3.6cqmin,28px)}
 .dyk-empty{margin:0;font-size:clamp(14px,5cqmin,40px);opacity:.8}
 .dyk blockquote{margin:0}
+/* News (modules/news.js, row 2.920). In .dyk, so its words and buttons are Did you know's; what is here is the list, the topics and the code. */
+.nw .dyk-card{justify-content:safe center}
+.nw[data-look="list"] .dyk-card,.nw[data-look="topics"] .dyk-card{justify-content:flex-start}
+.nw a{color:inherit;text-decoration:underline;text-decoration-thickness:max(1px,.06em);text-underline-offset:.15em}
+.nw a:focus-visible,.nw-add input:focus-visible,.nw-topic:focus-visible,.nw-add button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px}
+.nw-summary{margin:8px 0 0;font-size:clamp(14px,4cqmin,32px);line-height:1.35}
+.nw-list{list-style:none;margin:0;padding:0}
+.nw-list li{padding:10px 12px;border-left:4px solid transparent;border-bottom:1px solid var(--border);cursor:pointer}
+.nw-list li.is-on{border-left-color:var(--accent);background:var(--surface-alt, var(--surface))}
+.nw-list .dyk-head,.nw-list .dyk-source{font-size:clamp(12px,2.6cqmin,20px);margin:0}
+.nw-list .nw-summary{font-size:clamp(13px,3cqmin,22px);margin:4px 0}
+.nw-row{margin:2px 0 4px;font-size:clamp(16px,4.2cqmin,34px);line-height:1.25;font-weight:600}
+.nw-code{margin:8px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.nw-code .dyk-when{flex:1 1 12em;min-width:0}
+.nw-qr{width:clamp(120px,40cqmin,280px);flex:none}
+.nw-qr svg{display:block;width:100%;height:auto}
+.nw-url{overflow-wrap:anywhere}
+.nw-topics{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.nw-topic,.nw-add button{min-height:44px;padding:.4em .9em;border-radius:max(10px,2.2cqmin);border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));
+  color:var(--text);font:600 clamp(14px,3.4cqmin,26px)/1.15 var(--font, inherit);cursor:pointer}
+.nw-topic[data-is="yes"]{border-color:var(--accent);box-shadow:inset 0 0 0 max(2px,.5cqmin) var(--accent)}
+.nw-topic[data-is="no"]{text-decoration:line-through;border-style:dashed;opacity:.8}
+.nw-add{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.nw-add input{flex:1 1 10em;min-width:0;min-height:44px;padding:.3em .7em;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:clamp(16px,3.4cqmin,26px);box-sizing:border-box}
 .dyk-bar{display:flex;gap:10px;flex-wrap:wrap}
 .dyk-bar[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
 /* A map and a line beside the card (row 2.907, fact_where.js): next to it in a wide panel, under it in a tall one. The card's words are sized by its
@@ -1980,7 +2018,10 @@ html[data-live-scene] body{background:transparent}
 .fills>.fills-over button{pointer-events:auto;text-shadow:var(--see-words,none)}
 .fills>.fills-over p{margin:0}
 .vm-under{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.vm-zoom{display:flex;gap:8px}
+/* A place's name that takes the map there (to_place.js): underlined with dots, so it can be told from the words round it. */
+.to-place{cursor:pointer;pointer-events:auto;text-decoration:underline dotted;text-underline-offset:.2em}
+.to-place:hover{text-decoration-style:solid}
+.vm-zoom{display:flex;gap:8px;flex-wrap:wrap}
 .vm-zoom button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:700 clamp(14px,3.6cqmin,28px)/1.1 var(--font,inherit);cursor:pointer}
 .vm .dyk-bar button{font-size:clamp(14px,3.6cqmin,32px);flex:1 1 auto}
@@ -2083,6 +2124,8 @@ html[data-live-scene] body{background:transparent}
 .ao-who h3,.ao-who p{margin:0;overflow-wrap:anywhere}
 .ao-who .ao-look{display:flex;align-items:center;justify-content:center;background:#fff;color:#2a1e12;border:2px solid #2a1e12;text-shadow:none;text-decoration:none}
 .ao-who input{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:6px 10px;font:inherit;background:#fff;color:#2a1e12;border:2px solid #2a1e12;border-radius:8px}
+.ao-who .ao-names{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}
+.ao-who .ao-names input{width:24px;min-height:24px;height:24px;margin:0;flex:none}
 @container (max-width:520px){.ao-says{font-size:12px}.ao-room{font-size:13px}.ao-top{max-width:calc(100% - 92px);padding:0 8px}}   /* a phone: the sign stays on the wall, off the people */
 .ao-cell:hover,.ao-cell:focus-visible{fill-opacity:.18;stroke:#2a1e12;stroke-width:4;outline:none}
 /* (notes GY, HB 1, 2026-11-28) The Dial on the screen: Design's round face as large as the panel allows, the four buttons

@@ -125,6 +125,7 @@ export const HEALTH_EXPECT = {
   module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
   stranded: { idle: true },   // row 2.881: a camp waits for as long as it takes
   inventory: { idle: true },   // row 2.896: a bag waits to be opened
+  living_village: { idle: true },   // row 2.902: a picture; nothing has to be pressed
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
@@ -148,7 +149,9 @@ export const HEALTH_EXPECT = {
   stems: { idle: true },   // row 2.876: the same
   songs: { idle: true },   // row 2.878: the same
   video_maker: { idle: true },   // row 2.878: the same
+  drawing: { idle: true },   // row 2.878: the same
   studio: { idle: true },   // row 2.876: the same
+  pico: { idle: true },   // row 2.918: a board that may not say anything all day
   bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
@@ -198,6 +201,7 @@ export const HEALTH_EXPECT = {
   bank:        { idle: true },
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
+  news:        { idle: true },   // row 2.920: a quiet panel between stories
   night_sky:   { idle: true },   // it moves on by itself, or waits
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
   word_finder: { idle: true },   // it waits until somebody has lost a word

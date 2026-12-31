@@ -377,7 +377,8 @@ export const CATALOG = [
     group: 'comfort',
     use: 'touch',
     lead: 'The lights, the fan, the TV: big buttons for the things in your Home Assistant.',
-    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked.',
+    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked. '
+      + 'The panel lists the steps the first time you open it.',
     why: 'One press turns on a lamp or makes the TV quieter, with a switch, a touch or a pointer, and it says what it did.',
   },
   // story (2026-10-12): Story time. `watch`: it turns its own pages by default, so somebody who can only watch hears the
@@ -468,7 +469,7 @@ export const CATALOG = [
     needs: 'A place, typed once in its settings. It can be a town, or a latitude and longitude (the two numbers that mark a spot on '
       + 'a map). The place is sent to Open-Meteo, a free weather service. Nothing is sent until a place is set.',
     why: 'A window on the day outside, with the words next to every picture. A touch, or one press of '
-      + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is.',
+      + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is. The days can also be people, dressed for how warm it will be, with the temperature on their shirts.',
   },
   // what_to_wear (game jam, round two, 2026-12-24): the Weather panel's reading, turned into clothes.
   {
@@ -626,8 +627,8 @@ export const CATALOG = [
     group: 'ai',
     use: 'watch',
     lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
-    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on your own computer.',
-    why: 'An idle picture where the work is real. With the device team on your computer, each AI open there has a cubicle. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
+    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on the computer where your AIs work.',
+    why: 'An idle picture where the work is real. With the device team on the computer where your AIs work, each AI open there has a cubicle, on every screen of your account. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
       + 'is stands at the one thing they share, and a worker with nothing to do rests at the break table. Choose an office, '
       + 'a village or a farm.',
   },
@@ -757,6 +758,18 @@ export const CATALOG = [
     needs: 'Nothing.',
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
+  },
+  // Row 2.920 (2026-12-31).
+  {
+    type: 'news',
+    stage: 'beta',
+    title: 'News',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Headlines on what you pick, without what you don’t.',
+    needs: 'The internet.',
+    why: 'Say which topics you want and which you don’t, and name the bands you follow. Each story says who published it and links to it, '
+      + 'or shows a code to scan where a screen can’t open one. For a kid, it is space, animals, and dinosaurs.',
   },
   // The jam, round two (2026-12-25).
   {
@@ -1634,6 +1647,17 @@ export const CATALOG = [
     why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
       + 'Wire it to another panel and it sends the name of what you pick.',
   },
+  // row 2.902 (2026-12-30): a to-do list you can see from across the room.
+  {
+    type: 'living_village',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Your to-do list as a castle village: one person for each task, grouped by how soon it matters.',
+    needs: 'A to-do list in your Nimrod folder. A place set for the weather, and the device team on this computer for the AIs, if you want those.',
+    why: 'See what is piling up without reading a list. Point at somebody to read their task, and press to open the real list. Flowers come up for what you finish. '
+      + 'The flowers, the wall, and the apples can each show something else, or a number from another panel.',
+  },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
     type: 'stranded',
@@ -1835,7 +1859,9 @@ export const CATALOG = [
     why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs, buttons, LEDs and buzzers in a breadboard. The electricity is '
       + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs six small '
       + 'programs, and shows the code for each. One project lights up a path for a board game, square by square, with a parts '
-      + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'list for the real one. Find the fault gives you a circuit that does not work and a meter to find out why. '
+      + 'A panel can show one circuit on its own, or only its lights. '
+      + 'It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
   // Row 2.876 (2026-12-28): the volume of each panel, side by side.
@@ -1890,6 +1916,19 @@ export const CATALOG = [
       + 'instrument, and it can get louder, softer, or more muffled as the song goes. The song can change speed too. Clips you make in Clips are here, and the '
       + 'ones you make here are there. Your songs are kept for you, and each one can be saved as a file.',
   },
+  // Row 2.878 (2026-12-31): a drawing made of shapes.
+  {
+    type: 'drawing',
+    stage: 'beta',
+    title: 'Drawing',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Draw with shapes, words, and colors, or change one of our drawings.',
+    needs: 'Nothing.',
+    why: 'Put in squares, circles, stars, and words. Move them, size them, turn them, color them, and make several into one group. Or open '
+      + 'one of our drawings, or an .svg file from another program, and change that. It is kept as shapes, so it stays sharp at any size. '
+      + 'Save it as an .svg picture to use anywhere.',
+  },
   // Row 2.878 (2026-12-30): somebody's own videos, cut and layered.
   {
     type: 'video_maker',
@@ -1914,6 +1953,18 @@ export const CATALOG = [
     needs: 'A mixer or a controller with a MIDI cable or USB, and Chrome or Edge.',
     why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
       + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
+  },
+  // Row 2.918 (2026-12-31): a small board on a USB cable, the first tool made outside Nimrod to be a box here.
+  {
+    type: 'pico',
+    stage: 'beta',
+    title: 'Pico board',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A real button that changes what is here, and a real light that what is here can turn on.',
+    needs: 'A small board with MicroBlocks on it, such as a Raspberry Pi Pico in a PicoBricks kit, its USB cable, and Chrome or Edge on a computer.',
+    why: 'Put it beside the Module Maker, and each message the board sends is something a wire can start from: press the button in your hand, and a '
+      + 'lamp in the room comes on. A wire can go the other way too, so a door in the room lights the light on the board. Unplugged, its wires are kept.',
   },
   // Row 2.876 (2026-12-29): a lullaby, and the lights going out.
   {

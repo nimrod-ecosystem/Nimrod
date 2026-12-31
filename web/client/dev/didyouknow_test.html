@@ -20,10 +20,12 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountDidYouKnow, verseOfDay, noVerseWords, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
+import { createShown } from '../shown.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountFactWhere, nearThen } from '../fact_where.js';
 import { loadOrigins, originHtml, withOrigin } from '../word_origin.js';
 import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
-import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
+import { readPack, buildIndex, find, itemLine, sayingOf, writtenAs, inLanguage, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { presetItems } from '../library.js';
@@ -62,7 +64,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -160,7 +162,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
   check('nothing said by itself (read aloud is off)', said.length === 0);
   check('*** a new card after a minute ***', t.q.length === 1 && t.q[0].ms === 60000);
   t.fire();
-  check('...the next one, and where it is kept', p.current().id !== first && st.get().pos === 1);
+  check('...the next one, and nothing about it is written on the panel\'s row, which is on the site', p.current().id !== first && st.get().pos === undefined && st.get().seed === undefined, J(st.get()));
   // (Mike, 2026-11-08: "The buttons on Did You Know are different than the buttons on everything else.") Measured with
   // the real stylesheet and a theme's two colours: the panel's own surface and border, rounded; not the browser's grey.
   stage.style.setProperty('--surface', 'rgb(10, 20, 30)'); stage.style.setProperty('--border', 'rgb(200, 100, 50)');
@@ -171,7 +173,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
       `${b.backgroundColor} | ${b.borderTopColor} | ${b.borderTopLeftRadius}`);
   }
   stage.querySelector('[data-dyk-act="prev"]').click();
-  check('Previous goes back', p.current().id === first && st.get().pos === 0);
+  check('Previous goes back, and is off where there is nothing before', p.current().id === first && stage.querySelector('[data-dyk-act="prev"]').disabled);
   stage.querySelector('[data-dyk-act="say"]').click();
   check('*** Read it says the card ***', said.length === 1 && said[0] === cardWords(p.current()), J(said));
   st.set({ show: 'quote' }); p.refresh();
@@ -185,41 +187,49 @@ check('a word: "First recorded"; a quote with its year: no second date',
   p.destroy();
 
   // (2026-11-22, row 2.282; Mike: "Seems to show things in the same order. It should use the shuffle feature.")
-  section('*** the order: shuffled, nothing twice in a round, a new order each round ***');
+  section('*** the order: the shared randomizer, from what the person has been shown ***');
   {
     const many = buildIndex([pack('facts', Array.from({ length: 12 }, (_, i) => ({ kind: 'fact', id: `m${String(i).padStart(2, '0')}`,
       text: `Fact ${i}.`, topic: 'space', status: 'verified' })))]);
     const seq = (r) => { let x = r; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
     const walk = (p, n) => { const ids = [p.current().id]; for (let i = 1; i < n; i++) { p.next(); ids.push(p.current().id); } return ids; };
-    const mk = async (st, rand, id = 'dyk-x') => { const el = document.createElement('div'); const p = mountDidYouKnow(el, { getIndex: async () => many, state: st,
-      instanceId: id, rand, setTimer: () => null, clearTimer: () => {} }); await settle(); return p; };
-    const sA = memState(); const a = await mk(sA, seq(7));
+    // One device's record; `t0` is its clock, a minute a card, so the draw sees them apart.
+    let t0 = 1e12;
+    const recordOf = (store) => createPlays({ store, now: () => (t0 += 60000) });
+    const mk = async (st, rand, id = 'dyk-x', { store = memoryPlayStore(), personId = 'p1' } = {}) => { const el = document.createElement('div');
+      const shown = createShown({ plays: recordOf(store), personId, profileId: 's1' }, DYK_TYPE, { rand, now: () => t0 });
+      const p = mountDidYouKnow(el, { getIndex: async () => many, state: st, shown, instanceId: id, rand, setTimer: () => null, clearTimer: () => {} }); await p.ready; return p; };
+    const storeA = memoryPlayStore();
+    const sA = memState(); const a = await mk(sA, seq(7), 'dyk-x', { store: storeA });
     const sB = memState(); const b = await mk(sB, seq(99));
     const ra = walk(a, 12); const rb = walk(b, 12);
-    check('*** the same panel id, two screens: two different orders (the seed is no longer the panel id) ***', J(ra) !== J(rb), `${ra} | ${rb}`);
+    check('*** the same panel id, two devices: two different orders ***', J(ra) !== J(rb), `${ra} | ${rb}`);
     check('*** a round shows every card once, none twice ***', new Set(ra).size === 12);
-    check('the order is kept on the panel\'s row as one number (not a list of what was seen)', Number.isInteger(sA.get().seed) && !('seen' in sA.get()));
+    await settle();
+    check('nothing of it is on the panel\'s row', J(sA.get()) === '{}', J(sA.get()));
     a.destroy();
-    const sC = memState({ ...sA.get() });
-    const c2 = await mk(sC, seq(5));
-    check('*** after a reload it carries on: the same card, then the same next one ***', c2.current().id === ra[11]);
-    const lastShown = c2.current().id;
-    const seedBefore = sC.get().seed;
-    c2.next();
-    check('*** past the last card: a new round, in a new order, and never the card just shown first ***',
-      sC.get().seed !== seedBefore && sC.get().round === 1 && c2.current().id !== lastShown, J(sC.get()));
-    // The rest of this round, from where it started (0, or 1 when its first card was the one just shown): no card twice.
-    const startPos = sC.get().pos;
-    const r2 = [c2.current().id]; for (let i = startPos + 1; i < 12; i++) { c2.next(); r2.push(c2.current().id); }
-    check('the new round shows nothing twice either', r2.length === 12 - startPos && new Set(r2).size === r2.length && sC.get().round === 1, `${startPos}: ${r2}`);
-    c2.destroy();
-    const sBack = memState();
-    const back = await mk(sBack, seq(3));
-    const seed0 = sBack.get().seed;
-    back.prev();
-    check('Previous from the first card goes to the last of this round, not into a new one',
-      sBack.get().pos === 11 && sBack.get().seed === seed0 && !sBack.get().round, J(sBack.get()));
-    back.destroy(); b.destroy();
+    const c2 = await mk(memState(), seq(5), 'dyk-other', { store: storeA });
+    check('*** all shown, and opened again on another panel of theirs: not the card just shown ***', c2.current().id !== ra[11], `${ra[11]} ${c2.current().id}`);
+    const r2 = walk(c2, 12);
+    check('the second time round shows nothing twice either', new Set(r2).size === 12, `${r2}`);
+    const r2last = r2[11]; c2.prev();
+    check('Previous goes back through what was shown', c2.current().id === r2[10]);
+    c2.next(); check('...and Next comes forward again', c2.current().id === r2last);
+    c2.destroy(); await settle();
+    const half = memoryPlayStore();
+    const h1 = await mk(memState(), seq(7), 'one', { store: half }); const seenA = walk(h1, 6); h1.destroy(); await settle();
+    const h2 = await mk(memState(), seq(8), 'two', { store: half }); const seenB = walk(h2, 6);
+    check('*** two panels of one person: the second shows what the first has not ***', new Set([...seenA, ...seenB]).size === 12, `${seenA} | ${seenB}`);
+    h2.prev(); for (let i = 0; i < 5; i++) h2.prev();
+    check('Previous reaches what was shown before it opened', seenA.includes(h2.current().id), h2.current().id);
+    h2.destroy();
+    const h3 = await mk(memState(), seq(8), 'one', { store: half, personId: 'p2' }); const seenC = walk(h3, 12);
+    check('*** somebody else on the same device has a record of their own ***', new Set(seenC).size === 12); h3.destroy();
+    // WHAT THE OLD SHUFFLE HAD SHOWN IS KEPT: a panel that was on its 8th card shows the other four first.
+    const oldOrder = find(many, dykQuery(dykConfig({}), 1234)).map((x) => x.id);
+    const was = await mk(memState({ seed: 1234, pos: 7 }), seq(4), 'old', { store: memoryPlayStore() });
+    check('*** cards shown before the shared record began still count ***', J(walk(was, 4).sort()) === J(oldOrder.slice(8).sort()), `${oldOrder}`);
+    was.destroy(); b.destroy();
     const sameA = await mk(memState({ sameOrder: true }), seq(7), 'dyk-1');
     const sameB = await mk(memState({ sameOrder: true }), seq(99), 'dyk-2');
     check('*** "Same order on every screen": two panels, two screens, one order ***', J(walk(sameA, 12)) === J(walk(sameB, 12)));
@@ -240,7 +250,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
   const vv = (n, more = {}) => ({ id: `v${n}`, kind: 'verse', text: `Made-up words ${n}.`, reference: `Book ${n}:1`, translation: 'King James Version', status: 'verified', ...more });
   const vix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [vv(1), vv(2), vv(3, { translation: 'Douay-Rheims' }), vv(4, { status: 'unverified' }),
     { id: 'f', kind: 'fact', text: 'A fact.', status: 'verified' }] })]);
-  check('*** a verse is never in "Facts, quotes and words" ***', J(find(vix, dykQuery(dykConfig({}), 1)).map((x) => x.id)) === J(['f']) && find(vix, {}).length === 1);
+  check('*** a verse is never in the mix ***', J(find(vix, dykQuery(dykConfig({}), 1)).map((x) => x.id)) === J(['f']) && find(vix, {}).length === 1);
   check('a verse nobody has checked is never shown, even with "Only checked" off', J(find(vix, dykQuery(dykConfig({ show: 'verse', onlyChecked: false }), 1)).map((x) => x.id).sort()) === J(['v1', 'v2', 'v3']));
   check('a verse with no Bible named is refused, and said', readPack({ schema: RESEARCH_SCHEMA, items: [vv(5, { translation: '' })] }).problems.some((m) => /no translation/.test(m)));
   let today = new Date(2026, 11, 22, 9, 0);
@@ -366,6 +376,14 @@ check('a word: "First recorded"; a quote with its year: no second date',
     stage.style.width = stage.style.height = '';
     p.where();
     check('pressed again, they go', !box());
+    // Mike, 2026-12-30: "clicking on, any location in the text could center the map."
+    const name = () => stage.querySelector('[data-dyk-where] .to-place');
+    name()?.click();
+    check('*** the place in the words, pressed: the map opens on it ***', /Cape Canaveral/.test(name()?.textContent || '') && await wait(() => stage.querySelector('[data-fw-map] canvas')));
+    name()?.click();
+    check('...and pressed again it stays open', !!box());
+    check('a card in a game names its place in plain words', !/to-place/.test(cardHtml(id('both'))) && /Cape Canaveral/.test(cardHtml(id('both'))));
+    p.where();
     p.where(); timers.fire(); await settle();
     check('*** the next card closes them ***', !box());
     st.set({ mapDates: 'always' }); p.refresh(); go('date');
@@ -418,14 +436,40 @@ check('a word: "First recorded"; a quote with its year: no second date',
     q.destroy();
   }
 
+  section('*** folk wisdom (row 2.907; Mike, 2026-12-30) ***');
+  {
+    const P = (id, more = {}) => ({ kind: 'proverb', id, text: `Saying ${id}.`, people: 'Made-up', note: 'Written down by somebody.', status: 'verified', when: { from: '1854' }, ...more });
+    const ix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [P('a', { original: 'Dicho a.', means: 'What the book says.' }), P('b', { status: 'unverified' }), { kind: 'fact', id: 'f', text: 'F.', status: 'verified' }] })]);
+    check('*** in the mix, and by itself when that is chosen ***', J(find(ix, dykQuery(dykConfig({}), 1)).map((x) => x.id).sort()) === J(['a', 'f']) && J(find(ix, dykQuery(dykConfig({ show: 'proverb' }), 1)).map((x) => x.id)) === J(['a']));
+    check('one nobody has checked is never shown', !find(ix, dykQuery(dykConfig({ show: 'proverb', onlyChecked: false }), 1)).some((x) => x.id === 'b'));
+    check('no other module gets one it did not ask for', !find(ix, {}).some((x) => x.kind === 'proverb'));
+    check('one that does not say whose it is is refused', readPack({ schema: RESEARCH_SCHEMA, items: [P('c', { people: '' })] }).problems.length === 1);
+    const h = cardHtml(ix.byId.get('a'));
+    check('*** the card: whose, its own language, what it means, who wrote it down, and "Written down", never "When" ***',
+      /Folk wisdom/.test(h) && /Made-up proverb/.test(h) && /Dicho a/.test(h) && /What it means: What the book says/.test(h) && /by somebody/.test(h) && /Written down: 1854/.test(h) && !/When:/.test(h), h);
+    check('words from a pack are never markup', !/<img/.test(cardHtml({ ...ix.byId.get('a'), people: '<img>', original: '<img>', means: '<img>', note: '<img>' })));
+    check('read aloud: the saying, whose, and what it means', cardWords(ix.byId.get('a')) === 'Saying a. Made-up proverb. What the book says.', cardWords(ix.byId.get('a')));
+    // (2026-12-31; Mike, of a Jamaican one: "it seems to be in Jamaican, so I don't know what it says")
+    const d = readPack({ schema: RESEARCH_SCHEMA, items: [P('d', { text: "Tek time.", plain: { en: 'Take time.', es: 'Tómate tiempo.' }, means: { en: 'Do not hurry.' },
+      means_source: { url: 'https://example.org/', title: 'A page', publisher: 'Somebody' }, sources: [{ url: 'https://example.org/book', title: 'A book', publisher: 'A library' }] })] }).items[0], dh = cardHtml(d);
+    check('*** a saying in a dialect: plain English first, then its own words, then what it means and who says so ***', /dyk-text">“Take time\.”/.test(dh) && /In its own words: <span translate="no">“Tek time\.”/.test(dh)
+      && /What it means: Do not hurry\./.test(dh) && /What it means: from A page, at Somebody/.test(dh) && dh.indexOf('Take time') < dh.indexOf('Tek time'), dh);
+    check('*** and it is the plain English that is read aloud, and sent as words ***', cardWords(d) === 'Take time. Made-up proverb. Do not hurry.' && /“Take time\.”/.test(itemLine(d)), cardWords(d));
+    check('another language takes English’s place when there is one, and English stands where there is not', sayingOf(d, 'es-MX') === 'Tómate tiempo.' && writtenAs(d, 'es') === 'Tek time.' && sayingOf(d, 'fr') === 'Take time.' && inLanguage(d.means, 'es') === 'Do not hurry.');
+    const all = site.items.filter((x) => x.kind === 'proverb');
+    check('*** every saying here from a dialect has its plain English and a sourced meaning ***', ['Jamaican', 'Scottish'].every((p) => { const of = all.filter((x) => x.people === p); return of.length && of.every((x) => x.plain?.en && x.means?.en && x.meansSource); }));
+    check('*** the site has them, each with whose, a date, a book, and who wrote it down ***', all.length > 40 && all.every((x) => x.people && x.when && x.note && x.sources[0]?.title), J(all.length));
+    check('from many peoples', new Set(all.map((x) => x.people)).size > 15);
+  }
+
   section('registered, reachable, listed');
   check('a module, with its settings as data', getManifest(DYK_TYPE)?.settings === DYK_SETTINGS);
   check('*** a switch or a voice reaches it: next, prev, select (read it) ***', J(verbsFor(DYK_TYPE)) === J(['next', 'prev', 'select'])
     && verbTarget(DYK_TYPE, 'select')?.topic === 'didyouknow/select');
   check('in the catalog', CATALOG.some((c) => c.type === DYK_TYPE));
   const pre = presetItems().filter((x) => x.type === DYK_TYPE);
-  check('*** Facts, Quotes, Words and the verse of the day in the library: this module with "Show only these" set ***',
-    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word'], ['Bible verse of the day', 'verse']]), J(pre.map((x) => x.title)));
+  check('*** Facts, Quotes, Words, Folk wisdom, and the verse of the day in the library: this module with "Show only these" set ***',
+    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word'], ['Folk wisdom', 'proverb'], ['Bible verse of the day', 'verse']]), J(pre.map((x) => x.title)));
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

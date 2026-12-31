@@ -39,9 +39,11 @@ import { watchTheme, deckFor } from '../card_deck.js';
 import { placeInfo } from '../town.js';
 import { openTownEdits, personOf, PLACE_IDS } from '../town_edits.js';
 import { sceneSvg } from '../town_scene.js';
-import { STORIES, STORY_IDS, COURT_NAMES, storyById, pageText, checkPage, nextStoryId } from '../stories.js';
+import { STORIES, STORY_IDS, COURT_NAMES, storyById, pageText, checkPage } from '../stories.js';
+import { createShown } from '../shown.js';
 import { readAvatar, AVATAR_KEY } from '../avatar.js';
 import { describeFigure } from '../avatar_figure.js';
+import { newWords } from '../browser_translate.js';
 import { autostartFields, AUTOSTART_ALONE_KEY, START_VOICE, startOrWait, ensureStartStyle,
   startOverlayHtml } from '../game_start.js';
 
@@ -133,7 +135,7 @@ const SETTINGS = [
     options: [{ value: 'own', label: 'What you dressed them in' }, { value: 'theme', label: 'Dressed for the theme, like the others' }],
     note: 'Your character comes from the avatar maker\'s "Make a full-body character". Without one, a friendly default character is the hero.' },
   { key: 'afterStory', label: 'After a story', kind: 'choice', default: DEFAULTS.afterStory, level: 'standard',
-    options: [{ value: 'next', label: 'A rest, then the next story' }, { value: 'again', label: 'A rest, then the same story again' },
+    options: [{ value: 'next', label: 'A rest, then another story' }, { value: 'again', label: 'A rest, then the same story again' },
       { value: 'stop', label: 'Stay on "The end" until pressed' }] },
   { key: 'storyRestMs', label: 'Rest between stories', kind: 'choice', default: DEFAULTS.storyRestMs, level: 'standard',
     options: [{ value: 30000, label: '30 seconds' }, { value: 60000, label: '1 minute' }, { value: 300000, label: '5 minutes' }],
@@ -225,6 +227,9 @@ registerModule(
     // The story: `pages` are checked pages; `at` is -1 for the cover, pages.length for "The end".
     let storyId = null, title = '', pages = [], at = -1, ai = null, aiState = 'off', aiPending = null, wantTurn = false;
     let turnTimer = null, speechTimer = null, aiTimer = null;
+    // WHICH STORY: the shared randomizer (shown.js; Mike, 2026-12-26: "randomizer on by default"), its pages always in order.
+    const told = createShown(ctx, 'story', { rand: ctx.rand || Math.random });
+    const nextStory = () => (cfg.storyPick !== 'all' ? cfg.storyPick : told.next(STORY_IDS) || STORY_IDS[0]);
     let seq = 0, speakingId = null, reading = false;
     let voice = 'unknown';       // 'unknown' | 'ok' | 'none'
     let voiceNoted = false;
@@ -318,6 +323,7 @@ registerModule(
     function builtIn(id) {
       const s = storyById(id) || STORIES[0];
       storyId = s.id; title = s.title; ai = null; aiState = 'off';
+      told.showed(s.id);
       pages = s.pages.map((p) => checkPage(p)).filter(Boolean);
     }
     async function loadAi() {
@@ -369,7 +375,7 @@ registerModule(
       if (pages.length) { aiState = 'done'; note = 'The storyteller stopped here.'; if (wantTurn) { wantTurn = false; turn(1); } else render(); return; }
       note = notSetUp ? 'The AI storyteller is not set up on this screen, so here is a story from the book.'
         : 'The AI storyteller did not answer, so here is a story from the book.';
-      builtIn(nextStoryId(storyId, { only: cfg.storyPick }));
+      builtIn(nextStory());
       at = -1; showPage();
     }
     async function startStory(id) {
@@ -400,7 +406,7 @@ registerModule(
     function turn(dir, { byItself = false } = {}) {
       if (dead) return;
       if (dir > 0) {
-        if (ended()) { startStory(nextStoryId(storyId, { after: cfg.afterStory === 'again' ? 'again' : 'next', only: cfg.storyPick })); return; }
+        if (ended()) { startStory(cfg.afterStory === 'again' && STORY_IDS.includes(storyId) ? storyId : nextStory()); return; }
         if (at + 1 >= pages.length && ai && aiState === 'more') { wantTurn = true; askAi(); note = 'The storyteller is thinking.'; render(); return; }
         at += 1;
       } else {
@@ -452,13 +458,13 @@ registerModule(
       wordsEl.dataset.size = big ? 'large' : 'normal';
       wordsEl.toggleAttribute('data-title', at < 0 || at >= pages.length);
       const t = at < 0 ? title : textNow();
-      if (wordsEl.textContent !== t) wordsEl.textContent = t;
+      if (newWords(wordsEl, t)) wordsEl.textContent = t;
       const total = pages.length + (aiState === 'more' ? 1 : 0);
       countEl.textContent = at < 0 ? title : at >= pages.length ? 'The end' : `Page ${at + 1} of ${aiState === 'more' ? `${total}+` : total}`;
       noteEl.textContent = note;
       pausedEl.hidden = !paused;
       const startHtml = begun ? '' : startOverlayHtml({ text: cfg.readAloud ? 'Press Start to hear the story.' : 'Press Start for the story.' });
-      if (startEl.innerHTML !== startHtml) startEl.innerHTML = startHtml;
+      if (newWords(startEl, startHtml, startEl.innerHTML)) startEl.innerHTML = startHtml;
       startEl.hidden = begun;
       rootEl.dataset.started = begun ? '1' : '0';
       rootEl.dataset.page = String(at);
@@ -533,13 +539,14 @@ registerModule(
         // Waiting or not, the first story is dealt now: waiting, its cover is what is on screen behind Start, silent.
         startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !begun,
           start: (late) => { if (late) begin(); else begun = true; } });
-        startStory(cfg.storyPick !== 'all' ? cfg.storyPick : STORY_IDS[0]);
+        startStory(nextStory());
       },
       onResize() { /* the layout is CSS */ },
       onHide() { hidden = true; hush(); turnTimer = clear(turnTimer); },
       onShow() { hidden = false; if (!paused) showPage(); },
       destroy() {
         dead = true;
+        told.destroy();
         hush();
         turnTimer = clear(turnTimer); aiTimer = clear(aiTimer);
         mount.removeEventListener('pointerdown', onPointerDown);

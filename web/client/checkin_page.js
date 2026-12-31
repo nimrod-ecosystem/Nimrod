@@ -8,7 +8,7 @@
 // hears nothing" does not depend on a mute button somebody could forget.
 //
 // WHO CAN USE IT: somebody signed in who may reach that person's screens (the owner, or a grant of any kind) AND who
-// "May check in quietly" - its own permission (the owner and the guardian set by default). The page asks the site
+// "May check in quietly" - given with Auto answer, to nobody by default. The page asks the site
 // first (`/api/drive/may/<person>`) and says so in plain words when the answer is no; the SERVER refuses the offer
 // anyway, and the room checks the server's stamp too.
 //

@@ -18,7 +18,7 @@
 <p>Mike, 2026-10-13: a silent check-in, "like baby monitor mode", where by default the screen still shows who is
 checking in. The checker sees and/or hears the room; the room hears NOTHING from the checker; the screen shows
 "&lt;name&gt; is checking in" the whole time; it ends when the checker stops, after its time, on End, or on a press in the
-room. Only "May check in quietly" (the owner and the guardian set by default), by the SERVER's stamp.</p>
+room. Only "May check in quietly" (with Auto answer, ticked for them), by the SERVER's stamp.</p>
 <div class="note"><b>Stubbed:</b> the relay (a fake of the server's fan-out that stamps <code>by</code>/<code>byOwner</code>
 and picks one answering screen, as <code>drive.py</code> does - the real one is <code>web/server/test_check_in.py</code>),
 the peer connections, the microphone and the camera. The LIVE section at the end goes through the real server with real
@@ -185,6 +185,9 @@ class FakeStream {
 const track = (kind = 'audio') => ({ kind, stopped: false, stop() { this.stopped = true; } });
 
 const host = document.getElementById('host');
+// Auto answer ticked for the owner's own sign-in: what most of these checks look in with.
+const TICKED = Object.freeze({ screenPeople: [{ account: 'owner@x', autoAnswer: true }] });
+const ticked = () => checkInOptionsFrom(TICKED);
 
 function rig({ row = {}, stamp = true, busy = () => false, camera = true, names = {}, avatars = null } = {}) {
   const room = fakeRoom({ stamp, names });
@@ -198,7 +201,7 @@ function rig({ row = {}, stamp = true, busy = () => false, camera = true, names 
     async acquire(id, p) { log.push(`mic:${note?.shown() ? 'notice-up' : 'notice-down'}`); mic.acquired.push([id, p]); mic.held.add(id); return new FakeStream([track('audio')]); },
     release(id) { mic.held.delete(id); log.push('mic-released'); } };
   const cam = { given: [], released: 0 };
-  let current = { ...row };
+  let current = { ...TICKED, ...row };
   const presses = new Set();
   const recv = createCheckInReceiver({
     link: screenLink, options: () => checkInOptionsFrom(current), micOwner: mic, busy, bus, PeerConnection: peers.PC,
@@ -272,21 +275,22 @@ try {
   section('who may: the SERVER\'s stamp, never the page');
   {
     check('no stamp: refused (fails closed)', admitFor({}, { byOwner: true }) === null);
-    check('*** the owner (the server says so): yes, named "Someone on this account" when they have no name ***',
-      admitFor({}, { by: 'owner@x', byOwner: true })?.name === 'Someone on this account');
-    check('...or by their display name the server sent', admitFor({}, { by: 'owner@x', byOwner: true, byName: 'Pat' })?.name === 'Pat');
+    check('*** the owner: only once ticked for them (Mike, 2026-12-29), named "Someone on this account" when they have no name ***',
+      admitFor(TICKED, { by: 'owner@x', byOwner: true })?.name === 'Someone on this account' && admitFor({}, { by: 'owner@x', byOwner: true }) === null);
+    check('...or by their display name the server sent', admitFor(TICKED, { by: 'owner@x', byOwner: true, byName: 'Pat' })?.name === 'Pat');
     check('*** an ordinary account: no ***', admitFor({}, { by: 'mike@x', byName: 'Mike' }) === null);
-    check('*** with the guardian set: yes, by the name the owner gave them when the server sent none ***',
-      admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', guardian: true }] }, { by: 'ann@x' })?.name === 'Ann');
+    check('*** a guardian, ticked for them: yes, by the name the owner gave them when the server sent none ***',
+      admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', guardian: true, autoAnswer: true }] }, { by: 'ann@x' })?.name === 'Ann'
+        && admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', guardian: true }] }, { by: 'ann@x' }) === null);
     // 2026-11-01: the server's name is the same lookup a call uses (their card as this screen's person knows them, else
     // the list's name, else their display name). drive.py stamp_signal removes any byName a page writes, so it is the
     // server's word, and it comes first; the list's name is the fallback for an older server.
-    const ann = admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', guardian: true }] }, { by: 'ann@x', byName: 'Mum', byPerson: 'p-ann' });
+    const ann = admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', autoAnswer: true }] }, { by: 'ann@x', byName: 'Mum', byPerson: 'p-ann' });
     check('*** the server\'s name for them first (as a call names them), with their card ***',
       ann?.name === 'Mum' && ann?.personId === 'p-ann', JSON.stringify(ann));
-    check('a blank server name is no name: the list\'s', admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', guardian: true }] },
+    check('a blank server name is no name: the list\'s', admitFor({ screenPeople: [{ account: 'ann@x', name: 'Ann', autoAnswer: true }] },
       { by: 'ann@x', byName: '   ' })?.name === 'Ann');
-    check('a card id that is not one: no card', admitFor({}, { by: 'owner@x', byOwner: true, byPerson: '../x' })?.personId === null);
+    check('a card id that is not one: no card', admitFor(TICKED, { by: 'owner@x', byOwner: true, byPerson: '../x' })?.personId === null);
     check('*** a name never admits anybody ***', admitFor({}, { by: 'mike@x', byName: 'Mum', byPerson: 'p-ann' }) === null);
     check('ticked "May check in quietly": yes', !!admitFor({ screenPeople: [{ account: 'mike@x', name: 'Mike', checkIn: true }] }, { by: 'mike@x' }));
     check('*** Auto answer ticked: yes; set to no: no, over an older tick and the owner (Mike, 2026-12-29) ***',
@@ -486,7 +490,7 @@ try {
     const mk = () => {
       const link = room.join('screen', 'owner@x');
       const mic = { acquired: 0, async acquire() { mic.acquired += 1; return new FakeStream([track('audio')]); }, release() {} };
-      const recv = createCheckInReceiver({ link, micOwner: mic, PeerConnection: fakePeers().PC, getCamera: async () => track('video'), releaseCamera: () => {} });
+      const recv = createCheckInReceiver({ link, options: ticked, micOwner: mic, PeerConnection: fakePeers().PC, getCamera: async () => track('video'), releaseCamera: () => {} });
       return { recv, mic };
     };
     const A = mk(), B = mk();
@@ -529,7 +533,7 @@ try {
     const screen = room.join('screen', 'owner@x');
     const mic = { acquired: 0, async acquire() { mic.acquired += 1; return new FakeStream([track('audio')]); }, release() {} };
     const pbus = createBus();
-    const recv = createCheckInReceiver({ link: screen, bus: pbus, micOwner: mic, PeerConnection: fakePeers().PC, getCamera: async () => track('video'), releaseCamera: () => {} });
+    const recv = createCheckInReceiver({ link: screen, options: ticked, bus: pbus, micOwner: mic, PeerConnection: fakePeers().PC, getCamera: async () => track('video'), releaseCamera: () => {} });
     host.innerHTML = '';
     const note = mountCheckInNotice(host, { receiver: recv, bus: pbus });
     let made = null;
@@ -574,15 +578,23 @@ try {
     const person = (await createProfilesClient({ user: USER }).people())[0];
     check('(setup) the account has a person', !!person);
     const settled = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await sleep(40); } return !!fn(); };
-    const may = await fetch(`/api/drive/may/${person.id}`, { headers: { 'X-Dev-User': USER } }).then((r) => r.json());
-    check('LIVE: the site says the owner may check in', may.checkIn === true, JSON.stringify(may));
+    const askMay = () => fetch(`/api/drive/may/${person.id}`, { headers: { 'X-Dev-User': USER } }).then((r) => r.json());
+    let may = await askMay();
+    check('*** LIVE: the owner may not check in until it is ticked for them ***', may.checkIn === false && may.call === true, JSON.stringify(may));
+    const liveRow = { screenPeople: [{ account: USER, name: 'You', autoAnswer: true }] };
+    const rowURL = `/api/people/${person.id}/state/input-bindings`;
+    const head = { 'X-Dev-User': USER, 'Content-Type': 'application/json' };
+    const base = (await fetch(rowURL, { headers: head }).then((r) => r.json())).version || 0;
+    await fetch(rowURL, { method: 'PUT', headers: head, body: JSON.stringify({ data: liveRow, base_version: base }) });
+    may = await askMay();
+    check('LIVE: ticked, the site says the owner may check in', may.checkIn === true, JSON.stringify(may));
     const screen = connectDrive({ personId: person.id, role: 'screen', user: USER });
     const driver = connectDrive({ personId: person.id, role: 'driver', user: USER, idle: true });
     check('(setup) a screen and a checker connect', await settled(() => screen.state() === 'connected' && driver.state() === 'connected'
       && driver.presence().screens >= 1, 8000), JSON.stringify(driver.presence()));
     let camTrack = null;
     const lbus = createBus();
-    const recv = createCheckInReceiver({ link: screen, bus: lbus,
+    const recv = createCheckInReceiver({ link: screen, options: () => checkInOptionsFrom(liveRow), bus: lbus,
       getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
       getCamera: async () => { const s = await navigator.mediaDevices.getUserMedia({ video: true }); camTrack = s.getVideoTracks()[0]; return camTrack.clone(); },
       releaseCamera: () => { try { camTrack?.stop(); } catch { /* gone */ } } });

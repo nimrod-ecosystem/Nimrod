@@ -82,7 +82,7 @@ export function workOut(place, line, maker) {
 }
 const lastBy = (list, s) => { let i = -1; while (i + 1 < list.length && list[i + 1].at <= s) i += 1; return i; };
 function onWay(p, s) {
-  for (let i = lastBy(p.walks, s); i >= 0; i--) { const w = p.walks[i]; if (w.lost) continue; const at = whereAt(w.track, s - w.at); return { room: at.room, at: at.at, moving: at.moving && s - w.at < w.long }; }
+  for (let i = lastBy(p.walks, s); i >= 0; i--) { const w = p.walks[i]; if (w.lost) continue; const at = whereAt(w.track, s - w.at); return { room: at.room, at: at.at, moving: at.moving && s - w.at < w.long, turn: at.turn }; }
   return { ...p.home, moving: false };
 }
 /** The same with nobody walking: where they last came to before they set off again. */
@@ -91,7 +91,7 @@ function thereYet(p, s) {
   for (let i = lastBy(real, s); i >= 0; i--) { const w = real[i]; if (Math.min(s, real[i + 1]?.at ?? Infinity) - w.at >= w.long) { const at = whereAt(w.track, w.long); return { room: at.room, at: at.at, moving: false }; } }
   return { ...p.home, moving: false };
 }
-/** Where somebody is at a second of the line, and how they stand: { room, at, moving, how }, `how` as cast_paper.js has it. Pure. */
+/** Where somebody is at a second of the line, and how they stand: { room, at, moving, turn, how }, `how` as cast_paper.js has it. `turn`: the way they walked last, for one with a 3D body; not there until they have. Pure. */
 export function whereIs(p, s, { held = false } = {}) {
   const w = held ? thereYet(p, s) : onWay(p, s), d = p.moves[lastBy(p.moves, s)], m = d && MOVES.get(d.move), into = d ? s - d.at : 0, long = m ? m.duration / 1000 : 1;
   const say = p.says[lastBy(p.says, s)], talk = !!say && s - say.at < talkFor(say.say), how = {}, step = (t) => Math.floor((t % 1) * STEPS) % STEPS;

@@ -41,6 +41,12 @@ from . import VERSION
 from . import settings as S
 
 RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+# THE LINK THAT STARTS IT AGAIN (Mike, 2026-12-31: "some sort of notification if something's knocking it off, and then just like a button to
+# press to, okay, restart it"). A web page cannot start a program; it can open a link the program registered, and the browser asks first.
+# ANY SITE could offer that link, so it carries nothing: the command has no "%1", and `run` with the helper already running does nothing.
+LINK = 'nimrod-helper'
+LINK_KEY = rf'Software\Classes\{LINK}'
+LINK_START = f'{LINK}:start'
 RUN_VALUE = 'Nimrod helper'
 UNINSTALL_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\NimrodHelper'
 MENU_FOLDER = 'Nimrod'
@@ -263,10 +269,15 @@ def register(lay: Layout, reg, menu: Path | None = None, start: bool = True, spa
         done.append(f'wrote {S.settings_path(lay.data)}')
     reg.set(RUN_KEY, RUN_VALUE, run_command(lay))
     done.append(f'HKCU\\{RUN_KEY} "{RUN_VALUE}" = {run_command(lay)}')
+    reg.set(LINK_KEY, '', 'URL:Nimrod helper')
+    reg.set(LINK_KEY, 'URL Protocol', '')
+    reg.set(LINK_KEY + r'\shell\open\command', '', run_command(lay))
+    done.append(f'HKCU\\{LINK_KEY}: the link {LINK_START} starts it')
     platform = str(st.get('platform') or S.DEFAULTS['platform']).rstrip('/')
     write_url(menu / 'Nimrod.url', f'{platform}/')
     write_url(menu / 'Nimrod helper status.url', f'http://127.0.0.1:{int(st.get("statusPort") or 8790)}/')
-    done.append(f'Start menu: {menu}\\Nimrod.url, {menu}\\Nimrod helper status.url')
+    write_url(menu / 'Start the Nimrod helper.url', LINK_START)
+    done.append(f'Start menu: {menu}\\Nimrod.url, {menu}\\Nimrod helper status.url, {menu}\\Start the Nimrod helper.url')
     if start:
         spawn([str(lay.pythonw), str(lay.launcher), 'run'], cwd=str(lay.app))
         done.append('started it')
@@ -330,7 +341,11 @@ def unregister(lay: Layout, reg, menu: Path | None = None, keep_data: bool = Fal
         done.append('stopped ' + ', '.join(gone))
     if reg.delete_value(RUN_KEY, RUN_VALUE):
         done.append(f'removed HKCU\\{RUN_KEY} "{RUN_VALUE}"')
-    for name in ('Nimrod.url', 'Nimrod helper status.url'):
+    # Windows deletes only an empty key, so from the inside out.
+    for tail in (r'\shell\open\command', r'\shell\open', r'\shell', ''):
+        if reg.delete_key(LINK_KEY + tail) and not tail:
+            done.append(f'removed HKCU\\{LINK_KEY}')
+    for name in ('Nimrod.url', 'Nimrod helper status.url', 'Start the Nimrod helper.url'):
         try:
             (menu / name).unlink()
             done.append(f'removed {menu / name}')

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawing: the page</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{height:760px;width:900px;margin:12px 0;border:1px solid #888}
+</style>
+</head>
+<body>
+<h1>Drawing (row 2.878)</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import * as D from '../drawing.js';
+import { ROW } from '../drawing_kept.js';
+import { TYPE } from '../modules/drawing.js';
+import { writeSaved } from '../save_as.js';
+import { mountModule } from '../module.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import { MODULE_VERBS } from '../actions.js';
+
+const out = document.getElementById('results'), J = JSON.stringify, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d); }
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const until = async (f, ms = 6000) => { const end = performance.now() + ms; while (performance.now() < end) { if (await f()) return true; await wait(30); } return false; };
+const mounted = [], near = (a, b, by = 2) => Math.abs(a - b) <= by;
+async function panel(row = {}) {
+  const bus = createBus(), files = [], box = document.createElement('div'), mine = memoryState(row); box.className = 'box'; document.getElementById('host').append(box); applyTheme(box, 'default');
+  const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('d1') : bus, rootBus: bus, state: memoryState({ buttonsAt: 'panel' }), makeState: (k) => (k === ROW ? mine : memoryState({})), instanceId: 'd1', handOver: (doc, name, text) => files.push({ name, text }),
+    saved: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), remove: async () => true, file: async () => null, open: async () => null } });
+  await mod.init(); mounted.push(mod);
+  const $ = (q) => box.querySelector(q), probe = () => mod.impl.__probe(), has = (a) => !!$(`[data-act="${a}"]`), press = (a) => { const b = $(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} is off`); b.click(); };
+  const pick = async (v) => { if (!await until(() => document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`), 2000)) throw new Error(`no choice ${v}`); document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`).click(); await 0; };
+  const type = async (words) => { if (!await until(() => $('.aip input'), 2000)) throw new Error('nothing to type in'); const i = $('.aip input'); i.value = words; i.dispatchEvent(new Event('input', { bubbles: true })); [...$('.aip').querySelectorAll('button')].find((b) => /Save/.test(b.textContent)).click(); await wait(30); };
+  /** Where a place in the drawing is on the screen. */
+  const spot = (x, y) => { const m = $('[data-pic] > svg').getScreenCTM(), p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; };
+  const send = (what, [x, y], more = {}) => { const el = document.elementFromPoint(x, y); ($('[data-see]').contains(el) ? el : $('[data-see]')).dispatchEvent(new PointerEvent(what, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'mouse', button: 0, ...more })); };
+  const drag = (a, b, more = {}) => { $('[data-see]').scrollIntoView({ block: 'center' }); const p = typeof a === 'function' ? a() : spot(...a), q = typeof b === 'function' ? b() : spot(...b); send('pointerdown', p, more); send('pointermove', [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], more); send('pointermove', q, more); send('pointerup', q, more); };
+  const mark = (h) => () => { const r = $(`[data-marks] [data-h="${h}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  return { bus, box, $, files, mine, mod, probe, has, press, pick, type, spot, send, drag, mark, d: () => probe().drawing, said: () => probe().said };
+}
+const rect = (x, y, wide, high, fill) => ({ kind: 'rect', x, y, wide, high, fill, line: 'none', thick: 1 });
+const three = () => D.addItems(D.newDrawing('d1', 'Three'), null, [rect(100, 100, 100, 100, '#ff0000'), rect(300, 100, 100, 100, '#00ff00'), rect(500, 100, 100, 100, '#0000ff')]).drawing;
+
+(async () => {
+  try {
+    section('with buttons');
+    {
+      const p = await panel(); check('it says what to do first', /Put a shape in/.test(p.said()));
+      p.press('add:rect'); check('*** one press puts a shape in, and it is picked ***', p.d().items.length === 1 && p.probe().picks[0] === p.d().items[0].id && p.has('m:left')); const was = p.d().items[0];
+      p.press('m:left'); check('left', p.d().items[0].m[4] < 0); p.press('m:wider'); check('*** wider is not taller ***', p.d().items[0].wide > was.wide && p.d().items[0].high === was.high); p.press('m:right-turn'); check('turned', p.d().items[0].m[1] > 0.2); p.press('m:middle');
+      { const it = p.d().items[0], c = D.put(it.m, [it.x + it.wide / 2, it.y + it.high / 2]); check('to the middle, turned and all', near(c[0], 400, 0.1) && near(c[1], 400, 0.1), J(c)); }
+      p.$('[data-for="fill"][data-swatch="#d32f2f"]').click(); check('*** a color ***', p.d().items[0].fill === '#d32f2f' && /Red/.test(p.said())); p.$('[data-for="line"][data-swatch="#000000"]').click(); p.press('t:more'); check('a line, and thicker', p.d().items[0].line === '#000000' && p.d().items[0].thick > was.thick);
+      p.press('see:less'); check('see-through', p.d().items[0].see === 0.9); p.press('c:more'); check('round corners', p.d().items[0].round > 0); const n = p.d(); p.press('undo'); check('undo', !p.d().items[0].round); p.press('redo'); check('redo', J(p.d()) === J(n));
+      p.press('add:round'); p.press('add:even'); await p.pick('star'); check('a circle and a star', p.d().items.map((x) => x.kind).join() === 'rect,ellipse,path'); p.press('add:words'); await p.type('Hello <you>'); check('*** words ***', p.d().items.at(-1).words === 'Hello <you>' && p.$('[data-pic] text').textContent === 'Hello <you>'); p.press('font'); await p.pick('hand'); p.press('bold'); check('their letters', p.d().items.at(-1).font === 'hand' && p.d().items.at(-1).bold);
+      p.press('all'); check('all four', p.probe().picks.length === 4); p.press('group'); check('*** one group ***', p.d().items.length === 1 && p.d().items[0].kind === 'group'); p.press('enter'); check('the group is open', p.probe().inside === p.d().items[0].id && p.has('leave')); p.press(`pick:${p.d().items[0].items[0].id}`); p.press('out'); check('one of them is out', p.d().items[0].items.length === 3); p.press('leave'); check('and out of the group again, with it picked', !p.probe().inside && p.has('ungroup')); p.press('ungroup'); check('apart', p.d().items.length === 3);
+      p.press('none'); p.press(`pick:${p.d().items[0].id}`); p.press('hide'); check('hidden', p.d().items[0].hidden && !p.$('[data-marks] polygon')); p.press('m:left'); check('what can’t be seen is not moved, and that is said', /hidden/.test(p.said())); p.press('hide'); p.press('copy'); check('another like it', p.d().items.length === 4);
+      p.press('svg'); check('*** an .svg of it ***', /\.svg$/.test(p.files[0]?.name) && /^<svg /.test(p.files[0].text) && !/data-n/.test(p.files[0].text)); p.press('shape'); await p.pick('round'); check('the page around what is drawn', p.d().box[2] < 800, J(p.d().box));
+      p.press('new'); check('a new one, and the other is kept', !p.d().items.length && p.box.querySelectorAll('[data-act^="open:"]').length === 1);
+    }
+    section('*** with a finger or a mouse ***');
+    {
+      const p = await panel({ drawing: three() }), it = (i) => p.d().items[i], at = (i) => { const x = it(i), m = x.m || D.SAME; return D.put(m, [x.x, x.y]); };
+      p.$('[data-see]').style.minWidth = '640px';      // a side has a mark of its own only when it is longer than two fingertips on the screen
+      p.drag([150, 150], [250, 350]); check('*** a drag moves what is under it ***', near(at(0)[0], 200) && near(at(0)[1], 300) && p.probe().picks[0] === it(0).id, J(at(0))); check('one step to undo', p.has('undo') && (p.press('undo'), at(0)[0] === 100 && !p.$('[data-act="undo"]:not([disabled])')));
+      p.send('pointerdown', p.spot(350, 150)); p.send('pointerup', p.spot(350, 150)); check('a press only picks', p.probe().picks[0] === it(1).id && it(1).x === 300 && !it(1).m);
+      p.drag(p.mark(3), [500, 150]); check('*** a side makes it wider, and the other side stays ***', near(it(1).wide, 200, 4) && it(1).x === 300 && it(1).high === 100, J(it(1))); p.drag(p.mark(4), [700, 300]); check('a corner keeps its shape', near(it(1).wide / it(1).high, 2, 0.05) && it(1).wide > 300, J(it(1)));
+      p.drag(p.mark('turn'), () => { const [x, y] = p.spot(it(1).x + it(1).wide / 2, it(1).y + it(1).high / 2); return [x + 200, y]; }); check('*** the top one turns it ***', near(it(1).m[1], 1, 0.02), J(it(1).m));
+      p.press('none'); p.send('pointerdown', p.spot(130, 130)); p.send('pointerup', p.spot(130, 130)); p.send('pointerdown', p.spot(550, 120), { shiftKey: true }); p.send('pointerup', p.spot(550, 120), { shiftKey: true }); check('shift picks one more', p.probe().picks.length === 2, J(p.probe().picks)); const a0 = at(0), a2 = at(2); p.drag([120, 180], [120, 480]); check('*** and they move together ***', near(at(0)[1] - a0[1], 300) && near(at(2)[1] - a2[1], 300), J([at(0), at(2)]));
+      p.send('pointerdown', p.spot(780, 780)); p.send('pointerup', p.spot(780, 780)); check('a press on nothing lets go', !p.probe().picks.length); const n = J(p.d()); p.send('pointerdown', p.spot(130, 430)); p.send('pointermove', p.spot(330, 430)); p.send('pointercancel', p.spot(330, 430)); check('one that is broken off changes nothing', J(p.d()) === n && !p.$('[data-pic] [data-n="n1"]').getAttribute('transform')?.includes('330'));
+    }
+    section('*** the pen ***');
+    {
+      const p = await panel(), tap = (x, y) => { const at = p.spot(x, y); p.send('pointerdown', at); p.send('pointerup', at); }, pts = () => p.d().items[0]?.d; p.press('pen'); check('the page is only the pen', p.has('pen:point') && !p.has('add:rect'));
+      tap(200, 200); check('one point draws nothing yet', !p.d().items.length && p.probe().pen.points === 1); tap(400, 200); check('*** two make a line ***', p.d().items.length === 1 && /^M(199|200)[\d.]* /.test(pts()), pts()); p.drag([400, 400], [300, 400]); check('*** a pull makes a curve ***', /C/.test(pts()), pts()); p.press('undo'); check('undo takes the last point back, and the pen goes on', !/C/.test(pts()) && p.probe().mode === 'pen'); tap(400, 400);
+      tap(200, 200); check('*** a press on the first point closes it, with a color in it ***', /Z$/.test(pts()) && p.d().items[0].fill !== 'none' && p.probe().mode === 'pick' && p.probe().picks.length === 1, pts());
+      p.press('points'); check('its points', p.has('pt:next') && p.box.querySelectorAll('[data-pt]').length === 3); const mid = (s) => () => { const r = p.$(`[data-marks] [data-pt="${s}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }; p.drag(mid('0,1'), [500, 100]); check('*** a point is dragged ***', /L(49|50)\d[\d.]* (9\d|10\d)/.test(pts()), pts());
+      p.press('pt:bend'); check('a curve', /C/.test(pts()) && p.box.querySelectorAll('[data-pull]').length === 2); const was = pts(); p.drag(() => { const r = p.$('[data-pull="out"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [700, 300]); check('*** and what pulls on it is dragged ***', pts() !== was && /C/.test(pts())); p.press('pt:add'); check('one more point', p.box.querySelectorAll('[data-pt]').length === 4); p.press('pt:out'); p.press('pt:left'); p.press('pt:next'); p.press('pt:shut'); check('open', !/Z$/.test(pts())); p.press('pt:done'); check('and back to picking', p.has('add:rect'));
+      p.press('pen'); p.press('pen:point'); p.press('pen:right'); p.press('pen:point'); p.press('pen:down'); p.press('pen:curve'); check('*** all of it with buttons ***', p.d().items.length === 2 && /C/.test(p.d().items[1].d), p.d().items[1]?.d); p.press('pen:close'); check('closed', /Z$/.test(p.d().items[1].d)); p.press('add:round'); p.press('points'); check('a circle has points too', p.d().items[2].kind === 'path' && p.box.querySelectorAll('[data-pt]').length === 4, String(p.box.querySelectorAll('[data-pt]').length)); p.press('undo'); check('undo makes it a circle, and picking goes on', p.d().items[2].kind === 'ellipse' && p.probe().mode === 'pick');
+    }
+    section('*** what is in a shape ***');
+    {
+      const p = await panel({ drawing: three() }), fill = () => p.d().items[0].fill; p.press(`pick:${p.d().items[0].id}`); p.press('mix'); check('*** two colors, and the first is the one it had ***', fill().stops.length === 2 && fill().stops[0][1] === '#ff0000' && fill().stops[1][1] !== '#ff0000' && /<linearGradient/.test(p.$('[data-pic]').innerHTML), J(fill())); p.$('[data-for="stop"][data-swatch="#2f6fe0"]').click(); check('the second one is picked, and changed', fill().stops[1][1] === '#2f6fe0'); p.press('stopadd'); check('three', fill().stops.length === 3 && fill().stops[1][0] === 0.5); p.press('stopout'); p.press('way:round'); check('from the middle out', fill().kind === 'radial' && fill().at.length === 6); p.press('turnmix'); check('the other way round', fill().stops[0][1] === '#2f6fe0');
+      p.press('stuff'); await p.pick('oak'); check('*** made of oak ***', fill().of === 'oak' && /<pattern/.test(p.$('[data-pic]').innerHTML)); p.$('[data-for="stuff"][data-swatch="#2e7d32"]').click(); p.press('big:more'); check('green, and bigger', fill().color === '#2e7d32' && fill().big > 1); p.press('stuffown'); check('its own color', !fill().color);
+      p.press('shader'); await p.pick('drift'); const c = p.$('[data-pic] canvas'), quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; check('*** a shader runs inside the shape ***', quiet ? !c : c && p.probe().shaders === 1); p.press('m:left'); check('and goes on when the picture is drawn again', quiet || p.$('[data-pic] canvas') === c); p.press('svg'); check('the file has a still of it, and no window', !/foreignObject|canvas/.test(p.files.at(-1).text)); p.press('undo'); p.press('undo'); check('undone, nothing goes on running', p.probe().shaders === 0 && fill().of === 'oak');
+    }
+    section('*** opening ***');
+    {
+      const p = await panel({ drawing: three() }), svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><filter id="f"/><g id="roof"><rect width="9" height="9" filter="url(#f)"/><circle r="4"/></g></svg>';
+      await p.mod.impl.__file(new File([svg], 'my_house.svg')); check('*** an .svg opens beside the others, and says what was left out ***', p.d().name === 'my house' && p.d().items.length === 1 && /soft shadows/.test(p.said()) && p.box.querySelectorAll('[data-act^="open:"]').length === 1, p.said()); check('a group has the name the file gave it', /roof/.test(p.box.textContent));
+      await p.mod.impl.__file(new File([writeSaved({ kind: 'drawing', id: 'x1', n: 1, name: 'Three', at: 1, thing: three() })], 'a.json')); check('a saved one opens too, under a name that is free', p.d().items.length === 3 && p.d().name !== 'Three', p.d().name); const n = p.d().id; await p.mod.impl.__file(new File(['nope'], 'a.svg')); check('what isn’t one says so, and nothing is lost', /not an \.svg/.test(p.said()) && p.d().id === n);
+      await p.mod.impl.__art('star'); check('*** one of ours goes in as a group ***', p.d().items.length === 4 && p.d().items[3].kind === 'group' && p.probe().picks[0] === p.d().items[3].id, p.said());
+      const b = p.$(`[data-pic] [data-n="${p.d().items[3].id}"]`).getBoundingClientRect(), s = p.$('[data-see]').getBoundingClientRect(); check('in the middle, and half as big at most', near(b.x + b.width / 2, s.x + s.width / 2, s.width * 0.1) && b.width < s.width * 0.6);
+    }
+    section('the picture stays while the buttons are scrolled');
+    {
+      const p = await panel({ drawing: three() }), see = () => ({ top: p.$('[data-see]').getBoundingClientRect().top - p.box.getBoundingClientRect().top }), rest = p.$('.dr-rest'), was = see(); for (const x of p.box.querySelectorAll('details')) x.open = true; p.press(`pick:${p.d().items[0].id}`);
+      const last = [...p.box.querySelectorAll('.dr-rest .n-btn')].filter((b) => b.offsetParent).at(-1), key = last.dataset.act; last.scrollIntoView({ block: 'nearest' }); const b = last.getBoundingClientRect();
+      check('*** the last button can be reached, and is not under the picture ***', rest.scrollTop > 0 && near(see().top, was.top) && b.top >= p.$('.dr-top').getBoundingClientRect().bottom - 1 && last.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)), J([rest.scrollTop, see().top, was.top, key]));
+      p.$('[data-act="see:less"]').scrollIntoView({ block: 'center' }); const at = rest.scrollTop; p.press('see:less'); check('...and pressing one far down does not lose the place', at > 200 && p.d().items[0].see < 1 && near(rest.scrollTop, at, 60), J([at, rest.scrollTop])); check('*** nothing solid is behind the picture, so the panel’s own background shows ***', getComputedStyle(p.$('.dr-top')).backgroundColor === 'rgba(0, 0, 0, 0)');
+      p.box.style.height = '220px'; await wait(); check('in a short panel all of it scrolls, and the buttons keep some room', rest.clientHeight >= 100 && p.$('.dr').scrollHeight > p.$('.dr').clientHeight, J([rest.clientHeight]));
+    }
+    section('*** for a switch ***');
+    {
+      const p = await panel({ drawing: three() }); p.bus.publish(MODULE_VERBS[TYPE].next, {}); check('a press moves the light', !!p.$('.is-scan')); check('the picture is not a stop', p.$('[data-see]').getAttribute('aria-hidden') === 'true');
+      for (const x of p.box.querySelectorAll('details')) x.open = true; p.press(`pick:${p.d().items[0].id}`); const small = [...p.box.querySelectorAll('.n-btn')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40); check('every button is big enough to press', !small.length, small.map((b) => b.textContent).join()); const names = [...p.box.querySelectorAll('[data-act]')].map((b) => b.dataset.act); check('no button twice', new Set(names).size === names.length, names.filter((x, i) => names.indexOf(x) !== i).join());
+    }
+    for (const m of mounted) m.destroy(); check('gone is gone', !document.querySelector('.dr'));
+  } catch (err) { check(`it ran to the end: ${err.stack || err}`, false); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+})();
+</script>
+</body>
+</html>

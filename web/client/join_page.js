@@ -117,7 +117,7 @@ export function mountJoinPage(root, {
             <p class="jp-note">${esc(SET_UP_WORDS.what(info.from))} ${esc(SET_UP_WORDS.not)} ${esc(SET_UP_WORDS.later)}</p>
             ${[['yes', true], ['no', false]].map(([w, v]) => `<label class="jp-opt"><input type="radio" name="jp-setup" value="${w}" data-jp-setup ${setUp === v ? 'checked' : ''}> ${esc(SET_UP_WORDS[w])}</label>`).join('')}
             <label class="jp-opt"><input type="checkbox" data-jp-dash ${setUpDash ? 'checked' : ''}> ${esc(SET_UP_WORDS.dash)}</label>
-            <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} This counts only with a yes.</p></fieldset>`}
+            <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} ${esc(SET_UP_WORDS.builtToo)} This counts only with a yes.</p></fieldset>`}
           ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
           <button type="button" class="n-btn is-page jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
@@ -159,7 +159,7 @@ export function mountJoinPage(root, {
     if (info?.kind === 'claim' && setUp === null) { text = SET_UP_WORDS.choose; render(); main.querySelector('[data-jp-setup]')?.focus(); return; }
     phase = 'working'; text = ''; render();
     try {
-      const r = await client.accept(token, { messagesBack, setUp, setUpDashboards: setUpDash, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
+      const r = await client.accept(token, { messagesBack, setUp, setUpDashboards: setUpDash, setUpBuilt: setUpDash, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
       if (r.status === 200 && r.body?.ok) {
         write(STASH, '');
         done = { kind: r.body.kind || info?.kind, name: r.body.name || info?.name || '', from: r.body.from || info?.from || '', missed: r.body.carried === -1 };

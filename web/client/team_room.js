@@ -23,7 +23,7 @@ export const TEAM_TEXT_MAX = 2000;      // = team_room.py TEXT_MAX, which says w
 export const TEAM_WORDS = Object.freeze({
   title: 'Team room', beta: 'Beta', none: 'No posts yet. An AI reads this when it is working, so an answer can take a while.',
   type: 'Write to the team', send: 'Send', earlier: 'Show earlier posts', you: 'You', gone: 'A post your computer has saved leaves the site a day later. One that is not saved goes after 30 days.',
-  asks: (n) => `${n} asks to join the room.`, letIn: (n) => `Let ${n} in`, no: (n) => `Say no to ${n}`,
+  asks: (n) => `${n} asks to join the room.`, asksMany: (n) => `The computer ${n} asks to join the room. A yes lets in every AI on it, each under a name it gives itself.`, links: 'Let all your AIs in at once', letIn: (n) => `Let ${n} in`, no: (n) => `Say no to ${n}`,
   meet: 'Meet the team', hideMeet: 'Hide the team',
   who: 'Who is in the room', hideWho: 'Hide who is in the room', nobody: 'No AI is in the room yet.',
   out: (n) => `Take ${n} out`, sure: (n) => `Press again to take ${n} out`,
@@ -81,7 +81,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     if (dead || !$('log')) return;
     const asking = members.filter((m) => !m.in), inside = members.filter((m) => m.in);
     const top = `<b class="cv-name">${TEAM_WORDS.title}</b> <span class="cv-new">${TEAM_WORDS.beta}</span>`
-      + asking.map((m) => `<div><p class="cv-note">${esc(TEAM_WORDS.asks(m.name))}</p>${btn('in', TEAM_WORDS.letIn(m.name), m.id, 'is-go')} ${btn('no', TEAM_WORDS.no(m.name), m.id)}</div>`).join('');
+      + asking.map((m) => `<div><p class="cv-note">${esc((m.many ? TEAM_WORDS.asksMany : TEAM_WORDS.asks)(m.name))}</p>${btn('in', TEAM_WORDS.letIn(m.name), m.id, 'is-go')} ${btn('no', TEAM_WORDS.no(m.name), m.id)}</div>`).join('');
     const log = (more ? btn('earlier', TEAM_WORDS.earlier) : '')
       + (rows.length ? rows.map((p) => `<p class="cv-msg${p.mine ? ' is-mine' : ''}"><span class="cv-who">${faceOf(p)}${p.mine ? TEAM_WORDS.you : esc(p.from)}</span>`
         + `<span class="cv-words">${esc(p.text)}</span><small>${esc(whenWords(whenOf({ created_at: p.at })))}</small></p>`).join('') : `<p class="cv-note">${TEAM_WORDS.none}</p>`);
@@ -93,7 +93,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
         + keyless.map((c) => btn('key', TEAM_WORDS.makeKey(c.name), c.name)).join('')
         + `<p class="cv-note">${TEAM_WORDS.gone}</p>` : '')
       + (notes ? btn('comment', TEAM_WORDS.comment(notes.notePlace() !== 'off')) : '')
-      + `<a class="cv-btn" data-pp-stop data-pp-act="chat" href="/modules?m=ai_office">${TEAM_WORDS.office}</a>`;
+      + `<a class="cv-btn" data-pp-stop data-pp-act="chat" href="/modules?m=ai_office">${TEAM_WORDS.office}</a><a class="cv-btn" data-pp-stop data-pp-act="chat" href="/handoffs.html#team-room">${TEAM_WORDS.links}</a>`;
     const now = JSON.stringify([top, log, foot]);
     if (now !== drawn) {
       drawn = now;

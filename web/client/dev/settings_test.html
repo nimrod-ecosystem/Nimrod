@@ -1504,6 +1504,70 @@ section('*** SEARCH (row 2.94, Mike via chat CG 3: "one search that finds any se
 }
 
 // =====================================================================
+section('*** SORT AND FILTER, and sections that fold (row 2.913, Mike: "I don\'t have a keyboard. I\'m just using a mouse") ***');
+for (const mode of ['point', 'step']) {
+  let q = '';
+  const live = { loud: 5, bass: 5, look: 'plain', big: false, ring: true, calls: 'show' };
+  const F = (key, label, more) => normalizeField({ key, label, level: 'essential', ...more });
+  const num = { kind: 'number', min: 0, max: 10, step: 1, default: 5 };
+  const all = [['audio', F('loud', 'Volume', num), 'person'], ['audio', F('bass', 'Bass', num), 'person'],
+    ['display', F('look', 'Look', { kind: 'choice', default: 'plain', options: [{ value: 'plain', label: 'Plain' }, { value: 'busy', label: 'Busy' }] }), 'person'],
+    ['display', F('big', 'Big letters', { default: false }), 'screen'], ['display', F('ring', 'A ring round it', { default: true }), 'screen'],
+    ['display', F('calls', 'Calls show', { kind: 'choice', default: 'show', options: [{ value: 'show', label: 'Yes' }, { value: 'hide', label: 'No' }] }), 'device']];
+  const rows = (tab) => all.filter(([t]) => t === tab).flatMap(([, f, scope]) => fieldItems([f], { values: () => live, level: 'essential', onStep: (k, v) => { live[k] = v; } })
+    .map((it) => ({ ...it, tab, scope })));
+  const extra = Array.from({ length: 6 }, (_, i) => ({ kind: 'item', id: `x${i}`, label: `Thing ${i}`, tab: 'display', scope: 'screen', run() {} }));
+  const box = makeHost();
+  const m = mountSettings(box, {
+    chooseMode: () => mode,
+    subject: () => ({ type: 'x', title: 'Photos' }), fields: () => [],
+    screenItems: () => [...rows('audio'), { kind: 'heading', id: 'h-look', label: 'How it looks', tab: 'display' }, ...rows('display'),
+      { kind: 'heading', id: 'h-more', label: 'More things', tab: 'display' }, ...extra,
+      { kind: 'item', id: 'set:menuSearch', label: 'Search the settings', tab: '*top' }],
+    tabs: () => [{ id: 'audio', label: 'Sound' }, { id: 'display', label: 'Display' }],
+    startTab: () => 'audio', topIds: ['set:menuSearch'],
+    search: { query: () => q, set: (w) => { q = w; }, clear: () => { q = ''; }, level: () => 'essential', keep: () => {} },
+  });
+  m.open();
+  const ids = () => m.visibleItems().map((i) => i.id);
+  const pick = (id, v) => { m.visibleItems().find((i) => i.id === id)?.commit(v); m.refresh(); };
+  const say = (t) => `${mode}: ${t}`;
+  if (mode === 'point') box.querySelector('[data-by]')?.click(); else { m.focusRow('set:menuSearch'); m.select(); }
+  check(say('*** opened (a press; by switch, the search row): every tab\'s settings in one list, no tab row ***'),
+    ['set:loud', 'set:look', 'x5'].every((i) => ids().includes(i)) && !ids().includes('tabs') && m.focusId() === 'by-about', ids().join());
+  pick('by-about', 'audio');
+  check(say('one subject'), ids().includes('set:loud') && !ids().includes('set:look'), ids().join());
+  pick('by-about', ''); pick('by-who', 'device');
+  check(say('one "who it is for"'), ids().filter((i) => i.startsWith('set:') && i !== 'set:menuSearch').join() === 'set:calls', ids().join());
+  pick('by-who', ''); pick('by-show', 'changed');
+  check(say('only what was changed: nothing yet, and it says so'), /No setting/.test(m.visibleItems().find((i) => i.id === 'by-count')?.label || ''));
+  live.big = true; m.refresh();
+  check(say('*** ...and the one that was ***'), ids().includes('set:big') && !ids().includes('set:ring') && !ids().includes('x0'), ids().join());
+  pick('by-show', 'all'); pick('by-order', 'name');
+  const names = m.visibleItems().filter((i) => /^(set:(?!menuSearch)|x\d)/.test(i.id)).map((i) => i.label);
+  check(say('*** A to Z ***'), names.length === 12 && names.join() === [...names].sort((a, b) => a.localeCompare(b)).join(), names.join());
+  m.focusRow('set:loud'); const was = live.loud; m.visibleItems().find((i) => i.id === 'set:loud').commit(was + 1);
+  check(say('a row found works as it does on its tab'), live.loud === was + 1);
+  m.focusRow('by-off'); m.select();
+  check(say('*** back to the sections ***'), ids().includes('tabs') && !ids().includes('by-about') && m.sortAndFilter() === null, ids().join());
+  m.showTab('display');
+  const drawn = (id) => !!box.querySelector(`.st-item[data-id="${id}"]`)?.getClientRects().length;
+  if (mode === 'step') {
+    check(say('a section does not fold while stepping'), !box.querySelector('[data-fold]') && drawn('x0'));
+  } else {
+    const more = () => [...box.querySelectorAll('[data-fold]')].find((b) => /More things/.test(b.textContent));
+    check(say('*** a long tab: the first section open, the rest a line that says what is in it ***'),
+      drawn('set:look') && !drawn('x0') && more()?.getAttribute('aria-expanded') === 'false' && /Thing 0, Thing 1.*and 2 more/.test(more().textContent), more()?.textContent);
+    check(say('...and every row is still there for a switch, a guide or a voice'), ids().includes('x0'));
+    more().click(); check(say('pressed, it opens'), drawn('x0') && more().getAttribute('aria-expanded') === 'true');
+    more().click(); check(say('...and folds again'), !drawn('x0'));
+    m.focusRow('x3'); check(say('*** a row asked for by name opens its section ***'), drawn('x3'));
+    more().click(); check(say('folded with the cursor in it: it folds, and the cursor is on the tab row'), !drawn('x3') && m.focusId() === 'tabs');
+  }
+  m.destroy(); box.remove?.();
+}
+
+// =====================================================================
 section('*** long hints and long labels: nothing runs off a row, and no label collapses to one word a line ***');
 // Mike, 2026-10-03, with a screenshot: the row "My own voice model: its folder" had its hint running off the
 // side ("Not set · needs a keyboard · The converted folder on this computer. U...") and its label squeezed into
