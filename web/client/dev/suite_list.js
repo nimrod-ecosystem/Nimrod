@@ -579,6 +579,7 @@ export const SUITES = [
   'bring_setup',   // (row 2.844) a setup made before signing in, into the account
   'show_on_device',
   'screen_sent',
+  'screen_person',   // (row 2.923) who a screen is for: picked, set from elsewhere, or kept
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.
   'page_notices',
   // 2026-12-10 (note IB 2, rows 2.482 / 2.487): asking for the intercom, screen to screen.

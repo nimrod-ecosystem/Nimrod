@@ -39,6 +39,9 @@
 // moved would install whatever a switch or an arrow key passed over). Nothing installs until one of them is pressed, and
 // "Never mind" takes it back until the controller has asked. The rules are the server's (web/server/device_updates.py).
 //
+// WHO A SCREEN IS FOR (row 2.923, beta; screen_person.js argues it). A browser screen that says who it is for gets a line, "For
+// Ann" or "For Ann only", a list of the people, a "Keep it for only them" box, and its own Set button (for the reason Install has one).
+//
 // HARD-CODED, argued (Rule 1):
 //   QUIET_AFTER_MS = 24 h   when "gone quiet" is added. A screen that is on checks in many times a minute, so any
 //                           real silence is long; a day is past a screen switched off overnight (about 12 h), which
@@ -171,6 +174,15 @@ export function firmwareWords(row) {
   return { runs, note: '', bad: false };
 }
 
+/** Who a screen is for, in words: { now, note }. Null for one that has not said (a controller, or one not opened since). Pure. */
+export function personWords(row) {
+  const p = row?.person;
+  if (!p) return null;
+  const say = (x) => `${x.name || 'somebody no longer on this account'}${x.lock ? ' only' : ''}`;
+  const w = row.person_want;
+  return { now: p.id ? `For ${say(p)}` : `For nobody in particular`, note: w ? `It will change to ${say(w)} the next time it checks in.` : '' };
+}
+
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
   const s = doc.createElement('style');
@@ -203,6 +215,7 @@ export function mountAccountScreens(root, {
   ensureStyle(root.ownerDocument);
   const listeners = new AbortController();
   let rows = [];
+  let people = [];
   let canChange = true;
   let loaded = false;
   let failed = false;
@@ -271,6 +284,22 @@ export function mountAccountScreens(root, {
       ? `<span class="as-seen${w.bad ? ' quiet' : ''}" data-as-fw-note>${esc(w.note)}</span>` : ''}${act ? `<span class="as-shows">${act}</span>` : ''}`;
   }
 
+  function personHTML(r) {
+    const w = personWords(r);
+    if (!w) return '';
+    const id = esc(r.id);
+    let act = '';
+    if (canChange && r.person_want) act = `<button type="button" class="h-btn" data-as-who-stop="${id}">Never mind</button>`;
+    else if (canChange && people.length > 1) {
+      act = `<label>Set it for <select data-as-who-pick="${id}">${people.map((p) =>
+        `<option value="${esc(p.id)}"${p.id === r.person.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label><input type="checkbox" data-as-who-lock="${id}"${r.person.lock ? ' checked' : ''}> Keep it for only them</label>
+        <button type="button" class="h-btn" data-as-who-set="${id}" aria-label="Set who ${esc(r.label)} is for">Set</button>`;
+    }
+    return `<span class="as-shows" data-as-who>${esc(w.now)}</span>${w.note ? `<span class="as-seen" data-as-who-note>${esc(w.note)}</span>` : ''}${
+      act ? `<span class="as-shows">${act}</span>` : ''}`;
+  }
+
   function rowHTML(r) {
     const seen = seenWords(r.last_seen, r.created_at, now(), { quietAfterMs });
     const m = mode.get(r.id);
@@ -279,6 +308,7 @@ export function mountAccountScreens(root, {
         <div>${name}</div>
         <span class="as-seen${seen.quiet ? ' quiet' : ''}" data-as-seen>${esc(seen.text)}${seen.quiet ? ' — gone quiet' : ''}</span>
         <span class="as-added" data-as-added>${esc(addedWords(r.created_at))}</span>
+        ${personHTML(r)}
         ${showsHTML(r)}
         ${firmwareHTML(r)}
       </div>`;
@@ -342,6 +372,10 @@ export function mountAccountScreens(root, {
       if (!res.ok) throw new Error(`screens -> ${res.status}`);
       rows = Array.isArray(data.screens) ? data.screens : [];
       canChange = data.can_change !== false;
+      if (canChange && rows.some((r) => r.person)) {     // asked for only where there is a screen to set
+        const got = await call('GET', '/api/people').catch(() => null);
+        if (got?.res.ok) people = (got.data.people || []).filter((p) => !['connected', 'shared'].includes(p.kind));   // this account's own people
+      }
       loaded = true; failed = false;
       for (const id of [...mode.keys()]) if (!rows.some((r) => r.id === id)) mode.delete(id);
     } catch (err) {
@@ -411,6 +445,8 @@ export function mountAccountScreens(root, {
     if (d.asKeep) { mode.delete(d.asKeep); render(sel('data-as-remove', d.asKeep)); return; }
     if (d.asYes) { remove(d.asYes); return; }
     if (d.asShowsClear) { say(''); setShows(d.asShowsClear, ''); return; }
+    if (d.asWhoSet) { say(''); setPerson(d.asWhoSet, root.querySelector(sel('data-as-who-pick', d.asWhoSet))?.value || '', !!root.querySelector(sel('data-as-who-lock', d.asWhoSet))?.checked); return; }
+    if (d.asWhoStop) { say(''); setPerson(d.asWhoStop, '', false); return; }
     if (d.asFwUpdate) { say(''); setFirmware(d.asFwUpdate, d.target); return; }
     if (d.asFwInstall) { say(''); setFirmware(d.asFwInstall, root.querySelector(sel('data-as-fw-pick', d.asFwInstall))?.value || ''); return; }
     if (d.asFwStop) { say(''); setFirmware(d.asFwStop, ''); }
@@ -433,6 +469,19 @@ export function mountAccountScreens(root, {
       await refresh();
       render(target ? sel('data-as-fw-stop', id) : `${sel('data-as-fw-update', id)}, ${sel('data-as-fw-install', id)}`);
       say(target ? `“${name}” will install it the next time it checks in. Leave it plugged in.` : `“${name}” stays as it is.`);
+    });
+  }
+
+  async function setPerson(id, personId, lock) {
+    const name = rows.find((x) => x.id === id)?.label || 'The screen';
+    await guard(async () => {
+      let out;
+      try { out = await call('PUT', `/api/screens/${encodeURIComponent(id)}/person`, { person_id: personId, lock }); }
+      catch { failWith(null); return; }
+      await refresh();
+      render(personId && out.res.ok ? sel('data-as-who-stop', id) : sel('data-as-who-set', id));
+      if (!out.res.ok) { if (out.res.status === 409) say(String(out.data.detail || ''), true); else failWith(out.res, out.data); return; }
+      say(personId ? `“${name}” will change the next time it checks in, about half a minute if it is on. It waits for a call to end.` : `“${name}” stays as it is.`);
     });
   }
 

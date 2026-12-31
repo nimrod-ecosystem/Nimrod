@@ -59,9 +59,9 @@ const settled = async (fn, ms = 9000) => { const end = Date.now() + ms; while (D
     check('...a 44px target', btn.getBoundingClientRect().height >= 44 || document.hidden, String(btn.getBoundingClientRect().height));
     btn.click();
     check('a press asks right under it, with a button for everybody else and one to keep it', btn.getAttribute('aria-expanded') === 'true'
-      && [...asked(nav).querySelectorAll('button')].map((b) => b.textContent).join('|') === 'Robin|Keep Sam <3', asked(nav)?.outerHTML);
-    answer(nav, 'Keep Sam <3').click(); await sleep(0);
-    check('...keeping it changes nothing', !asked(nav) && !picks.length && !writes.length && btn.getAttribute('aria-expanded') === 'false');
+      && [...asked(nav).querySelectorAll('button')].map((b) => b.textContent).join('|') === 'Robin|Keep this device for Sam <3|No change', asked(nav)?.outerHTML);
+    answer(nav, 'No change').click(); await sleep(0);
+    check('..."No change" changes nothing', !asked(nav) && !picks.length && !writes.length && btn.getAttribute('aria-expanded') === 'false');
     // ONE SWITCH: the walk every page uses, next and select and nothing else.
     const walk = createControlWalk(nav.querySelector('.s-person').parentElement, { selector: '.s-person button, .s-person + .aip button' });
     walk.next(); walk.select(); walk.next(); walk.select(); await sleep(0);
