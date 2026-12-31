@@ -16,6 +16,7 @@
 
 import { figureBody } from './character_kit.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
+import { DEFAULT_WORDS, HUE_A_DOT, hueASecond, signLetters } from './sign_words.js';
 
 export const STAGE_W = 1600, STAGE_H = 900;
 /** Where the big screen is, in percent of the picture: a panel fits on it. */
@@ -126,21 +127,26 @@ const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" 
      box.stageSign.words(text)                             the same from this moment; null gives back its own words
      data-sign-shows, on anything around the stage         what a person chose for it (room_scene.js `paintSigns`): 'clock' stands there;
                                                            'words' runs data-sign-words, and data-sign-short is what a still sign shows
+     data-sign-colors                                      how the colors go (sign_words.js SIGN_COLORS)
      box.stageSign.frame(rows)                             exactly this: 8 rows of 32 colours, null for a dark dot; null ends it */
-export const SIGN = Object.freeze({ cols: 32, rows: 8, words: 'NIMROD', speed: 10, clockSeconds: 0 });
+export const SIGN = Object.freeze({ cols: 32, rows: 8, words: DEFAULT_WORDS, speed: 10, clockSeconds: 0 });
 const SIGNS = [[300, 664], [1052, 664]], SIGN_W = 248, SIGN_H = 62, DOT = 8;
 // The real sign's own letters (M5GFX's glcdfont, from Adafruit's GFX library), so the two look the same: five columns a letter, the
 // lowest bit at the top.
 const FONT = {};
-('A7C1211127C B7F49494936 C3E41414122 D7F4141413E E7F49494941 F7F09090901 G3E41415173 H7F0808087F I00417F4100 J2040413F01 '
-  + 'K7F08142241 L7F40404040 M7F021C027F N7F0408107F O3E4141413E P7F09090906 Q3E4151215E R7F09192946 S2649494932 T03017F0103 '
-  + 'U3F4040403F V1F2040201F W3F4038403F X6314081463 Y0304780403 Z6159494D43 '
-  + '03E5149453E 100427F4000 27249494946 32141494D33 41814127F10 52745454539 63C4A494931 74121110907 83649494936 9464949291E '
-  + '!00005F0000 ?0201590906 .0000606000 -0808080808 :0000140000 &3649562050 \'0008070300').split(' ')
-  .forEach((g) => { FONT[g[0]] = g.slice(1).match(/../g).map((x) => parseInt(x, 16)); });
+// From ! to ~ in the usual order (ASCII), ten characters a letter: every one a keyboard types, and small letters as small letters.
+('00005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C002A1C7F1C2A08083E080800807030000808080808'
+  + '000060600020100804023E5149453E00427F400072494949462141494D331814127F1027454545393C4A49493141211109073649494936464949291E0000140000'
+  + '004034000000081422411414141414004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173'
+  + '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946264949493203017F0103'
+  + '3F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F4141410204081020004141417F0402010204404040404000030708002054547840'
+  + '7F284444383844444428384444287F385454541800087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C08040478'
+  + '3844444438FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C4464544C440008364100'
+  + '000077000000413608000201020402').match(/.{10}/g)
+  .forEach((g, n) => { FONT[String.fromCharCode(33 + n)] = g.match(/../g).map((x) => parseInt(x, 16)); });
 FONT['\u00b0'] = [0, 6, 9, 9, 6];      // the degree sign, for the weather: drawn here, not from that font
 /** The words as columns of dots, six to a letter. A letter it has no drawing for is a gap. */
-export const wordColumns = (words) => [...String(words).toUpperCase().slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
+export const wordColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
 /** What the words look like with their first column at `left`: 8 rows of 32, a colour or null. `color`: one, or (x) => one. */
 export function wordFrame(columns, left, color = '#ffffff') {
   const at = typeof color === 'function' ? color : () => color;
@@ -158,7 +164,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const cleanFrame = (rows) => Array.from({ length: SIGN.rows }, (_, y) => Array.from({ length: SIGN.cols }, (_, x) => (HEX.test(rows?.[y]?.[x] || '') ? rows[y][x] : null)));
 /* A person's flash limit slows the words to 2 columns a second (a dot then goes on and off at most once a second) and holds the
    colours still. "Still" and reduced motion stop them. Both win over a cue, so that screen is then out of step on purpose. */
-const SAFE_SPEED = 2, HUE_A_SECOND = 40;
+const SAFE_SPEED = 2;
 function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const canvases = [...box.querySelectorAll('.cs-sign')], view = box.ownerDocument.defaultView;
   const time = clock || (() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; });
@@ -180,7 +186,7 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   // "Calm" stretches every length written in the scene (livescene.js); the sign reads how much from the first light. Its own words
   // slow down with it; a cue keeps its speed, because being in step is what it is for.
   const stretch = () => (run.own && parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s) || 1;
-  const rainbow = (ms) => (x) => { const h = ((((ms / 1000) * HUE_A_SECOND + x * 6) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
+  const rainbow = (ms) => (x) => { const turn = (ms / 1000) * hueASecond(chose?.signColors) + x * HUE_A_DOT, h = ((((turn % 256) + 256) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
     if (chose?.signShows === 'clock') return clockFrame();
@@ -199,8 +205,8 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     timer = view.setTimeout(tick, quiet() ? 1000 : 1000 / Math.max(10, run.speed));
     if (box.isConnected) {
       // Read here, so a choice made while the stage is up shows at the next picture. Only a change starts the words again.
-      chose = box.closest('[data-sign-shows]')?.dataset || null;
-      const want = chose ? `${chose.signShows}|${chose.signWords || ''}` : '';
+      chose = box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
+      const want = chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
       if (want !== asked) { asked = want; held = null; run = clean({ words: chose?.signWords }); }
     }
     if (box.isConnected && !held) draw(picture());

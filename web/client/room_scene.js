@@ -2415,7 +2415,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function paintSigns() {
     const s = o.signs || {}, d = root.dataset;
     const text = s.shows === 'weather' ? [weatherNow?.temp, weatherNow?.words].filter(Boolean).join(' ') : s.shows === 'words' ? s.words || '' : '';
-    for (const k of ['signShows', 'signWords', 'signShort']) delete d[k];
+    for (const k of ['signShows', 'signWords', 'signShort', 'signColors']) delete d[k];
+    if (s.colors) d.signColors = s.colors;
     if (s.shows === 'clock') d.signShows = 'clock';
     else if (text) { d.signShows = 'words'; d.signWords = text; if (s.shows === 'weather' && weatherNow.temp) d.signShort = weatherNow.temp; }
   }

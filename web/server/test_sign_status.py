@@ -116,5 +116,32 @@ check("*** a person on a different account does not ***", pl.status_code == 200 
 a5 = c.get(f"/api/device/sign/{robin}?who=everybody", headers=H_("pat"))
 check("an unknown `who` is refused", a5.status_code == 400, a5.text)
 
+section("*** what the person's own sign says (row 2.858) ***")
+js = open(os.path.join(here, "..", "client", "sign_words.js"), encoding="utf-8").read()
+check("the key, the length, and the colors are sign_words.js's",
+      f"SIGN_KEY = '{ss.SIGN_KEY}'" in js and f"SIGN_SAYS_MAX = {ss.SIGN_SAYS_MAX};" in js
+      and tuple(re.findall(r"\{ value: '(\w*)', label", js)) == ss.SIGN_COLORS)
+check("a sign's letters: a straight quote, no accent, and a space for what it cannot draw",
+      ss.sign_letters("Jos\u00e9\u2019s caf\u00e9\u2026 \u2600 ok") == "Jose's cafe...   ok", ss.sign_letters("Jos\u00e9\u2019s caf\u00e9\u2026 \u2600 ok"))
+U = f"/api/device/sign/{robin}"
+w0 = c.get(U + "?words=1", headers=H_("pat")).json()
+check("*** never chosen: no words, so a Dial keeps its own ***", w0 == {"status": "", "words": None, "colors": ""}, str(w0))
+w1 = c.post(U, json={"words": '  dnd "any"  words\n at all '}, headers=H_("pat"))
+check("*** typed on a Dial: kept as typed, on one line ***", w1.status_code == 200 and w1.json()["words"] == 'dnd "any" words at all', w1.text)
+row = c.get(f"/api/people/{robin}/state/sign", headers=H_("pat")).json()
+check("*** in the person's own row, where their screens read it ***", row["data"] == {"words": 'dnd "any" words at all'}, str(row))
+c.put(f"/api/people/{robin}/state/sign", json={"data": {"words": "Hi", "colors": "against"}, "base_version": row["version"]}, headers=H_("pat"))
+w2 = c.get(U + "?words=1&who=person", headers=H_("pat")).json()
+check("*** changed on a screen, a Dial hears it ***", w2 == {"status": "", "words": "Hi", "colors": "against"}, str(w2))
+w3 = c.post(U, json={"words": ""}, headers=H_("pat")).json()
+check("the colors are kept, and no words is not the same as never chosen", w3 == {"words": "", "colors": "against"}, str(w3))
+check("*** a Dial that does not ask is told only the status, as before ***", c.get(U, headers=H_("pat")).json() == {"status": ""})
+w4 = c.post(U, json={"colors": "still"}, headers=H_("pat")).json()
+check("*** its colors, chosen on a Dial, leave the words ***", w4 == {"words": "", "colors": "still"}, str(w4))
+check("nothing sent, or a color there is not, changes nothing", [c.post(U, json=j, headers=H_("pat")).status_code for j in ({}, {"colors": "loud"})] == [400, 400])
+check("longer than a sign takes is cut", len(c.post(U, json={"words": "x" * 900}, headers=H_("pat")).json()["words"]) == ss.SIGN_SAYS_MAX)
+no = [c.post(f"/api/device/sign/{p}", json={"words": "mine"}, headers=H_(u)) for p, u in ((robin, "mike"), (robin, "eve"), ("nosuchperson0", "eve"))]
+check("*** a grantee, a stranger, and nobody: the same 403 ***", all(r.status_code == 403 and r.json() == r3.json() for r in no), str([r.text for r in no]))
+
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(1 if failed else 0)
