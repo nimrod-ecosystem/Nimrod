@@ -41,7 +41,7 @@
    "publisher": "Ready.gov (FEMA)",
    "date": "n.d.",
    "link": "https://www.ready.gov/heat",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s5",
@@ -73,7 +73,7 @@
    "publisher": "U.S. Environmental Protection Agency (EPA)",
    "date": "n.d.",
    "link": "https://www.epa.gov/emergencies-iaq/extreme-heat-and-indoor-air-quality",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s9",
@@ -178,6 +178,22 @@
    "date": "undated",
    "link": "https://www.heart.org/-/media/23A881B56D8948F9B10728666FD04E2C.ashx",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Heat Stroke",
+   "publisher": "American Red Cross",
+   "date": "undated on page",
+   "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-stroke",
+   "read": "2026-12-31"
+  },
+  {
+   "id": "s23",
+   "title": "Heat Exhaustion",
+   "publisher": "American Red Cross",
+   "date": "undated on page",
+   "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-exhaustion",
+   "read": "2026-12-31"
   }
  ],
  "beats": [
@@ -389,16 +405,23 @@
   {
    "say": {
     "who": "B",
-    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a temperature of 103 degrees or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
+    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a seizure, a temperature of 103 degrees or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
    },
    "show": {
     "kind": "list",
-    "text": "Heat stroke: call 911 | Confusion | Passing out | 103°F or higher | Hot, red skin, dry or damp | Fast, strong pulse"
+    "text": "Heat stroke: call 911 | Confusion | Passing out, or a seizure | 103°F or higher | Hot, red skin, dry or damp | Fast, strong pulse"
    },
    "cite": [
-    "s3"
+    "s3",
+    "s22"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: heat stroke",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-stroke"
+    }
+   ]
   },
   {
    "say": {
@@ -594,7 +617,7 @@
   {
    "say": {
     "who": "A",
-    "text": "When to call 911. Heat stroke is a medical emergency. If someone is confused, passes out, or has hot, red skin, call 911 right away. Give the address first, stay on the line, and follow the call-taker."
+    "text": "When to call 911. Heat stroke is a medical emergency. If someone is confused, passes out, has a seizure, or has hot, red skin, call 911 right away. Give the address first, stay on the line, and follow the call-taker."
    },
    "show": {
     "kind": "key_word",
@@ -603,7 +626,8 @@
    "cite": [
     "s3",
     "s4",
-    "s10"
+    "s10",
+    "s22"
    ],
    "move": "title-rise",
    "ask": {
@@ -636,16 +660,23 @@
   {
    "say": {
     "who": "A",
-    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. A cool bath works fast, but only if the call-taker says so, and someone holds their head above water. Keep cooling until help arrives."
+    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. The Red Cross's first choice is cold water up to the neck. Do that only if the call-taker says so, and someone holds their head above water. Keep cooling until help arrives."
    },
    "show": {
     "kind": "list",
-    "text": "Wet skin, fan, fresh cool cloths | Cool bath? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
+    "text": "Wet skin, fan, fresh cool cloths | Cold water up to the neck? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
    },
    "cite": [
-    "s21"
+    "s21",
+    "s22"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: heat stroke",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-stroke"
+    }
+   ]
   },
   {
    "say": {
@@ -676,18 +707,25 @@
   {
    "say": {
     "who": "A",
-    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Get medical help right away if they vomit, get worse, or aren't better in an hour."
+    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Call 911 if they vomit, faint, can't stand, can't drink, or get confused, and stop the drinks. Get medical help if they get worse, or aren't better in an hour."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: somewhere cool, loosen clothes, cool wet cloths, sips of water if fully awake. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
+    "text": "Heat exhaustion: somewhere cool, loosen clothes, cool wet cloths, sips of water if fully awake. Call 911 if vomiting, fainting, can't stand, can't drink, or confused. Get medical help if worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
    },
    "cite": [
     "s3",
     "s4",
-    "s17"
+    "s17",
+    "s23"
    ],
-   "move": "slide-in-left"
+   "move": "slide-in-left",
+   "links": [
+    {
+     "words": "Red Cross: heat exhaustion",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/heat-exhaustion"
+    }
+   ]
   },
   {
    "say": {

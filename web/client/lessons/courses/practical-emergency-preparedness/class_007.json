@@ -631,11 +631,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Where do your hands go? Here, the two groups differ. The Red Cross says two fingers, just below the nipple line. The American Heart Association, in October 2025, said the heel of one hand. Ask your instructor. In an emergency, do what the 911 call-taker says."
+    "text": "Where do your hands go? Here, the two groups differ. The Red Cross says two fingers, just below the nipple line. The American Heart Association's October 2025 news release says the heel of one hand. Ask your instructor. In an emergency, do what the 911 call-taker says."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Red Cross: two fingers, just below the nipple line || Heart Association: the heel of one hand || In an emergency: do what the 911 call-taker says"
+    "text": "Red Cross: two fingers, just below the nipple line || Heart Association (October 2025 news release): the heel of one hand || In an emergency: do what the 911 call-taker says"
    },
    "cite": [
     "s2",

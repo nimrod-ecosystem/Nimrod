@@ -106,7 +106,7 @@ try {
     check('every link in the emergency classes is one the player keeps', got.every((c) => !checkLesson(c).problems.some((x) => /link/.test(x))));
     const said = got[6].beats.map((b) => b.say.text).join(' ');
     check('*** choking: stand up straight before the thrusts; both hand positions for a baby, each by name ***',
-      /stand up straight, and move behind them/.test(said) && /The Red Cross says two fingers/.test(said) && /American Heart Association, in October 2025, said the heel of one hand/.test(said));
+      /stand up straight, and move behind them/.test(said) && /The Red Cross says two fingers/.test(said) && /American Heart Association's October 2025 news release says the heel of one hand/.test(said));
   }
   check('the cited sources, in words, for the line under a beat', citeWords(ai.lesson, ['s1']) === 'Someone, 2024');
   check('a question in the trivia shape', !!checkQuestion({ question: 'A?', answer: 'B', wrong: ['C', 'D', 'E', 'F'] }).q

@@ -234,6 +234,14 @@
    "date": "undated",
    "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s31",
+   "title": "Hypothermia",
+   "publisher": "American Red Cross",
+   "date": "undated on page",
+   "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/hypothermia",
+   "read": "2026-12-31"
   }
  ],
  "beats": [
@@ -586,16 +594,23 @@
   {
    "say": {
     "who": "B",
-    "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm the chest, neck, and head first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR."
+    "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm them slowly, chest, neck, and head first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR."
    },
    "show": {
     "kind": "list",
-    "text": "While you wait: | Gently, somewhere warm, wet clothes off | Dry blankets: chest, neck, and head | No alcohol | No drinks if they can't wake up or can't swallow safely | Not breathing? Tell 911, start CPR"
+    "text": "While you wait: | Gently, somewhere warm, wet clothes off | Warm slowly, dry blankets: chest, neck, and head | No alcohol | No drinks if they can't wake up or can't swallow safely | Not breathing? Tell 911, start CPR"
    },
    "cite": [
-    "s9"
+    "s9",
+    "s31"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: hypothermia",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/hypothermia"
+    }
+   ]
   },
   {
    "say": {

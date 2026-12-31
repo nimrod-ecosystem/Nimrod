@@ -17,7 +17,7 @@
    "publisher": "Ready.gov (FEMA)",
    "date": "n.d.",
    "link": "https://www.ready.gov/power-outages",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s2",
@@ -25,7 +25,7 @@
    "publisher": "Ready.gov (FEMA)",
    "date": "2024",
    "link": "https://www.ready.gov/sites/default/files/2024-03/ready.gov_power-outage_hazard-info-sheet.pdf",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s3",
@@ -57,7 +57,7 @@
    "publisher": "American Red Cross",
    "date": "n.d.",
    "link": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/power-outage.html",
-   "read": "2026-11-21"
+   "read": "2026-12-31"
   },
   {
    "id": "s7",
@@ -161,7 +161,7 @@
    "publisher": "US Food and Drug Administration (FDA)",
    "date": "undated",
    "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
-   "read": "2026-12-26"
+   "read": "2026-12-31"
   },
   {
    "id": "s20",
@@ -201,7 +201,7 @@
    "publisher": "American Lung Association",
    "date": "undated",
    "link": "https://www.lung.org/lung-health-diseases/lung-procedures-and-tests/oxygen-therapy/using-oxygen-safely",
-   "read": "2026-12-26"
+   "read": "2026-12-31"
   }
  ],
  "beats": [
@@ -592,15 +592,16 @@
   {
    "say": {
     "who": "A",
-    "text": "How do you connect it? Plug each device straight into the generator with a heavy-duty, outdoor-rated cord. The cord may need to be longer than 20 feet to keep the generator far away."
+    "text": "How do you connect it? Plug each device straight into the generator with a heavy-duty, outdoor-rated cord. The cord may need to be longer than 20 feet to keep the generator far away. Let it cool before you add fuel."
    },
    "show": {
     "kind": "list",
-    "text": "Plug devices directly into the generator | Heavy-duty outdoor-rated cord | A cord longer than 20 feet keeps it far away"
+    "text": "Plug devices directly into the generator | Heavy-duty outdoor-rated cord | A cord longer than 20 feet keeps it far away | Let it cool before adding fuel"
    },
    "cite": [
     "s17",
-    "s3"
+    "s3",
+    "s1"
    ],
    "move": "light-in-turn"
   },
@@ -648,15 +649,16 @@
   {
    "say": {
     "who": "B",
-    "text": "For a downed line, stay well away, call 911 first, then the utility. If you do call 911, remember class 1: address first, stay on the line, follow instructions."
+    "text": "For a downed line, stay at least 35 feet away from it, and from anything it touches. Call 911 first, then the utility. If you do call 911, remember class 1: address first, stay on the line, follow instructions."
    },
    "show": {
     "kind": "key_word",
-    "text": "Danger? 911 first."
+    "text": "Downed line? 35 feet away, 911 first."
    },
    "cite": [
     "s13",
-    "s14"
+    "s14",
+    "s6"
    ],
    "move": "fade",
    "ask": {
@@ -688,11 +690,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Keep the fridge and freezer closed. A fridge keeps food cold for about four hours, and a full freezer about 48. Those figures are for food, so for medicine ask your pharmacist."
+    "text": "Keep the fridge and freezer closed. A fridge keeps food cold for about four hours, and a full freezer about 48. Those figures are for food. Medicine that has to stay cold is different. After more than a day without power, Ready.gov says not to keep it, unless the label says otherwise. Ask your pharmacist right away, and don't just stop a medicine you need."
    },
    "show": {
     "kind": "key_word",
-    "text": "Door closed. Ask the pharmacist."
+    "text": "Door closed. Ask the pharmacist right away."
    },
    "cite": [
     "s15",
