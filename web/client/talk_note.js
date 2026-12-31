@@ -375,7 +375,7 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     if (isAsk()) { await askNow(t); return; }
     const team = to === 'team';
     busy = true; $('send').disabled = true;
-    const r = await sendToSite('POST', TEAM_PATH, { text: noteText(t, $('with').checked ? shows : '', team ? 'Question' : 'Comment') }, { user, ...(fetchImpl ? { fetchImpl } : {}) });
+    const r = await sendToSite('POST', TEAM_PATH, { text: noteText(t, $('with').checked ? shows : '', team ? 'Question' : 'Comment'), comment: true }, { user, ...(fetchImpl ? { fetchImpl } : {}) });
     busy = false;
     if (dead) return;
     $('send').disabled = false;

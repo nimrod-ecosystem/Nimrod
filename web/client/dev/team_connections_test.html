@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>team_connections.js — the team room for all of the owner's AIs — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>team_connections.js: one switch for a connection, one for comments, and a stop for one or all</h1>
+<p>The site is stubbed. The server's own rules are tested in <code>web/server/test_team_connections.py</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { mountTeamConnections, LINKS_PATH, LINKS_WORDS as W } from '../team_connections.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+const link = (id, name, more = {}) => ({ id, name, many: false, on: false, comments: false, ask: false, names: [], ...more });
+function site(connections = [], status = 200) {
+  const s = { stopped: false, connections, status, sent: [] };
+  s.fetch = async (url, init = {}) => {
+    const answer = (code, body) => new Response(JSON.stringify(body), { status: code, headers: { 'Content-Type': 'application/json' } });
+    const m = init.method || 'GET', path = url.slice(LINKS_PATH.length), b = init.body ? JSON.parse(init.body) : null;
+    if (m !== 'GET') s.sent.push([m, path, b]);
+    if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
+    const c = s.connections.find((x) => path.split('/')[1] === x.id);
+    if (path === '/stop') s.stopped = b.stop;
+    else if (path.endsWith('/name')) c.names.find((n) => n.name === b.name).state = b.ok ? 'in' : 'stopped';
+    else if (c) Object.assign(c, b);
+    return answer(200, structuredClone({ stopped: s.stopped, connections: s.connections }));
+  };
+  return s;
+}
+const open = async (s) => { const h = document.createElement('section'); h.hidden = true; document.body.append(h); const v = mountTeamConnections(h, { fetchImpl: s.fetch }); await v.ready; return { h, v }; };
+const box = (h, k, id = 'k1') => h.querySelector(`[data-tc="${id}"] [data-tc-set="${k}"]`);
+const button = (h, words) => [...h.querySelectorAll('button')].find((b) => b.textContent === words);
+try {
+  const no = await open(site([], 404));
+  check('*** not the site’s owner: nothing is shown ***', no.h.hidden && !no.h.textContent); no.v.destroy();
+  const none = await open(site());
+  check('no connection yet: it says what to do first', !none.h.hidden && none.h.textContent.includes(W.none)); none.v.destroy();
+
+  const s = site([link('k1', '<b>pip</b>')]), { h, v } = await open(s);
+  check('a name is words, never markup', !h.querySelector('b') && h.textContent.includes('<b>pip</b>'));
+  check('*** off to begin with, and the comments switch is not offered before the room is on ***', !box(h, 'on').checked && !box(h, 'comments') && !box(h, 'ask'));
+  check('it says what a name proves and what the site cannot catch', h.textContent.includes(W.own) && h.textContent.includes(W.health));
+  box(h, 'on').focus(); box(h, 'on').click();
+  check('*** one press opens the room, and changes nothing else ***', await until(() => box(h, 'comments')) && JSON.stringify(s.sent) === JSON.stringify([['PUT', '/k1', { on: true }]]) && box(h, 'on').checked);
+  check('the keyboard stays where it was', document.activeElement === box(h, 'on'));
+  check('*** comments are still off, and it says who could read them ***', !box(h, 'comments').checked && h.textContent.includes(W.commentsSay));
+  check('it says an open chat may need to be started again', h.textContent.includes(W.refresh) && h.textContent.includes(W.noNames));
+  box(h, 'comments').click();
+  check('comments: a switch of its own', await until(() => box(h, 'comments')?.checked) && JSON.stringify(s.sent.at(-1)[2]) === '{"comments":true}');
+
+  s.connections[0].names = [{ name: 'Splice', state: 'in', last: '2026-12-30T10:00:00+00:00' }, { name: 'New one', state: 'waiting', last: '2026-12-31T10:00:00+00:00' }];
+  box(h, 'ask').click();
+  check('names, and which waits for a yes', await until(() => h.textContent.includes('Splice')) && h.textContent.includes(W.state.waiting) && button(h, W.let('New one')) && button(h, W.no('New one')) && !button(h, W.let('Splice')));
+  button(h, W.stop('Splice')).click();
+  check('*** stop one ***', await until(() => button(h, W.let('Splice'))) && JSON.stringify(s.sent.at(-1)) === JSON.stringify(['PUT', '/k1/name', { name: 'Splice', ok: false }]));
+  button(h, W.let('New one')).click();
+  check('let one in', await until(() => button(h, W.stop('New one'))) && s.sent.at(-1)[2].ok === true);
+
+  const n = s.sent.length;
+  button(h, W.stopAll).click();
+  check('stop all asks once more', s.sent.length === n && button(h, W.stopSure));
+  button(h, W.stopSure).click();
+  check('*** then closes the room to all, and says so ***', await until(() => h.textContent.includes(W.stopped)) && s.sent.at(-1)[2].stop === true && box(h, 'on').checked);
+  button(h, W.openAll).click();
+  check('one press opens it again', await until(() => !h.textContent.includes(W.stopped)) && s.sent.at(-1)[2].stop === false);
+
+  s.status = 409; box(h, 'on').click();
+  check('*** refused: the tick goes back, and the site’s words are shown ***', await until(() => h.querySelector('[data-tc-said]').textContent === 'The site said no.') && box(h, 'on').checked);
+  check('every control says what it is, and is big enough to press', [...h.querySelectorAll('button, label')].every((x) => x.textContent.trim() && !/undefined|=>/.test(x.textContent)));
+  v.destroy();
+
+  const d = await open(site([link('m1', 'Desk', { many: true, on: true })]));
+  check('a computer is said to be one', d.h.textContent.includes(W.who({ many: true, name: 'Desk' }))); d.v.destroy();
+} catch (err) { check('no exception', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

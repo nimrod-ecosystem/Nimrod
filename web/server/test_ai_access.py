@@ -136,7 +136,7 @@ check("*** a key made with nothing said has the list and nothing else ***", name
 check("Look: two tools more, and none that changes", names(look) == set(H.TOOLS) | set(A.LOOK_TOOLS) and tool(look, "rename_dashboard", dashboard=P, name="X")[1])
 check("Ask, and Free: all of them", names(ask) == names(free) == set(H.TOOLS) | set(A.LOOK_TOOLS) | set(A.CHANGE_TOOLS) and may("free")["level"] == "free" and may("asker")["always"] == [])
 check("a level that is not one makes no key", c.post(R + "/keys", json={"name": "odd", "level": "all"}, headers=ANN).status_code == 400 and "odd" not in [k["name"] for k in page()["keys"]])
-check("reading is marked as reading", {t["name"] for t in rpc(ask, "tools/list")["tools"] if t["annotations"]["readOnlyHint"]} == H.READS)
+check("reading is marked as reading", {t["name"] for t in rpc(ask, "tools/list")["tools"] if t["annotations"]["readOnlyHint"]} == H.READS - {"team_read"})      # that one is the team room's (test_team_connections.py)
 check("*** a screen in a room sees none of it, and cannot set it or answer ***", "changes" not in page(SCREEN) and not any("may" in k for k in page(SCREEN)["keys"])
       and c.put(f"{R}/keys/{kid('look')}/may", json={"level": "free"}, headers=SCREEN).status_code == 403 and answer("yes", h=SCREEN, i="x").status_code == 403)
 check("nor another account", c.put(f"{R}/keys/{kid('look')}/may", json={"level": "free"}, headers=BOB).status_code == 404)

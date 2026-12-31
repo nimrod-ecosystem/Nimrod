@@ -1640,7 +1640,8 @@ class _Store:
                             "when somebody leaves a note on one of your screens"),
         "team_keys":       ("Only for the person who runs this site: the name of each AI helper that asked to join their team "
                             "room, when it asked, whether it was let in and when it was last there, and a scrambled copy of "
-                            "its key. The key opens that room and nothing else.", False,
+                            "its key. The key opens that room and nothing else. If one connection was opened to all of their "
+                            "AIs: the names those gave, and when each was last there.", False,
                             "when the person who runs the site connects an AI helper"),
         "team_posts":      ("Only for the person who runs this site: the short posts they and their AI helpers write to each "
                             "other about the work: the words, who wrote them and when. A post that person's own computer has "
@@ -2902,6 +2903,9 @@ class _Store:
         with self._tx() as cur:
             cur.execute(self._q(f"SELECT {self._TEAM_COLS} FROM team_keys WHERE account_id=? ORDER BY created_at, id"), (account,))
             return [dict(zip(self._TEAM_COLS.split(", "), r)) for r in cur.fetchall()]
+
+    def team_name(self, account: str, member_id: str) -> str:
+        return next((m["name"] for m in self.team_members(account) if m["id"] == member_id), "")
 
     def team_let_in(self, account: str, member_id: str) -> bool:
         with self._tx() as cur:
