@@ -45,6 +45,7 @@ for bad in ("http://www.sciencedaily.com/x", "https://sciencedaily.com.example.o
     check(f"a link that is not on the source's site is dropped: {bad}", nf.parse_feed(rss(("T", bad, D1, "", "")), "sciencedaily") == [])
 long = "word " * 300
 check("a whole article is not a summary, and is not cut into one", nf.parse_feed(rss(("T", SD + "1", D1, "", long)), "sciencedaily")[0]["summary"] == "")
+check("nor is a machine's cut of the page, its menu and all", [s["summary"] for s in nf.parse_feed(rss(("T", SD + "1", D1, "", "Home Search RSS A Year [&#8230;]"), ("U", SD + "2", D1, "", "Words [...]"), ("V", SD + "3", D1, "", "It ends… like this.")), "sciencedaily")] == ["", "", "It ends… like this."])
 check("a source that lets us show only its headline gives only that", nf.parse_feed(rss(("T", "https://www.propublica.org/a", D1, "", "Words.")), "propublica")[0]["summary"] == "")
 atom = '''<feed xmlns="http://www.w3.org/2005/Atom"><title>f</title><entry><title>Atom one</title><published>2026-12-28T17:05:33Z</published>
 <link rel="enclosure" href="https://theconversation.com/pic"/><link rel="alternate" href="https://theconversation.com/one"/><author><name>Ann B, Professor</name></author></entry></feed>'''

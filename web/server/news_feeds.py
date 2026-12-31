@@ -175,7 +175,9 @@ def parse_feed(text: str, source: str) -> list[dict]:
         if not title or not at or not on_site(url, src["host"]):
             continue
         summary = tidy(got.get("description") or got.get("summary")) if src["summary"] else ""
-        out.append({"title": title, "url": url, "at": at, "by": got.get("by", "")[:120], "summary": summary if len(summary) <= SUMMARY_MAX else ""})
+        # "[…]" at the end is a machine's cut of the page and not a summary: NASA's picture of the day came with its page's menu (2026-12-31).
+        whole = len(summary) <= SUMMARY_MAX and not re.search(r"\[\s*(…|\.{3})\s*\]$", summary)
+        out.append({"title": title, "url": url, "at": at, "by": got.get("by", "")[:120], "summary": summary if whole else ""})
     return sorted(out, key=lambda s: s["at"], reverse=True)
 
 
