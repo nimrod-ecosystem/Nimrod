@@ -4683,6 +4683,8 @@ const toTab = (m, id) => {
     const rsNow = () => proot.querySelector('.rs-mount[data-spot="screen"]')?.closest('.rs');
     const stageWas = rsNow();
     try { pk.menu.open(); } catch { /* open */ }
+    const onTheme = pk.menu.items().filter((r) => String(r.id).startsWith('sign:'));
+    check('*** the signs’ words are under Theme too, and on the place’s own rows as before ***', onTheme.some((r) => r.id === 'sign:said') && onTheme.every((r) => r.tab === 'theme') && pk.menu.items().some((r) => r.id === 'signs:said'), JSON.stringify(pk.menu.items().filter((r) => /^signs?:/.test(String(r.id))).map((r) => [r.id, r.tab])));
     signRow()?.run?.();
     check('*** a row says what the scrolling signs show, and pressing it steps to the time, on the same stage ***', await settled(() => rsNow()?.dataset.signShows === 'clock', 4000) && rsNow() === stageWas, JSON.stringify(signRow()));
     check('...and that is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.scene?.signs?.shows === 'clock'));
