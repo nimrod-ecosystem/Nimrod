@@ -28,7 +28,7 @@ export const ASK_WORDS = Object.freeze({
   online: 'The online AI set up on this device (it may cost money)',
   claude: 'Claude, on your account (uses your AI credit)',
   team: 'The AIs in your team room (the answer comes later)',
-  comment: 'Nobody: leave a comment in the team room',
+  comment: 'Just leave a comment in the team room',
   asking: (who) => `Asking ${who}…`,
   names: Object.freeze({ local: 'the AI on this computer', online: 'the online AI', claude: 'Claude' }),
   none: 'No AI is set up to answer here yet.',

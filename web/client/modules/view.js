@@ -307,6 +307,7 @@ function dashboardFactory(ctx) {
     // Returns the record shape the kiosk's `mountInstance` returns, so the arrangement cannot tell the
     // two hosts apart.
     async function mountChild(def, host) {
+      if (host?.dataset) host.dataset.noteModule = def.type;      // for a question or a comment about it (talk_note.js), as kiosk.js mountInstance does
       // STAGE 4: a host that layers something over each panel's own state hands in `ctx.wrapState`
       // (the kiosk's automation layer, row 2.41: a bound input drives a panel's number setting without
       // writing it). Absent, the panel gets its own handle exactly as before.
