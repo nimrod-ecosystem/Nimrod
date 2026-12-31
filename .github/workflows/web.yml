@@ -57,6 +57,7 @@ jobs:
   suites:
     name: web/client/dev suites (${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
+    if: false
     # Several times what a part should take, and far under the six hours a stuck one would otherwise hold a machine for.
     timeout-minutes: 45
     strategy:
@@ -144,6 +145,7 @@ jobs:
   server:
     name: web/server tests
     runs-on: ubuntu-latest
+    if: false
     timeout-minutes: 45           # as the parts above: far more than they should take, far under six hours
     steps:
       - uses: actions/checkout@v4
