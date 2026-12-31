@@ -228,6 +228,22 @@ async def queue_tests():
     await s.drain()
     check('caught up: the next one is worked out as before', finals(sent)[-1] == ('u5', 'words', None), finals(sent)[-1])
 
+    # 1b. A screen that only wants commands: the longest goes, never the newest, and the order stays.
+    b, s, sent = await screen()
+    await s.on_text(json.dumps({'type': 'mode', 'mode': 'open', 'commands': True}))
+    await first(b, s)
+    for uid, ms in (('tv1', 9000), ('wake', 900), ('command', 2500), ('tv2', 8000), ('tv3', 12000)):
+        await s.on_text(json.dumps({'type': 'begin', 'utteranceId': uid}))
+        await s.on_bytes(pcm(ms))
+        await s.on_text(json.dumps({'type': 'end', 'utteranceId': uid}))
+    held = [w['id'] for w in s.waiting if w['utt'] is not None]
+    check('*** only commands wanted: a wake phrase and its command are kept while longer talk is let go ***',
+          held == ['wake', 'command', 'tv3'], held)
+    await s.on_text(json.dumps({'type': 'mode', 'mode': 'open'}))
+    check('...a screen that wants every word (subtitles) is as before', s.commands is False)
+    b.go.release(20)
+    await s.drain()
+
     # 2. Too old to matter.
     b, s, sent = await screen(max_wait_s=5)
     await first(b, s)
