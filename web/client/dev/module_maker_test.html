@@ -24,6 +24,7 @@ import { createProject, readProject, newProject, endsOfPlace, brokenWires, openP
 import { bringRoom, STANDS } from '../escape_bring.js';
 import * as D from '../escape_design.js';
 import { cleanDoes, cleanCode, wants, wheelOf, dealCode, withCode, canFinish, FACES } from '../maker_puzzles.js';
+import { offerKnob } from '../knob_lend.js';
 import { askFor, takeAsk, buildYourOwn } from '../maker_ask.js';
 import { nearWalls, doorAt, inside, solidsOf, stageOf, mountMakerView } from '../maker_view.js';
 import { cleanViews, viewAt, viewChanges, putView, moveView, glideView, canGlide, glides } from '../maker_camera.js';
@@ -891,7 +892,9 @@ try {
       turn(0); check('*** a wrong one starts it again ***', /first number again/.test(said()), said());
       const arrow = (k) => v.el.querySelector('.mk-stage').dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true, cancelable: true }));
       arrow('ArrowLeft'); arrow('Enter'); arrow('ArrowLeft'); arrow('Enter'); check('*** the arrows turn it and Enter sets it ***', /2 of 4/.test(said()), said());
-      turn(1); turn(0); turn(-1); turn(0); check('*** the last one opens it ***', !v.all('[data-act^="dial:"]').length && /lever/.test(said()), said()); v.press('stop'); }
+      turn(1); turn(0); turn(-1); turn(0); check('*** the last one opens it ***', !v.all('[data-act^="dial:"]').length && /lever/.test(said()), said()); check('with no dial to turn, the real one is the menu’s', !offerKnob(bus, 'next')); v.press('stop');
+      v.press('play'); go(0.1); open(); check('*** the real Dial’s knob turns it too ***', offerKnob(bus, 'next') && /at 1\./.test(said()) && offerKnob(bus, 'select') && /1 of 4/.test(said()), said());
+      check('... and a hold leaves it', offerKnob(bus, 'back') && !v.all('[data-act^="dial:"]').length && !offerKnob(bus, 'back')); v.press('stop'); }
     v.press('side:projects'); v.press('new:adventure'); await new Promise((r) => setTimeout(r, 20)); v.press('side:projects');
     { const pl = project().place, said = () => v.el.querySelector('[data-said]').textContent, roomNow = () => v.el.querySelector('.mk-top').textContent;
       const tap = (room, of) => { const b = v.all('.mk-spot').find((x) => x.dataset.name === pl.rooms[room].things.find((t) => t.of === of).id); b?.click(); go(0.1); return !!b; }, through = (room, to) => { v.all('.mk-spot').find((x) => x.dataset.name === doorsOf(pl, room).find((d) => d.to === to).id)?.click(); go(0.1); };

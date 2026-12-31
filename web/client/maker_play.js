@@ -16,6 +16,7 @@ import { scanningOn } from './walk_light.js';
 import { escapeHtml as esc } from './card_face.js';
 import { FACES, wheelOf, faceOf, wants } from './maker_puzzles.js';
 import { startDial, dialButtons, pressDial, dialPicture } from './safe_dial.js';
+import { borrowKnob } from './knob_lend.js';
 import { newWords } from './browser_translate.js';
 
 const STYLE_ID = 'module-maker-style';
@@ -248,6 +249,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     named.hidden = !light()?.awake?.();
     const into = el.querySelector('.mk-own'); if (into && into.lastElementChild !== named) into.append(named);
   }
+  // A safe's dial being turned here: the real Dial's knob turns it too, and a hold leaves it (row 2.885). Not for a panel nobody can see.
+  const offKnob = borrowKnob(ctx.bus, () => (ask?.dial && !ended && project.playing() && !project.talk() && el.getClientRects().length
+    ? { next: () => acts.dial(1), prev: () => acts.dial(-1), select: () => acts.dial(0), back: () => acts.leave() } : null));
   return {
     play, say, acts, moves, ownVerbs, pressVerb, names,
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
@@ -258,7 +262,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
       names();
     },
-    end() { offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
+    end() { offKnob(); offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); clear(talks || !!ask || !!(project.playing() && project.won())); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
     drop() { ask = null; },

@@ -36,6 +36,7 @@ import { mountModule } from '../module.js';
 import { mayOpen } from '../maker_opened.js';
 import { addThing } from '../world_place.js';
 import { forgetFlashSeenForTest } from '../flash_warning.js';
+import { createDialHost, KNOB_SETTLE_MS } from '../dial_host.js';
 
 const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
 let passed = 0, failed = 0;
@@ -248,6 +249,30 @@ try {
     it().click(); check('*** a finger on it still does it, and then it is put away ***', hits.length > h + 1 && !seen(), hits.length - h);
     go('next'); check('stepping again, it is back', seen()); m.m.onHide(); check('out of sight it is gone', !it()); check('nothing left behind', m.end());
     const b = await open('made', kept({ [`${MADE}${onBar.id}`]: makeMade(onBar) }), { state: kept({ what: onBar.id, buttonsAt: 'panel' }) }); b.bus.publish('made/next', {}); check('*** one of its own buttons calls it: there are not two ***', !b.acts().includes('verb:rewind') && [...b.el.querySelectorAll('.mk-own button')].length === 1); b.end();
+  }
+  section('a safe in it, and the real Dial');
+  {
+    const safe = addThing(base.place, 'a', 'chest'), key = at(base, safe.id), locked = readProject({ ...base, name: 'My safe', place: safe.place, does: { [key]: { kind: 'dial', code: '12', say: 'It is open' } } });
+    check('a safe is kept with what was built', locked?.does?.[key]?.kind === 'dial' && locked.does[key].code === '12', J(locked?.does));
+    const row = kept({ [`${MADE}${locked.id}`]: makeMade(locked) }), bus = createBus(), mine = () => kept({ what: locked.id }), a = await open('made', row, { state: mine(), bus }), b = await open('made', row, { state: mine(), bus });
+    let t = 9e5; const host = createDialHost({ bus, now: () => new Date(t), setTimer: () => 0, clearTimer: () => {} }), dial = (w) => bus.publish(`dial/${w}`), menu = () => host.state.index;
+    const said = (x) => x.el.querySelector('[data-said]').textContent, dials = (x) => x.el.querySelectorAll('[data-act^="dial:"]').length, up = (x) => { const c = [...x.el.querySelectorAll('.mk-spot')].find((q) => q.dataset.name === safe.id); if (!c) throw new Error('no safe to press'); c.click(); };
+    /** The menu has the knob: a turn, once the last clicks have settled, moves it by one. */
+    const menuHasIt = () => { t += KNOB_SETTLE_MS; const was = menu(); dial('next'); return menu() !== was; };
+    check('nobody is at the safe: the knob is the menu\'s', a.playing() && b.playing() && menuHasIt() && !dials(a) && !dials(b));
+    up(a); const place = menu(); dial('next');
+    check('*** at the safe, the knob turns it, and the menu keeps its place ***', dials(a) === 3 && /at 1\./.test(said(a)) && menu() === place, said(a));
+    check('... and not the same safe in the panel beside it', !dials(b));
+    dial('prev'); dial('next'); dial('select'); check('it turns back too, and a press sets a number', /1 of 2/.test(said(a)) && menu() === place && host.state.at === 'menu', said(a));
+    dial('back'); check('*** a hold leaves the safe ***', !dials(a) && a.playing()); dial('next'); check('... a click that comes late does not walk the menu', menu() === place);
+    check('*** and then the menu has the knob again ***', menuHasIt());
+    up(a); a.press('leave'); check('*** left with its own button, the same ***', !dials(a) && menuHasIt());
+    up(a); a.m.onHide(); check('*** out of sight, it does not keep the knob ***', menuHasIt()); a.m.onShow(); await wait();
+    up(a); a.el.style.display = 'none'; check('... nor when its panel is not drawn', menuHasIt()); a.el.style.display = '';
+    a.press('leave'); up(a); const before = menu(); for (const w of ['next', 'select', 'next', 'select']) dial(w);
+    check('*** opened with the knob alone, and it says what is in it ***', !dials(a) && /It is open/.test(said(a)) && menu() === before, said(a)); check('... and the menu has the knob', menuHasIt());
+    up(b); check('the panel can go while its safe has the knob', dials(b) === 3 && b.end() && menuHasIt());
+    host.destroy(); check('nothing left behind', a.end());
   }
   section('its own buttons and names');
   {
