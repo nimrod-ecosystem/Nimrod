@@ -56,10 +56,12 @@ import re
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import own_temp
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / 'web' / 'client'
@@ -194,7 +196,8 @@ def run_client_suites(names: list[str]) -> list[str]:
     if not names:
         return []
     port = free_port()
-    db = Path(tempfile.mkdtemp(prefix='nimrod_ship_')) / 'ship.sqlite'
+    scratch = own_temp.folder('nimrod_ship_')
+    db = Path(scratch) / 'ship.sqlite'
     env = {**os.environ, 'NIMROD_DB': str(db)}
     srv = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'app:app', '--port', str(port)], cwd=str(ROOT / 'web' / 'server'),
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -221,6 +224,7 @@ def run_client_suites(names: list[str]) -> list[str]:
             srv.wait(10)
         except subprocess.TimeoutExpired:
             srv.kill()
+        own_temp.remove(scratch, wait=5)
 
 
 def run_python_tests(files: list[str]) -> list[str]:
@@ -228,14 +232,15 @@ def run_python_tests(files: list[str]) -> list[str]:
     if any(f.startswith('web/team/') for f in files):
         mods = sorted(f'team.{p.stem}' for p in (ROOT / 'web' / 'team').glob('test_*.py'))
         r = subprocess.run([sys.executable, '-m', 'unittest', *mods], cwd=str(ROOT / 'web'), capture_output=True, text=True,
-                           encoding='utf-8', errors='replace')
+                           encoding='utf-8', errors='replace', env=own_temp.env())
         if r.returncode != 0:
             out.append('web/team tests: ' + (r.stderr.strip().splitlines() or ['failed'])[-1])
     tools = sorted({f for f in files if f.startswith('web/tools/')})
     for t in sorted((ROOT / 'web' / 'tools').glob('test_*.py')):
         stem = t.stem[len('test_'):]
         if any(Path(f).stem in (t.stem, stem) or stem.startswith(Path(f).stem) for f in tools):
-            r = subprocess.run([sys.executable, str(t)], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', errors='replace')
+            r = subprocess.run([sys.executable, str(t)], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', errors='replace',
+                               env=own_temp.env())
             if r.returncode != 0:
                 out.append(f'{t.name}: ' + (r.stderr.strip().splitlines() or ['failed'])[-1])
     return out

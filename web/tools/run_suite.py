@@ -66,13 +66,13 @@ import shutil
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
 import websockets
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import own_temp
 import quiet_browser
 
 # *** THE OUTPUT IS UTF-8, BECAUSE THE THING BEING PRINTED IS A WEB PAGE. ***
@@ -416,26 +416,16 @@ async def main(names, shotdir=None):
         print('no chrome found - set one of the paths at the top of this file', file=sys.stderr)
         return 2
     lint_ok = True if shotdir else lint_pre_step()
-    # *** SWEEP WHAT EARLIER RUNS COULD NOT. ***
-    #
-    # The `finally` below removes this run's profile, and that is enough when the run ENDS. It
-    # is not enough when the run is KILLED -- a timeout, a Ctrl-C, an agent moving a command to
-    # the background -- because then the finally never executes at all. And on Windows even the
-    # clean path can silently fail: Chrome holds handles under the profile for a moment after
-    # terminate, rmtree raises, and `ignore_errors=True` swallows it.
-    #
-    # Measured on this machine 2026-09-07: four orphaned profiles, 45 MB each, 181 MB total, on
-    # a disk with 10 GB free and a history of filling up. A test harness must not be the thing
-    # that fills the disk it is testing on.
-    #
-    # Age-gated so two concurrent runs cannot delete each other's live profile.
-    for old_dir in glob.glob(os.path.join(tempfile.gettempdir(), 'nimrod_suite_*')):
+    # *** SWEEP WHAT EARLIER RUNS COULD NOT. *** own_temp.py removes this run's profile when it ends, and what a stopped run left
+    # when the next one starts. This loop is only for profiles left by a copy of this file from before 2026-12-30. An age alone
+    # is not enough: a long run's profile can look 15 minutes old while it is in use, so one with a file open is left.
+    for old_dir in glob.glob(os.path.join(own_temp.root(), 'nimrod_suite_*')):
         try:
             if time.time() - os.path.getmtime(old_dir) > 900:
-                shutil.rmtree(old_dir, ignore_errors=True)
+                own_temp.remove_if_free(old_dir)
         except OSError:
             pass
-    profile = tempfile.mkdtemp(prefix='nimrod_suite_')
+    profile = own_temp.folder('nimrod_profile_')
     args = [CHROME, f'--remote-debugging-port={PORT}', f'--user-data-dir={profile}',
             '--no-first-run', '--no-default-browser-check', '--window-size=1440,900',
             # A suite must not be judged against a permission prompt nobody can answer, and
@@ -478,7 +468,7 @@ async def main(names, shotdir=None):
             proc.wait(timeout=10)
         except Exception:
             proc.kill()
-        shutil.rmtree(profile, ignore_errors=True)
+        own_temp.remove(profile, wait=5)
 
     bad = 0
     for r in results:
