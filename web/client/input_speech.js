@@ -2034,6 +2034,9 @@ export function attachSpeech(input, {
   // true while a lesson or a game is in front and was pressed or spoken to within its time. Then the commands it knows
   // work without the wake phrase. Null (the default): never, exactly as before.
   openListen = null,
+  // WHETHER ANYBODY HERE WANTS EVERY WORD (subtitles, a recording, a call's captions): a function. False: the speech program is told only
+  // commands are wanted, and lets long room talk go before a command when it falls behind (speech_service COMMAND_QUEUE). Null: every word.
+  everyWord = null,
   conversationMs = SPEECH_DEFAULTS.conversationMs,         // conversation mode (row 2.776)
   conversationMaxMs = SPEECH_DEFAULTS.conversationMaxMs,
   // A CHOICE SAID BY ITS OWN WORDS in conversation mode (row 2.797): (text) => the words of the choice it pressed in the game
@@ -2582,7 +2585,8 @@ export function attachSpeech(input, {
   function pushMode() {
     if (!canPush()) return;
     const m = recognitionMode();
-    const key = `${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
+    try { m.commands = m.why !== 'answer' && typeof everyWord === 'function' && !everyWord(); } catch { m.commands = false; }
+    const key = `${m.commands}|${m.why}|${m.mode}|${m.grammar ? m.grammar.join('\u0001') : ''}`;
     if (key === lastModeKey) return;
     lastModeKey = key;
     try { rec.setMode(m); } catch (err) { console.error('speech: setMode', err); }
