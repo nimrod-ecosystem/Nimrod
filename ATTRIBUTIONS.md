@@ -355,3 +355,16 @@ the same shape as the one above, **before** it is committed.
 | **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second, up to 35 for the third. The second also has ENABLE (`enable1.txt`, 172,823 words, by Alan Beale and M. Cooper), from [dolph/dictionary](https://github.com/dolph/dictionary), fetched 2026-12-23 |
 | **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the three files. ENABLE is public domain ("herewith formally released into the Public Domain"); its makers ask for credit, and the file's head gives it |
 | **Made by** | `web/tools/word_builder_lists.py`, `web/tools/word_hands_list.py` and `web/tools/word_trellis_list.py`, which filter it (letters a to z, a length, slurs out) |
+
+---
+
+## The headlines in News
+
+`web/server/news_feeds.py`, `web/client/modules/news.js`
+
+| | |
+|---|---|
+| **What** | Headlines, links and, where the source allows it, its own short summary, read when they are shown. None is kept in this repo |
+| **Feeds** | [ScienceDaily](https://www.sciencedaily.com/terms.htm) (its RSS terms: headline and summary unchanged, with a link, no advertising beside them), [Global Voices](https://globalvoices.org/about/global-voices-attribution-policy/) (CC BY 3.0), [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) (generally not under copyright in the US), [EFF](https://www.eff.org/copyright) (CC BY 4.0). Headline and link only: [The Conversation](https://theconversation.com/us/republishing-guidelines) (CC BY-ND), [KFF Health News](https://kffhealthnews.org/syndication/) and [ProPublica](https://www.propublica.org/steal-our-stories) (CC BY-NC-ND) |
+| **Names** | Found with [the GDELT Project](https://www.gdeltproject.org/), free for any use with this credit and link |
+| **Records** | [MusicBrainz](https://musicbrainz.org/), whose core data is CC0 |

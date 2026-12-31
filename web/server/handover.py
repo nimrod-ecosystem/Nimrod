@@ -23,6 +23,7 @@ import re
 LEFT_OUT = frozenset({
     "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "living_village", "timeline", "progress", "page_records",      # health and records
     "history", "history_choose", "history_map", "history_notes", # whose sayings somebody chose says what they believe
+    "news",                                               # which news somebody wants, or will not have, says what they think
     "puzzle_lock",                                        # what somebody hid, and how to open it
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })

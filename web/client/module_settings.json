@@ -979,6 +979,12 @@
   {"key":"afterBeatMs","label":"After it has been read, wait","kind":"choice","default":2000,"options":[{"value":1000,"label":"1 second"},{"value":2000,"label":"2 seconds"},{"value":3000,"label":"3 seconds"},{"value":5000,"label":"5 seconds"},{"value":8000,"label":"8 seconds"},{"value":12000,"label":"12 seconds"}]},
   {"key":"readWpm","label":"Reading time, when nothing is said aloud","kind":"choice","default":160,"options":[{"value":100,"label":"Slow"},{"value":160,"label":"Easy"},{"value":220,"label":"Quick"}]}
  ],
+ "news": [
+  {"key":"look","label":"Show","kind":"choice","default":"one","options":[{"value":"one","label":"One story at a time"},{"value":"list","label":"A list"}]},
+  {"key":"everyMs","label":"A new one every","kind":"choice","default":30000,"options":[{"value":0,"label":"Only when Next is pressed"},{"value":15000,"label":"15 seconds"},{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"}]},
+  {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "night_sky": [
   {"key":"everyMs","label":"Go to the next thing every","kind":"choice","default":60000,"options":[{"value":0,"label":"Only when Next is pressed"},{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},

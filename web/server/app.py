@@ -5121,6 +5121,9 @@ def mark_recommendation(person_id: str, rid: int, mark: str, user: str = Depends
 import recommend_search  # noqa: E402 - search by name on the account's own YouTube / Spotify keys (its own file)
 app.include_router(recommend_search.make_router(store))
 
+import news_feeds  # noqa: E402 - the News panel's stories, from a fixed list of public feeds (row 2.920; its own file)
+app.include_router(news_feeds.make_router())
+
 
 # ------------------------------------- PEOPLE ACROSS ACCOUNTS: connect, hand a profile over, share profiles
 # Mike, 2026-10-04 (night): a profile has a home and appears on other accounts (DECISIONS.md, items 1-11).

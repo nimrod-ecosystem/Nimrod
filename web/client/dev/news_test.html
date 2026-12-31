@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>news: headlines on what you pick, without what you don't</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:640px;height:420px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>News (row 2.920)</h1>
+<p>Every story here is made up.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { NEWS_TYPE, NEWS_TOPICS, NEWS_SETTINGS, NEWS_NAMES_MAX, NEWS_URL, NEWS_DEFAULTS, REFRESH_MS, RETRY_MS, topicOf, newsConfig, newsAsk, storyAllowed, takeTurns, whenWords,
+  headOf, sourceOf, sayWords, mountNews, askNews } from '../modules/news.js';
+import { mountModule, getManifest } from '../module.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const st = (id, topics, day, more = {}) => ({ title: `Story ${id}`, url: `https://example.org/${id}`, at: `2026-12-${day}T12:00:00Z`, by: '', summary: '', source: 'Example', topics, ...more });
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); return b; };
+const NOW = new Date(2026, 11, 31, 12);
+// Timers by hand.
+function clock() { const q = []; return { q, set: (fn, ms) => { const t = { fn, ms }; q.push(t); return t; }, clear: (t) => { const i = q.indexOf(t); if (i >= 0) q.splice(i, 1); },
+  run(ms) { const t = q.find((x) => x.ms === ms); if (!t) return false; q.splice(q.indexOf(t), 1); t.fn(); return true; } }; }
+function panel(answer, settings = {}, over = {}) {
+  const b = box(), t = clock(), asked = [], said = [], tabs = [], state = memoryState(settings);
+  const p = mountNews(b, { state, now: () => NOW, setTimer: t.set, clearTimer: t.clear, colours: () => ({ dark: '#000000', light: '#ffffff' }), say: (x) => said.push(x), openTab: (u) => tabs.push(u),
+    ask: async (body) => { asked.push(JSON.parse(J(body))); return typeof answer === 'function' ? answer(body) : answer; }, ...over });
+  return { p, b, t, asked, said, tabs, state, $: (q) => b.querySelector(q), $$: (q) => [...b.querySelectorAll(q)], press: (a) => b.querySelector(`[data-news-act="${a}"]`).click() };
+}
+
+(async () => {
+  try {
+    section('*** wanted, not wanted, or neither ***');
+    {
+      check('a topic by its key, its name, or a word that means it', topicOf('space') === 'space' && topicOf(' Film and TV ') === 'film' && topicOf('nature') === 'environment' && topicOf('zebra crossing') === null);
+      const c = newsConfig({ topics: 'space, Nature, politics, nonsense', notTopics: 'politics', bands: 'The Kites, the kites, Low', follow: 'Low, Dayton' });
+      check('lists as lists, once each; not wanted wins over wanted', J([c.yes, c.no, c.bands, c.follow]) === J([['space', 'environment'], ['politics'], ['The Kites', 'Low'], ['Dayton']]), J(c));
+      check('what is asked of the server', J(newsAsk(c)) === J({ topics: ['space', 'environment'], not_topics: ['politics'], bands: ['The Kites', 'Low'], follow: ['Dayton'], kids: false }), J(newsAsk(c)));
+      check('nothing picked here: what they picked in Did you know', J(newsAsk(newsConfig({}), 'adults', ['music', 'made-up']).topics) === J(['music']));
+      check('something picked here: only that', J(newsAsk(newsConfig({ notTopics: 'politics' }), 'adults', ['music']).topics) === '[]' && J(newsAsk(newsConfig({ picked: true }), 'adults', ['music']).topics) === '[]');
+      check('*** a story also in a topic not wanted is left out ***', !storyAllowed(st('a', ['space', 'politics'], 30), c) && storyAllowed(st('a', ['space'], 30), c));
+      const w = newsConfig({ notWords: 'Election, wind farm' });
+      check('*** words to leave out, as whole words, in the headline or the summary ***', !storyAllowed(st('a', ['world'], 30, { title: 'An election, again' }), w) && !storyAllowed(st('a', ['world'], 30, { summary: 'By the wind  farm.' }), w)
+        && storyAllowed(st('a', ['world'], 30, { title: 'Reelections and a farm' }), w));
+    }
+    section('*** kids ***');
+    {
+      const c = newsConfig({ bands: 'The Kites', follow: 'Dayton' });
+      const a = newsAsk(c, 'children');
+      check('*** no names are asked for, and the server is told ***', a.kids === true && a.bands.length === 0 && a.follow.length === 0);
+      check('*** only their topics, whatever came ***', storyAllowed(st('a', ['space'], 30), c, 'children') && !storyAllowed(st('a', ['health'], 30), c, 'children') && !storyAllowed(st('a', [], 30, { name: 'The Kites' }), c, 'children'));
+      check('and no headline about violence', !storyAllowed(st('a', ['animals'], 30, { title: 'Hunters shoot a bear' }), c, 'children') && storyAllowed(st('a', ['animals'], 30, { title: 'Hunters shoot a bear' }), c, 'adults'));
+    }
+    section('*** a turn each ***');
+    {
+      const many = [st('s1', ['space'], 30), st('s2', ['space'], 29), st('s3', ['space'], 28), st('m1', ['music'], 20), st('k1', [], 10, { name: 'The Kites' })];
+      check('*** one from each before any has a second ***', J(takeTurns(many).map((s) => s.title.slice(6))) === J(['s1', 'm1', 'k1', 's2', 's3']), J(takeTurns(many).map((s) => s.title)));
+      check('every story once', new Set(takeTurns(many).map((s) => s.url)).size === 5);
+    }
+    section('*** what it says ***');
+    {
+      const at = (d) => ({ at: d.toISOString() });
+      check('today, yesterday, and the day', whenWords(at(new Date(2026, 11, 31, 1)), NOW) === 'Today' && whenWords(at(new Date(2026, 11, 30, 23)), NOW) === 'Yesterday' && /28/.test(whenWords(at(new Date(2026, 11, 28, 9)), NOW)));
+      const r = st('r', [], 30, { at: '2027-02-01T00:00:00Z', name: 'The Kites', release: 'album', ahead: true, via: 'musicbrainz', source: 'MusicBrainz' });
+      check('a record says when it comes out, the same day everywhere', /^Comes out/.test(whenWords(r, NOW)) && /February/.test(whenWords(r, NOW)) && headOf(r) === 'A new album' && sourceOf(r) === 'From MusicBrainz', whenWords(r, NOW));
+      check('who published it, who wrote it, and what found it', sourceOf(st('a', [], 30, { by: 'Ann B' })) === 'Example, by Ann B' && /GDELT/.test(sourceOf(st('a', [], 30, { via: 'gdelt' }))));
+      check('read aloud: the headline, when, and from whom', /^Story a\. .*from Example\.$/.test(sayWords(st('a', [], 30))), sayWords(st('a', [], 30)));
+    }
+    section('*** the panel ***');
+    const three = { stories: [st('one', ['space'], 30, { summary: 'What it is about.' }), st('two', ['music'], 29), st('bad', ['world'], 29, { url: 'javascript:alert(1)' }), st('<b>three</b>', ['food'], 28)], names: [], ask_again_s: null };
+    {
+      const x = panel(three);
+      check('before it comes, it says so', /Finding the news/.test(x.b.textContent));
+      await x.p.load();
+      check('*** a headline, with its source ***', /Story one/.test(x.$('[data-news-title]').textContent) && /Example/.test(x.$('[data-news-source]').textContent) && /What it is about/.test(x.b.textContent));
+      check('an address that is not a web page is never shown', x.p.size() === 3 && !x.b.innerHTML.includes('javascript:'));
+      check('where links cannot open there is no link', !x.$('a'));
+      x.press('open');
+      check('*** a code to scan, and the address ***', x.$('[data-news-code] svg') && /example\.org\/one/.test(x.$('.nw-url').textContent) && x.tabs.length === 0);
+      check('it does not turn while the code is up', !x.t.q.some((t) => t.ms === NEWS_DEFAULTS.everyMs));
+      x.press('open'); check('and it goes away', !x.$('[data-news-code]') && x.t.q.some((t) => t.ms === NEWS_DEFAULTS.everyMs));
+      x.t.run(NEWS_DEFAULTS.everyMs); check('it turns by itself, saying nothing', /Story two/.test(x.b.textContent) && x.said.length === 0);
+      x.press('next'); check('words from outside are words, not page', x.$('[data-news-title]').textContent === 'Story <b>three</b>' && !x.$('[data-news-title] b'));
+      x.press('next'); check('after the last comes the first', /Story one/.test(x.b.textContent)); x.press('prev'); check('and back', /three/.test(x.b.textContent));
+      x.press('say'); check('Read it', x.said.length === 1);
+      x.t.run(REFRESH_MS); await sleep(0); check('asked again by itself, and the same story stays up', x.asked.length === 2 && /three/.test(x.b.textContent));
+      x.p.destroy(); check('nothing left running', x.t.q.length === 0);
+    }
+    {
+      const x = panel(three, {}, { linksOpen: async () => true }); await x.p.load(); await sleep(0);
+      const a = x.$('a[data-news-link]');
+      check('*** where links open: the headline is one, in a new tab ***', a && a.href === 'https://example.org/one' && a.target === '_blank' && /noopener/.test(a.rel));
+      x.press('open'); check('and Open it opens it', J(x.tabs) === J(['https://example.org/one']) && !x.$('[data-news-code]')); x.p.destroy();
+    }
+    {
+      const x = panel(three, { look: 'list' }); await x.p.load();
+      check('*** a list, with the one picked marked ***', x.$$('[data-news-row]').length === 3 && x.$$('.is-on').length === 1 && !x.t.q.some((t) => t.ms === NEWS_DEFAULTS.everyMs));
+      x.$$('[data-news-row]')[1].click(); check('press one to pick it', /Story two/.test(x.$('.is-on').textContent)); x.p.next(); check('Next goes down it', /three/.test(x.$('.is-on').textContent)); x.p.destroy();
+    }
+    section('*** picking topics and bands on the panel ***');
+    {
+      const x = panel(three, {}, { start: () => ['space'] }); await x.p.load();
+      x.press('topics');
+      const chip = (k) => x.$(`[data-news-topic="${k}"]`);
+      check('every topic is there, and what came from Did you know is on', x.$$('[data-news-topic]').length === NEWS_TOPICS.length && chip('space').dataset.is === 'yes' && chip('music').dataset.is === '');
+      chip('music').click(); await sleep(0);
+      check('*** a press: I want this, beside what was on ***', chip('music').dataset.is === 'yes' && x.state.get().topics === 'space, music' && J(x.asked.at(-1).topics) === J(['space', 'music']), J(x.state.get()));
+      chip('music').click(); await sleep(0);
+      check('*** again: not this ***', chip('music').dataset.is === 'no' && x.state.get().notTopics === 'music' && J(x.asked.at(-1).not_topics) === J(['music']));
+      check('said, not only drawn', /Not this/.test(chip('music').getAttribute('aria-label')));
+      chip('music').click(); chip('space').click(); chip('space').click(); await sleep(0);
+      check('and neither, and Did you know’s do not come back', chip('music').dataset.is === '' && chip('space').dataset.is === '' && newsConfig(x.state.get()).yes.length === 0 && x.asked.at(-1).topics.length === 0);
+      const add = (name, to) => { x.$('[data-news-add] input').value = name; x.$(`[data-news-to="${to}"]`).click(); };
+      add('The Kites', 'bands'); add('the kites', 'bands'); add('Dayton, Ohio', 'follow'); await sleep(0);
+      check('*** a band, once, and something else ***', x.state.get().bands === 'The Kites' && x.state.get().follow === 'Dayton Ohio' && J(x.asked.at(-1).bands) === J(['The Kites']), J(x.state.get()));
+      x.$('[data-news-drop="bands"]').click(); check('press it to stop', x.state.get().bands === '');
+      for (let i = 0; i <= NEWS_NAMES_MAX; i++) add(`Band ${i}`, 'bands');
+      check('so many and no more, and it says so', newsConfig(x.state.get()).bands.length === NEWS_NAMES_MAX && /as many as/.test(x.$('[data-news-names]').textContent));
+      check('it does not turn while somebody is choosing', !x.t.q.some((t) => t.ms === NEWS_DEFAULTS.everyMs));
+      x.p.next(); x.p.next(); const on = document.activeElement; check('a switch goes through what can be pressed', x.b.contains(on) && on.matches('button'));
+      x.press('done'); check('and back to the news', x.p.page() === 'news' && x.$('[data-news-title]')); x.p.destroy();
+    }
+    {
+      const x = panel(three, { bands: 'The Kites' }, { level: () => 'children' }); await x.p.load();
+      check('*** a kid’s panel: their stories only ***', x.p.size() === 1 && /Story one/.test(x.b.textContent) && x.asked[0].kids === true);
+      x.press('topics'); check('*** their topics only, and no names ***', x.$$('[data-news-topic]').length === 3 && !x.$('[data-news-add]') && !/The Kites/.test(x.b.textContent)); x.p.destroy();
+    }
+    section('*** waiting, turned away, and down ***');
+    {
+      let n = 0; const names = [{ name: 'The Kites', band: true, news: 'waiting', music: 'ok', found: 0 }];
+      const x = panel(() => (n++ ? { stories: [st('kite', [], 30, { name: 'The Kites', via: 'gdelt' })], names: [], ask_again_s: null } : { stories: [], names, ask_again_s: 8 }), { bands: 'The Kites' });
+      await x.p.load(); check('it says who it is looking for', /Looking for The Kites/.test(x.b.textContent));
+      x.t.run(8000); await sleep(0); check('*** and asks again when told to ***', x.asked.length === 2 && /Story kite/.test(x.b.textContent)); x.p.destroy();
+      const y = panel({ ...three, names: [{ ...names[0], news: 'busy' }], ask_again_s: 60 }, { bands: 'The Kites' }); await y.p.load();
+      check('*** turned away: it says so, and the rest is there ***', /turning us away/.test(y.b.textContent) && /Story one/.test(y.b.textContent)); y.p.destroy();
+      let down = false; const z = panel(() => { if (down) throw new Error('down'); return three; }); await z.p.load(); down = true; await z.p.load();
+      check('*** the site is down: what is up stays up, and it is tried sooner ***', /Story one/.test(z.b.textContent) && z.t.q.some((t) => t.ms === RETRY_MS)); z.p.destroy();
+      const v = panel(() => { throw new Error('down'); }); await v.p.load(); check('and with nothing yet, it says so', /did not load/.test(v.b.textContent)); v.p.destroy();
+      const u = panel({ stories: [st('p', ['politics'], 30)], names: [] }, { notWords: 'story' }); await u.p.load(); check('all left out: it says why', /something you left out/.test(u.b.textContent)); u.p.destroy();
+    }
+    {
+      let ends = []; const x = panel(() => new Promise((r) => ends.push(r)));
+      x.p.load(); x.p.load(); await sleep(0); ends[1]({ stories: [st('new', ['space'], 30)], names: [] }); await sleep(0); ends[0]({ stories: [st('old', ['space'], 30)], names: [] }); await sleep(0);
+      check('an old answer that comes late does not replace a new one', /Story new/.test(x.b.textContent)); x.p.destroy();
+    }
+    {
+      const x = panel((b) => (b.have === 'm1' ? { mark: 'm1', names: [] } : { ...three, mark: 'm1' })); await x.p.load(); await x.p.load();
+      check('*** nothing new: only a mark is sent, and the stories stay ***', !x.asked[0].have && x.asked[1].have === 'm1' && x.p.size() === 3);
+      x.state.set({ topics: 'space' }); x.p.changed(); await sleep(0); check('another choice asks for all of it', !x.asked[2].have); x.p.destroy();
+    }
+    section('*** the door, and the module ***');
+    {
+      let sent = null; await askNews({ topics: [], bands: ['The Kites'] }, { fetchImpl: async (u, o) => { sent = { u, o }; return { ok: true, json: async () => ({}) }; } });
+      check('*** a name goes in the body, never in the address ***', sent.u === NEWS_URL && sent.o.method === 'POST' && /Kites/.test(sent.o.body));
+      let threw = false; try { await askNews({}, { fetchImpl: async () => ({ ok: false, status: 429 }) }); } catch { threw = true; } check('a refusal is not an answer', threw);
+      check('next, back and select', J(MODULE_VERBS.news) === J({ next: 'news/next', prev: 'news/prev', select: 'news/select' }) && CATALOG.some((c) => c.type === 'news' && c.stage === 'beta') && getManifest('news').settings === NEWS_SETTINGS);
+      let py = null; try { const r = await fetch('../../server/news_feeds.py'); py = r.ok ? await r.text() : null; } catch { py = null; }
+      if (py) { const said = [.../^TOPICS = \(([\s\S]*?)\)/m.exec(py)[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]); check('the server has the same topics', J(said) === J(NEWS_TOPICS.map((t) => t.key)), J(said)); check('and the same number of names', new RegExp(`NAMES_MAX, NAME_LEN = ${NEWS_NAMES_MAX},`).test(py)); }
+      const b = box(), bus = createBus(), said = [], asked = [], rows = { settings: memoryState({}), 'person-dyk': memoryState({ topics: 'animals' }) };
+      const mod = mountModule(NEWS_TYPE, { mount: b, personId: 'p1', bus: bus.scope('n1'), rootBus: bus, state: memoryState({}), instanceId: 'n1', isScreen: true, events: null,
+        makeState: () => rows.settings, makePersonState: (id, key) => (key === 'didyouknow' ? rows['person-dyk'] : memoryState({ kid: true })), output: { say: (t) => said.push(t) },
+        askNews: async (body) => { asked.push(body); return { stories: [st('cat', ['animals'], 30), st('tax', ['politics'], 30)], names: [] }; } });
+      await mod.init(); for (let i = 0; i < 60 && !asked.length; i++) await sleep(50); await sleep(20);
+      check('*** the module: a kid’s, with their topics from Did you know, from the first ask ***', asked[0]?.kids === true && J(asked[0].topics) === J(['animals']) && /Story cat/.test(b.textContent), J(asked));
+      const bar = mod.impl.barButtons(); check('its buttons are on the bar', J(bar.map((x) => x.key)) === J(['prev', 'say', 'open', 'topics', 'next']));
+      bus.publish('n1/news/select', {}); await sleep(5); if (!said.length) bus.scope('n1').publish('news/select', {}); await sleep(5); check('select reads it', said.length >= 1);
+      mod.impl.barPress('topics'); check('Topics opens from the bar', mod.impl.__probe().page === 'topics'); mod.impl.destroy();
+    }
+  } catch (err) { check(`the suite ran to its end: ${err?.message}`, false, err?.stack || ''); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+  document.getElementById('host').innerHTML = '';
+})();
+</script>
+</body>
+</html>
