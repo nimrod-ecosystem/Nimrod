@@ -6782,11 +6782,11 @@ export async function mountKiosk(root, {
     // either with a talk board - and captions of the person on it. The SCREEN's, beside the row above, for its
     // reason: a bedside screen with a board and a hallway screen without one are different rooms.
     ...(realRow ? [{ ...CALL_OPENS_FIELD, options: CALL_OPENS_FIELD.options.map((o) => ({ ...o })) },
-      { ...CALL_CAPTIONS_FIELD, options: CALL_CAPTIONS_FIELD.options.map((o) => ({ ...o })), ...callRowDecided('in') },
+      ownHere(CALL_CAPTIONS_FIELD, 'Captions on calls, only on this screen', { ...callRowDecided('in') }),
       // row 2.144 (2026-10-28): subtitles a caller made of their own voice - theirs by default (Mike's rule).
       { ...CALL_THEIR_CAPTIONS_FIELD, options: CALL_THEIR_CAPTIONS_FIELD.options.map((o) => ({ ...o })) },
       // row 2.144 step 2 (2026-10-31): subtitles of what is said HERE, sent to the person on the call.
-      { ...CALL_OWN_CAPTIONS_FIELD, options: CALL_OWN_CAPTIONS_FIELD.options.map((o) => ({ ...o })), ...callRowDecided('out') }] : []),
+      ownHere(CALL_OWN_CAPTIONS_FIELD, 'Send subtitles of what is said here, only on this screen', { ...callRowDecided('out') })] : []),
     // 2026-10-04 (version_watch.js argues it; since 2026-12-31 a screen that never chose goes by the account): this screen restarts itself once
     // for a new version of the site, only when nothing is going on. The SCREEN's: it is about this device and its room. Not on an
     // embed (an embed never reloads the page it sits on).
@@ -6834,11 +6834,28 @@ export async function mountKiosk(root, {
   //     set 3 reads 3 here -- via `flashLimitFieldWith`.)
   //   * Faces moving (ba4d79d) sits with them: it is the same question, what moves on this screen.
   //   * Other people's own avatars (OTHERS_AVATAR_FIELDS, 2026-10-02) sit with faces moving: the screen's
-  //     copy is the place's choice and WINS over the person's (avatar_display.js argues the precedence).
+  //     copy is offered only where it has one (`ownHere`); "no" in either is no (avatar_display.js argues it).
   //   * "Warn before games that can flash" (row 2.124, 2026-10-25) sits under the flash limit: the same question, and
   //     the note is how somebody who never opened this tab learns the limit is there (flash_warning.js argues it).
   const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, PRESS_MOVE_FIELD, AVATAR_MOTION_FIELD,
-    ...OTHERS_AVATAR_FIELDS];
+    ...OTHERS_AVATAR_FIELDS.map((f) => ownHere(f, `${f.label}, only on this screen`, { onLabel: 'As the person chose' }))];
+
+  // *** ONE SETTING, THE PERSON'S, AND A SCREEN'S OWN ONLY WHERE IT HAS ONE (row 2.913, 2026-12-31). *** Mike: "it's like too
+  // much in some spots", and set things for the account, not screen by screen. Five settings were in the menu twice, on the
+  // screen and on the person, with nearly the same words, and which one won was different for each. Now the person's row is
+  // the setting. The screen's copy ("..., only on this screen") is offered at Everything, or wherever this screen already has a
+  // choice of its own, so nothing somebody set is out of sight. THE RULE: "no", or the stricter choice, on a screen
+  // holds on that screen; but captions somebody READS on a call follow the person, who may need them. A screen with nobody to follow has only its own row, under its own old name.
+  // A choice row gets "As the person chose" first, stored as '': without it a screen given a choice could not give it up.
+  function ownHere(f, label, over = {}) {
+    const copy = { ...f, ...(f.options ? { options: f.options.map((o) => ({ ...o })) } : {}) };
+    if (!menuPerson()?.set) return copy;
+    const raw = (settings.get() || {})[f.key];
+    const options = copy.options;
+    const has = options ? options.some((o) => o.value === raw) : raw === false;
+    return { ...copy, ...over, label, level: has ? f.level : 'advanced',
+      ...(options ? { default: '', options: [{ value: '', label: 'As the person chose' }, ...options] } : {}) };
+  }
 
   // THE ROOM ON THIS SCREEN, if any: the focused panel when it is a room, else the first room mounted.
   // Only a MOUNTED room -- its reactions editor opens inside it, so a room that is not on the screen
@@ -7379,7 +7396,7 @@ export async function mountKiosk(root, {
       // is a permission, and permissions are given on the Remote page, where the grants are.
       ...(checkInTicked(r) ? CHECKIN_FIELDS : []),
       // OTHER PEOPLE'S OWN AVATARS, the PERSON's copy (avatar_display.js; the screen's copy is on Display,
-      // with faces moving, and wins where it chose). On the People tab, argued: FOR Display (it is about
+      // with faces moving, where it has a choice of its own; "no" in either is no). On the People tab, argued: FOR Display (it is about
       // what is drawn): the screen's copy is already there, and the same row twice on one tab reads as a
       // duplicate. FOR People (chosen): it is this person's say about OTHER PEOPLE showing up on their
       // screens, which is what the tab is for, beside who may talk in on the intercom.
@@ -9221,7 +9238,9 @@ export async function mountKiosk(root, {
   function callRowDecided(which) {
     const p = personCallSubsOf(menuPersonRow() || {}, which);
     if (p === null) return {};
-    return { status: `on or off is the person’s own choice now (${p ? 'on' : 'off'}); this row says only where the words are worked out` };
+    if (!p) return { status: 'the person chose off, so it is off here too' };
+    return { status: which === 'in' ? 'the person chose on, so it is on here; this row says only where the words are worked out'
+      : 'the person chose on; Off here keeps it off on this screen' };
   }
   // The person's own two rows (call_loadouts.js CALL_SUBS_PERSON_FIELDS), on the menu's Subtitles heading. Not chosen yet,
   // each shows what this screen's own row does now, and says that it is not chosen yet.
@@ -9229,8 +9248,11 @@ export async function mountKiosk(root, {
     const screenSays = (key) => (key === CALL_SUBS_IN_KEY ? callCaptionsOf(settings.get() || {}) : callOwnCaptionsOf(settings.get() || {})) !== 'off';
     return CALL_SUBS_PERSON_FIELDS.map((f) => {
       const chosen = personCallSubsOf(menuPersonRow() || {}, f.key === CALL_SUBS_IN_KEY ? 'in' : 'out') !== null;
+      // (row 2.913) What this screen does otherwise is said here, on the row people see.
+      const held = f.key !== CALL_SUBS_IN_KEY && callSubtitlesPlanNow().held;
       return { ...f, defaultFrom: () => screenSays(f.key),
-        ...(chosen ? {} : { status: 'not chosen yet: this screen’s own row decides' }) };
+        ...(held ? { status: 'off on this screen, by its own choice' }
+          : chosen || !screenSays(f.key) ? {} : { status: 'on here by this screen’s own choice' }) };
     });
   }
   // The plan for one call: this screen's rows and its person's own choice (call_loadouts.js argues which wins).
@@ -10254,7 +10276,7 @@ export async function mountKiosk(root, {
       // "block any racial slurs and the like. Have age settings for people that want things like swear words blocked."
       // Beside Lesson topics and the Nimrod Game, the rows that decide what the games may use here; on This screen, not
       // a person's own, because a word a game says aloud is heard by whoever is in the room. In the same document.
-      ...tagged(fieldItems([normalizeField(WORD_LEVEL_FIELD)].filter(Boolean), {
+      ...tagged(fieldItems([normalizeField(ownHere(WORD_LEVEL_FIELD, 'Words the games may use, only on this screen'))].filter(Boolean), {
         values: () => settings.get() || {},
         level: complexity(),
         onStep: (key, value) => { settings.set({ [key]: value }); },

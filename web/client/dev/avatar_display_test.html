@@ -341,8 +341,8 @@ try {
     check('nothing set anywhere: show and move', ctx({}).othersShow === true && ctx({}).othersMove === true);
     check('the person\'s row decides when the screen chose nothing', ctx({ viewer: { othersAvatars: false } }).othersShow === false
       && ctx({ viewer: { othersAvatarsMove: false } }).othersMove === false);
-    check('*** the screen\'s choice wins over the person\'s (screen > person) ***',
-      ctx({ screen: { othersAvatars: true }, viewer: { othersAvatars: false } }).othersShow === true
+    check('*** "no" from the person or from the screen is no (row 2.913) ***',
+      ctx({ screen: { othersAvatars: true }, viewer: { othersAvatars: false } }).othersShow === false
       && ctx({ screen: { othersAvatarsMove: false }, viewer: { othersAvatarsMove: true } }).othersMove === false);
     check('a value that is not true/false is not a choice', ctx({ screen: { othersAvatars: 'no' }, viewer: { othersAvatars: false } }).othersShow === false
       && ctx({ screen: { othersAvatarsMove: 0 } }).othersMove === true);

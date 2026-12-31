@@ -161,8 +161,9 @@ const screenMotion = (v) => (AVATAR_MOTION_VALUES.includes(v) ? v : 'follow');
 //            motion and the flash limit; tying it to "Memory loss" or "Brain injury" (both
 //            to-be-filled, setting nothing) would be the unsourced clinical claim that file refuses
 //            to make. So only movement has a medical override. [On Mike's list.]
-//   screen   the screen's row, where it CHOSE (true or false), wins - a screen in a room is the place's.
-//   person   the viewer's row, where the screen chose nothing.
+//   screen and person: "no" in either is no (row 2.913, 2026-12-31). The menu offers one row, the person's, and a screen
+//            may say no for itself ("Only on this screen"). Before, a screen's "yes" beat a person's "no": nobody who had
+//            asked for just names should get pictures back because of a row on one screen.
 //   default  on, both.
 // "Off" for movement sits ABOVE the other person's own "always moves": what moves on a screen is the
 // viewer's to say, and that person's face still moves on their own screen.
@@ -174,14 +175,13 @@ export const OTHERS_AVATARS_MOVE_KEY = 'othersAvatarsMove';
 export const OTHERS_AVATAR_FIELDS = Object.freeze([
   Object.freeze({ key: OTHERS_AVATARS_KEY, label: 'Show other people\'s own avatars', default: true,
     level: 'standard', onLabel: 'Yes - their own drawing or picture', offLabel: 'No - just their name',
-    note: 'Your own avatar is not affected. A screen\'s choice here wins over a person\'s.' }),
+    note: 'Your own avatar is not affected.' }),
   Object.freeze({ key: OTHERS_AVATARS_MOVE_KEY, label: 'Let other people\'s avatars move', default: true,
     level: 'standard', onLabel: 'Yes, as each person chose', offLabel: 'No - keep them still',
     note: 'Movement turned off for health reasons always wins.', automatable: false }),
 ]);
 function othersChoice(screen, viewer, key) {
-  for (const r of [screen, viewer]) if (r && typeof r === 'object' && typeof r[key] === 'boolean') return r[key];
-  return true;
+  return ![screen, viewer].some((r) => r && typeof r === 'object' && r[key] === false);
 }
 // The drawn blink's cycle and its keyframe stops (avatar.js MOTION_CSS: navBlink, 9 s, five stops), the
 // slowest-to-honour movement a face has, so the one the flash limit is checked against.

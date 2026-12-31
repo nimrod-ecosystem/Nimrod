@@ -391,8 +391,7 @@
   {"key":"dialContacts","label":"Call your people from here","kind":"toggle","default":true,"on":"Yes. Show the people this screen can call","off":"No. This panel only answers calls"},
   {"key":"dialMax","label":"How many people to show","kind":"choice","default":8,"options":[{"value":4,"label":"Four"},{"value":8,"label":"Eight"},{"value":12,"label":"Twelve"},{"value":0,"label":"Everybody this screen can call"}]},
   {"key":"dialMode","label":"Calls from here are","kind":"choice","default":"video","options":[{"value":"video","label":"Video calls"},{"value":"audio","label":"Audio calls"}]},
-  {"key":"dndVideoAskSec","label":"When Do not disturb starts during a video call, wait for an answer","kind":"choice","default":60,"options":[{"value":20,"label":"Twenty seconds"},{"value":60,"label":"A minute"},{"value":180,"label":"Three minutes"}]},
-  {"key":"showSelf","label":"Show a second view of this camera","kind":"toggle","default":false,"on":"On","off":"Off"}
+  {"key":"dndVideoAskSec","label":"When Do not disturb starts during a video call, wait for an answer","kind":"choice","default":60,"options":[{"value":20,"label":"Twenty seconds"},{"value":60,"label":"A minute"},{"value":180,"label":"Three minutes"}]}
  ],
  "camera": [
   {"key":"mirror","label":"Mirror the picture","kind":"toggle","default":true,"on":"Yes, like a mirror","off":"No, as the camera sees it"},
