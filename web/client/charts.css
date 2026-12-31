@@ -11,7 +11,7 @@
 .pc-wrap{width:100%;min-height:100%;container-type:inline-size;font-family:var(--font);color:var(--text)}
 .pc-wrap *{box-sizing:border-box}
 .pc{min-height:100%;display:flex;flex-direction:column;gap:clamp(6px, 2cqw, 14px);padding:clamp(8px, 3cqw, 22px);
-  background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px}
+  background:var(--see-box,var(--surface));color:var(--text);border:1px solid var(--see-none,var(--border));border-radius:14px}
 .pc-title{margin:0;font-size:clamp(16px, 5cqw, 34px);font-weight:800;color:var(--text-strong)}
 .pc-note{margin:0;font-size:clamp(12px, 3cqw, 18px);color:var(--text-muted)}
 .pc-empty{margin:0;padding:clamp(8px, 4cqw, 30px) 0;font-size:clamp(14px, 4cqw, 26px);color:var(--text-muted);text-align:center}
@@ -53,7 +53,7 @@
 .pc-table td[colspan]{text-align:left;font-weight:600;color:var(--text-muted)}
 
 .pc-btns{display:flex;flex-wrap:wrap;gap:6px}
-.pc-btn{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);
+.pc-btn{min-height:44px;padding:8px 12px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn-on,var(--surface-alt));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .pc-btn:hover{border-color:var(--accent)}
 /* THE SWITCH CURSOR: an outline AND a leading marker, so the lit button reads without colour (scoreboard.css's). */
@@ -65,6 +65,8 @@
 /* (2026-12-15) THE DATA CHOSEN IN A DATA MANAGER: small multiples, one line over time per thing chosen, each with its own
    scale (never two scales on one chart). As many columns as fit at about 260px each. */
 .pc-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;overflow:auto;min-height:0}
+/* Stacked on one time line: one column, so a day is the same place in every chart. */
+.pc-multi.pc-stack{grid-template-columns:1fr}
 .pc-fig{margin:0;padding:6px;border:1px solid var(--border);border-radius:8px;color:var(--text)}
 .pc-fig figcaption{font-size:clamp(12px, 2.6cqw, 16px);margin-bottom:2px}
 .pc-flag{font-size:.85em;font-weight:700;padding:0 6px;border:1px solid currentColor;border-radius:6px}

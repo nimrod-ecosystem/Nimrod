@@ -21,12 +21,17 @@ silently sharing one account).
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
+import secrets
+import sys
 
 from fastapi import HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 DEV_USER = "dev-user"
+KEY_NOT_CHECKED = "could not check this screen's key just now - try again"
 
 
 def _is_prod() -> bool:
@@ -134,13 +139,49 @@ def _resolve_device_key(provided: str | None) -> tuple[str | None, bool]:
     return (user, False)
 
 
-def _session_user(request: Request) -> str | None:
-    # request.session exists only when SessionMiddleware is installed (the app) —
+# *** A SIGN-IN THAT HAS ENDED IS NOBODY'S (2026-12-30). *** Every sign-in has an id in its cookie (sign_in_cookie.py), and the
+# database keeps the ids that ended. Two seams, as for the device keys above: "has this one ended", and "it ended now".
+SID_KEY = "sid"
+SIGN_IN_NOT_CHECKED = "could not check this sign-in just now - try again"
+_ended_lookup = None
+_end_it = None
+
+
+def set_ended_sign_ins(lookup, end) -> None:
+    """Install the database half of a sign-in's id."""
+    global _ended_lookup, _end_it
+    _ended_lookup, _end_it = lookup, end
+
+
+def sign_in_ended(sid: str | None) -> bool:
+    return bool(sid and _ended_lookup is not None and _ended_lookup(sid))
+
+
+def session_user(request: Request) -> str | None:
+    """The login signed in on this browser, or None. 503 when the ended list does not answer: "signed out" would be a guess, and
+    so would "signed in". Asked once a request."""
+    # request.session exists only when the session middleware is installed (the app) —
     # guard so unit tests / middleware-less contexts don't crash.
     try:
-        return request.session.get("user")
+        user, sid = request.session.get("user"), request.session.get(SID_KEY)
+        leave = (getattr(request, "cookies", None) or {}).get(LEAVE_COOKIE)
+        if user and leave == login_tag(user):   # they pressed Sign out while the site was down: it is done now
+            signed_out(request.session)
+            return None
     except (AssertionError, AttributeError):
         return None
+    if not user or not sid:
+        return user
+    state = getattr(request, "state", None)
+    asked = getattr(state, "ended_sign_in", None)
+    if asked is None or asked[0] != sid:
+        try:
+            asked = (sid, sign_in_ended(sid))
+        except Exception:
+            raise HTTPException(status_code=503, detail=SIGN_IN_NOT_CHECKED)
+        if state is not None:
+            state.ended_sign_in = asked
+    return None if asked[1] else user
 
 
 def optional_user(request: Request) -> str | None:
@@ -158,7 +199,10 @@ def optional_user(request: Request) -> str | None:
     user = _match_device_key(request.headers.get("X-Device-Key"))
     if user:
         return user
-    sess = _session_user(request)
+    try:
+        sess = session_user(request)
+    except HTTPException:       # the ended list did not answer: a page shows the front page, and its next try asks again
+        return None
     if sess:
         return sess
     if not _is_prod():
@@ -174,8 +218,17 @@ def via_device_key(request: Request) -> bool:
     For the few things a screen may USE but not CHANGE - the account's stored Claude key above all
     (app.py, /api/ai/claude/*). A screen in a shared room can be pressed by anybody who walks past;
     pasting, replacing or removing a paid key is for the account owner's own signed-in device.
+
+    A request `current_user` let in on a screen's key stays a screen's to its end, whatever a second lookup would say. When the
+    lookup fails, a sign-in on the request is what let it in, so it is a person's; with none it cannot be told, and that is
+    a 503 and not a "no": "no" is the answer that lets more be changed.
     """
-    return _match_device_key(request.headers.get("X-Device-Key")) is not None
+    if getattr(getattr(request, "state", None), "by_screen_key", False):
+        return True
+    user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
+    if lookup_failed and not session_user(request):
+        raise HTTPException(status_code=503, detail=KEY_NOT_CHECKED)
+    return user is not None
 
 
 def signed_in_here(request: Request, user: str) -> bool:
@@ -186,18 +239,139 @@ def signed_in_here(request: Request, user: str) -> bool:
     own computer showing a screen page. A sign-in can: somebody typed their way in on this browser. A session
     for a DIFFERENT account than the screen's is not the owner of this one, so it does not count.
     """
-    sess = _session_user(request)
+    sess = session_user(request)
     return bool(sess) and sess == user
 
 
+# *** A PAGE SAYS WHOSE ROWS IT READ (2026-12-30). *** A page can stay open for longer than a sign-in.
+# So every answer says which login it was for (LOGIN_HEADER, app.py), a page sends that back (READ_AS_HEADER,
+# client/state.js), and a request that names another login than its own is refused before anything is read or changed.
+# A page that names nobody (one opened before this) is let in as it was; `named_or_same_login` is for those.
+LOGIN_HEADER = "X-Nimrod-Login"
+READ_AS_HEADER = "X-Read-As"
+OTHER_LOGIN = "somebody else is signed in here now, so nothing was changed"
+
+
+def login_tag(user: str) -> str:
+    """A login's own mark: the same each time, and not the login's id. PURE. 16 of the 64 letters: enough that no two of one
+    browser's logins meet, and a header stays short."""
+    return hashlib.sha256(f"nimrod-login:{user}".encode()).hexdigest()[:16]
+
+
 def current_user(request: Request) -> str:
+    """The login this request is for (`_who`). 412 when the page says it read its rows as another one."""
+    user = _who(request)
+    if hasattr(request, "state"):               # not on a unit test's stand-in
+        request.state.login = login_tag(user)   # app.py puts it on the answer
+    said = request.headers.get(READ_AS_HEADER)
+    if said and said != login_tag(user):
+        raise HTTPException(status_code=412, detail=OTHER_LOGIN)
+    return user
+
+
+# WHO IS SIGNED IN, FOR A PAGE THE SITE CANNOT ANSWER (2026-12-30): the same mark, in a cookie the page can read (the sign-in's own
+# is hidden from it). It is put there and taken away with the sign-in, whichever page or tab that happened on, and runs out no later.
+# So while the site is starting again, a browser can tell that its copies are still the signed-in person's (client/auth.js).
+LOGIN_COOKIE = "nimrod_login"
+RENEWS = "nimrod.sign_in_renews"      # on a request whose sign-in cookie is due to start its 30 days again (sign_in_cookie.py)
+# SIGN OUT, PRESSED WHILE THE SITE WAS DOWN (client/auth.js). The press leaves the mark of the login to sign out, and the first request
+# that asks who is here does it (`_session_user`). A sign-out that worked, or a new sign-in, takes the mark away, so it signs
+# nobody out later.
+LEAVE_COOKIE = "nimrod_leave"
+
+
+async def mark_browser(request: Request, response, max_age: int, secure: bool) -> None:
+    """Keep the cookie as the session is. Sent only when it is wrong, or to run on with the session when that is renewed."""
+    user, sid = request.session.get("user"), request.session.get(SID_KEY)
+    if (getattr(request.state, "ended_sign_in", None) or (None, False))[1]:
+        user = None                             # it was over when this request came
+    leave = request.cookies.get(LEAVE_COOKIE)
+    if leave and (not user or leave != login_tag(user) or getattr(request.state, "signed_in_now", False)):
+        response.delete_cookie(LEAVE_COOKIE, path="/", secure=secure, samesite="lax")
+    want, has = login_tag(user) if user else None, request.cookies.get(LOGIN_COOKIE)
+    if want and (want != has or request.scope.get(RENEWS)):
+        try:
+            if await run_in_threadpool(sign_in_ended, sid):
+                return
+        except Exception as exc:                # no answer: the mark stays as it is
+            print(f"sign-in: the mark was left as it is, the ended list did not answer: {exc!r}", file=sys.stderr)
+            return
+        response.set_cookie(LOGIN_COOKIE, want, max_age=max_age, path="/", secure=secure, samesite="lax")
+    elif has and not want:
+        response.delete_cookie(LOGIN_COOKIE, path="/", secure=secure, samesite="lax")
+
+
+# In the sign-in's own cookie: the mark of the login that signed out here last, and whether this one is a different one.
+LEFT_KEY = "left"
+SWITCHED_KEY = "switched"
+# What those cookies hold (this one, LOGIN_COOKIE, and LEAVE_COOKIE), for the site's own list of what it keeps (/api/what-we-store). The list is made from the database, and
+# this is in the browser, so it is said here. Change it with what is put in the session. The 30 days are app.py's `max_age`, and
+# a visit starts them again (sign_in_cookie.py RENEW_S).
+COOKIE_WORDS = ("One cookie keeps you signed in. It holds the id of your login, and a random id for this sign-in. After you sign out, it holds a scrambled mark of which "
+                "login that was, so that a page left open does not save into somebody else's. The next sign-in removes the mark, and "
+                "notes only that the login changed, if it did. The cookie goes about 30 days after your last visit, or after you sign out. "
+                "A second cookie holds the same kind of mark while you are signed in, so that if the site cannot answer, a page can tell "
+                "that the copies kept on this device are yours. It goes when you sign out. If you press Sign out while the site cannot be "
+                "reached, a third holds that mark until the site can finish signing you out.")
+
+
+def _end(session) -> None:
+    """This session's sign-in is over. If the database does not answer, the browser is still signed
+    out or signed in as asked, and the log says that this id could not be kept."""
+    sid = session.get(SID_KEY)
+    if not sid or _end_it is None:
+        return
+    try:
+        _end_it(sid)
+    except Exception as exc:
+        print(f"sign-in: an ended one could not be put on the list: {exc!r}", file=sys.stderr)
+
+
+def signed_out(session) -> None:
+    """Sign this browser out, and keep only the mark of who it was."""
+    _end(session)
+    user = session.get("user")
+    left = login_tag(user) if user else session.get(LEFT_KEY)
+    session.clear()
+    if left:
+        session[LEFT_KEY] = left
+
+
+def signing_in(session, user: str) -> None:
+    """Before `user` is put in the session: does this sign-in follow somebody else's, on this browser?"""
+    before = login_tag(session["user"]) if session.get("user") else session.get(LEFT_KEY)
+    if before and before != login_tag(user):
+        session[SWITCHED_KEY] = True
+    elif session.get("user") != user:
+        session.pop(SWITCHED_KEY, None)
+    session.pop(LEFT_KEY, None)
+    _end(session)
+    session[SID_KEY] = secrets.token_hex(16)    # 128 bits: not to be guessed, and no two alike
+
+
+def named_or_same_login(request: Request) -> None:
+    """For the rows whose address is the same for every login: a save that names nobody comes from a page opened before pages
+    said whose they were. On a browser where the login has changed since, 412."""
+    if request.headers.get(READ_AS_HEADER) or via_device_key(request):
+        return
+    try:
+        switched = request.session.get(SWITCHED_KEY)
+    except (AssertionError, AttributeError):
+        return
+    if switched:
+        raise HTTPException(status_code=412, detail=OTHER_LOGIN)
+
+
+def _who(request: Request) -> str:
     # A valid device secret (unattended kiosk) always wins — works in dev + prod.
     user, lookup_failed = _resolve_device_key(request.headers.get("X-Device-Key"))
     if user:
+        if hasattr(request, "state"):           # not on a unit test's stand-in
+            request.state.by_screen_key = True  # via_device_key reads it
         return user
 
     # A Google-login session (a regular signed-in user) — works in dev + prod.
-    sess = _session_user(request)
+    sess = session_user(request)
     if sess:
         return sess
 
@@ -209,7 +383,7 @@ def current_user(request: Request) -> str:
     # A screen's key could not be checked (the database did not answer): say so, rather than
     # telling the screen it is signed out. See `_resolve_device_key`. Still closed - nothing is served.
     if lookup_failed:
-        raise HTTPException(status_code=503, detail="could not check this screen's key just now - try again")
+        raise HTTPException(status_code=503, detail=KEY_NOT_CHECKED)
 
     # Prod with no key and no session: fail closed.
     raise HTTPException(status_code=401, detail="sign in, or provide a valid device key")

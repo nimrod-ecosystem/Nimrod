@@ -46,6 +46,7 @@ import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, comeReachable, canAsk, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
 import { panelAccount, signInHref } from '../panel_account.js';
+import { dndFor, DND_COMMAND_TOPIC } from '../dnd.js';
 import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
 export const COME_HERE_TYPE = 'come_here';
@@ -87,9 +88,9 @@ const STYLE = `
 .ch-list{display:flex;flex-wrap:wrap;gap:10px}
 .ch-groups{margin-top:12px}
 .ch-groups:empty{display:none}
-.ch-btn{min-height:56px;min-width:9em;padding:10px 18px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:1.1em;font-weight:700;cursor:pointer}
+.ch-btn{min-height:56px;min-width:9em;padding:10px 18px;border:2px solid var(--see-line,var(--border));border-radius:14px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:1.1em;font-weight:700;cursor:pointer}
 .ch-btn.ch-group{border-style:dashed}
-.ch-btn:hover:not(:disabled){background:var(--surface-alt)}
+.ch-btn:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .ch-btn:disabled{opacity:.5;cursor:default}
 .ch-root .is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .ch-said{position:sticky;top:0;z-index:1;min-height:1.4em;margin:0 0 10px;font-weight:700}
@@ -311,6 +312,9 @@ registerModule(
     };
     const onAsk = (p) => {
       if (torn || !p || typeof p !== 'object' || p.kind !== 'ask' || (p.to ?? null) !== (ctx.instanceId || null)) return;
+      // "Ask Robin about do not disturb" is not these buttons' to send: it goes to the screen, as it does with no panel here.
+      const dn = dndFor(`ask ${askName(p.name)} ${p.text || ''}`);
+      if (dn) { try { bus?.publish?.(DND_COMMAND_TOPIC, { ...dn, text: p.text }); } catch (err) { console.error('come here: do not disturb', err); } return; }
       panel?.byVoice(p.name, p.text || '');
     };
     return {

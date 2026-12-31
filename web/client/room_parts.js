@@ -32,6 +32,9 @@
 // room_scene.css): the fire, lamp glow, curtains, the plant, the steam off a mug. None of it
 // flashes: a fire that flickers fast is a strobe, so these flames breathe instead.
 
+import { MUSIC_BOXES, MAGNETS, letterMagnet, fridgeDoorSvg, jarSvg, boxSvg, boxFrontSvg, combSvg, drumSvg, crankSvg } from './jam_objects.js';
+import { ROADSIDE_PIECES, roadsideInner, roadsideKinds } from './roadside_art.js';
+import { TREE, namedInner, namedKinds, namedBox } from './named_objects.js';
 import { hourOptions } from './clock_hours.js';
 import { KIT, KIT_WORLDS, kitByWorld } from './theme_kits.js';
 
@@ -321,29 +324,35 @@ export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar', 'hillBell
 
 /* ---------- THINGS THAT OPEN (row 2.808, room_things.js): each holds a module (`holds`), so pressing it opens that, there in the
    room. `slips`: where the small notes in or on it go, [left, top, width, height, turn] in % of its box and degrees; how many
-   show is the module's to say. Simple drawings by Code, until the art ones come. ---------- */
-FURNITURE.musicBox = { label: 'Music box', on: 'floor', box: [104, 82], color: '#8a5f3c', holds: 'music_box',
-  svg: (c) => `<path d="M8 6H92L96 42H4Z" fill="${mix(c, '#fff', 82)}"/><path d="M14 11H86L89 37H11Z" fill="${mix(c, '#000', 55)}"/>`
-    + `<rect x="2" y="42" width="96" height="56" rx="3" fill="${c}"/><rect x="9" y="48" width="82" height="34" rx="2" fill="#241a14"/>`
-    + '<rect x="14" y="52" width="72" height="18" rx="7" fill="#d9b56a"/><rect x="14" y="57" width="72" height="4" fill="#f3dda4"/>'
-    + [[22, 56], [31, 64], [40, 58], [49, 66], [58, 55], [67, 63], [76, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#7b4a1e"/>`).join('')
-    + [18, 27, 36, 45, 54, 63, 72].map((x) => `<rect x="${x}" y="70" width="7" height="9" fill="#cfd6da"/>`).join('')
-    + `<rect x="2" y="86" width="96" height="12" rx="3" fill="${mix(c, '#000', 80)}"/><path d="M98 66h6v-10" fill="none" stroke="#c79a45" stroke-width="3"/>` };
+   show is the module's to say. The fridge, the jar and the music boxes are Smudge's
+   drawings (jam_objects.js); the rest are simple ones by Code, until theirs come. ---------- */
+/** One of Smudge's drawings as a piece: the part of it in `view`, filling the piece's box, whose shape is the view's. A drawing
+    names its shading and clips by id, and a room may have two of a piece, so each one drawn gets ids of its own. */
+let drawnNo = 0;
+const drawnAs = (body, view) => { drawnNo += 1;
+  return `<svg width="100" height="100" viewBox="${view}" preserveAspectRatio="none">${body.replace(/^<svg [^>]*>|<\/svg>$/g, '').replace(/\b(fmShade|gjIn|mbDrum)/g, `$1${drawnNo}`)}</svg>`; };
+const PEGS_AT = [[124, -20], [141, 4], [158, -12], [175, 10], [192, -22], [209, 0], [226, -14], [243, 8]];   // along the drum, and up or down from its middle
+/** A music box standing still: Smudge's parts in their order, with a few pegs in the drum. Its color is the wood's. */
+const musicBoxPiece = (id, label) => { const b = MUSIC_BOXES[id];
+  return { label, on: 'floor', box: [104, 86], color: b.wood, holds: 'music_box',
+    svg: (c) => drawnAs(boxSvg(id) + drumSvg(id) + PEGS_AT.map(([x, y]) => `<circle cx="${x}" cy="${b.drum.y + y}" r="4" fill="#5a3a1a"/>`).join('') + combSvg(id)
+      + boxFrontSvg(id).replaceAll(b.wood, c) + `<g transform="translate(${b.crank.cx} ${b.crank.cy}) rotate(30)">${crankSvg()}</g>`, '52 22 332 274') }; };
+FURNITURE.musicBox = musicBoxPiece('chest', 'Music box');
+FURNITURE.musicBoxTin = musicBoxPiece('tin', 'Music box, painted tin');
+FURNITURE.musicBoxHouse = musicBoxPiece('house', 'Music box, little house');
 FURNITURE.soundMachine = { label: 'Sound machine', on: 'floor', box: [78, 54], color: '#e6e2d6', holds: 'indoor_weather',
   svg: (c) => `<path d="M8 96Q2 30 50 14Q98 30 92 96Z" fill="${c}"/><path d="M8 96Q7 82 9 74H91Q93 82 92 96Z" fill="${mix(c, '#000', 82)}"/>`
     + [[50, 26], [36, 36], [50, 38], [64, 36], [26, 50], [38, 50], [50, 50], [62, 50], [74, 50], [26, 63], [38, 63], [50, 63], [62, 63], [74, 63]]
       .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="4" fill="${mix(c, '#000', 45)}"/>`).join('')
     + '<circle cx="50" cy="85" r="4" fill="#6fae74"/>' };
-FURNITURE.fridge = { label: 'Fridge', on: 'floor', box: [128, 250], color: '#dfe7e6', holds: 'fridge_magnets',
+const onFreezer = (name, x, y) => `<g transform="translate(${x} ${y})">${name.length > 1 ? MAGNETS[name].svg : letterMagnet(name)}</g>`;
+FURNITURE.fridge = { label: 'Fridge', on: 'floor', box: [143, 250], color: '#eef1f2', holds: 'fridge_magnets',
   slips: [[20, 40, 22, 10, -4], [50, 38, 22, 10, 3], [22, 54, 22, 10, 2], [52, 53, 22, 10, -3], [20, 68, 22, 10, 3], [50, 68, 22, 10, -2]],
-  svg: (c) => `<rect x="3" y="1" width="94" height="95" rx="7" fill="${c}"/><rect x="3" y="1" width="12" height="95" rx="5" fill="${mix(c, '#fff', 60)}"/>`
-    + `<path d="M3 31H97" stroke="${mix(c, '#000', 62)}" stroke-width="1.4"/><rect x="82" y="17" width="5" height="10" rx="2" fill="${mix(c, '#000', 55)}"/>`
-    + `<rect x="82" y="36" width="5" height="20" rx="2" fill="${mix(c, '#000', 55)}"/><rect x="10" y="96" width="12" height="4" fill="#33383a"/><rect x="78" y="96" width="12" height="4" fill="#33383a"/>`
-    + '<circle cx="24" cy="12" r="3.4" fill="#d9695a"/><rect x="40" y="9" width="12" height="5" rx="1" fill="#4f8fb0"/><path d="M62 15l5-8 5 8z" fill="#e2a92f"/>' };
-FURNITURE.goodJar = { label: 'Good things jar', on: 'floor', box: [62, 80], color: '#a8794e', holds: 'good_jar',
+  svg: (c) => drawnAs(fridgeDoorSvg({ color: c }).replace(/<\/svg>$/, `${onFreezer('apple', 36, 46)}${onFreezer('cat', 104, 74)}${onFreezer('N', 172, 40)}</svg>`), '4 4 292 512') };
+FURNITURE.goodJar = { label: 'Good things jar', on: 'floor', box: [66, 80], color: '#c9963a', holds: 'good_jar',
   slips: [[22, 78, 24, 11, -12], [48, 79, 24, 11, 9], [34, 68, 24, 11, 16], [20, 60, 24, 11, 8], [52, 62, 24, 11, -14], [36, 50, 24, 11, -6], [22, 42, 24, 11, 14], [50, 43, 24, 11, 5]],
-  svg: (c) => '<path d="M24 14H76V22Q92 26 92 40V88Q92 98 80 98H20Q8 98 8 88V40Q8 26 24 22Z" fill="#cfe4e8" fill-opacity=".55" stroke="#8fb3ba" stroke-width="2"/>'
-    + `<rect x="20" y="3" width="60" height="13" rx="3" fill="${c}"/><path d="M16 42V74" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>` };
+  // Without the class names its panel's stylesheet (good_jar.css) colors: that is on the page too, and turned this lid black.
+  svg: (c) => drawnAs(jarSvg().replaceAll('#c9963a', c).replace(/ class="gj-[^"]*"/g, ''), '12 8 176 212') };
 // PIECES WITH A SCREEN (a place that works, room_presets.js ROOM_PLACES): `screen` is where on the piece it is, [left, top, width,
 // height] in shares of its box. It shows what the module it holds is showing - its words, or its picture - or, with `shows` on
 // the recipe's item, what another piece's is (the calculator's answer, up on the billboard).
@@ -364,10 +373,19 @@ FURNITURE.popMachine = { label: 'Pop machine', on: 'floor', box: [118, 216], col
     + '<rect x="67" y="9" width="25" height="8" rx="1" fill="#0b0d18"/><rect x="69" y="11" width="16" height="4" fill="#2de2e6"/>'
     + [0, 1, 2, 3].map((r) => [0, 1, 2].map((n) => `<rect x="${67 + n * 8.8}" y="${21 + r * 7}" width="7.2" height="5.4" rx="1" fill="#f4f4f8"/>`).join('')).join('')
     + '<rect x="9" y="80" width="82" height="12" rx="2" fill="#0b0d18"/>' };
-FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [78, 132], color: '#4f8fb0', holds: 'page_messages',
-  svg: (c) => `<rect x="43" y="46" width="14" height="54" fill="#6b4a32"/><path d="M6 50V22Q6 4 26 4H74Q94 4 94 22V50Z" fill="${c}"/><path d="M6 50V22Q6 4 26 4T46 22V50Z" fill="${mix(c, '#000', 76)}"/>`
-    + '<rect x="15" y="25" width="22" height="3" rx="1" fill="#fff" fill-opacity=".7"/><path d="M78 26V8" stroke="#d9695a" stroke-width="4"/><rect x="78" y="7" width="13" height="9" fill="#d9695a"/>' };
-export const HOLDING_PIECES = Object.freeze(['musicBox', 'soundMachine', 'fridge', 'goodJar', 'billboard', 'weatherSign', 'wallScreen', 'popMachine', 'mailbox']);
+// `themed`: drawn for the theme it is seen in (roadside_art.js), so it is drawn again when that changes. `styles`: the ways it can
+// look, for the room editor; an item keeps its choice as `style`, and a place may name its own theme as the item's `theme`.
+FURNITURE.mailbox = { label: 'Mailbox', on: 'floor', box: [95, 132], color: ROADSIDE_PIECES.mailbox.props.box, holds: 'page_messages', themed: true,
+  styles: [{ value: '', label: 'Match the theme' }, { value: 'own', label: 'The original' }, ...roadsideKinds('mailbox').map((k) => ({ value: k.id, label: k.label }))],
+  svg: (c, { theme = 'default', style = '' } = {}) => drawnAs(roadsideInner('mailbox', { theme, look: style === 'own' ? 'own' : 'theme', kind: style,
+    props: c && c !== ROADSIDE_PIECES.mailbox.props.box ? { box: c } : {} }), '-14 0 108 150') };      // room on each side for the flag, so the post stands in the middle
+// A tree, asked for by name (named_objects.js), so it is the theme's own unless a kind is picked. `seed` is the piece's id: where a theme has
+// several kinds, two trees in a room can differ, and each stays the tree it is. `-24`: kelp grows 22 above its box, and was cut off flat.
+FURNITURE.tree = { label: 'Tree', on: 'floor', box: [200, 322], color: ROADSIDE_PIECES.tree.props.crown, themed: true,
+  styles: [{ value: '', label: 'Match the theme' }, { value: 'own', label: 'The original' }, ...namedKinds(TREE).map((k) => ({ value: k.id, label: k.label }))],
+  svg: (c, { theme = 'default', style = '', seed = '' } = {}) => drawnAs(namedInner(TREE, { theme, seed, original: style === 'own', kind: style,
+    color: c && c !== ROADSIDE_PIECES.tree.props.crown ? c : '' }), `0 -24 ${namedBox(TREE)[0]} ${namedBox(TREE)[1] + 24}`) };
+export const HOLDING_PIECES = Object.freeze(['musicBox', 'musicBoxTin', 'musicBoxHouse', 'soundMachine', 'fridge', 'goodJar', 'billboard', 'weatherSign', 'wallScreen', 'popMachine', 'mailbox']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).
@@ -375,7 +393,7 @@ export const FURNITURE_GROUPS = [
   ['Seating', ['sofa', 'armchair', 'bed']],
   ['Storage & tables', ['bookshelf', 'desk', 'sideTable', 'cabinet', 'wallShelf']],
   ['Light & warmth', ['window', 'tableLamp', 'floorLamp', 'fireplace']],
-  ['Soft things', ['plant', 'rug']],
+  ['Soft things', ['plant', 'tree', 'rug']],
   ['Doors & sound', ['door', 'speaker']],
   ['Things that open', HOLDING_PIECES],
   ...KIT_WORLDS.map(([w, label]) => [label, kitByWorld(w).filter((id) => KIT_PIECES.includes(id))]).filter(([, ids]) => ids.length),
@@ -436,7 +454,7 @@ function buildPartList(doc, parent, list) {
 }
 
 /** A furniture part drawn into a new element that fills its box (the caller sizes the box). */
-export function buildFurniture(doc, part, color) {
+export function buildFurniture(doc, part, color, opts = {}) {
   const def = Object.prototype.hasOwnProperty.call(FURNITURE, part) ? FURNITURE[part] : null;
   const el = doc.createElement('span');
   el.className = 'rm';
@@ -448,9 +466,21 @@ export function buildFurniture(doc, part, color) {
     // shading reads one); anything else is the piece's own colour.
     const c = /^#[0-9a-f]{6}$/i.test(String(color || '')) ? color : def.color;
     el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"'
-      + ` aria-hidden="true" focusable="false" style="position:absolute;inset:0;overflow:visible">${def.svg(c)}</svg>`;
+      + ` aria-hidden="true" focusable="false" style="position:absolute;inset:0;overflow:visible">${def.svg(c, opts)}</svg>`;
   } else if (def) buildPartList(doc, el, def.render(color || def.color));
   return el;
+}
+
+/** A piece as a picture of itself, for a list to choose from (choice_picker.js thumb): the drawing the room makes, whole, in the middle of a 16:10
+ *  picture (the shape of a tile there, which would cut the top off a tall one). '' for a piece there is not. */
+export function furniturePicture(part) {
+  if (!Object.prototype.hasOwnProperty.call(FURNITURE, part)) return '';
+  const [w, h] = FURNITURE[part].box, H = Math.max(h, w / 1.6) * 1.1, W = H * 1.6, x = (W - w) / 2, y = (H - h) / 2;      // 1.1: a little air around it
+  const held = document.createElement('div');
+  held.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  held.append(buildFurniture(document, part));
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><foreignObject width="${W}" height="${H}">${
+    new XMLSerializer().serializeToString(held)}</foreignObject></svg>`)}`;
 }
 
 /* ---------- PICTURE FRAME (PictureFrame.jsx). The frame art has a transparent window, and the

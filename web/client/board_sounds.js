@@ -185,7 +185,15 @@ async function run(mode, fn, opts) {
  *                                     { file, from, device: true, folder: 'saved' | 'no-folder' | 'not-allowed' | 'failed' }.
  *                                     Throws (with a sentence) only when this device could not keep it.
  *   url(file)                         { url, release, where: 'device' | 'folder' } or null. NEVER PROMPTS.
+ *   blob(file)                        the sound itself, or null, from the same places. For something that plays it by itself (drum_kits.js).
  *   has(file)                         on this device?
+ *   own                               ONLY WHAT IS MARKED AS THIS LOGIN'S, for a list somebody plays and deletes from (`whose`, below). Each asks the mark again.
+ *     own.list()                      { mine: [{ file, word, name, from, added_at }], unmarked: how many have no mark }. Throws when it cannot be read.
+ *     own.url(file)                   as `url`, or null when it is not theirs.  own.remove(file): { ok: false } when it is not theirs.
+ *
+ * WHOSE A RECORDING IS (2026-12-29). `whose()` is the login a kept sound is marked with, on this device: two people can use one browser, and neither may hear or
+ * delete the other's voice from a list. One from before that day, or found in the folder, has no mark. It is counted, and nothing more. They are not marked later
+ * from a board that names them: this device can't tell what another login's boards name, so it would be a guess.
  *   remove(file)                      off this device. The Nimrod folder's copy is left alone (see `remove`).
  *
  * `store` is user_folders.js's handle store (a Map-backed fake in the suite), `folder: false` turns the Nimrod folder
@@ -197,6 +205,7 @@ export function createBoardSounds({
   folder = true,
   names = SUBFOLDERS,
   now = () => Date.now(),
+  whose = () => null,
   makeUrl = (b) => URL.createObjectURL(b),
   dropUrl = (u) => { try { URL.revokeObjectURL(u); } catch { /* gone */ } },
 } = {}) {
@@ -222,6 +231,28 @@ export function createBoardSounds({
     try { const k = await kindFolder(SOUND_KIND, { store: h, names }); return k.dir || null; } catch { return null; }
   }
 
+  async function find(file) {
+    const f = cleanSoundRef({ file })?.file;
+    if (!f) return null;
+    const row = await deviceRow(f);
+    if (row && row.blob) return { blob: row.blob, where: 'device' };
+    const dir = await readDir();
+    if (!dir) return null;
+    let blob = null;
+    try { blob = await (await dir.getFileHandle(f)).getFile(); } catch { blob = null; }
+    if (!blob) return null;
+    // Kept on this device too, so it still plays after a restart when the folder's permission has lapsed.
+    try { await putDevice({ file: f, word: '', from: 'file', name: f, type: blob.type || '', size: Number(blob.size) || 0, blob, added_at: Number(now()) }); }
+    catch { /* storage full: it still plays now */ }
+    return { blob, where: 'folder' };
+  }
+
+  const me = () => { try { return String(whose() || ''); } catch { return ''; } };
+  async function ownRow(file) {
+    const by = me(), row = by ? await deviceRow(file) : null;
+    return row && row.by === by ? row : null;
+  }
+
   async function writeFolder(file, blob) {
     if (!folder) return 'no-folder';
     try {
@@ -236,7 +267,7 @@ export function createBoardSounds({
     } catch { return 'failed'; }
   }
 
-  return {
+  const api = {
     async keep(blob, { word = '', from = 'recorded', name = '' } = {}) {
       if (!blob || !(Number(blob.size) > 0)) throw new Error('There is no sound to keep.');
       if (Number(blob.size) > MAX_FILE_BYTES) {
@@ -246,7 +277,7 @@ export function createBoardSounds({
       const how = FROM.includes(from) ? from : 'recorded';
       try {
         await putDevice({ file, word: String(word || ''), from: how, name: String(name || ''), type: blob.type || '',
-          size: Number(blob.size) || 0, blob, added_at: Number(now()) });
+          size: Number(blob.size) || 0, blob, added_at: Number(now()), ...(me() ? { by: me() } : {}) });
       } catch (err) {
         throw new Error(`This device could not keep it${err && err.name === 'QuotaExceededError' ? ': its storage is full' : ''}.`);
       }
@@ -255,27 +286,29 @@ export function createBoardSounds({
       return { file, from: how, device: true, folder: where };
     },
 
+    async blob(file) { return (await find(file))?.blob || null; },
     async url(file) {
-      const f = cleanSoundRef({ file })?.file;
-      if (!f) return null;
-      const row = await deviceRow(f);
-      if (row && row.blob) {
-        const url = makeUrl(row.blob);
-        return { url, where: 'device', release: () => dropUrl(url) };
-      }
-      const dir = await readDir();
-      if (!dir) return null;
-      let blob = null;
-      try { blob = await (await dir.getFileHandle(f)).getFile(); } catch { blob = null; }
-      if (!blob) return null;
-      // Kept on this device too, so it still plays after a restart when the folder's permission has lapsed.
-      try { await putDevice({ file: f, word: '', from: 'file', name: f, type: blob.type || '', size: Number(blob.size) || 0, blob, added_at: Number(now()) }); }
-      catch { /* storage full: it still plays now */ }
-      const url = makeUrl(blob);
-      return { url, where: 'folder', release: () => dropUrl(url) };
+      const got = await find(file);
+      if (!got) return null;
+      const url = makeUrl(got.blob);
+      return { url, where: got.where, release: () => dropUrl(url) };
     },
 
     async has(file) { return !!(await deviceRow(file)); },
+    own: {
+      async list() {
+        const by = me(), all = (await run('readonly', (s) => s.getAll(), opts)) || [];
+        return { unmarked: all.filter((r) => !r.by).length,
+          mine: all.filter((r) => by && r.by === by).map(({ file, word, name, from, added_at }) => ({ file, word: word || '', name: name || '', from, added_at: Number(added_at) || 0 })) };
+      },
+      async url(file) {
+        const blob = (await ownRow(file))?.blob;
+        if (!blob) return null;
+        const url = makeUrl(blob);
+        return { url, where: 'device', release: () => dropUrl(url) };
+      },
+      async remove(file) { return (await ownRow(file)) ? api.remove(file) : { ok: false }; },
+    },
 
     // *** ONLY THIS DEVICE'S COPY. *** The Nimrod folder is the person's own: another device may have a board that
     // still uses the same file, and a site deleting files from somebody's folder is a surprise nobody asked for.
@@ -285,6 +318,7 @@ export function createBoardSounds({
       catch { return { ok: false }; }
     },
   };
+  return api;
 }
 
 // ---------------------------------------------------------------------------------------

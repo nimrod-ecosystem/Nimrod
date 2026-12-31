@@ -1,0 +1,117 @@
+title: Hello
+conversation: talk-queen
+version: 1
+name: Talking with Queen Rose
+people: Queen = Queen Rose (queen)
+about: She has just made a pot of tea and is looking over her plants.
+---
+<<if visited("Goodbye")>>
+    Queen: Back already? I kept your cup out.
+<<else>>
+    Queen: Hello! The tea is just made. I was deciding what to do about this fern. Will you have a cup?
+<<endif>>
+-> Yes, please
+    <<set $tea to true>>
+    <<jump Tea>>
+-> No, thank you
+    Queen: Then have the chair, at least. It is the comfortable one.
+    <<jump Chat>>
+-> What’s wrong with the fern?
+    <<jump Fern>>
+===
+
+title: Tea
+about: She is pouring tea and asking how the visitor likes it.
+---
+Queen: How do you take it?
+-> With milk
+    Queen: Just a cloud of it. There you are.
+    <<jump Chat>>
+-> With honey
+    Queen: That is from the bees by the wall. They would want you to know.
+    <<jump Chat>>
+-> Just as it comes
+    Queen: Easy to please. I like that in a guest.
+    <<jump Chat>>
+===
+
+title: Chat
+about: They have settled down to talk. She likes hearing how people are.
+---
+Queen: Now then. Tell me something, or ask me something. Either will do.
+-> How was your day?
+    <<jump HerDay>>
+-> Ask me something
+    <<jump AskMe>>
+-> How is the fern?
+    <<jump Fern>>
+-> I should go
+    <<jump Goodbye>>
+===
+
+title: HerDay
+about: She spent the morning looking for her glasses, which were on her head.
+---
+Queen: I spent all morning looking for my glasses. Four people helped. Jack looked inside the piano.
+-> Where were they?
+    Queen: On my head. Nobody liked to say.
+    <<jump Chat>>
+-> I’ve done that too
+    Queen: Then we will say no more about it.
+    <<jump Chat>>
+===
+
+title: AskMe
+about: She asks which small thing the visitor would like more of.
+---
+Queen: All right. If you could have a bit more of one small thing every day, what would it be?
+-> Music
+    Queen: Good. Something with a tune you can hum afterward.
+    <<jump Chat>>
+-> Quiet
+    Queen: Oh, yes. The kind where you can hear the clock.
+    <<jump Chat>>
+-> Company
+    Queen: Then I am glad you knocked.
+    <<jump Chat>>
+-> Cake
+    Queen: That can be seen to. The bakery shuts at five.
+    <<jump Chat>>
+===
+
+title: Fern
+about: The fern leans toward the window. The visitor can say what to do with it.
+---
+<<if $fern>>
+    Queen: Look at it. It is better already. That was good advice.
+<<else>>
+    Queen: It leans. Every day it leans a little more toward the window. What would you do?
+<<endif>>
+-> Turn it around <<if not $fern>>
+    <<set $fern to true>>
+    Queen: So it leans back the other way! That is so simple I am annoyed.
+    <<jump Chat>>
+-> Move it closer to the light <<if not $fern>>
+    <<set $fern to true>>
+    Queen: Give it what it is asking for. Yes. That is usually the answer.
+    <<jump Chat>>
+-> Let it lean
+    Queen: You may be right. It does seem happy.
+    <<jump Chat>>
+===
+
+title: Goodbye
+about: The visitor is leaving.
+---
+<<if $tea>>
+    Queen: Leave the cup, I will see to it. It was good to talk with you.
+<<else>>
+    Queen: It was good to talk with you. There will be tea next time as well.
+<<endif>>
+-> One more thing
+    Queen: Of course. Sit down again.
+    <<jump Chat>>
+-> Goodbye!
+    Queen: Goodbye! Look after yourself.
+    <<stop>>
+===

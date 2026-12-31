@@ -87,6 +87,11 @@ export const PLAYS_DEFAULTS = Object.freeze({
   countOld: Object.freeze(['spotify', 'youtube']),
 });
 
+// (2026-12-26) THINGS SHOWN, NOT PLAYED (shown.js): a fact, a question, a wallpaper. Their source starts with this; 'history' (row 2.714)
+// came first and has its own name. Each keeps a count however old, no chart counts them, and history_place.js keeps them off the site.
+export const SHOWN_PREFIX = 'shown.';
+export const isShown = (source) => source === 'history' || String(source || '').startsWith(SHOWN_PREFIX);
+
 const WORD_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const text = (v, max) => {
   if (v === null || v === undefined) return '';
@@ -320,7 +325,7 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
   const loads = new Map();           // panel -> the load in flight / done
   const subs = new Set();
   const cap = Math.max(1, Number(keep) | 0);
-  const folds = (e) => PLAYS_DEFAULTS.countOld.includes(e?.data?.source);
+  const folds = (e) => PLAYS_DEFAULTS.countOld.includes(e?.data?.source) || isShown(e?.data?.source);
   // The newest `keep` rows of the panel; a song or video play that no longer fits is folded into its count.
   const fit = (rec) => {
     if (rec.rows.length <= cap) return rec;
@@ -393,6 +398,21 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     return data;
   }
 
+  /** Items known to have been shown before the record began, as [id, times]: at a time nobody knows (0), and only once for a
+   *  `mark`. One that has a count already keeps the higher. */
+  async function carry(panel, source, had, mark) {
+    const key = String(panel || '');
+    const done = `${source}:${mark}`;
+    const add = (r) => {
+      if (r.moved[done]) return r;
+      const mine = { ...objOr(objOr(r.counts)[source]) };
+      for (const [id, n] of had || []) if (id && n > (mine[id]?.[0] || 0)) mine[id] = [n, mine[id]?.[1] || 0];
+      return { ...r, counts: { ...objOr(r.counts), [source]: mine }, moved: { ...r.moved, [done]: true } };
+    };
+    try { remember(key, await store.update(key, add)); }
+    catch (e) { remember(key, add(records.get(key) || emptyRecord(key))); console.error('plays: carry', e); }
+  }
+
   /** Remove one source's plays and counts from this device, for good ("Disconnect Spotify"). `who`: only that person's
    *  records, and ones with no name on them. Copies in the person's Nimrod folder are their files and are left there. */
   async function forget(source, { who = null } = {}) {
@@ -457,6 +477,7 @@ export function createPlays({ store = memoryPlayStore(), bus = null, keepText = 
     loadAll,
     keep: cap,
     moveFromServer,
+    carry,
     forget,
     goneAt: (panel, source) => records.get(String(panel || ''))?.gone?.[source] || '',
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
@@ -641,6 +662,7 @@ export function panelPlays(ctx = {}, source) {
       .then((data) => { if (data && history && log.store) history.sync('plays', log.store, panel, { soon: true }); return data; })
       .catch((e) => { console.error(`${source}: play log`, e); return null; }),
     stats,
+    carry: (had, mark) => log.carry(panel, source, had, mark),
     rows: () => log.plays(filter),
     subscribe(fn) { subs.add(fn); try { fn(stats()); } catch (e) { console.error(e); } return () => subs.delete(fn); },
     ready,

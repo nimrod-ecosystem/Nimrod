@@ -22,11 +22,12 @@ export const SUITES = [
   // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
   'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
   'status_light', 'light_cues', 'todo', 'todo_md', 'unit_host',
+  'materials',    // row 2.834: what a thing is made of, on an element, in a drawing, and in 3D
   'verse_more',   // row 2.714: more about the verse of the day
   'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
-  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
+  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'maker_names', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
   'composer_reach', 'device_pick', 'director', 'drive',
   'educational', 'events', 'fs_sink', 'health', 'home', 'input', 'input_runtime', 'inputs', 'interstitials',
   'input_dwell', 'input_scan', 'longpress',
@@ -43,8 +44,12 @@ export const SUITES = [
   'panel_corners',
   'marker', 'mic_owner', 'modules_catalog', 'output',
   'output_panel',
-  'output_remote', 'pair', 'pairing', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
-  'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'music', 'pressgame', 'records', 'rules',
+  'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
+  'sound_section',   // the sound of each panel, on the bar (sound_section.js)
+  'bar_light',       // 2026-12-30: the lit button is not under the bar (bar_room.js createLightRoom)
+  'bar_menu',        // 2026-12-29: an open menu on the bar lies over the panels (bar_menu.js)
+  'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
+  'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',
   // row 2.144: subtitles on calls - what I say, made here and sent (the screen's side is in call_loadouts).
@@ -73,7 +78,7 @@ export const SUITES = [
   // parse takes down every suite that imports it and names none of them.
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
-  'fit',
+  'fit', 'fit_box',
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.
@@ -150,9 +155,10 @@ export const SUITES = [
   // source, removed with learn/ - Mike: "Any library pages can go". learn_links below proves nothing links there.)
   'pack_library', 'pack_loader', 'user_packs', 'aac_sets', 'board_symbols',
   // Games, scoring and the reward side.
+  'game_voice',      // whether games read aloud: the person's own setting (game_voice.js)
   'game', 'game_teardown', 'points', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
-  'plays',
+  'plays', 'shown',
   // Row 2.58 (2026-10-07, later): where a person's history is kept - this device, the Nimrod folder, or with us.
   'history_place',
   // Row 2.767 (2026-12-24): one person's game results between their own devices.
@@ -184,6 +190,8 @@ export const SUITES = [
   // Row 2.731 (team_room): the owner and the AIs' short posts, with the site stubbed.
   // Row 2.743 (handoffs): the hand-over list's page, with the site stubbed.
   'handoffs',
+  // Row 2.891: module_settings.json, what a connected AI's changes are checked against, is what the modules declare now.
+  'ai_settings_list',
   // Row 2.736 (message_keep): messages saved in the Nimrod folder, and the day each leaves the site. The folder is a pretend one.
   'message_keep',
   'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
@@ -192,6 +200,10 @@ export const SUITES = [
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:
   // every theme in theme.js answers every required line, or is named on that line's known-gap list.
   'playing_cards', 'theme_surfaces', 'theme_missing',
+  // row 2.830 (2026-12-27): Design's roadside, in every theme's own kind (roadside.js, roadside_art.js).
+  'roadside',
+  // row 2.904 (2026-12-30): a thing asked for by name, in the theme's own kind (named_objects.js). Trees first.
+  'named_objects',
   // 2026-10-12: Design's characters handoff (character_kit.js, theme_kits.js, town.js): every theme draws, nothing in a
   // drawing reaches outside it, the avatar's full-body character, each world's furniture in the room builder.
   'characters',
@@ -203,9 +215,12 @@ export const SUITES = [
   'party_board',
   // row 2.785 (2026-12-25): phones as controllers for it.
   'phone_pads',
+  // row 2.795 (2026-12-28): a screen's own bar on a phone, and the phone as its trackpad.
+  'phone_bar',
   'mini_games',
   // row 2.807 (2026-12-25): the Recipe book - read a paste, change the amount, and keep it on this device.
   'recipe_book',
+  'save_as',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.
@@ -227,9 +242,18 @@ export const SUITES = [
   'escape_maker',
   'puzzle_lock',
   // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
+  'share_file',   // row 2.896: a game as a file to give somebody
   'game_maker',
   // row 2.837 (2026-12-27): World Builder, the house as data, and what goes in it.
+  'module_maker',
+  'made',         // row 2.878: something built, as a module of its own
+  'own_verbs',    // row 2.894: the bar's Rewind, and the word said, reach a name in one
+  'stranded',     // row 2.881: Stranded in Time
+  'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
+  'living_village',   // row 2.902: data on a drawing, what each drawing can show, and a to-do list as the castle village
+  'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
+  'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
   'escape_room',
   'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
@@ -243,6 +267,13 @@ export const SUITES = [
   'game_jam',
   // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
   'how_big',
+  // row 2.878 (2026-12-28): any signal to anything that can take one.
+  'wires',
+  'dice_hearts',
+  'brick_walls',  // row 2.878: walls somebody drew for Brickbreaker (brick_walls.js, maker_walls.js), and bouncing (bounce.js)
+  'stages',       // row 2.878: a game's stages (stages.js), and how hard it is (difficulty.js)
+  'node_graph',   // row 2.878: the wires as boxes and lines, in groups
+  'face',         // row 2.878: each piece of a module's face, moved, sized, turned, and hidden
   'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
@@ -270,11 +301,40 @@ export const SUITES = [
   'bricks_module', 'baseplate_art',
   // brick builder (2026-10-09): make a model from Nimrod parts (place, turn, stack, colour, undo, save, the match), and
   // Build it, the game of building a model you are shown.
-  'brick_builder', 'buildit',
+  'brick_builder', 'buildit', 'buildpieces',
   // snap building (2026-12-24): parts snapped side to side, what to print, the dowels, a model as one solid (STL).
-  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d',
+  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_tiles', 'brick_snap', 'brick_select', 'orbit3d', 'handles3d', 'model_tags', 'walk_ways', 'model_import', 'model_moves', 'moves_kept',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
+  // Row 2.873 (2026-12-27): the Synth bench - which cables may go where, how loud it can get, and the page.
+  'synth',
+  // Row 2.876 (2026-12-27): Instruments - pick a sound and hear it, and the three plain knobs.
+  'instruments',
+  // Row 2.876 (2026-12-27): Drum pads - kits, a sound by its name, recordings on pads, and the keys that play them.
+  'drum_pads',
+  // Row 2.876 (2026-12-29): Clips - loops to start and stop, and the note editor.
+  'clips',
+  // Row 2.878 (2026-12-29): Songs - clips placed at bars, what changes over a song, what plays when, and how songs are kept. No page yet.
+  'songs',
+  'songs_panel',
+  // Row 2.878 (2026-12-30): Video maker - a film as data, the files it is made of, playing it, the finished file, and the page.
+  'film', 'video_maker',
+  // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.
+  'maker_music', 'share_project',
+  // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
+  'stems',
+  // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
+  'studio',
+  // Row 2.876 (2026-12-29): Bedtime song - a lullaby, and a house whose windows go dark one by one.
+  'bedtime',
+  // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
+  // Row 2.876 (2026-12-29): music from a mood somebody types, that goes on from game to game.
+  'moods',
+  'midi_out',
+  // Row 2.876 (2026-12-28): the Mixing board - a strip for each panel, the kinds of sound, and the meter.
+  'mixing_board',
+  // Row 2.876 (2026-12-27): a MIDI keyboard or pads - asked for only when turned on, and every note that starts ends.
+  'midi_in',
   'the_pass', 'jam_scan',
   'greeting_card',
   // Row 2.809 (2026-12-25): the site's own drawings by name, and a card or a picture in a conversation.
@@ -354,6 +414,8 @@ export const SUITES = [
   'home_phone',
   // 2026-12-26: the hold-to-talk button (row 2.806).
   'hold_to_talk',
+  // 2026-12-27: a comment on what is showing, to the team room (row 2.856).
+  'talk_note',
   // 2026-10-13: Home's load (nothing but Home is painted on the way to it; the slow line; the line when it cannot start;
   // signed out still handed to /modules) and the site's sidebar beside the dashboard filling the window.
   'home_load',
@@ -365,14 +427,22 @@ export const SUITES = [
   // 2026-10-12: talk with the town and a free-form adventure (story_ai.js, stubbed model; the Adventure module), and the
   // seam for a voice program on this computer (local_voice.js, a stub program).
   'story_ai', 'adventure', 'local_voice',
+  // 2026-12-27: how a lesson's line is said when that is not how it is written (say_aloud.js: math signs, letter marks, years).
+  'say_aloud',
   // row 2.210 (2026-11-05): the shared groups of settings a module can take, each checked by the settings audit.
   'setting_kits',
   // Design's symbol packs for the talk board (2026-11-03; added here late - suite_list caught it on 2026-11-05).
   'symbol_packs',
   // row 2.222 (2026-11-06): reading a Beat Saber map the person brings (v2, v3, v4), made-up maps only.
   'beatmap',
+  // row 2.861 (2026-12-27): Nimrod's own songs, the score, holds, the tap-along test, and a folder of somebody's levels.
+  'rhythm_levels',
+  // row 2.861 (2026-12-29): a MIDI file read into notes, and those notes as a song to play. Every file is made on the page.
+  'midi_file',
   // row 2.223 (2026-11-06): facts, quotes and words read into one index; flagged never shown, facts and quotes verified only.
   'research_index',
+  // row 2.857 (2026-12-27): dates shown month, day, year (date_words.js).
+  'date_words',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
@@ -392,8 +462,10 @@ export const SUITES = [
   'board_print',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
+  // row 2.899 (2026-12-29): one set of rules for talk with choices, its Yarn files, the town's talks, and replies that fit.
+  'talk_choices', 'reply_words',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
-  'teams',
+  'teams', 'turns', 'game_line',
   // row 2.246 (2026-11-07): a person's music favourites on the Media page, the same list every Music panel plays from.
   'music_card',
   // 2026-10-25: Design's castle and village (item 45), edited with the room's handles (one editor, note CP).
@@ -429,6 +501,11 @@ export const SUITES = [
   'recommend',
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
+  'same_login',      // 2026-12-30: a page saves only as the login it was opened as (auth.js, state.js, events.js)
+  'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
+  'first_board',     // 2026-12-30: the talking board drawn before the rest of the dashboard, and whose it may be (first_board.js)
+  'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
+  'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
   'home_person',
   // 2026-10-02: AI characters as profiles (seeds, a person's own, rooms as dashboards) and the profile card.
@@ -476,12 +553,19 @@ export const SUITES = [
   'notify',
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
+  'ask_by_name',
   // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).
   'one_button_template',
   // 2026-12-25: what every small game does the same: pressing, the loop, hiding, tidying up (game_kit.js).
   'game_kit',
+  // 2026-12-29: how words, cards, and panels arrive: the one pool of fades, rises, and slides (page_motion.js).
+  'page_motion',
+  // 2026-12-29: a button moves, and can click, when it is pressed, once to a press (press_feel.js).
+  'press_feel',
+  // 2026-12-29: the page to look through every movement, and what a kept id says when it is not here (movement_list.js).
+  'movements',
   // 2026-12-26: "It starts by itself" that comes with the server's settings, in every module with a Start button.
   'late_start',
   // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every

@@ -687,7 +687,7 @@ registerModule(
             // speaker arbiter, so a game's music plays over it and a spoken cue cannot duck
             // it. That is a real defect and a one-line fix, but it changes what the bedside
             // SOUNDS like, so it wants its own bench test rather than riding in on this one.
-            output: ctx.output,
+            output: ctx.output, gameVoice: ctx.gameVoice,
             get personId() { return ctx.personId; },
             // (row 2.87) the person's own store, so a YouTube turn can play from a preset a Lineup entry names.
             makePersonState: ctx.makePersonState,
@@ -971,7 +971,7 @@ registerModule(
             mount: mount.querySelector('[data-wall]'), bus: rootBus,
             state: wState, events: wEvents, user, profileId,
             setTimer: io.setTimer, clearTimer: io.clearTimer, now: io.now, rand: io.rand,
-            output: ctx.output,
+            output: ctx.output, gameVoice: ctx.gameVoice,
             get personId() { return ctx.personId; },
           });
           wallpaper.init();

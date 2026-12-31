@@ -73,11 +73,11 @@ import { registerModule, getManifest } from '../module.js';
 import { mountSettings } from '../settings.js';
 import { fieldItems, fieldsFor } from '../settings_fields.js';
 import { EDGE_TOPIC } from '../input.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 // choosing the music folder (2026-10-10; media_sources.js "CHOOSING THE ALBUM" argues the row)
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { createPlayWatch } from '../game_start.js';
+import { shortSoundLevel } from '../audio_bus.js';
 
 // *** BUMP THIS WHENEVER A RECORDED FIELD IS ADDED OR CHANGES MEANING. ***
 // It rides on every row as `producer_version`, and it is what lets a reader in two years tell
@@ -96,9 +96,9 @@ const DEFAULTS = {
   adaptiveWait: true,   // challenge only: faster after a clean wait, slower after a press
   stopQuietMs: 3000,    // STOP ends after this long with no press
   sound: true,
-  // YOUR MUSIC BY DEFAULT since 2026-10-18 (row 2.107, game_music_host.js): the Music folder of the Nimrod folder, and
-  // the quiet hum when it has none, so a game still has music on a machine nobody has configured.
-  music: 'mine',        // 'mine' | 'folder' | 'ambient' | 'off'
+  // THE SAME AS OTHER GAMES by default (row 2.107, game_music_host.js): Nimrod's songs unless the screen says otherwise, so a
+  // game still has music on a machine nobody has configured.
+  music: 'same',        // game_music_host.js GAME_MUSIC_MODES
   musicSourceId: '',
   musicAlbum: '',
   musicNature: 'beach',   // which nature sounds, when the music is those (row 2.808)
@@ -559,11 +559,13 @@ registerModule(
     }
     function tone(freq, ms, type = 'sine') {
       if (!ac || !sfx || !cfg.sound) return;
+      const lv = shortSoundLevel(ctx.audio);
+      if (!(lv > 0.0002)) return;
       try {
         const o = ac.createOscillator(); const g = ac.createGain();
         o.type = type; o.frequency.value = freq;
         g.gain.setValueAtTime(0.0001, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(1, ac.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(lv, ac.currentTime + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + ms / 1000);
         o.connect(g); g.connect(sfx); o.start(); o.stop(ac.currentTime + ms / 1000 + 0.02);
       } catch { /* audio is a nicety */ }
@@ -1179,10 +1181,9 @@ registerModule(
         // THE BED. Built even when set to 'off' so the setting can be changed without a
         // remount; `off()` simply keeps it quiet.
         // Where the music comes from (row 2.107, game_music_host.js; this file's own wiring, lifted out so every game has
-        // it): whoever the screen is for, once it knows; your Music folder, a chosen folder, the hum, or none. A game
-        // never waits on a folder listing before it will draw: the hum plays meanwhile, the folder follows.
-        musicHost = createGameMusicHost(ctx, { audio, audioId: `pressgame-music:${ctx.instanceId || 'pg'}`, cfg: () => cfg,
-          make: (o) => createGameMusic(o) });
+        // it): whoever the screen is for, once it knows; the same as other games, or its own choice. A game
+        // never waits on a folder listing before it will draw.
+        musicHost = createGameMusicHost(ctx, { audio, audioId: `pressgame-music:${ctx.instanceId || 'pg'}`, cfg: () => cfg });
         music = musicHost.music;
 
         // Straight to play, or to the start screen. `startSession()` is the only path into

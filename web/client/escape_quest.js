@@ -9,6 +9,7 @@
 //     format: 'nimrod-quest-1', id, title, story, start: '<view>', ending: { say },
 //     views:   { id: { label, eye, look, wide, left?, right?, back?, say? } }       left and right: a wall. back: a close look
 //     things:  [{ id, label, short?, tag?, in: ['<view>'], node?, when?: [cond], taps: [rule] }]  pressable where it can be seen
+//                `same`: another thing inside this one that a press here takes too; that one has the name and the outline
 //                `short` and `tag` ('below', 'left', 'right') are for names shown all the time: fewer letters, and where they stand
 //     items:   { id: { label, say } }                                               carried
 //     puzzles: { id: { kind, inputs: [{ id, label, faces }], ..., clue?, then: effects } }
@@ -19,6 +20,8 @@
 //   }
 //   rule     { if?: [cond], with?: '<item>', turn?: '<puzzle>.<input>', ask?: true, ...effects }     the FIRST that fits is used
 //   effects  { say, give: [item], take: [item], set: [flag], note, go: '<view>', play: '<name>' }
+//            ⟦...⟧ in a `say` or a note's `text` is what the PICTURE already shows, put into words: the answer to working it out by eye. It is
+//            not shown at first (Mike, 2026-12-28: "kind of spoon feeding it"); a screen reader hears it, and the notebook tells it when asked.
 //            `play`: a tune or a sound the room's pack knows (`pack.play(go, name)`), heard and seen by the player
 //   cond     'flag', '!flag', 'has:item', 'had:item', 'solved:puzzle', 'note:id'
 //   text     may hold {puzzle.1}: the first right face (or the first in the order), in words. `words(go)` on a room adds more.
@@ -29,12 +32,15 @@
 //            `among`: whole answers, one of which is dealt. `off`: it starts right but for this many inputs (one wrong note).
 //   order    press them in the right order; a wrong one starts it again. `take`: how many of the inputs are in it.
 //   mirrors  a light on a board of squares, turned by mirrors a press flips; right when it reaches `to`. One of `layouts`.
+//   safe     one dial and a handle (safe_dial.js): inputs `prev`, `next` and `set`, in that order. `take` numbers (3), or `answer` when they are
+//            always the same. Near the right number it can be felt, so it opens with no clue too.
 //   balance  each input is turned through its weights; right when the total is `total`, or the two `sides` are equal.
 //
 // NOBODY CAN GET STUCK FOR GOOD: nothing is ever used up wrongly, a wrong try costs nothing, and the last hint is the answer.
 // A room that could not be finished is refused by the test of every room (dev/escape_quest_test.html), not found by a player.
 
 import { shuffle } from './rng.js';
+import { MARKS, dealDial, startDial, turnDial, setDial, dialOpen, dialNext, dialFits, dialFeels, dialSays } from './safe_dial.js';
 
 export const QUEST_FORMAT = 'nimrod-quest-1';
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -67,6 +73,7 @@ export function traceLight(layout, flips) {
 }
 
 // ---- the kinds: deal(p, rand) -> { answer, start }; press(p, deal, state, k, d) -> state; right(p, deal, state) -------------
+// A kind may also have `fits(p, deal, state)`, is a kept state one of its own, and `tells(p, deal, was, now, k)`, what a press did: { say, events }.
 const KINDS = {
   dials: {
     bad: (p) => p.inputs.some((i) => !(facesOf(i) >= 2)) || (p.among && !(p.among.length && p.among.every((a) => a.length === p.inputs.length && a.every((v, k) => Number.isInteger(v) && v >= 0 && v < facesOf(p.inputs[k])))))
@@ -119,6 +126,18 @@ const KINDS = {
     right: (p, deal, st) => traceLight(p.layouts[deal.which], st).hits,
     moves: (p, deal, st) => { const k = st.findIndex((v, i) => v !== deal.answer[i]); return k < 0 ? null : k; },
     word: (p, deal, n) => (deal.answer[n - 1] ? 'one way' : 'the other way'),
+  },
+  safe: {
+    bad: (p) => p.inputs.map((i) => i.id).join() !== 'prev,next,set' || (p.take !== undefined && !(Number.isInteger(p.take) && p.take >= 1 && p.take <= 6))
+      || (p.answer !== undefined && !(Array.isArray(p.answer) && p.answer.length && p.answer.every((v) => Number.isInteger(v) && v >= 0 && v < MARKS))),
+    deal: (p, rand) => ({ answer: p.answer ? [...p.answer] : dealDial(p.take || 3, rand), start: startDial() }),
+    press: (p, deal, st, k, d) => (k === 2 ? setDial(st, deal.answer) : turnDial(st, k ? d : -d)),
+    right: (p, deal, st) => dialOpen(st, deal.answer),
+    moves: (p, deal, st) => { const n = dialNext(st, deal.answer); return n === null ? null : n === 0 ? 2 : n > 0 ? 1 : 0; },
+    word: (p, deal, n) => String(deal.answer[n - 1] ?? ''),
+    fits: (p, deal, st) => deal.answer.length > 0 && deal.answer.every((v) => Number.isInteger(v) && v >= 0 && v < MARKS) && dialFits(st, deal.answer),
+    tells: (p, deal, was, now, k) => ({ say: dialSays(was, now, deal.answer, k === 2),
+      events: k !== 2 ? ['move', ...(dialFeels(now, deal.answer) ? ['right'] : [])] : now.length > was.length ? ['right'] : [was.length > 1 ? 'again' : 'no'] }),
   },
   balance: {
     bad: (p) => p.inputs.some((i) => !Array.isArray(i.weights) || i.weights.length < 2 || i.weights.length !== facesOf(i)) || !weighsRight(p),
@@ -222,6 +241,7 @@ export function resumeQuest(room, saved) {
   const fits = Object.entries(room.puzzles || {}).every(([k, p]) => {
     const d = go.deal?.[k], s = go.state?.[k];
     if (!d || !Array.isArray(d.answer) || !Array.isArray(s)) return false;
+    if (KINDS[p.kind].fits) return KINDS[p.kind].fits(p, d, s);
     if (p.kind === 'order') return s.every((v) => p.inputs[v]) && d.answer.every((v) => p.inputs[v]);
     if (p.kind === 'mirrors' && !p.layouts[d.which]) return false;
     return s.length === p.inputs.length && s.every((v, i) => Number.isInteger(v) && v >= 0 && v < (p.kind === 'mirrors' ? 2 : facesOf(p.inputs[i])));
@@ -245,6 +265,11 @@ export function inWords(room, go, text) {
     return more[n === undefined ? k : `${k}.${n}`] ?? all;
   });
 }
+const HELD = /\s*⟦([^⟧]*)⟧/g;
+/** A line taken apart: { say: what is shown, words: what the picture shows, in words, or '' }. PURE. */
+export const apart = (text) => ({ say: text.replace(HELD, '').trim(), words: [...text.matchAll(HELD)].map((m) => m[1]).join(' ') });
+/** All of it in one line, for where there is no picture. PURE. */
+export const whole = (text) => text.replace(HELD, ' $1').trim();
 /** What can be pressed from where the player is looking. */
 export const thingsHere = (room, go) => room.things.filter((t) => list(t.in).includes(go.view) && allTrue(go, t.when));
 /** The ways to go from here: [{ way, to, label }]. */
@@ -259,7 +284,7 @@ function doEffects(room, go, e, events) {
   if (e.play) events.push(`play:${e.play}`);
 }
 /**
- * Press a thing. MUTATES `go`. { say, events, ask }: events are 'go', 'take', 'use', 'open', 'note', 'move', 'right', 'solved',
+ * Press a thing. MUTATES `go`. { say, words, all, events, ask }: `words` and `all` as in `apart` and `whole`; events are 'go', 'take', 'use', 'open', 'note', 'move', 'right', 'solved',
  * 'again' (an order started over), 'no', 'look', 'out'. `ask`: something carried might belong here, so offer them.
  * `easy`: the right thing carried is used without being picked first. `d` -1 turns a dial back.
  */
@@ -282,15 +307,17 @@ export function press(room, go, id, { d = 1, easy = false } = {}) {
     if (!go.solved.includes(pk)) {
       const was = go.state[pk], now = K.press(p, go.deal[pk], was, k, d);
       go.state[pk] = now;
-      events.push(p.kind === 'order' && !was.includes(k) && now.length <= was.length ? 'again' : 'move');
+      const told = K.tells?.(p, go.deal[pk], was, now, k);
+      if (told) events.push(...told.events); else events.push(p.kind === 'order' && !was.includes(k) && now.length <= was.length ? 'again' : 'move');
       const face = Array.isArray(p.inputs[k].faces) ? p.inputs[k].faces[now[k]] : '';
-      say = say || (p.kind === 'order' ? (events.includes('again') ? p.again || 'That was not next. They all go back.' : p.next || '') : `${p.inputs[k].label}${face ? `: ${face}.` : '.'}`);
+      say = say || told?.say || (p.kind === 'order' ? (events.includes('again') ? p.again || 'That was not next. They all go back.' : p.next || '') : `${p.inputs[k].label}${face ? `: ${face}.` : '.'}`);
       if (K.right(p, go.deal[pk], now)) { go.solved.push(pk); events.push('solved'); say = p.then?.say || say; doEffects(room, go, p.then || {}, events); }
     }
   }
   doEffects(room, go, rule, events);
   if (!events.length) events.push('look');
-  return { say: inWords(room, go, say), events, ask: !!rule.ask && go.items.length > 0 };
+  const text = inWords(room, go, say);
+  return { ...apart(text), all: whole(text), events, ask: !!rule.ask && go.items.length > 0 };
 }
 /** Pick a carried thing up to use it, or put it back. */
 export function hold(room, go, item) {
@@ -324,7 +351,9 @@ function usedUp(room, go, id) {
   const of = Object.entries(room.puzzles || {}).filter(([, p]) => list(p.clue).includes(id));
   return of.length > 0 && of.every(([k]) => go.solved.includes(k));
 }
-export const notesOf = (room, go) => go.notes.map((id) => ({ id, used: usedUp(room, go, id), title: inWords(room, go, room.notes[id].title), text: inWords(room, go, room.notes[id].text) }));
+const noteText = (t) => { const { say, words } = apart(t); return { text: say, words, all: whole(t) }; };
+/** What has been noticed: [{ id, used, title, text, words, all }]. `words`: what the picture shows, told only when asked. */
+export const notesOf = (room, go) => go.notes.map((id) => ({ id, used: usedUp(room, go, id), title: inWords(room, go, room.notes[id].title), ...noteText(inWords(room, go, room.notes[id].text)) }));
 
 /**
  * Play a room through by itself: is it possible, and is every clue there BEFORE the puzzle that needs it? A puzzle is only

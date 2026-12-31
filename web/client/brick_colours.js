@@ -44,6 +44,7 @@ export const BRICK_COLOURS = Object.freeze({
   fall: [c('Wheat', '#e8d6b3'), c('Mist', '#b1c3d1'), c('Pumpkin', '#e1a172'), c('Cream', '#f2e8e5'), c('Lavender', '#afa4e8')],
   steampunk: [c('Brass', '#f2cf2a'), c('Ivory', '#f5e3db'), c('Copper', '#e8a87c'), c('Silver', '#d8e4e9'), c('Verdigris', '#8fc8b8')],
   cyberpunk: [c('Green', '#87a073'), c('Ice', '#d8e4ed'), c('Pink', '#d6a0b8'), c('Yellow', '#e0d39a'), c('Violet', '#b3a8d9')],
+  concert: [c('Violet', '#a596ee'), c('Amber', '#e8a34c'), c('Pale blue', '#a9d0f5'), c('Rose', '#d98a9e'), c('Spotlight', '#fff4dc')],   // the stage's lights
   cozy: [c('Moss', '#49622e'), c('Teal', '#14636a'), c('Rose', '#a8655b'), c('Walnut', '#452d09'), c('Berry', '#752641')],
   winter: [c('Snow', '#f9fafc'), c('Ice', '#bfe0ee'), c('Dusty pink', '#c5a3a7'), c('Straw', '#e8d6a0'), c('Mint', '#bfe0c4')],
   ocean: [c('Seafoam', '#d3f2e2'), c('Aqua', '#8fd3e3'), c('Coral', '#e4afa7'), c('Sand', '#f0dca0'), c('Reef blue', '#7fb0f0')],

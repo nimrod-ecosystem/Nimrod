@@ -31,7 +31,7 @@
 //     folder. Stored by family name, per device (user_fonts.js), and applied at once (theme.js
 //     `refreshUserFont`). A family not loaded here shows the theme's font behind it - never blank.
 //   * "Colour look": None (the default) and each .cube found, then a switch for each place it applies
-//     (photos, video, wallpaper). The device-level grade lut.js already reads; a change shows on what is
+//     (photos, video, wallpaper, scenes). The device-level grade lut.js already reads; a change shows on what is
 //     on screen at once (`refreshGrade`); a look whose file is gone goes back to None, quietly.
 //   * Fonts load as soon as the page opens and after any folder change here - not at the next start.
 // These two rows are ordinary choices with no browser dialog behind them, so unlike the folder buttons
@@ -125,6 +125,9 @@ export const KIND_WORDS = Object.freeze({
   // row 2.807 (2026-12-25): recipes_kept.js.
   recipes: Object.freeze({ title: 'Recipes', what: 'your own recipes', noun: ['recipe', 'recipes'],
     none: 'No recipes in it yet. The recipe book saves yours here.' }),
+  // row 2.878 (2026-12-29): save_as.js. A folder for each project.
+  projects: Object.freeze({ title: 'Projects', what: 'versions of what you make', noun: ['project', 'projects'],
+    none: 'No projects in it yet. Save in the Module Maker puts a version here.' }),
   fonts: Object.freeze({ title: 'Fonts', what: 'fonts',
     none: 'No font files in it yet (.woff2, .woff, .ttf or .otf).' }),
   luts: Object.freeze({ title: 'Color looks (color filter files, called look-up tables or LUTs)', what: 'color looks',
@@ -195,7 +198,7 @@ export async function scanFolder(kind, dir) {
       }, []) };
     }
     // own board clips (2026-10-09): Board sounds is counted the same way (its README is not a sound).
-    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons' || kind === 'recipes') {
+    if (kind === 'recordings' || kind === 'data' || kind === 'boardSounds' || kind === 'lessons' || kind === 'recipes' || kind === 'projects') {
       let count = 0;
       let exported = false;
       for await (const [name] of dir.entries()) {
@@ -235,7 +238,8 @@ export async function scanFolder(kind, dir) {
 export const THEME_FONT = '';          // the "theme's own" option: no user font in front
 export const NO_LOOK = '';
 const KEPT_LOOK = '\u0000kept';         // a look in force whose file cannot be listed right now
-export const TARGET_WORDS = Object.freeze({ photos: 'Use the look on photos', video: 'Use the look on videos', wallpaper: 'Use the look on the wallpaper' });
+export const TARGET_WORDS = Object.freeze({ photos: 'Use the look on photos', video: 'Use the look on videos', wallpaper: 'Use the look on the wallpaper',
+  scenes: 'Use the look on shaders, scenes, and 3D rooms' });
 
 /**
  * `{ font: { value, options, failed }, look: { value, options, grade, fit } }`. `lutFiles` are the .cube
@@ -490,6 +494,7 @@ export const SAVE_WORDS = Object.freeze({
   lessons: 'Save your own lesson files (.json) in',                       // row 2.111 (2026-10-21)
   symbols: 'Put symbol sets (one folder each) in',                         // row 2.204 (2026-11-03)
   recipes: 'Your own recipes (one .txt file each) are kept in',            // row 2.807 (2026-12-25)
+  projects: 'Versions of what you make (one folder for each project) are kept in',      // row 2.878 (2026-12-29)
 });
 // What "Connect it for ..." connects it for: the panels that read a media source of that kind. Artwork (2026-10-07):
 // connected, every picture chooser can browse it (a subfolder at a time) and the Photos panel can show it.

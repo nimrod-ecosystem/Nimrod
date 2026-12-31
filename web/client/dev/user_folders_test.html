@@ -37,7 +37,7 @@ import { scanFolder, readUserFolders, userFoldersHtml, renderUserFolders, userFo
   USER_FOLDERS_PAGE, permissionWords, createDeviceLookRows, applyDeviceChoice } from '../user_folders_page.js';
 // 2026-10-02, choosing: the device's font and colour look.
 import { loadedFamilies, userFontOptions, loadDeviceFonts, USER_FONTS_EVENT } from '../user_fonts.js';
-import { refreshGrade, reconcileGrade, FIRST_LOOK_TARGETS } from '../lut.js';
+import { gradeDots, refreshGrade, reconcileGrade, FIRST_LOOK_TARGETS } from '../lut.js';
 import { checkDeviceLook } from '../user_folders.js';
 import { applyTheme, listThemes, themeFont, refreshUserFont, THEMES } from '../theme.js';
 // 2026-10-04: "Set up your Nimrod folder", the eight kinds, where to save things.
@@ -111,8 +111,8 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       // (art_check_test.html checks those two, and the folders inside Artwork).
       // own board clips (2026-10-09): eleven, with Board sounds (board_sounds_test.html checks it). Row 2.111 (2026-10-21):
       // twelve, with Lessons (lesson_player_test.html checks the reader).
-      const eight = ['Pictures', 'Music', 'Videos', 'Fonts', 'Colour looks', 'Audio plugins', 'Voice model', 'Recordings', 'Artwork', 'Data', 'Board sounds', 'Lessons', 'Symbols', 'Recipes'];
-      check('*** the tree: Pictures, Music, Videos, Fonts, Colour looks, Audio plugins, Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes ***',
+      const eight = ['Pictures', 'Music', 'Videos', 'Fonts', 'Colour looks', 'Audio plugins', 'Voice model', 'Recordings', 'Artwork', 'Data', 'Board sounds', 'Lessons', 'Symbols', 'Recipes', 'Projects'];
+      check('*** the tree: Pictures, Music, Videos, Fonts, Colour looks, Audio plugins, Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes, Projects ***',
         eight.every((n) => isDir(tree[n])) && J(r1.made) === J(eight) && J(Object.values(SUBFOLDERS)) === J(eight), J(Object.keys(tree)));
       check('*** every one has a README.txt saying what goes there ***', eight.every((n) => typeof tree[n]['README.txt'] === 'string' && tree[n]['README.txt'].length > 40),
         J(eight.map((n) => (tree[n]['README.txt'] || '').length)));
@@ -267,7 +267,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
         applyGrade(img, 'photos', { storage: st }) === false && img.getAttribute('style') === null && !document.getElementById('nimrod-colour-grade-defs'));
       const compiled = compileLut(parseCube('LUT_1D_SIZE 2\n1 1 1\n0 0 0').lut);
       saveGrade({ name: 'Invert', compiled }, st);
-      check('a saved grade starts with EVERY target off', J(readGrade(st).targets) === J({ photos: false, video: false, wallpaper: false }));
+      check('a saved grade starts with EVERY target off', J(readGrade(st).targets) === J({ photos: false, video: false, wallpaper: false, scenes: false }));
       check('*** grade saved, target off: still untouched ***', applyGrade(img, 'photos', { storage: st }) === false && img.getAttribute('style') === null);
       setGradeTarget('photos', true, st);
       const vid = document.createElement('video');
@@ -278,6 +278,13 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
         && !!document.getElementById(FILTER_ID));
       applyGrade(document.createElement('img'), 'photos', { storage: st });
       check('a second picture does not add a second copy', document.querySelectorAll(`#${FILTER_ID}`).length === 1);
+      {
+        const c = document.createElement('canvas'), was = [200, 100, 50, 255], seen = () => J([...gradeDots(c, Uint8Array.from(was))]);
+        const off = applyGrade(c, 'scenes', { storage: st }), before = seen();
+        setGradeTarget('scenes', true, st);
+        check('*** a look on moving scenes: the flash check sees the dots as they are seen, and only when it is on ***',
+          off === false && before === J(was) && applyGrade(c, 'scenes', { storage: st }) && seen() === J([55, 155, 205, 255]), seen());
+      }
       clearGrade(st);
       const after = document.createElement('img');
       check('cleared: back to untouched', applyGrade(after, 'photos', { storage: st }) === false && after.getAttribute('style') === null);
@@ -398,7 +405,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
     });
     {
       const store = memStore();
-      check('fourteen kinds (row 2.111: + lessons; row 2.204: + symbols; row 2.807: + recipes), the same as the root\'s subfolders', FOLDER_KINDS.join() === 'pictures,music,videos,fonts,luts,plugins,voice,recordings,artwork,data,boardSounds,lessons,symbols,recipes'
+      check('fifteen kinds (row 2.111: + lessons; row 2.204: + symbols; row 2.807: + recipes; row 2.878: + projects), the same as the root\'s subfolders', FOLDER_KINDS.join() === 'pictures,music,videos,fonts,luts,plugins,voice,recordings,artwork,data,boardSounds,lessons,symbols,recipes,projects'
         && J(FOLDER_KINDS) === J(Object.keys(SUBFOLDERS)) && kindKey('luts') === 'folder:luts');
       const none = await kindFolder('fonts', { store });
       check('nothing chosen: source none, no folder, no throw', none.source === 'none' && none.dir === null && none.permission === 'none', J(none));
@@ -524,7 +531,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       await settle();
       check('*** choosing the root: the browser\'s picker (read+write), the tree made, and the page says what it found ***',
         view.picks === 1 && view.opts.mode === 'readwrite' && 'Fonts' in rootTree && /Using “Nimrod”/.test(text())
-          && /Made Pictures, Music, Videos, Fonts, Colour looks, Audio plugins, Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes in it, each with a README\.txt/.test(text())
+          && /Made Pictures, Music, Videos, Fonts, Colour looks, Audio plugins, Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes, Projects in it, each with a README\.txt/.test(text())
           && /No font files in it yet/.test(text()), text().slice(0, 600));
       rootTree.Fonts['Lexend-Regular.ttf'] = new Uint8Array([1]);
       rootTree['Colour looks']['Film.cube'] = 'x';
@@ -672,7 +679,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       check('*** the grade remembers the FILE it came from (its title can be anything) ***',
         g.ok && readGrade(st).file === 'Warm.cube' && readGrade(st).name === 'Warm evening', J(readGrade(st) && { file: readGrade(st).file, name: readGrade(st).name }));
       check('*** chosen from None: photos and wallpaper on, video off (argued in lut.js) ***',
-        J(readGrade(st).targets) === J({ photos: true, video: false, wallpaper: true }) && FIRST_LOOK_TARGETS.video === false);
+        J(readGrade(st).targets) === J({ photos: true, video: false, wallpaper: true, scenes: false }) && FIRST_LOOK_TARGETS.video === false);
       check('a file still in the folder: kept', reconcileGrade(['Cool.cube', 'Warm.cube'], st) === false && !!readGrade(st));
       check('*** its file gone from a folder that CAN be read: back to None, quietly ***',
         reconcileGrade(['Cool.cube'], st) === true && readGrade(st) === null);
@@ -866,7 +873,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       check('*** a STEP (run) skips a file that cannot be read, lands on the next, and the row says which ***',
         readGrade(st)?.file === 'Cool.cube' && /Broken\.cube/.test(by('uf:look').hint) && heard.some((c) => c.action === 'look'),
         `${readGrade(st)?.file} ${by('uf:look').hint}`);
-      check('...and its switches are rows now', ['photos', 'video', 'wallpaper'].every((t) => by(`uf:look:${t}`) && !by(`uf:look:${t}`).disabled));
+      check('...and its switches are rows now', ['photos', 'video', 'wallpaper', 'scenes'].every((t) => by(`uf:look:${t}`) && !by(`uf:look:${t}`).disabled));
       by('uf:look').commit('Broken.cube');
       await settle();
       check('*** a value picked from the LIST that cannot be read is not stepped past: the look is as it was, and says so ***',
@@ -905,7 +912,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       const root = fakeDir('Nimrod', tree);
       const r = await ensureTree(root);
       check('*** setting up again makes only the new folders; no "Fonts" beside "fonts" ***',
-        J(r.made) === J(['Pictures', 'Music', 'Videos', 'Voice model', 'Recordings', 'Artwork', 'Data', 'Board sounds', 'Lessons', 'Symbols', 'Recipes']) && !('Fonts' in tree) && !('Colour looks' in tree)
+        J(r.made) === J(['Pictures', 'Music', 'Videos', 'Voice model', 'Recordings', 'Artwork', 'Data', 'Board sounds', 'Lessons', 'Symbols', 'Recipes', 'Projects']) && !('Fonts' in tree) && !('Colour looks' in tree)
           && !('Audio plugins' in tree), J(Object.keys(tree)));
       check('the earlier names are known for the three kinds that had them', J(LEGACY_SUBFOLDERS.fonts) === J(['fonts'])
         && J(LEGACY_SUBFOLDERS.luts) === J(['luts']) && J(LEGACY_SUBFOLDERS.plugins) === J(['audio-plugins']));
@@ -924,8 +931,8 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       const rootTree = {};
       const view = { picks: 0, showDirectoryPicker: async (o) => { view.picks++; view.opts = o; return fakeDir('Nimrod', rootTree); } };
       const a = await setUpRoot({ view, store });
-      check('*** no root yet: the picker opens (read+write), the root is remembered, all fourteen made (own board clips: + Board sounds; row 2.111: + Lessons; row 2.204: + Symbols; row 2.807: + Recipes) ***',
-        a.ok && a.picked && view.picks === 1 && view.opts.mode === 'readwrite' && a.made.length === 14 && !!(await store.get(ROOT_KEY)), J({ ...a, handle: !!a.handle }));
+      check('*** no root yet: the picker opens (read+write), the root is remembered, all fifteen made (own board clips: + Board sounds; row 2.111: + Lessons; row 2.204: + Symbols; row 2.807: + Recipes; row 2.878: + Projects) ***',
+        a.ok && a.picked && view.picks === 1 && view.opts.mode === 'readwrite' && a.made.length === 15 && !!(await store.get(ROOT_KEY)), J({ ...a, handle: !!a.handle }));
       rootTree.Pictures['me.jpg'] = 'a photo';
       rootTree.Fonts['README.txt'] = 'mine';
       delete rootTree.Recordings;
@@ -1036,7 +1043,7 @@ window.fetch = (...a) => { fetched.push(String(a[0] && a[0].url || a[0])); retur
       const btn = (act, kind) => host.querySelector(`[data-act="${act}"]${kind ? `[data-kind="${kind}"]` : ''}`);
       check('*** before: "Set up your Nimrod folder…", saying it makes the eight with a README each, nothing to download ***',
         /Set up your Nimrod folder…/.test(btn('pick-root')?.textContent || '') && /README\.txt/.test(text()) && /do not have to get any file from the internet/.test(text()) /* site text rewrite 2026-10-09: was "nothing to download" */
-          && /folders inside it: [^.]*Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes\./.test(text()), text().slice(0, 500));   // site text rewrite 2026-10-09
+          && /folders inside it: [^.]*Voice model, Recordings, Artwork, Data, Board sounds, Lessons, Symbols, Recipes, Projects\./.test(text()), text().slice(0, 500));   // site text rewrite 2026-10-09
       check('*** says folder access is per device and per browser: a second computer sets it up once too ***',
         /this device and this browser/.test(host.querySelector('[data-uf-per-device]')?.textContent || '') && /second computer/.test(text()));
       check('*** every kind is on the page, each with its place to save things and a Copy button ***',

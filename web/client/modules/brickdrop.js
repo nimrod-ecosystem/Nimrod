@@ -46,7 +46,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -100,7 +99,7 @@ export const DEFAULTS = Object.freeze({
   colours: 'length',      // 'length': a brick's colour says how long it is | 'one': all one colour
   buttons: true,
   sounds: true,
-  music: 'mine',   // row 2.107 (2026-10-18): your Music folder, else the quiet hum (game_music_host.js)
+  music: 'same',   // row 2.107 (2026-10-18): the screen's "Music in games" (game_music_host.js)
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',   // row 2.107 step 2: a favourite of the screen's Music panel
@@ -154,7 +153,7 @@ const SETTINGS = [
   { key: 'pauseOpensMenu', label: 'Escape and the Pause command also open the settings', default: true,
     level: 'standard', onLabel: 'Yes', offLabel: 'No, they only pause' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
-  // Row 2.107 (2026-10-18): the same music rows every game has (game_music_host.js): your Music folder by default.
+  // Row 2.107 (2026-10-18): the same music rows every game has (game_music_host.js): the same as other games by default.
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
   { key: 'rowPoints', label: 'Play points for each row built', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means rows pay nothing.' },
@@ -613,8 +612,7 @@ registerModule(
         const id = ctx.instanceId || 'bd';
         tones = createGameTones({ audio, audioId: `${GAME}:${id}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
-        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg });
         music = musicHost.music;
 
         const applyCfg = (snap) => {

@@ -25,7 +25,7 @@
 // per frame. (An <img> of the SVG moved: 10 fps - not that.)
 
 import { registerModule } from '../module.js';
-import { VILLAGE_SCENES, PIECES, PIECE_GROUPS, sceneSvg } from '../village_kit.js';
+import { VILLAGE_SCENES, PIECES, PIECE_GROUPS, sceneSvg, pieceAlone } from '../village_kit.js';
 import { CAST, CAST_IDS, castSvg } from '../cast.js';
 import { lightFor } from '../room_parts.js';
 import { NIMROD_DEFAULTS, defaultFor, defaultsEntry } from '../nimrod_defaults.js';
@@ -50,10 +50,31 @@ export const SETTINGS = [
     appliesWhen: (v) => (v?.look || 'crafted') === 'crafted' },
 ];
 
+// *** EACH SCENE KEEPS ITS OWN CHANGES (2026-12-30): `scenes: { <scene>: recipe }` on the panel's row. *** There was one `recipe` for all of them, so once a
+// piece had been added, choosing another scene changed the word and not the picture. AGAINST keeping them all: a bigger row (a full scene is a few KB, and
+// there are only as many as Design has scenes). FOR: a person who looks at the castle for a minute finds their village as they left it. An older row's
+// `recipe` is still drawn, whatever the scene says, until something changes here: then it is kept under the scene it was drawn for (`settled`).
+const isRecipe = (r) => !!r && typeof r === 'object' && Array.isArray(r.pieces);
+export const sceneOf = (cfg) => (VILLAGE_SCENES[cfg?.scene] ? cfg.scene : 'village');
+/** The panel's own version of the scene it shows, or null: the scene as it comes. PURE. */
+export function ownOf(cfg = {}) {
+  if (isRecipe(cfg.recipe)) return cfg.recipe;
+  const own = cfg.scenes?.[sceneOf(cfg)];
+  return isRecipe(own) ? own : null;
+}
+/** The row with an older row's one `recipe` kept under `sceneId`. The same row when it has none. PURE. */
+export function settled(cfg = {}, sceneId = sceneOf(cfg)) {
+  return isRecipe(cfg.recipe) ? { ...cfg, recipe: null, scenes: { ...(cfg.scenes || {}), [sceneId]: cfg.recipe } } : cfg;
+}
+/** The row showing `sceneId`, with `own` as the panel's version of it (null: as it comes). The other scenes' are kept. PURE. */
+export function withOwn(cfg = {}, sceneId, own) {
+  const row = settled(cfg);
+  return { ...row, scene: sceneId, scenes: { ...(row.scenes || {}), [sceneId]: own || null } };
+}
+
 /** The recipe a panel shows: its own, else the chosen starting scene's, with the panel's look, time and frame. PURE. */
 export function recipeFor(cfg = {}, now = new Date(), defaults = NIMROD_DEFAULTS) {
-  const own = cfg.recipe && typeof cfg.recipe === 'object' && Array.isArray(cfg.recipe.pieces) ? cfg.recipe : null;
-  const sceneId = VILLAGE_SCENES[cfg.scene] ? cfg.scene : 'village';
+  const own = ownOf(cfg), sceneId = sceneOf(cfg);
   // The designer's own version of the scene, when nimrod_defaults.js has one (Design's item 42.3); else Design's.
   const base = own || defaultFor('village', [sceneId], defaults) || (VILLAGE_SCENES[sceneId] || Object.values(VILLAGE_SCENES)[0]).recipe;
   const time = ['day', 'evening', 'night'].includes(cfg.time) ? cfg.time : lightFor('auto', now);
@@ -179,13 +200,20 @@ export function withNewPiece(recipe, what) {
     : { piece: key, x: 800, y: PIECES[key].sky ? 260 : 820 });
   return { recipe: r, index: r.pieces.length - 1 };
 }
+/** One of them as a picture, in the look on screen, whole in a tile's 16:10. '' for the cat: his picture is a file, and a picture inside a picture loads none. */
+export function thumbOf(value, look = 'crafted') {
+  const [kind, key] = String(value).split(':');
+  const art = kind === 'piece' ? pieceAlone(key, { look: look === 'toon' ? 'toon' : 'crafted' }) : CAST_IDS.includes(key) ? castSvg(key, { assetBase: ASSET_BASE, animated: false }) : '';
+  if (!art || art.includes('<image')) return '';
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><svg x="8" y="5" width="144" height="90">${art}</svg></svg>`)}`;
+}
 /** What "Add a piece or a person" offers: Design's groups of pieces, then the people. PURE. */
 export function addOptions() {
   const out = [{ value: '', label: 'Choose one' }];
   for (const g of PIECE_GROUPS) {
-    for (const [k, p] of Object.entries(PIECES)) if (p.group === g) out.push({ value: `piece:${k}`, label: `${g}: ${p.label}` });
+    for (const [k, p] of Object.entries(PIECES)) if (p.group === g) out.push({ value: `piece:${k}`, label: `${g}: ${p.label}`, group: g });
   }
-  for (const id of CAST_IDS) out.push({ value: `cast:${id}`, label: `People: ${CAST[id].name}` });
+  for (const id of CAST_IDS) out.push({ value: `cast:${id}`, label: `People: ${CAST[id].name}`, group: 'People' });
   return out;
 }
 /** The scene as the panel keeps it: its pieces and label (look, time and frame are the panel's settings). PURE. */
@@ -216,7 +244,7 @@ registerModule(
       if (dead) return;
       const r = recipeFor(cfg, now());
       current = r;
-      const key = JSON.stringify(r);
+      const key = sceneOf(cfg) + JSON.stringify(r);
       if (key === drawn) return;          // nothing changed: the scene is not redrawn (the Pi's sake)
       drawn = key;
       let svg = '';
@@ -239,31 +267,34 @@ registerModule(
     }
 
     // ---- editing: the panel's own scene, saved; one Undo step per change ----
-    function keep(recipe, { undoable = true } = {}) {
-      if (!recipe || dead) return false;
-      if (undoable && current) { undo.push(ownRecipe(current)); if (undo.length > UNDO_MAX) undo.shift(); }
-      cfg = { ...cfg, recipe: recipe ? ownRecipe(recipe) : null };
+    /** What Undo goes back to: which scene, and the panel's version of it. So choosing another scene is a step back too. */
+    function remember(was = cfg) { undo.push({ scene: sceneOf(was), own: ownOf(was) }); if (undo.length > UNDO_MAX) undo.shift(); }
+    function save(next) {
+      cfg = next;
       draw();                             // drawn now, so the handles can sit on the new piece at once
       try { state?.set?.({ ...cfg }); } catch (err) { console.error('village: save', err); }
       return true;
+    }
+    function keep(recipe) {
+      if (!recipe || dead) return false;
+      remember();
+      return save(withOwn(cfg, sceneOf(cfg), ownRecipe(recipe)));
     }
     const editPiece = (i, patch) => keep(withPieceEdit(current, i, patch));
     function undoOnce() {
       const prev = undo.pop();
       if (!prev) { say('Nothing to undo.'); return false; }
-      return keep(prev, { undoable: false });
+      return save(withOwn(cfg, prev.scene, prev.own));
     }
     function putBack() {
-      if (!cfg.recipe) { say('This is already the scene as it comes.'); return false; }
-      if (current) { undo.push(ownRecipe(current)); if (undo.length > UNDO_MAX) undo.shift(); }
-      cfg = { ...cfg, recipe: null };
-      draw();
-      try { state?.set?.({ ...cfg }); } catch (err) { console.error('village: save', err); }
+      if (!ownOf(cfg)) { say('This is already the scene as it comes.'); return false; }
+      remember();
+      save(withOwn(cfg, sceneOf(cfg), null));
       say('Put back as it comes.');
       return true;
     }
     async function copyDefault() {
-      const sceneId = VILLAGE_SCENES[cfg.scene] ? cfg.scene : 'village';
+      const sceneId = sceneOf(cfg);
       const text = defaultsEntry('village', [sceneId], ownRecipe(current), { made: now().toISOString().slice(0, 10) });
       try {
         const cb = ctx.clipboard || mount.ownerDocument?.defaultView?.navigator?.clipboard;
@@ -309,7 +340,7 @@ registerModule(
       return {
         id: 'scene', label: 'The scene', el: root, whole: true,
         help: 'The scene. Press a piece or a person to move it, or add one here.',
-        fields: [...SETTINGS, { key: 'addPiece', label: 'Add a piece or a person', kind: 'choice', level: 'essential', default: '',
+        fields: [...SETTINGS, { key: 'addPiece', label: 'Add a piece or a person', kind: 'choice', adds: true, thumbOf: (v) => thumbOf(v, cfg.look), level: 'essential', default: '',
           options: addOptions(), note: 'it goes in the middle, to move from there' }],
         values: () => ({ ...Object.fromEntries(SETTINGS.map((f) => [f.key, cfg[f.key] ?? f.default])), addPiece: '' }),
         set: (patch) => {
@@ -322,7 +353,12 @@ registerModule(
             return;
           }
           const rest = { ...patch }; delete rest.addPiece;
-          if (Object.keys(rest).length) { cfg = { ...cfg, ...rest }; draw(); arm(); try { state?.set?.({ ...cfg }); } catch (err) { console.error('village: save', err); } }
+          if (!Object.keys(rest).length) return;
+          const was = cfg, other = 'scene' in rest && sceneOf({ ...cfg, ...rest }) !== sceneOf(cfg);
+          if (other) remember();
+          save({ ...(other ? settled(cfg) : cfg), ...rest });
+          arm();
+          if (other && ownOf(was)) say(`Your changes to “${VILLAGE_SCENES[sceneOf(was)].label || sceneOf(was)}” are kept. Choose it again to see them.`);
         },
         actions: [
           { id: 'undo', label: 'Undo', run: () => { undoOnce(); } },
@@ -331,7 +367,7 @@ registerModule(
         ],
         // (row 2.145 step 5c) This scene as a site default, for an owner's "Save as the site default" in the one editor:
         // the same entry "Copy as the default" copies (nimrod_defaults.js `village`, [scene]).
-        siteDefault: () => (current ? { kind: 'village', path: [VILLAGE_SCENES[cfg.scene] ? cfg.scene : 'village'], body: ownRecipe(current) } : null),
+        siteDefault: () => (current ? { kind: 'village', path: [sceneOf(cfg)], body: ownRecipe(current) } : null),
       };
     }
     function arm() {
@@ -346,7 +382,20 @@ registerModule(
       __edit: { editPiece, undoOnce, putBack, copyDefault },
       init() {
         cfg = { ...(state?.get?.() || {}) };
-        state?.subscribe?.((s) => { if (dead) return; cfg = { ...(s || {}) }; draw(); arm(); });
+        state?.subscribe?.((s) => {
+          if (dead) return;
+          const was = cfg;
+          cfg = { ...(s || {}) };
+          // The scene chosen somewhere else (the settings menu, another device). An older row's one `recipe` is the scene that was showing here, so it is
+          // kept under that one: written a moment later, not in the middle of the row telling everybody else about this change.
+          // Only when it WAS showing here: a row that has just been read says nothing about the scene before it.
+          if (isRecipe(was.recipe) && isRecipe(cfg.recipe) && sceneOf(was) !== sceneOf(cfg)) {
+            const from = sceneOf(was);
+            cfg = settled(cfg, from);
+            setT(() => { const row = state?.get?.(); if (!dead && isRecipe(row?.recipe)) { try { state.set(settled(row, from)); } catch (err) { console.error('village: save', err); } } }, 0);
+          }
+          draw(); arm();
+        });
         draw();
         arm();
       },

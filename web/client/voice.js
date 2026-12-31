@@ -20,6 +20,8 @@
 // PREF SHAPE (a field on the per-profile `settings` blob, alongside `theme`):
 //   voice: { uri?: string, lang?: string, rate?: number, pitch?: number }
 
+import { loginPaused, onLoginPause } from './auth.js';
+
 function clamp(v, lo, hi, dflt) {
   const n = Number(v);
   if (!Number.isFinite(n)) return dflt;
@@ -102,7 +104,7 @@ function dropDeferred() {
 export function speak(text, pref = {}, opts = {}) {
   const synth = opts.synth || (typeof window !== 'undefined' ? window.speechSynthesis : null);
   const Utterance = opts.Utterance || (typeof window !== 'undefined' ? window.SpeechSynthesisUtterance : null);
-  if (!synth || !Utterance || !text) return null;
+  if (!synth || !Utterance || !text || loginPaused()) return null;     // not on a page that somebody else has signed in over
 
   const voices = opts.voices || listVoices(synth);
   const voice = resolveVoice(pref, voices);
@@ -149,6 +151,7 @@ export function speak(text, pref = {}, opts = {}) {
   return u;
 }
 
+onLoginPause((what) => { if (what !== 'on') cancel(); });
 export function cancel(synth = (typeof window !== 'undefined' ? window.speechSynthesis : null)) {
   dropDeferred();
   heldUtterance = null;

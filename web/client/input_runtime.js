@@ -151,7 +151,9 @@ export function mountInputRuntime({
   target = (typeof window !== 'undefined' ? window : null),
   onFocus = null,
   onUnhandled = null,
+  own = null,               // what a panel answers itself (input_router.js)
   onActivation = null,
+  onBindings = null,        // the bindings were read or changed
   attachDevices = true,
   makeGamepads = createGamepads,
   // Forwarded straight to `attachPointer` — see ITS OWN comment on `ignore` for what this is
@@ -193,7 +195,7 @@ export function mountInputRuntime({
   // built inside a panel on the home page, so it worked where a clinician configures and not
   // where a person lives.
   const aim = createAim({ bus });
-  const router = createVerbRouter({ bus, modules, maps, onChange: onFocus, onUnhandled });
+  const router = createVerbRouter({ bus, modules, maps, onChange: onFocus, onUnhandled, own });
 
   // BINDINGS A HOST ADDS AT RUNTIME, beside the person's record and never written into it: the spoken
   // "play <favourite>" routes (music_favourites.js), which change whenever the person edits their
@@ -212,6 +214,7 @@ export function mountInputRuntime({
     input.setBindings([...record.bindings, ...add, ...padBindings()]);
     input.setDevices(record.devices);
     input.setGate(record.gate);
+    try { onBindings?.(); } catch (err) { console.error('input runtime: bindings', err); }
   }
   apply(record);
 

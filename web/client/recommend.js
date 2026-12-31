@@ -262,7 +262,7 @@ const STYLE = `
 .rc-preview{display:flex;gap:12px;align-items:center;min-height:0}
 .rc-preview:empty{display:none}
 .rc-preview b{color:var(--text-strong)}
-.rc-send{box-sizing:border-box;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);
+.rc-send{box-sizing:border-box;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong);font:inherit;font-weight:700;cursor:pointer;align-self:flex-start}
 .rc-send[aria-disabled="true"]{opacity:.55;cursor:default;border-color:var(--border)}
 .rc-msg{margin:0;min-height:1.4em}
@@ -271,7 +271,7 @@ const STYLE = `
 .rc-search:empty{display:none}
 .rc-srow{display:flex;gap:8px;align-items:stretch}
 .rc-srow input{flex:1 1 auto;min-width:0}
-.rc-go{box-sizing:border-box;min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);
+.rc-go{box-sizing:border-box;min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong);font:inherit;font-weight:700;cursor:pointer;flex:0 0 auto}
 .rc-go[aria-disabled="true"]{opacity:.55;cursor:default;border-color:var(--border)}
 .rc-where{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
@@ -284,7 +284,7 @@ const STYLE = `
 .rc-hits{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .rc-hits:empty{display:none}
 .rc-pick{box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:8px 10px;border-radius:12px;
-  border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .rc-pick[aria-pressed="true"]{border-color:var(--accent)}
 .rc-pick b{color:var(--text-strong);overflow-wrap:anywhere}
 .rc-pick small{color:var(--text-muted)}

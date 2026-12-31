@@ -52,7 +52,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -144,7 +143,7 @@ const SETTINGS = [
     note: 'Starts with the next tray.' },
   { key: 'afterTray', label: 'After a tray is sorted', kind: 'choice', default: 'same', level: 'standard',
     options: [{ value: 'same', label: 'A new tray at the same level' }, { value: 'up', label: 'A new tray one level up' }] },
-  { key: 'speak', label: 'Say the brick\'s color aloud', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Say the brick\'s color aloud', gameVoice: true, default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say each place as it lights', default: true, level: 'standard',
     onLabel: 'Yes ("Teal?")', offLabel: 'No', note: 'Somebody using a switch needs it.' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
@@ -700,8 +699,7 @@ registerModule(
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${ctx.instanceId || 'sb'}`, cfg: () => cfg,
-          defaultMode: MUSIC_DEFAULT,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          defaultMode: MUSIC_DEFAULT });
 
         const applyCfg = (snap) => {
           const s = snap || {};

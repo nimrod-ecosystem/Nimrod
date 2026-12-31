@@ -27,13 +27,15 @@
 // same rule as every open microphone on a screen (phone_mic.js, intercom.js).
 import { noticeStack } from './live_notices.js';
 import { newSession, END_REASONS } from './intercom.js';
+import { plainWords, personByName } from './person_by_name.js';
+export { personByName };
 
 export const INTERCOM_ASK_KIND = 'intercom';
 export const INTERCOM_ASK_TOPIC = 'intercom/ask';        // speech heard "request intercom with <name>": { name, text }
 export const INTERCOM_CALLER_END_TOPIC = 'intercom/caller-end';
 export const YES_FRESH_MS = 2 * 60 * 1000;
 
-const clean = (s) => String(s || '').toLowerCase().replace(/[-–—]/g, ' ').replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim();
+const clean = plainWords;
 
 /**
  * The intercom sentences, after the wake phrase. PURE.
@@ -53,17 +55,6 @@ export function intercomAskFor(raw) {
   const name = m[1].replace(/^(?:the )/, '').trim();
   if (!name || /\bintercom/.test(name) || name.split(' ').length > 4) return null;
   return { act: 'ask', name };
-}
-
-/** The person a spoken name means, among `people` ([{ id, name }]): whole name, then first word. Null when none or two. PURE. */
-export function personByName(name, people) {
-  const want = clean(name);
-  if (!want) return null;
-  const list = (Array.isArray(people) ? people : []).filter((p) => p && p.id);
-  const whole = list.filter((p) => clean(p.name) === want);
-  if (whole.length === 1) return whole[0];
-  const first = list.filter((p) => clean(p.name).split(' ')[0] === want);
-  return first.length === 1 ? first[0] : null;
 }
 
 /** A waiting item (notify.js `waiting`) that is a fresh YES to this person's intercom ask. PURE. */

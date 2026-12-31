@@ -50,7 +50,6 @@
   "web/client/events.js == web/client/state.js": 127,
   "web/client/explore_cams.js == web/client/whodunit.js": 106,
   "web/client/fullscreen.js == web/client/screen_lock.js": 113,
-  "web/client/game_music.js == web/client/game_tones.js": 111,
   "web/client/health_pdf.js == web/client/health_results.js": 259,
   "web/client/hidden_pictures.js == web/client/removed_pictures.js": 177,
   "web/client/hidden_pictures.js == web/client/storage_notes.js": 139,
@@ -293,6 +292,7 @@
    "electronics_view.js": 1,
    "game_together.js": 1,
    "library.html": 1,
+   "modules/band.js": 1,
    "modules/beanstalk.js": 1,
    "modules/call.js": 2,
    "modules/come_here.js": 1,
@@ -325,7 +325,6 @@
    "choice_picker.js": 1,
    "modules.html": 1,
    "modules/data_info.js": 1,
-   "modules/data_manager.js": 1,
    "modules/people.js": 1,
    "picture_picker.js": 1,
    "recommend.js": 2,
@@ -350,10 +349,11 @@
   },
   "a slider of its own": {
    "electronics_view.js": 1,
-   "modules/nimrod.js": 1
+   "modules/nimrod.js": 1,
+   "modules/stems.js": 1,
+   "synth_view.js": 1
   },
   "a sound maker of its own": {
-   "game_music.js": 2,
    "intercom.js": 1,
    "modules/clock.js": 1,
    "modules/comet.js": 1,
@@ -372,7 +372,6 @@
    "account_screens.js": 1,
    "add_device.js": 1,
    "adulting.js": 1,
-   "ai_office.js": 1,
    "ai_share.js": 1,
    "answer_source.js": 1,
    "ask_ball_art.js": 1,
@@ -438,7 +437,6 @@
    "mic_choice.js": 1,
    "modules.html": 1,
    "modules/adventure.js": 1,
-   "modules/ai_office.js": 1,
    "modules/algebra.js": 1,
    "modules/archive.js": 1,
    "modules/ask_ball.js": 1,
@@ -565,15 +563,16 @@
    "voice_model.js": 2,
    "walkthrough_wrap.js": 2
   },
+  "deciding itself whether a game starts": {},
   "opening the microphone or camera itself": {
    "board_sounds.js": 2,
    "call_page.js": 5,
    "checkin.js": 1,
    "home.js": 1,
-   "intercom.js": 4,
+   "intercom.js": 3,
    "modules/camera.js": 2,
    "modules/interstitials.js": 1,
-   "phone_mic.js": 2,
+   "phone_mic.js": 1,
    "speech_engines.js": 1
   },
   "speaking without the output bus": {

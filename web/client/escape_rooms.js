@@ -41,6 +41,7 @@ export const FULL_ROOMS = Object.freeze([
   { id: 'clockmaker', title: "The clockmaker's study", load: () => import('./rooms3d/clockmaker.js') },
   { id: 'wizard', title: "The wizard's tower", load: () => import('./rooms3d/wizard.js') },
   { id: 'music', title: 'The music room', load: () => import('./rooms3d/music.js') },
+  { id: 'office', title: "The night watchman's office", load: () => import('./rooms3d/office.js') },
 ]);
 // A room the person made (escape_mine.js). It is a pack like the others, so the game treats it as one.
 export const MINE = 'mine';

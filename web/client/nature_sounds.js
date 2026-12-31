@@ -13,6 +13,7 @@
 //
 // ALWAYS THE SAME for a given name and rate: the "random" numbers are seeded, so a suite can check what was made.
 // The numbers inside a recipe are a best guess at how each thing sounds, not measured from a real one.
+import { mulberry32 } from './rng.js';
 
 export const SOUND_RATE = 22050;      // samples a second: up to 11 kHz, enough for rain, at half the memory of 44100
 export const LOOP_FADE_S = 0.5;
@@ -73,15 +74,6 @@ export function sceneFor(mix = {}) {
   return has('birds') || has('crickets') ? 'woods' : 'window';
 }
 
-function randomFrom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const TAU = Math.PI * 2;
 /** How far a simple filter moves toward its input each sample, for a corner at `hz`. */
 const corner = (hz, rate) => 1 - Math.exp((-TAU * hz) / rate);
@@ -218,7 +210,7 @@ export function renderSound(name, rate = SOUND_RATE) {
   const key = `${name}:${rate}`;
   if (made.has(key)) return made.get(key);
   const n = Math.round(spec.seconds * rate); const f = Math.round(LOOP_FADE_S * rate);
-  const raw = RECIPES[name](n, n + f, rate, randomFrom(Object.keys(SOUNDS).indexOf(name) * 7919 + 17));
+  const raw = RECIPES[name](n, n + f, rate, mulberry32(Object.keys(SOUNDS).indexOf(name) * 7919 + 17));
   const out = raw.slice(0, n);
   // The extra end fades out over the start fading in. Noise does not line up with itself, so the two are weighed by square
   // roots (as loud in the middle as at the ends).

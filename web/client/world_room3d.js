@@ -4,7 +4,8 @@
 // Metres, the room's middle at 0,0 and its floor at 0, as scene3d.js wants a room (its dark corners are worked out from that).
 import { roomShell, door } from './props3d.js';
 import { node, fovFor, LIGHTS_MAX } from './scene3d.js';
-import { WALL, WALLS, sizeOf, doorsOf } from './world_place.js';
+import { WALL, WALLS, sizeOf, doorsOf, keepIn } from './world_place.js';
+import { dressed } from './place_rules.js';
 
 const RAD = Math.PI / 180;
 /** A wall's own directions: `right` along it seen from inside, and the middle of its foot. */
@@ -18,17 +19,30 @@ export function poseOf(size, t) {
   const f = wallFrame(size, t.wall);
   return { at: [f.foot[0] + f.right[0] * t.along, t.y, f.foot[2] + f.right[2] * t.along], turn: [0, f.turn, 0], scale: t.size };
 }
-/** The room as a scene: { root, size, light }. `maker` is world_things.js createMaker's. */
-export function roomScene(place, id, maker) {
-  const size = sizeOf(place, id), r = place.rooms[id];
-  const shell = roomShell({ size, walls: Object.fromEntries(WALLS.map((w) => [w, r.walls])), floor: r.floor, ceiling: 'white', skirting: 'white' });
+const MOVES = ['x', 'z', 'y', 'along', 'turn', 'size'], LIVE = [...MOVES, 'hue', 'lighthue', 'brightness', 'time'], SWUNG = [0, -78, 0];       // as far as world_builder.js opens a door to go through it
+/**
+ * The room as a scene: { root, size, light }. `maker` is world_things.js createMaker's.
+ * `now`: what is so at this moment, over what is kept (row 2.878: a wire moves it, and the house is not changed): { [thing's id]: { on, shown, x, z,
+ * y, along, turn, size, hue, lighthue, brightness, time }, [this room's id]: { wallhue, floorhue }, [door's id]: { open }, [rule's id]: { on } }. What is not in it is as the house has it. FOR ONE ROOM:
+ * a thing's id is only its own inside its room.
+ */
+export function roomScene(place, id, maker, { now = {} } = {}) {
+  const size = sizeOf(place, id), built = place.rooms[id], r = dressed(place, { row: maker.row?.() || null, now, room: id }).rooms[id], of = (k) => (k && Object.hasOwn(now, k) && now[k]) || {}, tint = { wallhue: r.wallhue, floorhue: r.floorhue, ...of(r.id) };
+  const shell = roomShell({ size, walls: Object.fromEntries(WALLS.map((w) => [w, maker.wear(r.walls, tint.wallhue)])), floor: maker.wear(r.floor, tint.floorhue), ceiling: 'white', skirting: 'white' });
   const [floor, ceiling, ...rest] = shell.parts;         // the ceiling is a thing of its own, so it can be lifted off to look down
   const kids = [node('shell', { parts: [floor, ...rest], noRect: true }), node('ceiling', { parts: [ceiling], noRect: true, noShadow: true })], points = [];
   for (const d of doorsOf(place, id)) {
-    const f = wallFrame(size, d.wall);
-    kids.push(door({ name: d.id, w: d.wide - 0.05, h: Math.min(2.05, size[1] - 0.3), at: [f.foot[0] + f.right[0] * d.along, 0, f.foot[2] + f.right[2] * d.along], turn: [0, f.turn, 0] }));
+    const f = wallFrame(size, d.wall), mat = maker.wear(d.mat);        // in a material somebody chose, its panels are the same one
+    const leaf = door({ name: d.id, shape: d.shape, material: mat, panels: mat, frame: maker.wear(d.frame), w: d.wide - 0.05, h: Math.min(2.05, size[1] - 0.3), at: [f.foot[0] + f.right[0] * d.along, 0, f.foot[2] + f.right[2] * d.along], turn: [0, f.turn, 0] });
+    if (of(d.id).open) { leaf.kids.find((q) => q.name === `${d.id}.leaf`).turn = SWUNG; leaf.kids.find((q) => q.name === `${d.id}.beyond`).show = true; }
+    kids.push(leaf);
   }
-  for (const t of r.things) {
+  for (const [i, seen] of r.things.entries()) {
+    const was = seen.of === built.things[i].of ? seen : keepIn(place, id, seen, maker.get(seen).size);       // another thing stands there now, and may be wider
+    const live = of(was.id), moved = LIVE.filter((k) => Number.isFinite(live[k]));
+    if (live.shown === false) continue;
+    let t = moved.length || 'on' in live ? { ...was, ...Object.fromEntries(moved.map((k) => [k, live[k]])), off: 'on' in live ? !live.on : was.off } : was;
+    if (moved.some((k) => MOVES.includes(k))) t = keepIn(place, id, t, maker.get(t).size);       // a wire does not put it through a wall
     const made = maker.get(t), p = poseOf(size, t);
     kids.push(Object.assign(made.node(t.id), p));
     if (made.light) {

@@ -52,6 +52,7 @@
 //   So it is a setting, and the kiosk is where it gets turned on.
 
 import { LAYERS } from './layers.js';
+import { PHONE_DEVICE, STICK_DEVICE } from './cursor_drive.js';
 
 export const CURSOR_DEFAULTS = {
   // *** THE DEFAULT IS "tracking", AND IT IS THE ANSWER TO THE TWO-CURSORS PROBLEM. ***
@@ -94,8 +95,20 @@ export const CURSOR_DEFAULTS = {
   hideSystem: false,    // take the OS pointer away as well (kiosk: reasonable; desktop: rude)
   // A cursor that stays on screen forever after somebody stopped pointing is clutter, and on
   // a 24/7 panel it is also a static bright shape sitting in one spot. 0 = never fade.
+  // Unset, a device's own time in IDLE_BY_DEVICE applies; a number set here, 0 included, is the person's and wins.
   idleMs: 0,
 };
+
+// (2026-12-27) A DEVICE WHOSE CIRCLE FADES WITHOUT BEING ASKED. The joystick on a Dial, and only that. Switched to a USB
+// mouse it moves the computer's own pointer and tells this page nothing, so its last circle stayed on the screen and
+// looked like a cursor that had stopped working.
+//   30 seconds. FOR shorter: a video player takes its pointer away after about three. AGAINST, and it decides it: the
+//   person may move slowly, or stop to read before pressing, and a circle gone in the middle of that has to be found again.
+//   FOR longer: more of that. AGAINST: a circle nothing moves is what was mistaken for a broken joystick.
+// Not voice or a switch ("cursor left"): each step costs far more effort than a push of a stick, and somebody may rest for
+// minutes between two. Not a hand tracker: it reports for as long as it can see a hand.
+// The aim is kept: the next push goes on from there, and a press shows the circle again (cursor_drive.js `down`).
+export const IDLE_BY_DEVICE = Object.freeze({ [STICK_DEVICE]: 30000, [PHONE_DEVICE]: 30000 });
 
 export const STYLES = ['halo', 'ring', 'dot', 'crosshair'];
 export const SHOW_MODES = ['tracking', 'always', 'never'];
@@ -116,7 +129,7 @@ export const SYSTEM_DRAWN = ['pointer:mouse'];
 // rather than numeric for the reason photos' interval is: with one switch you travel one way,
 // one press at a time, so the NUMBER OF STOPS is the cost.
 export const SETTINGS = [
-  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'standard',
+  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'essential',
     options: [
       { value: 'tracking', label: 'when a hand, a marker or a finger on the screen moves it, not a mouse' },
       { value: 'always', label: 'always, including with a mouse' },
@@ -133,10 +146,10 @@ export const SETTINGS = [
   // The one-button cost is real and it is PAID rather than dodged: `stepValue` walks a number
   // field by `step`, so a switch user crossing this range one press at a time faces 112 presses
   // instead of 3. That is the reason the step is 2px rather than 1, and the reason this field
-  // stays `standard` while the shape above it is the thing most people actually change. A host
+  // is still a number at every level (`essential` since row 2.913: finding the cursor is part of seeing the screen at all). A host
   // that wants coarse jumps for a switch can declare its own larger step; a caregiver with a
   // finger and a slider gets the fine control that was asked for.
-  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'standard',
+  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'essential',
     min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, unit: 'px' },
   { key: 'style', label: 'Cursor shape', kind: 'choice', default: 'halo', level: 'standard',
     options: [
@@ -154,6 +167,35 @@ export const SETTINGS = [
       { value: '#111111', label: 'black' },
     ] },
 ];
+
+// ---------------------------------------------------------------------------------------------------
+// WHOSE CURSOR IT IS (row 2.913). Mike, 2026-12-30: "You want to be wiring everything at the account level". A cursor picked on
+// one screen is the person's, on every screen of theirs. A screen may have its own instead ("Only on this screen"): the size that
+// is right across a room is not the one for a phone. A cursor set on a screen before this was only ever that screen's, so it is
+// read as its own and nothing changes there until somebody says otherwise. Pure: the host reads and writes the rows.
+// ---------------------------------------------------------------------------------------------------
+const PICKED = SETTINGS.map((f) => f.key);
+const some = (row) => PICKED.filter((k) => row?.[k] != null);
+export const WHERE_FIELD = Object.freeze({ key: 'where', label: 'Where this cursor is used', kind: 'choice', default: 'all', level: 'standard',
+  options: [{ value: 'all', label: 'On all my screens' }, { value: 'here', label: 'Only on this screen' }] });
+/** Has this screen a cursor of its own? */
+export const cursorIsHere = (own) => some(own).length > 0;
+/** The cursor in force: the screen's own answers, then the person's, then what was picked on this device with nobody known. */
+export const cursorInForce = ({ own, person, device } = {}) => ({ ...(device || {}), ...(person || {}), ...(own || {}) });
+/** What to write for a pick: `{ own?, person?, device? }`, whole rows. `person` is null where the screen has nobody. */
+export function cursorPick(change, { own, person = null, device } = {}) {
+  if (!person) return { own: { ...own, ...change }, device: { ...device, ...change } };
+  return cursorIsHere(own) ? { own: { ...own, ...change } } : { person: { ...person, ...change } };
+}
+/** "Only on this screen" keeps the cursor showing as this screen's; "On all my screens" gives it to the person. */
+export function cursorWhere(where, rows = {}) {
+  const now = cursorInForce(rows);
+  const shown = Object.fromEntries(PICKED.map((k) => [k, now[k] ?? CURSOR_DEFAULTS[k]]));
+  if (where === 'here') return { own: { ...rows.own, ...shown } };
+  const own = { ...rows.own };
+  for (const k of PICKED) delete own[k];      // (how far a spoken "cursor left" goes is kept beside these, and stays)
+  return { own, person: { ...rows.person, ...shown } };
+}
 
 // A ring is drawn as a ring rather than a filled circle on purpose: it does not hide what it is
 // pointing at, which matters when the thing under it is a photograph of somebody's family.
@@ -268,7 +310,8 @@ export function mountCursor(root, {
     at = { ...a };
 
     clearTimer(idleTimer); idleTimer = null;
-    const idle = Math.max(0, Number(c.idleMs) || 0);
+    const own = settings()?.idleMs;
+    const idle = Math.max(0, Number(own ?? IDLE_BY_DEVICE[a.device] ?? CURSOR_DEFAULTS.idleMs) || 0);
     if (idle > 0) idleTimer = setTimer(hide, idle);
     return at;
   }

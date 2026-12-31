@@ -103,6 +103,8 @@ export const SUBFOLDERS = Object.freeze({
   // row 2.807 (2026-12-25): a person's own recipes, one plain text file each (recipes_kept.js). Written when somebody presses Save in the
   // recipe book, read by the book on any device with this folder. Not Data: that is what Nimrod keeps about use; these are to open.
   recipes: 'Recipes',
+  // row 2.878 (2026-12-29): the versions somebody saved of what they make, a folder for each project (save_as.js). Written when somebody presses Save.
+  projects: 'Projects',
 });
 // Folders made INSIDE a kind's folder (2026-10-07): one per kind of artwork, from the art kit's own table. Made by
 // `ensureTree` like the rest - only what is missing, nothing changed.
@@ -160,6 +162,10 @@ export const README = Object.freeze({
   recipes: 'Your own recipes, one plain text file each. The recipe book saves them here when you press Save, and reads them back on any\n'
     + 'device with this folder. You can edit one, or put your own in: a .txt file with an "Ingredients:" line and a "Steps:" line.\n'
     + 'Nothing here is sent to the Nimrod site.\n',
+  // row 2.878 (2026-12-29)
+  projects: 'What you make in the Module Maker, one folder for each project and one file for each version you saved. Nimrod puts them here\n'
+    + 'when you press Save. "Open a file" in the Module Maker opens any of them, on this device or another one. Deleting a project in Nimrod\n'
+    + 'leaves its folder here. Files here are not sent to the Nimrod site, but opening one keeps that project with your account.\n',
 });
 
 export function available(view = (typeof window !== 'undefined' ? window : null)) {
@@ -418,6 +424,18 @@ export async function startInFor(kind, { store = handleStore(), names = SUBFOLDE
 /** `opts` for showDirectoryPicker with `startIn` added when there is a folder to start in. PURE. */
 export function withStartIn(opts, startIn) {
   return startIn ? { ...opts, startIn } : { ...opts };
+}
+
+/**
+ * Ask for a folder to READ that is no kind of the tree's (row 2.861: a rhythm game's levels, wherever somebody downloaded them).
+ * A REAL PROMPT: only from a press. `id`: the browser opens the next one where this was. Null when nobody chose one.
+ */
+export async function pickToRead({ id, startIn, view = (typeof window !== 'undefined' ? window : null) } = {}) {
+  if (!available(view)) throw new Error('This browser cannot open a folder you choose.');
+  try { return await view.showDirectoryPicker(withStartIn({ id, mode: KIND_MODE }, startIn)); } catch (err) {
+    if (err?.name === 'AbortError') return null;
+    throw err;
+  }
 }
 
 /** Ask for a folder for ONE kind (a real prompt: only from a press) and remember it for that kind. */

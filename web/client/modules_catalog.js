@@ -551,6 +551,19 @@ export const CATALOG = [
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
       + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
+  {
+    // Row 2.880 (2026-12-28).
+    type: 'band',
+    stage: 'beta',
+    title: 'Background band',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Quiet background music that changes with the time of day, the weather, and what is due.',
+    needs: 'Nothing to play. A Weather panel and a To-do list on the same dashboard, for it to answer to them.',
+    why: 'Press Play and it goes on until you stop it, or by itself after an hour. A piano part plays by day and bells by night, rain makes it '
+      + 'softer, and one more part joins in when something is due. It tells you that something is waiting, not what, and it is not an '
+      + 'alarm. Bring each part in or out with a press, change what it plays and what it is played on, or have a rule or a button do it.',
+  },
   // row 2.714 (2026-12-26): history in panels that follow one choice; the Timeline below is the fourth.
   {
     type: 'history',
@@ -613,8 +626,8 @@ export const CATALOG = [
     group: 'ai',
     use: 'watch',
     lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
-    needs: 'Something connected to it: any number from another panel can be a station’s progress.',
-    why: 'An idle picture where the work is real. Each station shows how far its job has got, the worker whose turn it '
+    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on your own computer.',
+    why: 'An idle picture where the work is real. With the device team on your computer, each AI open there has a cubicle. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
       + 'is stands at the one thing they share, and a worker with nothing to do rests at the break table. Choose an office, '
       + 'a village or a farm.',
   },
@@ -1387,7 +1400,7 @@ export const CATALOG = [
     needs: 'Nothing. The wall, the ball and the sounds are built in.',
     why: 'One switch can play. The paddle glides by itself and a press stops it where the ball will land. '
       + 'The ball is slow by default. A missed ball just comes back, and there is no losing screen. '
-      + 'The bricks take the theme’s colors.',
+      + 'The bricks take the theme’s colors. You can draw walls of your own in the Module Maker.',
   },
   // brick games (2026-10-09, row 2.76): stack Nimrod bricks into a wall.
   {
@@ -1400,6 +1413,36 @@ export const CATALOG = [
     why: 'One switch can play. The brick glides along the top by itself and a press drops it. Or Left, Turn, Right '
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
+  },
+  // row 2.878 (2026-12-28): the end of a wire.
+  {
+    type: 'readout',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Shows whatever you wire to it, in big letters.',
+    needs: 'A wire, from another panel on the same dashboard. Make one with Edit panel, then Wires.',
+    why: 'Wire a button to it and it counts the presses. Wire the clock to it and it shows the hour. Wire Did you know to it and it shows the same fact, bigger.',
+  },
+  // row 2.878 (2026-12-29): out of the games they were locked inside, for anything to use.
+  {
+    type: 'dice',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Roll one to five dice, with 4 to 20 sides.',
+    needs: 'Nothing. Press it to roll.',
+    why: 'For a board game at the table, or a game you are making. One press or one switch rolls, and it can say the number aloud. '
+      + 'Wire it to something else and the roll makes that happen.',
+  },
+  {
+    type: 'hearts',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How many hearts are left in a game.',
+    needs: 'Nothing. Use its buttons, or wire a game to it.',
+    why: 'Keep one for each player at the table. In a game you are making, wire in what costs a heart, and wire out what happens when there are none left.',
   },
   // row 2.772 (2026-12-24): round two of the jam, anything but a game.
   {
@@ -1509,7 +1552,7 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'touch',
-    lead: 'Play small games made of buttons, words, pictures, timers, and counters. Look inside one, change it, or have an AI write you a new one.',
+    lead: 'Play small games made of buttons, words, pictures, timers, counters, and things that move and bump. Look inside one, change it, or have an AI write you a new one.',
     needs: 'Nothing, for the games that come with it. To have one written you need an AI of your own, any one you like. Your games are kept for you, and can be saved as files to give to somebody.',
     why: 'A game is a short list of rules like “when Star is pressed, add 1 to Stars”, and you can read all of them. Every game is checked before it is kept, '
       + 'and if something is wrong it says what, in plain words. A game can be played with one switch. Making one needs a keyboard.',
@@ -1526,6 +1569,94 @@ export const CATALOG = [
     why: 'In a room it looks like ordinary furniture. Every part of it works with one switch, and it can help you remember the answer. '
       + 'It is for fun, not security: anybody who can open the settings can get in.',
   },
+  // row 2.878 (2026-12-28): a place made of things and wires, and somebody to walk about in it.
+  {
+    type: 'module_maker',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Make a place out of things and wires, then press Play and walk around in it.',
+    needs: 'Nothing. It starts with a house you can change. Models you made in the Brick Builder can go in too.',
+    why: 'Drag things along a grid, or type exactly where they go. Wire one thing to another: a button turns on a lamp, or the time of day colors a wall. '
+      + 'In Play, W A S D or the arrows walk and Space jumps. A game controller works too, and so does one switch. Stop puts everything back as you built it. '
+      + 'Anything can say something when it is pressed, or be locked with a code, so you can build an escape room or an adventure. There is one of each to start from. '
+      + 'Most other modules can be opened in it too, with their settings. A Game Maker game, a written story, or a brick adventure can be taken apart, and its parts changed in a copy. '
+      + 'Save keeps a version you can go back to, on your device and in your Nimrod folder, and Save as makes another project from this one.',
+  },
+  {
+    type: 'made',
+    stage: 'beta',
+    title: 'Something you made',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Something you built in the Module Maker, on any dashboard, as a panel of its own.',
+    needs: 'Something saved as a module in the Module Maker, under Projects.',
+    why: 'It starts by itself, and you can walk around in it with the keyboard, a game controller, or one switch. Save it again in the Module Maker, and every panel of it has the change.',
+  },
+  {
+    type: 'maker_things',
+    stage: 'beta',
+    title: 'Maker: Things',
+    group: 'practice',
+    use: 'touch',
+    lead: 'What is in the Module Maker’s room, and everything you can add to it.',
+    needs: 'A Module Maker on the same dashboard.',
+    why: 'A list is easier than aiming at the picture: pick a thing by its name, or add one with a press. The other panels show the one you picked.',
+  },
+  {
+    type: 'maker_numbers',
+    stage: 'beta',
+    title: 'Maker: Numbers',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Type exactly where the thing you picked goes, how big it is, and its color.',
+    needs: 'A Module Maker on the same dashboard.',
+    why: 'Dragging gets it close, and a number puts it just where you want it. Every number has a button for a little more and a little less, so nothing has to be typed.',
+  },
+  {
+    type: 'maker_wires',
+    stage: 'beta',
+    title: 'Maker: Wires',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Choose what sets off what in the Module Maker: a button, a door, the time of day, or another panel.',
+    needs: 'A Module Maker on the same dashboard.',
+    why: 'It is how a place comes to do things, with no code: a button turns on a lamp, or a door starts a song. A wire that has lost an end says so.',
+  },
+  // row 2.896 (2026-12-29): one bag for everything, on any dashboard.
+  {
+    type: 'inventory',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'One bag for whatever you have: what you carry in a game, things to unlock, bricks, songs, sounds, room pieces, and clothes.',
+    needs: 'Nothing for the site’s own things. A game that hands over what you carry, for that part.',
+    why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
+      + 'Wire it to another panel and it sends the name of what you pick.',
+  },
+  // row 2.902 (2026-12-30): a to-do list you can see from across the room.
+  {
+    type: 'living_village',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Your to-do list as a castle village: one person for each task, grouped by how soon it matters.',
+    needs: 'A to-do list in your Nimrod folder. A place set for the weather, and the device team on this computer for the AIs, if you want those.',
+    why: 'See what is piling up without reading a list. Point at somebody to read their task, and press to open the real list. Flowers come up for what you finish. '
+      + 'The flowers, the wall, and the apples can each show something else, or a number from another panel.',
+  },
+  // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
+  {
+    type: 'stranded',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Your time machine breaks down in some year of history. Look after a small camp, season by season, and make the parts to jump again.',
+    needs: 'Nothing. Seven real places and times are built in, from 7000 BC to 1943.',
+    why: 'Say who farms, gathers, builds, and works on the machine, and put up buildings made of Nimrod bricks wherever they fit, cutting trees to make room. Nimrod can teach you as you play. Charts show who is doing what and where the food goes. '
+      + 'Trouble is announced a season ahead, and the neighbors come for their share every fall. Pick a year or land anywhere, and take one thing with you when you go. '
+      + 'Time moves by itself at the speed you pick, or only when you say. The last season can be taken back, and all of it can be done with one switch.',
+  },
   // row 2.837 (2026-12-27): a house in bricks that you can go into.
   {
     type: 'world_builder',
@@ -1534,7 +1665,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'A small house made of Nimrod bricks that opens up. Go in, walk from room to room, and decorate it any way you like.',
     needs: 'Nothing. It starts with a house of two rooms that already has furniture in it. Models you made in the Brick Builder can go in too.',
-    why: 'Lay out your own house on a floor plan: move the walls, add rooms, and choose where the doors go. Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Give a brick model any material, and hide its holes. '
+    why: 'Lay out your own house on a floor plan: move the walls, add rooms, and choose where the doors go. Change the wallpaper and the floors, move anything, and add a sofa, a grandfather clock, or a boat made of bricks. Pick the shape of every door and window, and what they are made of. The windows show the time of day, and the real weather when a Weather panel is on the same screen. Give a brick model any material, and hide its holes. '
       + 'Undo takes back any step. More places, and going up a level, come later. All of it can be done with one switch.',
   },
   // row 2.767 (2026-12-24): from the game jam.
@@ -1718,6 +1849,135 @@ export const CATALOG = [
       + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
+  // Row 2.876 (2026-12-28): the volume of each panel, side by side.
+  {
+    type: 'mixing_board',
+    stage: 'beta',
+    title: 'Mixing board',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How loud each panel is, side by side.',
+    needs: 'Something on the same dashboard that makes a sound.',
+    why: 'Each panel that makes a sound gets a strip, with a bar that moves as it plays. Make one louder or quieter, mute it, or press '
+      + 'Solo to hear only that one. There is one for everything together, and one for each kind of sound, such as calls or games. It is '
+      + 'the same volume as the Sound button on the bar and each panel\u2019s settings.',
+  },
+  // Row 2.876 (2026-12-29): loops to start and stop.
+  {
+    type: 'clips',
+    stage: 'beta',
+    title: 'Clips',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Loops to start and stop, always on the beat.',
+    needs: 'Nothing. A MIDI keyboard or pads if you want to play it with those.',
+    why: 'Press a clip and it comes in on the next bar and goes round until you press it again. Start a whole row at once, or have a clip play '
+      + 'only while you hold it. Clips answer to touch, the number keys, MIDI pads, a switch, or a wire from another panel. To make your '
+      + 'own, put notes on a grid, as steps or as a piano roll. Your clips are kept for you.',
+  },
+  // Row 2.876 (2026-12-29): a song's parts, in and out.
+  {
+    type: 'stems',
+    stage: 'beta',
+    title: 'Song parts',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Take a song apart and mix it while it plays.',
+    needs: 'Nothing.',
+    why: 'Pick a song and press Play. Bring the drums, the bass, or the tune in and out, and add a trumpet, a flute, strings, a ghost choir, or a '
+      + 'music box. Each part has its own loudness and its own filter, from muffled to thin. A game, a rule, or a wire from another '
+      + 'panel can bring a part in too.',
+  },
+  // Row 2.878 (2026-12-29): a song made of clips placed at bars.
+  {
+    type: 'songs',
+    stage: 'beta',
+    title: 'Songs',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Make a song out of clips, from a beginning to an end.',
+    needs: 'Nothing.',
+    why: 'Put clips one after another in a row, and rows under each other, and play it from anywhere. Each row can be played on another '
+      + 'instrument, and it can get louder, softer, or more muffled as the song goes. The song can change speed too. Clips you make in Clips are here, and the '
+      + 'ones you make here are there. Your songs are kept for you, and each one can be saved as a file.',
+  },
+  // Row 2.878 (2026-12-30): somebody's own videos, cut and layered.
+  {
+    type: 'video_maker',
+    stage: 'beta',
+    title: 'Video maker',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Cut your own videos, and put them together with a song.',
+    needs: 'Videos, pictures, or sounds on this computer.',
+    why: 'Take off the parts you don’t want, put what is left in order, and put one video in the corner of another. A song you made in '
+      + 'Songs can play under it. Your videos stay on your computer: nothing is uploaded. When it is done, make one video file of it to '
+      + 'keep or send. That takes as long as the video does to play.',
+  },
+  // Row 2.876 (2026-12-29): a real mixer or controller.
+  {
+    type: 'studio',
+    stage: 'beta',
+    title: 'Studio gear',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A real mixer, moving the music here.',
+    needs: 'A mixer or a controller with a MIDI cable or USB, and Chrome or Edge.',
+    why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
+      + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
+  },
+  // Row 2.876 (2026-12-29): a lullaby, and the lights going out.
+  {
+    type: 'bedtime',
+    stage: 'beta',
+    title: 'Bedtime song',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A lullaby, and the lights go out one by one.',
+    needs: 'Nothing. A real light can follow it, if you set one up.',
+    why: 'Press Start. A house at night has six lit windows, and one goes dark at a time while the song gets slower and quieter. When the last is '
+      + 'out, the night light is on. You choose the song and how many minutes it takes.',
+  },
+  // Row 2.876 (2026-12-27): sixteen pads.
+  {
+    type: 'drum_pads',
+    stage: 'beta',
+    title: 'Drum pads',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Sixteen pads to play, with any sound on any of them.',
+    needs: 'Nothing. A microphone only if you want to record your own sounds. Those stay on this device.',
+    why: 'Play drums, junk, or marimba notes by touch, with the number pad, with MIDI pads, or with one switch. Then change any pad: record a sound, use a '
+      + 'sound file, or pick a drum or an instrument. Make it higher, lower, louder, or quieter, and choose the key that plays it. '
+      + 'Your kits are kept for you.',
+  },
+  // Row 2.876 (2026-12-27): pick a sound and hear it.
+  {
+    type: 'instruments',
+    stage: 'beta',
+    title: 'Instruments',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Pick an instrument, hear it, and play it.',
+    needs: 'Nothing. The sounds are made on your device. The ones you keep are kept for you.',
+    why: 'Press a sound and it plays a few notes. Then play it by touch, with letter keys, with a MIDI keyboard, or with one switch. Three plain controls make '
+      + 'it brighter or darker, quicker or slower to start, and longer or shorter. "Hear them all" goes through every sound once. '
+      + 'Sounds you make on the Synth bench are here too, and one you keep here can be taken apart there.',
+  },
+  // Row 2.873 (2026-12-27): wire up a synth from blocks and cables.
+  {
+    type: 'synth',
+    stage: 'beta',
+    title: 'Synth bench',   // title-casing the type would say "Synth"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Wire up your own synth from blocks and cables, and play it.',
+    needs: 'Nothing. The blocks and some ready-made sounds are built in. Your sounds are kept for you.',
+    why: 'Start from a ready-made sound, play the keys, and turn something. Then pull a cable out and see what changes. There are '
+      + 'tones, noise, filters, envelopes, wobbles, volumes, and echoes, and it says when something is not connected. Play it by '
+      + 'touch, with letter keys, or with one switch. The finer controls are under More on each block. It cannot get louder than a '
+      + 'set limit, however it is wired.',
+  },
   {
     type: 'buildit',
     stage: 'beta',
@@ -1729,6 +1989,19 @@ export const CATALOG = [
     why: 'At the easy levels the next part is offered as two or three pictures that light in turn: one press takes the '
       + 'lit one and the right one snaps into place, so one switch can build every model. A wrong one just is not '
       + 'offered again. From the middle level the model is built in the brick builder and checked as it goes.',
+  },
+  // Row 2.898 (2026-12-29): a real thing from so many pieces, then free build.
+  {
+    type: 'buildpieces',
+    stage: 'beta',
+    title: 'Build from pieces',   // title-casing the type would say "Buildpieces"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Build a stool, a train, a spice rack, and more from just their own pieces, then change them any way you like.',
+    needs: 'Nothing. What you build is kept for you.',
+    why: 'Seven things to build, from easy to hard. The finished one is in one window and the brick builder is in the other, and you can turn, slide, and zoom both. You get only the pieces '
+      + 'it takes, and it says how many are where they go. If you would like to be shown, it goes together a step at a time. When it is built, free build '
+      + 'opens, with every part, size, and color. Two switches can build all of it: pick a piece, then a place.',
   },
   // brick games (2026-10-10, row 2.76): a one-press tower game, and a picture built from bricks.
   {
@@ -1787,13 +2060,14 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'answer',
-    lead: 'Tiles light up to a beat; press on the beat.',
-    needs: 'Nothing. The beat is built in, or it can follow a tempo on the screen.',
+    lead: 'Play along to a song: press as each note lands.',
+    needs: 'Nothing. It has its own songs. It can also play Beat Saber maps you already have, from a folder on this device.',
     // Mike, 2026-10-25 (row 2.124): the claim changes, not the game. "There is a photosensitivity setting, but we don't
     // want to restrict the site on certain people's needs by default."
-    why: 'One press is the whole game, so one switch plays it. Slow and forgiving by default, one beat a second. '
-      + 'It can go faster, and the photosensitivity setting limits how fast it flashes. A hit shows as a mark and '
-      + 'words, not only a color.',
+    why: 'One switch can play it, and so can two buttons, four keys, a mouse or a touch. It is forgiving by default, '
+      + 'and it can check how late your presses land and allow for it. The photosensitivity setting limits how fast it '
+      + 'flashes. A hit shows as a mark and words, not only a color. A plain beat is '
+      + 'there for practice, one beat a second by default.',
   },
   {
     type: 'sprint',
@@ -2046,8 +2320,10 @@ export const PAGE_STAGES = Object.freeze({
   'phone_mic.html': 'beta',     // a phone as the room's microphone
   'play.html': 'beta',          // play together from a phone
   'pad.html': 'beta',           // a phone as a controller (row 2.785)
+  'phone_bar.html': 'beta',     // a phone as a screen's own bar and trackpad (row 2.795)
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
+  'movements.html': 'beta',     // every movement, to look through (row 2.901), built 2026-12-29
   'search_keys.html': 'beta',   // search by name with a key of your own
   'handoffs.html': 'beta',      // the hand-over list between people and AIs (row 2.743)
   'connect_ai.html': 'beta',    // how to connect an AI, for the AI to read (row 2.743)

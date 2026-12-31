@@ -38,6 +38,7 @@
 //   areas, tradition, later   (2026-12-26, row 2.714) the parts of history it belongs to, whose it is (a Bible verse says neither), and
 //               later moments that took it up again: [{ when, text, source, status }].
 //   timelines   ids of the sub-timelines the item belongs to ("renaissance"): a filter for the history timeline.
+import { MONTH_NAMES, dayMonth, datesInText } from './date_words.js';
 import { mulberry32, shuffle } from './rng.js';
 import { KINDS as CONTENT_KINDS, contentHeld } from './word_filter.js';
 
@@ -55,9 +56,11 @@ export const RESEARCH_KINDS = Object.freeze(['fact', 'quote', 'word']);
 //   verse   a Bible verse: `text`, `reference` ("John 3:16"), `translation` (named, because the words differ between them).
 //   book    a book somebody may read with a club: `title`, `author`, `topics` [{ topic, about }], and `text`, what it is about
 //           in one or two sentences of our own. From published summaries and reviews, never the book's own words.
-// Both only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
+//   proverb a folk saying (row 2.907, 2026-12-30): `people`, whose it is; `note`, who wrote it down; `original`, the same in its own
+//           language; `means`, where its book explains it. Its `when` is when it was WRITTEN DOWN, so it is on no timeline of what happened.
+// All only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
 // than none, and a topic a book does not have would be read out to a club.
-export const NAMED_KINDS = Object.freeze(['verse', 'book']);
+export const NAMED_KINDS = Object.freeze(['verse', 'book', 'proverb']);
 export const BOOK_TOPICS_MAX = 12;      // a short list, as asked for; more than a dozen is a page to read, not a list
 /** The kinds the second pass checks against a source: "Only checked ones" applies to these. */
 export const CHECKED_KINDS = Object.freeze(['fact', 'quote']);
@@ -120,6 +123,11 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
     if (raw.more === true) item.more = true;                // verse_more.js has more to say about it
     const note = str(raw.note, 300);
     if (note) item.note = note;                             // how its words came to be written down (a saying kept by mouth)
+  }
+  if (kind === 'proverb') {
+    item.people = str(raw.people, 80);
+    if (!item.people) return { item: null, problem: `${id}: a proverb with nobody whose it is` };
+    for (const k of ['note', 'original', 'means']) { const v = str(raw[k], 300); if (v) item[k] = v; }
   }
   if (kind === 'book') {
     item.title = str(raw.title, 200); item.author = str(raw.author, 200);
@@ -224,11 +232,16 @@ export function cleanPlace(v) {
   return { name, lat: v.lat, lon: v.lon, ...(note ? { note } : {}), ...cleanKnown(v) };
 }
 const inBrackets = (x) => { const s = [x.note, KNOWN_BY[x.known]].filter(Boolean).join('; '); return s ? ` (${s})` : ''; };
-// "75 to 100" reads as two amounts, so a year this early says AD, as these dates' other half says BC.
+// "75 to 100" reads as two amounts, so a year this early says AD, as these dates' other half says BC. So does an early
+// decade or century: "the 1st to 2nd century AD". Two centuries share the word (2026-12-27).
 const AD_BELOW = 1000;
-const withEra = (c) => { const a = yearOf(c.from), b = yearOf(c.to), said = whenWords(c);
-  if (c.precision !== 'year' || b < 1 || b >= AD_BELOW) return said;
-  return a > 0 ? said.replace(/^(about )?/, '$1AD ') : said.replace(/ to (\d+)$/, ' to AD $1'); };
+const withEra = (c) => {
+  const a = yearOf(c.from), b = yearOf(c.to);
+  const said = whenWords(c).replace(/ (century|millennium) to the (?=\S+ \1)/, ' to ');
+  if (b < 1 || b > AD_BELOW) return said;
+  if (c.precision === 'year' && b < AD_BELOW) return a > 0 ? said.replace(/^(about )?/, '$1AD ') : said.replace(/ to (\d+)$/, ' to AD $1');
+  return ['decade', 'century', 'millennium'].includes(c.precision) ? `${said} AD` : said;
+};
 /** "about 6 BC to 4 BC (scholars’ best estimate)", "about AD 75 to 100", or ''. PURE. */
 export const whenKnownWords = (w) => { const c = cleanWhen(w); return c ? withEra(c) + inBrackets(c) : ''; };
 /** "Bethlehem (named in the text itself)", or ''. PURE. */
@@ -237,11 +250,9 @@ export const placeWords = (p) => { const c = cleanPlace(p); return c ? c.name + 
 export const placesOf = (index, q = {}) => find(index, q).filter((it) => it.place)
   .map((it) => ({ id: it.id, name: it.place.name, lat: it.place.lat, lon: it.place.lon, item: it }));
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
-  'November', 'December'];
 const ordinal = (n) => { const t = n % 100; const s = (t >= 11 && t <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return `${n}${s}`; };
 
-/** One end of a `when` in words, at its precision: "24 May 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
+/** One end of a `when` in words, at its precision: "May 24, 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
 const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const upTo2 = (n) => String(Number(n.toFixed(2)));
 function endWords(d, precision) {
@@ -258,7 +269,7 @@ function endWords(d, precision) {
   if (precision === 'millennium') { const m = bc ? Math.ceil(ay / 1000) : Math.floor((ay - 1) / 1000) + 1; return `the ${ordinal(m)} millennium${era}`; }
   if (precision === 'decade') return `the ${Math.floor(ay / 10) * 10}s${era}`;
   const [, mo, da] = String(d).replace(/^-/, '').split('-');
-  if (precision === 'day' && mo && da) return `${Number(da)} ${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
+  if (precision === 'day' && mo && da) return `${dayMonth(Number(da), MONTH_NAMES[Number(mo) - 1], ay)}${era}`;
   if ((precision === 'day' || precision === 'month') && mo) return `${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
   return `${ay}${era}`;
 }
@@ -391,14 +402,17 @@ export function find(index, q = {}) {
   return out.slice(0, limit);
 }
 
+/** "Kanuri proverb". PURE. */
+export const proverbOf = (item) => `${item.people} proverb`;
 /** What a screen says or shows for an item, in one line: a quote with who said it, a word with its meaning. PURE. */
 export function itemLine(item) {
   if (!item) return '';
   if (item.kind === 'quote') return `“${item.text}” (${item.speaker}${item.work ? `, ${item.work}` : ''})`;
   if (item.kind === 'verse') return `“${item.text}” (${item.reference}, ${item.translation})`;
+  if (item.kind === 'proverb') return `“${item.text}” (${proverbOf(item)})`;
   if (item.kind === 'book') return `${item.title}${item.author ? ` by ${item.author}` : ''}`;
   if (item.kind === 'word') return item.definition ? `${item.word}: ${item.definition}` : item.word;
-  return item.text;
+  return datesInText(item.text);
 }
 
 /** The topics and tags present, for a "Which topics" choice: `[{ tag, count }]`, most first. PURE. */

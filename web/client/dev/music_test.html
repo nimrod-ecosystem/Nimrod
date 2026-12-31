@@ -51,9 +51,9 @@ import {
 import { connectHelperHtml, callbackAccepted, copyText, CONNECT_WORDS, SPOTIFY_DASHBOARD_URL, SPOTIFY_DASHBOARD_ADDRESS } from '../spotify_connect.js';
 import { createMusicRouter, messageFor } from '../music_player.js';
 import { createSpotifyPlayer, imageOf, SPOTIFY_MESSAGES, FIRST_LOOK_MS, END_SLACK_MS, IDLE_LOOK_MS } from '../music_spotify.js';
-import { createMusicPicker, RECENT_CAP } from '../music_pick.js';
+import { createMusicPicker, bandWeights, BAND_LEANS, RECENT_CAP } from '../music_pick.js';
 import { createPlays, memoryPlayStore, panelPlays } from '../plays.js';
-import { pick, mulberry32, statsFromEvents } from '../rng.js';
+import { pick, weightOf, mulberry32, statsFromEvents } from '../rng.js';
 import { spotifyRef } from '../recommend.js';
 import { showsAtLevel } from '../settings_fields.js';
 import { SETTINGS as MUSIC_SETTINGS } from '../modules/music.js';
@@ -740,6 +740,48 @@ const FAVS = normalizeFavourites([
         for (let i = 0; i < 200; i++) if (strict.next(list) === 's0') s0b++;
         check('...on: a song already played this pass is never picked while others are left', s0b === 0, String(s0b));
         loose.destroy(); strict.destroy();
+      }
+      // (2026-12-30) The band as well as the song: Mike, "a slight nudge", and not one that lets one-hit wonders win.
+      {
+        const H = 3600e3, at = H * 24 * 400;
+        const big = Array.from({ length: 100 }, (_, i) => ({ id: `big${i}`, channel: 'big' }));
+        const ones = Array.from({ length: 100 }, (_, i) => ({ id: `one${i}`, channel: `solo${i}` }));
+        const all = [...big, ...ones], ids = all.map((t) => t.id), channels = Object.fromEntries(all.map((t) => [t.id, t.channel]));
+        const heardOf = (list, ago = 0.1) => Object.fromEntries(list.map((id) => [id, { n: 1, last: at - ago * H }]));
+        const lean = (stats, how = 'some', ch = channels) => bandWeights(ids, { stats, channels: ch, now: at, lean: how }).factor || (() => 1);
+        const six = heardOf(big.slice(0, 6).map((t) => t.id));
+        const some = lean(six)('big50'), more = lean(six, 'more')('big50');
+        check('*** a band heard more than its share lately comes up less, and much less on the stronger choice ***', some < 0.7 && more < some, J([some, more]));
+        check('*** never as much less as the same song: at any time since, the band keeps more of its chance ***',
+          [0.1, 1, 6, 24, 72].every((h) => ['some', 'more'].every((how) => lean(heardOf(['big0'], h), how)('big50')
+            > weightOf('big0', { n: 1, last: at - h * H }, at, {}) / weightOf('big50', null, at, {}))));
+        check('...and it wears off: a day later there is next to nothing left of it', lean(heardOf(big.slice(0, 6).map((t) => t.id), 24))('big50') > 0.95);
+        const even = heardOf([...big.slice(0, 5), ...ones.slice(0, 5)].map((t) => t.id));
+        check('a band heard only as much as its share is left alone', Math.abs(lean(even)('big50') - 1) < 0.02, String(lean(even)('big50')));
+        check('*** a band with one song gains next to nothing from it ***', lean(six)('one50') < 1.05, String(lean(six)('one50')));
+        check('within its bounds however much was heard', lean(heardOf(big.map((t) => t.id)), 'more')('big0') >= 1 / BAND_LEANS.more.most - 1e-9);
+        check('a song whose band nobody knows is left alone', lean(six, 'some', Object.fromEntries(ids.map((id) => [id, id])))('big50') === 1
+          && lean(six, 'some', {})('big50') === 1);
+        check('off: no nudge, and the band just played counts for nothing either', J(bandWeights(ids, { stats: six, channels, now: at, lean: 'off' })) === J({ channelPenalty: 1 }));
+        check('a choice nobody offers is the usual one', lean(six, 'loads')('big50') === some);
+        // The whole shuffle, every song once, as the players run it (the song playing is left out of the next pool).
+        const play = (band, seed) => {
+          let clock = at, was = null;
+          const p = createMusicPicker({ rand: mulberry32(seed), now: () => clock, everyFirst: true, band }), out = [];
+          for (let i = 0; i < 200; i++) { was = p.next(all.filter((t) => t.id !== was)); p.played(was); out.push(was); clock += 216e3; }
+          p.destroy();
+          return out;
+        };
+        const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+        const runs = (band) => seeds.map((s) => play(band, s));
+        const early = (rs) => rs.reduce((n, r) => n + r.slice(0, 60).filter((id) => id.startsWith('big')).length, 0) / (60 * rs.length);
+        const longest = (rs) => rs.reduce((n, r) => n + Math.max(...r.join(' ').split(/one\d+/).map((x) => x.trim().split(' ').filter(Boolean).length)), 0) / rs.length;
+        const was = runs(null), now = runs('some'), strong = runs('more');
+        const said = J({ share: [early(was), early(now), early(strong)], endRun: [longest(was), longest(now), longest(strong)] });
+        check('*** one-hit wonders do not win by it: the band with half the songs is heard nearer half the time than before ***',
+          early(now) > early(was) && early(strong) > early(was) && early(strong) <= 0.52, said);
+        check('...and its songs are not left in one long run for the end', longest(now) < longest(was) && longest(strong) < longest(was), said);
+        check('every song still plays once before any comes back', [...now, ...strong].every((r) => new Set(r).size === 200));
       }
       heavy.destroy(); dv.destroy();
       const before = p.state().stats.c.n;

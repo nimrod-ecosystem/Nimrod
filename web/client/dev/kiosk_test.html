@@ -114,22 +114,25 @@ const toTab = (m, id) => {
     check('the stage renders the photos module', stageHas('.photos'));
     check('only the primary is mounted in the stage (youtube not yet)', !stageHas('.youtube'));
 
-    // ---- the hush button ------------------------------------------------------------
+    // ---- the mute button ------------------------------------------------------------
     // Silence with no visible cause reads as a broken screen, so this is a toggle that says
     // what it is doing rather than a mute that just happens.
     {
       const btn = root.querySelector('[data-act="hush"]');
-      check('the control bar offers a hush', !!btn);
-      check('it starts off, and says so', btn.dataset.on === '0' && /Hush/.test(btn.textContent));
+      check('the control bar offers a mute', !!btn);
+      check('it starts off, and says so', btn.dataset.on === '0' && btn.textContent === 'Mute');
       btn.click();
-      check('*** pressing it hushes the media ***', kiosk.audio().isHushed() === true);
+      check('*** pressing it mutes the screen ***', kiosk.audio().isMuted() === true);
       check('and the button stays LIT and relabels, so whoever finds the screen silent can '
         + 'see why and undo it',
-        btn.dataset.on === '1' && /Sound off/.test(btn.textContent) &&
+        btn.dataset.on === '1' && /Muted/.test(btn.textContent) &&
         btn.getAttribute('aria-pressed') === 'true', btn.textContent);
       btn.click();
       check('pressing again brings the sound back',
-        kiosk.audio().isHushed() === false && btn.dataset.on === '0');
+        kiosk.audio().isMuted() === false && btn.dataset.on === '0');
+      check('there is one mute on the bar, and the sound of each panel folded beside it', root.querySelectorAll('.k-controls [data-act="hush"]').length === 1
+        && root.querySelector('.k-controls [data-act="sound"]')?.getAttribute('aria-expanded') === 'false');
+      kiosk.audio().mute(false);
     }
 
     // default layout from settings: large mirror, top-right; clock bottom-left
@@ -422,7 +425,7 @@ const toTab = (m, id) => {
       // picker. Mike: "Players should be its own tab in settings.")
       // (2026-12-10, deliberately: a Voice tab after Devices. Mike: "Voice settings should probably have their own tab".)
       check('tabs: this screen offers The panel, Sound, Display, Theme, Devices, Voice, People, Players and This screen (no host page here)',
-        tabsNow.map((t) => t.id).join() === 'module,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
+        tabsNow.map((t) => t.id).join() === 'module,access,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
       {
         const pl = kiosk.menu.items().filter((i) => i.tab === 'players');
         const row = pl.find((i) => i.id === 'screen-players');
@@ -474,7 +477,7 @@ const toTab = (m, id) => {
           'claude-page', 'reviews-page', 'screen-lock', 'screen-lock-pin', 'set:barQuietMs', 'set:barShowsItself',
           'set:barWhilePlaying',   // bar while playing (comment below)
           'set:statusIconOffline', 'set:statusIconMusicAway',   // status icons (comment below)
-          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel'].includes(i.id)
+          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel', 'person:gamesReadAloud', 'reply-words'].includes(i.id)
         && !/^set:playAs/.test(String(i.id)));   // play as (row 2.80): the Players tab's rows, outside the lap like 'screen-players'
       // ('person:kid' and 'person:wordLevel', 2026-12-23, word_filter.js "AND PER PERSON": under "Games" on the People tab, beside
       // 'person:start' and left out for the same reason. Checked on their own below.)
@@ -645,6 +648,11 @@ const toTab = (m, id) => {
         check('the person\'s "Usual starting level for games" is on the People tab, under "Games" (2026-10-06)',
           us.length === 2 && us.every((i) => i.tab === 'people') && /Usual starting level for games/.test(us[1]?.label || '') && /^Games: for /.test(us[0]?.label || ''),
           JSON.stringify(us.map((i) => [i.id, i.tab, i.label])));
+        const aloud = kiosk.menu.items().find((i) => i.id === 'person:gamesReadAloud');
+        check('*** "Games read aloud" is there, for this person, and off (game_voice.js) ***', aloud?.tab === 'people' && /No, only shown/.test(aloud.hint || ''),
+          JSON.stringify(aloud && [aloud.tab, aloud.label, aloud.hint]));
+        const rw = kiosk.menu.items().find((i) => i.id === 'reply-words');
+        check('*** "Whose words to offer" is there too, and opens its page (reply_words.js) ***', rw?.tab === 'people' && rw.page === 'reply-words', JSON.stringify(rw && [rw.tab, rw.label, rw.page]));
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
           && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));
@@ -1684,6 +1692,9 @@ const toTab = (m, id) => {
 
     check('*** the bedside screen’s own mic arbiter sees the preference set on the builder page ***',
       JSON.stringify(mk.micPreferred()) === JSON.stringify(seeded), JSON.stringify(mk.micPreferred()));
+    { const { NOTE_MIC } = await import('../hold_to_talk.js'); const d = {};
+      window.dispatchEvent(new CustomEvent(NOTE_MIC, { detail: d }));
+      check('a comment asks this screen which microphone it uses, and how to choose one (row 2.856)', typeof d.value === 'string' && typeof d.pick === 'function', JSON.stringify(d)); }
     check('and the real mic owner instance is reachable for a test the same way audio/camera are',
       typeof mk.micOwner === 'function' && !!mk.micOwner());
     // *** AND IT CHOOSES FROM IT (chat note HP, row 2.408, 2026-12-03). *** The check above passed for two months while
@@ -2169,6 +2180,8 @@ const toTab = (m, id) => {
       // than weakened, when the fix that broke the old blanket check landed. ***
       check('...and specifically NOT A STAGE PANEL — the gap is not secretly still inside one',
         !inGap?.closest?.('.k-stage .k-mod'), inGap?.className);
+      const mark = document.createElement('i'); mark.dataset.editing = ''; cell0.append(mark);
+      check('... while a panel is edited, the edge between them is there to drag', !!document.elementFromPoint(gapX, gapY)?.closest?.('.pl'), document.elementFromPoint(gapX, gapY)?.className); mark.remove();
 
       k.destroy();
     }
@@ -3011,9 +3024,9 @@ const toTab = (m, id) => {
       d.k.menu.close();
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
-      check('its Hush hushes the screen, and BOTH bars say so',
-        d.k.audio().isHushed() === true && bar.querySelector('[data-act="hush"]').textContent === 'Sound off'
-        && d.controls().querySelector('[data-act="hush"]').textContent === 'Sound off');
+      check('its Mute mutes the screen, and BOTH bars say so',
+        d.k.audio().isMuted() === true && bar.querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms'
+        && d.controls().querySelector('[data-act="hush"]').textContent === '🔇 Muted, not alarms');
       bar.querySelector('[data-act="hush"]').click();
       await sleep(40);
       // The long press: a bound switch held down, as the input bus reports it.
@@ -3324,6 +3337,18 @@ const toTab = (m, id) => {
       for (let i = 0; i < 3 && wk.audio().callMode() !== 'together'; i += 1) wk.menu.select();
       check('(setup) back on the default', wk.audio().callMode() === 'together');
       check('wiring, call sound: "how quiet" is an advanced row (not on "The usual")', !item('set:callUnderLevel'));
+
+      // ---- 1c. MUSIC IN GAMES (2026-12-27, game_music_setting.js): one row, every game follows it ----
+      check('*** wiring, music in games: a stop on the one-button walk, on Nimrod\'s songs until somebody chooses ***',
+        walkTo('set:gameMusic') && /Nimrod/.test(item('set:gameMusic')?.hint || ''), String(item('set:gameMusic')?.hint));
+      {
+        let told = 0;
+        const stop = wBus.subscribe('game-music/changed', () => { told += 1; });
+        wk.menu.select();
+        check('*** wiring, music in games: stepping the row tells the games, once ***', told === 1 && /Your music/.test(item('set:gameMusic')?.hint || ''), `${told} ${item('set:gameMusic')?.hint}`);
+        stop();
+        check('(setup) back on the default', stepTo('set:gameMusic', item('set:gameMusic') && 'Nimrod’s songs', 6), String(item('set:gameMusic')?.hint));
+      }
 
       // ---- 2. THE MIXER (row 2.35) ----
       check('wiring, mixer: its rows are advanced (not on "The usual")', !item('set:faderMedia') && !item('set:floorCall'));
@@ -4146,6 +4171,41 @@ const toTab = (m, id) => {
         && probeCtx?.personRow?.()?.voiceRecording === true, 4000));
       check('the recording rows are in the Voice section (and its retention row, since it is on)',
         !!item('set:voiceRecording') && !!item('set:voiceRecordingKeepDays'));
+      // ---- 1b. SAID ONCE IT IS SAVED (2026-12-30, access_save.js): off stops it here at the press; the row says Off when the site has it.
+      {
+        const real = window.fetch, mine = wProfiles.personStateURL(pid, INPUTS_KEY);
+        const hint = () => String(item('set:voiceRecording')?.hint || '');
+        const onSite = async () => (await (await real(mine, { headers: { 'X-Dev-User': wUser } })).json()).data.voiceRecording;
+        let answer = null, go = null;
+        window.fetch = (u, o) => (String(u) === mine && o?.method === 'PUT' && answer ? answer(u, o) : real(u, o));
+        try {
+          const was = hint();
+          answer = async () => { await new Promise((r) => { go = r; }); return new Response('{}', { status: 403 }); };
+          item('set:voiceRecording').run();
+          check('*** recording, turned off: it stops at the press, and the row says "Saving…", not Off ***',
+            await settled(() => !!go && vr.state().recording === false && /Saving/.test(hint()), 4000) && hint().startsWith(was) && pill().hidden, `${was} | ${hint()}`);
+          go();
+          check('*** the site says no: the row stays as it was and says so; this screen has still stopped, and says that ***',
+            await settled(() => /Not saved/.test(hint()), 4000) && hint().startsWith(was) && /has stopped recording/.test(hint())
+            && vr.state().recording === false && (await onSite()) === true, hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('*** saved: then it says off, on the row and on the site ***', await settled(() => !/Saving|Not saved/.test(hint()) && !hint().startsWith(was), 5000)
+            && (await onSite()) === false, hint());
+          answer = async () => { throw new TypeError('Failed to fetch'); };
+          item('set:voiceRecording').run();
+          check('*** turned on with no connection: nothing is recorded, and it says it is not saved ***', await settled(() => /Not saved/.test(hint()), 5000)
+            && vr.state().recording === false && !hint().startsWith(was), hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('...and turned on for real, it records again', await settled(() => hint() === was && vr.state().recording === true && !pill().hidden, 6000), `${hint()} ${JSON.stringify(vr.state())}`);
+          const kid = () => item('person:kid'), kidWas = String(kid()?.hint || '');
+          answer = async () => new Response('{}', { status: 403 });
+          kid().run();
+          check('*** "This is a kid" in the screen’s menu, refused: as it was, and says so ***', await settled(() => /Not saved/.test(kid()?.hint || ''), 5000)
+            && kid().hint.startsWith(kidWas) && kid().value === false, kid()?.hint);
+        } finally { window.fetch = real; }
+      }
       // ---- 1a. STATUS ICONS (2026-10-14, status_icons.js): the strip says what hears, the whole time.
       const glyph = (id) => wbox.querySelector(`.kiosk .live-notices > .status-icons [data-status="${id}"]`);
       check('*** status icons: the strip is the FIRST row of the notice column, and recording has its glyph ***',
@@ -4582,6 +4642,35 @@ const toTab = (m, id) => {
     await sleep(60);
     check('focus back on the panel: its chip is lit and the piece\'s chip is gone',
       !proot.querySelector('[data-mods] [data-piece]') && !!proot.querySelector(`[data-mods] .k-dot.on[data-id="${bPhotos.id}"]`));
+    // 2026-12-27: the concert stage's screen (arrangement.js SPOTS) has a row on the menu, which a switch and a keyboard reach.
+    pk.menu.open();
+    check('a room with no spot has no such row', !pk.menu.items().some((r) => String(r.id).startsWith('spot:')));
+    pk.menu.close();
+    const S = await profiles.create('TEST-stage');
+    const sPhotos = await profiles.addModule(S.id, 'photos'), sTrivia = await profiles.addModule(S.id, 'trivia');
+    await writeSettings(S, { kiosk: { layout: { preset: 'side', slots: [sTrivia.id, null], scene: { kind: 'room', preset: 'concertPlace' },
+      placed: [{ id: sPhotos.id, place: 'scene', slot: 'screen' }] } } });
+    await pk.showScreen(S.id);
+    const onScreen = (id) => !!proot.querySelector(`.rs-mount[data-spot="screen"] [data-placed="${id}"]`);
+    check('(setup) the stage is up, with the photos on its screen', await settled(() => onScreen(sPhotos.id), 6000));
+    pk.menu.open();
+    const spotRow = () => pk.menu.items().find((r) => r.id === 'spot:screen');
+    check('*** the menu has a row for what is on the big screen ***', !!spotRow() && /big screen/.test(spotRow().label) && /Photos/.test(spotRow().hint || ''), JSON.stringify(spotRow()));
+    pk.menu.close();
+    pk.menu.open(); spotRow()?.run?.();
+    const inList = () => document.querySelector(`.chp-dialog [data-chp-pick="${sTrivia.id}"]`);      // its list: each panel on the way used to be put there
+    check('pressing it opens the list, and nothing has moved yet', await settled(() => !!inList(), 4000) && onScreen(sPhotos.id));
+    inList()?.click();
+    check('*** taking a panel puts it there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
+    check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
+    const signRow = () => pk.menu.items().find((r) => r.id === 'signs:shows');
+    const rsNow = () => proot.querySelector('.rs-mount[data-spot="screen"]')?.closest('.rs');
+    const stageWas = rsNow();
+    try { pk.menu.open(); } catch { /* open */ }
+    signRow()?.run?.();
+    check('*** a row says what the scrolling signs show, and pressing it steps to the time, on the same stage ***', await settled(() => rsNow()?.dataset.signShows === 'clock', 4000) && rsNow() === stageWas, JSON.stringify(signRow()));
+    check('...and that is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.scene?.signs?.shows === 'clock'));
+    try { pk.menu.close(); } catch { /* closed */ }
     pk.destroy();
     proot.remove();
   } catch (e) {
@@ -4905,13 +4994,31 @@ const toTab = (m, id) => {
       await remote(S.id, moveIn(a.id, { x: 85 }));
       check(`(setup, ${c.tag}) the screen heard the clashing move`, await pollAsync(() => placedOf(docNow())[a.id]?.x === 85 && shownX(a.id) === 85),
         JSON.stringify(placedOf(docNow())[a.id]));
+      // (2026-12-30) The windows show that move, so a move made from there is a new one, and it is kept.
+      check(`*** ...(${c.tag}) and the edit windows show A where it was put there ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       ed.model.select(a.id);
-      ed.model.set('x', 10);
-      await sleep(900);                                     // the write's debounce and its PUT
+      ed.model.set('x', 60);
+      check(`*** ${c.name}: a move of A made after that is saved ***`, await pollAsync(async () => (await savedPlaced())[a.id]?.x === 60) && !k.note(), `${JSON.stringify(await savedPlaced())} ${k.note()}`);
+      await sleep(400);
+      // The clash: the other device's move is saved while this screen's own is on its way, so neither has heard of the other.
+      const realFetch = window.fetch;
+      let letGo, holding = false;
+      const go = new Promise((r) => { letGo = r; });
+      window.fetch = async (url, init = {}) => {
+        if (!holding && init.method === 'PUT' && String(url).includes(urlOf(S.id))) { holding = true; await go; }
+        return realFetch(url, init);
+      };
+      try {
+        ed.model.set('x', 10);
+        check(`(setup, ${c.tag}) this screen's move is on its way`, await pollAsync(() => holding));
+        await remote(S.id, moveIn(a.id, { x: 85 }));
+      } finally { window.fetch = realFetch; letGo(); }
+      await sleep(900);                                     // the refused PUT, and the merged one
       const after = await savedPlaced();
       check(`*** ${c.name}: a clash keeps the other device's place for A on the server (B's stays) ***`,
         after[a.id]?.x === 85 && after[b.id]?.x === 20, JSON.stringify(after));
       check(`...(${c.tag}) the screen shows A there`, await pollAsync(() => shownX(a.id) === 85), String(shownX(a.id)));
+      check(`*** ...(${c.tag}) and so do the edit windows ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       check(`*** ...(${c.tag}) and the quiet line says the move made here was not kept ***`,
         await pollAsync(() => /not kept/.test(k.note() || '') && /the layout/.test(k.note() || '') && /another device/.test(k.note() || ''), 4000),
         String(k.note()));
@@ -4963,6 +5070,34 @@ const toTab = (m, id) => {
       check(`*** a still theme chosen from the room's card (${stillId}): the room goes, the clock stays on the screen ***`,
         await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout; return !!L && !L.scene && ((L.placed || []).some((e) => e.id === a.id) || (L.slots || []).includes(a.id)); }, 8000),
         JSON.stringify((await readOf(S.id)).kiosk?.layout));
+      try { k.closeEditView(); } catch { /* not open */ }
+      k.destroy();
+      root.remove();
+    }
+
+    // ---- 2026-12-27: YOUR PICTURES BEHIND THE PANELS, chosen from the same list ----
+    {
+      const S = await profiles.create('TEST-behind');
+      const a = await profiles.addModule(S.id, 'trivia');
+      await remote(S.id, () => ({ kiosk: { layout: { preset: 'full', slots: [a.id] } } }));
+      const root = box();
+      const kbus = createBus();
+      const k = await mountKiosk(root, { user: USER, profileId: S.id, profiles, bus: kbus });
+      const A = () => k.arrangement?.();
+      await settled(() => k.slotLayout()?.slots?.[0] === a.id, 8000);
+      kbus.publish('shell/edit-panel', { id: 'scene:background', on: true, from: 'menu' });
+      await settled(() => !!A()?.editSelection?.()?.fields?.find((f) => f.key === 'background'), 6000);
+      A().editSelection().set('background', 'room:ownPictures');
+      const photo = async () => (await profiles.get(S.id)).modules.find((m) => m.type === 'photos') || null;
+      check('*** your pictures, with no Photos panel here: one is added, behind, and Trivia stays in front ***',
+        await pollAsync(async () => { const L = (await readOf(S.id)).kiosk?.layout, p = await photo(); return !!p && L?.slots?.[0] === a.id && L.placed?.[0]?.id === p.id && L.placed[0].slot === 'behind'; }, 8000),
+        JSON.stringify((await readOf(S.id)).kiosk?.layout));
+      check('...it is drawn as big as the screen', await settled(() => !!root.querySelector('.rs-fill [data-placed]') && !!root.querySelector('.k-cell[data-slot="0"] .k-mod'), 8000));
+      const depth = (el) => Number(getComputedStyle(el).zIndex) || 0, sceneL = () => root.querySelector('.k-placed-scene');
+      check('*** while it is edited it is in front of the panels, card and all; Done puts it back ***', await settled(() => A()?.editing?.()?.id === 'scene:room' && depth(sceneL()) > 200, 4000)
+        && (() => { A().editPanel('scene:room', false); return depth(sceneL()) < 200; })(), String(depth(sceneL())));
+      const ps = createState({ url: profiles.stateURL(S.id, (await photo())?.id), user: USER }); await ps.load();
+      check('...and its pictures fill it', ps.get()?.fit === 'cover', JSON.stringify(ps.get())); ps.destroy();
       try { k.closeEditView(); } catch { /* not open */ }
       k.destroy();
       root.remove();
@@ -5812,6 +5947,8 @@ const toTab = (m, id) => {
     check('*** a screen with Rhythm tiles: "can flash quickly" over that panel, once - and none over the clock ***',
       await settled(() => notes().length === 1, 6000) && /Rhythm tiles can flash quickly/.test(notes()[0].textContent),
       notes().map((n) => n.textContent).join(' | '));
+    [...notes()[0].querySelectorAll('button')].find((b) => b.textContent === 'Flash limit').click();
+    check('*** its "Flash limit" opens the settings at that row ***', await settled(() => fk.menu.isOpen() && fk.menu.focusId() === 'set:flashLimitPerSecond', 3000), String(fk.menu.focusId()));
     fk.destroy();
     froot.replaceChildren();
     fk = await mountKiosk(froot, { user: USER, profileId: fs.id, profiles: fProfiles, bus: createBus() });

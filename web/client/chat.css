@@ -20,7 +20,7 @@
 .cv-card{display:block;position:relative;container-type:size;width:min(17rem,70cqi);aspect-ratio:5/7;margin:4px 0}
 .cv-card>.gc-card{position:absolute;inset:0;height:auto;max-width:none}
 .cv-log{container-type:inline-size}
-.cv-pick{flex:0 1 auto;min-height:9em;max-height:60%;overflow:auto;padding:8px;border:2px solid var(--border);border-radius:12px;background:var(--surface)}
+.cv-pick{flex:0 1 auto;min-height:9em;max-height:60%;overflow:auto;padding:8px;border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none)}
 .pp-chat .cv-pick{max-height:22em}
 .cv-pick .pp-grid{max-height:none;overflow:visible}
 .cv-peek{flex:1 0 100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -39,7 +39,7 @@
 .pp-chat .cv{height:auto}
 .pp-chat .cv-log{max-height:24em}
 /* 44px: a fingertip. */
-.cv-btn{min-height:44px;padding:6px 12px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.cv-btn{min-height:44px;padding:6px 12px;border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left}
 a.cv-btn{display:inline-flex;align-items:center;text-decoration:none}
 .cv-btn.is-go{border-color:var(--accent,var(--text))}
 .cv-row{min-width:0}

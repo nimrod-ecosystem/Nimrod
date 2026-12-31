@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>maker_names and maker_bar: names anything can call, and a made module's bar</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Names anything can call, and a made module’s bar (row 2.894)</h1>
+<p>No server needed. Mike, 2026-12-29: “this function is called rewind, and then anything throughout the whole node tree that calls rewind in that ends up
+being that function”. maker_names.js and maker_bar.js, with the real wires (link_runner.js) and the real bar helper (panel_buttons.js).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createPorts } from '../ports.js';
+import { linkTopic, normalizeLink } from '../links.js';
+import { createLinkRunner } from '../link_runner.js';
+import { VERBS, FOCUS_VERBS, MASTER_VERBS } from '../actions.js';
+import { createMarkedButtons } from '../panel_buttons.js';
+import { createControlWalk } from '../control_walk.js';
+import { NAMES, NAMES_MAX, NAME_LONG, ANSWERS, cleanNames, endOfNames, findName, groupsAround, addName, renameName, dropName, nameUse, answers, reaches, callName, placeWires } from '../maker_names.js';
+import { BAR, BAR_MAX, BAR_EASY, cleanBar, endOfBar, addButton, dropButton, moveButton, relabelButton, barAdvice, nearButtons, mountBar } from '../maker_bar.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; if (ok) passed++; else failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const J = JSON.stringify, same = (a, b) => J(a) === J(b), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const W = (a, b) => { const [fi, fp] = a.split('/'), [ti, tp] = b.split('/'); return { from: { instance: fi, port: fp }, to: { instance: ti, port: tp } }; };
+const sig = (id, direction) => ({ id, direction, class: 'event', type: 'signal' });
+const PARTS = { b1: [sig('pressed', 'out')], b2: [sig('pressed', 'out')], tape: [sig('back', 'in'), sig('moved', 'out')], sound: [sig('play', 'in')],
+  level: [{ id: 'value', direction: 'out', class: 'continuous', type: 'number', range: [0, 1] }] };
+
+/** A made module playing: its parts, its names, its bar, and its wires. `did` is what happened, in order. */
+function play({ names = {}, bar = [], wires = [], bus = createBus() }) {
+  const ends = { ...Object.fromEntries(Object.entries(PARTS).map(([id, ports]) => [id, createPorts({ rootBus: bus, instanceId: id, manifest: { ports } })])) }, did = [];
+  for (const id of Object.keys(PARTS)) for (const p of PARTS[id]) if (p.direction === 'in') ends[id].on(p.id, () => did.push(`${id}/${p.id}`));
+  const both = (e) => (e ? [...e.sends, ...e.takes] : []), of = (id) => (id.endsWith(NAMES) ? both(endOfNames(names)) : id.endsWith(BAR) ? both(endOfBar(bar)) : ends[id]?.declared || []);
+  const runner = createLinkRunner({ rootBus: bus, store: { all: () => wires.map(normalizeLink) }, portsOf: of });
+  runner.start();
+  return { bus, ends, did, runner, press: (id) => ends[id].emit('pressed', true), stop: () => { runner.destroy(); Object.values(ends).forEach((p) => p.dispose()); } };
+}
+
+try {
+  // ---- what is kept ----
+  check('names from anywhere: nothing, a list, or words give an empty one', [null, undefined, [], 'x', 4].every((x) => same(cleanNames(x), {})));
+  check('*** only what a name can have is kept ***', same(cleanNames({ rewind: { label: ' Re\nwind ', code: 'alert(1)', verb: 'pause' }, 'Bad Id': { label: 'x' }, two: 4, three: {} }),
+    { rewind: { label: 'Re wind', verb: 'pause' }, three: { label: 'three' } }), J(cleanNames({ rewind: { label: ' Re\nwind ', code: 'alert(1)', verb: 'pause' }, three: {} })));
+  check('...a verb it may not answer is dropped, and so is a group that is not one', same(cleanNames({ a: { label: 'A', verb: 'next', in: '../x' }, b: { label: 'B', in: 'g1' } }), { a: { label: 'A' }, b: { label: 'B', in: 'g1' } }));
+  const odd = cleanNames(JSON.parse('{"__proto__":{"label":"x"},"constructor":{"label":"C"}}'));
+  check('...and a name called what every object has is only a name', same(Object.keys(odd), ['constructor']) && findName({}, 'constructor') === null && same(renameName({}, 'constructor', 'x'), {}));
+  check('...long words are cut, and there is a most', cleanNames({ a: { label: 'x'.repeat(200) } }).a.label.length === NAME_LONG
+    && Object.keys(cleanNames(Object.fromEntries(Array.from({ length: NAMES_MAX + 9 }, (_, i) => [`n${i}`, {}])))).length === NAMES_MAX);
+  check('cleaning twice changes nothing', (() => { const a = cleanNames({ a: { label: 'A', in: 'g', verb: 'rewind' } }), b = cleanBar([{ key: 'a', label: 'A' }]); return same(cleanNames(a), a) && same(cleanBar(b), b); })());
+
+  // ---- making one ----
+  let n = addName({}, 'Rewind');
+  check('a new name', n.id === 'rewind' && same(n.names, { rewind: { label: 'Rewind' } }));
+  check('...the same words again are the same name, whatever the capitals', addName(n.names, 'REWIND').id === 'rewind' && Object.keys(addName(n.names, 'REWIND').names).length === 1);
+  check('...no words, no name, and it says why', addName({}, '  ').id === null && !!addName({}, '  ').why);
+  check('...words with no plain letters still get an id', /^[a-z]/.test(addName({}, '¡¿ 123').id) && addName({}, 'Épée').id === 'epee', addName({}, '¡¿ 123').id);
+  const twelve = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`g${i}`, { name: `G${i}`, ...(i ? { in: `g${i - 1}` } : {}) }]));
+  check('*** twelve layers down, the name at the top is found ***', findName(n.names, 'rewind', { groups: twelve, at: 'g11' }) === 'rewind' && groupsAround(twelve, 'g11').length === 13);
+  const inner = addName(n.names, 'Rewind', { at: 'g3' });
+  check('*** a group with its own Rewind keeps it, for itself and what is inside it, and nobody else ***', inner.id === 'rewind-2' && findName(inner.names, 'Rewind', { groups: twelve, at: 'g9' }) === 'rewind-2'
+    && findName(inner.names, 'Rewind', { groups: twelve, at: 'g2' }) === 'rewind' && findName(inner.names, 'Rewind') === 'rewind');
+  check('...groups that are inside each other do not go round', groupsAround({ a: { in: 'b' }, b: { in: 'a' } }, 'a').length === 3);
+
+  // ---- calling it ----
+  const wires = [W('b1/pressed', 'names/rewind'), W('b2/pressed', 'names/rewind'), W('names/rewind', 'tape/back'), W('names/rewind', 'sound/play')];
+  let g = play({ names: n.names, wires });
+  g.press('b1');
+  check('*** a press calls the name, and the name does both things, in order ***', same(g.did, ['tape/back', 'sound/play']), J(g.did));
+  g.press('b2');
+  check('...and so does anything else that calls it', g.did.length === 4);
+  let path = null; const off = g.bus.subscribe(linkTopic(g.bus, { instance: 'tape', port: 'back' }), (e) => { path = e.provenance.map((p) => p.source); });
+  g.press('b1'); off();
+  check('*** the path it came by is whole: the button, the name, the tape ***', same(path, ['b1/pressed', 'names/rewind', 'tape/back']), J(path));
+  g.did.length = 0; callName(g.bus, 'rewind', { from: 'a rule' });
+  check('called with no wire: the same', same(g.did, ['tape/back', 'sound/play']), J(g.did));
+  check('every wire says it can carry', g.runner.status().every((s) => s.ok), J(g.runner.status().filter((s) => !s.ok)));
+  g.stop();
+  const said = renameName(n.names, 'rewind', 'Go back');
+  g = play({ names: said, wires }); g.press('b1');
+  check('new words for it, and what calls it still does', said.rewind.label === 'Go back' && g.did.length === 2); g.stop();
+
+  // ---- round and round ----
+  const two = addName(n.names, 'Start').names;
+  g = play({ names: two, wires: [W('b1/pressed', 'names/rewind'), W('names/rewind', 'names/start'), W('names/start', 'names/rewind'), W('names/rewind', 'tape/back'), W('names/start', 'sound/play')] });
+  g.press('b1');
+  check('*** two names that call each other: each happens once for one press ***', same([...g.did].sort(), ['sound/play', 'tape/back']), J(g.did));
+  check('...and it is counted, so somebody can be told', g.runner.status().some((s) => s.hopLimited > 0));
+  g.did.length = 0; g.press('b1'); check('...and the next press works as the first did', g.did.length === 2, J(g.did));
+  g.did.length = 0; callName(g.bus, 'rewind'); check('...called with no wire too', g.did.length === 2, J(g.did)); g.stop();
+  g = play({ names: n.names, wires: [W('b1/pressed', 'names/rewind'), W('names/rewind', 'tape/back'), W('tape/moved', 'names/rewind')] });
+  g.ends.tape.on('back', () => g.ends.tape.emit('moved', true)); g.press('b1');
+  check('*** a name that ends up calling itself through a part: once ***', g.did.length === 1, J(g.did)); g.stop();
+
+  // ---- a name Nimrod has ----
+  check('*** Rewind here answers Nimrod’s own Rewind ***', same(answers(n.names), { rewind: 'rewind' }));
+  check('...also when a group’s own had the id first', same(answers(addName(addName({}, 'Rewind', { at: 'g' }).names, 'Rewind').names), { rewind: 'rewind-2' }));
+  check('*** nothing takes what one switch walks with, or the volume, or the panels ***', ['next', 'prev', 'select', 'back', 'menu', 'close', ...MASTER_VERBS, ...FOCUS_VERBS.map((v) => v.id)].every((id) => !ANSWERS.some((v) => v.id === id))
+    && same(answers(cleanNames({ next: { label: 'Next' }, select: { label: 'Select' } })), {}) && ANSWERS.some((v) => v.id === 'launch') && VERBS.length > 0);
+
+  // ---- taking one away ----
+  const use = nameUse(wires, 'rewind'), gone = dropName(n.names, wires, 'rewind');
+  check('who calls it, and what it does', use.calledBy.length === 2 && use.does.map((e) => e.instance).join() === 'tape,sound');
+  check('taken away, its wires go with it, and no others', same(gone, { names: {}, wires: [] }) && dropName(n.names, [...wires, W('b1/pressed', 'sound/play')], 'rewind').wires.length === 1);
+  check('nothing on the list: no end for a wire', endOfNames({}) === null && endOfBar([]) === null);
+
+  // ---- the bar's list ----
+  check('a bar from anywhere: made safe', same(cleanBar({}), []) && same(cleanBar([{ key: 'a', label: 'A', near: false, x: 1 }, { key: 'a', label: 'again' }, { key: '<b>' }, null, { key: 'c' }]), [{ key: 'a', label: 'A' }, { key: 'c', label: 'c' }]));
+  let b = addButton([], 'Go back', { name: 'rewind' });
+  check('*** a button that calls a name comes with its wire ***', same(b.bar, [{ key: 'rewind', label: 'Go back' }]) && same(b.wire, W('bar/rewind', 'names/rewind')), J(b));
+  b = addButton(addButton(b.bar, 'Launch').bar, 'Launch');
+  check('...two with the same words are two buttons', b.bar.map((x) => x.key).join() === 'rewind,launch,launch-2' && b.wire === null);
+  check('moved earlier and later, and no further than the end', moveButton(b.bar, 'launch', -1).map((x) => x.key).join() === 'launch,rewind,launch-2' && moveButton(b.bar, 'rewind', -1) === b.bar && moveButton(b.bar, 'nope', 1) === b.bar);
+  check('new words', relabelButton(b.bar, 'launch', 'Go!')[1].label === 'Go!' && relabelButton(b.bar, 'launch', ' ') === b.bar);
+  const cut = dropButton(b.bar, [W('bar/launch', 'tape/back'), W('level/value', 'bar/launch.can'), W('bar/launch-2', 'tape/back')], 'launch');
+  check('taken away with its own wires, and not the ones of a key that starts the same', cut.bar.length === 2 && cut.wires.length === 1 && cut.wires[0].from.port === 'launch-2', J(cut));
+  check(`more than ${BAR_EASY}: advice, not a stop`, barAdvice(b.bar) === '' && barAdvice(Array(BAR_EASY + 1).fill(b.bar[0])) !== '' && cleanBar(Array.from({ length: 99 }, (_, i) => ({ key: `k${i}` }))).length === BAR_MAX);
+  const deep = [W('bar/a', 'names/x'), W('names/x', 'names/y'), W('names/y', 'names/x'), W('names/y', 'mic/listen'), W('bar/b', 'tape/back')], opens = (e) => e.instance === 'mic';
+  check('*** a button that opens a microphone, two names away, is for somebody at the screen ***', same([...nearButtons([{ key: 'a' }, { key: 'b' }], deep, opens)], ['a']) && reaches(deep, { instance: 'bar', port: 'a' }).length === 1);
+
+  // ---- drawn, pressed, and told ----
+  const bar = addButton(addButton([], 'Go back', { name: 'rewind' }).bar, 'Quiet').bar;
+  g = play({ names: n.names, bar, wires: [W('bar/rewind', 'names/rewind'), W('names/rewind', 'tape/back'), W('level/value', 'bar/rewind.can')] });
+  const box = document.createElement('div'); document.body.append(box);
+  const marked = createMarkedButtons({ instanceId: 'made-1', bus: { publish: () => {} } }); marked.attach(box);
+  const m = mountBar(box, { rootBus: g.bus, bar, near: new Set(['quiet']) });
+  await sleep(20);
+  check('*** its buttons are on the bar’s list, in order ***', same(marked.impl.barButtons(), [{ key: 'rewind', label: 'Go back', on: false, off: false }, { key: 'quiet', label: 'Quiet', on: false, off: false, near: true }]), J(marked.impl.barButtons()));
+  marked.impl.barCarries(true); marked.impl.barPress('rewind');
+  check('*** a press on the bar calls the name ***', same(g.did, ['tape/back']), J(g.did));
+  const walk = createControlWalk(box);
+  check('...and one switch walks them while the bar has them', walk.stops().length === 2, String(walk.stops().length)); walk.destroy();
+  g.ends.level.emit('value', 0); marked.impl.barPress('rewind');
+  check('*** told 0, it is gray and does nothing; told more, it works again ***', marked.impl.barButtons()[0].off === true && g.did.length === 1 && (() => { g.ends.level.emit('value', 0.4); marked.impl.barPress('rewind'); return g.did.length === 2; })());
+  const tell = (port, value) => g.bus.publish(linkTopic(g.bus, { instance: BAR, port }), { value });
+  tell('quiet.chosen', 1); check('chosen: a tick, for that one only', marked.impl.barButtons()[1].chosen === true && !('chosen' in marked.impl.barButtons()[0]));
+  tell('quiet.showing', 0); check('taken off the bar, and put back', marked.impl.barButtons().length === 1 && (() => { tell('quiet.showing', 1); return marked.impl.barButtons().length === 2; })());
+  m.destroy(); tell('quiet.showing', 0);
+  check('at the end nothing is left, and nothing is remembered', box.children.length === 0 && marked.impl.barButtons() === null);
+  g.ends.level.emit('value', 0); m.destroy();
+  const again = mountBar(box, { rootBus: g.bus, bar }); check('...the next one starts from the project', again.el.children[1].hidden === false); again.destroy();
+  marked.destroy(); box.remove(); g.stop();
+
+  // ---- two on one dashboard ----
+  const bus = createBus(), put = (id) => play({ names: n.names, bus, wires: placeWires([W('names/rewind', id === 'made-1' ? 'tape/back' : 'sound/play')], id) });
+  const one = put('made-1'), other = put('made-2');
+  callName(bus, 'rewind', { instance: 'made-1.names' });
+  check('*** two made modules side by side: each has its own Rewind ***', same(one.did, ['tape/back']) && !other.did.includes('sound/play'), `${J(one.did)} ${J(other.did)}`);
+  check('...and a thing that is not a name or the bar keeps its address', same(placeWires([W('b1/pressed', 'bar/a.can')], 'm')[0], W('b1/pressed', 'm.bar/a.can')));
+  one.stop(); other.stop();
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String((err && err.stack) || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

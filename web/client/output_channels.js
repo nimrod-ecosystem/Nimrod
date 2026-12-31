@@ -24,6 +24,8 @@
 import { speak, cancel as cancelSpeech } from './voice.js';
 import { createRemoteChannel } from './output_remote.js';
 import { withTone, withAside } from './tone.js';
+import { spokenFor } from './say_aloud.js';
+import { shortSoundLevel } from './audio_bus.js';
 
 // ---------------------------------------------------------------------------------
 // SPEECH - the one that must be exclusive.
@@ -76,18 +78,26 @@ export function createSpeechChannel({
 } = {}) {
   const missingClips = new Set();
   // The voice tier itself makes no sound of its own - it exists so everything else can hear
-  // that it is talking. No onGain: nothing ducks a voice.
-  audio?.register?.(audioId, { tier: 'voice' });
+  // that it is talking. Nothing ducks a voice, so the only level that matters here is 0: Mute, a panel muted, or another panel's solo,
+  // in the middle of a sentence. An utterance's volume cannot be changed once it has started, so the sentence ends there.
+  let cut = null;                  // ends the words being said now
+  const onGain = (l) => {
+    const mine = cut;
+    if (l === 0 && mine) Promise.resolve().then(() => { if (cut === mine) mine(); });   // after the bus has finished: ending starts the next one
+  };
+  audio?.register?.(audioId, { tier: 'voice', onGain });
   const aacId = `${audioId}-aac`;
-  audio?.register?.(aacId, { tier: 'voice', channel: 'aac' });
+  audio?.register?.(aacId, { tier: 'voice', channel: 'aac', onGain });
   const isAac = (item) => !!(item && item.source && Array.isArray(aacSources) && aacSources.includes(item.source));
 
   // The level to speak at. The mixer's channel level when the bus has one (fader x master, lifted
   // to the channel's floor); the master alone on an older bus. Anything that goes wrong is full
   // volume - for her words above all.
-  function levelFor(aac) {
+  // The board's words are a person speaking (audio_bus.js THROUGH 'voice'): Mute and a solo leave them, muting the board's own panel does not.
+  const whose = (item) => ({ owner: item?.owner ?? null, within: item?.within ?? null, through: isAac(item) ? 'voice' : item?.through ?? null });
+  function levelFor(aac, item) {
     try {
-      if (typeof audio.channelLevel === 'function') return Number(audio.channelLevel(aac ? 'aac' : 'voice'));
+      if (typeof audio.channelLevel === 'function') return Number(audio.channelLevel(aac ? 'aac' : 'voice', whose(item)));
       return Number(audio.master());
     } catch { return 1; }
   }
@@ -105,15 +115,17 @@ export function createSpeechChannel({
     const sid = aac ? aacId : audioId;
     let volume = 1;
     if (audio && (typeof audio.channelLevel === 'function' || typeof audio.master === 'function')) {
-      const m = levelFor(aac);
+      const m = levelFor(aac, item);
       volume = Number.isFinite(m) ? Math.max(0, Math.min(1, m)) : 1;
     }
     // (2026-12-02, tone.js ASIDE) a recording said as an aside: quieter (its speed is its own).
     if (item && item.data && item.data.aside) volume = withAside({}, volume).volume;
+    audio?.setOwner?.(sid, whose(item));
     audio?.setActive?.(sid, true);
     let said = null;
     try { said = screenSpeech?.begin?.(item.text) ?? null; } catch (err) { console.error('speech: screen speech', err); }
     const quiet = () => {
+      cut = null;
       audio?.setActive?.(sid, false);
       if (said !== null) { try { screenSpeech?.end?.(said); } catch (err) { console.error('speech: screen speech', err); } said = null; }
     };
@@ -127,6 +139,7 @@ export function createSpeechChannel({
     const clipMs = Number(item && item.data && item.data.clipMs);
     const guard = setTimer(() => end(), Number.isFinite(clipMs) && clipMs > 0 ? Math.max(maxMs, clipMs + clipSlackMs) : maxMs);
     function end() { if (finished) return; finished = true; clearTimer(guard); stopEl(); quiet(); done(); }
+    cut = end;
     function toVoice() {
       if (finished) return;
       finished = true; clearTimer(guard); stopEl(); quiet();
@@ -187,7 +200,7 @@ export function createSpeechChannel({
       const aac = isAac(item);
       const sid = aac ? aacId : audioId;
       if (audio && (typeof audio.channelLevel === 'function' || typeof audio.master === 'function')) {
-        const m = levelFor(aac);
+        const m = levelFor(aac, item);
         opts.volume = Number.isFinite(m) ? m : 1;
       }
       // A caller's OWN voice choice, carried through `data.voice`, wins over the person's
@@ -204,17 +217,20 @@ export function createSpeechChannel({
       if (item.data && item.data.aside) toned = withAside(toned.pref, toned.volume);
       const v = toned.pref;
       if (toned.volume !== undefined) opts.volume = toned.volume;
-      const u = speak(item.text, v, opts);
+      // (say_aloud.js) a lesson's line is given to the voice as it should sound; the message keeps the written words.
+      const u = speak(spokenFor(item), v, opts);
       if (!u) { done(); return null; }
 
       // Ducked for the sentence, and released on EVERY exit below - including the watchdog.
       // A voice tier left active because an utterance never fired `onend` would hold the
       // music down forever, which is the same stuck-switch disease the input bus has a
       // watchdog for, pointed at the speaker.
+      audio?.setOwner?.(sid, whose(item));
       audio?.setActive?.(sid, true);
       let said = null;
       try { said = screenSpeech?.begin?.(item.text) ?? null; } catch (err) { console.error('speech: screen speech', err); }
       const quiet = () => {
+        cut = null;
         audio?.setActive?.(sid, false);
         if (said !== null) { try { screenSpeech?.end?.(said); } catch (err) { console.error('speech: screen speech', err); } said = null; }
       };
@@ -226,6 +242,7 @@ export function createSpeechChannel({
       const end = () => { if (finished) return; finished = true; clearTimer(guard); stopWatch(); quiet(); done(); };
       u.onend = end;
       u.onerror = end;
+      cut = () => { try { cancelSpeech(synth || undefined); } catch { /* already quiet */ } end(); };
 
       const engine = synth || (typeof window !== 'undefined' ? window.speechSynthesis : null);
       if (pollMs > 0 && engine && typeof engine.speaking === 'boolean') {
@@ -314,7 +331,8 @@ const TONES = {
 /** (KE 3 d) For the suites: the notes a verb's earcon plays. */
 export const earconOf = (verb) => (TONES[verb] || TONES.notify);
 
-export function createSoundChannel({ context = null, gain = 0.12 } = {}) {
+// `level(item)`: how loud now, 0 to 1 (audio_bus.js shortSoundLevel: the screen's volume, and Mute). None: as made.
+export function createSoundChannel({ context = null, gain = 0.12, level = null } = {}) {
   let ctx = context;
   const ensure = () => {
     if (ctx) return ctx;
@@ -329,6 +347,11 @@ export function createSoundChannel({ context = null, gain = 0.12 } = {}) {
     concurrency: 2,
     available: () => !!ensure(),
     present(item, { done }) {
+      let lv = 1;
+      // (a caller with no bus of its own to give this channel hands it on the item: `audio`)
+      try { if (typeof level === 'function') lv = Number(level(item)); else if (item.audio) lv = shortSoundLevel(item.audio, item); } catch { lv = 1; }
+      if (!Number.isFinite(lv)) lv = 1;
+      if (!(gain * lv > 0.0002)) { done(); return null; }
       const audio = ensure();
       if (!audio) { done(); return null; }
       // Browsers suspend an AudioContext created before a user gesture. Resuming is
@@ -345,7 +368,7 @@ export function createSoundChannel({ context = null, gain = 0.12 } = {}) {
         osc.type = type;
         osc.frequency.value = freq;
         vol.gain.setValueAtTime(0, t);
-        vol.gain.linearRampToValueAtTime(gain, t + attack);
+        vol.gain.linearRampToValueAtTime(gain * lv, t + attack);
         vol.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         osc.connect(vol).connect(audio.destination);
         osc.onended = () => { left -= 1; if (!left) done(); };   // done once, when the last note ends
@@ -379,7 +402,7 @@ export function defaultChannels({ mount = null, pref = () => ({}), events = null
   if (speech.available()) {
     out.speech = captions && typeof captions.tap === 'function' ? captions.tap(speech) : speech;
   }
-  const sound = createSoundChannel();
+  const sound = createSoundChannel({ level: (item) => (audio ? shortSoundLevel(audio, item) : 1) });
   if (sound.available()) out.sound = sound;
   if (mount) out.screen = createScreenChannel({ mount });
   return out;

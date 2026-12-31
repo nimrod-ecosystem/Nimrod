@@ -41,12 +41,14 @@
 // never revoked is how every access-control system decays into everyone-can-do-everything.
 // "Forever" is a real case — family — so it is a choice, not a default.
 
+import { isoWords } from './date_words.js';
 import { connectDrive, DRIVE_VERBS } from './drive.js';
 import { VERBS, FOCUS_VERBS, verbTopic } from './actions.js';
 import { mountIntercomApprovals } from './intercom_approvals.js';
 import { mountNoteVisit, mountNoteWriters } from './note_visit.js';
 import { mountFollowView } from './follow_view.js';   // watch along (row 2.79): play what their screen plays, in step
-import { mountScreenPermissions } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
+import { NOT_SAVED } from './access_save.js';
+import { mountScreenPermissions, LISTS_SIGNED_IN, LISTS_NOT_READ } from './screen_permissions.js';   // who may see, drop in, the guardian set (2026-10-12)
 import { INPUTS_KEY } from './input_runtime.js';
 import { authHeaders } from './auth.js';
 
@@ -58,6 +60,16 @@ async function whoamiFromServer(user) {
     if (!r.ok) return null;
     return (await r.json())?.user || null;
   } catch { return null; }
+}
+
+// May the lists of who may do what be changed from here? No on a screen in a room with nobody signed in on it (app.py
+// _screen_may_change). Yes when the site could not say: a change it refuses is refused there.
+async function canChangeFromServer(user) {
+  try {
+    const r = await fetch('/api/me', { headers: authHeaders(user), credentials: 'same-origin' });
+    const me = r.ok ? await r.json() : null;
+    return !(me?.screen === true && me.signed_in !== true);
+  } catch { return true; }
 }
 
 // What this login may do on a person's screens (app.py /api/drive/may), or null when the site could not say.
@@ -111,6 +123,12 @@ export const DAY_CHOICES = [
   { days: 0, label: 'as long as I allow it' },
 ];
 
+/** Why giving or ending access did not work. 403: a browser with a screen's key and nobody signed in (claims.py "screen-change"). */
+export const grantWhy = (err, read = true) => (err?.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.'
+  // No answer: the list read again afterwards says it did not go in, or (`read` false) nobody could be asked.
+  : !err?.status ? (read ? `${NOT_SAVED} The site did not answer. Try again in a little while.`
+    : 'The site did not answer, so this page can’t tell whether that was saved. Open this page again in a little while to see.') : String(err?.message || err));
+
 export function mountRemote(root, {
   personId = '',
   personName = '',
@@ -134,10 +152,14 @@ export function mountRemote(root, {
   // "CHECK IN QUIETLY" (2026-10-14, checkin.js): what this login may do on a person's screens - the site's answer, or
   // null. Shown only on a plain yes. `mayFor: null` turns it off; a test hands in its own.
   mayFor = (id) => mayFromServer(id, user),
+  canChange = () => canChangeFromServer(user),
 } = {}) {
   let link = null;
   let padTimer = null;        // row 2.83: the hold after a button press
   let grants = [];
+  let grantsRead = false;     // the list below came from the site: until it has, nothing is said about who is on it
+  let rowRead = false;        // the same for the person's own row, where the other lists are
+  let fixed = false;          // the lists are shown here and changed somewhere else (canChange)
   let shared = [];
   let target = { id: personId, name: personName, mine: true };
   let state = 'offline';
@@ -158,6 +180,7 @@ export function mountRemote(root, {
       <div class="r-who" data-shared></div>
       <div class="r-status" data-status></div>
       <div class="r-pad" data-pad></div>
+      <p class="h-hint"><a data-phone-bar href="./phone_bar.html">Use this phone as their screen’s bar and trackpad</a> (beta)</p>
       <label class="r-fwd">
         <input type="checkbox" data-forward>
         <span>Send what <b>I</b> press — my keyboard and switches control their screen</span>
@@ -201,24 +224,24 @@ export function mountRemote(root, {
       <p class="h-hint">Anyone you add here can control this site on your device, from their own device, without you
         being there. They may also call these screens, unless you untick “May call” for them below. To let someone
         call without controlling anything, add them under “Who may call” below instead. A call waits for somebody at
-        the screen to answer, unless you let them drop in. Whoever is at the screen sees when someone is controlling
+        the screen to answer, unless you tick “Auto answer” for them. Whoever is at the screen sees when someone is controlling
         it.</p>
-      <form class="h-new" data-grant-form>
+      ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : `<form class="h-new" data-grant-form>
         <input type="email" data-subject placeholder="their sign-in email" aria-label="who" required>
         <input type="text" data-label placeholder="what for (optional)" aria-label="note" maxlength="120">
         <select data-days aria-label="for how long">
           ${DAY_CHOICES.map((c) => `<option value="${c.days}"${c.days === 30 ? ' selected' : ''}>for ${c.label}</option>`).join('')}
         </select>
         <button type="submit" class="h-btn h-primary">Allow</button>
-      </form>
+      </form>`}
       <p class="r-msg" data-grant-msg></p>
-      ${grants.length ? `<ul class="r-list">${grants.map((g) => `
+      ${!grantsRead ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : grants.length ? `<ul class="r-list">${grants.map((g) => `
         <li>
           <b>${esc(g.subject_id)}</b>
           ${g.label ? `<span class="h-hint"> — ${esc(g.label)}</span>` : ''}
-          <span class="h-hint"> ${g.expires_at ? `until ${esc(String(g.expires_at).slice(0, 10))}` : 'until you take it back'}</span>
+          <span class="h-hint"> ${g.expires_at ? `until ${esc(isoWords(g.expires_at))}` : 'until you take it back'}</span>
           ${String(g.role || '') === 'caller' ? '<span class="h-hint"> — may call only, not control</span>' : ''}
-          <button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>
+          ${fixed ? '' : `<button class="h-btn h-danger p-small" data-revoke="${esc(g.id)}">Take it back</button>`}
         </li>`).join('')}</ul>`
         : '<p class="h-hint">Nobody yet. Only you can control these screens.</p>'}`;
   }
@@ -261,30 +284,28 @@ export function mountRemote(root, {
       try { st = makePersonState(personId, INPUTS_KEY) || null; } catch (err) { console.error('remote: intercom approvals', err); st = null; }
       if (!st) { dropApprovals(); if (host) host.innerHTML = ''; return; }
       approvalsState = st;
-      try { await st.load?.(); } catch { /* offline: it shows the list as last known, empty by default */ }
+      rowRead = false;
     }
+    if (!rowRead) { try { await approvalsState.load?.(); rowRead = true; } catch { /* the lists say they could not be read */ } }
     if (torn || my !== approvalsSeq || !host) return;
     dropApprovals();
+    const known = () => grantsRead && rowRead;
     approvals = mountIntercomApprovals(host, {
-      personName, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
+      personName, known, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
     });
     const nwHost = el('[data-note-writers]');
-    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, state: approvalsState, loadGrants: async () => grants });
+    if (nwHost) noteWriters = mountNoteWriters(nwHost, { personName, fixed, known, state: approvalsState, loadGrants: async () => grants });
     const spHost = el('[data-screen-people]');
     if (spHost) {
       screenPeople = mountScreenPermissions(spHost, {
-        personName, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
+        personName, fixed, known, state: approvalsState, loadGrants: async () => grants, whoami: whoamiOnce,
         // The guardian set's drive: a grant "as long as I allow it", made only when they have no live one.
         grantDrive: async (account) => {
-          await profiles.grantDrive(personId, account, { label: 'guardian', days: 0 });
-          try { grants = await profiles.driveGrants(personId); } catch { /* the list shows it on the next load */ }
-          renderGrants();
+          await addGrant(account, { label: 'guardian', days: 0 });
         },
         // A call is only a call (2026-10-14): "Add someone who may call, but not control these screens".
         grantCall: async (account, { days = 0 } = {}) => {
-          await profiles.grantDrive(personId, account, { label: '', days, role: 'caller' });
-          try { grants = await profiles.driveGrants(personId); } catch { /* the list shows it on the next load */ }
-          renderGrants();
+          await addGrant(account, { label: '', days, role: 'caller' });
         },
       });
     }
@@ -354,7 +375,9 @@ export function mountRemote(root, {
     for (const b of root.querySelectorAll('[data-verb]')) b.disabled = !live;
   }
 
+  function renderPhoneBar() { el('[data-phone-bar]').href = `./phone_bar.html${target.id ? `?person=${encodeURIComponent(target.id)}` : ''}`; }
   function renderPad() {
+    renderPhoneBar();
     el('[data-pad]').innerHTML = PANEL_ORDER
       .filter((v) => DRIVE_VERBS.includes(v))
       .map((v) => `<button class="r-key" data-verb="${esc(v)}">${esc(LABELS[v] || v)}</button>`)
@@ -386,8 +409,16 @@ export function mountRemote(root, {
     if (chip) { await retarget(chip.dataset.target); return; }
     const rev = e.target.closest('[data-revoke]');
     if (rev) {
-      try { await profiles.revokeDrive(personId, rev.dataset.revoke); await loadGrants(); }
-      catch (err) { const m = el('[data-grant-msg]'); if (m) m.textContent = String(err.message || err); }
+      const gid = rev.dataset.revoke;
+      rev.disabled = true;
+      let why = '', lost = null;
+      try { await profiles.revokeDrive(personId, gid); grants = grants.filter((g) => g.id !== gid); }
+      catch (err) { lost = err; }
+      await loadGrants();
+      if (lost) why = grantWhy(lost, grantsRead);
+      // An answer that was lost may have been a yes: the list just read says which.
+      const m = el('[data-grant-msg]');
+      if (m && why && !(grantsRead && !grants.some((g) => g.id === gid))) m.textContent = why;
       return;
     }
     const b = e.target.closest('[data-verb]');
@@ -409,13 +440,13 @@ export function mountRemote(root, {
     const label = el('[data-label]').value.trim();
     const days = Number(el('[data-days]').value);
     try {
-      await profiles.grantDrive(personId, subject, { label, days });
+      await addGrant(subject, { label, days });
       await loadGrants();
     } catch (err) {
       // Named, not swallowed. "You already own these screens" is the common one and it is
       // a real answer, not a failure.
       const msg = el('[data-grant-msg]');
-      if (msg) msg.textContent = String(err.message || err);
+      if (msg) msg.textContent = err?.said ? err.message : grantWhy(err);
     }
   }, { signal: listeners.signal });
 
@@ -427,9 +458,27 @@ export function mountRemote(root, {
     syncDriving();      // row 2.83: unticked -> their screen stops saying somebody is helping
   }, { signal: listeners.signal });
 
+  // Give access, and be sure of it: an answer that was lost may have been a yes, so the list is read again before saying no.
+  async function addGrant(subject, opts) {
+    const had = new Set(grants.map((g) => g.id));
+    const read = async () => { try { grants = await profiles.driveGrants(personId); grantsRead = true; return true; } catch { return false; } };
+    try { await profiles.grantDrive(personId, subject, opts); await read(); } catch (err) {
+      if (err?.status) throw err;
+      const seen = await read();
+      const who = String(subject).toLowerCase();
+      if (!seen || !grants.some((g) => !had.has(g.id) && String(g.subject_id).toLowerCase() === who)) {
+        throw Object.assign(new Error(grantWhy(err, seen)), { said: true });
+      }
+    }
+    renderGrants();
+  }
+
   async function loadGrants() {
     if (!profiles || !personId) return;
-    try { grants = await profiles.driveGrants(personId); } catch { grants = []; }
+    const may = Promise.resolve().then(canChange).catch(() => true);
+    try { grants = await profiles.driveGrants(personId); grantsRead = true; } catch { grantsRead = false; }
+    fixed = (await may) === false;
+    if (torn) return;
     renderGrants();
     await renderApprovals();
   }
@@ -460,6 +509,7 @@ export function mountRemote(root, {
     // Forwarding does not survive a change of subject either (nor the hold after a button press, row 2.83).
     if (forwarding) { forwarding = false; stopForwarding(); renderForward(); }
     clearPadHold();
+    renderPhoneBar();
     renderShared();
     renderGrants();
     renderApprovals().catch((err) => console.error('remote: intercom approvals', err));

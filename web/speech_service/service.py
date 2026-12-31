@@ -48,6 +48,7 @@ ONE PROTOCOL, over one WebSocket at /speech. Text frames are JSON; binary frames
     {"kind":"partial", "utteranceId", "text", "engine"}                (backends that have them)
     {"kind":"final", "utteranceId", "text", "confidence":0..1|null,
        "words":[{"w","conf"}], "engine", "ms":decode ms, "audioMs", "cut":bool,
+       "skipped"?:"late"|"queue" (never worked out, so no words: MAX_WAIT_S below),
        "speaker": null (not asked) | {"who":name|null, "person":id|null, "sure":0..1|null,
                                       "maybe":name|null, "engine"[, "why"]}}
          *** who is a LABEL on the words, never a condition on them: a final is sent whatever who is. ***
@@ -89,6 +90,23 @@ SPEAKER_TYPES = frozenset({'speakers', 'enrol', 'enrol-done', 'enrol-cancel', 'f
 # reads a fixed 30 s window, so audio past it would be ignored anyway, and a stuck "begin" with no
 # "end" must not grow memory forever. A flag (`--max-utterance-s`).
 MAX_UTTERANCE_S = 30.0
+# *** THE QUEUE IS SHORT, AND WORK NOBODY IS WAITING FOR IS NOT DONE (2026-12-27). *** Whisper works on one utterance
+# at a time (~2 s each on the desktop, however short), and a microphone near a TV can cut more utterances than that. The
+# queue had no limit and outlived the screen: one open tab kept 5-6 of 12 cores busy without a gap, and closing it would
+# still have left everything queued to be worked out. Three rules, for one screen's connection:
+#   * the screen hung up: everything queued is dropped (`Session.hang_up`). The one being worked on finishes.
+#   * MAX_WAIT_S: an utterance that has waited this long since its end is not worked out. 15 s, the page's own GIVE_UP_MS
+#     (web/client/speech_engines.js; a test holds them equal): past it the page has already closed that utterance.
+#   * QUEUE_MAX: at most this many wait behind the one being worked on; past it the OLDEST is let go, because the newest
+#     is the one somebody may be waiting for. 4: about 8 s of work at ~2 s each, so what is kept is normally answered
+#     inside MAX_WAIT_S even on a computer half as fast. Against: a caption can be lost when the computer is that far
+#     behind. Before, every caption after it came later and later instead.
+# One let go is still ANSWERED: a final with no words and `skipped` ('late' or 'queue'), so a screen does not wait for it.
+# Setting up a voice is exempt from all three: those sentences were asked for, and `enrol-done` counts them. A backend
+# that decodes as audio arrives (Vosk) is exempt from the last two: by an utterance's end its work is already done.
+# The two numbers are flags (`--max-wait-s`, `--queue-max`).
+MAX_WAIT_S = 15.0
+QUEUE_MAX = 4
 # subtitle learning (2026-10-09): the most learned words one screen may lean the recogniser towards, and the
 # longest one may be. NOT settings, argued: plumbing nobody in a room can judge. 40 words of a few tokens each,
 # comma-separated, stays well inside the 223 tokens faster-whisper keeps of its prompt (backends.hint_text); a
@@ -244,7 +262,8 @@ class Session:
     server hands in, and `on_text` / `on_bytes` are called with what arrives."""
 
     def __init__(self, backend, send, close, secret: str | None = None,
-                 max_utterance_s: float = MAX_UTTERANCE_S, wake=None, speakers=None):
+                 max_utterance_s: float = MAX_UTTERANCE_S, wake=None, speakers=None,
+                 max_wait_s: float = MAX_WAIT_S, queue_max: int = QUEUE_MAX):
         self.b = backend
         self.wake = wake              # a detector (backends.make_wake) or None
         self.wake_stream = None       # this socket's stream, while the screen asked for one
@@ -261,6 +280,10 @@ class Session:
         self.hints = []               # subtitle learning: this screen's learned words (memory only, this socket)
         self.cur = None               # {'id', 'utt', 'bytes', 'cut'}
         self.tasks = set()
+        self.max_wait_s = max(0.0, float(max_wait_s))
+        self.queue_max = max(1, int(queue_max))
+        self.waiting = []             # ended utterances not started yet, oldest first (MAX_WAIT_S argues the limits)
+        self.working = False          # one of this screen's utterances is being worked on
         self._last = None
         self.closed = False
         # FEEDING OFF THE EVENT LOOP (2026-10-10). A backend that decodes AS AUDIO ARRIVES (Vosk: `feed_in_thread`)
@@ -469,6 +492,14 @@ class Session:
         if self._threaded():
             # Queued NOW, straight behind this utterance's own frames on the same worker: it cannot run before them.
             c['finish_fut'] = asyncio.get_running_loop().run_in_executor(self._pool(), c['utt'].finish)
+        else:
+            c['ended_at'] = time.monotonic()
+            self.waiting.append(c)
+            # Nothing being worked on: the first in line is about to start, so it is not one of those waiting behind it.
+            room = self.queue_max + (0 if self.working else 1)
+            mine = [w for w in self.waiting if not w.get('enrol') and not w.get('skip')]
+            if len(mine) > room:
+                self._let_go(mine[0], 'queue')
         # IN ORDER: each utterance's decode waits for the one before it, so finals come back in the
         # order things were said (a screen reading them as a conversation depends on it).
         task = asyncio.ensure_future(self._finish(c, self._last))
@@ -476,12 +507,40 @@ class Session:
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
+    @staticmethod
+    def _let_go(c, why: str):
+        """This one will not be worked out: its sound goes now, not when its turn comes."""
+        c['skip'] = why
+        c['utt'] = None
+        c.pop('pcm', None)
+
     async def _finish(self, c, before=None):
         if before is not None:
             try:
                 await before
             except Exception:  # noqa: BLE001 - its own error was already sent
                 pass
+        if c in self.waiting:
+            self.waiting.remove(c)
+        if not c.get('enrol') and not c.get('skip'):
+            if self.closed:
+                self._let_go(c, 'gone')
+            elif 'ended_at' in c and time.monotonic() - c['ended_at'] > self.max_wait_s:
+                self._let_go(c, 'late')
+        if c.get('skip'):
+            c['done'] = True
+            note_skipped(c['skip'])
+            await self.send({'kind': 'final', 'utteranceId': c['id'], 'text': '', 'confidence': None, 'words': [],
+                             'engine': self.b.name, 'ms': 0, 'audioMs': round(c['bytes'] / 2 / SAMPLE_RATE * 1000),
+                             'cut': bool(c['cut']), 'speaker': None, 'skipped': c['skip']})
+            return
+        self.working = True
+        try:
+            await self._work_out(c)
+        finally:
+            self.working = False
+
+    async def _work_out(self, c):
         t0 = time.perf_counter()
         pcm = bytes(c.pop('pcm', b'') or b'')
         # The words and the voice are worked out SIDE BY SIDE (two threads), so "who" costs the final no more than
@@ -601,7 +660,21 @@ class Session:
             return
         await self.send({'kind': 'enrolled', **done})
 
+    async def hang_up(self):
+        """The screen is gone: drop what is queued (MAX_WAIT_S argues it) and wait only for the one being worked on."""
+        self.closed = True
+        self.cur = None
+        self.wake_stream = None
+        for c in self.waiting:
+            if not c.get('enrol'):
+                self._let_go(c, 'gone')
+        if self.pool is not None and self.enrolling is None:
+            self.pool.shutdown(wait=False, cancel_futures=True)
+            self.pool = None
+        await self.drain()
+
     async def drain(self):
+        """Wait for everything already said to be worked out."""
         if self.tasks:
             await asyncio.gather(*list(self.tasks), return_exceptions=True)
         if self.pool is not None:
@@ -615,6 +688,17 @@ class Session:
 # (the bench Pi's Vosk venv has websockets and no FastAPI, and nothing new is installed for this).
 # ---------------------------------------------------------------------------------------------
 _last_refusal = [0.0]
+_skipped = {'n': 0, 'at': None}
+
+
+def note_skipped(why: str, every_s: float = 60.0) -> None:
+    """A line in the log when utterances are let go, at most one a minute (a TV would fill the log otherwise), with how
+    many since the last line. Before, a program far behind looked just like an idle one. Never anything heard."""
+    _skipped['n'] += 1
+    now = time.monotonic()
+    if _skipped['at'] is None or now - _skipped['at'] >= every_s:
+        n, _skipped['n'], _skipped['at'] = _skipped['n'], 0, now
+        print(f'speech service: {n} utterance(s) not worked out (the last one: {why})', file=sys.stderr, flush=True)
 
 
 # ONE COPY PER PORT (2026-10-07, the same fix as media_agent/agent.py "one copy per port"). uvicorn turns on
@@ -654,7 +738,8 @@ def note_refusal(why: str, every_s: float = 10.0) -> None:
 
 
 def create_app(backend, secret: str | None = None, max_utterance_s: float = MAX_UTTERANCE_S, wake=None,
-               sites=DEFAULT_SITES, loopback: bool = True, speakers=None, hosts=()):
+               sites=DEFAULT_SITES, loopback: bool = True, speakers=None, hosts=(),
+               max_wait_s: float = MAX_WAIT_S, queue_max: int = QUEUE_MAX):
     from fastapi import FastAPI, WebSocket, WebSocketDisconnect
     from fastapi.responses import JSONResponse, Response
 
@@ -701,7 +786,8 @@ def create_app(backend, secret: str | None = None, max_utterance_s: float = MAX_
         await ws.accept()
         s = Session(backend, ws.send_json, lambda code: ws.close(code=code),
                     secret=secret_for(secret, ws.headers.get('host'), loopback),
-                    max_utterance_s=max_utterance_s, wake=wake, speakers=speakers)
+                    max_utterance_s=max_utterance_s, wake=wake, speakers=speakers,
+                    max_wait_s=max_wait_s, queue_max=queue_max)
         try:
             while not s.closed:
                 m = await ws.receive()
@@ -711,16 +797,18 @@ def create_app(backend, secret: str | None = None, max_utterance_s: float = MAX_
                     await s.on_bytes(m['bytes'])
                 elif m.get('text') is not None:
                     await s.on_text(m['text'])
-            await s.drain()
         except WebSocketDisconnect:
             pass
+        finally:
+            await s.hang_up()
 
     return app
 
 
 async def serve_websockets(backend, host: str, port: int, secret: str | None = None,
                            max_utterance_s: float = MAX_UTTERANCE_S, ready=None, wake=None,
-                           sites=DEFAULT_SITES, loopback: bool | None = None, sock=None, speakers=None, hosts=()):
+                           sites=DEFAULT_SITES, loopback: bool | None = None, sock=None, speakers=None, hosts=(),
+                           max_wait_s: float = MAX_WAIT_S, queue_max: int = QUEUE_MAX):
     """`sock`: a socket from listen_socket() to serve on (host and port are then only what it was bound to)."""
     from http import HTTPStatus
     from websockets.asyncio.server import serve
@@ -749,7 +837,8 @@ async def serve_websockets(backend, host: str, port: int, secret: str | None = N
 
         req_host = ws.request.headers.get('Host') if ws.request is not None else None
         s = Session(backend, send, close, secret=secret_for(secret, req_host, loopback),
-                    max_utterance_s=max_utterance_s, wake=wake, speakers=speakers)
+                    max_utterance_s=max_utterance_s, wake=wake, speakers=speakers,
+                    max_wait_s=max_wait_s, queue_max=queue_max)
         try:
             async for m in ws:
                 if isinstance(m, (bytes, bytearray)):
@@ -758,9 +847,10 @@ async def serve_websockets(backend, host: str, port: int, secret: str | None = N
                     await s.on_text(m)
                 if s.closed:
                     break
-            await s.drain()
         except Exception:  # noqa: BLE001 - the screen hung up
             pass
+        finally:
+            await s.hang_up()
 
     where = {'sock': sock} if sock is not None else {'host': host, 'port': port}
     async with serve(handler, max_size=2 ** 20, process_request=guard, **where) as server:

@@ -16,17 +16,17 @@
    48px: the height most of the old ones had, and over the 44 that touch guidelines ask for, for hands that are not steady.
    EVERY RULE WEIGHS ONE CLASS (`:where()` adds nothing), so a file's own `.my-btn{margin:4px}` still wins. Change a look here,
    not there: web/server/test_one_version.py names a file that starts styling its own again. */
-.n-btn{box-sizing:border-box;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface);color:var(--text);font:inherit;text-decoration:none;cursor:pointer}
+.n-btn{box-sizing:border-box;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid var(--see-line,var(--border));
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;text-decoration:none;cursor:pointer}
 :where(a,label).n-btn{display:inline-flex;align-items:center}
-.n-btn:where(.is-soft){background:var(--surface-alt,var(--surface))}
+.n-btn:where(.is-soft){background:var(--see-btn-on,var(--surface-alt,var(--surface)))}
 .n-btn:where(.is-left){text-align:left}
 .n-btn:where(.is-strong){border-width:2px;border-radius:12px;color:var(--text-strong,var(--text));font-weight:600}
 .n-btn:where(.is-go){border-color:var(--accent);font-weight:700}
 /* font:revert: these pages' buttons have shown in the browser's own small letters, because `font:700 1rem/1.2 inherit` is not
    valid CSS and was dropped. Kept as people see it today; take the word out to get the 16px bold that was meant. */
 .n-btn:where(.is-page){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 18px;
-  border-radius:14px;background:var(--surface-alt);font:revert}
+  border-radius:14px;background:var(--see-btn-on,var(--surface-alt));font:revert}
 .n-btn:where(.is-tool){min-width:48px;padding:.15em .7em;border:2px solid var(--btn-edge,var(--border));
   color:var(--text-strong,var(--text));font:700 1rem/1.1 var(--font)}
 .n-btn:where(.is-game){min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--btn-edge,var(--border));

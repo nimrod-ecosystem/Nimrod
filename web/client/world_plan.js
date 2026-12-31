@@ -8,10 +8,11 @@
 //
 // A PLAN IS ROOMS AND DOORS, AND THE WALLS ARE WORKED OUT: every cell beside a room that is not a room is wall. So a wall cannot be left
 // standing by itself, a room cannot have a hole in it, and one wall between two rooms is one wall.
-//   A PLAN: { rooms: { a: { x, z, w, d } }, doors: [{ x, z, n, along }] }   in cells, as on the map. `along`: 'x' or 'z', the way its wall runs
+//   A PLAN: { rooms: { a: { x, z, w, d } }, doors: [{ x, z, n, along, look? }] }   in cells, as on the map. `along`: 'x' or 'z', the way its wall runs.
+//   `look` is a door's own id, shape and materials, and goes where the door goes. A new one has none yet: `withPlan` gives it an id.
 // Every change here gives a new plan, or null when it cannot be done. `withPlan` makes the place it stands for.
 import { mapRows } from './brick_board.js';
-import { WALL, WALLS, cellsOf, readPlace, sizeOf, doorsOf, keepIn, reach, fitsBricks } from './world_place.js';
+import { WALL, WALLS, cellsOf, readPlace, sizeOf, doorsOf, named, keepIn, reach, fitsBricks } from './world_place.js';
 
 const METRES = Object.freeze({ least: 2, most: 12, door: 1, deep: 3 });   // a room holds a door and somebody beside it; twelve is a hall. A new one is 3 deep
 const MAP_MOST = 64;                                                    // cells, as world_place.js readPlace
@@ -20,7 +21,7 @@ const DOOR_HIGH = 2.05;                                                 // world
 export const ROOM_NAMES = Object.freeze(['Kitchen', 'Bathroom', 'Living room', 'Bedroom', 'Dining room', 'Hall', 'Playroom', 'Study', 'Workshop', 'Library', 'Music room', 'Garage']);
 
 const cellsFor = (place, metres) => Math.max(1, Math.round(metres / place.cell));
-export const doorKey = (d) => `${d.x}_${d.z}`;                          // world_place.js doorsOf calls the same door `door_` and this
+export const doorKey = (d) => `${d.x}_${d.z}`;                          // how place.doors has it, and world_place.js doorsOf's `key`. It is where the door is; its id is which door it is
 const isRoom = (c) => c >= 'a' && c <= 'z';
 
 // ---- reading it -------------------------------------------------------------------------------------------------------------------------
@@ -31,7 +32,8 @@ export function planOf(place) {
     if ((c !== 'D' && c !== '>') || used.has(`${x},${z}`)) continue;
     const along = isRoom(map.is(x - 1, z)) || isRoom(map.is(x + 1, z)) ? 'z' : 'x', at = (i) => (along === 'x' ? [x + i, z] : [x, z + i]);
     let n = 0; while (map.is(...at(n)) === c) { used.add(at(n).join()); n += 1; }
-    doors.push({ x, z, n, along });
+    const look = place.doors?.[`${x}_${z}`];
+    doors.push({ x, z, n, along, ...(look ? { look } : {}) });
   }
   return { rooms: Object.fromEntries(Object.keys(place.rooms).map((id) => { const { x, z, w, d } = cellsOf(map, id); return [id, { x, z, w, d }]; })), doors };
 }
@@ -102,6 +104,7 @@ export function moveWall(place, plan, id, wall, by) {
   return mended(plan, { rooms, doors });
 }
 /** The same, as far toward `want` as it goes: { plan, by }. */
+// KEPT HERE: it moves the wall of a house's plan, with its doors. A wall in the way of a ball or a person is bounce.js or walker.js.
 export function pushWall(place, plan, id, wall, want) {
   let best = { plan, by: 0 };
   for (let i = 1; i <= Math.abs(want); i++) { const by = Math.sign(want) * i, next = moveWall(place, plan, id, wall, by); if (!next) break; best = { plan: next, by }; }
@@ -111,6 +114,7 @@ export function pushWall(place, plan, id, wall, want) {
 // ---- the doors -------------------------------------------------------------------------------------------------------------------------------
 const BY_WALL = 0.6;                                                     // metres: nearer than this, a thing is in front of a door in that wall
 /** What stands or hangs along a room's wall, as [from, to] in the plan's cells. */
+// KEPT HERE: what is in the way of a new door, in the plan's own cells.
 function alongWall(place, plan, id, wall, boxOf) {
   const r = plan.rooms[id], { dx, dz } = WALL[wall], [a, b] = span(r, wall), mid = (a + b) / 2, half = ((dx ? r.w : r.d) * place.cell) / 2, out = [];
   for (const t of (boxOf && place.rooms[id]?.things) || []) {
@@ -230,13 +234,14 @@ export function withPlan(place, plan, boxOf) {
     rooms[id] = place.rooms[id] || { name: ROOM_NAMES.find((n) => !names.has(n)) || `Room ${id.toUpperCase()}`, walls: 'plaster', floor: 'pine', things: [] };
     names.add(rooms[id].name);
   }
-  let next = { ...place, map, rooms };
+  const doors = Object.fromEntries(plan.doors.filter((d) => d.look && joins(plan, d)).map((d) => [`${d.x - x0}_${d.z - z0}`, d.look]));
+  let next = { ...place, map, rooms, doors };
   if (!readPlace(next) || !fitsBricks(next)) return null;
   for (const [id, now] of Object.entries(plan.rooms)) {
     const was = old.rooms[id];
     if (was && ['x', 'z', 'w', 'd'].some((k) => was[k] !== now[k])) next.rooms[id] = { ...rooms[id], things: rooms[id].things.map((t) => moved(next, id, t, was, now, boxOf(t))) };
     next = unhung(next, id, boxOf);
   }
-  return { place: next, x: x0, z: z0 };
+  return { place: named(next), x: x0, z: z0 };
 }
 export const nameRoom = (place, id, name) => ({ ...place, rooms: { ...place.rooms, [id]: { ...place.rooms[id], name } } });

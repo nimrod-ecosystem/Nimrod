@@ -15,7 +15,8 @@ PING_S is passed over and the next one is pinged.
 
 Endpoints (JSON in, JSON out):
   GET  /office                     (HD 2) the AI office's numbers; the ONE answer without the key: this computer only,
-                                   counts only, and readable in a browser only by the site's own pages (--origin)
+                                   counts only, and readable in a browser only by the site's own pages (--origin). With
+                                   --threads, also the AI sessions open here: a state and a kind each (threads.py)
   GET  /status                     the cards, the jobs by status, the batons (no payloads)
   POST /device   {name, kind}      join (or re-join) as X-Team-Device; a new device is allowed no kinds
   POST /report   {facts}           what this device is like now; also its heartbeat
@@ -44,6 +45,7 @@ from urllib.parse import parse_qs, urlparse
 from team.store import TeamStore
 from team.flows import Flows
 from team.office import office_view
+from team.threads import Threads
 
 # 8799: free beside the ports already used here (8790 the helper, 8794 the voice, 8796 own voice model, 8797 speech,
 # 8798 the wake example).
@@ -66,8 +68,9 @@ OFFICE_ORIGINS = ('https://nimrodecosystem.com', 'https://www.nimrodecosystem.co
 class Coordinator:
     """The store, its lock, and the ping. HTTP-free, so the suite drives it directly too."""
 
-    def __init__(self, store: TeamStore, *, now=time.time, ping_s: float = PING_S):
+    def __init__(self, store: TeamStore, *, now=time.time, ping_s: float = PING_S, threads=None):
         self.store = store
+        self.threads = threads                    # a callable (threads.Threads), or None: not shown
         self.now = now
         self.ping_s = ping_s
         self.lock = threading.RLock()
@@ -110,6 +113,9 @@ class Coordinator:
 
     def sweep(self):
         """Pings not answered within ping_s move on to the next device; leases that ran out are re-issued and pinged."""
+        look = getattr(self.threads, 'look', None)
+        if look:
+            look()                                     # who waited for an answer and works again (threads.py)
         with self.lock:
             for jid in self.store.expire():
                 self.pinged.pop(jid, None)
@@ -186,13 +192,14 @@ class Coordinator:
                         box.remove(j['id'])
             return j
 
-    def office(self) -> dict:
+    def office(self, names: bool = False) -> dict:
         """(HD 2) The AI office's numbers: each station's batch progress and who holds a baton (team/office.py)."""
         with self.lock:
             jobs = [dict(r) for r in self.store.db.execute('SELECT id, kind, status, created_at, updated_at FROM jobs')]
             batons = [dict(r) for r in self.store.db.execute('SELECT name, holder_job FROM batons WHERE holder_job IS NOT NULL')]
             in_line = [r['job'] for r in self.store.db.execute('SELECT job FROM baton_wait')]
-        return office_view(jobs, batons, in_line)
+        view = office_view(jobs, batons, in_line)
+        return {**view, 'threads': self.threads(names)} if self.threads else view
 
     def status(self) -> dict:
         with self.lock:
@@ -252,12 +259,17 @@ def make_handler(co: Coordinator, key: str, origins=OFFICE_ORIGINS):
         def _office(self):
             """*** GET /office: THE ONE ANSWER GIVEN WITHOUT THE TEAM KEY. *** Argued: a page cannot hold the key (it would sit
             in the person's saved settings, on the site's server), and this answer is counts only (each station's batch
-            progress, which station has a baton), no ids, payloads or devices. Two guards keep it that way: it answers only
-            a request from this computer, and a browser hands it only to the pages in `origins`."""
-            if self.client_address[0] not in LOCAL:
+            progress, which station has a baton), no ids, payloads or devices; with --threads, a state and a kind of work for
+            each AI session, and its title when the page asks (`names=1`, which it does only for the site's owner; any program on
+            this computer can read the same titles from the app's own files). Three guards keep it that way: it answers only a request from this computer, a browser hands it
+            only to the pages in `origins`, and the request must be addressed to this computer by its own name (a website can
+            point its own name here, and its page would then need no permission from the browser)."""
+            host = (self.headers.get('Host') or '').strip().lower()
+            name = host[1:].split(']')[0] if host.startswith('[') else host.rsplit(':', 1)[0]
+            if self.client_address[0] not in LOCAL or name not in LOCAL:
                 self._send(403, {'error': 'only from this computer'})
                 return
-            self._send(200, co.office(), cors=True)
+            self._send(200, co.office(names=(parse_qs(urlparse(self.path).query).get('names') or [''])[0] == '1'), cors=True)
 
         def do_OPTIONS(self):
             # A browser's preflight for GET /office (Chrome asks before a page reaches this computer).
@@ -383,11 +395,13 @@ def main(argv=None):
     ap.add_argument('--data', default=str(Path.home() / '.nimrod_team'))
     ap.add_argument('--origin', action='append', default=None,
                     help='a page allowed to read GET /office from a browser (repeatable; replaces the built-in list)')
+    ap.add_argument('--threads', action='store_true',
+                    help='also tell the AI office which AI sessions are open here: a state and a kind of work, no titles')
     a = ap.parse_args(argv)
     data = Path(a.data)
     key = load_key(data)
     store = TeamStore(str(data / 'team.sqlite3'))
-    srv = serve(Coordinator(store), key, '0.0.0.0' if a.lan else '127.0.0.1', a.port, origins=a.origin or OFFICE_ORIGINS)
+    srv = serve(Coordinator(store, threads=Threads() if a.threads else None), key, '0.0.0.0' if a.lan else '127.0.0.1', a.port, origins=a.origin or OFFICE_ORIGINS)
     print(f'team coordinator on {"the house network" if a.lan else "this computer"}, port {a.port}; key in {data / "team_key.txt"}')
     try:
         srv.serve_forever()

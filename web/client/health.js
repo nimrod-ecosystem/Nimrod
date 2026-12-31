@@ -105,11 +105,15 @@ export const HEALTH_EXPECT = {
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
   history:     { idle: true }, history_map: { idle: true }, history_choose: { idle: true }, history_notes: { idle: true },   // row 2.714: they move only when pressed, or every so often
+  readout:     { idle: true },   // row 2.878: it waits for its wire
+  dice:        { idle: true },   // row 2.878: dice nobody is rolling
+  hearts:      { idle: true },   // row 2.878: they change when a game says so
   how_big:     { idle: true },   // row 2.772: a picture that waits for its next one
   lighthouse:  { idle: true },   // row 2.304: with nobody pressing it comes to rest
   beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests
   whodunit:    { idle: true },   // a case waits for as long as it takes
   lamplighter: { idle: true },   // the game jam, 2026-12-24: The Lamplighter waits on a roof
+  band:        { idle: true },   // row 2.880: a band nobody has started is quiet, not a stall
   music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
@@ -117,6 +121,11 @@ export const HEALTH_EXPECT = {
   puzzle_lock: { idle: true },   // row 2.838: a shelf of books, still until somebody presses one
   escape_maker: { idle: true },  // row 2.786: a room nobody is building is a room, not a stall
   game_maker: { idle: true },    // row 2.825: a list of games waits for as long as it takes, and a game nobody plays rests
+  made: { idle: true },   // row 2.878: a room somebody built, still until somebody walks
+  module_maker: { idle: true }, maker_things: { idle: true }, maker_numbers: { idle: true }, maker_wires: { idle: true },   // row 2.878: something half made waits for as long as it takes
+  stranded: { idle: true },   // row 2.881: a camp waits for as long as it takes
+  inventory: { idle: true },   // row 2.896: a bag waits to be opened
+  living_village: { idle: true },   // row 2.902: a picture; nothing has to be pressed
   world_builder: { idle: true },   // row 2.837: a house nobody is changing is a house, not a stall
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
@@ -133,12 +142,23 @@ export const HEALTH_EXPECT = {
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.
   brickbuilder: { idle: true },
   electronics: { idle: true },   // row 2.758: a circuit nobody is wiring is a circuit, not a stall
+  synth: { idle: true },   // row 2.873: a synth nobody is playing is quiet, not a stall
+  instruments: { idle: true },   // row 2.876: the same
+  drum_pads: { idle: true },   // row 2.876: the same
+  clips: { idle: true },   // row 2.876: the same
+  stems: { idle: true },   // row 2.876: the same
+  songs: { idle: true },   // row 2.878: the same
+  video_maker: { idle: true },   // row 2.878: the same
+  studio: { idle: true },   // row 2.876: the same
+  bedtime: { idle: true },   // row 2.876: the same
+  mixing_board: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
   greeting_card: { idle: true },   // row 2.772: a card on the screen, still until somebody changes it
   spell_it_out: { idle: true },   // row 2.772: letters on a page, waiting for the next press
   hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
   indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },
+  buildpieces: { idle: true },   // row 2.898: a model waits for as long as it takes
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
   brickmosaic: { idle: true },

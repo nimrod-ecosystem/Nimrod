@@ -24,6 +24,7 @@
 //     game's score (score_source.js, `{ value }`) and points as they are earned (points.js, `{ value }`).
 //   * WHERE SOMEBODY IS POINTING (aim.js): x and y, 0..1 of the screen, from a mouse, a touch, a head pointer
 //     or a colour marker -- the most dial-like thing the site has. Listed.
+//   * TASKS DUE (todo_due.js, `{ value }`, row 2.880): how many, never which.
 //   NOT listed: `tempo/value` (nothing on the site sends it yet), weather (a whole room-scene import for one
 //   temperature), and the per-press activation log (a yes/no per decision, nobody's idea of a dial).
 //
@@ -42,12 +43,14 @@ import { EDGE_TOPIC } from './input.js';
 import { SCORE_TOPIC } from './score_source.js';
 import { POINTS_TOPIC } from './points.js';
 import { LISTENING_TOPIC, ANSWERING_TOPIC } from './input_speech.js';
+import { TODO_DUE_TOPIC } from './todo_due.js';
 
 /** The guesses, named, so a test and Mike's list can point at them. */
 export const AUTOMATION_TOPIC_RANGES = Object.freeze({
   heldMs: Object.freeze([0, 2000]),   // a press held two seconds is "all the way"; a quick tap is near 0
   score: Object.freeze([0, 10]),      // ten right answers is "all the way"
   points: Object.freeze([0, 10]),     // one award of ten points is "all the way"
+  due: Object.freeze([0, 5]),         // five things due is "all the way": a guess at a full day
 });
 
 const freeze = (e) => Object.freeze({ path: null, ...e, range: e.range ? Object.freeze([...e.range]) : null });
@@ -67,4 +70,6 @@ export const AUTOMATION_TOPICS = Object.freeze([
     hint: 'on after the wake phrase (the words that tell the screen to listen), off when it stops listening' }),
   freeze({ topic: ANSWERING_TOPIC, path: 'on', range: [0, 1], label: 'Waiting for a spoken answer',
     hint: 'on while a game listens for an answer, off when it stops' }),
+  freeze({ topic: TODO_DUE_TOPIC, range: AUTOMATION_TOPIC_RANGES.due, label: 'How many tasks are due',
+    hint: 'from the To-do list on this screen: today’s and overdue ones' }),
 ]);

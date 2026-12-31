@@ -27,6 +27,7 @@ and a verb is sent driver → screen for real. Run the server first:
 
 <script type="module">
 import { connectDrive, attachDriveToBus, DRIVE_VERBS, DEVICE_WORDS } from '../drive.js';
+import { remotePressNow } from '../sender.js';
 import { mountRemote, statusLine, PANEL_ORDER } from '../remote.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
@@ -349,7 +350,11 @@ section('THE GATE SEES A DRIVER NOW — Mike: the only restrictions are the pers
     + 'to hunt for a switch fault is the wrong repair', !line.text.includes('bound'), line.text);
 
   gate = 'both';
+  let flagged = null;
+  const offFlag = bus.subscribe('verb/next', () => { flagged = remotePressNow(); });
   s.deliver({ type: 'verb', verb: 'next' });
+  offFlag();
+  check('*** a press that came over the network is marked as one while it runs, and not after ***', flagged === true && remotePressNow() === false);
   check('reopening the gate lets the driver straight back in — the lock is not sticky',
     got.length === 3);
   link.close();
@@ -639,7 +644,7 @@ section('grants — who may drive, and whose screens I may drive');
   await sleep(0);
 
   check('the owner sees who may drive', /ot@x\.com/.test(el.textContent), el.textContent.slice(0, 200));
-  check('an expiry is shown, not hidden', /until 2026-09-25/.test(el.textContent));
+  check('an expiry is shown, not hidden', /until September 25, 2026/.test(el.textContent));
   check('the default offered is bounded, not forever',
     el.querySelector('[data-days]').value === '30', el.querySelector('[data-days]').value);
   check('"until I revoke it" is available as a deliberate choice',
@@ -735,28 +740,26 @@ section('*** who may open the intercom (row 2.44): the approved list, on the per
     block?.textContent.slice(0, 120));
   // 2026-10-13/14: "control this site on your device" in the sentence (the heading keeps "Who may drive"); a call is only
   // a call - a drive grant may also call unless "May call" is unticked, and a call-only permission is added separately.
-  check('*** "Who may drive": "control this site on your device", they may also call unless unticked, a call waits unless they may drop in ***',
+  check('*** "Who may drive": "control this site on your device", they may also call unless unticked, a call waits unless they have Auto answer ***',
     /Who may drive Robin’s screens/.test(el.querySelector('[data-grants]').textContent)
     && /control this site on your device/.test(el.querySelector('[data-grants]').textContent)
     && /may also call these screens, unless you untick “May call”/.test(el.querySelector('[data-grants]').textContent)
-    && /drop in/.test(el.querySelector('[data-grants]').textContent), el.querySelector('[data-grants]').textContent.slice(0, 300));
-  check('*** the people block says calls wait to be answered, and that drop-in is an option for people who can\'t answer ***',
-    /Calls wait to be answered/.test(spBlock?.textContent || '') && /May drop in/.test(spBlock?.textContent || '')
-    && /designed with people who can’t answer their own calls in mind/.test(spBlock?.textContent || '')
+    && /Auto answer/.test(el.querySelector('[data-grants]').textContent), el.querySelector('[data-grants]').textContent.slice(0, 300));
+  check('*** the people block says calls wait to be answered, and that Auto answer is for people who can\'t answer ***',
+    /Calls wait to be answered/.test(spBlock?.textContent || '') && /Auto answer/.test(spBlock?.textContent || '')
+    && /for a person who can’t answer their own calls/.test(spBlock?.textContent || '')
     && !!panel.screenPeople(), spBlock?.textContent.slice(0, 200));
   check('it reads and writes the PERSON’s row (their bindings key), not the screen’s',
     made.length === 1 && made[0].pid === 'p1' && made[0].key === 'input-bindings', JSON.stringify(made.map((h) => [h.pid, h.key])));
-  check('*** nobody but the owner is on it until somebody ticks them (2026-10-14: the owner\'s own devices may announce) ***',
-    [...block.querySelectorAll('[data-allow]')].filter((c) => c.checked).length <= 1
-    && !block.querySelector('[data-account="bea@x.com"] [data-allow]').checked);
-  check('the candidates are the owner and the people with a grant', !!block.querySelector('[data-account="owner@x.com"]')
-    && !!block.querySelector('[data-account="bea@x.com"]'));
-  const bea = block.querySelector('[data-account="bea@x.com"] [data-allow]');
+  check('*** the intercom block lists who may and has nothing to tick: Auto answer decides it ***',
+    !block.querySelector('input') && !block.querySelector('[data-account="bea@x.com"]') && /Auto answer/.test(block.textContent));
+  const bea = spBlock.querySelector('[data-account="bea@x.com"] [data-switch="autoAnswer"]');
+  check('Auto answer is off for somebody with a grant until it is ticked', !!bea && !bea.checked);
   bea.checked = true;
   bea.dispatchEvent(new Event('change', { bubbles: true }));
   await sleep(0);
-  check('*** ticking writes the approved list to the person’s row, named from the grant’s note ***',
-    JSON.stringify(made[0].get().intercomAllowed) === JSON.stringify([{ account: 'bea@x.com', name: 'Bea (daughter)' }])
+  check('*** ticking it writes the person’s row, for that one person, and leaves the rest of the row ***',
+    JSON.stringify(made[0].get().screenPeople) === JSON.stringify([{ account: 'bea@x.com', name: 'Bea (daughter)', autoAnswer: true }])
     && made[0].get().speechOn === false, JSON.stringify(made[0].get()));
   await panel.retarget('p9');
   await sleep(0);
@@ -766,7 +769,7 @@ section('*** who may open the intercom (row 2.44): the approved list, on the per
   await sleep(0);
   await panel.approvals()?.ready;
   check('back to mine: the block returns, on a fresh read of the row',
-    !!el.querySelector('[data-intercom-approvals] [data-account="bea@x.com"] [data-allow]') && made.length === 2);
+    !!el.querySelector('[data-intercom-approvals] .ia') && made.length === 2);
   panel.destroy();
   check('teardown: the block and its state handle go', made[1].destroyed === true && el.innerHTML === '');
 }

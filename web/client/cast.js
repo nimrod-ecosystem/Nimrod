@@ -40,15 +40,15 @@ export const CAST_IDS = Object.keys(CAST);
 
 /* The player is drawn from their own avatar: pass `look` (and `outfit`) from the avatar maker, or
    the scene item carries them. Without one, a plain stand-in is drawn. */
-export function castSvg(id, { pose = 'stand', outfit, look, assetBase = '../../assets/', motion, animated = true, theme, props } = {}) {
+export function castSvg(id, { pose = 'stand', outfit, look, assetBase = '../../assets/', motion, animated = true, theme, props, layers, speed, start, clock } = {}) {
   const p = id === 'player' && look ? { ...CAST.player, look } : CAST[id];
   if (!p) return '';
   /* Nimrod is drawn from parts (catKit.js) when he moves or wears something; his posed image files stay for the rest */
-  if (p.cat && (motion || (outfit && outfit !== 'none') || theme)) return catSvg({ motion, animated, outfit: outfit || 'none', theme });
+  if (p.cat && (motion || layers?.length || (outfit && outfit !== 'none') || theme)) return catSvg({ motion, animated, outfit: outfit || 'none', theme, layers, speed, start, clock });
   if (p.cat) {
     const file = { stand: 'idle', wave: 'wave', talk: 'talking', think: 'thinking', happy: 'happy', sleep: 'sleeping', point: 'point-right', listen: 'idle' }[pose] || 'idle';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="Nimrod the cat"><image href="${assetBase}nimrod-cat/${file}.svg" x="20" y="150" width="170" height="170"/></svg>`;
   }
   const [suit, suitColor] = SUIT[p.role] || [];
-  return figureSvg(p.look, { outfit: outfit && OUTFITS[outfit] ? outfit : p.outfit, role: pose === 'stand' ? p.role : null, suit, suitColor, pose, child: !!p.child, motion, animated, theme, props: props || p.props }, p.name);
+  return figureSvg(p.look, { outfit: outfit && OUTFITS[outfit] ? outfit : p.outfit, role: pose === 'stand' ? p.role : null, suit, suitColor, pose, child: !!p.child, motion, animated, theme, layers, speed, start, clock, props: props || p.props }, p.name);
 }

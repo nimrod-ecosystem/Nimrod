@@ -36,6 +36,8 @@
 //
 // Timers and the clock are injectable, so all of the above is tested as arithmetic.
 
+import { loginOver, loginPaused, onLoginPause } from './auth.js';
+
 // Ascending urgency. The order IS the priority - index in this array.
 export const VERBS = ['status', 'say', 'notify', 'alert'];
 
@@ -75,6 +77,33 @@ export const DEFAULT_ROUTING = {
   alert: ['screen', 'speech', 'sound'],
 };
 
+// WHAT SOMEBODY CHOSE ON THE NOTIFICATIONS PAGE, as it is saved (one record on their own row). The page and every screen of theirs
+// read it through here, so the two cannot disagree about what a record means.
+export const OUTPUT_KEY = 'output-routing';
+export const RECORD_VERSION = 1;
+/** A saved record, checked: an unknown verb or channel is dropped, and a record from a future version is ignored whole (a half
+ *  understood one could silence somebody's alerts). PURE. */
+export function readOutputRecord(saved) {
+  const mine = saved?.v === RECORD_VERSION ? saved : null;
+  const known = (list) => (Array.isArray(list) ? list : []).filter((c) => CHANNELS.includes(c));
+  return { v: RECORD_VERSION,
+    routing: Object.fromEntries(VERBS.map((v) => [v, known(Array.isArray(mine?.routing?.[v]) ? mine.routing[v] : DEFAULT_ROUTING[v])])),
+    muted: known(mine?.muted) };
+}
+// What a screen takes from it: whether each kind of message is SPOKEN or makes a SOUND, and what is muted. Not the rest: a screen has
+// no banner of its own yet, and "another device" for everything read aloud would post every sentence to the person's other devices.
+export const ROOM_CHANNELS = Object.freeze(['speech', 'sound']);
+/** Apply a saved record to a screen's output bus. */
+export function applyOutputRecord(output, saved) {
+  if (!output) return;
+  const rec = readOutputRecord(saved);
+  output.setRouting(Object.fromEntries(VERBS.map((v) => [v, CHANNELS.filter((c) => (ROOM_CHANNELS.includes(c) ? rec.routing[v] : DEFAULT_ROUTING[v]).includes(c))])));
+  for (const c of ROOM_CHANNELS) output.setMuted(c, rec.muted.includes(c));
+}
+// *** A PERSON SPEAKING IS NOT THE SCREEN READING ALOUD. *** The talk board's words are somebody's own voice, and "Asked Sam to come" is
+// the answer to somebody asking for help: neither goes quiet because "Read aloud" was turned off. They take the usual way out.
+export const OWN_VOICE_SOURCES = Object.freeze(['board', 'come-ask']);
+
 export const priorityOf = (verb) => Math.max(0, VERBS.indexOf(verb));
 
 export function createOutputBus({
@@ -88,7 +117,9 @@ export function createOutputBus({
   defaultTtlMs = 20000,
   queueLimit = 12,               // per channel
   maxPreemptions = 2,
+  ownVoice = OWN_VOICE_SOURCES,  // the sources a person's "not spoken" and mutes do not reach
 } = {}) {
+  const isOwnVoice = (item) => !!item.source && ownVoice.includes(item.source);
   const queues = new Map();      // channel -> [item]
   const running = new Map();     // channel -> [{item, cancel}]
   const muted = new Set();
@@ -216,9 +247,38 @@ export function createOutputBus({
     }
   }
 
+  // SOMEBODY MAY HAVE SIGNED OUT OR IN (auth.js): what is being said stops at once, and that, what waited, and what is pressed
+  // meanwhile are kept, in order, until the site has said who is here. The same person: said then, unless it has grown too old.
+  // Anybody else, or nobody: dropped.
+  let kept = [];                 // { name, item }
+  const offLogin = onLoginPause((what) => {
+    if (what === 'quiet') {
+      const was = [...running].flatMap(([name, list]) => list.map((r) => ({ name, item: r.item })));
+      for (const [name, q] of queues) was.push(...q.splice(0).map((item) => ({ name, item })));
+      kept.push(...was.sort((a, b) => a.item.at - b.item.at));
+      for (const list of running.values()) for (const run of [...list]) {
+        try { run.cancel?.(); } catch (err) { console.error('cancel threw', err); }
+        run.finish(null);          // no record yet: it is still to be said
+      }
+      return;
+    }
+    const left = kept; kept = [];
+    for (const { name, item } of left) {
+      if (what !== 'on') report(item, name, { reason: 'muted' });
+      else if (expired(item)) report(item, name, { reason: 'expired' });
+      else enqueue(name, item);
+    }
+    if (what !== 'on') silence();
+  });
+
   function enqueue(name, item) {
     if (!adapterFor(name)) return report(item, name, { reason: 'no-adapter' });
-    if (muted.has(name)) return report(item, name, { reason: 'muted' });
+    if (muted.has(name) && !isOwnVoice(item)) return report(item, name, { reason: 'muted' });
+    if (loginPaused()) {
+      if (loginOver()) return report(item, name, { reason: 'muted' });
+      kept.push({ name, item });
+      return null;
+    }
 
     if (runningOf(name).length < concurrencyOf(name)) { start(name, item); return null; }
     // QUEUED BEFORE THE VICTIM IS EVICTED (2026-10-09, found by the two-step "Say it again?" work): evicting pumps
@@ -250,7 +310,7 @@ export function createOutputBus({
   // at once). It is how a game knows its answer has finished being said, with or without a bus (quiz_flow.js
   // createSpeechWatch); a channel is never handed it.
   function emit({ verb = 'notify', text = '', source = null, data = null, ttlMs = null,
-                  priority = null, exclude = [], onReport = null } = {}) {
+                  priority = null, exclude = [], onReport = null, owner = null, within = null, through = null } = {}) {
     const v = VERBS.includes(verb) ? verb : 'notify';
     const item = {
       id: `o${++seq}`,
@@ -262,6 +322,10 @@ export function createOutputBus({
       ttlMs: Number.isFinite(ttlMs) && ttlMs > 0 ? Number(ttlMs) : defaultTtlMs,
       preemptions: 0,
       ...(typeof onReport === 'function' ? { onReport } : {}),
+      // Whose words they are (module.js ownedOutput), and what still sounds while the screen is muted (audio_bus.js THROUGH): an `alert`
+      // is by definition the message that was meant to interrupt.
+      ...(owner != null && owner !== '' ? { owner: String(owner), ...(Array.isArray(within) && within.length ? { within: within.map(String) } : {}) } : {}),
+      ...(through || v === 'alert' || (source && ownVoice.includes(source)) ? { through: through || 'alarm' } : {}),
     };
 
     // `exclude` exists for exactly one caller: the remote receiver, re-emitting a
@@ -269,7 +333,7 @@ export function createOutputBus({
     // includes `remote` would post it straight back out and the two devices would talk
     // to each other forever. Excluding a channel here still lets the person's own
     // screen/speech/sound choices apply — it only forbids the bounce.
-    const names = (route[v] || []).filter((c) => !exclude.includes(c));
+    const names = ((isOwnVoice(item) ? DEFAULT_ROUTING[v] : route[v]) || []).filter((c) => !exclude.includes(c));
     if (!names.length) { report(item, null, { reason: 'no-channel' }); return item.id; }
     // One item, several channels: each gets its own copy, because they succeed and fail
     // independently. Speech being busy must not stop the banner appearing.
@@ -326,12 +390,15 @@ export function createOutputBus({
         return true;
       }
     }
+    const i = kept.findIndex((k) => k.item.id === id);
+    if (i >= 0) { const [{ name, item }] = kept.splice(i, 1); report(item, name, { reason: 'cancelled' }); return true; }
     return false;
   }
 
   // Stop everything, now. The caregiver-facing panic button, and what a screen does when
   // it goes to sleep - the output-side twin of the input bus's releaseAll().
   function silence() {
+    for (const { name, item } of kept.splice(0)) report(item, name, { reason: 'muted' });
     for (const [name, list] of running) {
       // ORDER MATTERS. Finishing a running item pumps the channel, so if the queue is
       // still full the "silence" immediately starts the next thing and the screen keeps
@@ -356,6 +423,6 @@ export function createOutputBus({
     pending: (name) => queueOf(name).length,
     active: (name) => runningOf(name).length,
     channels: () => Object.keys(channels),
-    destroy() { silence(); queues.clear(); running.clear(); },
+    destroy() { offLogin(); silence(); queues.clear(); running.clear(); },
   };
 }

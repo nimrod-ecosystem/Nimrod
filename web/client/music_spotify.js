@@ -61,6 +61,7 @@
 //   An artist's "top tracks" was removed in February 2026, so an artist favourite plays in Spotify's order.
 // UNTESTED AGAINST REAL SPOTIFY: the suite drives all of it through a fake fetch. Nobody has signed in.
 
+import { dateLocale } from './date_words.js';
 import { shuffle as shuffled } from './rng.js';
 import { parseSpotifyUri } from './music_favourites.js';
 import { screenLockedHere } from './screen_lock.js';
@@ -224,9 +225,9 @@ export function signInEndsAt(signedInAt, months = SIGN_IN_MONTHS) {
   return d.getTime();
 }
 
-/** A date in words, e.g. "12 April 2027" (the browser's own language). PURE apart from the locale. */
+/** A date in words, e.g. "April 12, 2027" (date_words.js). PURE apart from the locale. */
 export function dayWords(ms) {
-  try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
+  try { return new Date(ms).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }); }
   catch { return new Date(ms).toDateString(); }
 }
 

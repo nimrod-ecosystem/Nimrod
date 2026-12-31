@@ -35,10 +35,12 @@
 //     redraws (row 2.184, 2026-11-02) true: the module draws this element again on every change (an AAC board's card), so
 //             after a write or one of its buttons the targets are found again; one that is gone chooses the panel.
 //     (2026-12-27, the AAC board's Save, slots and symbols; all of it for a `redraws` target)
-//             * its help, fields and buttons are read AGAIN each time its options are drawn, so a button can turn the card
+//             * its help, fields, values and buttons are read AGAIN each time its options are drawn, so a button can turn the card
 //               into a question ("Save over it?") and back;
 //             * a button's `run()` may answer { select: <target id>, focus: <field key> }: that thing is chosen next, with
 //               its text box ready when the press was a pointer's (never for a switch, whose keys would go into the box);
+//             * a button's `run()` may answer a promise, for something that ends later (a recorder's window, a list being read):
+//               the options are drawn again when it settles, unless somebody is typing in them then;
 //             * a button's `at`: the id whose place it takes, so the switch's light stays where it was;
 //             * `becomes()` the id to choose when this one is gone (an empty slot that is a card now);
 //             * `suggest` { key, for(text) -> [{ id, label, art }], pick(id, text) }: choices under that text row while it is
@@ -53,6 +55,9 @@
 //             its turn (['x', 'y', 'size', 'rotate'] for a room or village piece). The one editor (editor.js) shows
 //             those first, under "Transform", and the rest under its settings. Absent: it has no transform of its own.
 //             Carried onto the selection as `transformKeys` ([] when absent); nothing else reads it.
+//     face    (row 2.878, 2026-12-29) not the module's to give: face.js puts it on the things of every ordinary panel. Where the
+//             thing is on the face, how big, its turn, and shown or hidden: `{ fields, transformKeys, values(), set(patch), actions }`,
+//             shown after the thing's own rows and kept apart from them.
 //     siteDefault (row 2.145 step 5c, 2026-10-31) () => { kind, path, body } | null: this thing, as it is now, as an entry
 //             for the site's own defaults (nimrod_defaults.js: a room's `rooms` [preset], a village's `village` [scene],
 //             a Town place's `town` [deck, place]). Only the one editor reads it, for an owner's "Save as the site default"
@@ -73,11 +78,13 @@
 // argued at EDIT_DEFAULTS). Done is never hidden and never dimmed.
 
 import { getManifest } from './module.js';
-import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayValue, showsAtLevel } from './settings_fields.js';
+import { fieldsFor, normalizeField, fieldItems, fieldValue, stepValue, displayValue, showsAtLevel, opensPicker, chooseModeHere } from './settings_fields.js';
 import { explainModule, selectionAt, explain } from './cat_help.js';
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the ✎ corner shows
 import { stageWords } from './alpha.js';      // live, beta and alpha: the tag beside Done
-import { OWN_FLAG, SAVE_AS_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
+import { openChoiceDialog } from './choice_picker.js';
+import { OWN_FLAG, SAVE_AS_KEY, SETUP_VERSION_KEY, setupFields } from './shared_settings.js';  // row 2.189: where a panel's settings are kept, said and changed here
+import { withFace, faceButtons } from './face.js';   // where each piece of a module's face is (row 2.878)
 import { wordsElementAt, recordChange, showWordsInPlace, norm, LINE_MAX } from './wording_edit.js';   // the site's words (note FC 2)
 
 export const EDIT_PANEL_TOPIC = 'shell/edit-panel';   // { id?, on?: true|false } -- absent `on` toggles
@@ -177,9 +184,9 @@ export function targetsOf(rec) {
     raw = fn ? fn() : null;
   } catch (err) { console.error(`edit mode: ${rec.type} editTargets`, err); raw = null; }
   if (Array.isArray(raw) && raw.length) {
-    return raw.filter((t) => t && t.id && t.el && typeof t.el.contains === 'function')
+    return faced(rec, raw.filter((t) => t && t.id && t.el && typeof t.el.contains === 'function')
       .map((t) => ({ ...t, id: String(t.id), label: String(t.label || t.id),
-        also: (Array.isArray(t.also) ? t.also : []).filter((e) => e && typeof e.contains === 'function') }));
+        also: (Array.isArray(t.also) ? t.also : []).filter((e) => e && typeof e.contains === 'function') })));
   }
   const decl = DECLARED_TARGETS[rec.type] || [];
   const root = rec.el;
@@ -189,8 +196,10 @@ export function targetsOf(rec) {
     const el = root.querySelector(d.selector);
     if (el) out.push({ id: d.id, label: d.label, el, keys: [...d.keys], help: d.help || null });
   }
-  return out;
+  // A kind of module the site knows, and nothing said about what is in it: its pieces are found in what it drew (face.js).
+  return getManifest(rec.type) || out.length ? faced(rec, out) : out;
 }
+const faced = (rec, list) => { try { return withFace(rec, list); } catch (err) { console.error(`edit mode: ${rec.type} face`, err); return list; } };
 
 /** Which target a press on `node` chose: the first (nearest-first) whose element holds it, else null. */
 export function targetAt(targets, node) {
@@ -205,7 +214,7 @@ export function targetAt(targets, node) {
  * `fields` are settings_fields.js fields (normalised). A target's `keys` pick from the module's own;
  * its `fields` are its own; no target = the whole panel's.
  */
-export function selectionFor(rec, target = null, { pressed = null } = {}) {
+export function selectionFor(rec, target = null, { pressed = null, words = null } = {}) {
   const type = rec?.type || '';
   const manifest = (() => { try { return getManifest(type) || null; } catch { return null; } })();
   const title = rec?.title || manifest?.title || type || 'This panel';
@@ -215,8 +224,23 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
   if (target && Array.isArray(target.fields)) fields = target.fields.map((f) => normalizeField(f)).filter(Boolean);
   else if (target && Array.isArray(target.keys)) fields = target.keys.map((k) => all.find((f) => f.key === k)).filter(Boolean);
   else fields = all;
-  const read = typeof target?.values === 'function' ? target.values : () => rec?.state?.get?.() || {};
-  const write = typeof target?.set === 'function' ? target.set : (patch) => rec?.state?.set?.(patch);
+  // What is shown beside the thing's own rows and kept somewhere else: the site's words in it (`words`), and where it is on the face.
+  const beside = [words, target?.face].filter((x) => x && Array.isArray(x.fields))
+    .map((x) => ({ ...x, fields: x.fields.map((f) => normalizeField(f)).filter(Boolean) }));
+  // Told when something that took a moment is done, so what is drawn can be drawn again (going back to a version, and looking for them).
+  const waiting = new Set(), tellLater = () => { for (const fn of [...waiting]) fn(); };
+  const own = { read: typeof target?.values === 'function' ? target.values : () => rec?.state?.get?.() || {},
+    write: typeof target?.set === 'function' ? target.set : (patch) => { const r = rec?.state?.set?.(patch); if (SETUP_VERSION_KEY in patch) r?.then?.(tellLater); return r; } };
+  const read = beside.length ? () => Object.assign({}, own.read(), ...beside.map((b) => b.values())) : own.read;
+  const write = beside.length ? (patch) => {
+    const rest = { ...patch };
+    for (const b of beside) {
+      const part = {};
+      for (const f of b.fields) if (f.key in rest) { part[f.key] = rest[f.key]; delete rest[f.key]; }
+      if (Object.keys(part).length) b.set(part);
+    }
+    if (Object.keys(rest).length) own.write(rest);
+  } : own.write;
   // What it IS, in Nimrod's words (cat_help.js): the target's own sentence, else what was pressed (a room
   // object, a control that names itself), else the panel's module.
   let help = target?.help || null;
@@ -249,11 +273,22 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
       run: () => { try { st.followShared?.(); } catch (err) { console.error('edit mode: use shared', err); } } }] : []),
     ...(typeof st.saveAs === 'function' ? [{ id: 'save-as', label: 'Save as a new setup',
       note: 'what this panel shows now, as a setup of its own that this panel uses from now on; name it under Settings',
-      run: () => { try { st.set({ [SAVE_AS_KEY]: '' }); } catch (err) { console.error('edit mode: save as', err); } } }] : [])] : [];
+      run: () => { try { st.set({ [SAVE_AS_KEY]: '' }); } catch (err) { console.error('edit mode: save as', err); } } }] : []),
+    ...(setup && typeof st.saveSetupVersion === 'function' ? [{ id: 'keep-version', label: `Keep a version of “${setup.name}”`,
+      note: 'how it is now, to go back to later under Settings', run: () => st.saveSetupVersion() }] : [])] : [];
+  // What of this changes at a press here: where it is kept, and the versions. The rest of the actions are the host's, and stay as it put them.
+  const keptIds = new Set(['kept', 'use-shared', 'save-as', 'keep-version']), whole = sharedHere && !target;
+  const again = !whole ? {} : { refresh() {
+    const fresh = selectionFor(rec, target, { pressed, words });
+    this.fields = fresh.fields; this.help = fresh.help; this.kept = fresh.kept;
+    this.actions = [...(this.actions || []).filter((a) => !keptIds.has(a.id)), ...fresh.actions.filter((a) => keptIds.has(a.id))];
+  }, onLater(fn) { waiting.add(fn); return () => waiting.delete(fn); } };
+  if (whole) { try { st.setupVersions?.()?.ready?.then(tellLater); } catch { /* none to look for */ } }
   // The whole panel's options start with the choice of setup (and its name), the rows that say where the rest is kept.
   if (sharedHere && !target) {
     try { fields = [...setupFields(st, title).map((f) => normalizeField(f)).filter(Boolean), ...fields]; } catch { /* the rows without it */ }
   }
+  if (beside.length) fields = [...fields, ...beside.flatMap((b) => b.fields)];
   return {
     panelId: rec?.id || null, type, title,
     target: target ? { id: target.id, label: target.label } : null,
@@ -261,9 +296,10 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     help: [help || '', keptWords].filter(Boolean).join(' '),
     kept,
     fields,
+    ...again,
     // (row 2.145 step 1: which fields are its Transform -- the contract above. Only keys it really has.)
-    transformKeys: Array.isArray(target?.transformKeys)
-      ? target.transformKeys.map(String).filter((k) => fields.some((f) => f.key === k)) : [],
+    transformKeys: [...(Array.isArray(target?.transformKeys) ? target.transformKeys : []), ...(target?.face?.transformKeys || [])]
+      .map(String).filter((k) => fields.some((f) => f.key === k)),
     // A target's LINKS (2026-10-02, a brick-built piece's "Open its bricks"): `{ id, label, href, note? }`,
     // drawn under the rows as ordinary links that open in a new tab. Not settings: nothing is written.
     // And its BUTTONS (row 2.110, 2026-10-21: a room piece's "Take it out" and "Undo"): `{ id, label, run, note? }`,
@@ -271,7 +307,7 @@ export function selectionFor(rec, target = null, { pressed = null } = {}) {
     suggest: target?.suggest && typeof target.suggest.for === 'function' ? target.suggest : null,
     keepsTyping: target?.keepsTyping === true,
     asking: target?.asking === true,
-    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...keptAction]
+    actions: [...(Array.isArray(target?.actions) ? target.actions : []), ...(target?.face?.actions || []), ...keptAction]
       .filter((a) => a && a.id && a.label && (typeof a.run === 'function' || (typeof a.href === 'string' && /^(\/|https?:)/.test(a.href))))
       .map((a) => ({ id: String(a.id), label: String(a.label),
         ...(typeof a.run === 'function' ? { run: a.run } : { href: a.href }), note: a.note ? String(a.note) : '', ...(a.at ? { at: String(a.at) } : {}) })),
@@ -305,7 +341,7 @@ export function optionRows(sel, { level = EDIT_DEFAULTS.level } = {}) {
   }).map((f) => {
     const v = fieldValue(f, vals);
     return { key: f.key, label: f.label, value: v, shown: displayValue(f, v), field: f,
-      cycle: !!f.cycleable, text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
+      cycle: !!f.cycleable && !f.acts, list: opensPicker(f, { mode: chooseModeHere() }), text: !!f.editable && f.kind === 'text', picture: !!f.opens, why: f.cycleable || f.editable || f.opens ? '' : (f.why || '') };
   });
 }
 
@@ -379,6 +415,13 @@ export function parseTyped(field, raw) {
 const VIEWS = new Set();
 function keepTypingIn(panelId) { for (const v of [...VIEWS]) if (v.panelId === panelId) v.keep(); }
 
+// THE LIST BUTTON (2026-12-30), where the settings menu's own rule says a choice opens a list (settings_fields.js `opensPicker`: more than PICKER_OVER, or one that
+// `acts`). Beside ‹ and ›, not instead of them: stepping a long list of fonts and watching the words change is a good way to choose. FOR taking them away: one stop
+// fewer for a switch. A person who steps through has no list button, so they pay nothing. Only a choice that acts loses its ‹ and ›.
+const listButton = (r) => `<button type="button" class="n-btn is-soft em-btn" data-em-list="${esc(r.key)}" data-em-focus="${esc(r.key)}:p" aria-haspopup="dialog" aria-label="${esc(`${r.label}: see them all`)}">Choose…</button>`;
+/** On the host of the options, once something was taken from a list there (the one editor's list of what is in the room follows). */
+export const ADDED_EVENT = 'em-added';
+
 /**
  * Draw `sel`'s options into `host` (replacing what is there). `onDone`: the Done button. `level`: which
  * rows. Returns { refresh, destroy }. Every press writes through `sel.set` and redraws.
@@ -393,7 +436,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   if (!host) return { refresh() {}, destroy() {} };
   const doc = host.ownerDocument || document;
   ensureEditCss(doc);
-  let torn = false;
+  let torn = false, list = null;
   // The choices under a text row, for what is in its box now (`suggest`, the contract above).
   function suggestions(text) {
     let list = [];
@@ -424,12 +467,13 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
-          <span class="em-c">${r.cycle
+          <span class="em-c">${r.list && !r.cycle ? listButton(r)
+            : r.cycle
             ? `<button type="button" class="n-btn is-soft em-btn" data-em-step="-1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:-1" aria-label="${esc(`${r.label}: back one`)}">‹</button>`
               // (row 2.145 step 2) The typed box, between the two: only where asked, only on a number.
               + (typed && r.field.kind === 'number'
                 ? `<input class="em-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-em-num="${esc(r.key)}" data-em-focus="${esc(r.key)}:n" aria-label="${esc(`${r.label}, type a number${r.field.unit ? ` in ${r.field.unit === '%' ? 'percent' : r.field.unit === '°' ? 'degrees' : r.field.unit}` : ''}`)}" value="${esc(shownNumber(r.field, r.value))}">`
-                : '')
+                : '') + (r.list ? listButton(r) : '')
               + `<button type="button" class="n-btn is-soft em-btn" data-em-step="1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:1" aria-label="${esc(`${r.label}: next`)}">›</button>`
             : r.text
               // A secret (a key, a pass phrase; row 2.83) is a HIDDEN box with a Show button, opened empty as before.
@@ -475,8 +519,14 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       if (sel.keepsTyping) keepTyping();
       const a = (sel.actions || []).find((x) => x.id === ds.emRun && typeof x.run === 'function');
       // A real pointer's press (a switch presses with .click(), and a key's press has no `detail`).
-      try { a?.run({ pointer: e.isTrusted && e.detail > 0 }); } catch (err) { console.error('edit mode: action', err); }
+      let r = null;
+      try { r = a?.run({ pointer: e.isTrusted && e.detail > 0 }); } catch (err) { console.error('edit mode: action', err); }
       if (!torn) draw();
+      // It ends later: then whatever shows this panel's options by that time is drawn again, which may not be this drawing of them.
+      if (typeof r?.then === 'function') {
+        const later = () => { for (const v of [...VIEWS]) if (v.panelId === sel.panelId) v.later(); };
+        r.then(later, (err) => { console.error('edit mode: action', err); later(); });
+      }
       return;
     }
     if (ds.emSugpick) {
@@ -493,6 +543,19 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
       box.type = show ? 'text' : 'password';
       b.textContent = show ? 'Hide' : 'Show';
       b.setAttribute('aria-pressed', show ? 'true' : 'false');
+      return;
+    }
+    // The shared list, with a picture of each where there is one, and a search. Taking one sets it (or adds it: settings_fields.js `adds`).
+    if (ds.emList) {
+      const f = rowField(ds.emList);
+      if (!f || list) return;
+      const [item] = fieldItems([f], { values: () => sel.values(), level: 'advanced', onStep: (k, v) => { sel.set(k, v); } });
+      list = openChoiceDialog({ ...item.choice, onCancel: () => { list = null; }, onPick: (v) => {
+        list = null;
+        item.commit(v);
+        if (!torn) draw();
+        host.dispatchEvent(new CustomEvent(ADDED_EVENT, { bubbles: true }));
+      } });
       return;
     }
     if (ds.emPick) {
@@ -578,7 +641,8 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
   host.addEventListener('focusout', onLeave);
   host.addEventListener('input', onInput);
   draw();
-  const mine = { panelId: sel.panelId, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
+  const mine = { panelId: sel.panelId, later: () => { if (!torn && ![...host.querySelectorAll('[data-em-text]')].some(textTyped)) draw(); }, keep: () => { if (!torn && sel.keepsTyping) keepTyping(); } };
+  const offLater = sel.onLater?.(() => mine.later());
   VIEWS.add(mine);
   return {
     refresh: draw,
@@ -586,7 +650,9 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     keepTyped,
     destroy() {
       torn = true;
-      VIEWS.delete(mine);
+      VIEWS.delete(mine); offLater?.();
+      // Its list goes with it when the panel's editing has ended (the idle wait, another dashboard), and stays when these options are only being drawn again.
+      if (list) setTimeout(() => { if (list && ![...VIEWS].some((v) => v.panelId === mine.panelId)) { list.close(); list = null; } }, 0);
       host.removeEventListener('input', onInput);
       host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('focusout', onLeave);
       host.innerHTML = '';
@@ -753,7 +819,15 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     const t = (site || (targetId ? active.targets.find((x) => x.id === targetId) : active.targets.find((x) => x.whole))) || null;
     if ((t ? t.id : null) !== active.chosen) active.optionsOpen = false;   // a new choice starts with its handles
     active.chosen = t ? t.id : null;
-    const sel = selectionFor(active.rec, t, { pressed });
+    // A piece face.js found may hold the site's own words (a button's Start): both are its rows, the words and where it is.
+    const words = t?.found && pressed ? siteWordsTarget(active, pressed) : null;
+    const sel = selectionFor(active.rec, t, { pressed, words });
+    // The whole panel says what is on its face, each a press away: a small piece is hard to hit, and a hidden one is easy to forget.
+    if (!t) {
+      const later = (id) => setTimer(() => { if (active) select(id); }, 0);
+      sel.actions = [...faceButtons(active.rec, active.targets, later).map((b) => (b.id.startsWith('piece:') ? b
+        : { ...b, run: () => { b.run(); later(null); } })), ...sel.actions];
+    }
     active.sel = sel;
     // *** A THING WITH HANDLES, CHANGED FROM ITS ROWS (row 2.145, Mike 2026-11-02: "moving an object with the panel's
     // buttons leaves its box and handles behind"). *** The module redraws the thing (the village draws its whole scene
@@ -791,19 +865,19 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
         const set = s.set, patch = s.patch, suggest = s.suggest;
         s.set = (k, v) => { const ok = set(k, v); if (ok) again(); return ok; };
         s.patch = (p) => { const ok = patch(p); if (ok) again(); return ok; };
-        if (t.redraws) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
-          ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); return r; } } : a));
+        if (t.redraws || t.face) s.actions = (s.actions || []).map((a) => (typeof a.run === 'function'
+          ? { ...a, run: (how) => { const r = a.run(how); again(r?.select ? { select: r.select, focus: how?.pointer ? r.focus : null } : null); if (typeof r?.then === 'function') r.then(() => again(), () => again()); return r; } } : a));
         if (suggest) s.suggest = { ...suggest, pick: (...x) => { const r = suggest.pick(...x); again(); return r; } };
         return s;
       };
       dress(sel);
       // `this`, not `sel`: the choice is also handed on as a copy (published below), and each copy brings itself up to date.
-      if (t.redraws) sel.refresh = function refresh() {
+      if (t.redraws || t.face) sel.refresh = function refresh() {
         if (!active || active.sel !== sel) return;
         const now = targetsOf(active.rec).find((x) => x.id === id);
         if (!now) return;
-        const fresh = dress(selectionFor(active.rec, now, { pressed }));
-        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
+        const fresh = dress(selectionFor(active.rec, now, { pressed, words }));
+        for (const o of new Set([sel, this])) for (const k of ['label', 'help', 'fields', 'values', 'set', 'patch', 'actions', 'suggest', 'asking']) o[k] = fresh[k];
       };
     }
     if (t && !t.whole) {
@@ -862,6 +936,8 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     if (!active || e.key !== 'Escape') return;
     // (row 2.145 step 2) Escape in a typed number's box puts the box back (renderOptions, above); it does not leave.
     if (e.target instanceof Element && e.target.closest('[data-em-num]')) return;
+    // A list open over the page (a piece to add, a picture): Escape is the list's, and leaves only that.
+    if (e.target instanceof Element && e.target.closest('.chp-dialog, .pp-dialog')) return;
     // (row 2.145 step 3, 2026-10-31) A WORDS BOX WITH TYPING NOT YET KEPT: Escape puts the box back (renderOptions
     // `textTyped`), and does not leave -- it used to leave, and the typing went with the card. A box with nothing new in
     // it leaves as before.

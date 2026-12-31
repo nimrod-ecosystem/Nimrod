@@ -40,7 +40,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-38000",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.nationalgeographic.com/culture/article/bone-flute-is-oldest-instrument--study-says"
+   }
   },
   {
    "kind": "fact",
@@ -52,6 +57,11 @@
      "url": "https://phys.org/news/2009-06-prehistoric-flute-germany-oldest.html",
      "title": "Prehistoric flute in Germany is oldest known",
      "publisher": "Phys.org"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Paleolithic_flute",
+     "title": "Paleolithic flute",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -78,18 +88,29 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-41000",
+    "to": "-33000",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Paleolithic_flute"
+   }
   },
   {
    "kind": "fact",
    "text": "The oldest complete song we have, with its melody written down, was carved on a gravestone in what is now Turkey. It is called the Seikilos epitaph.",
    "topic": "music",
-   "note": "Dating is uncertain: sources give anywhere from about 200 BC to the 2nd century AD. Older music with notation exists, such as the Hurrian songs, but only in fragments. The stone is in the National Museum of Denmark.",
+   "note": "Dating is uncertain: the 1st or 2nd century AD is thought most likely, though some have put it as early as about 200 BC. Older music with notation exists, such as the Hurrian songs, but only in fragments. The stone is in the National Museum of Denmark.",
    "sources": [
     {
      "url": "https://www.historyofinformation.com/detail.php?id=5185",
      "title": "The Seikilos Epitaph: The Earliest Surviving Complete Musical Composition",
      "publisher": "History of Information (Jeremy Norman)"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Seikilos_epitaph",
+     "title": "Seikilos epitaph",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -116,7 +137,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0001",
+    "to": "0200",
+    "precision": "century",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Seikilos_epitaph"
+   }
   },
   {
    "kind": "fact",
@@ -159,7 +186,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2001",
+    "to": "2640",
+    "precision": "year",
+    "source": "https://www.artforum.com/news/639-year-john-cage-piece-first-chord-change-in-900-days-1234756726/"
+   }
   },
   {
    "kind": "fact",
@@ -176,6 +208,11 @@
      "url": "https://www.artforum.com/news/639-year-john-cage-piece-first-chord-change-in-900-days-1234756726/",
      "title": "A 639-Year-Long John Cage Performance Had Its First Chord Change In Two Years",
      "publisher": "Artforum"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/As_Slow_as_Possible",
+     "title": "As Slow as Possible",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -202,7 +239,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2001-09-05",
+    "to": "2003-02-05",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/As_Slow_as_Possible"
+   }
   },
   {
    "kind": "fact",
@@ -245,7 +287,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1361",
+    "precision": "year",
+    "source": "https://www.artforum.com/news/639-year-john-cage-piece-first-chord-change-in-900-days-1234756726/"
+   }
   },
   {
    "kind": "fact",
@@ -283,7 +329,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1965-12",
+    "precision": "month",
+    "source": "https://www.nasa.gov/feature/space-station-20th-music-on-iss"
+   }
   },
   {
    "kind": "fact",
@@ -326,7 +376,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1965-12-16",
+    "precision": "day",
+    "source": "https://www.guinnessworldrecords.com/world-records/674112-first-musical-instrument-in-space"
+   }
   },
   {
    "kind": "fact",
@@ -369,7 +423,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2013",
+    "precision": "year",
+    "source": "https://www.nasa.gov/feature/space-station-20th-music-on-iss"
+   }
   },
   {
    "kind": "fact",
@@ -407,7 +465,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1993",
+    "precision": "year",
+    "source": "https://www.nasa.gov/feature/space-station-20th-music-on-iss"
+   }
   },
   {
    "kind": "fact",
@@ -424,6 +486,11 @@
      "url": "https://www.npr.org/transcripts/520862763",
      "title": "Chuck Berry Immortalized On Voyager Space Mission",
      "publisher": "NPR"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+     "title": "Voyager Golden Record",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -450,7 +517,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1977",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Voyager_Golden_Record"
+   }
   },
   {
    "kind": "fact",
@@ -462,6 +533,11 @@
      "url": "https://www.npr.org/transcripts/520862763",
      "title": "Chuck Berry Immortalized On Voyager Space Mission",
      "publisher": "NPR"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+     "title": "Voyager Golden Record",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -488,7 +564,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1977",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Voyager_Golden_Record"
+   }
   },
   {
    "kind": "fact",
@@ -526,7 +606,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1986",
+    "precision": "year",
+    "source": "https://www.space.com/36136-chuck-berry-music-in-interstellar-space.html"
+   }
   },
   {
    "kind": "fact",
@@ -538,6 +622,11 @@
      "url": "https://americanhistory.si.edu/press/fact-sheets/early-sound-recording-collection-and-sound-recovery-project",
      "title": "Early Sound Recording Collection and Sound Recovery Project",
      "publisher": "Smithsonian National Museum of American History"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Phonograph",
+     "title": "Phonograph",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -564,7 +653,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1877",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Phonograph"
+   }
   },
   {
    "kind": "fact",
@@ -576,6 +669,11 @@
      "url": "https://americanhistory.si.edu/press/fact-sheets/early-sound-recording-collection-and-sound-recovery-project",
      "title": "Early Sound Recording Collection and Sound Recovery Project",
      "publisher": "Smithsonian National Museum of American History"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Phonograph",
+     "title": "Phonograph",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -602,7 +700,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1877",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Phonograph"
+   }
   },
   {
    "kind": "fact",
@@ -640,7 +742,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1877",
+    "precision": "year",
+    "source": "https://archive.org/details/EDIS-SCD-02"
+   }
   },
   {
    "kind": "fact",
@@ -683,7 +789,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1770",
+    "precision": "year",
+    "source": "https://www.yourclassical.org/episode/2023/04/11/mozart-and-allegri"
+   }
   },
   {
    "kind": "fact",
@@ -726,7 +836,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1893",
+    "precision": "year",
+    "source": "https://www.cbsnews.com/news/happy-birthday-song-officially-recognized-in-public-domain/"
+   }
   },
   {
    "kind": "fact",
@@ -769,7 +883,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2016",
+    "precision": "year",
+    "source": "https://www.businessinsurance.com/warner-settles-happy-birthday-copyright-suit-for-14-million/"
+   }
   },
   {
    "kind": "fact",
@@ -912,6 +1030,11 @@
      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7875526/",
      "title": "Study of the Marsoulas conch shell horn",
      "publisher": "PubMed Central"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Marsoulas_Cave",
+     "title": "Marsoulas Cave",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -936,7 +1059,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2021",
+    "precision": "year",
+    "note": "when the shell was shown to be a horn",
+    "source": "https://en.wikipedia.org/wiki/Marsoulas_Cave"
+   }
   },
   {
    "kind": "fact",
@@ -1347,7 +1475,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2010-09",
+    "precision": "month",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3271912/"
+   }
   },
   {
    "kind": "fact",
@@ -1395,6 +1527,11 @@
      "url": "https://www.gutenberg.org/files/6400/6400-h/6400-h.htm",
      "title": "The Lives of the Twelve Caesars, by Suetonius (Nero, chapter 54)",
      "publisher": "Project Gutenberg"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Nero",
+     "title": "Nero",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -1419,7 +1556,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0054",
+    "to": "0068",
+    "precision": "year",
+    "note": "the years he was emperor",
+    "source": "https://en.wikipedia.org/wiki/Nero"
+   }
   },
   {
    "kind": "fact",
@@ -1671,7 +1814,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-0433",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Bianzhong_of_Marquis_Yi_of_Zeng"
+   }
   },
   {
    "kind": "fact",
@@ -1754,7 +1902,7 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1700",
+    "from": "1701",
     "precision": "century"
    }
   },
@@ -1916,7 +2064,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1912",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Ethel_Smyth"
+   }
   },
   {
    "kind": "fact",
@@ -2299,7 +2451,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1853",
+    "precision": "year",
+    "source": "https://nationalanthems.info/mx.htm"
+   }
   },
   {
    "kind": "fact",

@@ -41,9 +41,10 @@ import { createCallTransport, CALL_PURPOSE, ANSWER_CONNECT_MS } from '../call_tr
 import { mountModule } from '../module.js';
 import { connectDrive } from '../drive.js';
 import { createBus } from '../bus.js';
+import { asRemotePress } from '../sender.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
-import { verbTopic, createDefaultRegistry, CALL_CONTROL_TOPIC } from '../actions.js';
+import { verbTopic, createDefaultRegistry, CALL_CONTROL_TOPIC, MODULE_VERBS } from '../actions.js';
 import { routeFor, ROUTES, duplicatePhrases } from '../input_speech.js';
 
 const out = document.getElementById('results');
@@ -356,6 +357,27 @@ try {
       `${JSON.stringify(r.t.calls)} ${JSON.stringify(r.holds)}`);
     check(`...${how}: nothing was claimed or opened`, r.opened.length === 0);
     r.done();
+  }
+
+  // =====================================================================================
+  section('*** a press from another screen cannot answer (sender.js asRemotePress) ***');
+  {
+    const r = rig();
+    r.t.ring({ name: 'Ann', video: true });
+    asRemotePress(() => { r.n.verb('next'); r.n.verb('next'); r.n.verb('select'); });
+    asRemotePress(() => r.btn('answer').click());
+    asRemotePress(() => r.bus.publish('call/answer'));
+    await settled(() => r.t.calls.length > 0, 100);
+    check('*** nothing is claimed or opened, and it still rings ***', r.t.calls.length === 0 && r.opened.length === 0 && r.n.showing() && r.n.phase() === 'ringing', JSON.stringify(r.t.calls));
+    r.btn('answer').click();
+    await settled(() => r.opened.length > 0, 1000);
+    check('somebody in the room answers it as before', JSON.stringify(r.t.calls) === '["claim","open"]', JSON.stringify(r.t.calls));
+    r.done();
+    const d = rig();
+    d.t.ring();
+    asRemotePress(() => d.n.verb('back'));
+    check('a press from another screen may still decline', JSON.stringify(d.t.calls) === '["hangup:declined"]', JSON.stringify(d.t.calls));
+    d.done();
   }
 
   // =====================================================================================
@@ -734,6 +756,11 @@ try {
     check('*** LIVE: the call is hosted in a full call view over the panels ***',
       await settled(() => !!k.callView() && phaseNow() === 'connected', 6000), `${!!k.callView()} ${phaseNow()}`);
     check('LIVE: the screen\'s transport is live', k.callTransport().isLive() === true);
+    await settled(() => k.callSign()?.shown(), 3000);
+    const zOf = (q) => Number(getComputedStyle(root.querySelector(q)).zIndex);
+    check('*** LIVE: the screen says in words that it is on a call and what goes out, above the call\'s own view (call_sign.js) ***',
+      /^On a call with .+\. They can/.test(k.callSign()?.text() || '') && zOf('.live-notices') > zOf('[data-call-view]'),
+      `${k.callSign()?.text()} ${zOf('.live-notices')} ${zOf('[data-call-view]')}`);
     check('*** LIVE: the bar has the live call\'s controls ***', await settled(() => k.callControls()?.live === true, 3000), JSON.stringify(k.callControls()));
     check('*** LIVE: the microphone opened only now, after the claim, for the call ***', await settled(() => callMedia().length > 0, 3000), JSON.stringify(callMedia()));
     check('LIVE: the other screen was told another screen has it', await settled(() => B.ended.at(-1) === 'elsewhere', 3000), JSON.stringify(B.ended));
@@ -762,6 +789,49 @@ try {
     d.hangup('done');
     check('*** LIVE: the caller hanging up ends the hosted call: the view goes by itself ***',
       await settled(() => !k.callView() && !k.callScanHeld(), 6000));
+
+    // ---- 4b. THE PRESS THAT TURNS A CALL AWAY STAYS WITH THE CALL (2026-12-29) ----
+    // It gave the scan back in the middle of the press, so the panels' router acted on the same press.
+    {
+      const panel = k.runtime.router.focused();
+      // Photos answers no select or back, so for this part the panel is given both, as a talk board or a game has.
+      const was = MODULE_VERBS[panel.type];
+      MODULE_VERBS[panel.type] = { ...was, select: 'press-test/select', back: 'press-test/back' };
+      const topics = k.runtime.router.targets();
+      const got = [];
+      const offs = ['next', 'select', 'back']
+        .map((v) => kbus.subscribe(kbus.instanceTopic(panel.id, topics[v]?.topic || `press-test/${v}`), () => got.push(v)));
+      for (const v of ['next', 'select', 'back']) kbus.publish(verbTopic(v));
+      check('(setup) with no call, each press reaches the panel', got.join() === 'next,select,back', `${got.join()} ${JSON.stringify(topics)}`);
+      got.length = 0;
+      await callOnce();
+      check('(setup) it rings', await settled(() => notice().showing(), 9000));
+      kbus.publish(verbTopic('next'));
+      check('(setup) Decline is lit', notice().lit() === 'decline');
+      kbus.publish(verbTopic('select'));
+      await sleep(50);
+      check('*** LIVE: turning a call away with a switch (Decline, select) does not press the panel underneath ***',
+        !notice().showing() && got.length === 0, got.join());
+      check('LIVE: ...and the caller hears "declined"', await settled(() => dEnded.at(-1) === 'declined', 6000), JSON.stringify(dEnded));
+      await callOnce();
+      check('(setup) it rings once more', await settled(() => notice().showing(), 9000));
+      kbus.publish(verbTopic('back'));
+      await sleep(50);
+      check('*** LIVE: ...nor does Back ***', !notice().showing() && got.length === 0, got.join());
+      await settled(() => dEnded.length > 0 && !k.callScanHeld(), 4000);
+      const ans2 = dAns.length;
+      await callOnce();
+      check('(setup) it rings, to be answered', await settled(() => notice().showing(), 9000));
+      kbus.publish('call/answer');
+      check('(setup) answered', await settled(() => dAns.length > ans2 && !!k.callView() && k.callTransport().isLive(), 15000));
+      kbus.publish(verbTopic('back'));
+      check('*** LIVE: Back hangs up, and that press does not reach the panel either ***',
+        await settled(() => !k.callView() && !k.callScanHeld(), 6000) && got.length === 0, got.join());
+      kbus.publish(verbTopic('next'));
+      check('*** LIVE: the next press is the panel\'s again ***', got.join() === 'next', got.join());
+      offs.forEach((off) => off());
+      MODULE_VERBS[panel.type] = was;
+    }
 
     // ---- 5. "DON'T RING HERE" ----
     k.menu.open();

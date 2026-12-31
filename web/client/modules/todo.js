@@ -17,9 +17,11 @@
 // NOTHING HERE WAITS ON ANYBODY: no folder, a folder the browser wants allowed again, or a file it cannot read is a line
 // on the panel saying so (and a button where a press fixes it); the rest of the screen carries on.
 
+import { dateLocale } from '../date_words.js';
 import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
+import { publishDue, TODO_DUE_ASK } from '../todo_due.js';
 import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER, subtaskProgress } from '../todo_md.js';
 import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
@@ -250,7 +252,7 @@ const SETTINGS = [
     min: 1, max: 720, step: 1, unit: 'min', level: 'advanced' },
 ];
 const clampNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-const shortDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const shortDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }); };
 const SLOT_WORD = { done: 'done', partial: 'started, not finished', missed: 'missed', due: 'due', later: 'later' };
 
 const PRIORITY_WORD = { highest: 'Highest', high: 'High', medium: 'Medium', low: 'Low', lowest: 'Lowest' };
@@ -266,7 +268,7 @@ const STYLE = `
 .td-list,.td-sub{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .td-root{container-type:inline-size}
 .td-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding:0 0 8px}
-.td-col{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
+.td-col{min-width:0;background:var(--see-box,var(--surface));border:1px solid var(--border);border-radius:14px;padding:10px}
 .td-col h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:1rem}
 .td-n{font-size:.85em;font-weight:800;background:var(--surface-alt);border:1px solid var(--border);border-radius:999px;padding:0 8px}
 .td-ics{display:flex;gap:4px;flex:none;margin-left:auto}
@@ -695,6 +697,12 @@ registerModule(
       if (run && !force) return;                   // a run's view is drawn by its own presses only
       adoptSaved();                                // the screen's person may have been found since the last read
       paint(read);
+      tellDue(read);
+    }
+
+    // (row 2.880) How many are due, for anything on the screen that answers to it: counts, never words (todo_due.js).
+    function tellDue(read = lastState === 'ok' ? { state: 'ok', text: lastText } : null) {
+      if (read?.state === 'ok') publishDue(ctx.bus, parseTodo(read.text).tasks, today(now()));
     }
 
     async function readRecords(read) {
@@ -930,6 +938,7 @@ registerModule(
         root.addEventListener('submit', onSubmit);
         walk = createControlWalk(root);
         offs.push(bindWalk(ctx.bus, TODO_TYPE, walk));
+        offs.push(ctx.bus.subscribe(TODO_DUE_ASK, () => tellDue()));
         try { cfg = { ...TODO_DEFAULTS, ...(state?.get?.() || {}) }; } catch { cfg = { ...TODO_DEFAULTS }; }
         adoptSaved();
         try { const off = state?.subscribe?.((s) => applyCfg(s)); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }

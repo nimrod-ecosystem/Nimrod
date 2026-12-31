@@ -112,6 +112,10 @@ const DEFAULT_URL = 'http://localhost:8770';
 // drive" said not reachable on his desktop, where no photo program runs). Not a problem, so not in red.
 export const LOCALHOST_ELSEWHERE = 'This is the photo program on a screen’s own computer. It works on that screen; none is running on this one.';
 export const CANT_CHECK_HERE = 'This address is on the screen that uses it — it can’t be checked from here.';
+// A folder the whole account has, on a screen in a room: the server lets a screen add one, and not change or remove one
+// (app.py move_source, remove_source), so the card says where that is done instead of offering what would be refused.
+export const CHANGE_SIGNED_IN = 'To disconnect this folder, or to choose what happens when a picture is removed, open Media on your own phone or computer, signed in.';
+export const ADD_SIGNED_IN = 'That folder is already here for one person. To share it with everyone, add it from your own phone or computer, signed in.';
 function cantCheckWords(reach) {
   return reach && reach.why === 'denied'
     ? 'This address is on the screen that uses it — this browser is set not to reach your network, so it can’t be checked from here.'
@@ -405,7 +409,9 @@ export function mountMedia(root, {
     const scope = (s.kind === 'folder' || s.kind === 'device') ? 'this device only' : 'all your devices';
     // remove this picture (2026-10-10): the source's own choice, set here where it was added. Not offered for the
     // pictures added on this device (they live in this browser; nothing is moved).
-    const choice = s.kind === 'device' ? '' : `
+    const fixed = s.kind !== 'folder' && s.kind !== 'device' && typeof sources.canChange === 'function' && !sources.canChange();
+    const choice = fixed ? `
+        <p class="h-quiet" data-signed-in-only="${esc(s.id)}">${esc(CHANGE_SIGNED_IN)}</p>` : s.kind === 'device' ? '' : `
         <label class="h-quiet" data-on-remove-row="${esc(s.id)}">${esc(ON_REMOVE_LABEL)}:
           <select data-on-remove="${esc(s.id)}" aria-label="${esc(ON_REMOVE_LABEL)}">
             ${ON_REMOVE_CHOICES.map((o) => `<option value="${esc(o.value)}"${onRemoveOf(s) === o.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
@@ -416,7 +422,7 @@ export function mountMedia(root, {
       <div class="h-card">
         <div class="h-card-head">
           <b>${esc(s.label)}</b>
-          <button class="h-btn" data-remove="${esc(s.id)}">Disconnect</button>
+          ${fixed ? '' : `<button class="h-btn" data-remove="${esc(s.id)}">Disconnect</button>`}
         </div>
         <div class="h-quiet">${where} · ${scope}</div>
         <div class="h-quiet" data-probe="${esc(s.id)}">checking…</div>${choice}
@@ -734,7 +740,7 @@ export function mountMedia(root, {
     } catch (err) {
       console.error(err);
       // The server validates base_url, so a failure here is almost always a typo'd address.
-      say('That didn’t connect — check the address (it must start with http:// or https://).', true);
+      say(err?.status === 403 ? ADD_SIGNED_IN : 'That didn’t connect — check the address (it must start with http:// or https://).', true);
     } finally { busy = false; }
   }
 
@@ -769,7 +775,7 @@ export function mountMedia(root, {
       tell(`Connected “${pairing.label}”.`);
     } catch (err) {
       console.error(err);
-      tell(err.message || 'That code did not work.', true);
+      tell(err?.status === 403 ? ADD_SIGNED_IN : err.message || 'That code did not work.', true);
     } finally { busy = false; }
   }
 

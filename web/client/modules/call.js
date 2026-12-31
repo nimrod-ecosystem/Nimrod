@@ -106,9 +106,10 @@ import { CALL_TRANSPORT_READY } from '../call_transport.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC } from '../actions.js';
 import { PANEL_VOLUME_FIELD, PANEL_VOLUME_KEY, panelVolumeFrom } from '../panel_sound.js';
-import { permsFor, lendLengthOf, lengthWords, LENGTH_CHOICES } from '../screen_permissions.js';
+import { lendLengthOf, lengthWords, LENGTH_CHOICES } from '../screen_permissions.js';
 import { speakerIdFor, PANEL_SPEAKER_KEY, watchOutputs } from '../speakers.js';
 import { DND_STATE_TOPIC } from '../dnd.js';
+import { remotePressNow } from '../sender.js';     // what a press from another screen may not open
 import { micIdFor, watchDeadMic, DEAD_MIC_TEXT, micProblemText } from '../mic_choice.js';   // 2026-10-26: the screen's chosen microphone; one sending nothing
 
 // ---------------------------------------------------------------------------------------
@@ -210,7 +211,7 @@ const DEFAULTS = {
 };
 
 const SETTINGS = [
-  { key: 'declineSeconds', label: 'When someone who may drop in calls', kind: 'choice', default: 10,
+  { key: 'declineSeconds', label: 'When someone with Auto answer calls', kind: 'choice', default: 10,
     level: 'essential',
     options: [
       { value: 0, label: 'Answer straight away' },
@@ -221,7 +222,7 @@ const SETTINGS = [
     // Mike, 2026-10-13: auto answer is described as an option designed with people who can't answer their own calls in
     // mind, not as the point ("I don't expect the average user to be in a care facility").
     note: 'Calls wait for somebody to press Answer. Answering by itself is an option, designed with people who '
-        + 'can’t answer their own calls in mind: only people you let drop in (on the Remote page) are answered '
+        + 'can’t answer their own calls in mind: only people you gave Auto answer (on the Remote page) are answered '
         + 'by themselves. It says who is calling and counts down, with Decline on the screen, so anybody in the '
         + 'room can refuse it.' },
   { key: 'announce', label: 'Say it out loud', default: true, level: 'essential',
@@ -642,7 +643,7 @@ registerModule(
 
     /** Call `contact` ({ id, reach, name }) from this panel. Resolves true when the call was placed (it rings). */
     async function dial(contact) {
-      if (phase !== 'idle' || out || !contact || !dialOn()) return false;
+      if (phase !== 'idle' || out || !contact || !dialOn() || remotePressNow()) return false;
       stopDemo();
       lastEndText = '';
       if (lastEndTimer != null) { clearTimer(lastEndTimer); lastEndTimer = null; }
@@ -795,9 +796,9 @@ registerModule(
     // a server-stamped caller and a session. It sits under the call, never over the caller's face.
     // 2026-10-13/14 (Mike: "a call is only a call"; "options, default the length of the call, plus 'always' for
     // parents/guardians"): the screen lends "see" and "control" SEPARATELY - a call grants neither - each for a length
-    // picked here: until the call ends (the default, or the person's `lendLength`), a set time that still ends with the
-    // call, or "always" - offered only for a caller with the guardian set, and then a real permission the owner sees
-    // on the Remote page. The server refuses "always" for anybody else whatever this page sends.
+    // picked here: until the call ends (the default, or the person's `lendLength`), or a set time that still ends with the
+    // call. NOT "ALWAYS" (Mike, 2026-12-29: somebody in the room may answer a call, and nobody gets in for good that way):
+    // lasting access is given on the Remote page by the owner, signed in. The server refuses it from a call whoever asks.
     let lent = null;              // "see": null | { until, length } once the server said yes
     let lentDrive = null;         // "control": the same
     let lendBusy = false;
@@ -806,17 +807,12 @@ registerModule(
     function canLend() {
       return phase === 'connected' && typeof ctx.lendScreen === 'function' && !!who?.by && !!who?.session;
     }
-    function callerIsGuardian() {
-      try { return permsFor(ctx.personRow?.() || {}, who?.by).guardian === true; } catch { return false; }
-    }
     function lengthNow() {
-      const choices = lengthChoices();
-      if (choices.includes(lendLength)) return lendLength;
+      if (LENGTH_CHOICES.includes(lendLength)) return lendLength;
       let d = 'call';
       try { d = lendLengthOf(ctx.personRow?.() || {}); } catch { d = 'call'; }
-      return choices.includes(d) ? d : 'call';
+      return LENGTH_CHOICES.includes(d) ? d : 'call';
     }
-    function lengthChoices() { return callerIsGuardian() ? [...LENGTH_CHOICES, 'always'] : [...LENGTH_CHOICES]; }
     function renderLend() {
       const bar = root?.querySelector('[data-lend]');
       if (!bar) return;
@@ -824,37 +820,36 @@ registerModule(
       bar.hidden = false;
       const name = esc(who?.name || 'the caller');
       const len = lengthNow();
-      const said = (l) => (l && l.length === 'always' ? 'always' : lengthWords(l?.length === 'time' ? l.minutes : 'call'));
+      const said = (l) => lengthWords(l?.length === 'time' ? l.minutes : 'call');
       const parts = [];
       if (lent) parts.push(`<span>${name} can see this screen ${esc(said(lent))}.</span>`
-        + `<button type="button" class="call-btn" data-lend-stop="see">${lent.length === 'always' ? 'Take back' : 'Stop'}</button>`);
+        + `<button type="button" class="call-btn" data-lend-stop="see">Stop</button>`);
       if (lentDrive) parts.push(`<span>${name} can control this screen ${esc(said(lentDrive))}.</span>`
-        + `<button type="button" class="call-btn" data-lend-stop="drive">${lentDrive.length === 'always' ? 'Take back' : 'Stop'}</button>`);
+        + `<button type="button" class="call-btn" data-lend-stop="drive">Stop</button>`);
       if (!lent || !lentDrive) {
         const dis = lendBusy ? ' disabled' : '';
         parts.push((!lent ? `<button type="button" class="call-btn" data-lend-start="see"${dis}>Let ${name} see this screen ${esc(lengthWords(len))}</button>` : '')
           + (!lentDrive ? `<button type="button" class="call-btn" data-lend-start="drive"${dis}>Let ${name} control this screen ${esc(lengthWords(len))}</button>` : '')
-          + `<select class="call-btn" data-lend-length aria-label="For how long">${lengthChoices().map((v) => `<option value="${esc(v)}"${v === len ? ' selected' : ''}>${esc(lengthWords(v))}</option>`).join('')}</select>`);
+          + `<select class="call-btn" data-lend-length aria-label="For how long">${LENGTH_CHOICES.map((v) => `<option value="${esc(v)}"${v === len ? ' selected' : ''}>${esc(lengthWords(v))}</option>`).join('')}</select>`);
       }
       if (lendMsg) parts.push(`<span>${esc(lendMsg)}</span>`);
       bar.innerHTML = parts.join('');
       paintLit();
     }
     async function setLend(on, what = 'see') {
-      if (!canLend() || lendBusy) return false;
+      if (!canLend() || lendBusy || (on && remotePressNow())) return false;   // a caller in control cannot lend to themselves
       lendBusy = true;
       lendMsg = '';
       renderLend();
       const session = who.session;
-      const was = what === 'drive' ? lentDrive : lent;
-      const length = on ? lengthNow() : (was && was.length === 'always' ? 'always' : null);
+      const length = on ? lengthNow() : null;
       let r = null;
       try { r = await ctx.lendScreen({ session, on, what, ...(length ? { length } : {}) }); } catch (err) { console.error('call: lend', err); r = null; }
       lendBusy = false;
       if (phase !== 'connected' || who?.session !== session) return false;
-      const got = on && r && r.on ? { until: r.until || null, length: r.length || (length === 'always' ? 'always' : 'call'),
+      const got = on && r && r.on ? { until: r.until || null, length: r.length || 'call',
                                        minutes: r.minutes || null } : null;
-      if (on && !got) lendMsg = r && r.reason === 'not-guardian' ? '“Always” is only for someone with the guardian set.' : 'That did not work. Try again.';
+      if (on && !got) lendMsg = 'That did not work. Try again.';
       if (what === 'drive') lentDrive = got; else lent = got;
       renderLend();
       return !!(r && r.on === on);
@@ -986,7 +981,7 @@ registerModule(
     function controlsState() {
       const live = phase === 'connected';
       return {
-        live, instanceId: ctx.instanceId || null,
+        live, instanceId: ctx.instanceId || null, name: live ? (who?.name || '') : '',
         video: live && !!who?.video, sending: live && !!outgoing, hasMic: live && tracksOf(micStream, 'audio').length > 0,
         ...ctl, volume: panelVolumeFrom(state?.get?.() || {}),
       };
@@ -1032,7 +1027,7 @@ registerModule(
     }
     /** 'end': no video either way, the call goes on with sound. 'keep': this camera as it was. null: just close it. */
     function dndChoose(choice) {
-      if (!dndAsk) return;
+      if (!dndAsk || (choice === 'keep' && remotePressNow())) return;
       try { clearTimer(dndAsk.timer); } catch { /* gone */ }
       const prev = dndAsk.myVideo;
       dndAsk = null;
@@ -1068,6 +1063,7 @@ registerModule(
         if (!(k in p)) continue;
         const v = p[k];
         const next = v === 'toggle' ? !ctl[k] : (v === 'on' || v === true) ? true : (v === 'off' || v === false) ? false : ctl[k];
+        if (next && !ctl[k] && (k === 'mic' || k === 'myVideo') && remotePressNow()) continue;    // turned on in the room only
         if (next !== ctl[k]) { ctl = { ...ctl, [k]: next }; changed = true; }
       }
       if ('volume' in p) { stepVolume(p.volume); changed = true; }
@@ -1314,7 +1310,7 @@ registerModule(
       // call already in progress (the panel's verb map sends it to CALL_ANSWER), or "answer" said mid-call,
       // ran the whole answer again: a second "answer" in the record, and every control reset to on - a
       // microphone somebody had just muted, unmuted by a press that meant nothing.
-      if (phase !== 'ringing' || claiming) return;
+      if (phase !== 'ringing' || claiming || remotePressNow()) return;      // somebody in the room answers (sender.js)
       clearRing();
       // *** CAPTURED HERE, BEFORE THE CAMERA/MIC OPEN BELOW. *** What is being measured is
       // "how long from the ring to her pressing answer" — the camera and mic permission opens
@@ -1542,7 +1538,7 @@ registerModule(
         root.className = 'm-call';
         const style = document.createElement('style');
         style.textContent =
-          '.m-call{position:absolute;inset:0;background:#05070f;color:#e8f0ea;'
+          '.m-call{position:absolute;inset:0;background:#05070f;color:#e8f0ea;text-shadow:none;'
           // *** `cqmin`, NOT `vmin`, AND THIS WAS A REAL BUG. ***
           //
           // Every size in this module was a viewport unit, so a call in a
@@ -1711,7 +1707,7 @@ registerModule(
         root.addEventListener('change', (e) => {
           const sel = e.target.closest?.('[data-lend-length]');
           if (!sel) return;
-          lendLength = sel.value === 'call' || sel.value === 'always' ? sel.value : Number(sel.value);
+          lendLength = sel.value === 'call' ? 'call' : Number(sel.value);
           renderLend();
         });
 

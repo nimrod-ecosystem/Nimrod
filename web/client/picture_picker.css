@@ -25,10 +25,10 @@
 .pp-tiles{display:grid;grid-template-columns:repeat(var(--pp-cols, 4), minmax(0, 1fr));gap:6px}
 .pp-grid{display:flex;flex-direction:column;gap:2px;max-height:min(60vh, 520px);overflow:auto;overscroll-behavior:contain}
 
-.pp-btn{min-height:44px;padding:0 14px;border:2px solid var(--border, ButtonBorder);border-radius:12px;
-  background:var(--surface, ButtonFace);color:var(--text, ButtonText);font:inherit;font-weight:700;
+.pp-btn{min-height:44px;padding:0 14px;border:2px solid var(--see-line,var(--border, ButtonBorder));border-radius:12px;
+  background:var(--see-btn,var(--surface, ButtonFace));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text, ButtonText);font:inherit;font-weight:700;
   font-size:clamp(13px, 3cqi, 18px);cursor:pointer}
-.pp-btn[aria-pressed="true"]{border-color:var(--accent, Highlight);background:var(--surface-alt, Canvas)}
+.pp-btn[aria-pressed="true"]{border-color:var(--accent, Highlight);background:var(--see-btn-on,var(--surface-alt, Canvas))}
 .pp-btn[aria-pressed="true"]::after{content:"\00a0\2713"}
 
 .pp-tile{display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px;border:2px solid var(--border, ButtonBorder);

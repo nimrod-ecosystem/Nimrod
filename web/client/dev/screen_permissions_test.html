@@ -32,7 +32,7 @@
 <script type="module">
 import {
   LIST_FIELD, ASK_CHOICES, ASK_DEFAULT_S, LEND_CHOICES, LEND_DEFAULT_MIN, DROP_IN_CHOICES, DROP_IN_DEFAULT_S,
-  normalizePeople, permsFor, dropInFor, askSecondsOf, lendMinutesOf, dropInSecondsOf, withSwitch, peopleCandidates,
+  normalizePeople, permsFor, dropInFor, askSecondsOf, lendMinutesOf, dropInSecondsOf, withSwitch, peopleCandidates, autoAnswerOf, intercomTicked, checkInTicked,
   mountScreenPermissions, CALLS_WAIT_LINE, LENGTH_CHOICES, lendLengthOf, lengthWords,
 } from '../screen_permissions.js';
 import { mountSeeAsk, askWords, MAX_SHOWN } from '../see_ask.js';
@@ -105,10 +105,46 @@ try {
       lendLengthOf({}) === 'call' && LENGTH_CHOICES.join() === 'call,15,30,60,120' && lendLengthOf({ lendLength: 30 }) === 30
       && lendLengthOf({ lendLength: 'always' }) === 'call' && lendLengthOf({ lendLength: '30' }) === 'call');
     check('the words for each length', lengthWords('call') === 'until the call ends' && lengthWords(15) === 'for 15 minutes'
-      && lengthWords(60) === 'for 1 hour' && lengthWords('always') === 'always');
+      && lengthWords(60) === 'for 1 hour');
     check('a switch that is not a real true/false is never yes',
       !permsFor(row({ account: 'mike', see: 'yes', dropIn: 1 }), 'mike', OWN).see && !dropInFor(row({ account: 'mike', dropIn: 'true' }), 'mike'));
     check('malformed entries and duplicates are ignored', normalizePeople([{ account: 'a' }, { account: 'a', name: 'x' }, 'junk', { name: 'n' }]).length === 1);
+  }
+
+  section('*** AUTO ANSWER is one permission, given to one named person at a time (Mike, 2026-12-29) - the server\'s table ***');
+  {
+    const three = (p) => [p.dropIn, p.intercom, p.checkIn].join();
+    let p = permsFor(row({ account: 'mike', autoAnswer: true }), 'mike', OWN);
+    check('*** ticked: calls that answer by themselves, the intercom, and the quiet check-in - and nothing else ***',
+      three(p) === 'true,true,true' && !p.see && !p.bringOthers, JSON.stringify(p));
+    check('...for that person only', three(permsFor(row({ account: 'mike', autoAnswer: true }), 'ann', OWN, { reach: true })) === 'false,false,false');
+    check('*** set to no: none of them, for a guardian, for the owner, and over every older tick ***',
+      three(permsFor(row({ account: 'mike', guardian: true, autoAnswer: false }), 'mike', OWN)) === 'false,false,false'
+      && three(permsFor(row({ account: OWN, autoAnswer: false }), OWN, OWN)) === 'false,false,false'
+      && three(permsFor({ intercomAllowed: [{ account: 'mike' }], [LIST_FIELD]: [{ account: 'mike', dropIn: true, checkIn: true, intercom: true, autoAnswer: false }] }, 'mike', OWN)) === 'false,false,false');
+    check('*** an older tick still means only what it said, until Auto answer is set ***',
+      three(permsFor(row({ account: 'mike', intercom: true }), 'mike', OWN)) === 'false,true,false'
+      && three(permsFor(row({ account: 'mike', dropIn: true }), 'mike', OWN)) === 'true,false,false');
+    check('a value that is not a real true/false is never yes', three(permsFor(row({ account: 'mike', autoAnswer: 'yes' }), 'mike', OWN)) === 'false,false,false');
+    check('setting it takes the place of the older ticks', JSON.stringify(withSwitch([{ account: 'mike', name: 'Mike', dropIn: true, checkIn: false, see: true }], 'mike', 'autoAnswer', true))
+      === '[{"account":"mike","name":"Mike","see":true,"autoAnswer":true}]');
+    check('*** giving or taking the guardian set leaves Auto answer as it was ***',
+      withSwitch([{ account: 'mike', autoAnswer: true }], 'mike', 'guardian', true)[0].autoAnswer === true
+      && withSwitch([{ account: 'mike', guardian: true, autoAnswer: true }], 'mike', 'guardian', false)[0].autoAnswer === true
+      && withSwitch([{ account: 'mike', autoAnswer: false }], 'mike', 'guardian', true)[0].autoAnswer === false);
+    const older = autoAnswerOf(row({ account: 'mike', intercom: true }), 'mike', OWN);
+    check('the page is told what an older tick still gives', !older.on && older.older === 'the intercom' && !older.byRule, JSON.stringify(older));
+    check('...and nothing to say once it is set', autoAnswerOf(row({ account: OWN, autoAnswer: false }), OWN, OWN).older === '');
+    check('the screen\'s menu shows the intercom and check-in rows for a tick, not for a no',
+      intercomTicked(row({ account: 'mike', autoAnswer: true })) && checkInTicked(row({ account: 'mike', autoAnswer: true }))
+      && !intercomTicked(row({ account: 'mike', guardian: true, autoAnswer: false })) && !checkInTicked(row({ account: 'mike', guardian: true, autoAnswer: false }))
+      && intercomTicked({ intercomAllowed: [{ account: 'mike' }] }) && !intercomTicked({}) && !checkInTicked({}));
+  }
+
+  section('*** the older rule: the owner and the guardian set, until Auto answer is ticked where it is needed ***');
+  {
+    const o = autoAnswerOf({}, OWN, OWN);
+    check('the page says the owner still has it from the rule, with the tick off', !o.on && o.byRule && /quiet check-ins/.test(o.older), JSON.stringify(o));
   }
 
   section('*** "May check in quietly" (the silent check-in, 2026-10-14) - the server\'s table (test_check_in.py) ***');
@@ -149,7 +185,7 @@ try {
     check('a tick adds the person with that one switch', JSON.stringify(l) === '[{"account":"mike","name":"Mike","dropIn":true}]', JSON.stringify(l));
     l = withSwitch(l, 'mike', 'see', false);
     l = withSwitch(l, 'mike', 'guardian', true);
-    check('*** giving the set clears their own ticks, so the set\'s defaults show ***', JSON.stringify(l) === '[{"account":"mike","name":"Mike","guardian":true}]', JSON.stringify(l));
+    check('*** giving the set clears their own ticks, so the set\'s defaults show - except the older ones Auto answer covers ***', JSON.stringify(l) === '[{"account":"mike","name":"Mike","dropIn":true,"guardian":true}]', JSON.stringify(l));
     l = withSwitch(l, 'mike', 'dropIn', false);
     check('then one part can be changed', permsFor(row(...l), 'mike', OWN).see && !permsFor(row(...l), 'mike', OWN).dropIn);
     l = withSwitch(l, 'mike', 'guardian', false);
@@ -177,31 +213,33 @@ try {
     await ed.ready;
     const li = (a) => host.querySelector(`[data-account="${a}"]`);
     const box = (a, k) => li(a)?.querySelector(`[data-switch="${k}"]`);
-    check('*** the plain line: calls now wait to be answered, and how to give someone drop-in ***',
+    check('*** the plain line: calls now wait to be answered, and what Auto answer is ***',
       host.querySelector('[data-calls-wait]')?.textContent.replace(/\s+/g, ' ').trim() === CALLS_WAIT_LINE, host.querySelector('[data-calls-wait]')?.textContent);
     check('candidates: you, and everybody who may drive (a lapsed one shown, but not tickable)',
       !!li(OWN) && !!li('bea@x') && !!li('ot@x') && box('ot@x', 'see').disabled === true, host.textContent.slice(0, 200));
     check('*** nobody is on the list until you tick them: nothing written on mount ***', writes.length === 0 && normalizePeople(data[LIST_FIELD]).length === 0);
-    check('Bea starts with nothing ticked', !box('bea@x', 'see').checked && !box('bea@x', 'dropIn').checked && !box('bea@x', 'guardian').checked);
+    check('Bea starts with nothing ticked', !box('bea@x', 'see').checked && !box('bea@x', 'autoAnswer').checked && !box('bea@x', 'guardian').checked);
     check('"Ask first" cannot be ticked for somebody who may not see', box('bea@x', 'seeAsk').disabled === true);
     check('you (the owner) may see by default; no guardian box for yourself', box(OWN, 'see').checked && !box(OWN, 'guardian'));
-    box('bea@x', 'dropIn').checked = true;
-    box('bea@x', 'dropIn').dispatchEvent(new Event('change', { bubbles: true }));
+    box('bea@x', 'autoAnswer').checked = true;
+    box('bea@x', 'autoAnswer').dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(10);
-    check('*** ticking "May drop in" writes that one switch for Bea, named from her grant ***',
-      JSON.stringify(normalizePeople(data[LIST_FIELD])) === '[{"account":"bea@x","name":"Bea","dropIn":true}]', JSON.stringify(data[LIST_FIELD]));
-    check('...and says what it means', /Their calls will answer by themselves/.test(host.textContent));
+    check('*** ticking "Auto answer" writes that one switch for Bea, named from her grant ***',
+      JSON.stringify(normalizePeople(data[LIST_FIELD])) === '[{"account":"bea@x","name":"Bea","autoAnswer":true}]', JSON.stringify(data[LIST_FIELD]));
+    check('...and says what it means', /Auto answer is on/.test(host.textContent));
     box('bea@x', 'guardian').checked = true;
     box('bea@x', 'guardian').dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(10);
-    check('*** the guardian set: see (no asking), drop in - shown ticked ***', box('bea@x', 'see').checked && !box('bea@x', 'seeAsk').checked
-      && box('bea@x', 'dropIn').checked && box('bea@x', 'guardian').checked, li('bea@x').innerHTML.slice(0, 200));
+    check('*** the guardian set: see (no asking); Auto answer stays as it was ***', box('bea@x', 'see').checked && !box('bea@x', 'seeAsk').checked
+      && box('bea@x', 'autoAnswer').checked && box('bea@x', 'guardian').checked, li('bea@x').innerHTML.slice(0, 200));
     check('...Bea already may drive, so no second grant is made', driven.length === 0 && /see without asking, and drive/.test(host.textContent));
-    box('bea@x', 'dropIn').checked = false;
-    box('bea@x', 'dropIn').dispatchEvent(new Event('change', { bubbles: true }));
+    box('bea@x', 'autoAnswer').checked = false;
+    box('bea@x', 'autoAnswer').dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(10);
-    check('*** each part still changeable: drop-in off, the rest of the set stays ***',
-      box('bea@x', 'guardian').checked && box('bea@x', 'see').checked && !box('bea@x', 'dropIn').checked);
+    check('*** Auto answer off, the guardian set stays, and it says so ***',
+      box('bea@x', 'guardian').checked && box('bea@x', 'see').checked && !box('bea@x', 'autoAnswer').checked
+      && !permsFor(data, 'bea@x', OWN).dropIn && /Auto answer is off/.test(host.textContent) && !li('bea@x').querySelector('[data-older-auto]'));
+    check('one tick, not three: no separate drop-in or check-in tick', !host.querySelector('[data-switch="dropIn"], [data-switch="checkIn"], [data-switch="intercom"]'));
     // a guardian set for somebody with no live grant makes one
     data = { ...data, [LIST_FIELD]: [...normalizePeople(data[LIST_FIELD]), { account: 'ot@x', name: 'OT' }] };
     ed.render();
@@ -220,14 +258,7 @@ try {
     ls.dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(10);
     check('...a set time is written as a number', data.lendLength === 30);
-    // THE QUIET CHECK-IN (2026-10-14): its tick on each line, and its three settings beside the others.
-    check('*** "May check in quietly": ticked for you (the owner), and for Bea (she has the guardian set), each untickable ***',
-      box(OWN, 'checkIn')?.checked === true && box('bea@x', 'checkIn')?.checked === true && box('bea@x', 'checkIn').disabled === false);
-    box('bea@x', 'checkIn').checked = false;
-    box('bea@x', 'checkIn').dispatchEvent(new Event('change', { bubbles: true }));
-    await sleep(10);
-    check('...unticking writes checkIn: false on her line, and says so',
-      normalizePeople(data[LIST_FIELD]).find((e) => e.account === 'bea@x')?.checkIn === false && /can no longer check in quietly/.test(host.textContent));
+    // THE QUIET CHECK-IN'S three settings (2026-10-14); who may is Auto answer since 2026-12-29.
     const cm = host.querySelector('[data-checkin="checkInMedia"]');
     const ct = host.querySelector('[data-checkin="checkInMaxMs"]');
     const cp = host.querySelector('[data-checkin="checkInEndOnPress"]');
@@ -250,8 +281,13 @@ try {
     await sleep(10);
     check('*** unticking "May call" writes call: false for her - a call is only a call ***',
       normalizePeople(data[LIST_FIELD]).find((x) => x.account === 'bea@x')?.call === false && /can no longer call/.test(host.textContent));
-    check('*** your own line: drop in, call and bring others in ticked by default ***',
-      box(OWN, 'dropIn').checked && box(OWN, 'call').checked && box(OWN, 'bringOthers').checked);
+    check('*** your own line: call and bring others in ticked by default; Auto answer is not, and says what the older rule still allows ***',
+      !box(OWN, 'autoAnswer').checked && /older rule/.test(li(OWN).querySelector('[data-older-auto]')?.textContent || '') && box(OWN, 'call').checked && box(OWN, 'bringOthers').checked);
+    li(OWN).querySelector('[data-older-off]').click();
+    await sleep(10);
+    check('*** "Turn off now" on your own line: Auto answer set to no, nobody drops in by the older rule ***',
+      normalizePeople(data[LIST_FIELD]).find((e) => e.account === OWN)?.autoAnswer === false && !permsFor(data, OWN, OWN).dropIn
+      && !li(OWN).querySelector('[data-older-auto]'), JSON.stringify(data[LIST_FIELD]));
     check('Bea has the guardian set, so "May bring others into a call" is ticked for her', box('bea@x', 'bringOthers').checked);
     check('site copy never says "her screen" or names anybody', !/\bher screen|cici/i.test(host.textContent));
     ed.destroy();
@@ -278,7 +314,7 @@ try {
     check('*** it asks for a call-only grant, "as long as I allow it" by default ***', JSON.stringify(asked) === '[["cal@x",0]]', JSON.stringify(asked));
     check('*** they appear: may call (ticked), and nothing else ***', li && /may call these screens, not control them/.test(li.textContent)
       && li.querySelector('[data-switch="call"]').checked && !li.querySelector('[data-switch="see"]').checked
-      && !li.querySelector('[data-switch="dropIn"]').checked && !li.querySelector('[data-switch="bringOthers"]').checked, li?.textContent);
+      && !li.querySelector('[data-switch="autoAnswer"]').checked && !li.querySelector('[data-switch="bringOthers"]').checked, li?.textContent);
     check('...and the page says they cannot control or see', /can’t control or see them/.test(host.textContent));
     ed.destroy(); host.remove();
   }
@@ -396,10 +432,11 @@ try {
     check('*** 2026-10-14: "drive" is lent on its own, with a length ***',
       JSON.stringify(sockets[0].sent.at(-1)) === '{"type":"lend","what":"drive","session":"c3","on":true,"length":"call"}');
     const ls2 = sc.lend({ what: 'see', session: 'c3', on: true, length: 'always' });
-    sockets[0].deliver({ type: 'lend-state', what: 'see', session: 'c3', on: true, length: 'always' });
+    check('*** "always" is never asked for on a call (2026-12-29) ***', !('length' in sockets[0].sent.at(-1)), JSON.stringify(sockets[0].sent.at(-1)));
+    sockets[0].deliver({ type: 'lend-state', what: 'see', session: 'c3', on: true, length: 'call' });
     sockets[0].deliver({ type: 'lend-state', what: 'drive', session: 'c3', on: true, length: 'call' });
     const [rd, rs] = await Promise.all([ld, ls2]);
-    check('...each answer goes to its own question (see and drive on one call)', rd?.what === 'drive' && rs?.what === 'see' && rs?.length === 'always');
+    check('...each answer goes to its own question (see and drive on one call)', rd?.what === 'drive' && rs?.what === 'see' && rs?.length === 'call');
     sc.close();
     const dr = connectDrive({ personId: 'p1', role: 'driver', follow: true, fetchImpl, SocketImpl: FakeSocket });
     const states = [];

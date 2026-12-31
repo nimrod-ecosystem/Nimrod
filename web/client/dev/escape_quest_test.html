@@ -28,6 +28,8 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { questProblems, startQuest, resumeQuest, solveRoom, press, hold, look, hint, goalNow, notesOf, inWords, traceLight, thingsHere } from '../escape_quest.js';
 import { bake, box, rod, ball, ring, lathe, slab, earCut, createScene3d, fovFor, LIGHTS_MAX } from '../scene3d.js';
 import { cog, EMBLEM_NAMES } from '../props3d.js';
+import { createCarried, bagsIn } from '../inventory.js';
+import { walkStops } from '../control_walk.js';
 import { FULL_ROOMS } from '../escape_rooms.js';
 import { GAME, OPEN_HOLD_MS, DEFAULTS } from '../modules/escape_room.js';
 
@@ -131,6 +133,36 @@ try {
     check('the notebook keeps only what was seen', notesOf(room, h).length === h.notes.length && EMBLEM_NAMES.length >= 6);
   }
 
+  section('a safe');
+  {
+    const S = await import('../safe_dial.js'), room = packs.find((x) => x.f.id === 'office').pack.room, deals = Array.from({ length: 300 }, (_, k) => S.dealDial(3, seeded(k * 97 + 1)));
+    check('*** 300 deals: three numbers from 0 to 9, each one has to be turned to ***', deals.every((d) => d.length === 3 && d[0] !== 0 && d[1] !== d[0] && d[2] !== d[1] && d.every((n) => Number.isInteger(n) && n >= 0 && n < S.MARKS)) && new Set(deals.map(J)).size > 100);
+    check('it goes round, both ways', S.turnDial([0], -1)[0] === 9 && S.turnDial([9, 4], 1).join() === '0,4');
+    // Cracked: nothing is known, the dial goes one way only, and the handle is pressed when the needle jumps.
+    const crack = (answer) => { let st = S.startDial(), n = 0; while (!S.dialOpen(st, answer) && n < 99) { st = S.needleLean(st, answer) > 0 ? S.setDial(st, answer) : S.turnDial(st, 1); n += 1; } return n; };
+    const most = Math.max(...deals.map(crack));
+    check('*** every one opens by feel, turned only one way ***', most <= 3 * S.MARKS, `${most} presses at most`);
+    check('a next step is said until it is open, the shorter way round', S.dialNext([0], [9]) === -1 && S.dialNext([0], [5]) === 1 && S.dialNext([9], [9]) === 0 && S.dialNext([9, 9], [9]) === null);
+    const go = startQuest(room, seeded(8)), ans = go.deal.safe.answer; go.view = 'safe';
+    const to = (n) => { let r; while (go.state.safe[0] !== n) r = press(room, go, 'dial_next'); return r; };
+    const got = to(ans[0]);
+    check('*** at a right number: a click to hear, and the same in words ***', got.events.includes('right') && /needle jumps/.test(got.say) && !!S.dialSays([1], [2], [7]) && !/needle/.test(S.dialSays([1], [2], [7])), got.say);
+    const one = press(room, go, 'handle_set'); check('set, it says how many are in', /1 of 3/.test(one.say) && go.state.safe.length === 2, one.say);
+    const kept = JSON.parse(J(go)); check('a safe half open comes back the same, and one that never was does not', J(resumeQuest(room, kept)) === J(go) && resumeQuest(room, { ...copy(go), state: { ...copy(go.state), safe: [0, (ans[0] + 1) % 10] } }) === null && resumeQuest(room, { ...copy(go), state: { ...copy(go.state), safe: [10] } }) === null);
+    to([0, 1, 2].find((n) => n !== ans[1])); const no = press(room, go, 'handle_set');
+    check('*** a wrong number starts the numbers again, and says so ***', go.state.safe.length === 1 && no.events.includes('again') && /first number again/.test(no.say), no.say);
+    for (const n of ans) { to(n); press(room, go, 'handle_set'); }
+    check('*** cracked with no clue found: it opens, and you are looking in ***', go.solved.join() === 'safe' && go.flags.includes('safe_open') && go.view === 'insafe' && !go.notes.length);
+    // From there the rest of the room is enough, and no hint sends anybody back for what they no longer need.
+    const said = []; for (let k = 0; k < 6; k++) said.push(hint(room, go)?.say || '');
+    check('... and the hints go on from there', said.some(Boolean) && !said.some((s) => /\b(kites?|tin|magnifying)\b/i.test(s)), J(said));
+    press(room, go, 'take_handle'); press(room, go, 'card'); go.view = 'plate'; for (const k of go.deal.buttons.answer) press(room, go, `button_${room.puzzles.buttons.inputs[k].id}`);
+    const door = () => packs.find((x) => x.f.id === 'office').pack.pose(go)['exit.handle'].show, bare = !door(); go.view = 'north'; hold(room, go, 'handle'); const last = press(room, go, 'door'); check('*** and out, with only half the room found ***', go.flags.includes('out'), last.say);
+    check('the door has no handle until you put it on', bare && door());
+    const pic = new DOMParser().parseFromString(S.dialPicture([3, 5], [5, 3, 1]).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml');
+    check('the flat dial is a picture with ten numbers', !pic.querySelector('parsererror') && pic.querySelectorAll('text').length === 10);
+  }
+
   section('the panel, on a real screen');
   {
     let row = {}, choose = 'point', t = 1000, id = 0; const timers = new Map(), subs = [];
@@ -144,7 +176,15 @@ try {
     check('a full room is what opens when nothing is chosen', DEFAULTS.room === FULL_ROOMS[0].id && await until(() => p().three));
     const three = p().three;
     check('it is drawn in 3D here', !three.plain());
+    // Before Start (2026-12-29): the room's row was under Start and its words on a narrow panel.
+    const wide = el.style.width; el.style.width = '495px';
+    const inRoom = () => [...el.querySelectorAll('.ep button')], seenNow = (b) => getComputedStyle(b).visibility !== 'hidden';
+    check('*** before Start, none of the room\'s own buttons is there to see or for a switch to land on ***', inRoom().length > 4 && !inRoom().some(seenNow)
+      && walkStops(el).length === 2 && walkStops(el).every((b) => b.closest('[data-start-host]')), walkStops(el).map((b) => b.textContent).join(', '));
+    check('... and "Press Start to play" is seen once, and still there for a screen reader', getComputedStyle(q('.er-bar')).opacity === '0' && getComputedStyle(q('.er-say')).visibility === 'visible' && !!line() && getComputedStyle(q('.gs-note')).opacity !== '0');
+    el.style.width = wide;
     q('[data-start]').click();
+    check('... Start brings them back, with the line', inRoom().filter(seenNow).length > 4 && walkStops(el).includes(q('[data-q="notes"]')) && getComputedStyle(q('.er-bar')).opacity === '1');
     check('Start starts it, and nothing is ringed', p().phase === 'on' && !el.querySelector('.is-scan') && /door closed behind you/.test(line()), line());
     const spots = [...el.querySelectorAll('.ep-spot')], stage = q('.ep-stage').getBoundingClientRect();
     check('what can be pressed is a named button, a finger wide, inside the picture', spots.length >= 4 && spots.every((b) => { const r = b.getBoundingClientRect(); return b.textContent && r.width >= 47 && r.height >= 47 && r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; }), String(spots.length));
@@ -154,6 +194,8 @@ try {
     check('a clue goes into the notebook', /Notebook \(1 new\)/.test(q('.ep-tools').textContent) && /tall clock/.test(line()), line());
     q('[data-q="notes"]').click();
     check('the notebook opens over the room, and its buttons are the only ones then', !q('.ep-book').hidden && /keep for ever/.test(q('.ep-book').textContent) && q('.ep-spots').inert);
+    { const bar = getComputedStyle(q('.ep-foot > .er-bar')), page = getComputedStyle(q('.ep-book'));
+      check('*** the words over the open notebook are the color of its own words, with no edge ***', bar.color === page.color && bar.textShadow === 'none', `${bar.color} on ${page.backgroundColor}, ${bar.textShadow}`); }
     q('[data-q="fresh"]').click();
     check('starting again asks once first', /Yes, start/.test(q('.ep-book').textContent) && three.game().notes.length === 1);
     bus.publish(`${GAME}/back`, {});
@@ -227,6 +269,43 @@ try {
       check('in every room', !missing.length, `${seen} looked at. ${missing.join(', ')}`);
     }
 
+    section('*** what you carry is in the one inventory ***');
+    {
+      const rows = new Map(), login = (key) => { if (!rows.has(key)) rows.set(key, { d: {}, subs: new Set() }); const r = rows.get(key);
+        return { load: async () => r.d, get: () => copy(r.d), set(x) { r.d = { ...r.d, ...copy(x) }; for (const f of [...r.subs]) f(copy(r.d)); }, subscribe(f) { r.subs.add(f); return () => r.subs.delete(f); }, startPolling() {}, flush: async () => {}, destroy() {} }; };
+      const el2 = document.createElement('div'); el2.style.cssText = 'width:900px;height:500px'; document.body.append(el2);
+      const open = (kept, step = 'point') => { let mine = { room: 'office', ...(kept ? { kept: { office: kept } } : {}) }; const s2 = [];
+        const x = mountModule(GAME, { mount: el2, bus: createBus(), personId: null, instanceId: 'b', reducedMotion: true, rand: seeded(5), chooseMode: () => step, makeAudioContext: createFakeAudioContext, makeState: login,
+          state: { get: () => copy(mine), set(v) { mine = { ...mine, ...copy(v) }; s2.forEach((f) => f(copy(mine))); }, subscribe(f) { s2.push(f); return () => {}; } } }); x.init(); return { x, three: () => x.impl.__probe().three, ring: () => x.impl.__probe().ring, kept: () => mine.kept?.office }; };
+      const bags = () => bagsIn(rows.get('inventory')?.d), things = () => bags()[0]?.things || [];
+      let a = open(); await until(() => a.three()); await new Promise((r) => setTimeout(r, 30));
+      check('a room nobody has begun has no bag', bags().length === 0);
+      el2.querySelector('[data-start]').click(); const g = () => a.three().game();
+      a.three().press('thing:to_safe'); for (const n of g().deal.safe.answer) { while (g().state.safe[0] !== n) a.three().press('thing:dial_next'); a.three().press('thing:handle_set'); }
+      a.three().press('thing:take_handle'); await until(() => things().length === 1, 3000);
+      check('*** what is picked up is in the bag, with its words ***', bags()[0]?.title === 'Escape room' && bags()[0].use === 'Hold it' && things()[0]?.label === 'A door handle' && /square peg/.test(things()[0].what) && !things()[0].held, J(bags()));
+      const phone = createCarried({ bus: createBus(), makeState: login }); await phone.load();       // another screen: not the same bus
+      const key = things()[0].key, id = bags()[0].id, got = await phone.use(id, key);
+      check('*** "Hold it" from a phone holds it in the room, and says what to do ***', got.ok && g().held === 'handle' && /press where to use it/.test(got.said) && things()[0].held === true, J(got));
+      const twice = await phone.use(id, key); check('pressed again it is still held', g().held === 'handle' && /already/.test(twice.said), J(twice));
+      a.three().press('item:handle'); check('put back in the room, the bag knows', !things()[0].held);
+      a.x.impl.onHide(); const away = await phone.use(id, key); check('paused, it says so and holds nothing', !g().held && /not being played/.test(away.said), J(away)); a.x.impl.onShow();
+      const saved = copy(a.kept()); a.x.destroy(); await new Promise((r) => setTimeout(r, 30)); check('the room closed: its bag stays, as the game does', things().length === 1);
+      // A game kept from before there was a bag: the same row, and nothing in the inventory.
+      rows.clear(); a = open(saved, 'step'); await until(() => a.three()); await until(() => things().length === 1, 3000);
+      check('*** a room saved before this opens where it was, and what was carried is in the bag ***', J(g().items) === J(saved.items) && J(g().solved) === J(saved.solved) && things()[0]?.label === 'A door handle', J(bags()));
+      el2.querySelector('[data-start]').click(); const phone2 = createCarried({ bus: createBus(), makeState: login }); await phone2.load(); await phone2.use(bags()[0].id, things()[0].key);
+      check('... and it can be held and used', g().held === 'handle');
+      a.three().press('item:handle');      // put back first: with it in hand, the first button press only says that it does nothing there
+      g().view = 'plate'; for (const k of g().deal.buttons.answer) a.three().press(`thing:button_${['red', 'blue', 'green', 'yellow'][k]}`); a.three().press('item:handle'); a.three().press('thing:door');
+      check('the door opens with it', a.three().over(), J([g().solved, g().held, g().view, a.three().line()]));
+      check('*** out of the room, the bag is put away ***', bags().length === 0, J(bags()));
+      a.x.destroy(); await new Promise((r) => setTimeout(r, 30));
+      login('inventory').set({ 'bag_escape_room-b': { title: 'Escape room', use: 'Hold it', things: [{ key: 'k:old', label: 'Old', n: 1 }] } });
+      a = open({ room: 'office', items: ['gone'] }); await until(() => a.three() && !bags().length, 3000); check('a kept game that no longer fits its room: a new one, and its old bag is put away', g().items.length === 0 && bags().length === 0, J(bags()));
+      a.x.destroy(); phone.destroy(); phone2.destroy(); el2.remove();
+    }
+
     section('a person with a mouse, and the bar at the bottom');
     {
       const { createPlay3d } = await import('../escape_play3d.js'), pack = packs.find((x) => x.f.id === 'clockmaker').pack, d = document.createElement('div');
@@ -241,9 +320,28 @@ try {
       g.deal.lock.answer.forEach((want, i) => { for (let k = 0; k < 5 && !g.solved.includes('lock') && g.state.lock[i] !== want; k++) x.press(`thing:dial${i + 1}`); });
       const take = q('[data-q="thing:taper"]');
       check('*** the box opens, you are looking into it, and the candle has its name on it ***', g.view === 'inbox' && take?.dataset.take === '1' && getComputedStyle(take.firstChild).opacity === '1', g.view);
+      take.scrollIntoView({ block: 'center' });
       const r = take.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      check('a click in the middle of the candle is a click on the candle', top === take || r.top > innerHeight, top?.className);
-      x.press('thing:taper');
+      check('a click in the middle of the candle is a click on the candle', top === take, top?.className);
+      // Mike, 2026-12-28: "I can see what's in it, but I can't grab what is in it". Whatever was pointed at came to the front, and the box
+      // is all round the candle. So: the box pointed at first, by mouse, finger or ring, and then the candle pressed where it is drawn.
+      const inbox = q('[data-q="thing:inside"]'), kept = JSON.parse(J(g)), middle = (b) => { const k = b.getBoundingClientRect(); return document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2); };
+      const sheets = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } }).filter((c) => /\.ep-spot[^,{]*(:hover|:focus|\.is-scan)/.test(c.selectorText || ''));
+      check('*** pointing at a thing never brings it in front of a smaller one ***', sheets.length >= 2 && sheets.every((c) => !c.style.zIndex), sheets.filter((c) => c.style.zIndex).map((c) => c.selectorText).join());
+      inbox.classList.add('is-scan'); inbox.focus();
+      const finger = (kind, el, at) => el.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerType: 'touch', clientX: at.x, clientY: at.y }));
+      check('*** the box ringed and with the keyboard on it: the candle is still what is pressed ***', middle(take) === take, middle(take)?.dataset.q);
+      inbox.classList.remove('is-scan');
+      const clicks = (e) => { const b = e.target.closest('[data-q]'); if (b) x.press(b.dataset.q); }; d.addEventListener('click', clicks);
+      const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }, hit = document.elementFromPoint(at.x, at.y);
+      finger('pointerdown', hit, at); finger('pointerup', hit, at); hit.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: at.x, clientY: at.y }));
+      check('*** a press on the candle, where it is drawn, takes it ***', g.items.includes('taper'), x.line());
+      // The same moment again, and a press that misses the candle but is in the box.
+      const d2 = document.createElement('div'); d2.style.cssText = d.style.cssText; document.body.append(d2);
+      const y = createPlay3d({ mount: d2, pack, saved: kept, options: () => ({ still: true }) }), box2 = d2.querySelector('[data-q="thing:inside"]');
+      check('only the candle has its name showing, not the box', box2.dataset.take === '0' && d2.querySelector('[data-q="thing:taper"]').dataset.take === '1');
+      y.press(box2.dataset.q);
+      check('*** a press anywhere in the box takes it too ***', y.game().items.includes('taper'), y.line()); y.destroy(); d2.remove();
       check('it is carried now', g.items.includes('taper') && /wax taper/.test(q('.ep-bag').textContent));
       x.press('notes');
       check('*** a clue that has done its work is checked off, and one that has not is not ***', [...d.querySelectorAll('.ep-book [data-used="1"]')].some((e) => /four little clocks/.test(e.textContent)) && [...d.querySelectorAll('.ep-book [data-used="0"]')].some((e) => /letter/.test(e.textContent)));
@@ -255,6 +353,53 @@ try {
       x.press('item:taper'); x.press('thing:candles');
       check('a candle on the fireplace lights it too', g.items.join() === 'lit_taper', g.items.join());
       x.destroy(); d.remove();
+    }
+
+    section('*** in every room, a thing to take can be pressed whatever else is pointed at ***');
+    {
+      const { createPlay3d } = await import('../escape_play3d.js'), lost = []; let seen = 0;
+      for (const { f, pack } of packs) for (const t of pack.room.things) for (const tap of t.taps) {
+        if (!tap.give || tap.with || t.same) continue;
+        const g = startQuest(pack.room, seeded(3));
+        for (const c of [...(t.when || []), ...(tap.if || [])]) if (c[0] !== '!') { const [k, id] = c.split(':'); if (id) g[{ had: 'had', has: 'items', solved: 'solved', note: 'notes' }[k]].push(id); else g.flags.push(k); }
+        g.view = [t.in].flat()[0];
+        const d = document.createElement('div'); d.style.cssText = 'width:900px;height:500px'; document.body.append(d);
+        const x = createPlay3d({ mount: d, pack, saved: g, options: () => ({ still: true }) }), b = d.querySelector(`[data-q="thing:${t.id}"]`);
+        b?.scrollIntoView({ block: 'center' }); seen += 1;
+        const r = b?.getBoundingClientRect();
+        for (const o of [null, ...d.querySelectorAll('.ep-spot')]) {
+          if (o === b) continue;
+          o?.classList.add('is-scan');
+          const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (top !== b || !b) lost.push(`${f.id}: ${t.id} under ${top?.dataset?.q || top?.className} with ${o?.dataset.q || 'nothing'} ringed`);
+          o?.classList.remove('is-scan');
+        }
+        x.destroy(); d.remove();
+      }
+      check('each one', seen >= 6 && !lost.length, `${seen} looked at. ${lost.slice(0, 6).join(' | ')}`);
+    }
+
+    section('*** what a picture shows is for the player to see, not told ***');
+    {
+      // Mike, 2026-12-28, of the four little clocks: "that was kind of spoon feeding it to you".
+      const { createPlay3d } = await import('../escape_play3d.js'), pack = packs.find((x) => x.f.id === 'clockmaker').pack; let o = { still: true };
+      const d = document.createElement('div'); d.style.cssText = 'width:900px;height:500px'; document.body.append(d);
+      const x = createPlay3d({ mount: d, pack, rand: seeded(4), options: () => o }), q = (s) => d.querySelector(s);
+      x.press('way:left'); x.press('way:left'); x.press('thing:to_clocks');
+      check('*** stepping up to the clocks does not say what they show ***', x.game().view === 'clocks' && !/o'clock/.test(x.line()) && /different hour/.test(x.line()), x.line());
+      check('... a screen reader is still told', (x.words().match(/o'clock/g) || []).length === 4, x.words());
+      x.press('thing:little1'); check('... nor does pressing one', !/o'clock/.test(x.line()) && /o'clock/.test(x.words()) && !/[⟦⟧{}]/.test(x.line() + x.words()), x.line());
+      x.press('notes'); const seen = () => { const c = q('.ep-book dl').cloneNode(true); c.querySelectorAll('.ep-heard').forEach((e) => e.remove()); return c.textContent; };
+      check('the notebook does not either, and offers to', !/o'clock/.test(seen()) && !!q('[data-q="tell:clocks"]'), seen());
+      x.press('tell:clocks'); check('*** asked, it tells ***', /o'clock/.test(seen()) && !q('[data-q="tell:clocks"]')); x.press('close');
+      o = { still: true, words: true }; x.press('thing:little2'); check('a setting tells it straight away', /o'clock/.test(x.line()) && !x.words(), x.line());
+      o = { still: true }; x.bars();
+      const say = q('.ep-where'), look = () => getComputedStyle(say).backgroundColor;
+      check('*** words stand on the picture with no box, light with a dark edge ***', look() === 'rgba(0, 0, 0, 0)' && getComputedStyle(say).color === 'rgb(255, 255, 255)' && /rgb/.test(getComputedStyle(say).textShadow), look());
+      o = { still: true, boxed: true }; x.bars(); check('... and a setting puts the box back', q('.ep').dataset.boxed === '1' && getComputedStyle(say).textShadow === 'none');
+      x.destroy();
+      const flat = createPlay3d({ mount: d, pack, rand: seeded(4), makeScene: () => null }); flat.press('way:left'); flat.press('way:left'); flat.press('thing:to_clocks');
+      check('*** with no picture to look at, it is told ***', /o'clock/.test(flat.line()) && !/[⟦⟧]/.test(flat.line()), flat.line()); flat.destroy(); d.remove();
     }
 
     section('a box with one wrong note');
@@ -305,6 +450,23 @@ try {
           x.press('thing:to_bench'); check('... which still plays', x.game().view === 'bench'); }
         x.destroy(); d.remove();
       }
+    }
+    section('*** the words and the buttons do not cover a picture that is a clue ***');
+    {
+      // Mike, 2026-12-28: the words "cover the pictures on the clock". In the whole panel, with something carried, so the most is in the way.
+      const covered = [], at = [['clockmaker', 'clocks', ['plate1', 'plate2', 'plate3', 'plate4'], 'little1'], ['clockmaker', 'boats', ['boats'], 'boats_close'], ['clockmaker', 'photo', ['photo'], ''],
+        ['music', 'ringers', ['ringers'], ''], ['wizard', 'tapestry', ['tapestry'], 'tapestry_close'], ['office', 'kites', ['kites'], 'kites_close'], ['office', 'photo', ['photo'], ''], ['office', 'safe', ['safe.dial', 'safe.needle'], 'needle']];
+      for (const [id, view, nodes, thing] of at) {
+        const room = packs.find((x) => x.f.id === id).pack.room, g = startQuest(room, seeded(4)), item = Object.keys(room.items)[0];
+        g.view = view; g.presses = 1; g.items = [item]; g.had = [item];
+        choose = 'point'; row = { room: id, kept: { [id]: g } }; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
+        if (thing) p().three.press(`thing:${thing}`);
+        const top = q('.ep-foot > .er-bar').getBoundingClientRect(), stage = q('.ep-stage').getBoundingClientRect();
+        for (const n of nodes) { const r = p().three.rectOf(n); if (!r || p().three.game().view !== view) { covered.push(`${view}: ${n} is not there`); continue; }
+          const low = stage.top + r.y + r.h; if (low > top.top + 1) covered.push(`${view}: ${n} ends at ${Math.round(low - stage.top)}, the words start at ${Math.round(top.top - stage.top)}`); }
+        m.destroy();
+      }
+      check('in every close look with something to see in it', !covered.length, covered.join(' | '));
     }
     // Left showing, to look at.
     choose = 'point'; row = {}; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});

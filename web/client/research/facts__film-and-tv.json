@@ -39,7 +39,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1951",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Wilhelm_scream"
+   }
   },
   {
    "kind": "fact",
@@ -113,7 +117,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1998",
+    "precision": "year",
+    "source": "https://www.techspot.com/news/112848-how-pixar-nearly-deleted-toy-story-2-single.html"
+   }
   },
   {
    "kind": "fact",
@@ -150,7 +158,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2024-01-01",
+    "precision": "day",
+    "source": "https://www.cnn.com/2024/01/01/business/mickey-mouse-early-version-copyright-expired"
+   }
   },
   {
    "kind": "fact",
@@ -192,7 +204,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2024",
+    "precision": "year",
+    "source": "https://web.law.duke.edu/cspd/mickey/"
+   }
   },
   {
    "kind": "fact",
@@ -203,6 +219,11 @@
     {
      "url": "https://en.wikipedia.org/wiki/2024_in_American_public_domain",
      "title": "2024 in American public domain",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Steamboat_Willie",
+     "title": "Steamboat Willie",
      "publisher": "Wikipedia"
     }
    ],
@@ -229,7 +250,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1928-11-18",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Steamboat_Willie"
+   }
   },
   {
    "kind": "fact",
@@ -241,6 +266,11 @@
      "url": "https://www.sciencealert.com/the-raptor-noises-in-jurassic-park-are-mating-tortoises",
      "title": "The Raptor Noises in Jurassic Park Are Mating Tortoises",
      "publisher": "ScienceAlert"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)",
+     "title": "Jurassic Park (film)",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -266,7 +296,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1993",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+   }
   },
   {
    "kind": "fact",
@@ -283,6 +317,11 @@
      "url": "https://www.npr.org/2013/04/13/177153801/jurassic-bark-how-sound-design-changed-our-imaginations",
      "title": "Jurassic Bark: How Sound Design Changed Our Imaginations",
      "publisher": "NPR"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)",
+     "title": "Jurassic Park (film)",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -308,7 +347,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1993",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+   }
   },
   {
    "kind": "fact",
@@ -325,6 +368,11 @@
      "url": "https://www.sciencealert.com/the-raptor-noises-in-jurassic-park-are-mating-tortoises",
      "title": "The Raptor Noises in Jurassic Park Are Mating Tortoises",
      "publisher": "ScienceAlert"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)",
+     "title": "Jurassic Park (film)",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -350,7 +398,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1993",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+   }
   },
   {
    "kind": "fact",
@@ -392,7 +444,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1942",
+    "precision": "year",
+    "source": "https://www.invent.org/inductees/hedy-lamarr"
+   }
   },
   {
    "kind": "fact",
@@ -429,7 +485,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1997",
+    "precision": "year",
+    "source": "https://standards.ieee.org/beyond-standards/hedy-lamarr/"
+   }
   },
   {
    "kind": "fact",
@@ -471,7 +531,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1939",
+    "precision": "year",
+    "source": "https://arcfieldweather.com/blog/2016/8/25/900-am-wizard-of-oz-tornado-scene-remains-a-classic"
+   }
   },
   {
    "kind": "fact",
@@ -517,7 +581,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1941-07-01",
+    "precision": "day",
+    "source": "https://fortune.com/2016/07/01/bulova-tv-commercial"
+   }
   },
   {
    "kind": "fact",
@@ -615,6 +683,11 @@
      "url": "https://www.npr.org/templates/story/story.php?storyId=106637066",
      "title": "Houston, We Erased The Apollo 11 Tapes",
      "publisher": "NPR"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Apollo_11_missing_tapes",
+     "title": "Apollo 11 missing tapes",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -639,7 +712,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2009",
+    "precision": "year",
+    "note": "when NASA reported what it had found",
+    "source": "https://en.wikipedia.org/wiki/Apollo_11_missing_tapes"
+   }
   },
   {
    "kind": "fact",
@@ -905,7 +983,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1912",
+    "to": "1929",
+    "precision": "year",
+    "source": "https://www.clir.org/pubs/reports/pub158/"
+   }
   },
   {
    "kind": "fact",
@@ -2026,7 +2109,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1963",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/TARDIS"
+   }
   },
   {
    "kind": "fact",

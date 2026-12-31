@@ -20,9 +20,13 @@
 // what has been read is saved in this person's Nimrod folder if this device has one (message_keep.js), and a phone or computer
 // has "Save a copy". Not on a screen in a room, where a saved file has nowhere to go and the button would be one more stop.
 
+import { dateLocale } from './date_words.js';
+import { repliesTo } from './response_tree.js';
+import { replyWordsOf, watchReplyWords } from './reply_words.js';
+import { personOf } from './person_known.js';
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
-import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
+import { watchShownOn, tellShownOn, REPLIES_SETTLE_MS } from './shown_elsewhere.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
 import { mayHoldArt } from './art_words.js';
 import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_keep.js';
@@ -30,11 +34,18 @@ import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
 export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
+// (row 2.899, beta) THEY FIT WHAT WAS JUST SAID when the last message is the other person's (response_tree.js repliesTo, on this device, no AI). A game that
+// gives its own keeps its own. IN THEIR OWN WORDS where they keep some (row 2.345, reply_words.js): `ctx` says whose. Until those are read no reply is offered,
+// which is a moment: ours first, to somebody who asked for only theirs, would be wrong. Nobody signed in, or a chat that is not the screen's own person's: ours.
+// A PRESS JUST AFTER THEY CHANGED IS ASKED FOR AGAIN: a message can arrive as somebody is pressing, and "Yes." is not what they meant to send. 1.5 seconds,
+// argued: longer than it takes to finish a press already begun, and short enough that somebody answering is seldom asked twice.
+export { REPLIES_SETTLE_MS };      // the communication board keeps the same rule, so the number is in shown_elsewhere.js
 export const CHAT_WORDS = Object.freeze({
   title: 'Conversations', none: 'Nothing said yet.', nobody: 'When you connect with somebody, you can write to each other here.',
   writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message', pictures: 'Pictures', noPictures: 'The pictures could not be opened just now. Try again.',
   tooLong: 'There is no room for that picture. Take a few words out first.', makeCard: 'Make a card',
   off: 'You cannot write to them now. They have messages turned off, or you are no longer connected.',
+  changed: 'A message came in, and these replies changed. Press again to send one.',
   failed: 'That message did not go. Your words are still here: try again.', lost: 'Messages could not be read just now.',
   beta: 'Beta', leaves: (day) => `Leaves this site ${day}`, copy: 'Save a copy', copyFailed: 'That could not be saved just now. Try again in a little while.',
   recommended: 'Recommended:', recommends: (title) => `Recommended ${title || 'a song or video'}`, allow: 'Save messages in my Nimrod folder',
@@ -48,7 +59,7 @@ export const CHAT_WORDS = Object.freeze({
     error: 'Your messages could not be saved in your Nimrod folder just now. They stay here, up to 30 days, and it will try again.' },
 });
 /** "Jan 22": the day a message leaves, on this device's clock. PURE. */
-export const dayWords = (at) => { const d = new Date(at); return Number.isFinite(+d) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(d) : ''; };
+export const dayWords = (at) => { const d = new Date(at); return Number.isFinite(+d) ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', day: 'numeric' }).format(d) : ''; };
 
 // ---- "show it here, unless another panel does" (shown_elsewhere.js) ---------------------------------------------------
 const TOPICS = Object.freeze({ shown: 'chat/shown', ask: 'chat/ask', source: 'conversations' });
@@ -74,20 +85,25 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * `personId()` whose; `news` the site's live line (site_feed.js); `quick` the ready-made replies;
  * `close` { label, press() }: a way back to what the conversation covers;
  * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read);
+ * `onLast(last)` told the last message when the other person wrote it, { for, with, id, text }, or null (a board on the screen offers replies to it);
  * `folderPress` false: somebody who cannot leave the browser's own folder window (one switch), so choosing one is not offered;
  * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
+ * `ctx` the panel's own { personId, personKnown, makePersonState }: this person's own words for the replies. Without it, the suggested ones;
  * `keep` a test's own { store, find } for the Nimrod folder.
  */
-export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, saveCopy = false, folderPress = true,
-  keep = {}, fetchImpl } = {}) {
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick: ownQuick = null, close = null, onNew = null, onLast = null, onDrawn = null, saveCopy = false, folderPress = true,
+  ctx = null, keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
   const ac = new AbortController();
   let list = null;                 // { chats, people, why }
   let open = withId;               // the other person's id
-  let rows = [];                   // the open conversation, oldest first
+  let rows = [], rowsFor = '';     // the open conversation, oldest first, and whose it is
   let more = false, may = true, why = '', dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+  let ownWords = null;             // reply_words.js, for the person this is for
+  const wordsFor = () => (ownWords && personOf(ctx) === pid() ? ownWords.options() : replyWordsOf(null));      // null: not read yet
+  let quick = ownQuick || QUICK, quickFor = '', quickAt = 0;     // the ready-made replies up now, whose conversation they are for, and when they last changed
   let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
 
   const href = new URL('./chat.css', import.meta.url).href;
@@ -216,6 +232,15 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
         || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
       if (kept && list) log += keptHtml(chats.length > 0);
     }
+    if (!ownQuick) {
+      const last = rows.at(-1), heard = last && !last.mine ? last.text : '', own = wordsFor();
+      // Nothing to answer: the everyday ones to start with, or for somebody who asked for only their own words, their everyday ones.
+      const next = !own ? [] : heard || own.source === 'mine' ? repliesTo(heard, own).map((r) => r.text) : QUICK;
+      if (next.join('|') !== quick.join('|')) { quickAt = quick.length && quickFor === open && rows.length ? Date.now() : 0; quick = next; }
+      if (rows.length) quickFor = open;
+    }
+    const newest = rows.at(-1);
+    onLast?.(open && may && newest && !newest.mine && newest.text && rowsFor === pid() ? { for: rowsFor, with: open, id: newest.id, text: newest.text } : null);
     const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
     const now = JSON.stringify([top, log, quickHtml]);
     if (now !== drawn) {
@@ -240,16 +265,19 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
 
   async function readOpen({ before = null } = {}) {
     const id = open;
-    if (!id || !pid()) return;
-    const r = await sendToSite('GET', `${base(pid())}/${encodeURIComponent(id)}${before ? `?before=${before}` : ''}`, undefined, opts);
-    if (dead || id !== open) return;
+    const whose = pid();
+    if (!id || !whose) return;
+    const r = await sendToSite('GET', `${base(whose)}/${encodeURIComponent(id)}${before ? `?before=${before}` : ''}`, undefined, opts);
+    if (dead || id !== open || whose !== pid()) return;
     if (!r.ok || !Array.isArray(r.body?.messages)) { said = CHAT_WORDS.lost; draw(); return; }
+    if (rowsFor !== whose) rows = [];        // a different person's screen now: what was up was not theirs
     const known = new Set(r.body.messages.map((m) => m.id));
     // A page of the newest joins what is already up; the messages in between are never skipped, because "earlier" brings them.
     const kept = rows.filter((m) => !known.has(m.id));
     const gap = !before && kept.length && r.body.messages.length && kept.at(-1).id < r.body.messages[0].id && r.body.more;
     rows = gap ? r.body.messages : [...kept, ...r.body.messages].sort((a, b) => a.id - b.id);
     if (before || gap || !kept.length) more = !!r.body.more;
+    rowsFor = whose;
     may = !!r.body.may;
     why = String(r.body.why || '');
     look.set(r.body.theme);
@@ -318,7 +346,9 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     else if (what === 'look') setTheirTheme(!theirThemeOn());
     else if (what === 'pick') { picking = true; draw(); }
     else if (what === 'earlier') readOpen({ before: rows[0]?.id });
-    else if (what === 'quick') send(quick[Number(b.dataset.id)]);
+    else if (what === 'quick') {
+      if (Date.now() - quickAt < REPLIES_SETTLE_MS) { said = CHAT_WORDS.changed; draw(); } else send(quick[Number(b.dataset.id)]);
+    }
     else if (what === 'send') send(text.value);
     else if (what === 'pictures') openPictures();
     else if (what === 'copy') copy();
@@ -332,12 +362,13 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(text.value); }
   }, { signal: ac.signal });
   host.ownerDocument.addEventListener('visibilitychange', () => { if (visible()) feed.read(); }, { signal: ac.signal });
+  if (ctx && !ownQuick) ownWords = watchReplyWords(ctx, () => { if (!dead) draw(); });
   draw();
   const ready = feed.read();
   return {
     ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
     quick: () => (may && list ? quick.slice() : []), unread: fresh,
     __probe: () => ({ open, rows: rows.slice(), list, may, more, said, kept }),
-    destroy() { dead = true; shutPictures(); undress?.(); ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
+    destroy() { dead = true; ownWords?.destroy(); shutPictures(); undress?.(); ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
   };
 }

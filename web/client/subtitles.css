@@ -29,7 +29,8 @@
   color: var(--on-dark);
   text-align: center;
   overflow-wrap: anywhere;
-  animation: subs-in .18s ease-out;
+  --pm-see: 0; --pm-far: .25em;      /* page_motion.js, the site's one pool */
+  animation: pm-rise .18s ease-out;
 }
 .subs-who { font-weight: 800; }
 /* A guess is marked in the words ("Unsure (maybe ...)") AND in the shape, never by colour alone. */
@@ -65,8 +66,7 @@
 /* ROLLING UP (flow, eye chart): left-aligned like a text-message thread; the newest rises in at the
    bottom of the panel and the older ones glide up (subtitles.js `glide`, none when still). */
 .subs-roll > .subs-line, .subs-roll .subs-hist > .subs-line { text-align: start; border-radius: 0; }
-.subs-roll > .subs-line { animation: subs-rise .26s ease-out; }
-@keyframes subs-rise { from { opacity: 0; transform: translateY(100%); } }
+.subs-roll > .subs-line { --pm-far: 100%; animation: pm-rise .26s ease-out; }
 /* RUNNING TEXT: the lines run on, wrapping across the full width, clipped to the chosen number of
    rows; subtitles.js keeps the panel scrolled to the newest words. */
 .subs-snake {
@@ -92,7 +92,6 @@
    the styles, and more specific, so it wins in every one of them. */
 .subs.subs-back > .subs-line { display: none; }
 
-@keyframes subs-in { from { opacity: 0; transform: translateY(.25em); } }
 .subs-still .subs-line, .subs-still .subs-fixed { animation: none; transition: none; }
 /* Still, a corrected word keeps a solid underline instead of the flash, so the change is still seen. */
 .subs-still .subs-fixed:not(.subs-low) { text-decoration: underline solid; }

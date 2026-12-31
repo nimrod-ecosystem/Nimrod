@@ -386,14 +386,14 @@ export function mountConversationSign(host, {
 // The default tone: the output layer's `say` earcon, a step above the `status` one the command
 // confirmation uses, so "I'm listening" and "got it" are two different sounds.
 let sharedSound = null;
-function defaultPlay() {
+function defaultPlay(audio = null) {
   sharedSound = sharedSound || createSoundChannel();
   if (!sharedSound.available()) return;
-  sharedSound.present({ verb: 'say' }, { done() {} });
+  sharedSound.present({ verb: 'say', audio }, { done() {} });
 }
 
 /** THE TONE: one short earcon each time the window opens. None when it closes. */
-export function attachListeningTone({ bus, play = defaultPlay } = {}) {
+export function attachListeningTone({ bus, audio = null, play = () => defaultPlay(audio) } = {}) {
   const off = subscribe(bus, (p) => {
     if (!p.on) return;
     try { play(); } catch (err) { console.error('listening tone', err); }
@@ -501,7 +501,7 @@ export function attachListening({ bus, audio = null, host = null, settings = {},
     try { parts.push(mountHearingMark(host, { bus, reducedMotion })); } catch (err) { console.error('hearing mark', err); }
   }
   if (want('listenTone', LISTENING_DEFAULTS.tone)) {
-    parts.push(attachListeningTone(play ? { bus, play } : { bus }));
+    parts.push(attachListeningTone(play ? { bus, play } : { bus, audio }));
   }
   const effect = effectFrom(s);
   if (effect !== 'nothing' && audio) {

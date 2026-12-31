@@ -30,7 +30,7 @@
 // still move or resize anything afterwards. `ROOM_CM` (a 4 x 3.2 m room, walls 2.5 m) is an ordinary bedroom; it is
 // an option of `generateRoom` (`roomCm`), not a setting yet, because nobody has asked to pick a room's size.
 
-import { mulberry32 } from './rng.js';
+import { mulberry32, shuffle } from './rng.js';
 import { ROOM_SHELLS, FURNITURE, WALL_FINISHES, FLOOR_FINISHES, STAGE } from './room_parts.js';
 import { depthScale, itemBox, sideWallGeometry } from './room_scene.js';
 
@@ -234,7 +234,6 @@ export function generateRoom({ type = 'bedroom', seed = 1, roomCm: roomAsked = R
   const pick = (list) => list[Math.floor(rand() * list.length)];
   const between = (a, b) => a + rand() * (b - a);
   const coin = (p = 0.5) => rand() < p;
-  const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
 
   // 1. the shell and its finishes
   const shellKey = pick(spec.shells);
@@ -316,9 +315,9 @@ export function generateRoom({ type = 'bedroom', seed = 1, roomCm: roomAsked = R
   const [aw, ad] = af.real_size;
   const nightW = ROOM_FACTS.sideTable.real_size[0];
   const goes = new Set(af.goes_with || []);
-  const spots = [];
+  let spots = [];
   for (let x0 = 0; x0 + aw <= roomCm.w; x0 += 10) spots.push(x0);
-  shuffle(spots);
+  spots = shuffle(spots, rand);
   let anchorAt = null;
   for (const x0 of spots) {
     const r = { x0, x1: x0 + aw, z0: 0, z1: ad };
@@ -418,9 +417,9 @@ export function generateRoom({ type = 'bedroom', seed = 1, roomCm: roomAsked = R
   function hangWallThings() {
   const win = ROOM_FACTS.window;
   const [ww, , wh] = win.real_size;
-  const winSpots = [];
+  let winSpots = [];
   for (let x0 = 20; x0 + ww <= roomCm.w - 20; x0 += 10) winSpots.push(x0);
-  shuffle(winSpots);
+  winSpots = shuffle(winSpots, rand);
   const overBed = anchorAt ? { x0: anchorAt.x0 + 30, x1: anchorAt.x1 - 30 } : null;
   // a window over the bed is ordinary; it then takes the picture's place
   let windowAt = null;
@@ -476,7 +475,7 @@ export function generateRoom({ type = 'bedroom', seed = 1, roomCm: roomAsked = R
   function placeOne(part) {
     const f = ROOM_FACTS[part];
     const [pw, pd] = f.real_size;
-    const tries = [];
+    let tries = [];
     if (f.against === 'wall') {
       for (let x0 = 0; x0 + pw <= roomCm.w; x0 += 10) tries.push({ x0, x1: x0 + pw, z0: 0, z1: pd });   // the back wall
       // the side walls. In 3D a piece there is TURNED to run along the wall (its width along it, its depth out from it),
@@ -488,7 +487,7 @@ export function generateRoom({ type = 'bedroom', seed = 1, roomCm: roomAsked = R
       }
     }
     else for (let x0 = 0; x0 + pw <= roomCm.w; x0 += 20) for (let z0 = 0; z0 + pd <= roomCm.d; z0 += 20) tries.push({ x0, x1: x0 + pw, z0, z1: z0 + pd });
-    shuffle(tries);
+    tries = shuffle(tries, rand);
     // A piece pushed back against the wall must not stand in front of the window, the picture or the clock, nor anything
     // cover a side-wall door (a flat rug is never against a wall); in 3D, nothing tall in front of a module's slot.
     const r = tries.find((t) => {

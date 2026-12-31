@@ -11,6 +11,10 @@ would pause before every line. This makes each line ahead of time, on a faster c
      The panel looks a line up there; it never hashes anything. The file name is the first 20 hex of
      sha-256("<model>:<speaker>\\n<text>"), so a line whose words change no longer finds its old recording.
 
+  4. THE WORDS SAID may differ from the words written (say_aloud.js, 2026-12-27: x squared for a raised 2). The hash is of
+     the words said; the line is still listed by its written text. When how a line is said changes, its file name changes
+     too, so it is made again. The old recording stays on disk, and stays listed until the new one is made.
+
 It can stop and start: a clip already listed with its file present is skipped, and clips.json is written as it goes.
 
 VOICES: teacher A's lines and the lines said in the learner's own voice (the answers, the end of a class) use
@@ -51,7 +55,7 @@ def clip_ms(path):
 
 
 def wanted_lines(classes, with_b):
-    """{(voice, text)} to make: voice 'a' for teacher A and the learner's own lines, 'b' for teacher B (when B has a voice)."""
+    """[(voice, text, words said)] to make: voice 'a' for teacher A and the learner's own lines, 'b' for teacher B (when B has a voice)."""
     want = []
     seen = set()
     for c in classes:
@@ -63,7 +67,7 @@ def wanted_lines(classes, with_b):
             key = (voice, line['text'])
             if key not in seen:
                 seen.add(key)
-                want.append(key)
+                want.append((*key, line.get('say') or line['text']))
     return want
 
 
@@ -85,6 +89,7 @@ async def read_page(base, page, ready, expr):
             cdp = RS.CDP(ws)
             await cdp.send('Page.enable')
             await cdp.send('Runtime.enable')
+            await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
             await cdp.send('Page.navigate', url=f'{base.rstrip("/")}/{page}')
             for _ in range(240):
                 if await cdp.js(ready):
@@ -177,15 +182,15 @@ def main():
                    **{v: {'model': c['model'], 'speaker': c['speaker']} for v, c in voices.items()}}
     m.pop('model', None)   # the old one-model shape
     todo = []
-    for (v, t) in want:
-        fname = clip_name(voices[v]['model'], voices[v]['speaker'], t)
-        if t in m['lines'][v] and os.path.exists(os.path.join(a.out, m['lines'][v][t]['file'])):
+    for (v, t, say) in want:
+        fname = clip_name(voices[v]['model'], voices[v]['speaker'], say)
+        if m['lines'][v].get(t, {}).get('file') == fname and os.path.exists(os.path.join(a.out, fname)):
             continue
         if os.path.exists(os.path.join(a.out, fname)):   # made before, under the same voice and words
             m['lines'][v][t] = {'file': fname, 'ms': clip_ms(os.path.join(a.out, fname))}
             continue
-        todo.append((v, t))
-    words = sum(len(t.split()) for _, t in todo)
+        todo.append((v, t, say))
+    words = sum(len(say.split()) for _, _, say in todo)
     print(f'{len(classes)} classes, {len(want)} distinct lines, {len(todo)} to make (about {words / 150 / 60:.1f} hours of speech)')
     if a.dry_run:
         return
@@ -205,17 +210,17 @@ def main():
     tmpdir = tempfile.mkdtemp(prefix='nimrod_clip_')
     made, started = 0, time.time()
     try:
-        for i, (v, text) in enumerate(todo, 1):
+        for i, (v, text, say) in enumerate(todo, 1):
             vc = voices[v]
             voice = loaded.get(vc['path']) or loaded.setdefault(vc['path'], PiperVoice.load(vc['path']))
             spk = vc['speaker']
-            fname = clip_name(vc['model'], spk, text)
+            fname = clip_name(vc['model'], spk, say)
             wav = os.path.join(tmpdir, 'line.wav')
             with wave.open(wav, 'wb') as w:
                 if SynthesisConfig is not None:
-                    voice.synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=spk))
+                    voice.synthesize_wav(say, w, syn_config=SynthesisConfig(speaker_id=spk))
                 else:
-                    voice.synthesize(text, w, speaker_id=spk)
+                    voice.synthesize(say, w, speaker_id=spk)
             with wave.open(wav, 'rb') as r:
                 ms = round(r.getnframes() * 1000 / r.getframerate())
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-c:a', 'libopus', '-b:a', BITRATE,

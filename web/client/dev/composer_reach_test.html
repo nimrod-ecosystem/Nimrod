@@ -77,6 +77,7 @@ const TYPES_IN_FILE = Object.freeze({
   data_info: ['datainfo'],
   // (row 2.714, 2026-12-26) small panels on one shared choice, which make no sense apart.
   history: ['history', 'history_choose', 'history_map', 'history_notes'],
+  module_maker: ['module_maker', 'maker_things', 'maker_numbers', 'maker_wires'],   // row 2.878: four panels on one shared project
 });
 const FILE_FOR_TYPE = Object.freeze(Object.fromEntries(
   Object.entries(TYPES_IN_FILE).flatMap(([f, ts]) => ts.map((t) => [t, f]))));

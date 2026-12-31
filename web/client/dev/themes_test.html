@@ -35,7 +35,7 @@ import { THEME_GALLERY_DEFAULTS, THEME_FACETS, THEME_SORTS, THEME_KINDS, themeKi
   themeTextContrast, themeLightness, isPinnedOption, themeOptionText, stillDate, mountThemeStill, createStills,
   recentThemes, rememberThemePick, STILL_STAGE } from '../theme_gallery.js';
 import { mountChoicePicker } from '../choice_picker.js';
-import { THEMES, listThemes, TEXT_MIN, resolveThemeId, isFollowTheme, followsSeasons, paintedTheme, panelHalo } from '../theme.js';
+import { THEMES, listThemes, themeOptions, themesWith, TEXT_MIN, resolveThemeId, isFollowTheme, followsSeasons, paintedTheme, panelHalo } from '../theme.js';
 import { THEME_DEFAULT_RULE, BECAUSE_WORDS, pickStartingTheme, whyWords, startingTheme, settleStartingTheme, probeFrames,
   resetDeviceReadings } from '../theme_default.js';
 import { resolveSeasonal, HOLIDAY_IDS } from '../seasons.js';
@@ -86,9 +86,9 @@ try {
   {
     const L = listThemes().map((t) => t.id);
     const holidays = ids.filter((id) => THEMES[id].group === 'holiday');
-    // (2026-10-07) "Best for this device" (theme_default.js) is the last choice now, "With the seasons" just before it.
-    check('*** every theme is in the list, the eleven holidays included, then "With the seasons", then "Best for this device" last ***',
-      ids.every((id) => L.includes(id)) && holidays.length === 11 && L[L.length - 2] === 'seasons' && L[L.length - 1] === 'device', J(L));
+    // (2026-12-27, DELIBERATELY changed: the automatic choice is a row of its own, not a theme in the list.)
+    check('*** every theme is in the list, the eleven holidays included, then "With the seasons" last; the automatic choice is not one ***',
+      ids.every((id) => L.includes(id)) && holidays.length === 11 && L[L.length - 1] === 'seasons' && !L.includes('device'), J(L));
     check('every holiday theme is still readable: its words reach the 4.5:1 floor on every surface (theme_test measures the rest)',
       holidays.every((id) => themeTextContrast(id) >= TEXT_MIN), J(holidays.map((id) => [id, +themeTextContrast(id).toFixed(2)])));
   }
@@ -253,8 +253,8 @@ try {
   // ======================================================================================
   section('THE GALLERY (choice_picker.js on a theme list)');
   {
-    // The choices that are rules, pinned first in every order and filter: "With the seasons", "Best for this device".
-    const PINS = ['seasons', 'device'];
+    // The choice that is a rule, pinned first in every order and filter: "With the seasons".
+    const PINS = ['seasons'];
     const st = stage();
     const store = fakeStorage();
     const got = [];
@@ -268,13 +268,13 @@ try {
       && st.querySelector('[data-chp-morebox]').hidden === true);
     check('the switch stops: Keep, then the "Show" chips, then the rows of tiles (box, list and button are not stops)',
       J(pr.rows.slice(0, 3)) === J(['actions', 'filters', 'grid']) && !st.querySelector('[data-chp-search][data-chp-stop]') && !st.querySelector('[data-chp-sort][data-chp-stop]'), J(pr.rows));
-    check(`*** it opens in the usual order: "With the seasons" and "Best for this device" first (pins), then everyday, the seasons, the holidays in the year’s order ***`,
-      pr.sort === 'usual' && J(pr.shown.slice(0, 2)) === J(PINS) && pr.shown[2] === 'default' && pr.shown.indexOf('spring') < pr.shown.indexOf('fall')
+    check(`*** it opens in the usual order: "With the seasons" first (a pin), then everyday, the seasons, the holidays in the year’s order ***`,
+      pr.sort === 'usual' && J(pr.shown.slice(0, PINS.length)) === J(PINS) && pr.shown[PINS.length] === 'default' && pr.shown.indexOf('spring') < pr.shown.indexOf('fall')
       && pr.shown.indexOf('fall') < pr.shown.indexOf('newYear') && pr.shown.indexOf('valentines') < pr.shown.indexOf('halloween')
       && pr.shown.at(-1) === 'christmas', J(pr.shown));
     st.querySelector('[data-chp-filter="kind"][data-chp-val="holiday"]').click();
     pr = p.__probe();
-    check('*** "Holidays": the eleven holidays (and the two pinned choices) ***', pr.shown.length === 11 + PINS.length && J(pr.shown.slice(0, 2)) === J(PINS)
+    check('*** "Holidays": the eleven holidays (and the pinned choice) ***', pr.shown.length === 11 + PINS.length && J(pr.shown.slice(0, PINS.length)) === J(PINS)
       && pr.shown.slice(PINS.length).every((id) => THEMES[id].group === 'holiday') && st.querySelector('[data-chp-val="holiday"]').getAttribute('aria-pressed') === 'true', J(pr.shown));
     st.querySelector('[data-chp-filter="kind"][data-chp-val="season"]').click();
     check('"Seasons": spring, summer, fall, winter, in that order', J(p.__probe().shown.slice(PINS.length)) === J(['spring', 'summer', 'fall', 'winter']), J(p.__probe().shown));
@@ -322,7 +322,7 @@ try {
     st.querySelector('[data-chp-pick="steampunk"]').click();
     check('a pick reaches the host, and is remembered on this device for "Recently used"', J(got) === J(['halloween', 'steampunk']) && J(recentThemes(store)) === J(['steampunk', 'halloween']));
     sortSel.value = 'recent'; sortSel.dispatchEvent(new Event('change', { bubbles: true }));
-    check('*** Recently used: the last picked first ***', J(p.__probe().shown.slice(0, 4)) === J([...PINS, 'steampunk', 'halloween']), J(p.__probe().shown.slice(0, 5)));
+    check('*** Recently used: the last picked first ***', J(p.__probe().shown.slice(0, PINS.length + 2)) === J([...PINS, 'steampunk', 'halloween']), J(p.__probe().shown.slice(0, 5)));
     check('the stills were not drawn again by any of it', p.__probe().stills === listThemes().length, p.__probe().stills);
     p.setValue('night');
     check('*** setValue marks another as chosen without drawing the list again ***', st.querySelector('[data-chp-pick="night"]').getAttribute('aria-pressed') === 'true'
@@ -549,6 +549,24 @@ try {
       check('*** Back leaves the editor, and the bar is reached again ***', inst.impl.__probe().mode === 'preview' && await reach('[data-themes-make]'));
     }
     inst.destroy();
+    // THE SCREEN TURNS OUT TO BE SOMEBODY ELSE'S: the first person's themes, and the one they are making, are put away.
+    {
+      const { createPersonKnown } = await import('../person_known.js');
+      const known = createPersonKnown({ timeoutMs: 0 }); known.settle('p-own', 'screen-row');
+      const t = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody',
+        get personId() { return known.get().personId; }, personKnown: known, makePersonState, instanceId: 'two-themes' });
+      await t.init();
+      const theirs = J(rows.get('p-own:my-themes')), b = mount.querySelector('[data-themes-bar]');
+      check('the first person\'s own themes are on the bar', t.impl.__probe().mine.length > 0 && !!b.querySelector('[data-themes-edit]'));
+      b.querySelector('[data-themes-edit]').click();
+      known.settle('p-two', 'found');
+      check('*** their editor and their themes are gone at once ***', !t.impl.__editor() && !b.querySelector('[data-themes-edit]') && !mount.querySelector('[data-theme-editor]'));
+      await settled(() => t.impl.__probe().mode === 'preview' && !!mount.querySelector('[data-themes-body]').children.length, 2000);
+      check('*** the second person has none of them, and may make their own ***', t.impl.__probe().mine.length === 0 && !!b.querySelector('[data-themes-make]') && !Object.keys(THEMES).some((k) => k.startsWith('mine-')));
+      b.querySelector('[data-themes-make]').click(); mount.querySelector('[data-te-save]').click();
+      check('*** made: kept on them, and the first person\'s are as they were ***', t.impl.__probe().mine.length === 1 && rows.get('p-two:my-themes')['my-themes'].themes.length === 1 && J(rows.get('p-own:my-themes')) === theirs);
+      t.destroy(); known.destroy();
+    }
     // Without a person there is nowhere to keep one: no bar.
     const inst2 = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody', personId: null, instanceId: 'no-person' });
     await inst2.init();
@@ -633,8 +651,10 @@ try {
     const pf = await probeFrames({ win: fakeWin(), rule: { ...R, probeFrames: 12, probeMaxMs: 1000 } });
     check('a visible page is measured: frames a second from the median gap', pf.measured === true && pf.fps > 20 && pf.fps < 90, J(pf));
     // theme.js: the choice.
-    check('*** theme.js: "Best for this device" is a choice like "With the seasons" (resolveThemeId, isFollowTheme, listed last) ***',
-      resolveThemeId('device') === 'device' && isFollowTheme('device') && listThemes().at(-1).id === 'device' && THEMES.device === undefined);
+    check('*** theme.js: the automatic choice is still a value a row may hold (resolveThemeId, isFollowTheme), named by themeOptions and in no list ***',
+      resolveThemeId('device') === 'device' && isFollowTheme('device') && !listThemes().some((t) => t.id === 'device')
+      && themeOptions().at(-1).value === 'device' && themeOptions().at(-1).offList === true
+      && themesWith('device').at(-1).id === 'device' && themesWith('fall').length === listThemes().length && THEMES.device === undefined);
     check('...it paints what the device picks (seasons -> today’s season or holiday; default -> Nimrod), marked chosen: device',
       paintedTheme('device', { device: 'default' }).id === 'default' && paintedTheme('device', { device: 'default' }).chosen === 'device'
       && paintedTheme('device', { device: 'seasons' }).follows === 'seasons' && !!THEMES[paintedTheme('device', { device: 'seasons' }).id]);
@@ -659,16 +679,24 @@ try {
     const bus = createBus();
     kiosk = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus, ...seams() });
     // (2026-10-07) A screen nobody has picked a theme for: "Best for this device", and clear panels.
-    check('*** a new screen: its theme is "Best for this device", its panels clear ***', kiosk.shownTheme() === 'device'
+    check('*** a new screen: its theme is the automatic one, its panels clear ***', kiosk.shownTheme() === 'device'
       && root.querySelector('.kiosk')?.dataset.panelSurface === 'clear', `${kiosk.shownTheme()} ${root.querySelector('.kiosk')?.dataset.panelSurface}`);
     {
       const want = startingTheme();
       kiosk.menu.open(); kiosk.menu.showTab('theme');
-      const why = kiosk.menu.items().find((it) => it.id === 'device-why');
-      check('*** the Theme tab says what it picked here and why ("Chosen because this device …"), as a row nobody has to press ***',
-        !!why && why.disabled === true && why.label.startsWith('Best for this device: ') && why.hint.startsWith(want.words)
-        && kiosk.menu.visibleItems().some((it) => it.id === 'device-why'), J(why));
-      note(`(here: ${why?.label} — ${why?.hint})`);
+      const auto = () => kiosk.menu.items().find((it) => it.id === 'set:themeAuto');
+      const words = () => `${auto()?.label} ${auto()?.hint}`;
+      check('*** the Theme tab has "Pick the theme for this device automatically", Yes, saying what it picked and why ***',
+        auto()?.value === true && /automatically/.test(words()) && words().includes(BECAUSE_WORDS[want.because])
+        && kiosk.menu.visibleItems().some((it) => it.id === 'set:themeAuto'), J([auto()?.label, auto()?.hint]));
+      check('...and the gray "Best for this device" row is gone', !kiosk.menu.items().some((it) => it.id === 'device-why'));
+      const theme = () => kiosk.menu.items().find((it) => it.id === THEME_ROW_ID);
+      check('...the Theme row names it, and does not say it is not one of the choices', !/not one of the choices/.test(`${theme()?.label} ${theme()?.hint}`)
+        && /Automatic/.test(`${theme()?.label} ${theme()?.hint}`), J([theme()?.label, theme()?.hint]));
+      kiosk.menu.focusRow("set:themeAuto"); kiosk.menu.select();   // as a press does, so the menu is drawn again
+      check('*** No keeps the theme it was showing ***', await settled(() => kiosk.shownTheme() === want.theme && auto()?.value === false, 3000), `${kiosk.shownTheme()} vs ${want.theme}`);
+      kiosk.menu.focusRow("set:themeAuto"); kiosk.menu.select();   // as a press does, so the menu is drawn again
+      check('*** Yes again: automatic, and nothing saved under a second name ***', await settled(() => kiosk.shownTheme() === 'device' && auto()?.value === true, 3000), String(kiosk.shownTheme()));
       kiosk.menu.close();
     }
     const view = () => (kiosk.settingsViews?.() || []).find((v) => v.instanceId === th.id)?.view || null;

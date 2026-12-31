@@ -19,6 +19,7 @@
 // tells that story for games' numbers).
 
 import { registerModule } from '../module.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { followPanelSpeaker } from '../speakers.js';
 import { createGameTones } from '../game_tones.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
@@ -30,6 +31,8 @@ import {
   springSpeed, stepOf, passed, nearestStep, GIVEN, givenDrum, givenWith, nextNote,
 } from '../music_box.js';
 
+import { MUSIC_BOXES } from '../jam_objects.js';
+
 export const TYPE = 'music_box';
 export const TITLE = 'Peg Music Box';
 // The same line is in actions.js MODULE_VERBS.
@@ -38,7 +41,11 @@ export const VERBS = Object.freeze({
   launch: `${TYPE}/peg`, down: `${TYPE}/peg`, pause: `${TYPE}/stop`, play: `${TYPE}/play`,
 });
 export const VOICE = Object.freeze({ play: 'play', stop: 'pause', note: 'launch' });
-export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5 });
+export const DEFAULTS = Object.freeze({ drum: DRUMS[0].id, windMs: 180000, speed: 1, mySteps: 16, volume: 0.5, box: 'auto' });
+// The piece of a room it is in -> its box (room_parts.js), so what opens is made of what was pressed.
+const BOX_OF = { musicBox: 'chest', musicBoxTin: 'tin', musicBoxHouse: 'house' };
+/** The color of the wood round the drum, or '' for the theme's. PURE. */
+export const woodFor = (box, part = '') => MUSIC_BOXES[box === 'auto' ? BOX_OF[part] : box]?.wood || '';
 
 export const SETTINGS = [
   { key: 'drum', label: 'Which drum is in it', kind: 'choice', default: DEFAULTS.drum, level: 'essential',
@@ -53,6 +60,9 @@ export const SETTINGS = [
     options: MY_STEPS.map((n) => ({ value: n, label: `${n} notes` })), note: 'Pegs past the end of a shorter drum are kept, and not played.' },
   { key: 'volume', label: 'How loud', kind: 'choice', default: DEFAULTS.volume, level: 'standard',
     options: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Usual' }, { value: 0.8, label: 'Loud' }] },
+  { key: 'box', label: 'What the box is made of', kind: 'choice', default: DEFAULTS.box, level: 'standard',
+    options: [{ value: 'auto', label: 'Like the one in the room, or the theme' }, ...Object.entries(MUSIC_BOXES).map(([value, b]) => ({ value, label: b.label }))] },
+  PANEL_BUTTONS_FIELD,
 ];
 
 /** The settings in force, from whatever was saved. PURE. */
@@ -91,7 +101,7 @@ const CSS = `
 .mb-name{margin:0;text-align:center;font-weight:800;font-size:clamp(18px, 3vmin, 34px);color:var(--text-strong, var(--text))}
 .mb-stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;touch-action:manipulation}
 .mb-stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mb-wood{fill:color-mix(in srgb, var(--accent-warm-deep, #a85f52) 70%, var(--text, #0A3323));}
+.mb-wood{fill:var(--mb-wood, color-mix(in srgb, var(--accent-warm-deep, #a85f52) 70%, var(--text, #0A3323)))}
 .mb-inside{fill:color-mix(in srgb, var(--text, #0A3323) 88%, black)}
 .mb-brass{fill:color-mix(in srgb, var(--surface, Canvas) 72%, var(--accent-warm-deep, #a85f52))}
 .mb-hole{fill:var(--text, currentColor);opacity:.28}
@@ -133,7 +143,7 @@ registerModule(
     let size = { w: 16, h: 10 }, geo = null, lastTooth = null, news = '';
     const lit = new Array(TEETH).fill(0);        // how long each tooth still shows it was plucked, in ms
     const el = {}, slots = [];
-    const drawn = { name: '', say: '', play: '', clear: '', view: '' };
+    const drawn = { wood: '', name: '', say: '', play: '', clear: '', view: '' };
     const plays = createPlayWatch(bus, ctx);     // "being used" lapses a while after the last press, so music left on holds no update back
     let tones = null, unSpeaker = null, walk = null, unWalk = null;
 
@@ -289,6 +299,8 @@ registerModule(
         if (told !== running) { told = running; ctx.thing.now({ on: running, note: running ? 'playing' : '' }); }
         if (!ctx.thing.open()) return;
       }
+      const wood = woodFor(cfg.box, ctx.thing?.part);
+      if (drawn.wood !== wood) { drawn.wood = wood; if (wood) el.root.style.setProperty('--mb-wood', wood); else el.root.style.removeProperty('--mb-wood'); }
       const at = shownPos(), first = Math.floor(at) - 2;
       for (let i = 0; i < SLOTS; i++) {
         const s = first + i, slot = slots[stepOf(s, SLOTS)], a = COMB_AT - (s - at) * ROW;
@@ -304,6 +316,8 @@ registerModule(
       const set = (key, node, text) => { if (drawn[key] !== text) { node.textContent = text; drawn[key] = text; } };
       set('name', el.name, drum.name);
       set('play', el.play, running ? 'Stop' : 'Play');
+      const onBar = running ? 'Stop the box' : 'Play the box';      // the bar has a Play of its own beside it; short, so a phone keeps to two rows
+      if (el.play.dataset.bar !== onBar) el.play.dataset.bar = onBar;
       set('clear', el.clear, given ? 'Put them as they were' : undo ? 'Put them back' : 'Take them out');
       el.clear.hidden = given ? !moved() : !mine || (!count && !undo);
       set('say', el.say, news || (given && !running ? 'Turn it a note at a time, and change the note at the comb. Or touch the drum.' : '') || lineFor({ running, mine, pegs: count, ranDown, leftMs }));
@@ -312,7 +326,9 @@ registerModule(
     const act = { play: () => (running ? stop() : start()), peg: addNote, drum: () => (given ? turnOne() : useDrum(drumAfter(cfg.drum))), clear: clearOrBack };
     const onClick = (e) => { const b = e.target?.closest?.('[data-act]'); if (b && mount.contains(b)) act[b.dataset.act]?.(); };
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => VERBS[v]), onCarry: () => { measure(); render(); } });
     return {
+      ...bar.impl,
       __probe: () => ({ cfg: { ...cfg }, pegs: structuredClone(pegs), running, playing: plays.playing(), ranDown, pos, leftMs, steps: drum.steps, undo: !!undo, arrived,
         looping: loop.running(), lit: [...lit], tones: tones?.state?.() || null }),
       __step: (dt) => step(dt),
@@ -328,8 +344,8 @@ registerModule(
           + '<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient></defs>'
           + `<g data-box></g><rect class="mb-brass mb-drum" data-drum/><rect data-shade fill="url(#${id})" pointer-events="none"/><g data-rows pointer-events="none">${Array.from({ length: SLOTS }, () => `<g>${holes}${pegsHtml}</g>`).join('')}</g>`
           + `<g data-comb pointer-events="none"></g></svg></div>`
-          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-act="peg">' + (given ? 'Change this note' : 'Add a note') + '</button>'
-          + '<button type="button" class="gs-btn gs-small mb-btn" data-act="drum">' + (given ? 'Turn it one note' : 'Next drum') + '</button><button type="button" class="gs-btn gs-small mb-btn" data-act="clear" hidden></button></div>'
+          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="peg">' + (given ? 'Change this note' : 'Add a note') + '</button>'
+          + '<button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="drum">' + (given ? 'Turn it one note' : 'Next drum') + '</button><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="clear" hidden></button></div>'
           + '<p class="mb-say" role="status" aria-live="polite"></p></div></div>';
         const q = (s) => mount.querySelector(s);
         Object.assign(el, { root: q('[data-mb]'), name: q('[data-name]'), stage: q('[data-stage]'), svg: q('svg'), box: q('[data-box]'), drum: q('[data-drum]'),
@@ -356,10 +372,12 @@ registerModule(
           const mine = held && { ...held, ...(held.pegs ? { pegs: bothPegs(s?.pegs, held.pegs) } : {}) };
           held = null; arrived = true;
           take({ ...s, ...mine });
+          bar.set(s);
           if (mine) keep(mine);
           render(); loop.ensure();
         });
 
+        bar.attach(el.root);
         walk = createControlWalk(el.root);
         unWalk = bindWalk(bus, TYPE, walk);
         bus.subscribe(VERBS.launch, () => addNote());
@@ -375,7 +393,7 @@ registerModule(
         loop.stop();
         running = false;
         mount.removeEventListener('click', onClick);
-        for (const f of [unSpeaker, unWalk, () => walk?.destroy?.(), () => plays.destroy(), () => tones?.destroy()]) { try { f?.(); } catch { /* gone */ } }
+        for (const f of [() => bar.destroy(), unSpeaker, unWalk, () => walk?.destroy?.(), () => plays.destroy(), () => tones?.destroy()]) { try { f?.(); } catch { /* gone */ } }
         tones = null;
       },
     };

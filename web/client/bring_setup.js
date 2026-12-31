@@ -5,9 +5,14 @@
 //
 //   AN ACCOUNT WITH NO DASHBOARDS: the setup is brought in before a starter is made. Nobody is asked; there is nothing to
 //     choose between. A person's setting the account does have wins.
-//   AN ACCOUNT WITH DASHBOARDS: asked, and until somebody answers nothing is moved and the page works as it did. "Keep both"
-//     puts this device's dashboards beside the account's. The account's switch and voice settings change only for "use this
-//     device's". No dashboard of the account's is removed here.
+//   AN ACCOUNT WITH DASHBOARDS: asked only about dashboards somebody MADE here (`madeHere`), and until somebody answers nothing
+//     is moved and the page works as it did. The account's own is the first choice and what no answer means. "Add" puts this
+//     device's dashboards beside the account's. The account's switch and voice settings change only for "use this device's".
+//     No dashboard of the account's is removed here.
+//     (2026-12-27: it asked about a "My screen" nobody had set up. "Try as a guest" in the side menu, pressed while signed in, or
+//     opening the starter signed out, makes one, and Photos saves its own choice of sample pictures there, which counted as a
+//     change. AGAINST the narrower rule: a changed clock face, points earned, or switch settings alone,
+//     made signed out by somebody whose account has dashboards, are not offered. They stay on the device.)
 //   THE COPY IN THE BROWSER STAYS, and is remembered as brought, so it is not brought twice, or into the next person's
 //     account on a shared computer. (AGAINST: signed out again, this browser still shows the old copy, and a change made
 //     there to a dashboard already brought does not follow. A dashboard made there later is offered.)
@@ -31,6 +36,7 @@ import { CONTESTS_STREAM } from './contests.js';
 import { idbPlayStore, PLAYS_DB } from './plays.js';
 import { HISTORY_DB } from './history_place.js';
 import { TRIAL_KEY } from './try_new.js';
+import { PREBUILT_DASHBOARDS, PREBUILT_KEY, PREBUILT_REFS_KEY, prebuiltRecord, recordSettings, layoutFor } from './dashboards.js';
 import { authHeaders } from './auth.js';
 
 export const BRING_KEY = 'nimrod:bring-setup';   // localStorage: { moved: [dashboard ids], kept: { user: [ids] }, moving }
@@ -51,10 +57,33 @@ export function untouchedStarter(profile, state) {
   const mods = profile.modules || [];
   if (!same(mods.map((m) => m.type), [...STARTER_MODULES])) return false;
   const slots = mods.map((m) => m.id);
-  return state.filter((r) => r.scope === profile.id && has(r.data)).every((r) => {
+  // (A module only tried is kept under `<type>-try`, module_try.js: not one of this dashboard's own.)
+  return state.filter((r) => r.scope === profile.id && has(r.data) && !r.key.endsWith('-try')).every((r) => {
     if (r.key === 'settings') return same(r.data, { kiosk: { layout: { preset: 'quad', slots } } });
     return mods.find((m) => m.id === r.key)?.type === 'youtube' && same(r.data, { schedule: STARTER_SCHEDULE });
   });
+}
+
+/**
+ * Did somebody MAKE this dashboard, or change what is on it, where it sits, its name or its theme? No for the starter, and for a
+ * ready-made one only opened (dashboards.js stamps it), whatever their modules wrote down while they ran.
+ */
+export function madeHere(profile, state) {
+  const doc = state.find((r) => r.scope === profile.id && r.key === 'settings')?.data || {};
+  const types = (list) => JSON.stringify(list.map((m) => m.type).sort());
+  const mods = profile.modules || [];
+  const layout = doc.kiosk?.layout;
+  const key = PREBUILT_DASHBOARDS[doc[PREBUILT_KEY]] ? doc[PREBUILT_KEY] : null;
+  if (key) {
+    const rec = prebuiltRecord(key), refs = doc[PREBUILT_REFS_KEY] || {};
+    // Its name can hold the person's ("Robin's room"), so a name is compared only where it does not.
+    const named = prebuiltRecord(key, { personName: 'x' }).name !== rec.name;
+    return !(types(mods) === types(rec.modules) && (named || profile.name === rec.name)
+      && (!layout || same(layout, layoutFor(rec, refs))) && (doc.theme || null) === (recordSettings(rec, refs).theme || null));
+  }
+  if (profile.name !== STARTER_SCREEN_NAME || types(mods) !== types(STARTER_MODULES.map((type) => ({ type })))) return true;
+  const slots = STARTER_MODULES.map((t) => mods.find((m) => m.type === t)?.id);
+  return !!doc.theme || (!!layout && !(layout.preset === 'quad' && same(layout.slots, slots)));
 }
 
 /** What of this browser's setup is still to bring, or null. `seen`: dashboards already brought, or turned down. */
@@ -90,7 +119,7 @@ export function addUpPoints(events) {
   const out = [];
   for (const g of groups.values()) {
     const tags = [...g.tags];
-    out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from before you signed in',
+    out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from this device, before it was in your account',
       ...(g.minutes ? { minutes: g.minutes } : {}), tags: tags.slice(0, TAGS_EACH) } });
     // More tags than one entry holds: entries worth nothing that only carry the rest.
     for (let i = TAGS_EACH; i < tags.length; i += TAGS_EACH) {
@@ -108,19 +137,30 @@ export function swapIds(value, ids) {
   return JSON.parse(JSON.stringify(value).replace(re, (m) => ids.get(m)));
 }
 
-/** "“My screen”", "“My screen” and 2 more" */
+/** "“My screen”", "“My screen”, “Kitchen” and 2 more": up to four are named, about what one line holds. */
 export function setupWords(setup) {
-  const n = setup.profiles.length;
-  return `“${setup.profiles[0].name}”${n > 1 ? ` and ${n - 1} more` : ''}`;
+  const names = setup.profiles.map((p) => `“${p.name}”`);
+  const said = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
+  return said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0];
+}
+
+/** The question: what is here, what is in the account, and what happens if nothing is pressed. */
+// It does not say when it was made, or that anybody was signed out: "Try as a guest" makes one while somebody is signed in (Mike,
+// 2026-12-27: "the warning shouldn't say you were signed out if it's something that's happening when people aren't signed out").
+export function askWords(setup, theirs) {
+  return `This device has ${setup.profiles.length > 1 ? 'dashboards that are' : 'a dashboard that is'} not in your account: ${setupWords(setup)}. `
+    + `Your account has ${setupWords({ profiles: theirs })}. You are using your account’s now, and nothing in it is deleted whichever you pick.`;
 }
 
 /** The choices, in the order they are offered. */
 export function bringChoices(setup) {
+  const what = setupWords(setup);
+  const it = setup.profiles.length > 1 ? 'them' : 'it';
   return [
-    { id: 'both', label: 'Keep both', hint: 'puts this device’s dashboards in your account, beside the ones there' },
-    ...(setup.hasPersonSettings ? [{ id: 'device', label: 'Keep both, and use this device’s settings',
-      hint: 'the switch, voice and other settings made here replace the ones in your account' }] : []),
-    { id: 'account', label: 'Keep only my account’s', hint: 'nothing is moved. This device keeps its copy' },
+    { id: 'account', label: 'Keep using my account’s', hint: `Nothing changes. ${what} ${setup.profiles.length > 1 ? 'stay' : 'stays'} on this device only` },
+    { id: 'both', label: `Add ${what} to my account`, hint: `Your account keeps its own dashboards and gets ${it} too` },
+    ...(setup.hasPersonSettings ? [{ id: 'device', label: `Add ${it}, and use this device’s settings`,
+      hint: 'The same, and the switch, voice and other settings made here replace the ones in your account' }] : []),
   ];
 }
 
@@ -270,12 +310,16 @@ export function createBringSetup({ user, profiles, storage = globalThis.localSto
   const send = createSender({ user, fetchImpl, waitMs });
   const STOPPED = 'Your setup from this device could not be moved into your account just now. It is still here. It will be tried again next time.';
   let setup = null;
+  let asking = false;    // the account has dashboards: only what somebody made here is worth a question
   // One tab at a time: a second would take the first one's unfinished move for a stopped one.
   const alone = (fn) => (locks?.request ? locks.request(BRING_KEY, fn) : fn());
 
   async function pending() {
     const mark = readMark(storage);
-    return setupToBring(await readLocal(), [...mark.moved, ...(mark.kept[user] || [])]);
+    const all = setupToBring(await readLocal(), [...mark.moved, ...(mark.kept[user] || [])]);
+    if (!all || !asking) return all;
+    const profiles = all.profiles.filter((p) => madeHere(p, all.state));
+    return profiles.length ? { ...all, profiles } : null;
   }
 
   async function clean() {
@@ -309,9 +353,13 @@ export function createBringSetup({ user, profiles, storage = globalThis.localSto
         await clean();
         setup = await pending();
         if (!setup) return { state: 'none' };
-        if (!(await profiles.list()).length) return await bring('new');
+        const theirs = await profiles.list();
+        if (!theirs.length) return await bring('new');
+        asking = true;
+        setup = await pending();
+        if (!setup) return { state: 'none' };
         return { state: 'ask', choices: bringChoices(setup),
-          words: `Before you signed in, you set up ${setupWords(setup)} on this device. Your account has dashboards too. Which do you want to keep?` };
+          words: askWords(setup, theirs) };
       } catch (err) { console.error('bring setup: looking', err); return { state: 'none' }; }
     }),
     choose: (id) => alone(async () => {
@@ -320,7 +368,7 @@ export function createBringSetup({ user, profiles, storage = globalThis.localSto
       if (id !== 'account') return bring(id);
       const mark = readMark(storage);
       writeMark(storage, { ...mark, kept: { ...mark.kept, [user]: [...(mark.kept[user] || []), ...setup.profiles.map((p) => p.id)] } });
-      return { state: 'kept', words: 'Your account stays as it is.' };
+      return { state: 'kept', words: `Your account stays as it is. ${setupWords(setup)} ${setup.profiles.length > 1 ? 'are' : 'is'} still on this device.` };
     }),
   };
 }
@@ -337,7 +385,7 @@ export function mountBringBar(el, { ask, choose, onDone = null, onClose = null }
   bar.className = 'bring';
   bar.dataset.bring = '';
   bar.setAttribute('role', 'region');
-  bar.setAttribute('aria-label', 'Your setup from before you signed in');
+  bar.setAttribute('aria-label', 'Dashboards on this device that are not in your account');
   const words = doc.createElement('p');
   words.className = 'bring-words';
   words.setAttribute('role', 'status');
@@ -368,15 +416,20 @@ export function mountBringBar(el, { ask, choose, onDone = null, onClose = null }
     onDone?.(got);
     return got;
   }
+  // What a choice does is written on it: a tooltip is not there for a finger or a switch.
   const button = (label, hint, press) => {
     const b = doc.createElement('button');
-    b.type = 'button'; b.className = 'n-btn'; b.textContent = label; b.title = hint;
+    b.type = 'button'; b.className = 'n-btn';
+    const does = doc.createElement('small');
+    does.textContent = hint;
+    b.append(label, does);
     b.addEventListener('click', press);
     row.append(b);
     return b;
   };
   for (const c of ask.choices) button(c.label, c.hint, () => answer(c.id)).dataset.bringPick = c.id;
-  button('Ask me later', 'nothing is moved. You are asked again on your next visit', close).dataset.bringLater = '';
+  row.firstElementChild.classList.add('bring-usual');
+  button('Ask me later', 'Nothing changes. You are asked again on your next visit', close).dataset.bringLater = '';
   bar.append(words, row);
   el.append(bar);
   return { choose: answer, later: close, open: () => open };

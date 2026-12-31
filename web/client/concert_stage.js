@@ -15,6 +15,8 @@
 // with no name (BAND below). The instruments, the lights and the stage are drawn here: the site had none.
 
 import { figureBody } from './character_kit.js';
+import { loopRule, ensurePageMotion } from './page_motion.js';
+import { DEFAULT_WORDS, HUE_A_DOT, hueASecond, signLetters } from './sign_words.js';
 
 export const STAGE_W = 1600, STAGE_H = 900;
 /** Where the big screen is, in percent of the picture: a panel fits on it. */
@@ -123,20 +125,28 @@ const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" 
      box.stageSign.cue({ words, speed, startAt, color, clockSeconds })   run from `startAt` (ms, on the clock given as `now`), dark until
                                                            then; clockSeconds: how long the time shows between passes
      box.stageSign.words(text)                             the same from this moment; null gives back its own words
+     data-sign-shows, on anything around the stage         what a person chose for it (room_scene.js `paintSigns`): 'clock' stands there;
+                                                           'words' runs data-sign-words, and data-sign-short is what a still sign shows
+     data-sign-colors                                      how the colors go (sign_words.js SIGN_COLORS)
      box.stageSign.frame(rows)                             exactly this: 8 rows of 32 colours, null for a dark dot; null ends it */
-export const SIGN = Object.freeze({ cols: 32, rows: 8, words: 'NIMROD', speed: 10, clockSeconds: 0 });
+export const SIGN = Object.freeze({ cols: 32, rows: 8, words: DEFAULT_WORDS, speed: 10, clockSeconds: 0 });
 const SIGNS = [[300, 664], [1052, 664]], SIGN_W = 248, SIGN_H = 62, DOT = 8;
 // The real sign's own letters (M5GFX's glcdfont, from Adafruit's GFX library), so the two look the same: five columns a letter, the
 // lowest bit at the top.
 const FONT = {};
-('A7C1211127C B7F49494936 C3E41414122 D7F4141413E E7F49494941 F7F09090901 G3E41415173 H7F0808087F I00417F4100 J2040413F01 '
-  + 'K7F08142241 L7F40404040 M7F021C027F N7F0408107F O3E4141413E P7F09090906 Q3E4151215E R7F09192946 S2649494932 T03017F0103 '
-  + 'U3F4040403F V1F2040201F W3F4038403F X6314081463 Y0304780403 Z6159494D43 '
-  + '03E5149453E 100427F4000 27249494946 32141494D33 41814127F10 52745454539 63C4A494931 74121110907 83649494936 9464949291E '
-  + '!00005F0000 ?0201590906 .0000606000 -0808080808 :0000140000 &3649562050 \'0008070300').split(' ')
-  .forEach((g) => { FONT[g[0]] = g.slice(1).match(/../g).map((x) => parseInt(x, 16)); });
+// From ! to ~ in the usual order (ASCII), ten characters a letter: every one a keyboard types, and small letters as small letters.
+('00005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C002A1C7F1C2A08083E080800807030000808080808'
+  + '000060600020100804023E5149453E00427F400072494949462141494D331814127F1027454545393C4A49493141211109073649494936464949291E0000140000'
+  + '004034000000081422411414141414004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173'
+  + '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946264949493203017F0103'
+  + '3F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F4141410204081020004141417F0402010204404040404000030708002054547840'
+  + '7F284444383844444428384444287F385454541800087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C08040478'
+  + '3844444438FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C4464544C440008364100'
+  + '000077000000413608000201020402').match(/.{10}/g)
+  .forEach((g, n) => { FONT[String.fromCharCode(33 + n)] = g.match(/../g).map((x) => parseInt(x, 16)); });
+FONT['\u00b0'] = [0, 6, 9, 9, 6];      // the degree sign, for the weather: drawn here, not from that font
 /** The words as columns of dots, six to a letter. A letter it has no drawing for is a gap. */
-export const wordColumns = (words) => [...String(words).toUpperCase().slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
+export const wordColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
 /** What the words look like with their first column at `left`: 8 rows of 32, a colour or null. `color`: one, or (x) => one. */
 export function wordFrame(columns, left, color = '#ffffff') {
   const at = typeof color === 'function' ? color : () => color;
@@ -154,14 +164,14 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const cleanFrame = (rows) => Array.from({ length: SIGN.rows }, (_, y) => Array.from({ length: SIGN.cols }, (_, x) => (HEX.test(rows?.[y]?.[x] || '') ? rows[y][x] : null)));
 /* A person's flash limit slows the words to 2 columns a second (a dot then goes on and off at most once a second) and holds the
    colours still. "Still" and reduced motion stop them. Both win over a cue, so that screen is then out of step on purpose. */
-const SAFE_SPEED = 2, HUE_A_SECOND = 40;
+const SAFE_SPEED = 2;
 function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const canvases = [...box.querySelectorAll('.cs-sign')], view = box.ownerDocument.defaultView;
   const time = clock || (() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; });
   const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
     startAt: Number.isFinite(c.startAt) ? c.startAt : now(), color: HEX.test(c.color || '') ? c.color : null,
     clockSeconds: Number.isFinite(c.clockSeconds) ? Math.min(60, Math.max(0, c.clockSeconds)) : SIGN.clockSeconds, own: !Number.isFinite(c.startAt) });
-  let run = clean(), held = null, timer = 0, seen = false, last = '';
+  let run = clean(), held = null, timer = 0, seen = false, last = '', asked = '', chose = null;
   const draw = (rows) => {
     const key = JSON.stringify(rows);
     if (key === last) return;
@@ -176,10 +186,14 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   // "Calm" stretches every length written in the scene (livescene.js); the sign reads how much from the first light. Its own words
   // slow down with it; a cue keeps its speed, because being in step is what it is for.
   const stretch = () => (run.own && parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s) || 1;
-  const rainbow = (ms) => (x) => { const h = ((((ms / 1000) * HUE_A_SECOND + x * 6) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
+  const rainbow = (ms) => (x) => { const turn = (ms / 1000) * hueASecond(chose?.signColors) + x * HUE_A_DOT, h = ((((turn % 256) + 256) % 256) / 256) * 6, f = (n) => { const k = (n + h) % 6; return Math.round(255 * (1 - 0.86 * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(5)}${f(3)}${f(1)}`; };
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
-    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : clockFrame();
+    if (chose?.signShows === 'clock') return clockFrame();
+    // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
+    const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
+    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), rainbow(0));
+    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
     if (at.dark) return cleanFrame(null);
@@ -189,6 +203,12 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     if (box.isConnected) seen = true; else if (seen) return;       // taken down: stop
     // Ten pictures a second is one for each column at the usual speed; a faster cue gets one for each of its columns.
     timer = view.setTimeout(tick, quiet() ? 1000 : 1000 / Math.max(10, run.speed));
+    if (box.isConnected) {
+      // Read here, so a choice made while the stage is up shows at the next picture. Only a change starts the words again.
+      chose = box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
+      const want = chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
+      if (want !== asked) { asked = want; held = null; run = clean({ words: chose?.signWords }); }
+    }
     if (box.isConnected && !held) draw(picture());
   };
   timer = view.setTimeout(tick, 0);
@@ -207,28 +227,36 @@ const BAR_C = ['#8d7be0', '#5f8fe0', '#e8a34c'];
 const CSS = `
 .cs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#0b0e18}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
+/* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
+   stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
+@container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
 .cs-in>*,.cs-in svg{position:absolute;display:block}
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}
 .cs-sign{image-rendering:auto}
+/* While the place is being edited, a press on a sign chooses the signs, through what is drawn in front of them. */
+[data-editing] .cs-in>*{pointer-events:none}
+[data-editing] .cs-in>.cs-sign{pointer-events:auto}
 .cs-player svg,.cs-gear svg{filter:brightness(.82)}
 .cs-beam{width:${(BEAM_W / STAGE_W) * 100}%;height:${(BEAM_H / STAGE_H) * 100}%;margin-left:${-(BEAM_W / STAGE_W) * 50}%;transform-origin:50% 0;transform:rotate(var(--lean))}
 .cs-player{transform-origin:50% 95%}
 .cs-bar{bottom:0;height:72%;width:5.2%;border-radius:3px 3px 0 0;opacity:.5;transform-origin:50% 100%;transform:scaleY(var(--h))}
 .cs-led{overflow:hidden}
+/* A panel on the big screen (room_presets.js, its spot) covers the bars, so they are not drawn. */
+.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) .cs-bar{display:none}
 .cs-haze{left:-30%;width:160%;height:34%;background:radial-gradient(50% 50% at 30% 50%,rgba(150,160,205,.17),transparent),radial-gradient(42% 50% at 72% 50%,rgba(150,160,205,.13),transparent)}
 @media (prefers-reduced-motion:no-preference){
 .cs-beam{animation:csBeam ease-in-out infinite alternate;will-change:transform}
 .cs-player{animation:csSway ease-in-out infinite alternate;will-change:transform}
-.cs-bar{animation:csBar ease-in-out infinite alternate;will-change:transform}
-.cs-haze{animation:csHaze ease-in-out infinite alternate;will-change:transform}
+${loopRule('.cs-bar', 'swell', { from: '1, calc(var(--h) * .45)', to: '1, var(--h)', ms: 0, asked: true })}
+${loopRule('.cs-haze', 'drift', { from: '-7%', to: '7%', ms: 0, asked: true })}
+.cs-bar,.cs-haze{will-change:transform}
 }
-/* The translate moves nothing. It tells a room's motion clock (room_scene.js) that a beam's far end travels, so there it is moved 20
+/* The bars and the haze are the shared swell and drift (page_motion.js). These two stay here: nothing else moves this way.
+   The translate moves nothing. It tells a room's motion clock (room_scene.js) that a beam's far end travels, so there it is moved 20
    times a second and not 6: at 6 the end of a beam goes about 5 pixels a step on a 1080p screen, which shows. */
 @keyframes csBeam{from{translate:0 0;transform:rotate(calc(var(--lean) - var(--swing)))}to{translate:0 0;transform:rotate(calc(var(--lean) + var(--swing)))}}
 @keyframes csSway{from{transform:rotate(-1.4deg) translateY(0)}50%{transform:rotate(0) translateY(-1.1%)}to{transform:rotate(1.4deg) translateY(0)}}
-@keyframes csBar{from{transform:scaleY(calc(var(--h) * .45))}to{transform:scaleY(var(--h))}}
-@keyframes csHaze{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
 `;
 
 const svg = (art, vb) => `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${art}</svg>`;
@@ -255,6 +283,7 @@ export function stageHtml({ band = BAND } = {}) {
 
 /** The stage as one element that fills its (positioned) parent. */
 export function concertStage(doc = document, opts = {}) {
+  ensurePageMotion(doc);
   if (!doc.getElementById('concert-stage-css')) {
     const st = doc.createElement('style');
     st.id = 'concert-stage-css'; st.textContent = CSS; doc.head.append(st);

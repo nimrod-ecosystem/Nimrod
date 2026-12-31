@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>reply_words — a person's own words for things to say back — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>reply_words</h1>
+<p>Somebody's own words for each kind of message are theirs, on every screen, and not one panel's. When a screen changes hands, the
+next person is not shown them and does not write over them. No server needed: the rows are fakes.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { REPLY_WORDS_KEY, WORDS_MOST, replyWordsOf, watchReplyWords, replyWordsPage } from '../reply_words.js';
+import { REPLY_PLACES, SOURCE_DEFAULT, repliesTo } from '../response_tree.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** What the site keeps: one row for each person and key. A handle opened later reads what an earlier one put there. */
+function site(rows = {}) {
+  const asked = [], slow = {};
+  return { rows, asked, slow, open(who, key) {
+    asked.push([who, key]);
+    const id = `${who}/${key}`, subs = new Set();
+    let v = {}, ended = false;
+    return { get: () => v, set(p) { v = { ...v, ...p }; rows[id] = { ...rows[id], ...p }; for (const f of [...subs]) f(v); },
+      subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, flush: () => Promise.resolve(), ended: () => ended,
+      load: async () => { await slow[who]; v = { ...rows[id] }; }, destroy() { ended = true; } };
+  } };
+}
+/** A screen that can be handed to somebody else: the shape kiosk.js gives a panel. */
+function screen(s, first) {
+  let person = first; const subs = new Set();
+  return { get personId() { return person; }, makePersonState: (who, key) => s.open(who, key),
+    personKnown: { get: () => ({ personId: person, settled: true }), subscribe(f) { subs.add(f); return () => subs.delete(f); } },
+    hand(to) { person = to; for (const f of [...subs]) f({ personId: to, settled: true }); } };
+}
+const places = REPLY_PLACES.map((p) => p.id);
+(async () => {
+  try {
+    // ---- the row ----
+    check('nothing kept: the usual choice, and no words', J(replyWordsOf(null)) === J({ source: SOURCE_DEFAULT, saved: {} }));
+    const odd = replyWordsOf({ source: 'everybody', agree: 7, thanks: '   ', hello: 'x'.repeat(WORDS_MOST + 50), other: 'no such kind' });
+    check('*** what cannot be read is left out, and nothing is longer than the box takes ***', odd.source === SOURCE_DEFAULT && J(Object.keys(odd.saved)) === '["hello"]' && odd.saved.hello.length === WORDS_MOST, J(odd));
+    check('no kind of message is called "source", which is the row\'s other key', !places.includes('source'));
+
+    // ---- for a panel ----
+    const s = site({ 'pat/reply-words': { agree: 'Yep | Sure thing' }, 'sam/reply-words': { source: 'mine', agree: 'Aye' } });
+    const scr = screen(s, 'pat');
+    let told = 0;
+    const w = watchReplyWords(scr, () => { told += 1; });
+    check('*** not known yet: null, so nothing is offered before it is known whose words they want ***', w.options() === null);
+    await w.ready();
+    check('*** read from the person\'s own row ***', told > 0 && J(s.asked) === J([['pat', REPLY_WORDS_KEY]]) && w.options()?.saved.agree === 'Yep | Sure thing', J([s.asked, w.options()]));
+    check('it goes straight into repliesTo', repliesTo('Are you coming over?', { ...w.options() })[0]?.text === 'Yep');
+    let letSam; s.slow.sam = new Promise((r) => { letSam = r; });
+    scr.hand('sam');
+    check('*** the screen is somebody else\'s: the first person\'s words are gone at once ***', w.options() === null);
+    letSam(); await w.ready(); await sleep(0);
+    check('*** ...and theirs come ***', w.options()?.source === 'mine' && w.options().saved.agree === 'Aye', J(w.options()));
+    w.destroy();
+    check('put away: nothing', w.options() === null);
+    const nobody = watchReplyWords({}, () => {});
+    await nobody.ready();
+    check('with nobody signed in, the suggested ones', J(nobody.options()) === J({ source: SOURCE_DEFAULT, saved: {} }), J(nobody.options()));
+    nobody.destroy();
+
+    // ---- the page ----
+    const s2 = site({ 'pat/reply-words': { agree: 'Yep', thanks: 'No problem' }, 'sam/reply-words': { hello: 'Hiya' } });
+    const scr2 = screen(s2, 'pat'), el = document.createElement('div');
+    document.getElementById('host').append(el);
+    let closed = 0;
+    let page = replyWordsPage({ ctx: scr2, onClose: () => { closed += 1; } }).render(el);
+    const box = (id) => el.querySelector(`[data-rw="${id}"]`), tile = (v) => el.querySelector(`[data-chp-pick="${v}"]`), row = (who) => s2.rows[`${who}/reply-words`];
+    const type = (id, words, done = true) => { box(id).value = words; if (done) box(id).dispatchEvent(new Event('change', { bubbles: true })); };
+    check('until it is read, nothing can be typed', box('agree').disabled);
+    await page.ready();
+    check('a box for each kind of message, each with a name', el.querySelectorAll('[data-rw]').length === places.length && [...el.querySelectorAll('[data-rw]')].every((b) => b.labels[0]?.textContent.trim()));
+    check('*** what they kept is in its box ***', box('agree').value === 'Yep' && box('thanks').value === 'No problem' && !box('hello').value && !box('agree').disabled);
+    type('hello', ' Hey | Hello there ');
+    check('*** typed: kept for them, and nothing else is changed ***', J(row('pat')) === J({ agree: 'Yep', thanks: 'No problem', hello: 'Hey | Hello there' }), J(row('pat')));
+    await sleep(0);
+    check('...and it says so', el.querySelector('[role="status"]').textContent === 'Saved.');
+    type('agree', '');
+    check('emptied: the suggested ones again for that kind', row('pat').agree === '' && !('agree' in replyWordsOf(row('pat')).saved));
+    tile('mine')?.click();
+    check('*** whose words: one press ***', row('pat').source === 'mine' && row('pat').thanks === 'No problem', J(row('pat')));
+    check('one switch reaches the choices and gets out again', ['next', 'prev', 'select', 'back'].every((k) => typeof page[k] === 'function'));
+
+    // ---- the page, when the screen changes hands ----
+    type('thanks', 'Any time', false);                      // typed, and the box not left yet
+    let letSam2; s2.slow.sam = new Promise((r) => { letSam2 = r; });
+    scr2.hand('sam');
+    check('*** the first person\'s words leave the page at once, and what they had typed is saved for them ***',
+      [...el.querySelectorAll('[data-rw]')].every((b) => !b.value && b.disabled) && row('pat').thanks === 'Any time', J(row('pat')));
+    letSam2(); await page.ready(); await sleep(0);
+    check('*** the next person sees only their own, and nothing was written on theirs ***', box('hello').value === 'Hiya' && !box('thanks').value && J(row('sam')) === J({ hello: 'Hiya' }), J(row('sam')));
+    type('thanks', 'Cheers', false);
+    page.destroy(); page.destroy();
+    check('*** the page closed in the middle of typing: kept, for the right person ***', row('sam').thanks === 'Cheers' && row('pat').thanks === 'Any time', J(s2.rows));
+    el.innerHTML = '';
+    page = replyWordsPage({ ctx: {}, onClose: () => { closed += 1; } }).render(el);
+    await page.ready();
+    check('with nobody signed in, it says what is needed and takes no typing', /Sign in/.test(el.querySelector('[role="status"]').textContent) && box('agree').disabled && !tile('mine'));
+    page.destroy(); el.remove();
+  } catch (err) { check('the suite ran to its end', false, String(err?.stack || err)); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+  document.getElementById('summary').className = failed ? 'fail' : 'pass';
+  window.__done = true; window.__failed = failed;
+})();
+</script>
+</body>
+</html>

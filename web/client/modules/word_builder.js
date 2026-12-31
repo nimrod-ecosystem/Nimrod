@@ -55,6 +55,7 @@ import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '
 import { quizModule, up } from '../quiz_view.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, startWordLevel, MAX_PLAYERS } from '../adaptive_play.js';
 import { createTogether, scoreWords, REMOTE_TURN_MS } from '../game_together.js';
+import { isLastTurn, passTurn, playerAt } from '../turns.js';
 import { PUZZLES, HAND_PUZZLES, TIER, canMake, acceptedFrom, addWords, LONGEST, TOP_LEVEL } from '../word_builder_words.js';
 import { whenSharedWords, meaningOf, creditOf, tierOfLevel } from '../shared_words.js';
 import { buildJumbles, newFinal, FINAL_LETTERS, JUMBLE_MIN } from '../jumble.js';
@@ -418,8 +419,8 @@ registerModule(
     }
 
     // ---- PLAYING TOGETHER (2026-10-12; the header): rounds of one word each, over a game room ----
-    let round = 0;               // this game together's round, from 1 (0: none yet)
-    let turnIdx = 0;             // whose turn in the round (an index into players())
+    // This game together's turn, for turns.js: `turn` in the round, an index into players() as they are now (somebody can leave), and `round`, from 1 (0: none yet).
+    const go = { get players() { return players(); }, turn: 0, round: 0 };
     let totals = {};             // seat -> words found, this game together
     let ended = false;           // the last round is over
     let playedIn = '';           // the room this game's rounds belong to (a new room is a new game)
@@ -464,7 +465,7 @@ registerModule(
     const players = () => together.players(session.players());
     const tkey = (p) => p?.seat || p?.id;
     const totalsNow = () => (isGuest() ? (R().state().totals || {}) : totals);
-    const roundNow = () => (isGuest() ? Number(R().state().round) || 0 : round);
+    const roundNow = () => (isGuest() ? Number(R().state().round) || 0 : go.round);
     const roundsSet = () => {
       const n = Math.floor(Number(cfgNow.togetherRounds));
       return Number.isFinite(n) && n >= 0 ? n : DEFAULTS.togetherRounds;
@@ -547,16 +548,16 @@ registerModule(
 
     // ---- PLAYING TOGETHER: the turns (the layer itself is game_together.js) ----
     function newGame() {
-      round = 0; turnIdx = 0; totals = {}; ended = false; turnNow = null; lastTable = null;
+      go.round = 0; go.turn = 0; totals = {}; ended = false; turnNow = null; lastTable = null;
       stopRemoteTimer();
     }
     // The words before a word: the round when it starts, then whose turn it is.
     function introFor(player, ps, fresh) {
       const c = cfgNow;
       const parts = [];
-      if (fresh && turnIdx === 0) {
+      if (fresh && go.turn === 0) {
         const n = roundsSet();
-        parts.push(fill(n ? c.roundLine : c.roundLineNoEnd, { round, rounds: n }));
+        parts.push(fill(n ? c.roundLine : c.roundLineNoEnd, { round: go.round, rounds: n }));
       }
       const turnLine = ps.length > 1 ? fill(c.turnLine, { player: player.name || `Player ${player.index + 1}` }) : '';
       return { full: [...parts, turnLine].filter(Boolean).join(' '), turn: turnLine };
@@ -577,11 +578,10 @@ registerModule(
       if (turnNow) {                            // the last turn is over...
         if (turnNow.remote && !turnNow.done) return null;   // ...unless it is still being played on another screen
         turnNow = null;
-        turnIdx += 1;
-        if (turnIdx >= ps.length) { turnIdx = 0; round += 1; fresh = true; }
+        fresh = passTurn(go);
       }
-      if (round === 0) { round = 1; turnIdx = 0; fresh = true; }
-      const player = ps[turnIdx % ps.length];
+      if (go.round === 0) { go.round = 1; go.turn = 0; fresh = true; }
+      const player = playerAt(ps, go.turn);
       if (player.remote) return remoteTurn(player, ps, fresh);
       const st = dealFor(player);
       if (!st) return [];
@@ -594,7 +594,7 @@ registerModule(
       if (!isHost() || !turnNow) return false;
       const n = roundsSet();
       if (!n) return false;
-      if (round >= n && turnIdx >= players().length - 1) { ended = true; publish(); return true; }
+      if (go.round >= n && isLastTurn(go)) { ended = true; publish(); return true; }
       return false;
     }
     function stopRemoteTimer() {
@@ -607,7 +607,7 @@ registerModule(
       const serial = remoteSerial;
       const intro = introFor(player, ps, fresh);
       turnNow = { player, remote: true, done: false, serial, intro };
-      R().turn({ seat: player.seat, serial, round: Math.min(999, round), category: { ...TOGETHER_CATEGORY } });
+      R().turn({ seat: player.seat, serial, round: Math.min(999, go.round), category: { ...TOGETHER_CATEGORY } });
       publish();
       // The round and whose turn it is, said here too: the people at this screen are in the same game.
       try { api?.say?.(intro.full); } catch { /* silent */ }
@@ -624,7 +624,7 @@ registerModule(
       const k = tkey(turnNow.player);
       totals = { ...totals, [k]: (totals[k] || 0) + pts };
       const n = roundsSet();
-      const last = !!n && round >= n && turnIdx >= players().length - 1;
+      const last = !!n && go.round >= n && isLastTurn(go);
       if (last) { ended = true; publish(); api?.engine.end(); }
       else { publish(); api?.engine.refresh(); }
       api?.render();
@@ -637,8 +637,8 @@ registerModule(
       for (const p of players()) if (p.seat) tot[p.seat] = Math.min(99999, totals[p.seat] || 0);
       R().update({
         phase: ended || ph === 'done' ? 'done' : (api?.begun?.() ? 'playing' : 'lobby'),
-        round: Math.min(999, round), rounds: Math.min(99, roundsSet()),
-        category: round > 0 ? { ...TOGETHER_CATEGORY } : null, turn: turnNow?.player?.seat || null, totals: tot,
+        round: Math.min(999, go.round), rounds: Math.min(99, roundsSet()),
+        category: go.round > 0 ? { ...TOGETHER_CATEGORY } : null, turn: turnNow?.player?.seat || null, totals: tot,
       });
     }
     // ---- A SCREEN THAT JOINED: its turns come from the host; only the result goes back ----
@@ -936,7 +936,7 @@ registerModule(
     inner.__sets = sets;
     inner.__current = () => current;
     // For the suites: the game together as this screen sees it (the same shape as Quiz mix's __mix where it overlaps).
-    inner.__together = () => ({ round, turnIdx, totals: { ...totals }, ended, turnNow, players: players(), lastTable,
+    inner.__together = () => ({ round: go.round, turnIdx: go.turn, totals: { ...totals }, ended, turnNow, players: players(), lastTable,
       room: R() ? { phase: R().phase(), role: R().role(), code: R().code(), you: R().you(), seats: R().seats(),
         state: R().state(), waiting: R().waiting() } : null,
       sheet: together.sheet(), note: together.note(), showLobby: together.showLobby(), guestTurn,

@@ -58,6 +58,8 @@ export function isFullscreen(o = {}) { return fullscreenKind(o) !== 'none'; }
 export function isTouchFirst(win = defWin()) {
   try { return !!win?.matchMedia?.('(pointer: coarse)').matches; } catch { return false; }
 }
+/** Whether this browser has a full screen to give `el` (an iPhone's has none for a page). */
+export function canEnterFullscreen(el) { return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen)); }
 /** Put `el` in full screen. -> Promise<{ ok, reason }>; never throws (the browser refusing is not an error to show). */
 export async function enterFullscreen(el) {
   const fn = el && (el.requestFullscreen || el.webkitRequestFullscreen);

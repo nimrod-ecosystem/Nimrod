@@ -289,6 +289,10 @@ try {
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'g@x' })?.name === 'Gran'
       && admitFor(opts, { by: 'own@x', byOwner: true, byName: 'Pat' })?.name === 'Pat'
       && admitFor(opts, { by: 'eve@x', byName: 'Pat' }) === null && admitFor(opts, { byOwner: true }) === null);
+    check('*** Auto answer ticked: admitted; set to no: refused, over the older list and for the owner ***',
+      admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike', autoAnswer: true }] }), { by: 'mike@x' })?.name === 'Mike'
+      && admitFor(intercomOptionsFrom({ ...row, screenPeople: [{ account: 'mike@x', autoAnswer: false }] }), { by: 'mike@x' }) === null
+      && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: false }] }), { by: 'own@x', byOwner: true }) === null);
     check('calling gives no intercom: a call-only person is not admitted', admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'c@x', call: true }] }), { by: 'c@x' }) === null);
   }
   for (const [video, shown] of [['off', false], ['theirs', true]]) {
@@ -802,35 +806,15 @@ try {
     const panel = mountIntercomApprovals(root, { personName: 'Alex', state, loadGrants: async () => grants, whoami: async () => 'owner@x',
                                                  now: () => '2026-09-30T00:00:00Z' });
     await panel.ready;
-    check('*** to begin with only YOU are ticked (2026-10-14: the owner\'s own devices may announce); nobody else, and the list is empty ***',
-      root.querySelector('[data-account="owner@x"] [data-allow]').checked
-      && [...root.querySelectorAll('[data-allow]')].filter((b) => b.checked).length === 1 && panel.allowed().length === 0);
-    const ob = root.querySelector('[data-account="owner@x"] [data-allow]');
-    ob.checked = false; ob.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** unticking yourself writes "intercom: off" on your line, which wins ***',
-      (row.screenPeople || []).some((e) => e.account === 'owner@x' && e.intercom === false)
-      && !root.querySelector('[data-account="owner@x"] [data-allow]').checked, JSON.stringify(row));
-    const ob2 = root.querySelector('[data-account="owner@x"] [data-allow]');
-    ob2.checked = true; ob2.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('...and ticking again turns it back on', root.querySelector('[data-account="owner@x"] [data-allow]').checked
-      && (row.screenPeople || []).some((e) => e.account === 'owner@x' && e.intercom === true), JSON.stringify(row));
-    row = { ...row, intercomAllowed: [] };
-    check('an expired grant cannot be ticked', root.querySelector('[data-account="ot@x"] [data-allow]').disabled === true);
-    const box = root.querySelector('[data-account="bea@x"] [data-allow]');
-    box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** ticking adds them, named from the grant\'s note ***', JSON.stringify(row.intercomAllowed) === JSON.stringify([{ account: 'bea@x', name: 'Bea (daughter)' }]));
-    const name = root.querySelector('[data-account="bea@x"] [data-name]');
-    name.value = 'Bea'; name.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('the name the room shows can be set here', row.intercomAllowed[0].name === 'Bea');
-    const box2 = root.querySelector('[data-account="bea@x"] [data-allow]');
-    box2.checked = false; box2.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** unticking removes them ***', row.intercomAllowed.length === 0
-      && !root.querySelector('[data-account="bea@x"] [data-allow]').checked);
+    const shown = () => [...root.querySelectorAll('[data-account]')].map((x) => x.dataset.account).join();
+    check('*** it lists who may and has no ticks of its own: one permission, one place to tick it (Mike, 2026-12-29) ***',
+      !root.querySelector('input') && /Auto answer/.test(root.textContent) && panel.allowed().length === 0);
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }] });
+    check('*** nobody has Auto answer: it says "Nobody" ***', shown() === '' && !!root.querySelector('[data-nobody]'), root.textContent);
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }, { account: 'bea@x', name: 'Bea', autoAnswer: true }, { account: 'ot@x', autoAnswer: true }] });
+    check('*** Auto answer ticked for somebody: they are listed; somebody whose grant ended is not ***', shown() === 'bea@x', shown());
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }], intercomAllowed: [{ account: 'bea@x', name: 'Bea' }] });
+    check('somebody on the older list still counts until Auto answer is set for them', shown() === 'bea@x', shown());
     check('site copy never says "her screen"', !/her screen|Cici/i.test(root.textContent));
     panel.destroy();
   }

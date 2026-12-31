@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>access_save: nothing is said to be done until the site has answered</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:20px;max-width:900px;background:#fff;color:#111}
+  h2{font-size:.95rem;margin:18px 0 6px}
+  .pass{color:#186a3b}.fail{color:#a32b2b;font-weight:600}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Who may do what: saved first, said second</h1>
+<p>The real Remote page over the real settings row (state.js), with a made-up site behind <code>fetch</code> that can say yes,
+say no, not answer, or save and lose its answer. Only made-up people. Needs no app server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+<script type="module">
+import { createState } from '../state.js';
+import { mountRemote } from '../remote.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(15); } return !!fn(); };
+
+const ROW = '/made-up/row';
+const BEA = 'bea@x', CAL = 'cal@x';
+const seeOf = (doc, a) => (doc.screenPeople || []).find((e) => e.account === a)?.see === true;
+const realFetch = window.fetch.bind(window);
+// The site. `mode`: yes | refuse (403) | out (401) | down (nothing answers) | lost (saved, and the answer lost) | broken (500)
+function site({ data = {}, grants = [] } = {}) {
+  const s = { mode: 'yes', me: 'yes', gate: null, version: 1, data: structuredClone(data), grants: structuredClone(grants), puts: 0, reads: 0 };
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const lost = () => { throw new TypeError('Failed to fetch'); };
+  window.fetch = async (url, init = {}) => {
+    const path = String(url);
+    if (path === '/api/me') return s.me === 'yes' ? json(200, { user: 'own', signed_in: true }) : s.me === 'screen' ? json(200, { user: 'own', screen: true, signed_in: false }) : lost();
+    if (path.startsWith('/made-up/grants')) {
+      if ((init.method || 'GET') === 'GET') { if (s.mode === 'down') lost(); return json(200, s.grants); }
+      if (s.mode === 'down') lost();
+      if (s.mode === 'refuse') return json(403, { detail: 'no' });
+      if (init.method === 'DELETE') s.grants = s.grants.filter((g) => !path.endsWith(`/${g.id}`));
+      else s.grants.push({ id: `g${Math.random()}`, subject_kind: 'account', label: '', expires_at: null, ...JSON.parse(init.body) });
+      if (s.mode === 'lost') { s.mode = 'yes'; lost(); }
+      return json(200, {});
+    }
+    if (path !== ROW) return realFetch(url, init);
+    if ((init.method || 'GET') === 'GET') { s.reads++; if (s.mode === 'down') lost(); return json(200, { data: s.data, version: s.version }); }
+    s.puts++;
+    if (s.gate) await s.gate;
+    if (s.mode === 'down') lost();
+    if (s.mode === 'refuse') return json(403, { detail: 'Do this on your own phone or computer' });
+    if (s.mode === 'out') return json(401, {});
+    if (s.mode === 'broken') return json(500, {});
+    const body = JSON.parse(init.body);
+    if (body.base_version !== s.version) return json(409, { data: s.data, version: s.version });
+    s.data = body.data; s.version++;
+    if (s.mode === 'lost') { s.mode = 'yes'; lost(); }
+    return json(200, { version: s.version });
+  };
+  return s;
+}
+const GRANTS = [BEA, CAL].map((a, i) => ({ id: `g${i + 1}`, subject_id: a, subject_kind: 'account', label: a.split('@')[0], expires_at: null }));
+const jsonOf = async (r) => { if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; } return r.json(); };
+async function open(s) {
+  const host = document.createElement('div');
+  document.getElementById('stage').append(host);
+  const profiles = {
+    driveGrants: async () => jsonOf(await fetch('/made-up/grants')),
+    grantDrive: async (_p, subject_id, o) => jsonOf(await fetch('/made-up/grants', { method: 'POST', body: JSON.stringify({ subject_id, ...o }) })),
+    revokeDrive: async (_p, id) => jsonOf(await fetch(`/made-up/grants/${id}`, { method: 'DELETE' })),
+    sharedWithMe: async () => [],
+  };
+  const panel = mountRemote(host, { personId: 'p1', personName: 'Robin', user: 'own', profiles, noteVisit: null, followView: null, mayFor: null,
+    makePersonState: () => createState({ url: ROW, user: 'own', debounceMs: 20, pollMs: 60 }), connect: () => ({ send() {}, close() {} }) });
+  await panel.refresh();
+  await panel.screenPeople()?.ready; await panel.noteWriters()?.ready;
+  const see = (a) => host.querySelector(`[data-screen-people] [data-account="${a}"] [data-switch="see"]`);
+  const note = (a) => host.querySelector(`[data-note-writers] [data-account="${a}"] [data-allow-note]`);
+  const said = (q) => host.querySelector(`${q} [role=status]`)?.textContent || '';
+  return { host, panel, see, note, saidSee: () => said('[data-screen-people]'), saidNote: () => said('[data-note-writers]'),
+    grantMsg: () => host.querySelector('[data-grant-msg]')?.textContent || '',
+    close() { panel.destroy(); host.remove(); window.fetch = realFetch; } };
+}
+const settled = (w) => /^(?!Saving)./.test(w);
+const START = { screenPeople: [{ account: BEA, name: 'Bea', see: true }], noteWriters: [BEA], other: 'kept' };
+const FALSE_DONE = /They may see|can no longer|can leave a note now|Added|Removed/;
+
+(async () => {
+  // The four presses: see on (Cal), see off (Bea), note on (Cal), note off (Bea).
+  const PRESSES = [
+    ['May see, on', (p) => p.see(CAL), (p) => p.saidSee(), true, (d) => seeOf(d, CAL)],
+    ['May see, off', (p) => p.see(BEA), (p) => p.saidSee(), false, (d) => seeOf(d, BEA)],
+    ['a note, on', (p) => p.note(CAL), (p) => p.saidNote(), true, (d) => d.noteWriters.includes(CAL)],
+    ['a note, off', (p) => p.note(BEA), (p) => p.saidNote(), false, (d) => d.noteWriters.includes(BEA)],
+  ];
+  section('*** the site says no, or says nothing: the tick goes back, and the words say so ***');
+  for (const [who, me] of [['the owner', 'yes'], ['a screen that could not ask who it is', 'down']]) {
+    for (const mode of ['refuse', 'down', 'broken']) {
+      for (const [what, box, said, to, has] of PRESSES) {
+        const s = site({ data: START, grants: GRANTS });
+        s.me = me;
+        const p = await open(s);
+        s.mode = mode;
+        box(p).click();
+        await until(() => settled(said(p)));
+        await sleep(60);
+        check(`${who}, ${mode}: ${what}`, box(p)?.checked === !to && !box(p).disabled && /^Not saved/.test(said(p)) && !FALSE_DONE.test(said(p))
+          && has(s.data) === !to, `${box(p)?.checked} "${said(p)}"`);
+        p.close();
+      }
+    }
+  }
+  section('*** the site says yes: said after, not before ***');
+  for (const [what, box, said, to, has] of PRESSES) {
+    const s = site({ data: START, grants: GRANTS });
+    const p = await open(s);
+    let open1; s.gate = new Promise((r) => { open1 = r; });
+    box(p).focus(); box(p).click();
+    await until(() => s.puts > 0);
+    check(`${what}: while it is out, "Saving…", and nothing more can be pressed`, said(p) === 'Saving…' && box(p).disabled, `"${said(p)}"`);
+    open1();
+    await until(() => settled(said(p)));
+    check(`${what}: then the tick, the words, and the site agree; the rest of the row is kept`, box(p).checked === to && FALSE_DONE.test(said(p)) && has(s.data) === to
+      && s.data.other === 'kept' && !box(p).disabled, `${box(p).checked} "${said(p)}"`);
+    check('...and the keyboard is back on it', document.activeElement === box(p));
+    p.close();
+  }
+  section('*** the answer lost, and the connection back ***');
+  {
+    const s = site({ data: START, grants: GRANTS });
+    const p = await open(s);
+    s.mode = 'lost';
+    p.see(BEA).click();
+    await until(() => settled(p.saidSee()));
+    check('saved, but the answer was lost: the row is read again, and it says what is true', !p.see(BEA).checked && /can no longer see/.test(p.saidSee()) && !seeOf(s.data, BEA), p.saidSee());
+    s.mode = 'down';
+    p.see(CAL).click();
+    await until(() => settled(p.saidSee()));
+    s.data = { ...s.data, screenPeople: [{ account: CAL, name: 'Cal', see: true }] }; s.version++;      // it had gone in after all
+    s.mode = 'yes';
+    check('nobody could be asked: the ticks correct themselves when the site answers', await until(() => p.see(CAL).checked === true, 6000));
+    const n = s.reads; await sleep(400);
+    check('...and it stops asking then', s.reads === n, `${n} ${s.reads}`);
+    s.mode = 'refuse'; p.see(CAL).click(); await until(() => settled(p.saidSee()));
+    s.mode = 'yes'; await sleep(200);
+    check('*** a refused change is not sent later by itself ***', seeOf(s.data, CAL));
+    s.mode = 'out'; p.see(CAL).click(); await until(() => /Sign in/.test(p.saidSee()));
+    check('signed out: it says to sign in', /^Not saved, and nothing changed\. Sign in/.test(p.saidSee()) && p.see(CAL).checked, p.saidSee());
+    p.close();
+  }
+  section('*** the list was changed on another device meanwhile ***');
+  {
+    const s = site({ data: START, grants: GRANTS });
+    const p = await open(s);
+    s.data = { ...s.data, screenPeople: [...s.data.screenPeople, { account: 'dee@x', name: 'Dee', see: true }], noteWriters: [BEA, 'dee@x'] }; s.version++;
+    p.see(BEA).click(); await until(() => settled(p.saidSee()));
+    p.note(CAL).click(); await until(() => settled(p.saidNote()));
+    check('both changes stand', !seeOf(s.data, BEA) && seeOf(s.data, 'dee@x') && s.data.noteWriters.join() === [BEA, 'dee@x', CAL].join(), JSON.stringify(s.data));
+    p.close();
+  }
+  section('*** answers that come late, or out of order ***');
+  {
+    const s = site({ data: { noteWriters: [BEA] } });
+    const st = createState({ url: ROW, user: 'own', pollMs: 60000 });
+    await st.load();
+    const add = (a) => (row) => ({ noteWriters: [...(row.noteWriters || []).filter((x) => x !== a), a] });
+    // Saved, its answer lost, and another device adds somebody before the row is read again.
+    s.mode = 'lost';
+    const inner = window.fetch;
+    window.fetch = async (u, o = {}) => {
+      if (u === ROW && !o.method && !s.data.noteWriters.includes('dee@x')) { s.data = { ...s.data, noteWriters: [...s.data.noteWriters, 'dee@x'] }; s.version++; }
+      return inner(u, o);
+    };
+    const r = await st.saveNow(add(CAL));
+    check('*** saved, the answer lost, and the list longer by the time it is read: it is saved, and says so ***',
+      r.ok === true && st.get().noteWriters.join() === [BEA, CAL, 'dee@x'].join(), JSON.stringify([r, st.get()]));
+
+    // A read that set out first and comes back last.
+    let hold = null;
+    const old = { data: structuredClone(s.data), version: s.version };
+    window.fetch = async (u, o = {}) => {
+      if (u !== ROW) return inner(u, o);
+      if (!o.method) { await new Promise((ok) => { hold = ok; }); return new Response(JSON.stringify(old), { status: 200 }); }
+      if (JSON.parse(o.body).data.first) throw new TypeError('Failed to fetch');
+      return inner(u, o);
+    };
+    const slow = st.saveNow({ first: 1 });
+    await until(() => hold);
+    const next = st.saveNow({ second: 2 });       // (2026-12-30: one at a time, so it goes once the first is settled)
+    hold();
+    const no = await slow; await next;
+    check('*** an older read that comes back last does not undo a newer save here ***',
+      no.ok === false && st.get().second === 2 && st.getVersion() === s.version && s.data.second === 2, JSON.stringify([no, st.get(), st.getVersion(), s.version]));
+
+    // The same from the asking that goes on by itself after no answer (state.js askAgain): it takes no turn, so a save can go
+    // in while its read is out.
+    {
+      const s2 = site({ data: { first: 1 } });
+      const st2 = createState({ url: ROW, user: 'own', pollMs: 60 });
+      await st2.load();
+      s2.mode = 'down';
+      const none = await st2.saveNow({ lost: 1 });
+      const over = window.fetch, was = { data: structuredClone(s2.data), version: s2.version };
+      let free = null, back = false;
+      window.fetch = async (u, o = {}) => {
+        if (u !== ROW || o.method) return over(u, o);
+        await new Promise((ok) => { free = ok; });
+        back = true;
+        return new Response(JSON.stringify(was), { status: 200 });
+      };
+      s2.mode = 'yes';
+      const asked = await until(() => free);
+      const went = await st2.saveNow({ second: 2 });
+      let seen = true;
+      st2.subscribe((d) => { if (d.second !== 2) seen = false; });
+      free?.();
+      await until(() => back); await sleep(60);
+      check('*** nor does one from the asking that goes on by itself ***',
+        none.ok === false && asked && went.ok && seen && st2.get().second === 2 && st2.getVersion() === s2.version, JSON.stringify([none, asked, went, seen, st2.get(), st2.getVersion(), s2.version]));
+      st2.destroy();
+      window.fetch = async (u, o = {}) => inner(u, o);
+    }
+
+    // A move that never went in: the same parts are there, in the old order.
+    s.data = { ...s.data, parts: [{ id: 'a' }, { id: 'b' }] }; s.version++;
+    window.fetch = async (u, o = {}) => { if (u === ROW && o.method) throw new TypeError('Failed to fetch'); return inner(u, o); };
+    const moved = await st.saveNow(() => ({ parts: [{ id: 'b' }, { id: 'a' }] }));
+    check('*** a move that did not go in is not called saved ***', moved.ok === false && st.get().parts[0].id === 'a', JSON.stringify([moved, st.get().parts]));
+    st.destroy();
+  }
+
+  section('*** the guardian set: a list that was refused gives nobody the drive either ***');
+  {
+    const s = site({ data: START, grants: [{ ...GRANTS[0], role: 'caller' }] });
+    const p = await open(s);
+    const box = () => p.host.querySelector(`[data-account="${BEA}"] [data-switch="guardian"]`);
+    s.mode = 'refuse'; box().click(); await until(() => settled(p.saidSee()));
+    check('refused: no set, and no permission to drive', !box().checked && s.grants.length === 1 && /^Not saved/.test(p.saidSee()), JSON.stringify(s.grants));
+    s.mode = 'yes'; box().click(); await until(() => settled(p.saidSee()));
+    check('saved: the set, then the drive', box().checked && s.grants.length === 2 && /Guardian set given\./.test(p.saidSee()), p.saidSee());
+    p.close();
+  }
+  section('*** who may drive: taking it back, and a list that could not be read ***');
+  {
+    const s = site({ data: START, grants: GRANTS });
+    const p = await open(s);
+    const rev = (id) => p.host.querySelector(`[data-revoke="${id}"]`);
+    s.mode = 'refuse'; rev('g1').click(); await until(() => p.grantMsg());
+    check('refused: still on the list, with why', !!rev('g1') && /signed in/.test(p.grantMsg()), p.grantMsg());
+    s.mode = 'lost'; rev('g1').click(); await until(() => !rev('g1'));
+    check('taken back, and the answer lost: gone, and no word that it failed', !rev('g1') && !!rev('g2') && !p.grantMsg(), p.grantMsg());
+    s.mode = 'down'; rev('g2').click(); await until(() => p.grantMsg());
+    check('*** connection down: it says so, and does not say "Nobody yet" ***', /can’t tell whether/.test(p.grantMsg()) && !/Nobody (yet|may)|Nobody\.$/.test([...p.host.querySelectorAll('.h-hint')].map((x) => x.textContent).join('\n'))
+      && p.host.querySelectorAll('[data-not-read]').length === 4 && s.grants.length === 1, `${p.grantMsg()} ${p.host.querySelectorAll('[data-not-read]').length}`);
+    s.mode = 'yes'; await p.panel.refresh();
+    const add = (q, who) => { const f = p.host.querySelector(q); f.querySelector('input[type=email]').value = who; f.requestSubmit(); };
+    s.mode = 'lost'; add('[data-grant-form]', 'Eve@x.com'); await until(() => /Eve@x/.test(p.host.querySelector('[data-grants]').textContent));
+    check('added, and the answer lost: on the list, and no word that it failed', s.grants.length === 2 && /Eve@x/.test(p.host.querySelector('[data-grants]').textContent) && !p.grantMsg(), p.grantMsg());
+    await sleep(100); s.mode = 'refuse'; add('[data-call-form]', 'fay@x.com'); await until(() => p.saidSee());
+    check('"may call", refused: nobody added, and it does not say they may', s.grants.length === 2 && !/may call/.test(p.saidSee()) && p.saidSee() !== '', p.saidSee());
+    s.mode = 'yes'; await p.panel.refresh();
+    check('back: the list again', !!rev('g2') && !p.host.querySelector('[data-not-read]'));
+    p.close();
+  }
+  document.getElementById('stage').remove();
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+})().catch((e) => { document.getElementById('summary').textContent = `threw: ${e?.stack || e}`; });
+</script>
+</body>
+</html>

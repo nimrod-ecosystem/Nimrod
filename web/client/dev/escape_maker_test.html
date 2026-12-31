@@ -22,6 +22,9 @@
 
 <script type="module">
 import { mountModule } from '../module.js';
+import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
+import { takeAsk } from '../maker_ask.js';
+import { bringRoom } from '../escape_bring.js';
 import { createBus } from '../bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import * as D from '../escape_design.js';
@@ -238,6 +241,8 @@ try {
     const chosen = p().d.id;
     check('one is chosen for the game', mine.play === chosen && roomToPlay(mine).id === chosen);
     press('mix'); check('a mixed room is another room, and the one before stays', p().d.id !== chosen && p().checked.ok && savedRooms(mine).some((x) => x.id === chosen) && roomToPlay(mine).id === chosen);
+    let asked = null; const offAsk = bus.subscribe(SPEECH_OPEN_TOPIC, (x) => { asked = x; x.claim(); }); press('tab:rooms'); const copied = J(p().d); press('maker'); const ask = takeAsk(); offAsk();
+    check('*** Copy it to the Module Maker opens it with this room, and this one is as it was ***', asked?.module === 'module_maker' && ask?.room?.id === p().d.id && bringRoom(ask.room, 'x') && J(p().d) === copied, J(ask)?.slice(0, 80));
     const n = savedRooms(mine).length; press('tab:rooms'); press('delete'); check('Delete asks first', savedRooms(mine).length === n && /Press again/.test(q('.em-form').textContent));
     t += DELETE_MS + 1; press('delete'); check('... and a second press too late only asks again', savedRooms(mine).length === n); press('delete'); check('... the second press does it', savedRooms(mine).length === n - 1);
     m.destroy();

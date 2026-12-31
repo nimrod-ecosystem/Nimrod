@@ -306,6 +306,7 @@ export const hasText = (it) => !!(it && (typeof it.text === 'string' || it.fx));
  *   'items'  something about the things changed (ids: which)    — undoable
  *   'select' the selection changed                              — not undoable (view state)
  *   'snap'   a snap / grid / fine setting changed               — not undoable (view state)
+ *   'given'  the saved dashboard says a thing is elsewhere      — not undoable (`given`)
  */
 export function createEditModel({ items = [], selectedId, snap, config, clipboard, newId } = {}) {
   const cfg = cfgOf(config);
@@ -347,6 +348,26 @@ export function createEditModel({ items = [], selectedId, snap, config, clipboar
   const patch = (id, p) => list.map((it) => (it.id === id ? { ...it, ...p } : it));
 
   const model = {
+    /**
+     * What a thing IS, said by the saved dashboard and not by a press here (another device moved it, or a move made here was refused).
+     * Not undoable, and the history says it too, so Undo takes back only what was done here. `p`: the item's keys that differ.
+     */
+    given(id, p) {
+      if (!get(id) || !p || !Object.keys(p).length) return false;
+      const put = (l) => l.map((it) => (it.id === id ? { ...it, ...p } : it));
+      list = put(list);
+      // A step that is now the same as the one after it would be a press on Undo that does nothing.
+      const tidy = (stack) => {
+        for (const s of stack) s.items = put(s.items);
+        for (let i = stack.length - 1; i >= 0; i--) {
+          const after = i === stack.length - 1 ? list : stack[i + 1].items;
+          if (JSON.stringify(stack[i].items) === JSON.stringify(after)) stack.splice(i, 1);
+        }
+      };
+      tidy(undoStack); tidy(redoStack);
+      emit({ type: 'given', id });
+      return true;
+    },
     config: () => ({ ...cfg }),
     items: () => clone(list),
     item: (id) => clone(get(id)),

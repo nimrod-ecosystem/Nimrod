@@ -39,7 +39,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-49200",
+    "precision": "year",
+    "about": true,
+    "note": "at least this old",
+    "source": "https://news.griffith.edu.au/2024/07/04/cave-painting-in-indonesia-is-the-oldest-known-picture-story/"
+   }
   },
   {
    "kind": "fact",
@@ -113,7 +119,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-3100",
+    "precision": "year",
+    "about": true,
+    "source": "https://news.harvard.edu/gazette/story/2026/04/when-egyptians-made-blue/"
+   }
   },
   {
    "kind": "fact",
@@ -162,6 +173,11 @@
      "url": "https://hyperallergic.com/366307/egyptian-blue-the-first-synthetic-pigment/",
      "title": "Egyptian Blue: The First Synthetic Pigment",
      "publisher": "Hyperallergic"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Egyptian_blue",
+     "title": "Egyptian blue",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -187,7 +203,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1814",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Egyptian_blue"
+   }
   },
   {
    "kind": "fact",
@@ -204,6 +224,11 @@
      "url": "https://www.winsornewton.com/blogs/articles/mummy-brown",
      "title": "Mummy Brown: The art world's most morbid medium",
      "publisher": "Winsor & Newton"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Mummy_brown",
+     "title": "Mummy brown",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -229,7 +254,14 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1701",
+    "to": "1900",
+    "precision": "century",
+    "about": true,
+    "note": "when it was most popular with painters",
+    "source": "https://en.wikipedia.org/wiki/Mummy_brown"
+   }
   },
   {
    "kind": "fact",
@@ -266,7 +298,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1964",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/ground-mummies-were-once-ingredient-paint-180950350/"
+   }
   },
   {
    "kind": "fact",
@@ -303,7 +339,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1911",
+    "precision": "year",
+    "source": "https://guides.loc.gov/chronicling-america-theft-mona-lisa"
+   }
   },
   {
    "kind": "fact",
@@ -345,7 +385,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1911",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/arts-culture/the-theft-that-made-the-mona-lisa-a-masterpiece-16406234/"
+   }
   },
   {
    "kind": "fact",
@@ -382,7 +426,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1911-09-07",
+    "precision": "day",
+    "source": "https://www.cnn.com/2013/11/18/world/europe/mona-lisa-the-theft"
+   }
   },
   {
    "kind": "fact",
@@ -419,7 +467,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2018",
+    "precision": "year",
+    "source": "https://www.sothebys.com/en/articles/sothebys-gets-banksyed-at-contemporary-art-auction-in-london"
+   }
   },
   {
    "kind": "fact",
@@ -431,6 +483,11 @@
      "url": "https://www.pbs.org/newshour/arts/shredded-banksy-artwork-sells-for-25-4-million-at-auction",
      "title": "Shredded Banksy artwork sells for $25.4 million at auction",
      "publisher": "PBS NewsHour (AP)"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Love_Is_in_the_Bin",
+     "title": "Love Is in the Bin",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -456,7 +513,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2021-10-14",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Love_Is_in_the_Bin"
+   }
   },
   {
    "kind": "fact",
@@ -609,7 +670,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1971",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/there-is-a-sculpture-on-the-moon-commemorating-fallen-astronauts-358909/"
+   }
   },
   {
    "kind": "fact",
@@ -646,7 +711,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1971",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/smart-news/there-is-a-sculpture-on-the-moon-commemorating-fallen-astronauts-358909/"
+   }
   },
   {
    "kind": "fact",
@@ -688,7 +757,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1001",
+    "to": "1100",
+    "precision": "century",
+    "source": "https://www.bayeuxmuseum.com/en/tapestry-or-embroidery/"
+   }
   },
   {
    "kind": "fact",
@@ -730,7 +804,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1001",
+    "to": "1100",
+    "precision": "century",
+    "source": "https://www.history.com/articles/bayeux-tapestry-facts-england-battle-hastings"
+   }
   },
   {
    "kind": "fact",
@@ -1013,6 +1092,11 @@
      "url": "https://www.nps.gov/linc/learn/historyculture/lincoln-memorial-design-individuals.htm",
      "title": "Lincoln Memorial Design Individuals",
      "publisher": "U.S. National Park Service"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Statue_of_Abraham_Lincoln_(Lincoln_Memorial)",
+     "title": "Statue of Abraham Lincoln (Lincoln Memorial)",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -1037,7 +1121,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1920",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Statue_of_Abraham_Lincoln_(Lincoln_Memorial)"
+   }
   },
   {
    "kind": "fact",
@@ -1181,6 +1269,11 @@
      "url": "https://www.vam.ac.uk/articles/building-the-museum",
      "title": "Building the Museum",
      "publisher": "Victoria and Albert Museum"
+    },
+    {
+     "url": "https://www.vam.ac.uk/articles/a-first-of-its-kind-history-of-the-refreshment-rooms",
+     "title": "The world's first museum café",
+     "publisher": "Victoria and Albert Museum"
     }
    ],
    "status": "verified",
@@ -1205,7 +1298,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1856",
+    "precision": "year",
+    "source": "https://www.vam.ac.uk/articles/a-first-of-its-kind-history-of-the-refreshment-rooms"
+   }
   },
   {
    "kind": "fact",
@@ -1411,7 +1508,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "0175",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Equestrian_Statue_of_Marcus_Aurelius"
+   }
   },
   {
    "kind": "fact",
@@ -1522,7 +1624,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-0210",
+    "to": "-0209",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Terracotta_Army"
+   }
   },
   {
    "kind": "fact",
@@ -1909,7 +2017,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1762",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.nationalgallery.org.uk/paintings/george-stubbs-whistlejacket"
+   }
   },
   {
    "kind": "fact",

@@ -9,6 +9,7 @@
 // changes for somebody who looks in once a week, short enough that the list is still "what is new" rather
 // than the whole history. All of it is one choice away.
 
+import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { recentEntries } from '../whats_new_data.js';
@@ -23,11 +24,11 @@ export const WHATS_NEW_SETTINGS = Object.freeze([
 const FIELDS = WHATS_NEW_SETTINGS.map((f) => normalizeField(f)).filter(Boolean);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/** "2026-10-02" -> "Friday 2 October" (the reader's own language for the words). */
+/** "2026-10-02" -> "Friday, October 2" (date_words.js). */
 export function dayLabel(iso, locale = undefined) {
   const t = Date.parse(`${iso}T12:00:00Z`);
   if (Number.isNaN(t)) return iso;
-  try { return new Date(t).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  try { return new Date(t).toLocaleDateString(dateLocale(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
   catch { return iso; }
 }
 
@@ -36,7 +37,7 @@ const STYLE = `
 .wn-root h3{margin:0 0 6px;font-size:1.05rem}
 .wn-day{margin:12px 0 4px;font-size:.95rem;color:var(--text-muted)}
 .wn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.wn-item{padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
+.wn-item{padding:8px 10px;border-radius:10px;background:var(--see-box,var(--surface));border:1px solid var(--see-none,var(--border))}
 .wn-item.is-scan{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .wn-where{display:block;color:var(--text-muted);font-size:.9rem;margin-top:2px}
 `;

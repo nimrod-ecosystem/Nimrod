@@ -243,6 +243,8 @@ export function normalizeBoard(raw) {
     version: Number(b.version) || VOCAB_VERSION,
     id: b.id || 'board',
     name: b.name || 'Talk',
+    // (2026-12-29) Which list of saved versions is this board's (board_draft.js putBoard). Only on one that has been saved since.
+    ...(typeof b.kept === 'string' && /^\w{1,24}$/.test(b.kept) ? { kept: b.kept } : {}),
     tier,
     // Both or neither: half a grid is not a shape, and one of the two would silently pair with
     // whatever the tier said and produce a board nobody asked for.

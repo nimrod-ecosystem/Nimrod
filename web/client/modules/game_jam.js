@@ -44,12 +44,12 @@ const STYLE = `
 .gj-by,.gj-count{color:var(--text-muted);font-size:.95rem}
 .gj-by button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;margin:-10px -4px;text-decoration:underline;cursor:pointer}
 .gj-by button:focus-visible{outline:3px solid var(--focus,currentColor)}
-.gj-root .mk-acts button{min-height:48px}
-.gj-root .mk-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
+.gj-root .mkr-acts button{min-height:48px}
+.gj-root .mkr-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
 .gj-meet{min-height:44px;margin:0 0 12px}
 .gj-line{flex:1}
 .gj-acts{display:flex;gap:8px;margin-top:6px}
-.gj-acts button{flex:1;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-raised,var(--surface));color:var(--text);font:inherit;cursor:pointer}
+.gj-acts button{flex:1;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-raised,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .gj-acts button[aria-pressed="true"]{border:3px solid var(--highlight,currentColor);font-weight:700}
 .gj-acts button:disabled{cursor:default;color:var(--text-muted)}
 .gj-acts button.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}

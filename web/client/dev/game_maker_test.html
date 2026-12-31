@@ -27,7 +27,8 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { PICTURE_NAMES, SOUND_NAMES, pictureSvg, createTimer, createCounter, clockWords } from '../game_pieces.js';
 import { WHENS, IFS, DOS, PICK, MAX, KINDS, readLine, writeLine, checkGame, readGame, tryOut, sentence, sayRule, withValue, instructions } from '../game_file.js';
 import { createRun, buttonsOf, CHAIN_MAX } from '../game_run.js';
-import { EXAMPLES, CATCH_THE_STAR, THREE_DOORS } from '../game_examples.js';
+import { EXAMPLES, CATCH_THE_STAR, THREE_DOORS, KNOCK_IT_DOWN } from '../game_examples.js';
+import { createField, wallOf, STEP_MS } from '../game_field.js';
 import { TYPE, GAME_PREFIX, DELETE_MS, END_HOLD_MS } from '../modules/game_maker.js';
 
 const out = document.getElementById('results');
@@ -60,7 +61,7 @@ try {
 
   section('the lines a rule is made of');
   {
-    const fill = { BUTTON: 'b', TIMER: 't', COUNTER: 'c', WORDS: 'w', PIECE: 'p', SCENE: 's', SOUND: 'pop', NUMBER: 7, TEXT: 'Say to me, is 4 to 5' };
+    const fill = { BUTTON: 'b', TIMER: 't', COUNTER: 'c', WORDS: 'w', PIECE: 'p', SCENE: 's', SOUND: 'pop', BALL: 'ball', PADDLE: 'bat', BRICKS: 'wall', THING: 'post', NUMBER: 7, TEXT: 'Say to me, is 4 to 5' };
     const bad = [];
     for (const table of [WHENS, IFS, DOS]) for (const row of table) {
       const line = row.parts.map((w) => fill[w] ?? w).join(' '), r = readLine(table, line);
@@ -106,6 +107,35 @@ try {
     run.press('ok'); const v = run.view();
     check('*** every rule that fits runs before the scene changes, and the first "go to" wins ***', v.scene === 'b' && v.counts.n === 2 && v.words.w === 'two' && heard.join() === 'pop', `${J(v)} ${heard}`);
     check('buttons a rule can show have a place from the start', buttonsOf(checkGame(CATCH_THE_STAR).game, 'play').join() === 'left,middle,right');
+  }
+
+  section('*** things that move and bump (row 2.878) ***');
+  {
+    const P = { ball: { kind: 'ball' }, bat: { kind: 'paddle' }, wall: { kind: 'bricks', rows: 1, across: 5, hits: 2 }, post: { kind: 'block', left: 40, top: 30, wide: 20, high: 6 } };
+    const on = new Set(['ball', 'bat', 'wall']), f = createField(P, { rand: () => 0.4, here: (id) => on.has(id) }), at = () => f.view().balls.ball;
+    f.press('bat'); for (let i = 0; i < 10; i++) f.tick(STEP_MS);
+    check('a ball waits on the paddle, and goes where it goes', f.waiting('ball') && !f.going() && f.busy() && at().x > 55, J(at()));
+    f.press('bat'); check('a press stops the paddle, and then nothing moves', !f.busy());
+    f.throwBall('ball'); const said = []; for (let i = 0; i < 400 && f.going(); i++) said.push(...f.tick(STEP_MS));
+    check('*** thrown, it says what it bumped, and that it fell ***', said.includes('ball hits wall') && said.at(-1) === 'ball falls' && f.waiting('ball'), said.join('; '));
+    f.reset(); const h = createField(P, { rand: seeded(9), here: (id) => on.has(id), helped: true }), all = []; h.throwBall('ball'); for (let i = 0; i < 20000 && !all.includes('wall all gone'); i++) all.push(...h.tick(STEP_MS));
+    const n = wallOf(P.wall).length, count = (x) => all.filter((y) => y === x).length;
+    check('*** with the paddle kept under it every brick goes, each after its two hits, and the end is said once ***', count('wall loses a brick') === n && count('ball hits wall') === n * 2 && count('wall all gone') === 1 && !count('ball falls'), J([n, count('wall loses a brick'), count('ball hits wall'), count('ball falls')]));
+    h.fill('wall'); check('filled, they are all back', h.view().walls.wall.every((x) => x === 2));
+    on.delete('wall'); on.add('post'); f.reset(); f.aim(50); f.throwBall('ball'); const seen = []; for (let i = 0; i < 80 && !seen.length; i++) seen.push(...f.tick(STEP_MS));
+    check('what is not showing is not there to bump, and a block is', !seen.includes('ball hits wall') && (seen[0] === 'ball hits post' || seen[0] === 'ball hits a side'), seen.join('; '));
+
+    const g = checkGame(KNOCK_IT_DOWN).game, run = createRun(g, { rand: seeded(4) }); run.start();
+    check('*** a small Brickbreaker, made of nothing but pieces and rules: the paddle glides and the ball waits ***', run.moving() && run.view().field.balls.ball.waiting && run.pressable().join() === 'go', J(run.view().field.balls));
+    run.press('go'); check('one press throws the ball, and does not stop the paddle too', !run.view().field.balls.ball.waiting && run.moving());
+    const x0 = run.view().field.paddles.paddle; run.press('go'); run.tick(100); const x1 = run.view().field.paddles.paddle; run.tick(100); check('... and the next stops the paddle', run.view().field.paddles.paddle === x1 && x1 === x0, `${x0} ${x1}`);
+    for (let i = 0; i < 3 && !run.view().ended; i++) { run.press('go'); run.aim(0); for (let k = 0; k < 600 && !run.view().ended && !run.view().field.balls.ball.waiting; k++) { run.aim(run.view().field.balls.ball.x > 50 ? 0 : 100); run.tick(100); } }
+    check('*** with the last ball gone it is over, because a rule says so ***', run.view().scene === 'over' && run.view().counts.balls === 0 && !run.moving(), J(run.view().counts));
+    const wins = createRun(g, { rand: seeded(4), helped: true }); wins.start(); wins.press('go'); for (let i = 0; i < 400 && !wins.view().ended; i++) wins.tick(1000);
+    check('*** and with the wall down it is won, with a point for every brick ***', wins.view().scene === 'down' && wins.view().counts.score === wallOf(g.pieces.wall).length, J(wins.view().counts));
+    const two = copy(KNOCK_IT_DOWN); two.scenes.play.rules = two.scenes.play.rules.filter((r) => !r.do.includes('throw ball')); check('a ball nothing throws is said', checkGame(two).problems.length + checkGame(two).advice.length > 0 && J(checkGame(two)).includes('ball'), J(checkGame(two).problems));
+    check('a block cannot be thrown, and it says what can', /needs a piece of the kind \\"ball\\"/.test(J(why(but((x) => { x.pieces.b = { kind: 'block', left: 1, top: 1 }; x.scenes.a.rules[0].do.unshift('throw b'); })))));
+    check('... and a ball hits a paddle, bricks, or a block, and nothing else', /"paddle\\" or \\"bricks\\" or \\"block\\"/.test(J(why(but((x) => { x.pieces.b = { kind: 'ball' }; x.scenes.a.rules.push({ when: 'b hits ok', do: ['play pop'] }); })))), J(why(but((x) => { x.pieces.b = { kind: 'ball' }; x.scenes.a.rules.push({ when: 'b hits ok', do: ['play pop'] }); }))));
   }
 
   section('files that cannot be played, and why');
@@ -189,6 +219,10 @@ try {
     check('*** the instructions have every line, picture, sound, and kind in them, and what was asked for ***', !missing.length, missing.join(', '));
     check('and the example in them works', !!checkGame(JSON.parse(/A GAME THAT WORKS\n([\s\S]+?)\n\nAnswer with/.exec(said)[1])).game);
     check('they fit in one message to any AI', said.length < 12000, said.length);
+    // The same words as a page, for an AI that reads the site itself (connect_ai.html, llms.txt). Changed the instructions? Put what
+    // `instructions({ example: CATCH_THE_STAR })` gives in web/client/game_maker_ai.txt.
+    const page = (await (await fetch('../game_maker_ai.txt', { cache: 'no-store' })).text()).replace(/\r/g, '');
+    check('*** the page of them that an AI reads says the same ***', page === instructions({ example: CATCH_THE_STAR }), `${page.length} letters`);
   }
 
   section('the module');
@@ -214,7 +248,7 @@ try {
     const put = (sel, v, ev = 'change') => { const x = q(sel); x.value = v; x.dispatchEvent(new Event(ev, { bubbles: true })); };
 
     start();
-    check('it opens on the games, with nothing running and no sound', p().view === 'home' && all('.gm-list li').length === 2 && !timers.length && !audio.length, `${timers.length} ${audio.length}`);
+    check('it opens on the games, with nothing running and no sound', p().view === 'home' && all('.gm-list li').length === EXAMPLES.length && !timers.length && !audio.length, `${timers.length} ${audio.length}`);
     press('play:catch_the_star');
     check('a game starts: one star, two places kept for it, and the clock', all('[data-press]').length === 1 && all('.gm-gap').length === 2 && q('[data-clock]').textContent === '30', q('.gm-stage')?.textContent);
     q('[data-press]').click(); q('[data-press]').click();
@@ -248,6 +282,19 @@ try {
     check('*** Three doors, to the last door, with one switch ***', ['bread', 'take', 'back', 'small'].every(reach) && p().run.scene === 'stars_end' && p().over, J(p().run));
     m.destroy(); mode = 'point';
 
+    section('one that moves, in the panel');
+    start(); press('play:knock_it_down'); const field = q('[data-field]'), go = q('[data-press="go"]'), cx = () => Number(q('[data-thing="ball"]').getAttribute('cx')), was = cx();
+    check('the field is there, above its button', !!field && field.querySelectorAll('.gm-brick').length === wallOf(KNOCK_IT_DOWN.pieces.wall).length && field.getBoundingClientRect().height > 150 && go.getBoundingClientRect().top >= field.getBoundingClientRect().bottom - 1, field?.getBoundingClientRect().height);
+    { const was = host.style.cssText, st = q('.gm-stage'), inside = (e) => { const a = e.getBoundingClientRect(), b = st.getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.left >= b.left - 1 && a.right <= b.right + 1; };
+      const sizes = [[360, 240], [320, 220], [700, 300], [300, 560], [900, 620]].map(([w, h]) => { host.style.width = `${w}px`; host.style.height = `${h}px`; const f = field.getBoundingClientRect(); return { w, h, fits: st.scrollHeight <= st.clientHeight + 1 && inside(field) && inside(go), across: Math.round(f.width), high: Math.round(f.height), counts: [...host.querySelectorAll('.gm-top .gm-meter')].every((m) => { const a = m.getBoundingClientRect(), b = host.getBoundingClientRect(), c = q('[data-act="leave"]').getBoundingClientRect(); return a.height > 0 && a.right <= b.right + 1 && a.top >= b.top - 1 && (a.top >= c.bottom - 1 || a.left >= c.right - 1); }) }; });
+      host.style.cssText = was; check('*** the whole field and its button are seen together, in a short panel and a narrow one, with no scrolling ***', sizes.every((s) => s.fits && s.counts && s.high >= 48 && Math.abs(s.across / s.high - 1.6) < 0.12), J(sizes)); }
+    wait(500); check('the ball rides on the paddle', cx() > was + 5, `${was} ${cx()}`);
+    const r = field.getBoundingClientRect(); field.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.9 }));
+    check('*** a finger or a mouse on the field puts the paddle there ***', Math.abs(cx() - 30) < 0.5, String(cx()));
+    go.click(); for (let i = 0; i < 600 && !p().run.counts.score; i++) { wait(100); if (p().run.field.balls.ball.waiting) go.click(); }
+    check('*** a brick goes, it is counted, and the button a finger is on is still the same one ***', p().run.counts.score > 0 && q('[data-count="score"]').textContent === String(p().run.counts.score) && field.querySelectorAll('.gm-brick.is-gone').length === p().run.counts.score && go.isConnected, J(p().run.counts));
+    bus.publish(`${TYPE}/pause`); const still = J(p().run.field); wait(5000); check('Pause stops the ball', J(p().run.field) === still && p().held === 'pause'); m.destroy();
+
     section('looking inside, and changing');
     start(); press('look:catch_the_star');
     check('one of ours can be read, not changed', /When “Star” \(left\) is pressed/.test(q('.gm').textContent) && !q('[data-e]'), q('.gm').textContent.slice(0, 200));
@@ -274,12 +321,15 @@ try {
     check('*** one that can is kept, and its words are only ever words ***', p().view === 'look' && p().mine.length === 1 && !q('.gm img'), J(p().wrong));
     press(`play:${p().open.id}`); const imgs = !!q('.gm img'); q('[data-press="ok"]').click();
     check('... played, too', !imgs && !q('.gm img') && p().over && q('.gm-words').textContent === nasty && !window.__got);
-    wait(END_HOLD_MS); press('leave'); check('... and in the list', !q('.gm img') && all('.gm-list li').length === 3);
+    wait(END_HOLD_MS); press('leave'); check('... and in the list', !q('.gm img') && all('.gm-list li').length === EXAMPLES.length + 1);
     shared.set({ [`${GAME_PREFIX}bad`]: { game: { ...copy(TINY), name: 'Broken', extra: 1 }, updated: 5 }, [`${GAME_PREFIX}odd`]: 'x' });
     press('play:bad'); check('a kept row that is no longer a game is not run, and says so', p().view === 'home' && /“Broken” cannot be opened/.test(q('[data-note]').textContent), q('[data-note]').textContent);
     const topics = [...new Set(told.map(([k]) => k))].filter((k) => !k.startsWith(`${TYPE}/`));
     check('*** nothing a game does reaches the screen: only whether it is being played ***', topics.length === 1, topics.join(', '));
     m.destroy(); check('and it leaves nothing running', !host.innerHTML && !timers.length, `${host.innerHTML.length} ${timers.length}`);
+    { const el = document.createElement('div'); document.getElementById('show').after(el); const one = mountModule(TYPE, { mount: el, bus: createBus(), personId: null, instanceId: 'one', state: { get: () => ({}), set() {}, subscribe: () => () => {} }, makeState: () => ({ get: () => ({ [`${GAME_PREFIX}a`]: { game: TINY, updated: 1 } }), set() { throw new Error('written'); }, subscribe: () => () => {} }), givenGame: THREE_DOORS, makeAudioContext: createFakeAudioContext }); one.init();
+      check('*** handed one game, it has that one and no other, and starts with a press ***', /Three doors/.test(el.textContent) && el.querySelectorAll('button').length === 1 && !el.querySelector('[data-press]'), el.textContent);
+      el.querySelector('button').click(); check('... and plays it', el.querySelectorAll('[data-press]').length === 3 && !/Other games/.test(el.textContent), el.textContent); el.querySelector('[data-act="leave"]').click(); check('... and goes back to it', el.querySelectorAll('button').length === 1); one.destroy(); el.remove(); }
     start();     // left showing, to look at
   }
 } catch (err) { check('the suite ran', false, err.stack || String(err)); }

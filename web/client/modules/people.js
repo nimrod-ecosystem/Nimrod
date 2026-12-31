@@ -110,6 +110,7 @@ import { ALPHA_WORDS, giveAlpha } from '../alpha.js';
 import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
+import { tellSaidTo } from '../shown_elsewhere.js';
 import { mountTeamRoom } from '../team_room.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
@@ -129,7 +130,7 @@ import {
   noteStatusFrom, scanModeOf, stepCursor, incomingFrom, FIND_WORDS, findMatches,
 } from '../people_page.js';
 import {
-  PAGE_KEY, EDIT_WORDS, BOX_SIZES, BOX_SIZE_LABELS, DEFAULT_BOX_SIZE, ABOUT_MAX, viewSections, hasKind, addSection, removeSection,
+  PAGE_KEY, EDIT_WORDS, BOX_SIZES, BOX_SIZE_LABELS, DEFAULT_BOX_SIZE, ABOUT_MAX, sectionsOf, viewSections, hasKind, addSection, removeSection,
   restoreSection, canMove, moveSection, updateSection, videoOf, aboutText, libraryEntry, addableEntries, mergePageDoc, boxHeight,
   WHO_KEY, PICKED_KEY, WHO_CHOICES, WHO_WORDS, SEEN_KEY, whoOf, pickedOf, togglePicked, canOpen, seenByOf,
   THEME_KEY, OLDER_KEY, ACCESS_THEMES, PAGE_LOOK_WORDS, themeOf, olderOf, pageColours,
@@ -138,7 +139,7 @@ import {
 import {
   mountPageVisit, mountOlderMessages, VISIT_WORDS, OLDER_WORDS, wearColours, viewerThemeOf, wantsMoreContrast, knownThemes,
 } from '../page_visit.js';
-import { listThemes } from '../theme.js';
+import { themesWith, themeOptions } from '../theme.js';
 // row 2.100: the person's own row, the level "Everywhere" writes. input_runtime.js INPUTS_KEY, spelled here so the page
 // does not load the whole input stack for one word (page_sections_test checks the two agree).
 export const PERSON_ROW_KEY = 'input-bindings';
@@ -146,6 +147,7 @@ const INPUTS_KEY = PERSON_ROW_KEY;
 // "This is a kid" on each of your people's cards (2026-12-23, Mike: "you would put this is a kid on that user"): what it does
 // is word_filter.js's "AND PER PERSON". On their own row, as you hold it, so it counts on the screens of this login.
 import { KID_KEY } from '../word_filter.js';
+import { saveAccess, notSavedLine, SAVE_WORDS } from '../access_save.js';
 // "Games start at" on your card and each of your people's (row 2.762, Mike, 2026-12-24: "a setting, okay, like I'm an adult"):
 // person_start.js argues the choices. A press opens them on the card, rather than going round them: each change starts somebody
 // again in their games, so going past the wrong ones on the way to the right one would throw their levels away.
@@ -158,7 +160,7 @@ export const START_CARD_WORDS = Object.freeze({
   again: 'Changing it starts those games again at the new level.',
 });
 export const KID_WORDS = Object.freeze({
-  on: 'This is a kid: Yes', off: 'This is a kid: No', failed: 'That could not be saved just now.',
+  on: 'This is a kid: Yes', off: 'This is a kid: No',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
   shortLinked: 'On your screens. On their own login it is set there',
 });
@@ -212,7 +214,7 @@ const STYLE = `
    avatar maker could not be reached. */
 .pp-scroll{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem}
 .pp-list{display:flex;flex-direction:column;gap:14px;max-width:46rem;margin:0 auto}
-.pp-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:12px}
+.pp-card{border:1px solid var(--border);border-radius:16px;background:var(--see-box,var(--surface));padding:14px;display:flex;flex-direction:column;gap:12px}
 .pp-card.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .pp-who{display:flex;align-items:center;gap:14px;min-width:0}
 .pp-face{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
@@ -265,7 +267,7 @@ const STYLE = `
 .pp-manage .h-new,.pp-manage .p-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pp-manage .p-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .pp-manage input{box-sizing:border-box;flex:1 1 12rem;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit}
-.pp-manage .h-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer}
+.pp-manage .h-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer}
 .pp-manage .h-primary{border-color:var(--accent)}
 .pp-manage .h-btn:disabled{opacity:.55;cursor:default}
 .pp-manage .h-btn.is-scan,.pp-manage .h-btn:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
@@ -766,14 +768,21 @@ registerModule(
       for (const g of got) if (g) { if (torn || kidRows.has(g[0])) { try { g[1].destroy?.(); } catch { /* gone */ } } else kidRows.set(...g); }
       if (!torn && got.some(Boolean)) render();
     }
+    // Shown once it is saved, not before (access_save.js): it sets the words the games may use.
+    const kidSaving = new Set();
     async function toggleKid(pid) {
       const h = kidRows.get(pid);
-      if (!h) return;
-      const was = h.get?.()?.[KID_KEY] === true;
-      why.delete(`p:${pid}`);
-      h.set({ [KID_KEY]: was ? null : true });
+      if (!h || kidSaving.has(pid)) return;
+      const yes = h.get?.()?.[KID_KEY] !== true;
+      const key = `p:${pid}`;
+      kidSaving.add(pid);
+      why = new Map([[key, SAVE_WORDS.saving]]);
       render();
-      try { await h.flush?.(); } catch { why = new Map([[`p:${pid}`, KID_WORDS.failed]]); render(); }
+      const r = await saveAccess(h, () => ({ [KID_KEY]: yes ? true : null }));
+      kidSaving.delete(pid);
+      if (torn) return;
+      why = r.ok ? new Map() : new Map([[key, notSavedLine(r)]]);
+      render();
     }
 
     function screenFaces() {
@@ -850,7 +859,7 @@ registerModule(
     function pageThemeName(id) {
       if (!id) return PAGE_LOOK_WORDS.coloursNone;
       let t = null;
-      try { t = listThemes().find((x) => x.id === id) || null; } catch { t = null; }
+      try { t = themesWith(id).find((x) => x.id === id) || null; } catch { t = null; }
       return t ? String(t.label).split(' — ')[0] : EDIT_WORDS.newer;
     }
     // The button: "Theme for my page", the theme's name under it, and its colours as four small chips (choice_picker.js
@@ -1077,7 +1086,8 @@ registerModule(
       el.className = 'pp-card pp-chat';
       el.dataset.ppChat = '';
       w.append(el);
-      talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
+      const said = ctx.bus ? tellSaidTo(ctx.bus, ctx.instanceId || 'people') : null;      // (row 2.899) a board here offers replies to it
+      talk = { el, said, view: mountChat(el, { ctx: { get personId() { return selfId(); }, personKnown: ctx.personKnown, makePersonState: makePS }, onLast: (l) => said?.set(l), personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
         told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
       // THE TEAM ROOM (row 2.731, team_room.js): hidden unless this is the site's owner, signed in.
       const room = root.ownerDocument.createElement('div');
@@ -1089,7 +1099,7 @@ registerModule(
     function dropChat() {
       if (!talk) return;
       const t = talk; talk = null;
-      try { t.view.destroy(); t.told?.destroy(); t.room?.view.destroy(); } catch (err) { console.error('people: conversation', err); }
+      try { t.view.destroy(); t.told?.destroy(); t.said?.destroy(); t.room?.view.destroy(); } catch (err) { console.error('people: conversation', err); }
       t.el.remove(); t.room?.el.remove();
     }
     function render() {
@@ -1137,6 +1147,9 @@ registerModule(
             if (count) count.textContent = EDIT_WORDS.aboutCount(ta.value.length);
           }
         }
+        // A bar whose words did not change is not drawn again, so a choice the site refused is put back here.
+        const seenEl = editEl.querySelector('[data-pp-seen]');
+        if (seenEl && seenEl.value !== seenByOf(s)) seenEl.value = seenByOf(s);
         if (isBox(s)) { paintBox(w, s); mountBox(s, w); continue; }
         const html = sectionHTML(s);
         const bodyEl = w.querySelector('[data-pp-sec-body]');
@@ -1178,13 +1191,13 @@ registerModule(
       return pageOpening;
     }
     // One press, one write, in order (a second press before the first is saved waits for it).
-    function writePage(sections, say = '') {
+    function writePage(sections) {
       if (!pageState) { why = new Map([[editing ? 'edit' : 'self', EDIT_WORDS.failed]]); render(); return false; }
-      why = say ? new Map([['edit', say]]) : new Map();
+      why = new Map();
       pageState.set({ sections });
       pageDoc = pageState.get() || pageDoc;
       render();
-      saving = saving.then(() => pageState?.flush?.()).catch(() => { why = new Map([['edit', EDIT_WORDS.failed]]); render(); });
+      saving = saving.then(() => pageState?.flush?.()).catch((err) => { why = new Map([['edit', err?.status === 403 ? EDIT_WORDS.refused : EDIT_WORDS.failed]]); render(); });
       return true;
     }
     function startEditing() {
@@ -1200,31 +1213,46 @@ registerModule(
       flushAbout();
       render();
     }
+    // Which parts are on the page, and in what order: drawn once it is saved (`writeAccess`), since a part taken off may
+    // be one other people can see. Each is worked out from the page as the site has it, and asked for again changes nothing
+    // more: that is how a save whose answer was lost is told from one that did not go in (state.js `lostAnswer`).
     function addKind(kind) {
       const entry = libraryEntry(kind);
-      const r = addSection(pageDoc, kind);
-      if (!r.id) return;
-      lastRemoved = null;
-      writePage(r.sections, EDIT_WORDS.added(entry.name));
-      try { wrappers.get(r.id)?.scrollIntoView?.({ block: 'nearest' }); } catch { /* not in a scrolling box */ }
+      const { id } = addSection(pageDoc, kind);
+      if (!id) return;
+      writeAccess((doc) => ({ sections: viewSections(doc).some((x) => x.id === id) ? sectionsOf(doc) : addSection(doc, kind, { id }).sections }), () => { lastRemoved = null; return EDIT_WORDS.added(entry.name); })
+        .then((ok) => { try { if (ok) wrappers.get(id)?.scrollIntoView?.({ block: 'nearest' }); } catch { /* not in a scrolling box */ } });
     }
     function removeSec(id) {
       const s = viewSections(pageDoc).find((x) => x.id === id);
-      const r = removeSection(pageDoc, id);
-      if (!r.removed) return;
-      lastRemoved = { ...r.removed, name: s ? sectionName(s) : 'it' };
-      writePage(r.sections, EDIT_WORDS.removed(lastRemoved.name));
+      let took = null;
+      writeAccess((doc) => {
+        const r = removeSection(doc, id);
+        took = r.removed || took;
+        return { sections: r.sections };
+      }, () => {
+        lastRemoved = took ? { ...took, name: s ? sectionName(s) : 'it' } : null;
+        return lastRemoved ? EDIT_WORDS.removed(lastRemoved.name) : '';
+      });
     }
     function putBack() {
       if (!lastRemoved) return;
-      const next = restoreSection(pageDoc, lastRemoved);
-      lastRemoved = null;
-      writePage(next);
+      const back = lastRemoved;
+      writeAccess((doc) => ({ sections: restoreSection(doc, back) }), () => { if (lastRemoved === back) lastRemoved = null; return ''; });
     }
     function moveSec(id, dir) {
-      writePage(moveSection(pageDoc, id, dir));
-      // The pressed button again (it is in the section's edit bar, which moved with it).
-      try { root.querySelector(`[data-pp-edit-for="${CSS.escape(id)}"] [data-pp-act="${dir < 0 ? 'sec-up' : 'sec-down'}"]:not([aria-disabled="true"])`)?.focus({ preventScroll: true }); } catch { /* gone */ }
+      const shown = viewSections(pageDoc).map((x) => x.id);
+      const passed = shown[shown.indexOf(id) + dir];             // what it is to end up above (up) or below (down)
+      const there = (doc) => { const l = viewSections(doc).map((x) => x.id); return !l.includes(passed) || !l.includes(id) || (l.indexOf(id) - l.indexOf(passed)) * dir > 0; };
+      writeAccess((doc) => {
+        let next = { ...doc, sections: sectionsOf(doc) };
+        for (let i = next.sections.length; i > 0 && !there(next); i -= 1) next = { ...next, sections: moveSection(next, id, dir) };
+        return { sections: next.sections };
+      }).then((ok) => {
+        if (!ok || torn) return;
+        // The pressed button again (it is in the section's edit bar, which moved with it).
+        try { root.querySelector(`[data-pp-edit-for="${CSS.escape(id)}"] [data-pp-act="${dir < 0 ? 'sec-up' : 'sec-down'}"]:not([aria-disabled="true"])`)?.focus({ preventScroll: true }); } catch { /* gone */ }
+      });
     }
     // A box's own setting, from its edit bar: stored in the section, and the thing in the box told.
     function setField(id, key, el) {
@@ -1323,19 +1351,42 @@ registerModule(
       if (!(t instanceof Element) || !root?.contains(t) || t.closest('[data-pp-sheet-body]')) return;
       if (t.matches('[data-pp-sec-field]')) setField(t.dataset.ppSecId, t.dataset.ppSecField, t);
       else if (t.matches('[data-pp-sec-size]')) writePage(updateSection(pageDoc, t.dataset.ppSecId, { size: BOX_SIZES[t.value] ? t.value : DEFAULT_BOX_SIZE }));
-      else if (t.matches('[data-pp-seen]')) writePage(updateSection(pageDoc, t.dataset.ppSecId, { [SEEN_KEY]: t.value === 'visitors' ? 'visitors' : 'me' }));
-      else if (t.matches('[data-pp-who]')) writeWho({ [WHO_KEY]: WHO_CHOICES.includes(t.value) ? t.value : 'me' });
+      else if (t.matches('[data-pp-seen]')) writeSeen(t.dataset.ppSecId, t.value === 'visitors' ? 'visitors' : 'me');
+      else if (t.matches('[data-pp-who]')) { const who = WHO_CHOICES.includes(t.value) ? t.value : 'me'; writeAccess(() => ({ [WHO_KEY]: who })); }
       else if (t.matches('[data-pp-older]')) writeWho({ [OLDER_KEY]: t.value !== '0' });
     }
-    // "Who can see my page" and the people picked, the page's colours and its older messages: keys of the page record
-    // beside its sections (page_sections.js).
+    // "Who can see my page", the people picked, and "Who sees this" on one part: nothing changes here until the site has
+    // saved it, and a no leaves it as it was, with why (access_save.js). In order with the page's other saves.
+    // `done`: what to say and do once it is saved (words, or a function giving them).
+    function writeAccess(change, done = null) {
+      if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return Promise.resolve(false); }
+      why = new Map([['edit', SAVE_WORDS.saving]]);
+      render();
+      saving = saving.then(async () => {
+        if (!pageState) return;
+        const r = await saveAccess(pageState, change);
+        if (torn || !pageState) return;
+        pageDoc = pageState.get() || pageDoc;
+        const words = !r.ok ? (r.status === 403 ? EDIT_WORDS.refused : notSavedLine(r)) : typeof done === 'function' ? '' : done;
+        why = words ? new Map([['edit', words]]) : new Map();
+        const after = r.ok && typeof done === 'function' ? done() : '';
+        if (after) why = new Map([['edit', after]]);
+        render();
+        return r.ok;
+      });
+      return saving;
+    }
+    function writeSeen(id, seen) {
+      writeAccess((doc) => (viewSections(doc).some((s) => s.id === id) ? { sections: updateSection(doc, id, { [SEEN_KEY]: seen }) } : null));
+    }
+    // The page's colours and its older messages: keys of the page record beside its sections (page_sections.js).
     function writeWho(patch) {
       if (!pageState) { why = new Map([['edit', EDIT_WORDS.failed]]); render(); return; }
       why = new Map();
       pageState.set(patch);
       pageDoc = pageState.get() || pageDoc;
       render();
-      saving = saving.then(() => pageState?.flush?.()).catch(() => { why = new Map([['edit', EDIT_WORDS.failed]]); render(); });
+      saving = saving.then(() => pageState?.flush?.()).catch((err) => { why = new Map([['edit', err?.status === 403 ? EDIT_WORDS.refused : EDIT_WORDS.failed]]); render(); });
     }
 
     // ---- the switch -------------------------------------------------------------------------------------
@@ -1481,7 +1532,13 @@ registerModule(
         case 'ai-open': openAi(key.slice(2)); return;
         case 'ai-new': openAi(''); return;
         case 'older': openOlder(); return;
-        case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
+        case 'pick': {
+          const id = el?.dataset.ppPick;
+          if (!id) return;
+          const on = !pickedOf(pageDoc).includes(id);     // what was pressed for, whatever another device did meanwhile
+          writeAccess((doc) => ({ [PICKED_KEY]: pickedOf(doc).includes(id) === on ? pickedOf(doc) : togglePicked(doc, id) }));
+          return;
+        }
         case 'nimrod': openNimrod(); return;
         case 'more': more(); return;
         case 'chat': el?.click(); return;        // chat.js answers its own presses
@@ -1594,8 +1651,8 @@ registerModule(
         if (line) line.textContent = scope === 'everywhere' ? W.scopeEverywhereLine : (own ? W.coloursOwn : W.coloursLine);
       });
       let themes = [];
-      try { themes = listThemes(); } catch { themes = []; }
-      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes.map((t) => ({ value: t.id, label: t.label }))];
+      try { themes = themeOptions(); } catch { themes = []; }
+      const options = [{ value: '', label: W.coloursNone, hint: W.coloursNoneHint }, ...themes];
       // A theme this version does not have (a newer site chose it) is kept, and named as such, not quietly swapped.
       if (cur && !options.some((o) => o.value === cur)) options.push({ value: cur, label: EDIT_WORDS.newer });
       const mine = sheet;
@@ -1736,7 +1793,7 @@ registerModule(
       const cardKey = armKey.split('|')[0];
       try {
         const r = await claimsClient().stop(pid);
-        why = new Map([[cardKey, r.status === 200 ? (p.kind === 'joined' ? CLAIM_WORDS.stoppedJoined(name) : CLAIM_WORDS.stopped(name)) : CLAIM_WORDS.failed]]);
+        why = new Map([[cardKey, r.status === 200 ? (p.kind === 'joined' ? CLAIM_WORDS.stoppedJoined(name) : CLAIM_WORDS.stopped(name)) : claimsClient().whyNot(r)]]);
       } catch { why = new Map([[cardKey, CLAIM_WORDS.failed]]); }
       await afterClaimChange();
       // The card that said it may have gone (a card the connection made): say it on your own card instead.
@@ -1833,11 +1890,10 @@ registerModule(
     async function toggleClaimMessages(pid) {
       const p = people().find((x) => x.id === pid);
       if (!p || !p.linked) return;
-      let ok = false;
-      try {
-        ok = (await claimsClient().setMessages(pid, !p.messagesFromThem)).status === 200;
-      } catch { ok = false; }
-      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
+      let r = null;
+      try { r = await claimsClient().setMessages(pid, !p.messagesFromThem); } catch { r = null; }
+      const ok = r?.status === 200;
+      if (!ok) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
       if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
     }
@@ -1850,9 +1906,9 @@ registerModule(
       await afterClaimChange();
     }
     async function setClaimGames(pid, on) {
-      let ok = false;
-      try { ok = (await claimsClient().setGames(pid, on)).status === 200; } catch { ok = false; }
-      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
+      let r = null;
+      try { r = await claimsClient().setGames(pid, on); } catch { r = null; }
+      if (r?.status !== 200) why = new Map([[`p:${pid}`, claimsClient().whyNot(r)]]);
       await afterClaimChange();
     }
     // Messages from them were just turned off: may they still start games with you? The two are separate switches.
@@ -1981,7 +2037,8 @@ registerModule(
         offs.push(() => doc.removeEventListener('visibilitychange', vis));
       },
       onResize() {},
-      onHide() {},
+      onHide() { talk?.said?.hide(true); },
+      onShow() { talk?.said?.hide(false); },
       destroy() {
         // Something typed in About me and not yet saved is saved now, before the page goes.
         clearTimeout(aboutTimer);

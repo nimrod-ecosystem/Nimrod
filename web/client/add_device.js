@@ -12,6 +12,12 @@
 // offers only the firmware that fits the chip it finds, checks every part's SHA-256 against the manifest before writing
 // it, and keeps the device's saved settings (no erase). Then the device restarts and the page carries on to the Wi-Fi.
 
+//
+// A DEVICE THAT IS A USB KEYBOARD OR MOUSE (2026-12-27): its USB port is made by its own program, so the chip's installer
+// is a different USB device from the one the person chose, and esptool-js never gets an answer. Opened at TOUCH_BAUD, that
+// program restarts into the installer (the board package's USBCDC.cpp, as Arduino's own upload does it), and the page asks
+// for the device once more (`again`). NOT YET TRIED ON A DEVICE.
+
 import { usbSetupSupported, createImprovClient, openPort, codeFromLink } from './usb_setup.js';
 import { authHeaders } from './auth.js';
 
@@ -25,6 +31,9 @@ export const MANIFEST_URL = '/firmware/manifest.json';
 // its first screen in about two seconds; the S3 boards also have to reappear as a USB device).
 export const FLASH_BAUD = 921600;
 export const RESTART_MS = 4000;
+// TOUCH_BAUD: not a speed, a signal: a program with its own USB port takes 1200 as "restart into the installer". Any other
+// device takes it as a slow port, and nothing is sent.
+export const TOUCH_BAUD = 1200;
 
 export async function sha256Hex(bytes, subtle = globalThis.crypto?.subtle) {
   const d = await subtle.digest('SHA-256', bytes);
@@ -58,7 +67,7 @@ export function mountAddDevice(root, {
   let step = usbSetupSupported(nav) ? 'start' : 'unsupported';
   let info = null, networks = [], chosen = '', message = '', link = '', added = '';
   let io = null, client = null, port = null;
-  let manifest = null, fits = [], loader = null, transport = null, progress = 0, canInstall = false, installed = '';
+  let manifest = null, fits = [], loader = null, transport = null, progress = 0, canInstall = false, installed = '', twice = false;
 
   root.innerHTML = '<div class="pc-card" data-card></div>';
   const card = root.querySelector('[data-card]');
@@ -85,6 +94,7 @@ export function mountAddDevice(root, {
       failed: 'That did not work',
       pick: 'Which device is it?',
       installing: 'Installing Nimrod…',
+      again: 'Choose the device once more',
       installed: 'Installed. One more step: its Wi-Fi',
     }[step];
     let body = '';
@@ -138,7 +148,13 @@ export function mountAddDevice(root, {
         Wi-Fi saved yet, its own screen says Set up Wi-Fi, and it is not connected until this next step.</p>
         <p class="pc-body">The browser counts it as a new device now, so it has to be chosen once more. Press Connect,
         choose it, and this page asks which Wi-Fi it should use.</p>
+        ${twice ? '<p class="pc-body">If its screen is still dark, unplug it and plug it in again first.</p>' : ''}
         <button class="pc-go" data-connect>Connect</button>`;
+    } else if (step === 'again') {
+      body = `<p class="pc-body">The device did not answer the installer. Some do not the first time: they start again as a
+        different USB device. Nothing has been changed on it.</p>
+        <p class="pc-body">Press Continue and choose the device in the list. Its name there may be different now.</p>
+        <button class="pc-go" data-go-on>Continue</button>`;
     } else if (step === 'installing') {
       body = `<div class="pc-wait" role="status">${esc(message)}</div>
         <progress class="pc-progress" max="100" value="${progress}">${progress}%</progress>
@@ -148,6 +164,7 @@ export function mountAddDevice(root, {
     card.querySelector('[data-signin]')?.addEventListener('click', () => goSignIn());
     card.querySelector('[data-connect]')?.addEventListener('click', () => { connect(); });
     card.querySelector('[data-install]')?.addEventListener('click', () => { install(); });
+    card.querySelector('[data-go-on]')?.addEventListener('click', () => { install(true); });
     card.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => { flash(fits[Number(b.dataset.target)]); }));
     card.querySelector('[data-again]')?.addEventListener('click', async () => { await close(); step = 'start'; paint(); });
     card.querySelector('[data-net]')?.addEventListener('change', (e) => {
@@ -206,7 +223,19 @@ export function mountAddDevice(root, {
   }
 
   // ---- installing ----
-  async function install() {
+  // One try at the chip's installer. 'default_reset' restarts the chip into it over the cable; 'no_reset' is for one that is
+  // there already.
+  async function reach(mode) {
+    const { ESPLoader, Transport } = await esptool();
+    transport = new Transport(port, false);
+    const quiet = { clean() {}, writeLine() {}, write() {} };
+    loader = new ESPLoader({ transport, baudrate: FLASH_BAUD, terminal: quiet });
+    await loader.main(mode);
+  }
+
+  async function install(again = false) {
+    twice = again;
+    if (again) port = null;   // the one from before is gone, or is not the installer
     if (!port) {
       try { port = await nav.serial.requestPort(); } catch { return; }
     }
@@ -215,11 +244,22 @@ export function mountAddDevice(root, {
     try {
       const m = await readManifest();
       if (!m || !m.targets?.length) throw new Error('The firmware list could not be read from the site. Try again in a minute.');
-      const { ESPLoader, Transport } = await esptool();
-      transport = new Transport(port, false);
-      const quiet = { clean() {}, writeLine() {}, write() {} };
-      loader = new ESPLoader({ transport, baudrate: FLASH_BAUD, terminal: quiet });
-      await loader.main();
+      try {
+        await reach(again ? 'no_reset' : 'default_reset');
+      } catch (e) {
+        await endFlasher();
+        if (/failed to open/i.test(e?.message || '')) throw e;   // another program has the port: asking again changes nothing
+        if (!again) {
+          try { await port.open({ baudRate: TOUCH_BAUD }); await port.close(); } catch { /* it has restarted already */ }
+          await wait(RESTART_MS);
+          port = null; step = 'again'; paint();
+          return;
+        }
+        try { await reach('default_reset'); } catch {
+          throw new Error('The device did not answer the installer. Unplug it, plug it in again, and try once more. On an '
+            + 'M5Stack Dial, holding the small G0 button on its back while plugging it in starts the installer by hand.');
+        }
+      }
       const chip = loader.chip?.CHIP_NAME;
       fits = targetsFor(m, chip);
       if (!fits.length) throw new Error(`Nimrod has no firmware for this chip (${chip || 'unknown'}) yet.`);

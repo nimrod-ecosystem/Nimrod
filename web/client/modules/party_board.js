@@ -31,12 +31,14 @@ import { createUnlockGate } from '../unlocks.js';
 import { LOOKS, lookOf, lookFace } from '../player_looks.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards.js';
-import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
+import { ROUND_MS, miniGame, offeredGames } from '../mini_games.js';
+import { createShown } from '../shown.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { memoryState } from '../memory_state.js';
 import { createRollListener } from '../spoken_roll.js';
+import { DICE_CSS, DICE_LOOKS, dieHtml, lookOfDice } from '../dice_face.js';
 import { createPhonePads, buttonsIn, challengeOffer, isPhonePlayer } from '../phone_pads.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
 import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
@@ -52,7 +54,7 @@ import {
 
 export const GAME = 'party_board';
 export const STEP_MS = 380;            // one space: slow enough to count along
-export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false, alsoHere: false });
+export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false, dieLook: 'paper', alsoHere: false });
 const LOOP_NAME = 'The loop';
 /** Which of Quiz mix's games each kind of challenge draws on. */
 export const KIND_SOURCES = Object.freeze({
@@ -76,9 +78,10 @@ const SETTINGS = [
     options: [1, 2, 3].map((v) => ({ value: v, label: String(v) })), note: 'Each right answer is a star, or more on a space worth 4 or 5.' },
   { key: 'realDice', label: 'The die', default: false, level: 'standard', onLabel: 'We roll a real one', offLabel: 'On the screen',
     note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
+  { key: 'dieLook', label: 'Which set of dice', kind: 'choice', default: 'paper', level: 'standard', options: DICE_LOOKS.map(([value, label]) => ({ value, label })), note: 'For the die on the screen.' },
   { key: 'alsoHere', label: 'With phones, this screen has a player too', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'Only the phones play',
     note: 'For when nobody is chosen in Players. Choose people there and they always play, on this screen or on their phone.' },
-  { key: 'speak', label: 'Say whose turn it is and what happened', default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
+  { key: 'speak', label: 'Say whose turn it is and what happened', gameVoice: true, default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 const TONES = { roll: [330, 120, 'triangle'], step: [440, 60, 'sine'], star: [659, 320, 'triangle'], over: [784, 420, 'triangle'] };
@@ -98,9 +101,6 @@ export function seatOf(p, personId = null) {
   return p.personId ? { kind: 'person', id: p.personId, name: p.name } : { kind: 'guest', name: p.name || 'Guest' };
 }
 
-const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const dieHtml = (n) => `<div class="pb-die" data-die="${n || ''}" role="img" aria-label="${n ? `The die shows ${n}` : 'The die'}">${
-  Array.from({ length: 9 }, (_, i) => `<i${PIPS[n]?.includes(i) ? ' data-on' : ''}></i>`).join('')}</div>`;
 /** The site's buttons (buttons.css): a game's own control, sized to this panel by `.pb-btn`; what starts a game is game_start.js's Start. */
 const BTN = 'n-btn is-game pb-btn', START_BTN = 'gs-btn';
 const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<button type="button" class="${['start', 'goon', 'setup'].includes(act) ? START_BTN : BTN}" data-act="${act}"${name ? ` aria-label="${esc(name)}"` : ''}${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${main ? ' data-main' : ''}>${label}</button>`;
@@ -145,7 +145,7 @@ const CSS = `
 .pb-piece[data-p="1"],.pb-piece[data-p="5"]{border-style:double}
 .pb-piece[data-p="2"],.pb-piece[data-p="6"]{border-style:dashed}
 .pb-piece[data-p="3"],.pb-piece[data-p="7"]{border-style:dotted}
-.pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);color:var(--surface);border-color:var(--surface)}
+.pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);text-shadow:none;color:var(--surface);border-color:var(--surface)}
 .pb-more{border-width:0}
 .pb-piece[data-face]{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:0;overflow:hidden}
 .pb-face{display:block;flex:none;height:100%;aspect-ratio:1;overflow:hidden;border-radius:50%;line-height:0;background:var(--surface)}
@@ -167,7 +167,7 @@ const CSS = `
 .pb-on .pb-piece{font-size:clamp(9px,calc(var(--w)*.02),20px);border-width:clamp(1px,calc(var(--w)*.004),3px);padding:0 .1em}
 .pb-on[data-here]{z-index:1}
 .pb-on[data-here] .pb-piece:first-child{outline:3px solid var(--surface);box-shadow:0 0 0 5px var(--text-strong,currentColor)}
-.pb-way{z-index:2;width:auto;padding:.05em .45em;border-radius:.3em;background:var(--text-strong);color:var(--surface);font-weight:800;font-size:clamp(13px,calc(var(--w)*.032),30px)}
+.pb-way{z-index:2;width:auto;padding:.05em .45em;border-radius:.3em;background:var(--text-strong);text-shadow:none;color:var(--surface);font-weight:800;font-size:clamp(13px,calc(var(--w)*.032),30px)}
 .pb-side{display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0}
 .pb-side .pb-mid{--w:min(100cqw,30rem);gap:.4rem;max-width:100%}
 .pb-side .pb-mid>*{max-width:100%}
@@ -176,10 +176,7 @@ const CSS = `
 .pb-mid{grid-area:2 / 2 / ${SIDE} / ${SIDE};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.025);padding:4px;text-align:center;min-width:0}
 .pb-round{margin:0;font-size:clamp(12px,calc(var(--w)*.03),22px)}
 .pb-say{margin:0;font-weight:700;color:var(--text-strong);font-size:clamp(15px,calc(var(--w)*.045),34px);line-height:1.2}
-.pb-die{flex:none;display:grid;grid-template:repeat(3,1fr) / repeat(3,1fr);width:calc(var(--w)*.16);height:calc(var(--w)*.16);padding:calc(var(--w)*.018);border-radius:18%;
-  background:var(--surface);border:3px solid var(--text-strong,currentColor)}
-.pb-die i{width:62%;height:62%;place-self:center;border-radius:50%}
-.pb-die i[data-on]{background:var(--text-strong,currentColor)}
+.pb-die{flex:none;--die:calc(var(--w)*.16)}
 .pb-table{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem .9rem;justify-content:center;max-height:4.8rem;overflow:auto}
 .pb-game[data-many] .pb-board{--w:min(100cqw - 8px, 100cqh - 8.5rem)}
 .pb-game[data-many] .pb-table{max-height:7.8rem;gap:.15rem .8rem}
@@ -205,7 +202,7 @@ const CSS = `
 .pb-top{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;justify-content:space-between;padding:.3rem .6rem;border-bottom:2px solid var(--border)}
 .pb-top p{margin:0;font-weight:700}
 .pb-inner{position:relative;min-height:0}
-`;
+${DICE_CSS}`;
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
   const el = doc.createElement('style');
@@ -228,6 +225,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
+    const dealt = createShown(ctx, 'mini-games', { rand });      // each mini game once before one comes back, over boards too
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const still = reducedMotionOf(ctx);
@@ -268,7 +266,9 @@ registerModule(
     const words = () => (g?.challenge ? gameOf(g.challenge).title : '');
     function deal() {
       if (g.phase !== 'ready' || g.challenge.kind !== 'games' || miniGame(g.challenge.game)) return;
-      g.challenge.game = g.lastGame = pickMiniGame({ rand, last: g.lastGame }).type;
+      const pool = offeredGames().map((x) => x.type), others = pool.filter((t) => t !== g.lastGame);
+      g.challenge.game = g.lastGame = dealt.next(others.length ? others : pool);
+      dealt.showed(g.lastGame);
     }
     function sound(id) { if (cfg.sounds && !hidden) { const t = TONES[id]; tones?.tone(t[0], t[1], { type: t[2], level: 0.7 }); } }
     function say(text) {
@@ -504,7 +504,7 @@ registerModule(
       const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[roadOf(g)[p.at].kind]}`).join('. ');
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
-      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : dieHtml(g.die)}${go}</div>`;
+      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : `<div class="pb-die">${dieHtml(g.die, { sides: DIE, look: lookOfDice(cfg.dieLook) })}</div>`}${go}</div>`;
       const phonesButton = pads.busy() ? button('phones', pads.waiting().length ? 'Somebody is asking to join' : 'Phones') : '';
       const list = `<ul class="pb-table" aria-label="Stars">${rows}</ul>`;
       if (built) {
@@ -590,7 +590,7 @@ registerModule(
       onShow() { hidden = false; tones?.setActive(true); inner?.onShow(); hearing(); },
       destroy() {
         dead = true;
-        pads.destroy();
+        pads.destroy(); dealt.destroy();
         stopMove(); closeInner();
         for (const f of offs.splice(0)) { try { f?.(); } catch { /* gone */ } }
         root?.removeEventListener('click', onClick);

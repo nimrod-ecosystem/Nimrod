@@ -6,6 +6,7 @@ What matters most: nobody is asked from another login until their own login says
 after that yes, and then the person cannot switch it off; the answer comes back; and nothing a page writes travels, only the one
 sentence or one of its answers. Played through FastAPI's TestClient on a throwaway database, with made-up people.
 """
+import base64
 import json
 import os
 import re
@@ -16,6 +17,7 @@ os.environ["NIMROD_DB"] = os.path.join(tempfile.mkdtemp(prefix="nimrod_come_"), 
 os.environ.pop("DATABASE_URL", None)
 os.environ.pop("NIMROD_ENV", None)
 from fastapi.testclient import TestClient  # noqa: E402
+from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
 import come_asks as C  # noqa: E402
 import webpush  # noqa: E402
@@ -164,7 +166,32 @@ codes = [ask().status_code for _ in range(C.LIMIT + 1)]
 check("too many in a while are stopped, in words", 429 in codes, str(codes))
 appmod._come_limit._hits.clear()
 keep(ALEX, sky_card, ask=True), keep(SKY, alex_card, answer=True)
-req("DELETE", SKY, f"/api/people/{alex_card}/link")
+section("a family connection is changed by somebody signed in, not from a screen in a room")
+signer = TimestampSigner(os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me"))
+cookie_of = lambda u: signer.sign(base64.b64encode(json.dumps({"user": u}).encode())).decode()  # noqa: E731
+appmod.store._conn.execute("INSERT INTO device_keys(key, user_id, label, created_at) VALUES('nk_test_sky_room', ?, 'Room', '2026-01-01T00:00:00+00:00')", (SKY,))
+appmod.store._conn.commit()
+ROOM = {"X-Device-Key": "nk_test_sky_room"}
+SWITCHES = (("PUT", "messages", {"on": False}), ("PUT", "games", {"on": False}), ("PUT", "come-asks", {"on": False}), ("DELETE", "link", None))
+switches = lambda: {k: v for k, v in card(SKY, "Alex").items() if k in ("messages_from_them", "games_from_them", "come_mine")}  # noqa: E731
+before = switches()
+for how, what, body in SWITCHES:
+    r = c.request(how, f"/api/people/{alex_card}/{what}", json=body, headers=ROOM)
+    check(f"*** a screen's own key: {how} {what} is refused, in words ***", r.status_code == 403 and "phone or computer" in r.json().get("text", ""), r.text)
+check("*** ...and nothing changed: still connected, the switches as they were, nobody told ***", len(before) == 3 and switches() == before
+      and not any(e["kind"] == C.ENDED for e in box(ALEX)), str((before, switches())))
+check("a screen still reads the page", c.get("/api/people", headers=ROOM).status_code == 200)
+own = TestClient(appmod.app)          # the owner's own computer: signed in, and still holding a screen's key from showing a screen page
+own.cookies.set("session", cookie_of(SKY))
+for what in ("messages", "games"):
+    for on in (False, True):
+        r = own.put(f"/api/people/{alex_card}/{what}", json={"on": on}, headers=ROOM)
+        check(f"*** signed in on a computer that holds a screen's key: {what} {'on' if on else 'off'} works ***", r.status_code == 200 and r.json()[what] is on, r.text)
+other = TestClient(appmod.app)
+other.cookies.set("session", cookie_of(STR))
+check("somebody else's sign-in on that screen does not count", other.delete(f"/api/people/{alex_card}/link", headers=ROOM).status_code == 403)
+r = own.delete(f"/api/people/{alex_card}/link", headers=ROOM)
+check("*** and so does Stop sharing ***", r.status_code == 200, r.text)
 check("*** Stop sharing ends it all, from either side ***", ask().status_code == 404 and card(ALEX, "Sky") is None)
 told = box(ALEX)[-1]
 check("*** ...and Alex is told, once, by the name on Alex's own card, with nothing to answer ***", told["kind"] == C.ENDED and told["data"]["fromName"] == "Sky"

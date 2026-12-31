@@ -10,8 +10,8 @@ same item as the To-do list's, on the site, for any account. The words for its f
 
   1. A KEY FOR EACH APP OR LOGIN, MADE BY THE ACCOUNT'S OWNER, SIGNED IN. None exists until then; "Take back" stops it at once.
      It is kept as a fingerprint and sent as `Authorization: Bearer`, which identity.py never reads: it is nobody's sign-in.
-  2. IT OPENS THIS LIST AND NOTHING ELSE, and in one call only the items that name the AI calling. A person's own lists are on
-     their computer and are not here at all.
+  2. IT OPENS THIS LIST AND NOTHING ELSE, unless the owner picked more for it (ai_access.py), and in one call only the items that
+     name the AI calling. A person's own lists are on their computer and are not here at all.
   3. AN AI SAYS WHO IT IS ON EVERY CALL (`me`), AND THE KEY SAYS WHICH NAMES IT MAY USE. Until 2026-12-24 the key was the name.
      But a connector is added to a whole login, so every chat on it was told "You are ...". Now the connector says no name, and
      a chat nobody has named is told to leave the list alone. WHAT THE KEY PROVES: that a call came through the app or login
@@ -171,6 +171,8 @@ TOOLS = {
                      "owner": _S, "check": _S, "tell": _S}, ["me", "id"]),
 }
 
+READS = frozenset({"list_todo", "list_dashboards", "read_settings", "check_change"})
+
 
 def who_calls(names, raw) -> str:
     """Which of the key's `names` is calling (rule 3). Raises PermissionError, in words that name nobody."""
@@ -181,9 +183,10 @@ def who_calls(names, raw) -> str:
     return me
 
 
-def mcp(msg, call) -> dict | None:
+def mcp(msg, call, more: dict | None = None) -> dict | None:
     """One JSON-RPC message -> the answer, or None for a notification. `call(tool, args)` -> text, raising ValueError or
-    PermissionError in words."""
+    PermissionError in words. `more`: the tools this key was given beside the list's (ai_access.tools_for)."""
+    tools = {**TOOLS, **(more or {})}
     if not isinstance(msg, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "one JSON-RPC message, please"}}
     mid, method, p = msg.get("id"), msg.get("method"), msg.get("params")
@@ -199,17 +202,18 @@ def mcp(msg, call) -> dict | None:
                    "serverInfo": {"name": "nimrod-hand-over", "version": "1"},
                    "instructions": ("The hand-over list of a Nimrod account: work people and AIs give each other. Every chat on this login "
                                     "sees this, and most are not on the list. Use it only if the person you work for has told you your name on "
-                                    "it. Then send that name as `me` each time, and call list_todo when you start work. " + PRIVATE)})
+                                    "it. Then send that name as `me` each time, and call list_todo when you start work. " + PRIVATE
+                                    + (" This key also opens the person's Nimrod dashboards: list_dashboards first." if more else ""))})
     if method == "ping":
         return ok({})
     if method == "tools/list":
         return ok({"tools": [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": props, "required": req,
                                                                            "additionalProperties": False},
                               # so an app can let reading through and ask the person before a change
-                              "annotations": {"readOnlyHint": n == "list_todo", "destructiveHint": False, "openWorldHint": False}} for n, (d, props, req) in TOOLS.items()]})
+                              "annotations": {"readOnlyHint": n in READS, "destructiveHint": n == "remove_panel", "openWorldHint": False}} for n, (d, props, req) in tools.items()]})
     if method == "tools/call":
         tool, args = p.get("name"), p.get("arguments") or {}
-        if tool not in TOOLS or not isinstance(args, dict) or set(args) - set(TOOLS[tool][1]):
+        if tool not in tools or not isinstance(args, dict) or set(args) - set(tools[tool][1]):
             return ok({"content": [{"type": "text", "text": "There is no such tool, or not with those words."}], "isError": True})
         try:
             return ok({"content": [{"type": "text", "text": call(tool, args)}], "isError": False})

@@ -368,8 +368,7 @@ export function selectionFrom(doc = (typeof document !== 'undefined' ? document 
 //   3. a room object (`.rs-obj-wrap` / `.rs-obj`, room_scene.js): its role and its label;
 //   4. a control that names itself (a bar button's `title`, an `aria-label` longer than its text);
 //   5. a panel (`.k-cell[data-kind]`): its module, from the catalog;
-//   6. a starting-point card on Home (`.ex-card`): its title and blurb;
-//   7. a bare button or link: its own words.
+//   6. a bare button or link: its own words.
 // Null for anything that is none of these (empty space, the page's own prose): the caller keeps what it
 // last said rather than saying "this is a div".
 // ---------------------------------------------------------------------------------------------
@@ -421,11 +420,6 @@ export function selectionAt(target, { fieldLookup = defaultFieldLookup } = {}) {
   }
   const cell = el.closest('.k-cell[data-kind]');
   if (cell) return { kind: 'module', type: cell.getAttribute('data-kind'), el: cell };
-  const card = el.closest('.ex-card');
-  if (card) {
-    return { kind: 'help', el: card, title: card.querySelector('h3')?.textContent.trim() || 'A starting point',
-      help: [card.querySelector('.ex-kind')?.textContent.trim(), card.querySelector('p')?.textContent.trim()].filter(Boolean).join(': ') };
-  }
   if (control) {
     const name = textOf(control) || control.getAttribute('value') || '';
     if (name) return { kind: 'help', el: control, title: name, help: `A button: “${name}”. Press it to do that.` };

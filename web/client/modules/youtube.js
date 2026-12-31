@@ -29,6 +29,7 @@ import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { createWatchdog } from '../watchdog.js';
 import { pageActivity, RECENT_MS } from '../activity.js';
 import { pick } from '../rng.js';
+import { bandWeights } from '../music_pick.js';
 import { panelPlays, PLAY_LABELS_TOPIC } from '../plays.js';
 import { createHeldSignal } from '../held.js';
 import { createPresetLibrary } from '../presets.js';
@@ -60,6 +61,7 @@ const DEFAULTS = {
   presetId: '',
   graceMin: 10,            // a nearly-finished video may run this long past a daypart boundary
   shuffle: true,           // weighted-random pick (the default); off = straight playlist order
+  channelLean: 'some',     // a channel seen a lot lately, a little less likely (music_pick.js BAND_LEANS)
   autoAdvance: true,
   // ROW 2.156 (Mike, 2026-10-31): "Youtube has a rewind, title?, fast forward UI that's always at the top left. That
   // should go. We have the transport bar for that." That strip (‹ title ›) is this module's own, not YouTube's, and the
@@ -244,6 +246,14 @@ export const SETTINGS = [
     onLabel: 'Shuffled', offLabel: 'In order',
     // While a preset is in use its shuffle counts (youtube.js effectiveShuffle): the preset is edited on the Media page.
     appliesWhen: (v) => !v?.presetId },
+  { key: 'channelLean', label: 'A band or channel you have had a lot of lately', kind: 'choice', default: DEFAULTS.channelLean, level: 'advanced',
+    appliesWhen: (v) => !!v?.presetId || v?.shuffle !== false,
+    options: [
+      { value: 'some', label: 'comes up a little less for a while' },
+      { value: 'more', label: 'comes up much less for a while' },
+      { value: 'off', label: 'comes up as often as any other' },
+    ],
+    note: 'A lot means more than its share of the playlist, so a channel with one video is not played more because of this.' },
   //   Typed rows: what is typed is handed to the panel (`settingsWrite`), which adds it; nothing is stored under these
   //   keys. They need a keyboard, as the drawer's boxes did; the lists below work with a switch.
   { key: 'addVideo', label: 'Add a video (a YouTube link or its id)', kind: 'text', default: '', level: 'standard',
@@ -802,7 +812,7 @@ registerModule(
   // FALLBACK EXPOSURE: the whole point of this module is off-device, so it is never offered
   // as a fallback for anything. A fallback chain that ends in something network-dependent has
   // not terminated.
-  { dependsOn: 'network',
+  { dependsOn: 'network', showsVideo: true,   // on a stage's screen, it holds the stage still (arrangement.js placeMotion)
     type: 'youtube', title: 'YouTube', description: 'Your own YouTube playlist, shuffled so it does not repeat itself',
     settings: SETTINGS },
   (ctx) => {
@@ -1438,7 +1448,9 @@ registerModule(
         if (next) show(next, true);
         return;
       }
-      const id = pick(ids, stats, { now: Date.now(), rand: Math.random, recent, channels, durations });
+      const now = Date.now();
+      const id = pick(ids, stats, { now, rand: Math.random, recent, channels, durations,
+        ...bandWeights(ids, { stats, channels, now, lean: cfg.channelLean }) });
       if (id) show(id, true);
     }
 

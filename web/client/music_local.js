@@ -25,6 +25,7 @@
 
 import { resolveListing, resolveItemUrl } from './media_sources.js';
 import { isAudioPath } from './game_music.js';
+import { leastPlayedFirst } from './music_pick.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from './audio_bus.js';
 // backup source (2026-10-08)
 import { backupSources, listingWithin, createSourceRecheck, BACKUP_NONE, LISTING_WAIT_MS, SOURCE_RECHECK_MS } from './media_sources.js';
@@ -33,6 +34,7 @@ import { backupSources, listingWithin, createSourceRecheck, BACKUP_NONE, LISTING
 // the check is made before one is made: `sourceById`). The favourite says 'elsewhere' and the panel offers "Try on this
 // computer" (`tryHere`), the one fetch made on purpose. A backup on another computer is skipped like one that is down.
 import { quietReach, quietResolve, tryFromHere } from './media_sources.js';
+import { clamp01 } from './clamp.js';
 
 // *** BACKUP SOURCE (2026-10-08; media_sources.js argues the rows and defaults). *** A file or folder favourite whose
 // source can't be reached - not connected on this screen, a listing that fails, or not one of its files will play -
@@ -83,6 +85,9 @@ export function createLocalMusic({
   volume = 1,
   order = 'shuffle',
   rand = Math.random,
+  // (2026-12-26) What has played before: () => { id: { n, last } } by the ids `onTrack` files (`<source>:<path>`), so a shuffled folder
+  // starts with what has played least (music_pick.js). Null: a plain shuffle.
+  stats = null,
   channel = MUSIC_CHANNEL,
   // Told once per track that ACTUALLY STARTS (its element's first `playing`), with { sourceId, path, title }: the
   // folder's plays, for the charts (row 2.62 step 2; music.js files them as source `folder`). A file that will not
@@ -109,7 +114,7 @@ export function createLocalMusic({
   // for its folders too when `deep` says so. A file favourite lists its own folder only to find the same file.
   const listDeep = (source, album) => resolve(source, album, { deep: read(deep) !== false });
   const quietList = quietResolve(listDeep, { check });   // desktop prompt: the backup and its rechecks never ask
-  let vol = clamp01(volume);
+  let vol = clamp01(volume, 1);
   let gain = 1;                    // what the arbiter last said; 1 until it says otherwise
   let queue = [];                  // [{ url, release, path }]
   let at = -1;
@@ -121,7 +126,6 @@ export function createLocalMusic({
   let now = null;                  // { kind, sourceId, path|album }
   let dead = false;
 
-  function clamp01(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1; }
 
   // *** PLAY ON (rows 2.61, 2.68): WHICH SPEAKER THIS SCREEN'S MUSIC FILES COME OUT OF. *** '' is the computer's own
   // default, which needs nothing set up. A chosen one is an `audiooutput` device id (speakers.js finds it by name);
@@ -271,12 +275,11 @@ export function createLocalMusic({
       : api.playFolder({ sourceId: req.sourceId, album: req.album });
     Promise.resolve(again).catch((err) => console.error('music: back to the main source', err));
   }
-  function inOrder(tracks) {
-    const t = tracks.slice();
-    if (order !== 'inorder') {
-      for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
-    }
-    return t;
+  function inOrder(tracks, sourceId = '') {
+    if (order === 'inorder') return tracks.slice();
+    let had = {};
+    try { had = stats?.() || {}; } catch { had = {}; }
+    return leastPlayedFirst(tracks, { stats: had, rand, idOf: (t) => (sourceId ? `${sourceId}:${t.path}` : t.path) });
   }
   // The favourite's source could not be played from (`why`: 'not-connected' | 'unreachable' | 'unplayable'). Resolves
   // what playFile/playFolder return - `{ ok, tracks, backup }`, or `{ ok:false, reason:'superseded' }` - or null when
@@ -297,7 +300,7 @@ export function createLocalMusic({
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (!r.ok || !r.items.length) continue;
         const same = req.kind === 'file' ? r.items.find((t) => baseOf(t.path) === baseOf(req.path)) : null;
-        const tracks = same ? [same] : inOrder(r.items);
+        const tracks = same ? [same] : inOrder(r.items, s.id);
         const label = s.label || s.base_url || s.id;
         playedOne = false;
         const res = begin(tracks, { kind: req.kind, sourceId: s.id, album, backup: true }, g);
@@ -361,13 +364,7 @@ export function createLocalMusic({
       const tracks = (listing.items || []).filter((it) => it && it.url && isAudioPath(it.path || it.name || it.url))
         .map((it) => ({ url: it.url, path: it.path }));
       if (!tracks.length) return { ok: false, reason: 'no-audio' };
-      if (order !== 'inorder') {
-        for (let i = tracks.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
-        }
-      }
-      return begin(tracks, { kind: 'folder', sourceId, album }, g);
+      return begin(inOrder(tracks, sourceId), { kind: 'folder', sourceId, album }, g);
     },
 
     /**
@@ -383,7 +380,7 @@ export function createLocalMusic({
       const list = (Array.isArray(tracks) ? tracks : []).filter((t) => t && t.url)
         .map((t) => ({ url: String(t.url), path: String(t.path || t.title || '') }));
       if (!list.length) return { ok: false, reason: 'no-audio' };
-      return begin(inOrder(list), { kind: 'tracks', ...(what && typeof what === 'object' ? what : {}) }, g);
+      return begin(inOrder(list, what?.sourceId), { kind: 'tracks', ...(what && typeof what === 'object' ? what : {}) }, g);
     },
 
     /**
@@ -439,7 +436,7 @@ export function createLocalMusic({
         return true;
       } catch { return false; }
     },
-    setVolume(v) { vol = clamp01(v); enact(); return vol; },
+    setVolume(v) { vol = clamp01(v, 1); enact(); return vol; },
     setOrder(o) { order = FOLDER_ORDERS.includes(o) ? o : 'shuffle'; return order; },
     /** play on: the speaker for this music ('' = the computer's default), applied now and to every next song. */
     setSink(id) { sinkId = id ? String(id) : ''; applySink(el); return sinkId; },

@@ -207,7 +207,9 @@ const typed = page.el.querySelector('[data-cv-text]');
 typed.value = 'half a sen';
 page.inst.onResize?.(); page.bus.publish('people/next', {}); page.bus.publish('people/next', {});
 check('what is half written stays while the page redraws', page.el.querySelector('[data-cv-text]') === typed && typed.value === 'half a sen');
-check('one switch reaches its buttons', page.inst.impl.__probe().stops.some((t) => /Hello!/.test(t)), J(page.inst.impl.__probe().stops));
+// (row 2.899) The replies follow the last message, so what they say changes: each of the four that is up has to be reached.
+const replies = [...page.el.querySelectorAll('[data-cv-act="quick"]')].map((b) => b.textContent.trim());
+check('one switch reaches its buttons', replies.length === 4 && replies.every((t) => page.inst.impl.__probe().stops.includes(t)), J([replies, page.inst.impl.__probe().stops]));
 typed.value = 'From the page'; page.el.querySelector('[data-cv-act="send"]').click();
 await until(() => b.p().chat?.rows.length === 4, 9000);
 check('written there, read beside Sam’s game', b.p().chat.rows[3]?.text === 'From the page');

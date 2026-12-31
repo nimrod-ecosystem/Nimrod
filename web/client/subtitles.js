@@ -90,6 +90,7 @@
 //     kiosk: the browser's own recogniser (which sends the room's sound to the browser's maker) ALSO
 //     writes lines, marked as online. It never drives a command.
 
+import { ensurePageMotion, prefersStill } from './page_motion.js';
 import { FLASH_LIMIT_DEFAULT, normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 
 // How long a corrected word's outline lasts: subtitles.css `.subs-fixed { animation: subs-fix 1.2s }`.
@@ -406,6 +407,7 @@ export function placeSubtitles({ viewportH = 0, boxH = 0, margin = 12, avoid = [
 }
 
 function ensureStyles(doc) {
+  ensurePageMotion(doc);            // how a line arrives: subtitles.css names the pool's rise
   if (!doc || doc.querySelector('link[data-subtitles-css]')) return;
   try {
     const link = doc.createElement('link');
@@ -415,10 +417,6 @@ function ensureStyles(doc) {
     doc.head.append(link);
   } catch { /* a page with no head still gets working, unstyled subtitles */ }
 }
-
-const prefersStill = (view) => {
-  try { return !!view?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-};
 
 /**
  * THE SUBTITLES. Mounted once into `host` (the screen's root, so it wears the screen's theme).

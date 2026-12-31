@@ -33,6 +33,7 @@
 //   5. THE PIN: choosing a theme other than "With the seasons" IS the pin. The schedule's own `pin` is
 //      never set.
 
+import { dateLocale } from './date_words.js';
 import {
   resolve as scheduleResolve, upcoming as scheduleUpcoming, seasonOf, HOLIDAYS as SCHEDULE_HOLIDAYS,
   SCHEDULE_DEFAULTS, hanukkahNight,
@@ -194,7 +195,7 @@ export function seasonsWhy(date, { lat = null, holidays, lang } = {}) {
   if (!next) return { reason: r.reason, next: '' };
   const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
   const when = dayOf(next.date) === dayOf(tomorrow) ? null
-    : next.date.toLocaleDateString(lang || undefined, { month: 'short', day: 'numeric' });
+    : next.date.toLocaleDateString(dateLocale(lang), { month: 'short', day: 'numeric' });
   return { reason: r.reason, next: when ? `Coming up: ${next.label} on ${when}.` : `Tomorrow: ${next.label}.` };
 }
 export function seasonsNote(date, opts = {}) {

@@ -37,10 +37,18 @@ export const holdOptionsFrom = (row = {}) => ({ on: row?.[HOLD_KEY] === true, si
 // NOTE_MS 4 s: the line beside the button, read at a glance.
 export const HOLD_MAX_MS = 30000, TAP_MS = 300, SETTLE_MS = 3000, NOTE_MS = 4000;
 
+/** Said on `window` ({ detail: { on } }) as talk_note.js opens and shuts the microphone: a dashboard on the page goes quiet and rests its own listening. */
+export const NOTE_LISTENING = 'nimrod-note-listening';
+/** Asked on `window` by talk_note.js: which microphone is chosen here? A dashboard fills in `detail.value` (its Microphone row) and `detail.pick(value)`. */
+export const NOTE_MIC = 'nimrod-note-mic';
+/** Said on `window` ({ detail: { text } }) by talk_note.js: an answer to read aloud, if this screen does that; '' stops it. */
+export const NOTE_ANSWER = 'nimrod-note-answer';
+
 export const HOLD_WORDS = Object.freeze({
   label: 'Hold to talk', listening: 'Listening. Let go when you are done.', tap: 'Hold it down while you talk.', nothing: 'I did not hear anything.',
   blocked: 'The microphone is blocked for this site. Allow it in the browser’s site settings.', noMic: 'No microphone was found, or another program is using it.', failed: 'Voice typing did not answer. Is this device online?',
   needsListening: 'Conversation mode needs Spoken commands turned on in Settings.',
+  asked: 'Press Ask to send it.',
   heard: (t) => `Heard: ${t}`, unknown: (t) => `“${t}” is not a command I know.`, near: (p) => `Did you mean “${p}”? Hold and say yes.`,
 });
 
@@ -56,27 +64,35 @@ export function holdNote(text, h) {
 /**
  * One held press of the browser's voice typing. `start()`, then `stop()`; `onDone({ text, detail, error })` once, after the last
  * words are written. Null where the browser has none. Interim words are kept too: some engines never call the last ones final.
+ * `onWords(text)`: all of it so far, each time more is written (talk_note.js shows it as it is said).
+ * `start(track)`: hear with this audio track. Without one, or where the browser takes none, it is the browser's own default microphone.
  */
-export function heldRecognizer({ view = typeof window !== 'undefined' ? window : null, lang = 'en-US', onDone, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function heldRecognizer({ view = typeof window !== 'undefined' ? window : null, lang = 'en-US', onDone, onWords = null, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   const Ctor = view && (view.SpeechRecognition || view.webkitSpeechRecognition);
   if (!Ctor) return null;
   const rec = new Ctor();
   Object.assign(rec, { lang, continuous: true, interimResults: true, maxAlternatives: 1 });
   let results = null, error = null, done = false, late = null;
+  const written = () => {
+    const parts = [...(results || [])].map((r) => String(r?.[0]?.transcript || '').trim()).filter(Boolean);
+    // Chrome on Android gives each result as everything so far ("enter", "enter full", "enter full screen") [training knowledge].
+    const kept = parts.filter((p, i) => !(i + 1 < parts.length && parts[i + 1].toLowerCase().startsWith(p.toLowerCase())));
+    return kept.join(' ').trim();
+  };
   const finish = () => {
     if (done) return;
     done = true;
     clearTimer(late);
-    const parts = [...(results || [])].map((r) => String(r?.[0]?.transcript || '').trim()).filter(Boolean);
-    // Chrome on Android gives each result as everything so far ("enter", "enter full", "enter full screen") [training knowledge].
-    const kept = parts.filter((p, i) => !(i + 1 < parts.length && parts[i + 1].toLowerCase().startsWith(p.toLowerCase())));
-    onDone?.({ text: kept.join(' ').trim(), error });
+    onDone?.({ text: written(), error });
   };
-  rec.onresult = (e) => { results = e.results; };
+  rec.onresult = (e) => { results = e.results; if (!done) onWords?.(written()); };
   rec.onerror = (e) => { error = e?.error || 'failed'; };
   rec.onend = finish;
   return {
-    start() { try { rec.start(); } catch { error = 'failed'; finish(); } },
+    start(track = null) {
+      if (track && track.readyState === 'live') { try { rec.start(track); return; } catch { /* its own microphone, then */ } }
+      try { rec.start(); } catch { error = 'failed'; finish(); }
+    },
     stop() { try { rec.stop(); } catch { /* it ended by itself */ } if (!done) late = setTimer(finish, SETTLE_MS); },
     drop() { done = true; clearTimer(late); try { rec.abort(); } catch { /* over */ } },
   };

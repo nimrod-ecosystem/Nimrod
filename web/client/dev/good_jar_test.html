@@ -29,7 +29,7 @@ import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import { moduleVoiceTable } from '../input_speech.js';
-import { KINDS, NOTE_MAX, NOTE_KEY, cleanNote, newNote, notesIn, agoWords, noteOfDay, createDraw } from '../good_jar.js';
+import { KINDS, NOTE_MAX, NOTE_KEY, cleanNote, newNote, notesIn, agoWords, noteOfDay } from '../good_jar.js';
 import { TYPE, DEFAULTS, VOICE, DRAWN_MAX, jarSvg } from '../modules/good_jar.js';
 
 const out = document.getElementById('results');
@@ -84,13 +84,9 @@ try {
   check('four kinds of eight lines, each a whole sentence, none twice', KINDS.length === 4 && KINDS.every((k) => k.lines.length === 8 && k.lines.every((l) => cleanNote(l) === l && /^[A-Z].*\.$/.test(l)))
     && new Set(KINDS.flatMap((k) => k.lines)).size === 32);
 
-  section('which note comes out');
+  section('the note of the day');
   {
     const notes = notesIn(jar(['a', 1], ['b', 2], ['c', 3], ['d', 4], ['e', 0]));
-    const draw = createDraw(mulberry32(9)); const seen = [];
-    for (let i = 0; i < 25; i++) seen.push(draw(notes).t);
-    check('all of them before any comes again, and never the same one twice running', [0, 5, 10, 15, 20].every((k) => new Set(seen.slice(k, k + 5)).size === 5) && seen.every((t, i) => !i || t !== seen[i - 1]), seen.join(''));
-    check('an empty jar gives none, and a jar of one gives that one each time', (() => { const d = createDraw(); return d([]) === null && d([notes[0]]) === notes[0] && d([notes[0]]) === notes[0]; })());
     check('the note of the day is the same all day, and not from today', noteOfDay(notes, NOON) === noteOfDay(notes, NOON + 11 * 3600000) && noteOfDay(notes, NOON).t !== 'e'
       && noteOfDay(notesIn(jar(['e', 0])), NOON) === null);
     const month = new Set(Array.from({ length: 30 }, (_, i) => noteOfDay(notes, NOON + (i + 1) * DAY).t));
@@ -146,6 +142,8 @@ try {
     a.inst.destroy(); b.inst.destroy();
   }
   check(`the jar draws at most ${DRAWN_MAX} notes, and its label counts them all`, (jarSvg(500).match(/gj-slip/g) || []).length === DRAWN_MAX && jarSvg(500).includes('>500<') && !jarSvg(0).includes('gj-label'));
+
+  check('the newest slip is the one that drops in, and the drawing is whole', (() => { const d = new DOMParser().parseFromString(jarSvg(3, { dropped: true }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml'); const all = [...d.querySelectorAll('.gj-heap')]; return !d.querySelector('parsererror') && all.length === 3 && all[2].parentNode.getAttribute('class') === 'gj-new' && !jarSvg(3).includes('gj-new'); })());
 
   section('it fits');
   for (const size of [[960, 540], [375, 700], [375, 480], [1280, 720], [480, 320]]) {

@@ -211,6 +211,7 @@ export function settle(g, { rand = Math.random, levelUp = 0, whenFull = null } =
 }
 
 /** A fresh wall at the game's level (and its size), the score kept. Deals the first piece. */
+// KEPT HERE: it is one line of this game's own state, its wall emptied and its next piece dealt.
 export function freshWall(g, rand = Math.random) {
   const L = LEVELS[g.level];
   g.w = L.w; g.h = L.h; g.cells = emptyWall(g.w, g.h);

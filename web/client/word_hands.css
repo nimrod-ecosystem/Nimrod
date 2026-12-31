@@ -23,6 +23,31 @@
 /* "U optional" across the top of a Q(u) card. On a card under 66 px, too narrow for words of 11 px, its height comes out as nothing. */
 .wh-card em{position:absolute;top:6%;left:0;right:0;text-align:center;font-style:normal;font-weight:700;font-size:max(11px,calc(var(--wh-cw) * .15));line-height:1.2;max-height:clamp(0px,calc((var(--wh-cw) - 66px) * 99),1.2em);overflow:hidden;white-space:nowrap}
 .wh-card i{position:absolute;right:8%;bottom:5%;font-style:normal;font-weight:700;font-size:max(11px,calc(var(--wh-cw) * .2))}
+/* What is behind the letter (word_hands_looks.js). The letter is after it, so it stays on top; the marker on a lit card is after both. */
+.wh-art{position:absolute;inset:0;overflow:hidden;border-radius:calc(var(--wh-cw) * .1);pointer-events:none}
+.wh-art>svg{position:absolute;inset:0;width:100%;height:100%}
+.wh-art+b{position:relative}
+.wh-card[data-look="trim"]>.wh-art{inset:4%;border:max(1px,calc(var(--wh-cw) * .02)) solid var(--card-edge);border-radius:calc(var(--wh-cw) * .07)}
+.wh-card[data-look="trim"]>.wh-art>svg{opacity:.2}
+.wh-card[data-look="trim"]>i{right:11%;bottom:7%}
+.wh-card[data-look="book"]>.wh-art{inset:6% 8% 26%;border:max(1px,calc(var(--wh-cw) * .025)) solid var(--card-edge);border-radius:calc(var(--wh-cw) * .05)}
+.wh-card[data-look="book"]>b{align-self:start;margin-top:calc(var(--wh-cw) * .2);font-family:Georgia,"DejaVu Serif",serif}
+.wh-card[data-look="book"]>b,.wh-card[data-look="book"]>em,.wh-card[data-look="book"]::after{color:var(--wl-ink);-webkit-text-stroke:calc(var(--wh-cw) * .08) var(--wl-halo);paint-order:stroke fill}
+.wh-card[data-look="place"]>.wh-art::after{content:"";position:absolute;inset:0;background:var(--card-face);opacity:.5}
+.wh-card[data-look="place"]>:is(b,i,em),.wh-card[data-look="place"]::after{-webkit-text-stroke:calc(var(--wh-cw) * .07) var(--card-face);paint-order:stroke fill}
+.wh-art>img{position:absolute;object-fit:contain}
+.wh-card[data-look="pic"]>b{place-self:start;margin:calc(var(--wh-cw) * .05) 0 0 9%;font-size:calc(var(--wh-cw) * .5)}
+.wh-card[data-look="pic"]>i{left:9%;right:auto}
+.wh-card[data-look="pic"]>.wh-art>img{right:6%;bottom:5%;width:56%;height:52%}
+.wh-card[data-look="quiet"]>.wh-art>img{left:7%;top:10%;width:86%;height:80%;filter:grayscale(1) brightness(var(--wl-lift,1));opacity:var(--wl-faint,.26)}
+/* Q(u) is the widest letter: smaller, so it stays inside its frame on a phone. In the old book, "U optional" goes under it, where there is room. */
+.wh-card[data-qu]:not([data-look="plain"])>b{font-size:calc(var(--wh-cw) * .42)}
+.wh-card[data-look="pic"]>em{top:36%;left:9%;text-align:left}
+.wh-card[data-look="pic"][data-qu]>.wh-art>img{height:44%}
+.wh-card[data-look="pic"][data-on="1"]::after{left:auto;right:6%}
+.wh-card[data-look="book"][data-qu]>b{margin-top:calc(var(--wh-cw) * .22)}
+.wh-card[data-look="book"]::after{-webkit-text-stroke-width:calc(var(--wh-cw) * .04)}
+.wh-card[data-look="book"]>em{top:53%;-webkit-text-stroke-width:calc(var(--wh-cw) * .04)}
 button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-card[data-state="back"]{background:repeating-linear-gradient(45deg,var(--surface) 0 6px,var(--border) 6px 9px)}
 .wh-card[data-state="back"]:has(>svg){background:none;border:0}
@@ -89,7 +114,7 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-say{margin:0;flex:0 1 auto;margin-right:auto;font-size:clamp(15px,3.2cqmin,32px);font-weight:700;color:var(--text-strong)}
 .wh-score{margin:0;font-size:clamp(13px,2.8cqmin,28px)}
 .wh-btns{display:flex;flex-wrap:wrap;gap:var(--wh-gap)}
-.wh-btn{min-height:44px;padding:0 clamp(10px,1.6cqw,22px);border:2px solid var(--border);border-radius:12px;background:var(--surface);
+.wh-btn{min-height:44px;padding:0 clamp(10px,1.6cqw,22px);border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px,2.8cqmin,28px);cursor:pointer}
 /* What a word means: over the piles and the scoreboard, never over your own cards at the bottom. The "?" is a fingertip tall. */
 .wh{position:relative}
@@ -98,5 +123,5 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 /* A long word on a phone: its cards, or the "?", go to a second line and not off the side. */
 .wh-with{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;max-width:100%}
 .wh-word{flex-wrap:wrap;max-width:100%}
-.wh-what{min-width:32px;min-height:44px;padding:0 6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.wh-what{min-width:32px;min-height:44px;padding:0 6px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:800;font-size:18px;cursor:pointer}
 .wh-read{min-height:44px;padding:0 .3em;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

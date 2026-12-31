@@ -35,26 +35,26 @@ export const makerWords = (name, games = JAM_GAMES) => {
 };
 
 export const MAKER_CSS = `
-.mk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,4%,40px);align-items:center;max-width:900px;margin:0 auto}
-.mk-pic{display:block;width:clamp(110px,26vw,240px)}
-.mk-pic svg{display:block;width:100%;height:auto;max-height:60vh}
-.mk h3{margin:0;font-size:clamp(1.3rem,4vw,2.2rem)}
-.mk blockquote{margin:.5em 0;padding:0;font-size:clamp(1.1rem,2.8vw,1.6rem);line-height:1.35}
-.mk p{margin:.4em 0;line-height:1.4}
-.mk-small{color:var(--text-muted)}
-.mk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-@media (max-width:520px){.mk{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.mk-acts{justify-content:center}}
+.mkr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,4%,40px);align-items:center;max-width:900px;margin:0 auto}
+.mkr-pic{display:block;width:clamp(110px,26vw,240px)}
+.mkr-pic svg{display:block;width:100%;height:auto;max-height:60vh}
+.mkr h3{margin:0;font-size:clamp(1.3rem,4vw,2.2rem)}
+.mkr blockquote{margin:.5em 0;padding:0;font-size:clamp(1.1rem,2.8vw,1.6rem);line-height:1.35}
+.mkr p{margin:.4em 0;line-height:1.4}
+.mkr-small{color:var(--text-muted)}
+.mkr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media (max-width:520px){.mkr{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.mkr-acts{justify-content:center}}
 `;
 /** The entry as HTML. `open`: (game) => the word on the button that opens it. Buttons carry `data-maker-act`: open (with data-v), say, next, back. */
 export function makerHTML(name, { games = JAM_GAMES, open = () => 'Open', more = false } = {}) {
   const m = makerOf(name);
   if (!m) return '';
   const btn = (act, words, v = '') => `<button type="button" class="n-btn" data-maker-act="${act}"${v ? ` data-v="${esc(v)}"` : ''}>${esc(words)}</button>`;
-  return `<article class="mk" data-maker-name="${esc(m.name)}"><div class="mk-pic">${m.picture()}</div><div>
-    <h3>${esc(m.name)}${m.pronouns ? ` <small class="mk-small">${esc(m.pronouns)}</small>` : ''}</h3>
+  return `<article class="mkr" data-maker-name="${esc(m.name)}"><div class="mkr-pic">${m.picture()}</div><div>
+    <h3>${esc(m.name)}${m.pronouns ? ` <small class="mkr-small">${esc(m.pronouns)}</small>` : ''}</h3>
     <blockquote>“${esc(m.quote)}”</blockquote>
     ${m.likes ? `<p>Likes ${esc(m.likes)}.</p>` : ''}${m.carries ? `<p>Carries ${esc(m.carries)}.</p>` : ''}
-    <p class="mk-small">${esc(TEAM_LINE)}. The picture and the words are their own choice.</p>
-    <div class="mk-acts">${madeBy(name, games).map((g) => btn('open', `${open(g)} ${g.title}`, g.type)).join('')}</div>
-    <div class="mk-acts">${btn('back', 'Back')}${btn('say', 'Read it')}${more ? btn('next', 'Next maker') : ''}</div></div></article>`;
+    <p class="mkr-small">${esc(TEAM_LINE)}. The picture and the words are their own choice.</p>
+    <div class="mkr-acts">${madeBy(name, games).map((g) => btn('open', `${open(g)} ${g.title}`, g.type)).join('')}</div>
+    <div class="mkr-acts">${btn('back', 'Back')}${btn('say', 'Read it')}${more ? btn('next', 'Next maker') : ''}</div></div></article>`;
 }

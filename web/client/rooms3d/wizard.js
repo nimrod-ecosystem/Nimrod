@@ -54,10 +54,10 @@ const room = {
     full_cup: { label: 'A cup of cordial', say: 'It steams, and it smells of cinnamon and bonfires.' },
   },
   notes: {
-    tapestry: { title: 'The tapestry', text: 'Four beasts, from left to right: {beasts}.' },
+    tapestry: { title: 'The tapestry', text: 'Four beasts in a row. ⟦From left to right: {beasts}.⟧' },
     heads: { title: 'The stone heads', text: 'A bear, a ram, an owl and a fox. They turn when you press them, and beside them is a stone box with no lock.', used: ['solved:gaze'] },
     signs: { title: 'The star cabinet', text: 'Three pictures that turn, and small letters: "As they stand in the sky tonight, from left to right."', used: ['solved:signs'] },
-    sky: { title: 'Through the telescope', text: 'Three signs made of stars, from left to right: {signs.1}, {signs.2}, {signs.3}.' },
+    sky: { title: 'Through the telescope', text: 'Three signs made of stars. ⟦From left to right: {signs.1}, {signs.2}, {signs.3}.⟧' },
     recipe: { title: 'The page in the big book', text: '"A cordial for a cold dragon. Into a hot pot, in this order: {brew.1}, {brew.2}, {brew.3}, {brew.4}. Serve in a cup."' },
     pot: { title: 'The pot', text: 'Six bottles stand over it, each with a picture: a leaf, a drop, a crown, a star, a sun and a moon.', used: ['solved:brew'] },
   },
@@ -86,7 +86,7 @@ const room = {
       { if: ['door_open'], say: 'It leans on your leg. It is as warm as a stove.' },
       { ask: true, say: 'It is cold to the touch. A dragon this cold cannot make a flame. It needs something hot to drink.' }] },
     { id: 'to_tapestry', label: 'A tapestry', in: ['north'], node: 'tapestry', taps: [{ go: 'tapestry', note: 'tapestry', say: 'Four beasts in a row, and each looks its own way.' }] },
-    { id: 'tapestry_close', label: 'The tapestry', in: ['tapestry'], node: 'tapestry', taps: [{ say: 'From left to right: {beasts}.' }] },
+    { id: 'tapestry_close', label: 'The tapestry', in: ['tapestry'], node: 'tapestry', taps: [{ say: 'Four beasts in a row, one after another. ⟦From left to right: {beasts}.⟧' }] },
     { id: 'to_book', label: 'A big book on a stand', in: ['north'], node: 'lectern', taps: [
       { if: ['book_open'], go: 'book', say: 'The page is still open.' }, { go: 'book', say: 'A heavy red book, held shut by a brass clasp with a tiny keyhole.' }] },
     { id: 'book', label: 'The big book', in: ['book'], node: 'lectern', taps: [
@@ -109,10 +109,10 @@ const room = {
     // south
     { id: 'window', label: 'The window', in: ['south'], taps: [{ say: 'Snow on the hills, and more stars than you can count.' }] },
     { id: 'scope', label: 'A telescope', in: ['south'], taps: [
-      { if: ['scope_ready'], go: 'sky', say: 'Three signs made of stars: {signs.1}, {signs.2}, {signs.3}.' },
+      { if: ['scope_ready'], go: 'sky', say: 'Three signs made of stars. ⟦From left to right: {signs.1}, {signs.2}, {signs.3}.⟧' },
       { with: 'lens', take: ['lens'], set: ['scope_ready'], note: 'sky', go: 'sky', say: 'The lens clicks into place, and the sky jumps close. Three signs made of stars, side by side.' },
       { ask: true, say: 'All you see is a blur. There is an empty brass ring where a glass should be.' }] },
-    { id: 'sky_close', label: 'The night sky', in: ['sky'], node: 'heaven', taps: [{ say: 'From left to right: {signs.1}, {signs.2}, {signs.3}.' }] },
+    { id: 'sky_close', label: 'The night sky', in: ['sky'], node: 'heaven', taps: [{ say: 'Three signs, each made of stars. ⟦From left to right: {signs.1}, {signs.2}, {signs.3}.⟧' }] },
     { id: 'to_signs', label: 'A cabinet with three pictures', in: ['south'], node: 'star', taps: [{ go: 'signs', note: 'signs', say: '"As they stand in the sky tonight, from left to right."' }] },
     ...[1, 2, 3].map((n) => ({ id: `sign${n}`, label: `Picture ${n}`, short: `${n}`, in: ['signs'], when: ['!star_open'], node: `star.s${n}`, taps: [{ turn: `signs.s${n}` }] })),
     { id: 'star_doors', label: 'The cabinet doors', in: ['signs'], when: ['!star_open'], node: 'star.doors', taps: [{ say: 'Shut tight. Over them: "As they stand in the sky tonight, from left to right."' }] },

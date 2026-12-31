@@ -195,6 +195,17 @@ says a fact happened there is kept with the fact.
 
 ---
 
+## Folk wisdom - Did you know
+
+`web/client/research/proverbs__world.json`
+
+| | |
+|---|---|
+| **What** | 53 proverbs from 18 old books and articles, each copied by `web/tools/proverb_pack.py` |
+| **Source** | Project Gutenberg, the Internet Archive, and JSTOR's Early Journal Content. The tool lists each book, and each card names its own and who wrote the saying down |
+| **Licence** | Public domain in the US. **Changed:** marks left by the scans are mended, and a saying from the middle of a sentence gets a capital and a full stop. What a saying means is in our words, from what its book says |
+| **Credit shown** | On each card ("From The Proverbs of Wales, at Internet Archive (public domain in the US)") |
+
 ## Lines from many religions and philosophies - Through history
 
 `web/client/research/verses__world.json` once the first is checked, and `web/tools/verse_world.json` until then, written by `web/tools/verse_world.py`, which copies each line out of its source
@@ -251,6 +262,20 @@ says a fact happened there is kept with the fact.
 
 ---
 
+## Where a word came from - Did you know
+
+`web/client/word_origins_wiktionary/origins.json`
+
+| | |
+|---|---|
+| **What** | Where 435 of the words on Did you know's cards came from, and when 30 of them were first written in English |
+| **Source** | [Wiktionary](https://en.wiktionary.org/), by its contributors (each word's page has a History tab that names them), read from [kaikki.org](https://kaikki.org/dictionary/English/)'s copy, dump of 2026-10-01 |
+| **Licence** | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its own `LICENSE.txt` is in the folder. **Share-alike:** the text of this file, changed or not, is shared under the same licence; it is not copied anywhere else in the site. **Changed:** the first sentence about the word's origin only, cut short, with words in other alphabets given in ours |
+| **Credit shown** | On the card, with the address of the word's page |
+| **Made by** | `web/tools/word_origins_wiktionary.py` |
+
+---
+
 ## Putting firmware on a controller - esptool-js
 
 `web/client/vendor/esptool-js/esptool.js` (with its `LICENSE` and `README.txt`)
@@ -279,6 +304,19 @@ says a fact happened there is kept with the fact.
 
 The food safety advice and temperatures (`web/client/recipe.js`) are from the U.S. Food and Drug Administration's
 [Safe Food Handling](https://www.fda.gov/food/buy-store-serve-safe-food/safe-food-handling) page, a U.S. government work, in our words; read 2026-12-26.
+
+---
+
+## Realistic materials - wood, metal, gravel and others
+
+`web/client/design-assets/materials/*.webp`
+
+| | |
+|---|---|
+| **What** | Six surfaces, each one small gray file (pattern, height, shine) that `web/client/materials.js` puts its own colors on |
+| **Source** | [ambientCG](https://ambientcg.com/), by Lennart Demes: [Plaster001](https://ambientcg.com/view?id=Plaster001) (matte), [Wood049](https://ambientcg.com/view?id=Wood049) (oak), [Metal009](https://ambientcg.com/view?id=Metal009) (steel), [Gravel022](https://ambientcg.com/view?id=Gravel022) (gravel), [Carpet016](https://ambientcg.com/view?id=Carpet016) (carpet). [Poly Haven](https://polyhaven.com/): [Curly Teddy Natural](https://polyhaven.com/a/curly_teddy_natural) (fur). All fetched 2026-12-26 at 1K |
+| **License** | CC0 for both libraries ([ambientCG's](https://docs.ambientcg.com/license/), [Poly Haven's](https://polyhaven.com/license)): no credit is required, and it is given here anyway |
+| **Made by** | `web/tools/make_material_photo.py`, with `--bumps 0.4` for matte and `--bumps 0.15` for steel. The drawn versions of the same six are this project's own code |
 
 ---
 

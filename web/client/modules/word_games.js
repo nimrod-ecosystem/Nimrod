@@ -91,7 +91,6 @@ import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
 import {
   createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -99,6 +98,7 @@ import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask f
 // more answer games arrived with "the same miss flow as row 2.31", so the wording, `reasonFor`
 // (Y only ever a true signal), the chime and the stars have one home instead of four. Moved, not
 // changed: word_games_test and quiz_flow_test both check these are the same functions.
+import { shortSoundLevel } from '../audio_bus.js';
 import {
   ANSWER_TOPIC, GRAMMAR_TOPIC, UNKNOWN, FLOW_LINES, FLOW_LINE_LABELS, STOP_PHRASES, ASK_ANOTHER_FIELD,
   FLOW_DEFAULTS, AFTER_ANSWER_FIELDS, NEXT_WORDS, NEXT_LABEL, isNext, waitsForNext, createAfterWait, createSpeechWatch,
@@ -226,7 +226,7 @@ const SETTINGS = [
   ASK_FIELD,
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
-  { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+  { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
     onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say the switch choice too', default: true, level: 'standard',
     onLabel: 'Yes ("Is it COLD?")', offLabel: 'Only the question',
@@ -1099,8 +1099,7 @@ registerModule(
 
     function chime() {
       if (!cfg.sound) return;
-      const level = Number(ctx.audio?.master?.());
-      const lv = Number.isFinite(level) ? level : 1;
+      const lv = shortSoundLevel(ctx.audio);
       (typeof ctx.chime === 'function' ? ctx.chime : defaultChime)(lv);
     }
 
@@ -1145,8 +1144,7 @@ registerModule(
     let unSpeaker = null;
     try {
       musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${GAME}-music:${ctx.instanceId || 'wg'}`,
-        cfg: () => cfg, defaultMode: 'off',
-        make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+        cfg: () => cfg, defaultMode: 'off' });
       unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
     } catch (err) { musicHost = null; console.error('word games: music', err); }
     const plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });

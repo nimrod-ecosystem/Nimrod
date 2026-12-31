@@ -113,7 +113,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1969",
+    "to": "1972",
+    "precision": "year",
+    "source": "https://bigthink.com/starts-with-a-bang/astronaut-footprints-disappearing-moon/"
+   }
   },
   {
    "kind": "fact",

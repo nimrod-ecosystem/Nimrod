@@ -118,12 +118,15 @@ export const MODULE_CATEGORIES = Object.freeze({
   solitaire: ['games'], word_hands: ['games', 'learning'], brickbreaker: ['games'], rhythm: ['games'], sprint: ['tools'], quests: ['games', 'tracking'],
   brickdrop: ['games'],   // brick games (2026-10-09): Brick Drop, a wall of Nimrod bricks
   history: ['learning'], history_map: ['learning', 'visual'], history_choose: ['learning'], history_notes: ['learning'],   // row 2.714
+  readout: ['tools'],   // row 2.878: Readout
+  dice: ['games', 'tools'], hearts: ['games', 'tools'],   // row 2.878
   how_big: ['learning'],   // row 2.772: How big is it?
   lighthouse: ['games'],   // row 2.304 (game jam): Little Lighthouse
   night_sky: ['learning', 'visual'],   // the jam, round two (2026-12-25)
   beanstalk: ['games'],   // game jam (2026-12-25): Beanstalk
   whodunit: ['games'],   // Who Took the Pie?
   lamplighter: ['games'],   // the game jam, 2026-12-24: The Lamplighter
+  band: ['visual', 'tools'],   // row 2.880: background music that changes with what is going on
   music_box: ['visual'],   // round two of the jam, 2026-12-25: Peg Music Box
   switchboard: ['games'],   // game jam: Switchboard
   escape_room: ['games'],   // row 2.786: Escape room
@@ -131,6 +134,11 @@ export const MODULE_CATEGORIES = Object.freeze({
   puzzle_lock: ['games', 'tools'],   // row 2.838: Hidden behind a puzzle
   escape_maker: ['games', 'tools'],   // row 2.786: Escape room maker
   game_maker: ['games', 'tools'],   // row 2.825: Game Maker
+  made: ['games'],   // row 2.878: something built in the Module Maker
+  module_maker: ['games', 'tools'], maker_things: ['tools'], maker_numbers: ['tools'], maker_wires: ['tools'],   // row 2.878: Module Maker
+  stranded: ['games'],   // row 2.881: Stranded in Time
+  inventory: ['games', 'tools'],   // row 2.896: Inventory
+  living_village: ['visual', 'tools'],   // row 2.902: Living village
   world_builder: ['games', 'tools'],   // row 2.837: World Builder
   postcard_train: ['games'],   // row 2.767: Postcard Express
   sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
@@ -148,8 +156,18 @@ export const MODULE_CATEGORIES = Object.freeze({
   charts: ['tracking', 'visual'],   // (2026-10-07, row 2.62) what played, drawn: keeping track, and something to look at
   play_objects: ['tracking', 'visual'],   // (2026-10-07, row 2.62 step 4) the same, as a stack, a pie or posters in a room
   bricks: ['3d', 'visual'],   // bricks module (row 2.76): every Nimrod part, one module, under the 3D chip
-  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'],   // brick builder (2026-10-09): make a model; Build it
+  brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'], buildpieces: ['games', '3d', 'learning'],   // brick builder (2026-10-09): make a model; Build it
   electronics: ['games', 'learning', 'tools'],   // row 2.758: wire an ESP32 on the screen
+  synth: ['learning', 'tools'],   // row 2.873: wire up a sound and play it
+  instruments: ['learning', 'tools'],   // row 2.876: pick a sound and play it
+  drum_pads: ['learning', 'tools'],   // row 2.876: sixteen pads to play
+  clips: ['learning', 'tools'],   // row 2.876: loops to start and stop
+  stems: ['learning', 'tools'],   // row 2.876: a song taken apart, to mix while it plays
+  songs: ['learning', 'tools'],   // row 2.878: a song made of clips placed at bars
+  video_maker: ['tools'],   // row 2.878: your own videos, cut and layered
+  studio: ['tools'],   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+  bedtime: ['tools'],   // row 2.876: a lullaby, and a house whose windows go dark one by one
+  mixing_board: ['tools'],   // row 2.876: how loud each panel is
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card
   spell_it_out: ['people', 'tools'],   // row 2.772: Spell It Out
@@ -241,7 +259,7 @@ export function furnitureItems({ furniture = FURNITURE, groups = FURNITURE_GROUP
 // So they are in the library, findable under AI and by search, as "settings pages": not for a panel's place
 // (like furniture, said rather than hidden), each with the one way in that fits where you are.
 // ---------------------------------------------------------------------------------------------------
-const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', audio: 'Sound', display: 'Display', theme: 'Theme',
+const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', access: 'Accessibility', audio: 'Sound', display: 'Display', theme: 'Theme',
   devices: 'Devices', voice: 'Voice', people: 'People', screen: 'This screen' });   // voice: its own tab, 2026-12-10
 export const menuTabWord = (tab) => MENU_TAB_WORDS[tab] || String(tab || '');
 const PAGE_WHY_NOT ='This is a settings page, not a panel. You open it. You do not put it on a dashboard.';
@@ -317,6 +335,7 @@ export const RESEARCH_PRESETS = Object.freeze([
   Object.freeze({ show: 'fact', title: 'Facts', lead: 'A fact at a time, each checked against a source.' }),
   Object.freeze({ show: 'quote', title: 'Quotes', lead: 'Things people said or wrote, with who and where.' }),
   Object.freeze({ show: 'word', title: 'Words', lead: 'A word at a time: what it means, and an example.' }),
+  Object.freeze({ show: 'proverb', title: 'Folk wisdom', lead: 'A proverb at a time: whose it is, and when somebody wrote it down.' }),
   Object.freeze({ show: 'verse', title: 'Bible verse of the day', lead: 'One verse a day, each checked against its Bible.' }),
 ]);
 
@@ -565,7 +584,7 @@ const CSS = `
 .lib button,.lib select,.lib input{font:inherit;color:var(--text)}
 .lib-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lib-head h3{margin:0;font-size:1.05rem;flex:1 1 auto;min-width:6em}
-.lib-btn{border:1px solid var(--border);background:var(--surface-alt,var(--surface));border-radius:10px;padding:6px 12px;
+.lib-btn{border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:10px;padding:6px 12px;
   cursor:pointer;min-height:40px}
 .lib-btn[disabled]{opacity:.55;cursor:default}
 .lib-btn.primary{border-color:var(--accent);font-weight:600}
@@ -579,8 +598,8 @@ const CSS = `
    outside-ring is what tells "chosen" from "lit". A pressed chip is the same edge (sort_filter.js). */
 .lib-grid{flex:1 1 auto;min-height:0;overflow:auto;display:grid;gap:8px;align-content:start;padding:2px;
   grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--lib-card,150px)),1fr))}
-.lib-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--border);
-  background:var(--surface-alt,var(--surface));border-radius:12px;padding:9px 10px;cursor:pointer;min-height:84px}
+.lib-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--see-line,var(--border));
+  background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:12px;padding:9px 10px;cursor:pointer;min-height:84px}
 .lib-card[aria-selected=true]{border-color:var(--focus, var(--accent));box-shadow:inset 0 0 0 1px var(--focus, var(--accent))}
 .lib-card .t{font-weight:600;line-height:1.2}
 .lib-card .l{font-size:.85rem;color:var(--text-muted);line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;

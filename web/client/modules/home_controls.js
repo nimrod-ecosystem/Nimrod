@@ -39,7 +39,7 @@ function ensureStyle(doc) {
   s.id = 'home-controls-css';
   s.textContent = `
 .hc-root{height:100%;overflow:auto;padding:12px;box-sizing:border-box;display:grid;gap:10px;align-content:start;color:var(--text,#222)}
-.hc-thing{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.15))}
+.hc-thing{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--see-box,var(--surface,#fff));border:1px solid var(--border,rgba(0,0,0,.15))}
 .hc-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:1.15rem}
 .hc-name{font-weight:700}.hc-state{opacity:.85}
 .hc-btns{display:flex;flex-wrap:wrap;gap:8px}

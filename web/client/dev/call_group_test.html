@@ -496,6 +496,7 @@ try {
       if (/\/api\/people$/.test(url)) return ok({ people: [{ id: 'p1', name: 'Alex' }, { id: 'p2', name: 'Gran' }] });
       if (/\/api\/drive\/shared$/.test(url)) return ok({ people: [] });
       if (/\/api\/me$/.test(url)) return ok({ display_name: 'Ann' });
+      if (/\/api\/me\/call-relay$/.test(url)) return ok({ enabled: false, url: '', token_from: 'own-server', token_url: '', can_change: false });
       return ok({}, 404);
     };
     const media = async (c) => new FakeStream([...(c.audio ? [track('audio')] : []), ...(c.video ? [track('video')] : [])]);
@@ -509,6 +510,10 @@ try {
       /up to 3 others on a video call/.test(root.textContent) && root.querySelector('details[data-relay]') && !root.querySelector('details[data-relay]').open);
     check('...which says plainly it is not built, and asks the site for nothing until opened',
       /not built yet/i.test(root.querySelector('[data-relay]').textContent));
+    root.querySelector('details[data-relay]').open = true;
+    await until(() => root.querySelector('[data-relay-signed-in]'));
+    check('opened where the site says it may not be changed (a screen in a room): it says where to, with no Save',
+      /signed in/.test(root.querySelector('[data-relay-signed-in]')?.textContent || '') && !root.querySelector('[data-relay-save]') && !root.querySelector('[data-relay-url]'));
     const call = page.call('video');
     await until(() => links[0]?.signals.some((s) => s.kind === 'offer'));
     await call;

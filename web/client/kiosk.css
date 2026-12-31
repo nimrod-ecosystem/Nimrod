@@ -112,6 +112,22 @@
      its share and neighbours share one line between them. */
   .k-stage.k-grid > .k-cell{box-sizing:border-box;border-style:solid;border-color:var(--border);
     border-width:0 var(--k-panel-line,1px) var(--k-panel-line,1px) 0}
+  /* *** NO LINE ROUND A PANEL YOU CAN SEE THROUGH (Mike, 2026-12-27: "I'd rather have it just be nothing there ... Maybe you
+     can have it as an option, but I would leave it off by default"). *** The hairline was for four SOLID panels on one
+     `--surface`; round a see-through or clear one it is the only thing that shows. The width goes, not the color: a clear
+     line would leave a strip with no tint between two see-through panels. A solid panel keeps its line, on any screen.
+     The ring for a switch or a key is the panel's, not this one, and stays.
+     `data-panel-lines="on"` (kiosk.js PANEL_LINES_FIELD) brings them back, drawn round the panels where a gap is chosen. */
+  .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]):not([data-panel-lines="on"]) .k-stage.k-grid > .k-cell:not(:has(> .k-mod[data-panel-surface="solid"])),
+  .kiosk:not([data-panel-lines="on"]) .k-stage.k-grid > .k-cell:has(> .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"])){border-width:0}
+  .kiosk[data-panel-lines="on"]:is([data-panel-gap="thin"],[data-panel-gap="roomy"]):is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage.k-grid > .k-cell:not(:has(> .k-mod[data-panel-surface="solid"])),
+  .kiosk[data-panel-lines="on"]:is([data-panel-gap="thin"],[data-panel-gap="roomy"]) .k-stage.k-grid > .k-cell:has(> .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"])){
+    outline:1px solid var(--border);outline-offset:-1px}
+  /* While somebody is arranging, every panel's edge shows: a panel being edited, either editor open, "Arrange" pressed open on
+     a bar (not merely kept open by its setting), or Home's edit bar. An outline, so nothing inside a panel changes size. Dashed
+     in the words' color, since `--border` is close to a scene's own colors in many themes. */
+  .kiosk:has([data-editing],[data-scene-editor],.v-edit,[data-arranging]) .k-stage.k-grid > .k-cell,
+  [data-arranging] .kiosk .k-stage.k-grid > .k-cell{outline:1px dashed var(--text);outline-offset:-1px}
   /* PANEL BACKGROUNDS, A HOST SETTING (kiosk.js's `panelSurface`, screen settings menu). `solid`
      above is the only behaviour before this existed and stays the default. `veil`/`clear` reuse
      `--board-veil`/`--board-halo` -- the SAME per-theme tokens board.js's own veil/clear mode
@@ -128,7 +144,7 @@
   .k-stage .k-mod:has(.aboard):not(:has(.k-mod)){--panel-veil:var(--board-veil,rgba(27,36,41,.72))}
   .kiosk[data-panel-surface="veil"] .k-stage .k-mod{background:var(--panel-veil)}
   .kiosk[data-panel-surface="clear"] .k-stage .k-mod{background:transparent;
-    text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
+    text-shadow:var(--words-edge-own,var(--panel-halo))}
   /* (row 2.832) OVER A PLACE THAT IS LIGHT WHERE THE THEME IS DARK, OR THE OTHER WAY ROUND (room_presets.js ROOM_PLACES `behind`), a
      clear panel's words would be the place's own shade, and a halo is not enough. There, clear becomes see-through: the theme's
      own surface at the veil's share (72). `light-dark()` reads the theme's color-scheme; a browser without it keeps clear.
@@ -137,6 +153,13 @@
     background:light-dark(color-mix(in srgb,var(--surface) 72%,transparent),transparent)}
   .kiosk:where([data-place-behind="light"])[data-panel-surface="clear"] .k-stage .k-mod{
     background:light-dark(transparent,color-mix(in srgb,var(--surface) 72%,transparent))}
+  /* Somebody's own picture or a video: light in one place and dark in another, so it is see-through in every theme. 60, not the
+     veil's 72, to leave more of the picture: about the least that keeps the default theme's words at 4.5 to 1 over black. */
+  .kiosk:where([data-place-behind="any"])[data-panel-surface="clear"] .k-stage .k-mod{
+    background:color-mix(in srgb,var(--surface) 60%,transparent)}
+  /* While a place behind the panels (a stage, your pictures) is edited it comes in front of them, or they would cover its card and
+     the things to press on it. Done puts it back. `!important`: arrangement.js `layerFor` writes the depth on the layer itself. */
+  .k-placed-scene:has(> [data-editing]){z-index:calc(var(--z-panels,200) + 60)!important}
   /* (2026-10-07) `--panel-halo` is derived by theme.js `panelHalo`: a moving theme's own `--board-halo`, exactly;
      on a still theme a halo the opposite of its words (the old dark halo smudged Nimrod light's dark words, and
      clear is the default now).
@@ -158,7 +181,36 @@
   .kiosk .k-stage .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
   .kiosk .k-stage .k-mod[data-panel-surface="veil"]{background:var(--panel-veil)}
   .kiosk .k-stage .k-mod[data-panel-surface="clear"]{background:transparent;
-    text-shadow:var(--panel-halo,var(--board-halo,0 1px 2px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6)))}
+    text-shadow:var(--words-edge-own,var(--panel-halo))}
+  /* *** WHAT IS ON A SEE-THROUGH PANEL IS SEE-THROUGH TOO (Mike, 2026-12-27, the concert stage on a small screen: "I would like the
+     buttons to be at least, I mean, preferably transparent ... slightly translucent, and just so you can tell that it's a button, and
+     see a little bit of the outline, maybe a drop shadow"; and of the weather's days, "Those don't even need any border"). ***
+     ONE LOOK, HERE. A button's own rule asks for it, and says what it is on a solid panel after the comma:
+       a button              background:var(--see-btn,var(--surface));border-color:var(--see-line,var(--border));
+                             text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none)
+       ...pressed or under a pointer                 background:var(--see-btn-on,var(--surface-alt))
+       a box that only shows something               background:var(--see-box,var(--surface));border-color:var(--see-none,var(--border))
+       a row with its own buttons in it              the same background, and its border kept, so what goes together shows
+     (`.n-btn` has it already.) A color that means something (chosen, right, wrong, the one to press) stays solid, with
+     `text-shadow:none`; so do a game's pieces and a box somebody types in. On a solid panel none of these is set, so nothing changes.
+     ASKED FOR BY EACH RULE, not one rule for every `button`: that would have to outweigh every module's own, chosen and right and
+     wrong included. 30 and 60 in 100 are picked by eye: enough tint to see a button by, and the words do not depend on it (they
+     have their edge, words_over.js). No blur behind them: a small computer would draw the moving scene twice. */
+  .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage .k-mod,
+  .kiosk .k-stage .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"]){
+    --see-btn:color-mix(in srgb,var(--surface) 30%,transparent);--see-btn-on:color-mix(in srgb,var(--surface-alt) 60%,transparent);
+    --see-line:color-mix(in srgb,var(--text) 55%,transparent);--see-words:var(--words-edge-own);--see-drop:0 2px 6px rgba(0,0,0,.35);
+    --see-box:transparent;--see-none:transparent;
+    /* a list's own highlight, drawn inside, since a list that scrolls cuts off what is outside its rows */
+    --see-on:inset 0 0 0 4px var(--scan-ring,var(--link)),inset 0 0 0 7px var(--bg)}
+  /* The one a switch or the keyboard is on: its ring has a band of the page's color under it, so it stands out from any picture. The
+     band is wider than the ring and its gap (5px and up); an outline is drawn over a shadow. */
+  .kiosk:is([data-panel-surface="veil"],[data-panel-surface="clear"]) .k-stage .k-mod:not([data-panel-surface="solid"]) :is(button,.n-btn):is(:focus-visible,.is-scan,[data-on="1"]),
+  .kiosk .k-stage .k-mod:is([data-panel-surface="veil"],[data-panel-surface="clear"]) :is(button,.n-btn):is(:focus-visible,.is-scan,[data-on="1"]){--see-drop:0 0 0 max(8px,2.4cqmin) var(--bg)}
+  /* A browser gives a button no shadow on its words, whatever its panel has. Weighs nothing, so any rule that says otherwise wins. */
+  :where(.k-mod button){text-shadow:inherit}
+  .kiosk .k-stage .k-mod[data-panel-surface="solid"],
+  .kiosk .k-placed-overlay > .k-pcell > .k-mod.k-mod.k-mod{--see-btn:initial;--see-btn-on:initial;--see-line:initial;--see-words:initial;--see-drop:initial;--see-box:initial;--see-none:initial;--see-on:initial}
   /* WHICH PANEL THE NEXT PRESS WILL ACT ON. Drawn on the CELL, outside the panel's own box, so
      it never covers the content — a ring over somebody's photograph would be the wrong trade.
      `outline` rather than `border` because a border would resize the cell and shift the grid
@@ -425,6 +477,9 @@
   .tb-actions.tb-game button:disabled{opacity:.6;font-weight:400;border-style:dashed;cursor:default}
   .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
   .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
+  /* The one chosen now (a page, a mode): a tick as well as the thicker edge. */
+  .tb-actions.tb-game button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px currentColor}
+  .tb-actions.tb-game button[aria-pressed="true"]:not([data-lit="1"])::before{content:"\2713\00a0"}
   .view > .v-dock-left,.view > .v-dock-right{position:absolute;top:0;bottom:0;width:min(420px,60%);
     z-index:var(--z-transport);pointer-events:none}
   .view > .v-dock-left{left:0}

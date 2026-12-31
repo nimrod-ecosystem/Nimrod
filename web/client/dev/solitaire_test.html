@@ -1095,12 +1095,12 @@ try {
     check('win points is bounded (a switch can reach every value)', (() => { const r = rows.find((x) => x.key === 'winPoints'); return r.min === 0 && r.max === 20 && r.step === 1; })());
   }
 
-  section('*** row 2.107: music - the shared rows, your Music folder by default, only while it is being played ***');
+  section('*** row 2.107: music - the shared rows, the same as other games by default, only while it is being played ***');
   {
     musicRowChecks({ check, manifest: getManifest(GAME), name: 'Solitaire' });
     check('it asks for the panel\'s speaker row, as every game with sound does', getManifest(GAME).routesSound === true);
-    await musicPlayChecks({ check, name: 'Solitaire', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, instanceId, saved }) => {
-      const t = mount({ saved, extra: { audio, makeAudioContext, instanceId } });
+    await musicPlayChecks({ check, name: 'Solitaire', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, gameSongs, instanceId, saved }) => {
+      const t = mount({ saved, extra: { audio, makeAudioContext, gameSongs, instanceId } });
       return { press: () => t.pub('next'), hide: () => t.inst.impl.onHide(), set: (p) => t.state.set(p), destroy: () => t.inst.destroy() };
     } });
   }

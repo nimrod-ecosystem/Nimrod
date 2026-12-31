@@ -49,7 +49,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1905",
+    "precision": "year",
+    "source": "https://lemelson.mit.edu/resources/frank-epperson"
+   }
   },
   {
    "kind": "fact",
@@ -165,7 +169,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1945",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.invent.org/blog/inventors/microwave"
+   }
   },
   {
    "kind": "fact",
@@ -177,6 +186,11 @@
      "url": "https://spectrum.ieee.org/a-history-of-the-microwave-oven",
      "title": "A History of the Microwave Oven",
      "publisher": "IEEE Spectrum"
+    },
+    {
+     "url": "https://www.invent.org/blog/inventors/microwave",
+     "title": "Who Invented the Microwave?",
+     "publisher": "National Inventors Hall of Fame"
     }
    ],
    "status": "verified",
@@ -202,7 +216,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1945",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.invent.org/blog/inventors/microwave"
+   }
   },
   {
    "kind": "fact",
@@ -244,7 +263,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1947",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Percy_Spencer"
+   }
   },
   {
    "kind": "fact",
@@ -256,6 +279,11 @@
      "url": "https://www.britannica.com/topic/Braille-writing-system",
      "title": "Braille",
      "publisher": "Encyclopaedia Britannica"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Braille",
+     "title": "Braille",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -281,7 +309,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1824",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Braille"
+   }
   },
   {
    "kind": "fact",
@@ -293,6 +325,11 @@
      "url": "https://www.britannica.com/topic/Braille-writing-system",
      "title": "Braille",
      "publisher": "Encyclopaedia Britannica"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Louis_Braille",
+     "title": "Louis Braille",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -318,7 +355,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1854",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Louis_Braille"
+   }
   },
   {
    "kind": "fact",
@@ -355,7 +396,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1837",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Braille"
+   }
   },
   {
    "kind": "fact",
@@ -372,6 +417,11 @@
      "url": "https://en.wikipedia.org/wiki/Super_Soaker",
      "title": "Super Soaker",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/innovation/accidental-invention-super-soaker-180972428/",
+     "title": "The Accidental Invention of the Super Soaker",
+     "publisher": "Smithsonian Magazine"
     }
    ],
    "status": "verified",
@@ -397,7 +447,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1982",
+    "precision": "year",
+    "source": "https://www.smithsonianmag.com/innovation/accidental-invention-super-soaker-180972428/"
+   }
   },
   {
    "kind": "fact",
@@ -434,7 +488,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1991",
+    "precision": "year",
+    "source": "https://www.invent.org/inductees/lonnie-johnson"
+   }
   },
   {
    "kind": "fact",
@@ -513,7 +571,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1991",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Trojan_Room_coffee_pot"
+   }
   },
   {
    "kind": "fact",
@@ -550,7 +612,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1993",
+    "to": "2001",
+    "precision": "year",
+    "source": "https://www.historyofinformation.com/detail.php?id=1507"
+   }
   },
   {
    "kind": "fact",
@@ -567,6 +634,11 @@
      "url": "https://kids.britannica.com/students/assembly/view/208109",
      "title": "first computer mouse",
      "publisher": "Britannica Kids"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Computer_mouse",
+     "title": "Computer mouse",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -592,7 +664,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1964",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Computer_mouse"
+   }
   },
   {
    "kind": "fact",
@@ -604,6 +680,11 @@
      "url": "https://invention.si.edu/invention-stories/mother-all-demos",
      "title": "The Mother of All Demos",
      "publisher": "Smithsonian Lemelson Center"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Computer_mouse",
+     "title": "Computer mouse",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -629,7 +710,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1960",
+    "precision": "decade",
+    "source": "https://en.wikipedia.org/wiki/Computer_mouse"
+   }
   },
   {
    "kind": "fact",
@@ -646,6 +731,11 @@
      "url": "https://www.computinghistory.org.uk/det/5403/Douglas-Engelbart-Invents-the-Mouse/",
      "title": "Douglas Engelbart invents the mouse",
      "publisher": "Centre for Computing History"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Computer_mouse",
+     "title": "Computer mouse",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -671,7 +761,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1970-11",
+    "precision": "month",
+    "note": "when the patent was granted",
+    "source": "https://en.wikipedia.org/wiki/Computer_mouse"
+   }
   },
   {
    "kind": "fact",
@@ -713,7 +808,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1968",
+    "to": "1974",
+    "precision": "year",
+    "source": "https://www.invent.org/blog/trends-stem/who-invented-post-it-notes"
+   }
   },
   {
    "kind": "fact",
@@ -755,7 +855,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1957",
+    "precision": "year",
+    "source": "https://www.huffpost.com/entry/bubble-wrap-wallpaper_n_56a65965e4b0404eb8f24f6d"
+   }
   },
   {
    "kind": "fact",
@@ -930,7 +1034,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1979",
+    "precision": "year",
+    "source": "https://lemelson.mit.edu/resources/bette-graham"
+   }
   },
   {
    "kind": "fact",
@@ -1112,6 +1220,11 @@
      "url": "https://www.computerhistory.org/revolution/memory-storage/8/233",
      "title": "The First Disk Drive: RAMAC 350",
      "publisher": "Computer History Museum"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Hard_disk_drive",
+     "title": "Hard disk drive",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -1136,7 +1249,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1956",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Hard_disk_drive"
+   }
   },
   {
    "kind": "fact",
@@ -1866,6 +1983,11 @@
      "url": "https://en.wikipedia.org/wiki/Barcode",
      "title": "Barcode",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/innovation/history-bar-code-180956704/",
+     "title": "The History of the Bar Code",
+     "publisher": "Smithsonian Magazine"
     }
    ],
    "status": "verified",
@@ -1890,7 +2012,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1949-01",
+    "precision": "month",
+    "source": "https://www.smithsonianmag.com/innovation/history-bar-code-180956704/"
+   }
   },
   {
    "kind": "fact",

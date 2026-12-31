@@ -28,8 +28,8 @@ import { createAim } from '../aim.js';
 import { createInputBus } from '../input.js';
 import { attachPointer } from '../input_pointer.js';
 import { createDefaultRegistry, CURSOR_ACTIONS, CURSOR_TOPICS, verbTopic } from '../actions.js';
-import { attachCursorDrive, CURSOR_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom, GLIDE_STALE_MS } from '../cursor_drive.js';
-import { SYSTEM_DRAWN } from '../cursor.js';
+import { attachCursorDrive, CURSOR_DEVICE, STICK_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom, GLIDE_STALE_MS } from '../cursor_drive.js';
+import { mountCursor, IDLE_BY_DEVICE, SYSTEM_DRAWN, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from '../cursor.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 
@@ -48,6 +48,22 @@ const stage = document.getElementById('stage');
 
 try {
   const W = window.innerWidth, H = window.innerHeight, S = Math.min(W, H);
+
+  section('whose cursor it is (row 2.913)');
+  {
+    const J = JSON.stringify;
+    const person = { show: 'always', size: 80 };
+    check('*** nothing set here: the person\'s cursor, on every screen of theirs ***', cursorInForce({ own: {}, person, device: { size: 20 } }).size === 80 && !cursorIsHere({}));
+    check('*** a cursor set on a screen before this stays as it was ***', cursorInForce({ own: { size: 60 }, person }).size === 60 && cursorIsHere({ size: 60 }));
+    check('a pick is the person\'s', J(cursorPick({ size: 90 }, { own: {}, person })) === J({ person: { show: 'always', size: 90 } }));
+    check('...or this screen\'s, where it has its own', J(cursorPick({ size: 90 }, { own: { size: 60 }, person })) === J({ own: { size: 90 } }));
+    check('...or kept on the screen and the device, with nobody known', J(cursorPick({ size: 90 }, { own: {}, device: {} })) === J({ own: { size: 90 }, device: { size: 90 } }));
+    const here = cursorWhere('here', { own: { stepSmall: 9 }, person });
+    check('"Only on this screen" keeps the one showing, and leaves the person\'s alone', here.own.size === 80 && here.own.show === 'always' && !here.person && cursorIsHere(here.own));
+    const all = cursorWhere('all', { own: { ...here.own, size: 120 }, person });
+    check('"On all my screens" gives them this one, and the screen keeps only how far a spoken move goes',
+      all.person.size === 120 && J(all.own) === J({ stepSmall: 9 }), J(all));
+  }
 
   section('moving: a bit, a lot, and held to the screen');
   {
@@ -176,7 +192,8 @@ try {
     const full = (S * CURSOR_DRIVE_DEFAULTS.glideSpeed / 100) * 0.1;
     check('*** pushed all the way: glideSpeed% of the shorter side a second (a tenth of one here) ***',
       near(aim.latest().x, 0.5 + full / W, 1e-4) && near(aim.latest().y, 0.5, 1e-9), `${aim.latest().x}`);
-    check('...as the command cursor, so the big cursor draws it', aim.latest().device === CURSOR_DEVICE);
+    check('...as its own device, so the big cursor draws it and can fade it',
+      aim.latest().device === STICK_DEVICE && !SYSTEM_DRAWN.includes(STICK_DEVICE));
     let x1 = aim.latest().x;
     d.glide({ x: 2, y: 0 }); t += 100; d.step();
     check('*** half a push goes a quarter as fast (the speed is the square of the push) ***', near(aim.latest().x - x1, full / 4 / W, 1e-4));
@@ -217,6 +234,41 @@ try {
     d.destroy();
     check('destroy stops a glide', !d.gliding);
     b.remove();
+  }
+
+  section('(2026-12-27) the joystick: its circle fades once the stick has been still');
+  {
+    const bus = createBus();
+    const aim = createAim({ bus });
+    const root = document.createElement('div');
+    document.body.append(root);
+    let cfg = {}, t = 1000, timer = null;
+    const cur = mountCursor(root, { bus, aim, settings: () => cfg,
+      setTimer: (fn, ms) => (timer = { fn, at: t + ms }), clearTimer: (h) => { if (timer === h) timer = null; } });
+    const wait = (ms) => { t += ms; if (timer && t >= timer.at) { const f = timer.fn; timer = null; f(); } };
+    const d = attachCursorDrive({ bus, aim, now: () => t, every: () => 1, stopEvery: () => {} });
+    const push = () => { d.glide({ x: 1, y: 0 }); t += 50; d.step(); d.glide({ x: 0, y: 0 }); };
+    const FADE = IDLE_BY_DEVICE[STICK_DEVICE];
+    push(); wait(FADE - 1);
+    check('still there just before the time is up', cur.isVisible());
+    push(); wait(FADE - 1);
+    check('a push starts the time again', cur.isVisible());
+    wait(2);
+    check('*** the stick still that long: the circle goes ***', !cur.isVisible());
+    const x = aim.latest().x;
+    d.down();
+    check('*** a press shows it again, in the same place ***', cur.isVisible() && aim.latest().x === x);
+    d.up(); wait(FADE + 1); push();
+    check('...and so does a push, going on from there', cur.isVisible() && aim.latest().x > x);
+    cfg = { idleMs: 0 }; push(); wait(FADE * 10);
+    check('*** "never fade", set by the person, is kept ***', cur.isVisible());
+    cfg = { idleMs: FADE * 2 }; push(); wait(FADE + 1);
+    const later = cur.isVisible(); wait(FADE);
+    check('...and so is a time of their own', later && !cur.isVisible());
+    cfg = {};
+    bus.publish(CURSOR_TOPICS.move, { dir: 'left', size: 'small' }); wait(FADE * 10);
+    check('*** a cursor moved by voice or a switch stays ***', cur.isVisible());
+    d.destroy(); cur.destroy(); root.remove();
   }
 } catch (err) {
   check(`the suite ran to the end (${err && err.message})`, false, String(err && err.stack));

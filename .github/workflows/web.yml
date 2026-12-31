@@ -41,6 +41,15 @@ on:
     paths: ['web/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
+# A NEW PUSH TO A SIDE BRANCH STOPS THAT BRANCH'S OLDER RUN (2026-12-28). A run is nine jobs and the free plan does twenty at once
+# for the whole account, so with many branches the queue grew to about 25 runs, some of them testing commits already replaced.
+# Only the newest commit of a side branch is ever joined, so an older run's answer is no use to anybody.
+# MAIN IS LEFT OUT: each commit there was live, and its run is the record of whether it was good. It gets a group of its own per
+# run, because in a shared group GitHub drops a WAITING run for a newer one even when cancel-in-progress is false.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -92,7 +101,7 @@ jobs:
             exit 1
           fi
 
-      # Every eighth suite, so the slow ones (kiosk and its neighbours by name) land on different machines.
+      # Evened out by how long each suite took here before (suite_parts.py), which stops if any suite would be left out.
       - name: Run this part of the dev/*_test.html suites
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
@@ -102,13 +111,18 @@ jobs:
           SUITE_WAIT: '1200'      # seconds for one suite: idle_cost mounts every module and says it takes about eight minutes
           PART: ${{ matrix.part }}
         run: |
-          names=$(ls web/client/dev/*_test.html | sed 's#.*/##; s/_test\.html$//' | awk -v p="$PART" 'NR % 8 == p - 1')
+          names=$(python web/tools/suite_parts.py "$PART" 8)
           status=0
           python web/tools/run_suite.py $names > suites.log 2>&1 || status=$?
           cat suites.log
           # What the report page said (theme_missing: what some themes are missing), as a notice ship.py can read. It fails nothing.
           said=$(grep '^note    ' suites.log | cut -c9- | cut -c1-600 | head -60 || true)
           [ -z "$said" ] || echo "::notice title=Missing for some themes::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          # Which suites reached for the browser's own voice typing (quiet_browser.py's stand-in hears nothing). It fails nothing.
+          said=$(grep '^voice   ' suites.log | cut -c9- | cut -c1-300 | head -40 || true)
+          [ -z "$said" ] || echo "::notice title=Voice typing started::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          # How long each took, for suite_parts.py --learn: the logs need a sign-in to read, and this does not.
+          echo "::notice title=Seconds for each suite::$(grep '^took    ' suites.log | cut -c9-)"
           if [ "$status" -ne 0 ]; then
             said=$(grep -E '^ *FAIL|^lint .*FAIL' suites.log | cut -c1-400 | head -40)
             [ -n "$said" ] || said=$(tail -5 suites.log | cut -c1-300)
@@ -143,12 +157,15 @@ jobs:
       - name: Install server dependencies
         run: pip install -r web/server/requirements.txt
 
-      - name: Run every web/server/test_*.py
+      # The speech program's own tests too (2026-12-27): fake engines, so no Whisper, no torch and no microphone, and what they
+      # need (fastapi, httpx, websockets) is in the server's list already. Its few checks of real models skip where there are none.
+      # And the Home Assistant bridge's (2026-12-29), against a pretend Home Assistant: plain Python, nothing to install.
+      - name: Run every web/server/test_*.py, the speech program's, and the Home Assistant bridge's
         working-directory: web/server
         run: |
           bad=''
-          for f in test_*.py; do
-            t=${f%.py}
+          for f in test_*.py ../speech_service/test_*.py ../kiosk_installer/deploy/test_ha_bridge.py; do
+            t=$(basename "$f" .py)
             # Ten minutes for one file: the slowest is well under that on a home computer, and a stuck one should not hold the rest.
             r=0; timeout 600 python "$f" > "$t.log" 2>&1 || r=$?
             echo "$t: exit $r, $(tail -1 "$t.log")"

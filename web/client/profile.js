@@ -226,6 +226,18 @@ export function createProfilesClient({ user, baseURL = '' }) {
     stateURL:  (pid, key) => `${baseURL}/api/profiles/${pid}/state/${key}`,
     eventsURL: (pid, stream) => `${baseURL}/api/profiles/${pid}/events/${stream}`,
 
+    // Which of these recordings another panel still names, on any dashboard of this login's own (a copy names the same ones).
+    // `keys`: the asking panel's own rows on `pid`, left out. Throws when it cannot be answered.
+    soundsUsed: async (files, { pid = '', keys = [] } = {}) => {
+      const used = [], most = 100;       // app.py SOUNDS_ASKED_MOST
+      for (let i = 0; i < files.length; i += most) {
+        used.push(...(await fetch(`${baseURL}/api/board-sounds/used`, {
+          method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ files: files.slice(i, i + most), profile: pid, keys }),
+        }).then(json)).used);
+      }
+      return used;
+    },
+
     // Per-PERSON, not per screen. For things that describe a body rather than one of
     // their screens — input bindings above all: which switch someone uses and how long
     // they can hold it is true everywhere, and re-entering it per screen is exactly the
@@ -265,6 +277,8 @@ export function createProfilesClient({ user, baseURL = '' }) {
     speechCheckerURL: () => `${baseURL}/api/me/speech-checker`,
     // (row 2.781) The account's own theme (account_look.py): one row for the whole login, the same shape.
     accountLookURL: () => `${baseURL}/api/me/look`,
+    // (row 2.878) What was saved as a module in the Module Maker (made_modules.py): one row for the whole login, the same shape.
+    madeModulesURL: () => `${baseURL}/api/me/made`,
     // The account's screens (GET /api/screens): names and short ids, `this` on the one asking; never a secret.
     // `can_change`: false from a screen in a room (it may read, not change).
     screens: () => fetch(`${baseURL}/api/screens`, { headers: authHeaders(user) }).then(json),

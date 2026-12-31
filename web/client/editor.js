@@ -80,8 +80,9 @@
 // and ›, so a switch does everything a pointer can. The view keeps running underneath, and the host closes it after its
 // own wait with no press (kiosk.js `editIdleMs`). Every change is saved as it is made: closing loses nothing.
 
+import { mountWiresPanel } from './wires_panel.js';
 import { openDashboardEditor } from './dashboard_editor.js';
-import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC } from './edit_mode.js';
+import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC, ADDED_EVENT } from './edit_mode.js';
 import { displayValue, fieldValue } from './settings_fields.js';
 // (row 2.145 step 5) The site's default and a person's own: pure, no fetch.
 import { SITE_DEFAULT_WORDS, isChanged, changedFields, siteDefaultValue, putBackPatch, putBackAllPatch, undoPatchFor,
@@ -347,6 +348,7 @@ export function openSceneEditor(opts = {}) {
       <button type="button" class="se-btn n-btn is-soft em-btn em-done" data-se="done">Done</button>
       ${TOOLS.map((t) => `<button type="button" class="se-btn n-btn is-soft em-btn" data-se="${t}">${TOOL_LABELS[t]}</button>`).join('')}
       <button type="button" class="se-btn n-btn is-soft em-btn" data-se="words" aria-pressed="false">${EDITOR_WORDS.showWords}</button>
+      ${dashOpts?.wiring ? '<button type="button" class="se-btn n-btn is-soft em-btn" data-se="wires" aria-expanded="false">Wires</button>' : ''}
       <button type="button" class="se-btn n-btn is-soft em-btn" data-se="list" aria-expanded="true">Hide the list</button>
       <span class="se-status" role="status" aria-live="polite" data-se-status></span>
       <span class="se-why" data-se-why></span>
@@ -760,7 +762,7 @@ export function openSceneEditor(opts = {}) {
   }
   function addInto(panelId) {
     try { arr.editPanel(panelId, true); arr.editSelect(null); } catch (err) { console.error('editor: add', err); return; }
-    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:1"]');
+    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:p"]');
     if (!b) return;
     if (scanKey !== null) { scanKey = keyOf(b); paint(); }
     try { b.focus({ preventScroll: true }); } catch { /* not focusable */ }
@@ -851,6 +853,7 @@ export function openSceneEditor(opts = {}) {
     const top = !sameThing || (asks && !askingPrev) ? 0 : askingPrev && !asks ? topBefore : insTop;
     askingPrev = asks;
     insEl.toggleAttribute('data-se-asking', asks);
+    box.toggleAttribute('data-se-asks', asks);
     drawBar(node, editing);
     drawTree();
     drawInspector(node, editing);
@@ -1317,11 +1320,11 @@ export function openSceneEditor(opts = {}) {
     scanIdx = n;
     return paint();
   }
-  const picker = () => doc.querySelector('.pp-dialog')?.ppSwitch || null;
+  const picker = () => doc.querySelector('.pp-dialog, .chp-dialog')?.ppSwitch || null;
   const scan = {
     stops: () => stops(),
     current: () => current(),
-    // The picture picker over the page (picture_picker.js) takes the switch while it is open: nothing else can reach it.
+    // A picker over the page (picture_picker.js, choice_picker.js) takes the switch while it is open: nothing else can reach it.
     next: () => (picker() ? picker().next() : step(1)),
     prev: () => (picker() ? picker().prev() : step(-1)),
     select() {
@@ -1336,6 +1339,7 @@ export function openSceneEditor(opts = {}) {
     back() {
       if (closed) return false;
       if (picker()) { picker().back(); return true; }
+      if (wires) { if (!wires.panel.back()) showWires(false); paint(); return true; }
       if (editingNow()) { leaveEditMode(); render(); return true; }
       // (step 3) Out of chosen words to the dashboard's row, as out of edit mode's choice.
       if (WORDS_LOCAL.has(tree?.nodes.get(selectedId)?.kind)) { chosenLocal = ROOT_ID; render(); return true; }
@@ -1348,12 +1352,27 @@ export function openSceneEditor(opts = {}) {
   // =====================================================================================================
   // EVENTS.
   // =====================================================================================================
+  // WIRES (row 2.878; wires_panel.js): in the place of the list and the inspector until pressed again. Same walk, same Back.
+  let wires = null;
+  function showWires(on) {
+    const main = box.querySelector('.se-main');
+    if (!on) { wires?.panel.destroy(); wires?.el.remove(); wires = null; } else if (!wires) {
+      const el = doc.createElement('div');
+      el.className = 'se-wirebox';
+      main.after(el);
+      wires = { el, panel: mountWiresPanel(el, { wiring: dashOpts.wiring, onActivity: activity }) };
+    }
+    main.hidden = !!wires;
+    barEl.querySelector('[data-se="wires"]')?.setAttribute('aria-expanded', String(!!wires));
+    paint();
+  }
   barEl.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button[data-se]') : null;
     if (!b || b.disabled || !barEl.contains(b)) return;
     const id = b.dataset.se;
     if (id === 'done') { close('done'); return; }
     if (id === 'words') { setWords(!wordsOn); activity(); return; }
+    if (id === 'wires') { showWires(!wires); activity(); return; }
     if (id === 'list') {
       const show = treeEl.hidden;
       treeEl.hidden = !show;
@@ -1411,6 +1430,7 @@ export function openSceneEditor(opts = {}) {
     else if (b.dataset.seW === 'copy') copyWords();
     else if (b.dataset.seW === 'save') saveWordsAsDefault();
   });
+  insEl.addEventListener(ADDED_EVENT, () => laterFollow());
   insEl.addEventListener('keydown', (e) => {
     const ta = e.target instanceof Element && e.target.matches('[data-se-words]') ? e.target : null;
     if (!ta) return;
@@ -1622,6 +1642,12 @@ export function ensureSceneCss(doc = (typeof document !== 'undefined' ? document
 .se-why{flex-basis:100%;color:var(--text-soft,var(--text));font-size:.85rem}
 .se-why:empty,.se-status:empty{display:none}
 .se-main{flex:1;min-height:0;display:flex;gap:8px;align-items:stretch}
+.se-main[hidden]{display:none}
+.se-wirebox{flex:1;min-height:0;overflow:auto}
+.se-wire-pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.se-wires{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.se-wires li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.se-wires li>span{flex:1 1 14em}
 .se-tree{flex:none;width:min(240px,35%);overflow:auto;padding:6px;box-sizing:border-box}
 .se-tree[hidden]{display:none}
 .se-gap{flex:1;min-width:0}
@@ -1650,6 +1676,11 @@ html[data-se-words-shown] [data-wording-changed]{outline:3px double var(--focus,
   .se-main{flex-direction:column}
   .se-tree{width:auto;max-height:30%}
   .se-ins{width:auto;max-height:45%}
+  /* A question has the room it needs, so its answers are in view under it (2026-12-30: 22px too tall on GitHub, so the question had scrolled up to show
+     Cancel). The list of things makes way until it is answered: only the answers can be reached then. */
+  .se[data-se-asks] .se-tree{display:none}
+  .se[data-se-asks] .se-ins{flex:0 1 auto;max-height:none}
+  .se[data-se-asks] .se-why{max-height:2.8em;overflow:auto}
   .se[data-se-part] .se-tree{flex:none;height:58px;max-height:none}
   .se[data-se-part] .se-why{max-height:2.8em;overflow:auto}
 }`;

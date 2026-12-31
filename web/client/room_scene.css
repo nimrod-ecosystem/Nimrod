@@ -77,14 +77,15 @@
 /* ---------- MOTION: all of it inside the guard (Design, rule 6). Durations are Design's. ---------- */
 .rm-flame, .rm-leaf{ transform-origin: 50% 100%; }
 .rm-curtain{ transform-origin: 50% 0; }
+/* pl-swell, pl-glow and pl-sway are the shared ones (page_motion.js; room_scene.js puts them on the page). */
 @media (prefers-reduced-motion: no-preference){
-  .rs .rm-flame{ animation: rmFlame calc(2.6s * var(--rs-slow)) ease-in-out infinite alternate; }
+  .rs .rm-flame{ --pl-from: 1, 1; --pl-to: .9, 1.1; animation: pl-swell calc(2.6s * var(--rs-slow)) ease-in-out infinite alternate; }
   .rs .rm-flame.b{ animation-duration: calc(3.4s * var(--rs-slow)); animation-delay: -1.2s; }
   .rs .rm-flame.c{ animation-duration: calc(2.1s * var(--rs-slow)); animation-delay: -.7s; }
-  .rs .rm-glow{ animation: rmGlow calc(7s * var(--rs-slow)) ease-in-out infinite alternate; }
+  .rs .rm-glow{ --pl-from: .62; --pl-to: .86; animation: pl-glow calc(7s * var(--rs-slow)) ease-in-out infinite alternate; }
   .rs .rm-curtain{ animation: rmSway calc(9s * var(--rs-slow)) ease-in-out infinite alternate; }
   .rs .rm-curtain.b{ animation-duration: calc(11s * var(--rs-slow)); animation-delay: -3s; }
-  .rs .rm-leaf{ animation: rmLeaf calc(8s * var(--rs-slow)) ease-in-out infinite alternate; }
+  .rs .rm-leaf{ --pl-from: -2.5deg; --pl-to: 2.5deg; animation: pl-sway calc(8s * var(--rs-slow)) ease-in-out infinite alternate; }
   .rs .rm-leaf.b{ animation-duration: calc(10s * var(--rs-slow)); animation-delay: -4s; }
   .rs .rm-steam{ animation: rmSteam calc(6s * var(--rs-slow)) ease-out infinite; }
   .rs .rm-steam.b{ animation-delay: -3s; }
@@ -106,10 +107,7 @@
    clock (room_scene.js) stops with it; nothing jumps when it comes back except to where it would be. */
 .rs[data-paused] *, .rs[data-paused] *::before, .rs[data-paused] *::after{ animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce){ .rs .rs-sec{ display: none; } }
-@keyframes rmFlame{ from{ transform: scale(1,1); } to{ transform: scale(.9,1.1); } }
-@keyframes rmGlow{ from{ opacity: .62; } to{ opacity: .86; } }
 @keyframes rmSway{ from{ transform: skewX(-1.2deg); } to{ transform: skewX(1.4deg); } }
-@keyframes rmLeaf{ from{ transform: rotate(-2.5deg); } to{ transform: rotate(2.5deg); } }
 @keyframes rmSteam{ 0%{ opacity: 0; transform: translateY(0) scale(.8); } 30%{ opacity: .55; } 100%{ opacity: 0; transform: translateY(-26px) scale(1.5); } }
 @keyframes rsRing{ from{ transform: scale(.6); opacity: .95; } to{ transform: scale(1.5); opacity: 0; } }
 
@@ -147,6 +145,15 @@
 .rs-mount > .rs-slot{ inset: 0; pointer-events: auto; }
 .rs-mount > .rs-slot-card{ background: var(--rs-card-bg); border: 6px solid var(--rs-card-edge); box-sizing: border-box;
   box-shadow: var(--rs-card-shade); border-radius: 10px; text-transform: none; letter-spacing: 0; }
+/* A SPOT (room_presets.js): the picture already draws it, so it is square at the corners and, empty, says nothing until it is edited. */
+.rs-mount[data-spot]{ border-radius: 0; }
+.rs-mount[data-spot] > .rs-slot-card{ border-radius: 0; }
+.rs-mount[data-spot] > .rs-slot:empty{ pointer-events: none; }
+:not([data-editing]) > .rs .rs-mount[data-spot] > .rs-slot-card{ display: none; }
+.rs-fill{ position: absolute; inset: 0; }
+.rs-fill:empty{ display: none; }
+/* With a spot as big as the screen, a press goes through the empty drawing to the panel in it. */
+.rs[data-fill] > .rs-pan{ pointer-events: none; }
 .rs-mount > .rs-slot-card b{ display: block; font-size: 18px; color: var(--rs-card-ink); }
 .rs-mount > .rs-slot-card small{ display: block; font-size: 11px; font-weight: 400; color: var(--rs-card-sub); }
 

@@ -256,7 +256,8 @@ function defaultFor(field, values) {
 // An option may also carry what the choice PICKER previews it with (choice_picker.js, 2026-10-02):
 // `swatch` (a colour or a list of them), `font` (a CSS family), `thumb` (a picture URL), and a `hint`
 // (a few words under its name). Carried through untouched; nothing here reads them.
-const OPTION_EXTRAS = ['hint', 'swatch', 'font', 'thumb'];
+// `offList`: a value the row can hold and name but does not offer (theme.js themeOptions): no list, dropdown or step lands on it.
+const OPTION_EXTRAS = ['hint', 'swatch', 'font', 'thumb', 'offList', 'group'];
 function normalizeOptions(raw) {
   const out = [];
   const seen = new Set();
@@ -318,6 +319,10 @@ export const CHOOSE_MODE_FIELD = Object.freeze({
     Object.freeze({ value: 'step', label: 'Step through (for a switch): each press moves to the next' }),
   ]),
 });
+/** The mode in force on this page, for a view with no host to ask (edit_mode.js, whose options are drawn in five places). The page's kiosk says how to read it. */
+let modeReader = null;
+export function sayChooseMode(read) { modeReader = typeof read === 'function' ? read : null; }
+export function chooseModeHere() { try { return chooseModeOf(modeReader?.()); } catch { return DEFAULT_CHOOSE_MODE; } }
 /** A stored value (or a host's answer) as one of CHOOSE_MODES; anything else is the default. */
 export function chooseModeOf(v) {
   return CHOOSE_MODES.includes(v) ? v : DEFAULT_CHOOSE_MODE;
@@ -351,9 +356,26 @@ export function chooseModeFrom(stored, { switchSetUp = false } = {}) {
   if (switchSetUp) return { mode: 'step', picked: false, why: CHOOSE_MODE_WHY.switch };
   return { mode: DEFAULT_CHOOSE_MODE, picked: false, why: null };
 }
+// *** A CHOICE THAT ADDS SOMETHING (`adds: true`: a room's, a town's and a village's "Add a piece"). *** It has no value to be set to: taking an
+// option DOES something, so stepping through them would do every one on the way (it did until 2026-12-30: › put in a Sofa at once, and all the
+// pieces between the first and the last could not be reached). So it opens the list for everybody, in "step through" too, where a switch walks it.
+// *** A CHOICE THAT DOES SOMETHING THERE AND THEN (`acts: true`). *** It has a value, but every one passed on the way costs something: a game started again,
+// a panel moved, another place opened. The list for everybody, for the same reason. An ordinary setting (a look, a size) is not one: seeing each go by is how
+// somebody chooses it. `adds` is one of these too.
+/** What the list for this field offers. `thumbOf(value)` is asked only here, as the list opens: drawing every piece at every redraw is work for nothing. */
+export function listOptions(field) {
+  const all = field?.options || [];
+  if (!field?.adds) return all;
+  return all.filter((o) => o.value !== '').map((o) => {
+    let thumb = o.thumb || '';
+    try { thumb = thumb || field.thumbOf?.(o.value) || ''; } catch (err) { console.warn('settings: no picture of', o.value, err); }
+    return thumb ? { ...o, thumb } : o;
+  });
+}
 /** Does a press on this field open the choice picker (true) or step it (false)? Pure. */
 export function opensPicker(field, { mode = DEFAULT_CHOOSE_MODE, over = PICKER_OVER } = {}) {
   if (!field || field.kind !== 'choice' || field.readOnly || !field.cycleable) return false;
+  if (field.acts) return true;
   if (chooseModeOf(mode) === 'step') return false;
   if (field.picker === true) return true;
   if (field.picker === false) return false;
@@ -412,7 +434,7 @@ export function segmentUnits(options = []) {
 }
 /** Which pointer control a row draws beside it: `{ kind, fit? }` or null. Pure. */
 export function pointerControl(field, { mode = DEFAULT_CHOOSE_MODE } = {}) {
-  if (!field || field.readOnly || !field.cycleable) return null;
+  if (!field || field.readOnly || !field.cycleable || field.adds) return null;   // `adds`: nothing is chosen now to show, and the row itself opens the list
   if (chooseModeOf(mode) === 'step') return null;
   if (field.kind === 'toggle') return { kind: 'switch' };
   if (field.kind === 'number') return isNum(field.min) && isNum(field.max) && field.min < field.max ? { kind: 'slider' } : null;
@@ -509,6 +531,9 @@ export function normalizeField(raw = {}) {
     f.picker = raw.picker === true ? true : (raw.picker === false ? false : null);
     // What the picker previews an option with when the option does not say ('theme': its colours).
     f.preview = typeof raw.preview === 'string' && raw.preview ? raw.preview : null;
+    f.acts = raw.acts === true || raw.adds === true;
+    f.adds = raw.adds === true;                                          // (listOptions, above)
+    f.thumbOf = typeof raw.thumbOf === 'function' ? raw.thumbOf : null;
     if (options.length >= 2) f.cycleable = true;
     // NOT AN ERROR, AND NOT HIDDEN. "No photo source connected" is a state a real screen sits
     // in, and the row saying so is the only place a caregiver learns it.
@@ -579,6 +604,8 @@ export function normalizeField(raw = {}) {
     f.opens = true;
   } else {
     f.default = raw.default === undefined ? '' : String(raw.default);
+    // (A dashboard's Save leaves it out of its file: home_dashboard.js `secretNames`. One that is not in a module's manifest or in
+    // SPEECH_PASS_FIELDS has to have a name PRIVATE_KEY there knows.)
     // `secret: true` -- a key or token. Mike, 2026-09-28: "mask it". Anyone at a shared or bedside
     // screen can open the menu, so the row shows only the last four characters, the text box opens
     // EMPTY (the value is never put into the page), and saving an empty box keeps what is there.
@@ -716,7 +743,7 @@ export function stepValue(field, current, dir = 1) {
   }
 
   if (field.kind === 'choice') {
-    const opts = field.options || [];
+    const opts = (field.options || []).filter((o) => !o.offList);
     if (!opts.length) return current;
     const at = opts.findIndex((o) => o.value === current);
     // A STORED VALUE THAT IS NOT IN THE LIST TAKES ONE PRESS TO BECOME VALID AGAIN. It happens
@@ -904,6 +931,11 @@ export function fieldItems(fields = [], {
           })).catch((err) => console.warn('settings: could not open the picture picker', err));
           return;
         }
+        if (f.acts && f.cycleable && onStep) {
+          import('./choice_picker.js').then((m) => m.openChoiceDialog({ ...item.choice, onPick: (v) => { item.commit(v); } }))
+            .catch((err) => console.warn('settings: could not open the list', err));
+          return;
+        }
         if (!f.cycleable || !onStep) return;
         const now = fieldValue(f, read() || {});
         onStep(f.key, stepValue(f, now, dir), f);
@@ -999,7 +1031,7 @@ export function fieldItems(fields = [], {
     // (`opensPicker`, with the person's mode) - so `run()` stays the step it always was, for every host
     // and suite that presses a row by calling it.
     if (f.kind === 'choice' && f.cycleable && !f.readOnly) {
-      item.choice = { options: f.options, value, title: f.label, key: f.key, preview: f.preview };
+      item.choice = { get options() { return listOptions(f); }, value, title: f.label, key: f.key, preview: f.preview };
     }
     // What the picker needs to open on this row: what is chosen now, where to choose from, whether
     // "No picture" is offered, and its title (the row's own label, so it says what it is for).

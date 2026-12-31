@@ -22,8 +22,8 @@
 // point. 0 turns it off. Being played: game_start.js createPlayWatch.
 //
 // MUSIC (row 2.107, 2026-10-31; Mike: "What happened to adding music to the games?"): the same rows as every game with
-// music (game_music_host.js), YOUR MUSIC by default like the other building and action games - nothing here is said
-// aloud or listened for, and with no music in the Nimrod Music folder it is the quiet hum. It plays exactly while the
+// music (game_music_host.js), THE SAME AS OTHER GAMES by default like the other building and action games - nothing here is said
+// aloud or listened for. It plays exactly while the
 // game is being played (the play watch: from a press until a pause, a rest, the panel hiding or IDLE_MS with none).
 
 import { keepStats } from '../kept_stats.js';
@@ -32,7 +32,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
@@ -58,8 +57,8 @@ export const VOICE = Object.freeze({ ...START_VOICE });
 
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', level: 1, from: 'levels', how: 'level', colours: true, lightMs: 2000, sounds: true, buildPoints: 1,
-  // Row 2.107: your Music folder, else the quiet hum (game_music_host.js; the header argues the default).
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
+  // Row 2.107: the screen's "Music in games" (game_music_host.js; the header argues the default).
+  music: 'same', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Models built this game. A Scoreboard on the same screen can show it instead.' }),
@@ -108,7 +107,7 @@ const CSS = `
 .bi-pic>svg,.bi-choice>svg{position:absolute;inset:0;width:100%;height:100%}
 .bi-work{min-height:0;position:relative}
 .bi-choices{height:100%;display:grid;gap:.5rem;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.bi-choice{position:relative;min-height:6rem;border-radius:12px;border:3px solid var(--border, #8a8470);background:var(--surface);cursor:pointer;padding:0}
+.bi-choice{position:relative;min-height:6rem;border-radius:12px;border:3px solid var(--see-line,var(--border, #8a8470));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);cursor:pointer;padding:0}
 .bi-choice[data-lit="1"]{outline:5px solid var(--scan-ring, var(--focus, currentColor));outline-offset:3px;box-shadow:0 0 0 3px var(--surface)}
 .bi-choice[data-tried]{opacity:.4;cursor:default}
 .bi-choice .bi-num{position:absolute;left:.4rem;top:.3rem;font:800 1.1rem/1 var(--font);color:var(--text-strong, var(--text))}
@@ -465,8 +464,7 @@ registerModule(
         if (first.ownScore !== undefined) cfg.ownScore = first.ownScore;
         level = cfg.level;
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
-        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${ctx.instanceId || 'bi'}`, cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${ctx.instanceId || 'bi'}`, cfg: () => cfg });
         loadTarget();
         // Row 2.97: "Its sound comes out of" (the Sound tab) sends this game's sound to that speaker.
         unSpeaker = followPanelSpeaker(state, () => [tones, musicHost?.music]);

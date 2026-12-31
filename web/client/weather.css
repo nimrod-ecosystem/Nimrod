@@ -36,13 +36,16 @@
 .wx-words{font-size:clamp(18px, 6cqmin, 60px);font-weight:700}
 .wx-detail{font-size:clamp(13px, 3.8cqmin, 32px);color:var(--text-muted)}
 
-.wx-hours,.wx-days{list-style:none;margin:0;padding:0;display:flex;gap:clamp(4px, 1.4cqmin, 12px)}
-.wx-hours{overflow-x:auto}
-.wx-hour,.wx-day{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:clamp(56px, 13cqmin, 130px);
-  padding:clamp(4px, 1.2cqmin, 12px);border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);
+/* As many side by side as the module said (`--wx-n`), each the same width: Previous and Next show the rest, so nothing scrolls sideways. */
+.wx-hours,.wx-days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--wx-n,3),minmax(0,1fr));gap:clamp(4px, 1.4cqmin, 12px)}
+.wx-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px, 1.6cqmin, 14px)}
+.wx-nav[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
+.wx-nav .wx-btn{text-align:center}
+.wx-nav .wx-btn:disabled{opacity:.45;cursor:default}
+.wx-hour,.wx-day{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  padding:clamp(4px, 1.2cqmin, 12px);border:2px solid var(--see-none,var(--border));border-radius:12px;background:var(--see-box,var(--surface));text-shadow:var(--see-words,none);color:var(--text);
   font:inherit;text-align:center}
-.wx-days{flex-wrap:wrap}
-.wx-days li{display:flex}
+.wx-days li{display:flex;min-width:0}
 .wx-day{cursor:pointer;width:100%}
 .wx-hlabel,.wx-dlabel{font-size:clamp(13px, 3.4cqmin, 28px);font-weight:700}
 .wx-htemp,.wx-dtemps{font-size:clamp(15px, 4.6cqmin, 40px);font-weight:800}
@@ -58,8 +61,8 @@
 .wx-msg-title{margin:0;font-size:clamp(17px, 6cqmin, 52px);font-weight:700;color:var(--text-strong)}
 .wx-msg-body{margin:0;font-size:clamp(14px, 3.8cqmin, 30px);color:var(--text-muted);max-width:60ch}
 .wx-picks{display:flex;flex-direction:column;gap:clamp(4px, 1.4cqmin, 12px)}
-.wx-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--border);border-radius:12px;
-  background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer;text-align:left}
+.wx-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--see-line,var(--border));border-radius:12px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer;text-align:left}
 .wx-btn-small{min-height:36px;font-size:clamp(12px, 3cqmin, 22px)}
 .wx-credit{margin:auto 0 0;font-size:clamp(10px, 2.2cqmin, 16px);color:var(--text-muted)}
 
@@ -68,9 +71,9 @@
 .wx [data-on="1"]{outline:max(3px, .8cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px}
 .wx-btn[data-on="1"]::before,.wx-day[data-on="1"] .wx-dlabel::before{content:"\25B8\00a0"}
 
-/* Short boxes: the days go first, then the hours; "now" always stays. */
-@container (max-height: 380px){ .wx-days{display:none} }
-@container (max-height: 220px){ .wx-hours,.wx-detail{display:none} }
+/* Short boxes: with both rows, the days go first; then the one row and its buttons; "now" always stays. */
+@container (max-height: 380px){ .wx[data-show="both"] .wx-days{display:none} }
+@container (max-height: 220px){ .wx-hours,.wx-days,.wx-nav,.wx-detail{display:none} }
 @container (max-height: 200px){
   .wx-icon-now{width:24cqh} .wx-temp{font-size:24cqh} .wx-words{font-size:max(13px, 10cqh)} .wx-place{font-size:max(11px, 7cqh)}
   .wx-now{padding:0} .wx{gap:4px;padding:6px}

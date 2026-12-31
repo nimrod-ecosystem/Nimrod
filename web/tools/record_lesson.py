@@ -121,6 +121,7 @@ async def film(a, line_ms, framedir):
             reader = asyncio.ensure_future(live.reader())
             await live.send('Page.enable')
             await live.send('Runtime.enable')
+            await live.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
             await live.send('Emulation.setDeviceMetricsOverride', width=a.width, height=a.height, deviceScaleFactor=1, mobile=False)
             await live.send('Page.navigate', url=f'{a.base.rstrip("/")}/dev/lesson_record.html')
             for _ in range(120):

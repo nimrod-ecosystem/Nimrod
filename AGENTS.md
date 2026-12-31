@@ -84,6 +84,9 @@ comment above it and the files that use it, every module, every bus word, every 
 the firmware. Nobody keeps it by hand, so it is never out of date; write a clear first comment line above an export,
 because that line is what the register shows.
 
+To have `--find` search your own notes and lists as well, name a script in `.git/info/nimrod-register-more` in your clone (see
+`more_places` in `register.py`). It stays on your computer.
+
 If a job already has a home, call it. `one_home` lists the jobs that must have exactly one, and
 `web/server/test_one_version.py` fails when a second copy appears. A new job others will want gets its own file and a
 row in `ONE_HOME` (in `register.py`).
@@ -115,6 +118,10 @@ Media-backed suites need two small local file servers. This prints the exact com
     web/client/dev/<name>_test.html      one suite, open it in a browser
     web/client/dev/run_all.html          all of them
     cd web/server && python test_*.py    server suites
+
+**Added or renamed a module's setting?** One command, then commit the file it makes:
+
+    py -3.13 web/tools/make_module_settings.py
 
 **`run_all.html` needs its browser tab VISIBLE.** Hidden tabs throttle timers hard enough that
 healthy suites look like hangs.

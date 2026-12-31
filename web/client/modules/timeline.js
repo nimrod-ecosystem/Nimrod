@@ -31,6 +31,7 @@ import { find, itemLine, whenYear, whenWords, extentOf, RESEARCH_KINDS } from '.
 import { sharedResearch, sharedWeights } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
 import { createPorts } from '../ports.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL, or both together on
 // one line (her medicines beside the moon landing, if somebody wants that): one Timeline for everything, not a second
@@ -84,6 +85,7 @@ export const TL_SETTINGS = [
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
     note: 'Every fact and quote is checked against a source. One the check found wrong is never shown, whatever this says.' },
+  PANEL_BUTTONS_FIELD,
 ];
 
 export const TL_PORTS = [
@@ -344,7 +346,22 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   let drawnAt = 0;   // how wide the panel was when it was last drawn
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
-  const row = () => state?.get?.() || {};
+  // WHICH OF THE CHOSEN DATA IS OPEN IS NOT SAVED (2026-12-27): its id is a table, a name and a day (a medicine's, a test's),
+  // and the site keeps what is saved here. It is held on the page, and one saved before is cleared when the panel opens.
+  let held = {};
+  const row = () => ({ ...(state?.get?.() || {}), ...(['data', 'both'].includes(srcNow()) ? held : {}) });
+  const isData = (e) => e?.item?.kind === 'data';
+  /** Save where the view is and what is open, or only hold it when it is about the chosen data. */
+  function place(patch, about) {
+    if (isData(about)) { held = { ...held, ...patch }; return; }
+    held = {};
+    state?.set?.(patch);
+  }
+  function forgetData() {
+    if (!String(state?.get?.()?.sel || '').startsWith('data:')) return;
+    state?.set?.({ sel: null, center: null });
+    try { Promise.resolve(state?.flush?.()).catch(() => { /* it tries again by itself */ }); } catch { /* the same */ }
+  }
   const past = () => (cfg().source === 'history' ? getHistory() : null);
   // 'auto' (the default since 2026-12-15): the chosen data when a Data manager panel is on this page, else history's facts.
   const srcNow = () => { const s = cfg().source; if (s !== 'auto') return s; let v = null; try { v = getData(); } catch { v = null; }
@@ -402,7 +419,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       const cls = `tl-mark tl-${m.shape}${m.fuzzy ? ' tl-fuzzy' : ''}${m.i === i ? ' tl-sel' : ''}`;
       const style = m.shape === 'bar' ? `left:${pct(m.x0)};width:${pct(m.x1 - m.x0)};--lane:${m.lane}` : `left:${pct(m.x0)};--lane:${m.lane}`;
       const label = `${whenWords(e.item.when)}: ${e.item.kind === 'data' ? e.item.line : itemLine(e.item)}`.slice(0, 200);
-      return `<button type="button" class="${cls}" style="${style}" data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
+      return `<button type="button" class="${cls}" style="${style}" data-bar-wakes data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
     }).join('');
     const zoom = Number(row().zoom) || 0;
     // How wide the line is says how many names fit: a landmark's picture and name want about 110 pixels, a letter of a period's about 7.
@@ -421,13 +438,24 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? (past() ? '<p class="tl-one">The one that is open has no date yet.</p>' : '') : past() ? `<p class="tl-one" data-tl-one><b>${esc(whenWords(entries[i].item.when))}</b> ${esc(oneLine(entries[i].item))}</p>` : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
-      <div class="tl-buttons">
-        <button type="button" data-tl-act="prev"${i > 0 ? '' : ' disabled'}>Earlier</button>
-        <button type="button" data-tl-act="next"${i < entries.length - 1 ? '' : ' disabled'}>Later</button>
-        <button type="button" data-tl-act="in"${zoom < TL_ZOOM_MAX ? '' : ' disabled'}>Zoom in</button>
-        <button type="button" data-tl-act="out"${zoom > 0 ? '' : ' disabled'}>Zoom out</button>
-        <button type="button" data-tl-act="say">Read it</button>
+      <div class="tl-buttons" data-bar-has>
+        <button type="button" data-tl-act="prev" data-bar="An earlier date" data-bar-key="prev" data-bar-does="prev"${i > 0 ? '' : ' disabled'}>Earlier</button>
+        <button type="button" data-tl-act="next" data-bar="A later date" data-bar-key="next" data-bar-does="next"${i < entries.length - 1 ? '' : ' disabled'}>Later</button>
+        <button type="button" data-tl-act="in" data-bar data-bar-key="in"${zoom < TL_ZOOM_MAX ? '' : ' disabled'}>Zoom in</button>
+        <button type="button" data-tl-act="out" data-bar data-bar-key="out"${zoom > 0 ? '' : ' disabled'}>Zoom out</button>
+        <button type="button" data-tl-act="say" data-bar data-bar-key="say">Read it</button>
       </div></div>`;
+    apart();
+  }
+  /** On a phone two labels of the ruler can land on each other ("1 billion" and "10 million"): one of them is hidden then, never an end's
+   *  before one between. Measured as drawn, because the size of the words goes by the panel. */
+  function apart() {
+    const all = [...mount.querySelectorAll('.tl-tick')], kept = [];
+    for (const el of all) el.style.visibility = '';
+    for (const el of [all.at(-1), all[0], ...all.slice(1, -1).reverse()].filter((x, i, l) => x && l.indexOf(x) === i)) {
+      const r = el.getBoundingClientRect(), gap = r.height / 3;      // about a space between words
+      if (r.width && kept.some((k) => r.left < k.right + gap && r.right + gap > k.left)) el.style.visibility = 'hidden'; else kept.push(r);
+    }
   }
   function choose(i, { follow = true } = {}) {
     if (i < 0 || i >= entries.length) return false;
@@ -438,7 +466,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       const m = mid(e);
       if (m < v.lo || m > v.hi) patch.center = m;
     }
-    state?.set?.(patch);
+    place(patch, e);
     past()?.touch(); past()?.open(e.item.id);
     render();
     try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
@@ -449,7 +477,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   function zoomBy(d) {
     const z = Math.max(0, Math.min(TL_ZOOM_MAX, (Number(row().zoom) || 0) + d));
     const i = selIndex();
-    state?.set?.({ zoom: z, center: i >= 0 ? mid(entries[i]) : null });
+    state?.set?.({ zoom: z });
+    place({ center: i >= 0 ? mid(entries[i]) : null }, entries[i]);
     render();
   }
   /** The item nearest a year (an earlier one wins a tie). */
@@ -477,6 +506,9 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   }, () => { if (torn) return; index = { items: [] }; recompute(); render(); });
   // Drawn again only when some were left out, or the count could not have changed which.
   Promise.resolve().then(getWeights).then((w) => { if (torn || typeof w !== 'function') return; weigh = w; if (mount?.querySelector?.('[data-tl-more]')) render(); }, () => {});
+  forgetData();
+  // The settings can arrive after the panel opens (a screen draws its last copy first).
+  const offForget = state?.subscribe?.(() => forgetData());
   return {
     next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1), goYear,
@@ -484,13 +516,13 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       recompute();
       // Opened in another panel: the view follows it there, as it does for a step here.
       const i = past() ? selIndex() : -1;
-      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) state?.set?.({ center: m }); }
+      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
       render();
     },
     /** The panel changed size: how many landmarks fit is worked out again. */
-    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); },
+    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); else if (w) apart(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
-    destroy() { torn = true; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; try { offForget?.(); } catch { /* gone */ } mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -507,7 +539,10 @@ registerModule(
     let offHub = () => {};
     let offPast = () => {};
     let offShuffle = () => {};
+    // No `moves`: next, back and select work the line at once here, so there is no light to show on a button.
+    const bar = createMarkedButtons(ctx, { picked: true });
     return {
+      ...bar.impl,
       init() {
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: TL_PORTS } });
         words.load().then(() => panel?.refresh());
@@ -517,6 +552,7 @@ registerModule(
         panel = mountTimeline(mount, { getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: TL_TYPE }); },
           onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', e.item.kind === 'data' ? e.item.line : itemLine(e.item)); } });
+        bar.attach(mount); bar.set(state.get?.());
         // The chosen data changes when the Data manager's ticks do: the line follows (only when it shows data).
         offHub = (ctx.dataHub || dataHub()).subscribe(() => { if (tlConfig(state.get?.() || {}).source !== 'research') panel?.refresh(); });
         const follow = () => { if (tlConfig(state.get?.() || {}).source === 'history') { if (past.status() !== 'ready' && past.status() !== 'loading') past.start(sharedResearch, dayNumber(new Date()), shownLog(ctx)); panel?.refresh(); } };
@@ -530,13 +566,14 @@ registerModule(
         // A settings change (not the choice or the zoom) recomputes the list.
         const key = (s) => { const c = tlConfig(s || {}); return JSON.stringify(Object.keys(TL_DEFAULTS).map((k) => c[k])); };
         let last = key(state.get?.());
-        state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); follow(); } });
+        state.subscribe?.((s) => { bar.set(s || {}); const now = key(s); if (now !== last) { last = now; panel?.refresh(); follow(); } });
       },
       onResize() { panel?.sized(); },
       /** Shuffle on the bar, when this is the history one (shell_verbs.js SHELL_SHUFFLE). */
       shuffle: () => (tlConfig(state.get?.() || {}).source === 'history' ? shuffleOn(ctx.historyHub || historyHub()) : null),
       onHide() { state.flush?.(); },
       destroy() {
+        bar.destroy();
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }

@@ -4,13 +4,18 @@ guards on the one answer given without the team key (this computer only; a brows
 Run from web/:  py -3.13 -m unittest team.test_office -v      (127.0.0.1 only, nothing kept)
 """
 import json
+import re
+import tempfile
+import time
 import unittest
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from team.office import station_of, office_view
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting
 
 
 def J(i, kind, status, t, finished=None):
@@ -64,6 +69,96 @@ class ViewTest(unittest.TestCase):
         self.assertIsNone(office_view(jobs, [{'name': 'gpu', 'holder_job': 'gone'}])['baton'])
 
 
+def SE(i, status, age_s, name='', now=1_000_000.0, **kw):
+    return {'pid': i, 'sessionId': f'real-session-{i}', 'cwd': 'C:/somewhere/private', 'name': name, 'status': status,
+            'statusUpdatedAt': int((now - age_s) * 1000), **kw}
+
+
+class ThreadsTest(unittest.TestCase):
+    NOW = 1_000_000.0
+
+    def test_the_kind_comes_from_a_fixed_list(self):
+        self.assertEqual(kind_of('Fix the floor lamp and the light tiles'), 'lights')
+        self.assertEqual(kind_of('A new card game'), 'games')
+        self.assertEqual(kind_of('Test the kiosk'), 'testing')
+        self.assertEqual(kind_of('Quarterly thing'), 'other')
+        self.assertEqual(kind_of(None), 'other')
+
+    def test_private_work_looks_like_work_that_says_nothing(self):
+        plain = threads_view([SE(1, 'busy', 5, 'Quarterly thing')], self.NOW, 's')
+        for title in ('Check the medication list game', 'Doctor visit notes', 'A game for Zebulon'):
+            self.assertEqual(threads_view([SE(1, 'busy', 5, title)], self.NOW, 's', ['zebulon']), plain)
+
+    def test_the_page_knows_every_kind(self):
+        page = (Path(__file__).resolve().parents[1] / 'client' / 'office_room.js').read_text(encoding='utf-8')
+        labels = page.split('WORK_LABELS = Object.freeze({')[1].split('})')[0]
+        self.assertEqual(re.findall(r'(\w+): \'', labels), [k for k, _ in KINDS] + [OTHER])
+
+    def test_the_states(self):
+        got = [threads_view([SE(1, st, age)], self.NOW, 's') for st, age in (
+            ('busy', 5), ('waiting', 5), ('idle', 5), ('idle', FINISHED_S + 1), ('busy', STALE_S + 1), ('new word', 5))]
+        self.assertEqual([g[0]['state'] if g else None for g in got], ['working', 'waiting', 'finished', 'resting', None, None])
+
+    def test_a_session_that_asked_waits_until_it_works_again_or_is_answered(self):
+        with tempfile.TemporaryDirectory() as d:
+            box, mark = Path(d, 'waiting'), 'abcdef12-3456'
+            see = lambda st, age: threads_view([{**SE(1, st, age), 'sessionId': mark}], self.NOW, 's', asked=asked_now(box))[0]['state']
+            self.assertEqual(see('idle', 5), 'finished')                     # no folder yet
+            self.assertTrue(say_waiting(mark, True, box))
+            self.assertEqual([see('idle', 5), see('idle', FINISHED_S + 1), see('busy', 5)], ['waiting', 'waiting', 'working'])
+            self.assertTrue(say_waiting(mark, False, box) and say_waiting(mark, False, box))
+            self.assertEqual(see('idle', 5), 'finished')
+            for bad in ('', None, '../../somewhere', 'a/b'):
+                self.assertFalse(say_waiting(bad, True, box))
+            self.assertEqual(asked_now(box), set())
+
+    def test_the_mark_goes_when_the_session_starts_working_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            box, ids, now = Path(d, 'waiting'), ['session-one', 'session-two', 'session-three'], time.time()
+            for i in ids:
+                say_waiting(i, True, box)
+            # one began before its mark (the turn that asked), one after it, one has stopped
+            for n, (i, st, since) in enumerate(zip(ids, ('busy', 'busy', 'idle'), (now - 60, now + 60, now + 60))):
+                Path(d, f'{n}.json').write_text(json.dumps({'pid': 1, 'sessionId': i, 'status': st, 'statusUpdatedAt': since * 1000}), encoding='utf-8')
+            co = Coordinator(TeamStore(), threads=Threads(d, alive=lambda pid: True, words=[], waiting=box))
+            co.sweep()
+            self.assertEqual(asked_now(box), {'session-one', 'session-three'})
+            co.store.close()
+
+    def test_nothing_but_a_state_a_kind_and_a_made_up_id(self):
+        v = threads_view([SE(7, 'idle', 5), SE(8, 'busy', 5, 'Secret title about a game')], self.NOW, 'salt')
+        self.assertEqual([sorted(t) for t in v], [['id', 'state', 'work']] * 2)
+        self.assertEqual([t['state'] for t in v], ['working', 'finished'])     # the busiest first
+        said = json.dumps(v)
+        for word in ('Secret', 'title', 'somewhere', 'real-session', '1000000'):
+            self.assertNotIn(word, said)
+        self.assertNotEqual(v[0]['id'], threads_view([SE(8, 'busy', 5)], self.NOW, 'other salt')[0]['id'])
+
+    def test_names_only_when_asked_and_never_a_private_one(self):
+        ids = {'bridgeSessionId': 'session_01AbCdEfGhIj'}
+        v = threads_view([SE(1, 'busy', 5, 'A  card game', **ids), SE(2, 'waiting', 5, 'Doctor visit', **ids),
+                          SE(3, 'idle', 5, 'For Zebulon', bridgeSessionId='https://bad.example/')], self.NOW, 's', ['zebulon'], names=True)
+        self.assertEqual([(t.get('name'), t.get('private'), t.get('open')) for t in v],
+                         [('A card game', None, 'session_01AbCdEfGhIj'), (None, True, 'session_01AbCdEfGhIj'), (None, True, None)])
+        for word in ('Doctor', 'Zebulon', 'somewhere', 'real-session'):
+            self.assertNotIn(word, json.dumps(v))
+
+    def test_the_folder_is_read_ended_and_broken_ones_left_out_and_not_read_again_at_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            for i in (1, 2):
+                Path(d, f'{i}.json').write_text(json.dumps(SE(i, 'busy', 5, 'A game')), encoding='utf-8')
+            Path(d, '3.json').write_text('{"half', encoding='utf-8')
+            Path(d, '1.abc.key').write_text('not read', encoding='utf-8')
+            t = [self.NOW]
+            th = Threads(d, now=lambda: t[0], alive=lambda pid: pid == 1, words=[])
+            self.assertEqual([(x['state'], x['work']) for x in th()], [('working', 'games')])
+            Path(d, '1.json').unlink()
+            self.assertEqual(len(th()), 1)
+            t[0] += 3
+            self.assertEqual(th(), [])
+            self.assertEqual(Threads(Path(d, 'none'), words=[])(), [])
+
+
 class HttpTest(unittest.TestCase):
     def setUp(self):
         self.s = TeamStore()
@@ -109,6 +204,17 @@ class HttpTest(unittest.TestCase):
         self.s.release_baton('gpu', ida)
         v = json.loads(self.get('/office')[2])
         self.assertEqual((v['baton'], v['waiting']), ('drawing', []))
+
+    def test_threads_only_when_turned_on(self):
+        self.assertNotIn('threads', json.loads(self.get('/office')[2]))
+        self.co.threads = lambda names: [{'id': 'ab', 'state': 'working', 'work': 'games', **({'name': 'Card game'} if names else {})}]
+        self.assertEqual(json.loads(self.get('/office')[2])['threads'], [{'id': 'ab', 'state': 'working', 'work': 'games'}])
+        self.assertEqual(json.loads(self.get('/office?names=0')[2])['threads'][0].get('name'), None)
+        self.assertEqual(json.loads(self.get('/office?names=1')[2])['threads'][0]['name'], 'Card game')
+
+    def test_a_website_pointing_its_own_name_here_is_refused(self):
+        self.assertEqual(self.get('/office', {'Host': 'evil.example:8799'})[0], 403)
+        self.assertEqual(self.get('/office', {'Host': 'localhost:8799'})[0], 200)
 
     def test_everything_else_still_needs_the_key(self):
         self.assertEqual(self.get('/status')[0], 403)

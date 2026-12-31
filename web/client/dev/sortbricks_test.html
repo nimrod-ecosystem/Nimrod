@@ -52,7 +52,7 @@ import { minFlashPeriodMs, FLASH_LIMIT_DEFAULT } from '../flash_limit.js';
 import { BRICK_COLOURS } from '../brick_colours.js';
 import {
   LEVELS, LEVEL_IDS, MOVE_MS, REST_MS, SIZE_NAMES, SAME_LENGTH, newGame, freshTray, choosePlace, step, rightPlace, fits,
-  left, trayOf, colourNames, sortComputer, shuffled,
+  left, trayOf, colourNames, sortComputer,
 } from '../sort_bricks.js';
 import { GAME, TITLE, DEFAULTS, IDLE_MS, DEMO_STEP_MS, VOICE, LINES, statusFor } from '../modules/sortbricks.js';
 import { musicRowChecks, musicPlayChecks } from './game_music_checks.js';
@@ -611,12 +611,12 @@ try {
       check('*** off by default: played, and no music ***', !audio.state()[`${GAME}-music:${t.id}`]?.active);
       t.inst.destroy();
     }
-    await musicPlayChecks({ check, name: 'Sort the bricks', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, instanceId, saved }) => {
+    await musicPlayChecks({ check, name: 'Sort the bricks', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, gameSongs, instanceId, saved }) => {
       const bus = createBus();
       const timers = fakeTimers();
       const state = fakeState({ level: 3, autostart: true, ...saved });
       const inst = mountModule(GAME, { mount: scratch(), bus, state, events: null, user: 'u', profileId: 'p', personId: null,
-        instanceId, rand: seeded(), audio, output: fakeOutput(), setTimer: timers.set, clearTimer: timers.clear, makeAudioContext,
+        instanceId, rand: seeded(), audio, output: fakeOutput(), setTimer: timers.set, clearTimer: timers.clear, makeAudioContext, gameSongs,
         makeEvents: () => fakeStream() });
       inst.init();
       return { press: () => bus.publish(verbTarget(GAME, 'next').topic), pause: () => bus.publish(`${GAME}/pause`, null, { from: 'transport' }),

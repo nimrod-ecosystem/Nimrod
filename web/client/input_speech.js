@@ -70,6 +70,7 @@ import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
+import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
@@ -357,6 +358,9 @@ export const ROUTES = {
     phrases: ['previous tab', 'the previous tab', 'last tab', 'go back a tab'] },
   'menu-tab-module': { action: 'menu/tab-module', label: 'Settings menu: the panel you picked',
     phrases: ['panel settings', 'module settings', 'this panel settings'] },
+  // (row 2.913) the Accessibility tab: the big cursor, movement and flashing.
+  'menu-tab-access': { action: 'menu/tab-access', label: 'Settings menu: accessibility',
+    phrases: ['accessibility settings', 'cursor settings', 'mouse settings', 'pointer settings'] },
   'menu-tab-audio': { action: 'menu/tab-audio', label: 'Settings menu: sound',
     phrases: ['sound settings', 'audio settings', 'volume settings'] },
   'menu-tab-display': { action: 'menu/tab-display', label: 'Settings menu: display',
@@ -422,6 +426,14 @@ export const ROUTES = {
   // (2026-10-09, measured on the bench through every mic and from clean files: the small model WRITES the word
   // "mike", never "mic", so no "mic" phrase ever matched. Each has a "mike" twin; the "mic" spellings stay for the
   // bigger models and typed commands.)
+  // MUTE THE SCREEN (2026-12-27). "Mute" by itself is left out on purpose: on a call it means the microphone, and somebody who
+  // said it and was still heard would not know. On and off, never a toggle, for the reason below.
+  'mute-all': { action: 'shell/mute-on', label: 'Mute everything',
+    phrases: ['mute everything', 'mute the screen', 'mute the sound', 'sound off', 'turn the sound off', 'turn off the sound'] },
+  'unmute-all': { action: 'shell/mute-off', label: 'Bring the sound back',
+    phrases: ['unmute everything', 'un mute everything', 'unmute the screen', 'un mute the screen', 'unmute the sound', 'un mute the sound',
+      'sound on', 'turn the sound on', 'turn on the sound'] },
+  'sound-section': { action: 'shell/sound', label: 'The sound of each panel', phrases: ['show the sounds', 'sound of each panel'] },
   'call-mic-off': { action: 'call/mic-off', label: 'Call: mute my microphone',
     phrases: ['mute my mic', 'mute my mike', 'mute my microphone', 'turn my mic off', 'turn my mike off', 'my microphone off'] },
   'call-mic-on': { action: 'call/mic-on', label: 'Call: unmute my microphone',
@@ -1910,11 +1922,11 @@ export function confirmGrammar(wakes = SPEECH_DEFAULTS.wake, table = spokenTable
 // The tone: the output layer's own `status` earcon (output_channels.js), the shortest and
 // quietest sound the product already makes. Reused rather than a new sound invented.
 let sharedSound = null;
-function defaultTone() {
+function defaultTone(audio) {
   try {
     sharedSound = sharedSound || createSoundChannel();
     if (!sharedSound.available()) return;
-    sharedSound.present({ verb: 'status' }, { done() {} });
+    sharedSound.present({ verb: 'status', audio }, { done() {} });
   } catch (err) { console.error('speech: confirm tone', err); }
 }
 
@@ -1975,6 +1987,7 @@ export function attachSpeech(input, {
   confirmWord = SPEECH_DEFAULTS.confirmWord,
   confirmTtlMs = SPEECH_DEFAULTS.confirmTtlMs,
   output = null,           // the output bus, for `word` mode (it ducks the video for the word)
+  audio = null,            // the speaker's bus: the tone is as loud as the screen, and silent while it is muted
   tone = null,             // injected for tests; default is the output layer's status earcon
   now = () => Date.now(),
   // The pub/sub bus the listening window is announced on (LISTENING_TOPIC), the games' grammars
@@ -2032,7 +2045,7 @@ export function attachSpeech(input, {
   const askMs = Math.max(0, Number(nearMissWindowMs) || 0);
   const yesWords = new Set(NEAR_MISS_YES.map(normalize));
   const noWords = new Set(NEAR_MISS_NO.map(normalize));
-  const playTone = typeof tone === 'function' ? tone : defaultTone;
+  const playTone = typeof tone === 'function' ? tone : () => defaultTone(audio);
   const canPush = () => !!rec && typeof rec.setMode === 'function';
   let armedUntil = null;   // set by the wake phrase said on its own
   let closeTimer = null;   // closes the window as an EVENT; `armedUntil` stays the gate itself
@@ -2781,6 +2794,15 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, settings: st });
         confirmed('settings');
         publish(MENU_TAB_TOPIC, { find: st, text });
+        return;
+      }
+      // THE SIGN (row 2.858, sign_words.js `signAskFor`): "make the sign say welcome home". Free words, read the same way.
+      const sg = toScreen ? signAskFor(rawRest(text, w)) : null;
+      if (sg) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, sign: true });
+        confirmed('sign');
+        publish(SIGN_SAY_TOPIC, { words: sg, text });
         return;
       }
       // THE INTERCOM (note IB 2, intercom_ask.js `intercomAskFor`): "request intercom with <name>", "end intercom". A
