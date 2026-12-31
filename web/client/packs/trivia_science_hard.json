@@ -2716,6 +2716,44 @@
     "title": "Vagus nerve, Wikipedia"
    },
    "ai_written": true
+  },
+  {
+   "question": "Bend a stick of dry spaghetti until it breaks, and it nearly always does what?",
+   "about": "facts__science__107",
+   "answers": [
+    "Snaps into three or more pieces",
+    "Snaps cleanly into two equal halves",
+    "Springs back and stays in one piece",
+    "Splits along its whole length"
+   ],
+   "correct": "Snaps into three or more pieces",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Researchers at MIT found that twisting it far enough first can give just two.",
+   "source": {
+    "url": "https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813",
+    "title": "MIT mathematicians solve age-old spaghetti mystery"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A model of the solar system stretches right across which country?",
+   "about": "facts__space__132",
+   "answers": [
+    "Chile",
+    "Egypt",
+    "Sweden",
+    "Japan"
+   ],
+   "correct": "Sweden",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "A round arena in Stockholm stands for the Sun.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sweden_Solar_System",
+    "title": "Sweden Solar System"
+   },
+   "ai_written": true
   }
  ]
 }

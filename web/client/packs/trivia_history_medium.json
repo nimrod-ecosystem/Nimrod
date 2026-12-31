@@ -2267,6 +2267,44 @@
     "title": "Ulugh Beg, Wikipedia"
    },
    "ai_written": true
+  },
+  {
+   "question": "Which extra day did Sweden have in 1712?",
+   "about": "facts__history__102",
+   "answers": [
+    "February 30",
+    "December 32",
+    "April 31",
+    "June 31"
+   ],
+   "correct": "February 30",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "It was added to undo a calendar change that had gone wrong.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swedish_calendar",
+    "title": "Swedish calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soon after the United States began parcel post in 1913, what did a couple in Ohio send by mail?",
+   "about": "facts__history__118",
+   "answers": [
+    "A live alligator",
+    "A wedding cake",
+    "Their baby son",
+    "Their front door"
+   ],
+   "correct": "Their baby son",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The mailman carried him about a mile to his grandmother's house.",
+   "source": {
+    "url": "https://www.history.com/articles/mailing-children-post-office",
+    "title": "When People Used the Postal Service to 'Mail' Their Children"
+   },
+   "ai_written": true
   }
  ]
 }

@@ -2254,6 +2254,63 @@
     "title": "Mechanical pencil"
    },
    "ai_written": true
+  },
+  {
+   "question": "Bette Nesmith, mother of one of the Monkees, mixed which invention in her kitchen blender?",
+   "about": "facts__inventions__104",
+   "answers": [
+    "Play-Doh",
+    "Liquid Paper",
+    "Super Glue",
+    "Silly Putty"
+   ],
+   "correct": "Liquid Paper",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "In 1979 she sold her company for 47.5 million dollars.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/bette-graham",
+    "title": "Bette Graham"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Japanese bullet train was given a nose shaped like the beak of which bird?",
+   "about": "facts__inventions__108",
+   "answers": [
+    "A toucan",
+    "A flamingo",
+    "A sparrow",
+    "A kingfisher"
+   ],
+   "correct": "A kingfisher",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "It helped stop the loud boom the train made coming out of tunnels.",
+   "source": {
+    "url": "https://asknature.org/innovation/high-speed-train-inspired-by-the-kingfisher/",
+    "title": "High Speed Train Inspired by the Kingfisher"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before rubber erasers, what did people use to rub out pencil marks?",
+   "about": "facts__inventions__114",
+   "answers": [
+    "Bread",
+    "Cheese",
+    "Potato peel",
+    "Candle wax"
+   ],
+   "correct": "Bread",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Edward Nairne said he found rubber worked by picking it up instead of his breadcrumbs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eraser",
+    "title": "Eraser"
+   },
+   "ai_written": true
   }
  ]
 }

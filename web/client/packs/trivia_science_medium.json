@@ -2250,6 +2250,120 @@
     "title": "Antimatter, CERN"
    },
    "ai_written": true
+  },
+  {
+   "question": "A 1975 physics paper lists an author named Chester. Who was Chester?",
+   "about": "facts__science__121",
+   "answers": [
+    "The scientist's cat",
+    "The laboratory's computer",
+    "The scientist's barber",
+    "The scientist's young son"
+   ],
+   "correct": "The scientist's cat",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The paper said \"we\" all the way through, and adding an author was easier than retyping it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/F._D._C._Willard",
+    "title": "F. D. C. Willard"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which gas was spotted on the Sun before anybody found it on Earth?",
+   "about": "facts__science__104",
+   "answers": [
+    "Nitrogen",
+    "Neon",
+    "Helium",
+    "Oxygen"
+   ],
+   "correct": "Helium",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Its yellow light was seen in 1868. Chemists collected the gas in 1895.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Helium",
+    "title": "Helium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who came up with the name Pluto for the world found in 1930?",
+   "about": "facts__space__130",
+   "answers": [
+    "A Hollywood cartoonist",
+    "A Roman Catholic priest",
+    "An 11-year-old girl",
+    "A Greek shipping captain"
+   ],
+   "correct": "An 11-year-old girl",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Venetia Burney of Oxford, England, suggested the Roman god of the underworld.",
+   "source": {
+    "url": "https://science.nasa.gov/dwarf-planets/pluto/facts/",
+    "title": "Pluto: Facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals flew around the Moon before any person did?",
+   "about": "facts__space__113",
+   "answers": [
+    "Two chimpanzees",
+    "Two rabbits",
+    "Two tortoises",
+    "Two parrots"
+   ],
+   "correct": "Two tortoises",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The Soviet Union sent them on Zond 5 in September 1968.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zond_5",
+    "title": "Zond 5"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What delayed the space shuttle Discovery on its launch pad in 1995?",
+   "about": "facts__space__118",
+   "answers": [
+    "Fire ants",
+    "Wild pigs",
+    "Woodpeckers",
+    "Alligators"
+   ],
+   "correct": "Woodpeckers",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They pecked about 200 holes in the foam on its fuel tank.",
+   "source": {
+    "url": "https://www.nasa.gov/mission/sts-70",
+    "title": "STS-70"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did astronaut John Young hide in his spacesuit and take into orbit in 1965?",
+   "about": "facts__space__123",
+   "answers": [
+    "A bottle of root beer",
+    "A pet mouse",
+    "A corned beef sandwich",
+    "A deck of playing cards"
+   ],
+   "correct": "A corned beef sandwich",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "A congressman complained, and NASA wrote rules about what could come along.",
+   "source": {
+    "url": "https://www.nasa.gov/missions/gemini/gemini-iii/fallout-from-the-unauthorized-gemini-iii-space-sandwich/",
+    "title": "Fallout from the Unauthorized Gemini III Space Sandwich"
+   },
+   "ai_written": true
   }
  ]
 }

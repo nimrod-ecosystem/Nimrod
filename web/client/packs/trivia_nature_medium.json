@@ -2271,6 +2271,101 @@
     "title": "Fata Morgana (mirage), Wikipedia"
    },
    "ai_written": true
+  },
+  {
+   "question": "Sir Nils Olav, a major general in Norway, lives at Edinburgh Zoo. What kind of animal is he?",
+   "about": "facts__animals__105",
+   "answers": [
+    "A sea lion",
+    "A brown bear",
+    "A reindeer",
+    "A king penguin"
+   ],
+   "correct": "A king penguin",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "He is the mascot of the Norwegian King's Guard.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nils_Olav",
+    "title": "Nils Olav"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Beavers have orange teeth. Which metal in the enamel gives them that color?",
+   "about": "facts__animals__132",
+   "answers": [
+    "Copper",
+    "Zinc",
+    "Gold",
+    "Iron"
+   ],
+   "correct": "Iron",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The iron also makes the teeth stronger.",
+   "source": {
+    "url": "https://www.mcgill.ca/oss/article/did-you-know/beavers-have-metal-teeth",
+    "title": "Beavers Have Metal Teeth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did the state of Idaho move 76 beavers into the wilderness in 1948?",
+   "about": "facts__animals__108",
+   "answers": [
+    "It floated them down on river rafts",
+    "It drove them in on snow sleds",
+    "It carried them in on mules",
+    "It dropped them by parachute"
+   ],
+   "correct": "It dropped them by parachute",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "They rode down in wooden boxes, and all but one survived.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Beaver_drop",
+    "title": "Beaver drop"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which taste are cats unable to sense the way people do?",
+   "about": "facts__animals__131",
+   "answers": [
+    "Sour",
+    "Sweet",
+    "Bitter",
+    "Salty"
+   ],
+   "correct": "Sweet",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "One of the genes needed for it is broken, in lions and tigers too.",
+   "source": {
+    "url": "https://www.scientificamerican.com/article/strange-but-true-cats-cannot-taste-sweets/",
+    "title": "Strange but True: Cats Cannot Taste Sweets"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When a red kangaroo moves slowly to graze, what does it use as a fifth leg?",
+   "about": "facts__animals__125",
+   "answers": [
+    "Its nose",
+    "Its chin",
+    "Its chest",
+    "Its tail"
+   ],
+   "correct": "Its tail",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The tail pushes as hard as the front and back legs put together.",
+   "source": {
+    "url": "https://www.unsw.edu.au/newsroom/news/2014/07/kangaroos-use-tail-as-fifth-leg",
+    "title": "Kangaroos use tail as fifth leg"
+   },
+   "ai_written": true
   }
  ]
 }

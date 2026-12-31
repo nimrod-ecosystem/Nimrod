@@ -2248,6 +2248,25 @@
     "title": "Rhinoceros (San Diego Zoo)"
    },
    "ai_written": true
+  },
+  {
+   "question": "Magawa won a gold medal for sniffing out landmines in Cambodia. What kind of animal was Magawa?",
+   "about": "facts__animals__112",
+   "answers": [
+    "A dog",
+    "A rat",
+    "A badger",
+    "A pig"
+   ],
+   "correct": "A rat",
+   "difficulty": "easy",
+   "category": "Nature",
+   "explain": "He could search an area the size of a tennis court in 30 minutes.",
+   "source": {
+    "url": "https://www.pdsa.org.uk/what-we-do/animal-awards-programme/pdsa-gold-medal/magawa",
+    "title": "Magawa"
+   },
+   "ai_written": true
   }
  ]
 }

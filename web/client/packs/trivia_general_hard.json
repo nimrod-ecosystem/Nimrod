@@ -2659,6 +2659,25 @@
     "title": "Parking meter, Wikipedia"
    },
    "ai_written": true
+  },
+  {
+   "question": "Ralph Teetor thought up cruise control while riding with a driver who kept changing speed. What was unusual about Teetor?",
+   "about": "facts__inventions__117",
+   "answers": [
+    "He was a monk",
+    "He was a jockey",
+    "He was a child",
+    "He was blind"
+   ],
+   "correct": "He was blind",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The driver was his lawyer, who sped up and slowed down as he talked.",
+   "source": {
+    "url": "https://www.invent.org/inductees/ralph-teetor",
+    "title": "Ralph Teetor"
+   },
+   "ai_written": true
   }
  ]
 }

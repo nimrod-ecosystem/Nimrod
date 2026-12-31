@@ -2593,6 +2593,25 @@
     "title": "Volcanoes of Katmai (US National Park Service)"
    },
    "ai_written": true
+  },
+  {
+   "question": "Dung beetles can roll in a straight line at night. What did scientists find was enough to guide them?",
+   "about": "facts__animals__117",
+   "answers": [
+    "The Earth's hum",
+    "The smell of water",
+    "The sound of crickets",
+    "The Milky Way"
+   ],
+   "correct": "The Milky Way",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The beetles were tested inside a planetarium.",
+   "source": {
+    "url": "https://www.bbc.com/news/science-environment-21150721",
+    "title": "Dung beetles guided by Milky Way"
+   },
+   "ai_written": true
   }
  ]
 }
