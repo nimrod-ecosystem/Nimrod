@@ -8,6 +8,8 @@
 // changes, reload the screen ONCE, and only when nothing would be lost. Pages a person works in (Home, the
 // landing) never reload by themselves: they show a quiet "A new version is ready" chip with a Reload button.
 //
+// *** SINCE 2026-12-31 A SCREEN THAT NEVER CHOSE GOES BY THE ACCOUNT, at night (screen_idle.js `nightNow`). *** Mike, 2026-12-11: no screen here is
+// the untouched one any more. What follows is why it was off, and it is still so for any screen set to "Never by itself".
 // *** THE SETTING, PER SCREEN: "Pick up new versions by itself", OFF BY DEFAULT (2026-10-04). *** Argued:
 //   FOR on: the screen follows a deploy without anybody walking over to it - the bench is the whole reason
 //      this exists - and it reloads only when idle, once per version, between two photos.
@@ -73,20 +75,24 @@
 export const VERSION_URL = '/api/version';
 
 export const PICK_UP_KEY = 'pickUpVersions';
-export const PICK_UP_DEFAULT = false;     // argued in the header: following deploys is chosen per screen
+export const PICK_UP_DEFAULT = 'account';  // (2026-12-31) what the account chose, at night (nothing, until somebody chooses: web/server/screen_updates.py)
 /** The screen-level setting (kiosk.js puts it on the screen's row, Display tab). */
 export const PICK_UP_FIELD = Object.freeze({
   key: PICK_UP_KEY,
   label: 'Pick up new versions by itself',
-  kind: 'toggle',
+  kind: 'choice',
   // `standard`: set once by whoever sets the screen up, like the call notice beside it. Not `essential`
   // (that level is legibility and the way out), not `advanced` ("keep this screen as it is" is ordinary).
   level: 'standard',
   default: PICK_UP_DEFAULT,
-  onLabel: 'Yes, at a quiet moment',
-  offLabel: 'No',
+  options: [
+    { value: 'account', label: 'As the account says (My dashboards, Devices)' },
+    { value: true, label: 'Yes, soon after it is out' },
+    { value: false, label: 'Never by itself' },
+  ],
   note: 'When the site is updated, this screen restarts itself once. It does that only when nothing is going on: no '
-      + 'call, no game, no menu or editing, nobody pressing. It waits for the next photo, or the end of a video.',
+      + 'call, no game, no menu or editing, nobody pressing. It waits for the next photo, or the end of a video. The account can '
+      + 'have screens do it at night, one at a time.',
 });
 
 /** (Mike, 2026-12-31) The Reload button on a screen. ON: a screen with no keyboard has no other way to a new version. It never presses itself. */
@@ -95,10 +101,12 @@ export const RELOAD_CHIP_FIELD = Object.freeze({
   onLabel: 'Yes', offLabel: 'No', note: 'Pressing it starts this screen again on the new version. Nothing happens until it is pressed.',
 });
 
-/** Whether a screen's row wants it. A row that never chose follows the default (off). */
-export function pickUpVersionsOf(row) {
+/** Whether a screen's row wants it soon after it is out. A row that never chose does not: it goes by the account. */
+export const pickUpVersionsOf = (row) => pickUpChoiceOf(row) === true;
+/** The screen's own choice: true, false, or null for the account's. A yes or no from before there was an account's choice still counts. */
+export function pickUpChoiceOf(row) {
   const v = row && row[PICK_UP_KEY];
-  return typeof v === 'boolean' ? v : PICK_UP_DEFAULT;
+  return typeof v === 'boolean' ? v : null;
 }
 
 export const VERSION_POLL_MS = 5 * 60 * 1000;
@@ -148,6 +156,7 @@ const defaultStorage = () => {
  *   hold()           a reason string while acting would take something from somebody, else null
  *   quietKind()      'slideshow' | 'video' | null: what on screen makes a "between" moment
  *   act(v, how)      reload (a screen) or show the chip (a page); `how` is 'idle' | 'quiet'
+ *   turn()           asked last, right before acting: may this screen go now (screen_idle.js, one at a time); a no is asked again at the next poll
  *   confirm          ask the server once more right before acting (default true; a chip does not need it)
  */
 export function createVersionWatch({
@@ -156,6 +165,7 @@ export function createVersionWatch({
   hold = () => null,
   quietKind = () => null,
   act = () => {},
+  turn = async () => true,
   online = () => (typeof navigator === 'undefined' || navigator.onLine !== false),
   storage = defaultStorage(),
   now = () => Date.now(),
@@ -271,6 +281,11 @@ export function createVersionWatch({
       if (!ask(enabled, false)) { set('off'); return 'off'; }
       const why = holdNow();
       if (why) { pending = target; set('waiting', why); armCheck(checkMs); return 'waiting'; }
+      let mine = false;
+      try { mine = await turn(); } catch { mine = false; }
+      if (destroyed) return 'gone';
+      const late = mine ? holdNow() : 'turn';
+      if (late) { pending = target; set('waiting', late); armCheck(mine ? checkMs : Math.max(checkMs, pollMs)); return 'waiting'; }
       done.add(target); writeDone();
       known = target; drop();
       set('acted', how);

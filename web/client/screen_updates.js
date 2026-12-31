@@ -1,0 +1,130 @@
+// screen_updates.js: "NEW VERSIONS OF THE SITE", on My dashboards, Devices (Mike, 2026-12-31: "reload every device from here").
+//
+// One place for all of it: the button ("Reload all when idle", the same press as on a dashboard), which screens have the new version and which
+// did not answer, and whether screens do it by themselves at night. The rules are in web/server/screen_updates.py and screen_idle.js.
+// Above "Screens on this account" (account_screens.js), and its own block, because browsers that only signed in are in this list and not
+// in that one: they have no code to rename or remove.
+//
+// WHILE A PRESS IS BEING ANSWERED the list is read again every LOOK_MS, for WATCH_MS at most, and only while the page is in sight. Any
+// other time it is read once, when the page opens.
+import { authHeaders } from './auth.js';
+import { agoWords } from './account_screens.js';
+
+export const LOOK_MS = 10 * 1000;          // a reload takes a Pi most of a minute, so sooner tells nobody anything
+export const WATCH_MS = 15 * 60 * 1000;    // past this what is left is in use or off, and "Look again" is there
+const URL_ = '/api/me/reload';
+
+export const AUTO_OPTIONS = Object.freeze([
+  { value: 'off', label: 'No screens' },
+  { value: 'paired', label: 'Screens added with a code' },
+  { value: 'all', label: 'Every screen and browser with a dashboard open' },
+]);
+/** 0 is midnight, 12 is noon. PURE. */
+export const hourWords = (h) => (h === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`);
+
+/** One screen's line: `{ text, bad }`. PURE. */
+export function stateWords(s) {
+  const ago = Number.isFinite(s?.ago) ? agoWords(s.ago * 1000) : '';
+  switch (s?.state) {
+    case 'new': return { text: 'Has the newest version', bad: false };
+    case 'waiting': return { text: 'In use, or playing something. It reloads after', bad: false };
+    case 'old': return { text: `Has an older version${ago ? `. It last opened its dashboard ${ago}` : ''}`, bad: false };
+    case 'silent': return { text: `Did not answer${ago ? `. It last opened its dashboard ${ago}` : ''}. It may be off, asleep, or need one reload by hand`, bad: true };
+    default: return { text: 'Has not said which version it has. It says so the next time its dashboard opens', bad: false };
+  }
+}
+/** "2 of 3 screens have the newest version." PURE. */
+export const countWords = (list) => (list.length ? `${list.filter((s) => s.state === 'new').length} of ${list.length} ${list.length === 1 ? 'screen has' : 'screens have'} the newest version.` : '');
+
+const CSS = `
+.su{margin:0 0 22px}
+.su ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.su li{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 12px;border:1px solid var(--border,#ccc);border-radius:10px}
+.su li b{overflow-wrap:anywhere}
+.su li span{color:var(--text-soft,#555)}
+.su li[data-bad]{border-left:6px solid var(--accent-warm-deep,#8a3b12)}
+.su li[data-bad] span{color:var(--text,#222);font-weight:600}
+.su-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.su label{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.su select{min-width:0;font:inherit;padding:8px;min-height:44px;max-width:100%}
+.su button{min-height:44px}
+`;
+
+export function mountScreenUpdates(root, { fetchImpl = (...a) => globalThis.fetch(...a), user = null, headers = () => authHeaders(user), now = () => Date.now(),
+  setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), inSight = () => root.ownerDocument.visibilityState !== 'hidden' } = {}) {
+  const doc = root.ownerDocument;
+  if (!doc.getElementById('screen-updates-style')) { const st = doc.createElement('style'); st.id = 'screen-updates-style'; st.textContent = CSS; doc.head.append(st); }
+  root.innerHTML = `<section class="as su" aria-labelledby="su-h" data-screen-updates>
+    <h2 id="su-h">New versions of the site</h2>
+    <p class="as-intro">A dashboard keeps the version it opened with until it reloads. Each one waits until nobody is using it and its music stops,
+      one screen at a time.</p>
+    <div class="su-row"><button type="button" class="h-btn h-primary" data-su-all>Reload all when idle</button>
+      <button type="button" class="h-btn h-quiet" data-su-look>Look again</button></div>
+    <div class="h-msg" data-su-msg role="status" aria-live="polite"></div>
+    <ul data-su-list></ul>
+    <div class="su-row" data-su-auto-row hidden>
+      <label>Update by themselves at night <select data-su-auto>${AUTO_OPTIONS.map((o) => `<option value="${o.value}">${o.label}</option>`).join('')}</select></label>
+      <label data-su-hour-row>starting at <select data-su-hour>${[...Array(24).keys()].map((h) => `<option value="${h}">${hourWords(h)}</option>`).join('')}</select></label>
+    </div>
+    <p class="as-foot" data-su-note hidden>Only when there is a new version and nobody is using the screen, and never on one that
+      shows a talking board, has a question up, or has do not disturb on. If one does not come back, the others wait until the next
+      night. A screen’s own choice, in its settings, comes first.</p>
+  </section>`;
+  const el = (s) => root.querySelector(s);
+  const say = (t, bad = false) => { el('[data-su-msg]').textContent = t; el('[data-su-msg]').classList.toggle('bad', bad); };
+  let timer = null, until = 0, dead = false;
+
+  async function call(method, path = '', body = null) {
+    const r = await fetchImpl(`${URL_}${path}`, { method, cache: 'no-store', credentials: 'same-origin', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(headers() || {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (!r.ok) throw Object.assign(new Error(`${path || 'reload'}: ${r.status}`), { status: r.status });
+    return r.json();
+  }
+  function paint(d) {
+    const list = Array.isArray(d.screens) ? d.screens : [];
+    el('[data-su-list]').replaceChildren(...list.map((s) => {
+      const li = doc.createElement('li'), b = doc.createElement('b'), sp = doc.createElement('span'), w = stateWords(s);
+      li.dataset.state = s.state; if (w.bad) li.dataset.bad = '';
+      b.textContent = s.name; sp.textContent = w.text;
+      li.append(b, sp);
+      return li;
+    }));
+    el('[data-su-auto-row]').hidden = el('[data-su-note]').hidden = d.can_change === false;
+    if (doc.activeElement !== el('[data-su-auto]')) el('[data-su-auto]').value = d.auto;
+    if (doc.activeElement !== el('[data-su-hour]')) el('[data-su-hour]').value = String(d.hour);
+    el('[data-su-hour-row]').hidden = d.auto === 'off';
+    return list;
+  }
+  async function look() {
+    let list;
+    try { list = paint(await call('GET', '/screens')); }
+    catch (err) { console.error('screen updates', err); if (!dead) say('The screens could not be read. Check your connection, then press Look again.', true); return null; }
+    if (!dead) say(list.length ? countWords(list) : 'No dashboard on this account has said it is open yet.');
+    return list;
+  }
+  function watch() {
+    if (timer !== null) clearTimer(timer);
+    timer = dead || now() >= until ? null : setTimer(async () => {
+      timer = null;
+      const list = inSight() ? await look() : null;
+      if (!list || list.some((s) => s.state !== 'new')) watch();
+    }, LOOK_MS);
+  }
+  el('[data-su-all]').addEventListener('click', async () => {
+    const b = el('[data-su-all]');
+    b.disabled = true;
+    try { await call('POST'); until = now() + WATCH_MS; await look(); say('Asked. Each screen reloads once nobody is using it. This list follows along.'); watch(); }
+    catch (err) { console.error('screen updates', err); say('That did not reach the site. Check your connection and press it again.', true); }
+    finally { b.disabled = false; }
+  });
+  el('[data-su-look]').addEventListener('click', () => { look(); });
+  const save = async () => {
+    const auto = el('[data-su-auto]').value, hour = Number(el('[data-su-hour]').value);
+    el('[data-su-hour-row]').hidden = auto === 'off';
+    try { await call('PUT', '/auto', { auto, hour }); say(auto === 'off' ? 'Saved. No screen updates by itself, unless its own settings say so.' : `Saved. They update when idle, from ${hourWords(hour)}.`); }
+    catch (err) { console.error('screen updates', err); await look(); say('That did not save. Check your connection and try again.', true); }
+  };
+  el('[data-su-auto]').addEventListener('change', save);
+  el('[data-su-hour]').addEventListener('change', save);
+  return { refresh: look, destroy() { dead = true; if (timer !== null) clearTimer(timer); root.replaceChildren(); } };
+}

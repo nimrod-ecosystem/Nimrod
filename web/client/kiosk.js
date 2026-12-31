@@ -102,7 +102,7 @@ import { askKeyOf, rememberedAnswers, CALL_SUBS_ASKED_KEY } from './call_caption
 import { CALL_ENDED, CALL_INCOMING } from './modules/call.js';
 // 2026-10-04: the screen picks up a new version of the site by itself, at a quiet moment (version_watch.js).
 import {
-  createVersionWatch, fetchSiteVersion, pickUpVersionsOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS, RELOAD_CHIP_FIELD, mountReloadChip,
+  createVersionWatch, fetchSiteVersion, pickUpVersionsOf, pickUpChoiceOf, playKindOf, PICK_UP_FIELD, INPUT_QUIET_MS, RELOAD_CHIP_FIELD, mountReloadChip,
 } from './version_watch.js';
 import { barOver } from './ask_fit.js';
 // 2026-10-05: LOCK THIS SCREEN -- everything inside keeps working, setup included; the ways out to the computer and
@@ -308,7 +308,7 @@ import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
 import { authHeaders, pageIsOver } from './auth.js';
-import { createScreenIdle, createReloadAll, soundNeedsNoPress, mountFullAgain, RELOAD_ALL_URL, RELOAD_ALL_TOPIC } from './screen_idle.js';
+import { browserId, browserName, nightNow, createScreenIdle, createReloadAll, soundNeedsNoPress, mountFullAgain, RELOAD_ALL_URL, RELOAD_ALL_TOPIC } from './screen_idle.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -6629,9 +6629,8 @@ export async function mountKiosk(root, {
       { ...CALL_THEIR_CAPTIONS_FIELD, options: CALL_THEIR_CAPTIONS_FIELD.options.map((o) => ({ ...o })) },
       // row 2.144 step 2 (2026-10-31): subtitles of what is said HERE, sent to the person on the call.
       { ...CALL_OWN_CAPTIONS_FIELD, options: CALL_OWN_CAPTIONS_FIELD.options.map((o) => ({ ...o })), ...callRowDecided('out') }] : []),
-    // 2026-10-04 (version_watch.js argues the default, OFF: a live screen is never changed remotely, so following
-    // deploys is chosen per screen - the bench turns it on): this screen restarts itself once for a new version
-    // of the site, only when nothing is going on. The SCREEN's: it is about this device and its room. Not on an
+    // 2026-10-04 (version_watch.js argues it; since 2026-12-31 a screen that never chose goes by the account): this screen restarts itself once
+    // for a new version of the site, only when nothing is going on. The SCREEN's: it is about this device and its room. Not on an
     // embed (an embed never reloads the page it sits on).
     ...(realRow ? [{ ...PICK_UP_FIELD }, { ...RELOAD_CHIP_FIELD }] : []),
     // watching along (row 2.79; play_sync.js argues both): whether people who may see this screen can play the same
@@ -12735,12 +12734,42 @@ export async function mountKiosk(root, {
     soundNeedsNoPress().then((ok) => { soundFree = ok; });
     const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
     const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
-    const askReload = async (method) => {
-      const r = await fetch(RELOAD_ALL_URL, { method, cache: 'no-store', headers: authHeaders(user) });
+    // What the account chose about screens updating by themselves, as last heard ({} until then: nothing by itself).
+    let account = {};
+    const askReload = vo.siteReload || (async (method, path = '', body = null) => {
+      const r = await fetch(`${RELOAD_ALL_URL}${path}`, { method, cache: 'no-store', headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}) });
       if (!r.ok) throw new Error(`reload all: ${r.status}`);
       return r.json();
+    });
+    const heardAccount = (a) => { if (a && typeof a === 'object') account = { ...account, ...a }; return a; };
+    const myId = browserId(typeof localStorage !== 'undefined' ? localStorage : null);
+    // "Here, on this version", once this page knows it; and "heard the press, somebody is using me". Nobody waits for either.
+    const sayHere = (waiting) => {
+      const version = versionWatch?.state().known;
+      if (torn || !version || vo.askReload) return;
+      askReload('POST', '/here', { id: myId, name: browserName(navigator.userAgent), version, waiting }).then(heardAccount).catch(() => {});
     };
-    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET')), sign: screenIdle, between: () => quietKindNow() !== 'video',
+    const myTurn = async (night) => (vo.askReload ? true : (await askReload('POST', '/turn', { id: myId, night })).go === true);
+    const nightly = () => nightNow({ ...account, choice: pickUpChoiceOf(settings.get() || {}) }, vo.clock ? vo.clock() : new Date());
+    // A QUESTION WAITING FOR SOMEBODY is not reloaded away, by a press on another screen either.
+    // Not the list of what was missed, which can sit there for days.
+    const asking = () => {
+      try {
+        return (dndHost?.status() || []).some((x) => x.phase === 'warning' || x.phase === 'asking')
+          || [...kioskEl.querySelectorAll('.notify-live:not(.notify-missed) button')].some((b) => b.getClientRects().length > 0);
+      } catch { return true; }
+    };
+    // AT NIGHT, WITH NOBODY THERE TO SEE IT GO WRONG, also never: a screen that shows a talking board (in use or not: it may be somebody's
+    // voice), or while do not disturb is on or being asked about.
+    const nightHold = () => {
+      if (musicOn()) return 'music';
+      if (asking()) return 'question';
+      try { if ((dndHost?.status() || []).some((x) => x.phase && x.phase !== 'off')) return 'do not disturb'; } catch { return 'do not disturb'; }
+      try { if (menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || kioskEl.querySelector('.ab-surface')) return 'talking board'; } catch { return 'talking board'; }
+      return null;
+    };
+    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET').then(heardAccount)), turn: () => myTurn(false), onPending: (is) => { if (is) sayHere(true); }, sign: screenIdle, between: () => quietKindNow() !== 'video' && !asking(),
       skipOk: () => soundFree && !!musicNow?.shuffle, act: ({ skip }) => reloadNow({ shuffle: skip }),
       ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}), ...(vo.checkMs != null ? { checkMs: vo.checkMs } : {}) });
     const everyScreen = async () => {
@@ -12755,7 +12784,7 @@ export async function mountKiosk(root, {
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
     const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
-    let newer = null;
+    let newer = null, saidHere = false;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
     offsScreen.push(() => reloadChip.destroy());
     offsScreen.push(bus.subscribe(SCREEN_RELOAD_TOPIC, () => reloadNow()));
@@ -12764,8 +12793,11 @@ export async function mountKiosk(root, {
       versionWatch = createVersionWatch({
         tell: (v) => { newer = v; paintChip(); },
         fetchVersion: vo.fetchVersion || (() => fetchSiteVersion()),
-        enabled: () => !torn && (appBack || pickUpVersionsOf(settings.get() || {})),
-        hold: versionHold,
+        enabled: () => !torn && (appBack || pickUpVersionsOf(settings.get() || {}) || nightly()),
+        // By itself at night, it waits for more (`nightHold`), and for its turn.
+        hold: () => versionHold() || (!appBack && !pickUpVersionsOf(settings.get() || {}) ? nightHold() : null),
+        turn: async () => (appBack || pickUpVersionsOf(settings.get() || {}) ? true : myTurn(true)),
+        onState: (st) => { if (st.known && !saidHere) { saidHere = true; sayHere(false); } },
         quietKind: quietKindNow,
         // after a restart (row 2.70): a new version is not a restart -- the person comes back where they were.
         act: () => reloadNow(),
