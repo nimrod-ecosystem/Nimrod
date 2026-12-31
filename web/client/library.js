@@ -334,6 +334,7 @@ export const RESEARCH_PRESETS = Object.freeze([
   Object.freeze({ show: 'fact', title: 'Facts', lead: 'A fact at a time, each checked against a source.' }),
   Object.freeze({ show: 'quote', title: 'Quotes', lead: 'Things people said or wrote, with who and where.' }),
   Object.freeze({ show: 'word', title: 'Words', lead: 'A word at a time: what it means, and an example.' }),
+  Object.freeze({ show: 'proverb', title: 'Folk wisdom', lead: 'A proverb at a time: whose it is, and when somebody wrote it down.' }),
   Object.freeze({ show: 'verse', title: 'Bible verse of the day', lead: 'One verse a day, each checked against its Bible.' }),
 ]);
 

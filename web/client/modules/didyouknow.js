@@ -22,12 +22,13 @@ import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { arrive } from '../page_motion.js';
 import { createPorts } from '../ports.js';
-import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
+import { find, itemLine, proverbOf, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
+import { historyHub } from '../history_hub.js';
 import { originHtml, withOrigin, loadOrigins } from '../word_origin.js';   // where a word came from (row 2.907)
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -45,7 +46,10 @@ export const DYK_PORTS = [
 // (2026-12-22, row 2.714) VERSES: "Bible verse of the day and things like that. Setting on your Did You Know." Only when chosen
 // here, never mixed into "Facts, quotes and words": a screen that asked for facts did not ask for scripture. ONE A DAY, the same
 // on every screen, changing at midnight, so there is no Next: a verse of the day that moves on every minute is not one.
-export const DYK_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'verse']);
+export const DYK_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'proverb', 'verse']);
+// (2026-12-30, row 2.907; Mike: "that could be a cool category, like folk wisdom") PROVERBS ARE IN THE MIX, where a verse is not: a saying
+// about fish or neighbors asks nothing of anybody, and there are about fifty beside some fifteen hundred other cards.
+const MIXED_KINDS = Object.freeze([...RESEARCH_KINDS, 'proverb']);
 // Which Bible. Douay-Rheims is the default (Mike, 2026-12-22), and it is out of copyright: the 1899 American Edition of Challoner's
 // revision (John Murphy Company, Baltimore), as eBible.org gives it (engDRA). A pack's `translation` is one of these names exactly.
 export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Version']);
@@ -56,14 +60,14 @@ export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 
 // they take half the panel, and most panels are small. AGAINST: nobody sees a map they did not ask for; "Always" is one row away.
 export const DYK_MAP_DATES = Object.freeze(['press', 'always']);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', factPoints: FACT_POINTS_FIELD.default });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
 export const DYK_SETTINGS = [
   { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
-    options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
-      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'verse', label: 'Bible verse of the day' }],
+    options: [{ value: 'all', label: 'Facts, quotes, words, and folk wisdom' }, { value: 'fact', label: 'Facts' },
+      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'proverb', label: 'Folk wisdom' }, { value: 'verse', label: 'Bible verse of the day' }],
     note: 'The verse of the day stays all day and changes at midnight.' },
   { key: 'everyMs', label: 'A new one every', kind: 'choice', default: 60000, level: 'standard',
     options: DYK_EVERY.map((ms) => ({ value: ms, label: ms === 0 ? 'Only when Next is pressed'
@@ -84,6 +88,10 @@ export const DYK_SETTINGS = [
   { key: 'mapDates', label: 'Map and dates', kind: 'choice', default: 'press', level: 'standard',
     options: [{ value: 'press', label: 'When asked, from the bar' }, { value: 'always', label: 'Always, when a card has a place or a date' }],
     note: 'A map with the place on it, and a timeline with what else was happening then. A card with neither shows neither.' },
+  { key: 'leads', label: 'Map, timeline, and notes beside it', default: false, level: 'standard', onLabel: 'Show what this card is about', offLabel: 'Go their own way',
+    note: 'For a dashboard with Map of history, What else was happening, or a Timeline that shows what Through history has chosen. Pressing something there shows it here.' },
+  { key: 'onlyDated', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a date', offLabel: 'All of them',
+    note: 'For a timeline beside it. Words and most quotes have no date yet.' },
   FACT_POINTS_FIELD,
   ASK_FIELD,
   PANEL_BUTTONS_FIELD,
@@ -107,6 +115,7 @@ export function dykConfig(s = {}) {
   if (!WORD_RANGES[c.wordLevel]) c.wordLevel = c.wordLevel === 'all' ? 'all' : Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'auto';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
+  c.leads = c.leads === true; c.onlyDated = c.onlyDated === true;
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
   c.factPoints = FACT_POINTS_FIELD.options.some((o) => o.value === Number(c.factPoints)) ? Number(c.factPoints) : FACT_POINTS_FIELD.default;
   return c;
@@ -133,7 +142,7 @@ export function atWordLevel(item, wordLevel, start = null) {
 /** The question this panel asks of the index. `wordsAllowed`: the screen's "Words the games may use" (note GN). PURE. */
 export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  return { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
+  return { kind: cfg.show === 'all' ? [...MIXED_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
     ...(wordsAllowed ? { wordsAllowed } : {}),
     ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && cfg.wordLevel !== 'auto' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
 }
@@ -163,7 +172,7 @@ export function seedOf(id) {
 // ---- the packs: research_load.js (one fetch per page, shared with the word games) ----------------------------------
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', verse: 'Bible verse of the day' };
+const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', proverb: 'Folk wisdom', verse: 'Bible verse of the day' };
 
 /** One card's inner HTML. PURE. */
 export function cardHtml(item, { showSource = true } = {}) {
@@ -172,6 +181,11 @@ export function cardHtml(item, { showSource = true } = {}) {
   if (item.kind === 'quote') {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote>`
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
+  } else if (item.kind === 'proverb') {
+    body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
+      + (item.original ? `<p class="dyk-example" data-dyk-original>“${esc(item.original)}”</p>` : '')
+      + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(item.means)}</p>` : '')
+      + (item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : '');
   } else if (item.kind === 'verse') {
     body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>${item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : ''}`;
   } else if (item.kind === 'word') {
@@ -190,7 +204,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   // (notes GZ, HC 2, 2026-11-28) When it happened, in words at its own precision ("1896", "about 1500", "the 16th century"). A
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
   const ww = item.when && !(item.kind === 'quote' && item.year) ? whenKnownWords(item.when) : '';
-  const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
+  const when = ww ? `<p class="dyk-when" data-dyk-when>${{ word: 'First recorded', proverb: 'Written down' }[item.kind] || 'When'}: ${esc(ww)}</p>` : '';
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
@@ -219,6 +233,7 @@ export function cardWords(item) {
       .filter(Boolean).map((t) => String(t).replace(/\.\s*$/, '')).join('. ') + '.';
   }
   if (item.kind === 'verse') return `${item.text} ${item.reference}.`;
+  if (item.kind === 'proverb') return [item.text, `${proverbOf(item)}.`, item.means].filter(Boolean).join(' ');
   const line = itemLine(item).replace(/[“”]/g, '');
   return item.kind === 'fact' && item.trueAsOf ? `${line} As of ${asOfWords(item.trueAsOf)}.` : line;
 }
@@ -228,7 +243,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -266,7 +281,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   // card in a game, with no bar to ask from.
   let openFor = null;    // the card it was pressed open on
   let side = null;       // { id, el, view }
-  const hasWhere = (it) => maps && !!it && !canMore(it) && !!(it.place || it.when);
+  const hasWhere = (it) => maps && !leads() && !!it && !canMore(it) && !!(it.place || it.when);
   const whereLabel = (it) => { const what = it.place && it.when ? 'map and dates' : it.place ? 'map' : 'dates';
     return openFor === it.id ? `Hide ${what}` : what.charAt(0).toUpperCase() + what.slice(1); };
   const whereAsked = (it) => hasWhere(it) && cfg().mapDates === 'press';
@@ -322,6 +337,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     list = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
     // Their level was not picked here, so it never empties a panel (a topic whose only words are basic ones).
     if (!list.length && cfg().wordLevel === 'auto') list = all;
+    if (cfg().onlyDated) list = list.filter((it) => it.when);
     // Where each word came from, read once a page and only when words are shown (`origins`; word_origin.js).
     if (words) list = list.map((it) => withOrigin(it, words));
     else if (origins && !asking && list.some((it) => it.kind === 'word')) {
@@ -329,7 +345,19 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
         (err) => { asking = null; console.warn('didyouknow: where words came from', err); });
     }
   }
-  function current() { return list.length ? list[pos() % list.length] : null; }
+  // LEADING THE HISTORY PANELS (row 2.907; Mike, 2026-12-30: "split it out into separate modules if you want them on the same dashboard").
+  // They follow one choice (history_hub.js), and this card is it. What somebody presses there shows here as a `guest`, until the next card.
+  let guest = null, led = false;
+  const leads = () => !!hub && cfg().leads && cfg().show !== 'verse';
+  function lead() { if (!torn && leads() && current()) { led = true; hub.lead(current()); } }
+  function follow() {
+    const it = leads() && led ? hub.current() : null;
+    if (torn || !it || it.id === current()?.id) return;
+    guest = words ? withOrigin(it, words) : it;
+    render(); arm(); onChanged(current());
+  }
+  const offHub = hub ? [hub.subscribe(follow), hub.onTouch(() => { if (leads()) arm(); })] : [];
+  function current() { return guest || (list.length ? list[pos() % list.length] : null); }
   function arm() {
     if (timer != null) { clearTimer(timer); timer = null; }
     if (!torn && cfg().show === 'verse') {
@@ -351,7 +379,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     if (more) { if (canMore(it) && it.id === more.id) return; const old = more; more = null; old.view?.destroy(); }
     const empty = !index ? 'Finding facts…'
       : c.show === 'verse' ? noVerseWords(index, c)
-      : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
+      : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words', proverb: 'folk wisdom' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
       <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
@@ -375,7 +403,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
    *  the bar can have a Next of its own beside them. */
   function buttons() {
     const it = current(), verse = cfg().show === 'verse', one = list.length < 2;
-    const what = ['fact', 'quote', 'word'].includes(cfg().show) ? cfg().show : 'card';
+    const what = { fact: 'fact', quote: 'quote', word: 'word', proverb: 'saying' }[cfg().show] || 'card';
     return [
       ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one, does: 'prev' }]),
       { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
@@ -390,7 +418,9 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function move(d, { auto = false } = {}) {
     if (!list.length) return;
     openFor = null;
-    const to = pos() % list.length + d;
+    // Previous, from one that was pressed on another panel, goes back to the card that was up.
+    const to = pos() % list.length + (guest && d < 0 ? 0 : d);
+    guest = null;
     if (to >= list.length && list.length > 1) {
       // A ROUND IS OVER: everything has been shown. A new order, and its first card is never the one just shown.
       const was = current()?.id;
@@ -408,6 +438,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
     if (auto) facts?.closed(); else facts?.opened(current());
     onChanged(current());
+    lead();
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
     arm();
     return auto;
@@ -420,7 +451,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   };
   mount?.addEventListener?.('click', onClick);
   render();
-  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
+  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); lead(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
     // A switch's Next opens a verse's "more" and goes through its parts, then back to the verse: there is no next verse until tomorrow.
@@ -431,11 +462,11 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
     moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
-    refresh() { recompute(); render(); arm(); },
+    refresh() { if (!leads()) guest = null; recompute(); render(); lead(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
     current, size: () => list.length, ready, extra: () => extra,
-    destroy() { torn = true; dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; for (const off of offHub) off(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -489,7 +520,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
 
 registerModule(
   { type: DYK_TYPE, title: 'Did you know', core: 'new', dependsOn: 'none', importance: 'optional',
-    description: 'A fact, a quote or a word, one at a time, each checked against a source. Show only facts, only quotes or only words if you like.',
+    description: 'A fact, a quote, a word, or a proverb, one at a time, each checked against a source. Show only one of them if you like.',
     ports: DYK_PORTS, settings: DYK_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -525,7 +556,7 @@ registerModule(
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
-        panel = mountDidYouKnow(mount, { origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        panel = mountDidYouKnow(mount, { hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),

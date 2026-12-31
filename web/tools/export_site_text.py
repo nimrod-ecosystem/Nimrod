@@ -948,6 +948,7 @@ async def _runtime_async(base, pages_in, user, wait_s):
             cdp = rs.CDP(ws)
             await cdp.send('Page.enable')
             await cdp.send('Runtime.enable')
+            await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
             await cdp.send('Network.enable')
             for signed, path in [(False, p) for p in RUNTIME_PAGES_OUT] + [(True, p) for p in pages_in]:
                 await cdp.send('Network.setExtraHTTPHeaders', headers=({'X-Dev-User': user} if signed else {}))

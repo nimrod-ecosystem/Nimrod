@@ -79,6 +79,16 @@ export function loadLand(fetchImpl = (...a) => globalThis.fetch(...a)) {
   return loading;
 }
 
+/** A name in as many lines as it takes to be no wider than `room`; a word is never cut. `wide(text)`: how wide it is drawn. PURE. */
+export function nameLines(name, room, wide) {
+  const out = [];
+  for (const word of String(name).split(/\s+/).filter(Boolean)) {
+    const longer = out.length ? `${out.at(-1)} ${word}` : word;
+    if (out.length && wide(longer) <= room) out[out.length - 1] = longer; else out.push(word);
+  }
+  return out.length ? out : [''];
+}
+
 export function createWorldMap(host, { places = [], at = null, onPick = null, land = null, style = 'plain', fill = false, under = () => 0, onZoom = null, fetchImpl } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const canvas = doc.createElement('canvas');
@@ -157,16 +167,22 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     const name = (p, big) => {
       const s = spot(p, look, w, h);
       c.font = `${big ? 700 : 500} ${big ? px * 1.2 : px}px ${css.fontFamily || 'sans-serif'}`;
-      const tw = c.measureText(p.name).width, hgt = big ? px * 1.3 : px * 1.1;
+      const hgt = big ? px * 1.3 : px * 1.1, wide = (t) => c.measureText(t).width;
+      const lines = nameLines(p.name, w - 8, wide), tw = Math.max(...lines.map(wide)), more = (lines.length - 1) * hgt;
       let x = s.x + 10; if (x + tw > w - 4) x = Math.max(4, s.x - 10 - tw);
       // A long name in a narrow map fits on neither side of its place, and over it would hide the mark: above it then.
       const over = x < s.x && x + tw > s.x - 10;
       if (over) x = Math.max(4, Math.min(w - 4 - tw, s.x - tw / 2));
-      const y = Math.max(hgt, Math.min(h - 6, over ? s.y - 16 : s.y + hgt / 3)), box = [x - 3, y - hgt, x + tw + 3, y + 5];
+      // `y` is where the last line stands. Near the top there is no room above, so it goes below.
+      const above = s.y - 16, y = Math.max(hgt + more, Math.min(h - 6, !over ? s.y + hgt / 3 + more / 2 : above - more - hgt >= 0 ? above : s.y + 14 + hgt + more));
+      const box = [x - 3, y - more - hgt, x + tw + 3, y + 5];
       if (!big && (s.x < 0 || s.x > w || s.y < 0 || s.y > h || taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))) return;
       taken.push(box);
-      c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = paper; c.strokeText(p.name, x, y);
-      c.fillStyle = text; c.fillText(p.name, x, y);
+      c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = paper;
+      lines.forEach((t, i) => {
+        const at = [t, over ? x + (tw - wide(t)) / 2 : x, y - more + i * hgt];
+        c.strokeText(...at); c.fillStyle = text; c.fillText(...at);
+      });
     };
     const pin = (p, r, color) => { const s = spot(p, look, w, h); c.beginPath(); c.arc(s.x, s.y, r, 0, Math.PI * 2); c.fillStyle = color; c.fill(); c.lineWidth = 2; c.strokeStyle = paper; c.stroke(); };
     const here = find(chosen);

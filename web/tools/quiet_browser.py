@@ -1,4 +1,4 @@
-"""The one way a tool here starts a browser: SILENT, at LOW PRIORITY, a few at a time, and gone when the tool is gone.
+"""The one way a tool here starts a browser: SILENT, HEARING NOBODY, at LOW PRIORITY, a few at a time, and gone when the tool is gone.
 
 Why (2026-12-24): somebody was using this computer while several tests ran on it. It slowed right down, and a test read a
 line of a game aloud through the speakers.
@@ -7,12 +7,19 @@ line of a game aloud through the speakers.
     py -3.13 web/tools/quiet_browser.py --serve <folder> --port 8793     a folder served without the stalls below
     import quiet_browser as qb                            for a script of your own:
         proc = qb.launch([CHROME, '--headless=new', ...])     instead of subprocess.Popen
-        await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=qb.HUSH)     once, after Page.enable
+        await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=qb.first_script())     once, after Page.enable
         with qb.turn(): ...                                   around the busy part: waits while too many are running
 
 SILENT. `--mute-audio` covers sounds and videos. It does NOT cover read-aloud: on Windows the voice is the system's own and
 never goes through Chrome's mixer. HUSH covers that, by asking for every line at volume 0. The line still starts, runs and
 ends, so a suite that waits for a voice to finish sees what it always saw. SUITE_SOUND=1 lets both be heard.
+
+HEARING NOBODY (2026-12-30). A look at a page wrote down what somebody in the room was saying. Chrome's fake microphone covers
+getUserMedia only: its voice typing opens the computer's own microphone whatever that switch says, and sends the sound away to be
+turned into words. So every browser started here has the fake camera and microphone, and `first_script()` puts a stand-in where
+voice typing was: it counts who starts it, never listens, and answers "not allowed". A suite's own made-up recogniser still
+replaces it. A new WINDOW does not get that script, so none may open; a tool that needs one sets SUITE_WINDOWS=1 and gives each
+new window first_script() before it opens a page there. No setting turns the stand-in off, SUITE_SOUND included.
 
 LOW PRIORITY. The browser and everything it starts are in one Windows job set to "below normal", so whatever a person is doing
 goes first. The job also ends the browser when the tool that started it is stopped: a killed run used to leave its Chrome
@@ -35,6 +42,26 @@ import tempfile
 import time
 
 QUIET_ARGS = ('--mute-audio',)
+DEAF_ARGS = ('--use-fake-device-for-media-stream', '--block-new-web-contents')
+DEAF = """(() => {
+  const w = window;
+  if (w.__voiceStarts) return;
+  const starts = [];
+  Object.defineProperty(w, '__voiceStarts', { value: starts });
+  class StandInRecognition extends EventTarget {
+    start() {
+      const from = String(new Error().stack || '').split('\\n').slice(2, 5).map((s) => s.trim().replace(/https?:\\/\\/[^/]+\\//, '')).join(' < ');
+      let to = starts;
+      try { to = w.top.__voiceStarts || starts; } catch { /* a page inside another site's */ }
+      to.push(from);
+      const tell = (type, more) => { const e = Object.assign(new Event(type), more); this.dispatchEvent(e); if (typeof this['on' + type] === 'function') this['on' + type](e); };
+      setTimeout(() => { tell('error', { error: 'not-allowed', message: 'a test browser hears nobody' }); tell('end'); }, 0);
+    }
+    stop() {}
+    abort() {}
+  }
+  for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(w, k, { value: StandInRecognition, configurable: true, writable: true });
+})();"""
 HUSH = """(() => { try {
   const P = window.SpeechSynthesis && window.SpeechSynthesis.prototype;
   if (!P || !P.speak || P.speak.hushed) return;
@@ -51,6 +78,11 @@ def loud():
 def hush_script():
     """What a page runs before its own scripts: HUSH, or nothing when somebody asked to hear it."""
     return '' if loud() else HUSH
+
+
+def first_script():
+    """What every page in a test browser runs before its own scripts: DEAF whatever is asked for, and HUSH unless somebody asked to hear."""
+    return DEAF + hush_script()
 
 
 def slots():
@@ -96,8 +128,9 @@ def _low_job():
 
 
 def launch(args, **kw):
-    """subprocess.Popen for a browser: muted, low priority, and it ends with this program."""
+    """subprocess.Popen for a browser: muted, with no real microphone or camera, low priority, and it ends with this program."""
     args = list(args)
+    args[1:1] = [a for a in DEAF_ARGS if a not in args and not (a == '--block-new-web-contents' and os.environ.get('SUITE_WINDOWS'))]
     if not loud():
         args[1:1] = [a for a in QUIET_ARGS if a not in args]
     kw.setdefault('stdout', subprocess.DEVNULL)

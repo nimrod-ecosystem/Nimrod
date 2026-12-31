@@ -65,7 +65,7 @@ async def read_page():
                 cdp = rs.CDP(ws)
                 await cdp.send('Page.enable')
                 await cdp.send('Runtime.enable')
-                await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.HUSH)
+                await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.first_script())
                 result = await rs.run_one(cdp, f'{rs.BASE}/dev/ai_settings_list_test.html')
                 return result, await cdp.js("document.getElementById('made')?.value")
         finally:

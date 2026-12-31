@@ -555,13 +555,15 @@
   {"key":"sayIt","label":"Say what it rolled","kind":"toggle","default":true,"on":"Aloud","off":"Only show it"}
  ],
  "didyouknow": [
-  {"key":"show","label":"Show only these","kind":"choice","default":"all","options":[{"value":"all","label":"Facts, quotes and words"},{"value":"fact","label":"Facts"},{"value":"quote","label":"Quotes"},{"value":"word","label":"Words"},{"value":"verse","label":"Bible verse of the day"}]},
+  {"key":"show","label":"Show only these","kind":"choice","default":"all","options":[{"value":"all","label":"Facts, quotes, words, and folk wisdom"},{"value":"fact","label":"Facts"},{"value":"quote","label":"Quotes"},{"value":"word","label":"Words"},{"value":"proverb","label":"Folk wisdom"},{"value":"verse","label":"Bible verse of the day"}]},
   {"key":"everyMs","label":"A new one every","kind":"choice","default":60000,"options":[{"value":0,"label":"Only when Next is pressed"},{"value":15000,"label":"15 seconds"},{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":120000,"label":"2 minutes"},{"value":300000,"label":"5 minutes"},{"value":900000,"label":"15 minutes"}]},
   {"key":"wordLevel","label":"Words: which level","kind":"choice","default":"auto","options":[{"value":"auto","label":"At their starting level for games"},{"value":"all","label":"All levels"},{"value":"4-6","label":"4 to 6 (leave out the basic words)"},{"value":"1-3","label":"1 to 3 (basic words only)"},{"value":1,"label":"1 (first words)"},{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"4"},{"value":5,"label":"5"},{"value":6,"label":"6 (rare words)"}]},
   {"key":"bible","label":"Verse of the day: which Bible","kind":"choice","default":"Douay-Rheims","options":[{"value":"any","label":"Whichever has been checked"},{"value":"Douay-Rheims","label":"Douay-Rheims"},{"value":"King James Version","label":"King James Version"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"mapDates","label":"Map and dates","kind":"choice","default":"press","options":[{"value":"press","label":"When asked, from the bar"},{"value":"always","label":"Always, when a card has a place or a date"}]},
+  {"key":"leads","label":"Map, timeline, and notes beside it","kind":"toggle","default":false,"on":"Show what this card is about","off":"Go their own way"},
+  {"key":"onlyDated","label":"Which ones","kind":"toggle","default":false,"on":"Only ones with a date","off":"All of them"},
   {"key":"factPoints","label":"Points for each one you open yourself","kind":"choice","default":1,"options":[{"value":0,"label":"None"},{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":5,"label":"5"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},

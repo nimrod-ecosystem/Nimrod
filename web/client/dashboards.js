@@ -289,6 +289,22 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     quickSwaps: { choose: 'history_map' },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
+  // *** DID YOU KNOW, WITH ITS MAP AND TIMELINE (Mike, 2026-12-30; row 2.907). *** "Just using that same dashboard, but instead of where it has
+  // the Bible verse, have it did you know." Through history's own panels, following the card (`leads`; history_hub.js `lead`). The map and
+  // not the chooser in the second place: the card is the choice here. Facts with a date to start with: a third
+  // of them have none (287 of 837 on 2026-12-30), and three empty panels beside a card is no way to meet it. Either is a setting.
+  facts: Object.freeze({
+    key: 'facts', label: 'Did you know', name: 'Did you know', kind: 'static', title: 'Did you know, on a map and a timeline',
+    blurb: 'A fact at a time, where it was on a map, when it was on a timeline, and what else was happening in the world then.',
+    modules: [
+      { ref: 'facts', type: 'didyouknow', state: { show: 'fact', leads: true, onlyDated: true } },
+      { ref: 'map', type: 'history_map' },
+      { ref: 'timeline', type: 'timeline', state: { source: 'history' } },
+      { ref: 'notes', type: 'history_notes' },
+    ],
+    layout: { preset: 'quad', slots: ['facts', 'map', 'timeline', 'notes'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
   // *** WORD QUESTS (Mike, 2026-12-24). *** The Quests panel and the games it counts, on ONE dashboard, because points are kept with a
   // dashboard: a game on another one would not move these quests. Clockwise from the top left: quests, Word Hands, Trivia, Did you
   // know. Word Hands and not Word Forge in the second place because it is the one he asked for; the others are a Switch module away.
@@ -496,7 +512,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-12-24: Word quests joins the Still group, after Your data.
 // 2026-12-26: Through history joins it too, after Word quests.
 // 2026-12-27: the Concert stage joins the rooms, last of them.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
+// 2026-12-30: Did you know, on a map and a timeline, joins the Still group, after Through history.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'facts', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {
