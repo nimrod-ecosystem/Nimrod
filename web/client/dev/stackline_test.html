@@ -299,7 +299,7 @@ try {
     check('the words say so', t.say() === 'You reached the line! A new tower is going up.', t.say());
     await flush();
     const pts = t.points.peek().filter((e) => e.kind === 'points');
-    check('*** reaching the line paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.amount) === 1 && pts[0].data?.type === 'Play', J(pts.map((e) => e.data)));
+    check('*** reaching the line paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.own) === 1 && pts[0].data?.type === 'Play', J(pts.map((e) => e.data)));
     check('the totals were kept', t.probe().stats.towers === 1 && t.state.get().stats?.towers === 1);
     t.verb('select');
     check('a press skips the rest: a fresh tower', t.probe().game.phase === 'play' && height(t.probe().game) === 0);

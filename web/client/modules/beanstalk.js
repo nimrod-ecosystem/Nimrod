@@ -340,7 +340,7 @@ registerModule(
         mount.addEventListener('pointerdown', onPointer);
         mount.addEventListener('keydown', onKey);
 
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error(`${GAME}: no points ledger`, err); }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,

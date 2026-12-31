@@ -506,7 +506,7 @@ registerModule(
         mount.addEventListener('click', onClick);
         mount.addEventListener('keydown', onKey);
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); } catch (err) { console.error('postcard_train: no points ledger', err); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); } catch (err) { console.error('postcard_train: no points ledger', err); }
         }
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'pt'}`, volume: 0.5, ...fake });

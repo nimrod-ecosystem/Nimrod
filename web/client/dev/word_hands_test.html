@@ -780,7 +780,7 @@ try {
     t.pub('next'); t.go('solo'); t.go('deck');
     const g = t.probe().g; g.sizes = [3, 3]; give(g, 'catx'); for (const f of faces('cat')) R.addLetter(g, idOf(g, f)); R.setDown(g); t.pub('next'); t.pub('prev'); t.go('out');
     check('*** the round keeps its words ***', J(kept[0]?.data.words) === J(['cat']) && !('letterPoints' in kept[0].data), J(kept));
-    check('*** the words set down pay once for the round ***', await wait(() => paid.length === 1) && paid[0].data.amount === 1 && paid[0].data.source === 'word_hands', J(paid));
+    check('*** the words set down pay once for the round ***', await wait(() => paid.length === 1) && paid[0].data.own === 1 && paid[0].data.source === 'word_hands', J(paid));
     check('between rounds: Did you know, and the stats wait for the end', t.probe().items.includes('fact') && !t.probe().items.includes('stats'), J(t.probe().items));
     {
       const g2 = see({ span: 'game' });

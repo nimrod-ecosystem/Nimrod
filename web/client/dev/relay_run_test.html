@@ -217,7 +217,7 @@ try {
   await playLeg(m);
   check('*** ten jumps on one switch: a leg, and the baton is earned ***', m.probe().legs === 1 && /You earned the Relay baton!/.test(host.textContent), host.querySelector('.rr-say')?.textContent);
   const pts = [...m.prof.streams.values()].flat().filter((e) => e.data?.source === GAME);
-  check('a leg pays 1 Play point', pts.length === 1 && pts[0].data.amount === 1, J(pts));
+  check('a leg pays 1 Play point', pts.length === 1 && pts[0].data.own === 1, J(pts));
   for (let i = 0; i < 200; i++) m.clock.tick(33);
   check('then the next runner sets off by itself', m.probe().game.legs === 1 && m.probe().game.phase === 'run' && !/earned/.test(host.querySelector('.rr-say').textContent));
   for (let t = 0; t < IDLE_MS + 1000; t += 100) m.clock.tick(100);

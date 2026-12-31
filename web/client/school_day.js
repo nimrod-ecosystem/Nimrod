@@ -12,6 +12,10 @@
 // the day is added up. So a rate can be changed at any time, and days already played follow it. AGAINST: last week's bar moves when a
 // rate does. FOR: the first rates are guesses, and a wrong one should not be stuck in the record.
 //
+// NEVER MORE THAN WAS PLAYED (Mike, 2026-12-31: "I don't know about just counting game points straight up as minutes"). An entry says how long was
+// really played for it (points.js `played`), and it counts for no more than that; math for up to twice that (point_rates.js says why). A setting
+// turns it off. Entries from before 2026-12-31 do not say, so they count by the rate alone, as they did.
+//
 // WHAT COUNTS: School points only (an arcade game's are Play and never count), and never a chore, a quest's extra or a purchase.
 //
 // MARKED TIME IS TAKEN AT SOMEBODY'S WORD. AGAINST: it can be made up. FOR: a book leaves no other trace; each one is in the Log with its
@@ -20,6 +24,7 @@
 
 import { SCHOOL_TYPE, dayKey, pointsEvents, pointsValue, undoneIds, undoTag } from './points.js';
 import { WORD_GAMES } from './quest_goals.js';
+import { GAMES, rateOf, worthOf } from './point_rates.js';
 
 export const MARK_SOURCE = 'marked';
 export const MARK_TAG = 'marked';
@@ -33,10 +38,10 @@ export const MARK_TAG = 'marked';
 //   hands   0.25  Mike: about 100 points in a 20 minute game. A quarter makes that game 25 minutes: a little more than it took.
 export const RATE_STEPS = Object.freeze([0, 0.1, 0.25, 0.5, 1, 2]);
 export const RATES = Object.freeze([
-  { id: 'math', key: 'rateMath', label: 'Algebra', sources: ['algebra'], rate: 1 },
-  { id: 'words', key: 'rateWords', label: 'Word games', sources: WORD_GAMES, rate: 1 },
-  { id: 'hands', key: 'rateHands', label: 'Word Hands', sources: ['word_hands'], rate: 0.25 },
-  { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia'], rate: 0.5 },
+  { id: 'math', key: 'rateMath', label: 'Algebra', sources: ['algebra'], rate: GAMES.algebra.worth },
+  { id: 'words', key: 'rateWords', label: 'Word games', sources: WORD_GAMES, rate: GAMES.wordforge.worth },
+  { id: 'hands', key: 'rateHands', label: 'Word Hands', sources: ['word_hands'], rate: GAMES.word_hands.worth },
+  { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia'], rate: GAMES.trivia.worth },
   { id: 'facts', key: 'rateFacts', label: 'Did you know', sources: ['didyouknow'], rate: 1 },
 ].map(Object.freeze));
 const OTHER_NAMES = Object.freeze({ sprint: 'Focus timer', lessons: 'Lessons', [MARK_SOURCE]: 'Marked' });
@@ -52,6 +57,8 @@ export const DAY_SETTINGS = [
   { key: 'schoolDay', label: 'School day: show how much is done today', kind: 'toggle', default: true, level: 'essential', onLabel: 'Yes', offLabel: 'No' },
   { key: 'hoursPerDay', label: 'School day: hours of learning in a day', kind: 'choice', default: 4, level: 'essential',
     options: DAY_HOURS.map((n) => ({ value: n, label: `${n} ${n === 1 ? 'hour' : 'hours'}` })) },
+  { key: 'heldToTime', label: 'School day: count a game for no longer than it was played', kind: 'toggle', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Only while somebody was answering or taking turns. Algebra can count for up to twice as long.' },
   ...RATES.map((r) => ({ key: r.key, label: `School day: what ${r.label} points count for`, kind: 'choice', default: r.rate, level: 'standard',
     options: RATE_STEPS.map((v) => ({ value: v, label: rateWords(v) })) })),
 ];
@@ -61,17 +68,17 @@ export function dayConfig(s = {}) {
   const num = (v, d) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
   const hours = num(s?.hoursPerDay, 4);
   const learning = (Array.isArray(s?.learning) ? s.learning : []).map((x) => String(x ?? '').trim()).filter(Boolean);
-  return { show: s?.schoolDay !== false, hours: hours > 0 ? hours : 4, learning: learning.length ? learning : [...DEFAULT_LEARNING],
+  return { show: s?.schoolDay !== false, held: s?.heldToTime !== false, hours: hours > 0 ? hours : 4, learning: learning.length ? learning : [...DEFAULT_LEARNING],
     rates: Object.fromEntries(RATES.map((r) => [r.id, num(s?.[r.key], r.rate)])) };
 }
 
 /** How many minutes of learning one entry counts for. PURE. */
-export function creditOf(ev, rates = dayConfig().rates) {
+export function creditOf(ev, { rates, held } = dayConfig()) {
   const d = ev?.data || {};
-  const value = pointsValue(ev);
+  const value = d.own != null ? Number(d.own) * (Number(d.mult) > 0 ? Number(d.mult) : 1) : pointsValue(ev);
   if (d.type !== SCHOOL_TYPE || !(value > 0)) return 0;
   const group = RATES.find((r) => r.sources.includes(d.source));
-  if (group) return value * rates[group.id];
+  if (group) return worthOf(value, held && d.played != null ? Number(d.played) : null, { worth: rates[group.id] * (Number(d.slower) > 1 ? Number(d.slower) : 1), most: rateOf(d.source).most });
   const m = Number(d.minutes);
   return Number.isFinite(m) && m > 0 ? m : 0;
 }
@@ -79,7 +86,7 @@ export function creditOf(ev, rates = dayConfig().rates) {
 /** Minutes of learning since `sinceMs`, by the same rule as the day's. PURE. */
 export function minutesSince(events, cfg, sinceMs) {
   const all = pointsEvents(events), gone = undoneIds(all);
-  return all.filter((e) => !gone.has(e.id) && new Date(e.created_at).getTime() >= sinceMs).reduce((n, e) => n + creditOf(e, cfg.rates), 0);
+  return all.filter((e) => !gone.has(e.id) && new Date(e.created_at).getTime() >= sinceMs).reduce((n, e) => n + creditOf(e, cfg), 0);
 }
 
 const nameFor = (d) => (d.source === MARK_SOURCE ? d.subject || d.note : RATES.find((r) => r.sources.includes(d.source))?.label) || OTHER_NAMES[d.source] || d.source;
@@ -90,7 +97,7 @@ export function schoolDay(events, cfg, day) {
   let minutes = 0;
   for (const e of all) {
     if (dayKey(e.created_at) !== day || gone.has(e.id)) continue;
-    const m = creditOf(e, cfg.rates);
+    const m = creditOf(e, cfg);
     if (!(m > 0)) continue;
     minutes += m;
     const name = nameFor(e.data);

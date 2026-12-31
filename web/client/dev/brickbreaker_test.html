@@ -565,7 +565,7 @@ try {
     a.inst.destroy();
     const b = await clearOne({ wallPoints: 5 });
     const ev = b.points.peek();
-    check('with wallPoints 5: one award of 5 Play points', ev.length === 1 && ev[0].data.amount === 5 && ev[0].data.type === 'Play'
+    check('with wallPoints 5: one award of 5 Play points', ev.length === 1 && ev[0].data.own === 5 && ev[0].data.type === 'Play'
       && ev[0].data.source === GAME, JSON.stringify(ev.map((e) => e.data)));
     check('walls down are counted and saved', b.state.get().stats?.walls === 1);
     b.inst.destroy();

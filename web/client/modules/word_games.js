@@ -1313,7 +1313,7 @@ registerModule(
         const doc = mount.ownerDocument || (typeof document !== 'undefined' ? document : null);
         ensureQuizStyle(doc);
         ensureStartStyle(doc);
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('word_games: no points ledger', err); }
         bus.subscribe(`${GAME}/next`, () => { if (!gateInput()) engine.next(); });
         bus.subscribe(`${GAME}/prev`, () => { if (!gateInput()) engine.prev(); });

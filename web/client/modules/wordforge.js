@@ -1123,7 +1123,7 @@ registerModule(
         bus.subscribe(BANK_TOPIC, () => {
           sharedRow?.load?.().catch(() => {}).then(() => !dead && state?.get && applyState(state.get()));
         });
-        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus });
+        ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus });
         tel = createTelemetry({ makeEvents: ctx.makeEvents, bus });
         lessons = createLessons({ makeEvents: ctx.makeEvents, bus });
         mode = ctx.makeState ? createQuestMode({ makeState: ctx.makeState }) : null;

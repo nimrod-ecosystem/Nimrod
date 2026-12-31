@@ -57,7 +57,7 @@ export const questTag = (id, day) => `${QUEST_TAG}:${id}:${day}`;
  */
 export function goalsToday(events, cfg, day) {
   const all = pointsEvents(events);
-  const today = all.filter((e) => dayKey(e.created_at) === day && e.data?.type !== REWARD_TYPE && pointsValue(e) > 0);
+  const today = all.filter((e) => dayKey(e.created_at) === day && e.data?.type !== REWARD_TYPE && (Number(e.data?.own) || pointsValue(e)) > 0);   // a quick answer still counts, whatever it was worth
   return GOALS.filter((g) => cfg.need[g.id] > 0).map((g) => {
     const need = cfg.need[g.id];
     const done = today.filter((e) => g.sources.includes(e.data?.source)).length;

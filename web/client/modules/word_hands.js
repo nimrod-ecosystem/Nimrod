@@ -1162,7 +1162,7 @@ registerModule(
         });
         hubWatch = watchHubShown(bus, () => {});
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
           catch (err) { console.error('word_hands: points', err); }
         }
         apply(state?.get?.() || {});
