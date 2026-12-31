@@ -118,9 +118,9 @@ export function readThreads(v) {
 export const ON_MAX = 40;
 /** What it is working on: what the owner typed, else what its AI said, else its title, or "Private"; '' when they are not told here. PURE. */
 export const threadTitle = (t) => t.label || t.on || t.name || (t.private ? 'Private' : '');
-/** The big line on a nameplate: its nickname, or the name its AI picked. "Claude" for one that has not picked, and without any
+/** The big line on a nameplate: its nickname, or the name its AI picked. "New here" for one that has not picked, and without any
  *  names here its kind of work. PURE. */
-export const threadName = (t) => t.nick || t.ai || (t.local ? 'Local AI' : threadTitle(t) ? 'Claude' : WORK_LABELS[t.work]);
+export const threadName = (t) => t.nick || t.ai || (t.local ? 'Local AI' : threadTitle(t) ? 'New here' : WORK_LABELS[t.work]);
 /** ...and the small one under it: what it is working on, else how it is doing, in a joke. PURE. */
 export const threadDoing = (t) => threadTitle(t) || (t.local && t.state === 'resting' ? (t.room ? 'Making room for you' : 'Asleep, no work yet') : t.state === 'waiting' ? 'Waiting for an answer' : t.state === 'finished' ? 'Finished, on a break' : t.state === 'resting' ? 'Having a nap'
   : WORK_JOKES[t.work][(parseInt(t.id, 16) || 0) % 3]);

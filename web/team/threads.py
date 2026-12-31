@@ -31,7 +31,8 @@ session works it is drawn working, whatever the mark says.
 
 WHICH AI IT IS (Mike, 2026-12-30: "the more obvious thing be the name of the AI that's doing it"). Nothing on the computer says, so each
 says it itself, once, by the name it picked:
-    py -3.13 -m team.threads name Splice
+    py -3.13 -m team.threads name Splice        (an AI with a character of its own adds --mine)
+It is refused when another AI here has it, or a character, or a person on the account. It stays with the session, also after a restart.
 Kept the same way, in ~/.nimrod_team/names, and told with `names` only, as `ai`.
 
 WHAT IT IS ON, when the title does not say it well (Mike, 2026-12-31: "maybe I'll make it like the name of the module they're building"):
@@ -274,6 +275,36 @@ def kept_salt(file=None) -> str:
     return got
 
 
+# The AIs with a character of their own (client/ai_characters.js SEED_CHARACTERS; test_office.py holds the two together).
+CHARACTERS = ('nimrod', 'tally', 'quill', 'buzzer', 'relay', 'splice', 'footnote', 'smudge', 'lantern')
+NOT_A_NAME = ('claude', 'ai', 'assistant', 'agent', 'thread', 'new here', 'local ai', 'private', 'code', 'chat')     # says nothing
+
+
+def people_here() -> list[str] | None:
+    """The people on this account, asked of the site with this computer's own key. None: could not ask."""
+    try:
+        from nimrod_helper.nimrod_mcp import http_json, read_key
+        k = read_key()
+        got = http_json('GET', k['site'].rstrip('/') + '/api/people', None, {'X-Device-Key': k['key']}, timeout=8)[1]
+        return [str(p.get('name') or '') for p in (got if isinstance(got, list) else got.get('people', []))]
+    except Exception:                                     # no helper, no key, no answer: the name is still kept, and it says so
+        return None
+
+
+def name_clash(session, name, called: dict, people=(), private=(), mine: bool = False) -> str:
+    """Why this name will not do, or ''. `mine`: it says it is the AI whose character has that name. PURE."""
+    low = ' '.join(str(name or '').lower().split())
+    if low in NOT_A_NAME:
+        return 'That does not say which one you are. Pick a name of your own.'
+    if low in CHARACTERS and not mine:
+        return 'One of the characters has that name. If you are that AI, say it again with --mine; if not, pick another.'
+    if any(who != session and low == n.lower() for who, n in called.items()):
+        return 'Another AI here picked that name first. Pick another.'
+    if set(low.split()) & {w for p in people for w in p.lower().split()} or is_private(name, private):
+        return 'That is, or may be, the name of a person here. Pick another.'
+    return ''
+
+
 def say_name(session, name, folder=None) -> bool:
     """Keep the name this session's AI picked. False: not a session, or not a name."""
     name = ' '.join(str(name or '').split())
@@ -346,7 +377,14 @@ def main(argv=None) -> int:
         print('Your desk in the AI office says that now.' if words.strip() else 'Your desk says the title of this chat again.')
         return 0
     if what[0] == 'name':
-        ok = say_name(os.environ.get('CLAUDE_CODE_SESSION_ID'), ' '.join(what[1:]))
+        me, name, people = os.environ.get('CLAUDE_CODE_SESSION_ID'), ' '.join(w for w in what[1:] if w != '--mine'), people_here()
+        why = name_clash(me, name, ai_names(), people or (), private_words(), '--mine' in what)
+        if why:
+            print(why)
+            return 1
+        ok = say_name(me, name)
+        if ok and people is None:
+            print('(The site did not answer, so it was not compared with the names of the people here.)')
         print('That is the name on your desk in the AI office.' if ok else 'A name is up to 24 letters, numbers and spaces, starting with a letter, and is said from inside a Claude session.')
         return 0 if ok else 1
     if what[0] not in ('waiting', 'answered'):

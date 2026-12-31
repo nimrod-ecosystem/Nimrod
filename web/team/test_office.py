@@ -16,7 +16,7 @@ from team.office import station_of, office_view
 from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name, on_now, say_on, kept_salt
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name, on_now, say_on, kept_salt, CHARACTERS, name_clash
 
 
 def J(i, kind, status, t, finished=None):
@@ -335,6 +335,21 @@ class ReportTest(unittest.TestCase):
         r = self.reporter(key=lambda: None)
         self.assertFalse(r.look())
         self.assertEqual(self.sent, [])
+
+
+class NameClash(unittest.TestCase):
+    """Each AI its own name (Mike, 2026-12-31): not another's, not a character's, not a person's."""
+
+    def test_what_is_refused_and_what_is_kept(self):
+        called = {'sess-0001': 'Inkwell'}
+        no = lambda n, who='sess-0002', **k: bool(name_clash(who, n, called, ['Ann Example'], ['zeb'], **k))      # noqa: E731
+        self.assertTrue(no('inkwell') and no('Claude') and no('ann') and no('Zeb') and no('Splice'))
+        self.assertFalse(no('Inkwell', 'sess-0001') or no('Thimble') or no('Splice', mine=True))
+
+    def test_the_characters_are_the_ones_the_site_has(self):
+        text = (Path(__file__).resolve().parents[1] / 'client' / 'ai_characters.js').read_text(encoding='utf-8')
+        text = text[text.index('export const SEED_CHARACTERS'):text.index('export const seedById')]
+        self.assertEqual({n.lower() for n in re.findall(r"\bid: '[a-z-]+', name: '([^']+)'", text)}, set(CHARACTERS))
 
 
 if __name__ == '__main__':
