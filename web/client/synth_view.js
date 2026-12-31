@@ -185,7 +185,15 @@ export function mountSynthView(host, opts = {}) {
     $('[data-why]').textContent = why[0].text;
   }
   let rows = null;
-  function sounds() { const html = opts.soundsHtml?.(btn, esc) || ''; if (html !== rows) { rows = html; $('[data-sounds]').innerHTML = html; } }
+  // They may change while somebody is among them (a sound kept in another panel), so an open list stays open and the focus stays where it was.
+  function sounds() {
+    const html = opts.soundsHtml?.(btn, esc) || ''; if (html === rows) return;
+    rows = html; const at = $('[data-sounds]'); const had = at.contains(doc.activeElement) ? doc.activeElement.dataset.act : null;
+    const was = new Set([...at.querySelectorAll('details[open] > summary')].map((s) => s.textContent));
+    at.innerHTML = html;
+    for (const s of at.querySelectorAll('summary')) if (was.has(s.textContent)) s.parentElement.open = true;
+    if (had) (at.querySelector(`[data-act="${win.CSS.escape(had)}"]`) || root).focus({ preventScroll: true });
+  }
 
   // ---- presses ------------------------------------------------------------------------------------------------------------
   /** A change that is more than a knob: said, drawn, and handed on. */

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moves_kept — the movements somebody brought in, as a list</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .host{display:inline-block;width:160px;height:200px}
+</style>
+</head>
+<body>
+<h1>moves_kept — the movements somebody brought in (row 2.895)</h1>
+<div class="host" id="a"></div><div class="host" id="b"></div>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { createMovesKept } from '../moves_kept.js';
+import { createModelsKept, moveName } from '../models_kept.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `   ${detail}`}`; out.append(d); }
+const J = (v) => JSON.stringify(v), DB = 'nimrod-moves-test', later = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (id) => document.getElementById(id);
+const soon = async (yes) => { for (let i = 0; i < 800 && !yes(); i++) await later(30); return !!yes(); };
+// Two legs and a back, in centimeters, that go up and down over a second.
+const j = (n, off, end) => `JOINT ${n}\n{\nOFFSET ${off}\nCHANNELS 0\nEnd Site\n{\nOFFSET ${end}\n}\n}\n`;
+const bvh = (up) => `HIERARCHY\nROOT Hips\n{\nOFFSET 0 0 0\nCHANNELS 3 Xposition Yposition Zposition\n${j('LeftUpLeg', '12 0 0', '0 -80 0')}${j('RightUpLeg', '-12 0 0', '0 -80 0')}${j('Spine', '0 20 0', '0 50 0')}}\nMOTION\nFrames: 3\nFrame Time: 0.5\n0 80 0\n0 ${80 + up} 0\n0 80 0\n`;
+const file = (t, n) => new File([t], n);
+/** The picture in a place, as a string to tell one from another; '' when nothing is drawn. */
+const seen = (host) => { const c = host.querySelector('canvas'); if (!c?.width) return ''; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0, any = 0; for (let i = 0; i < d.length; i += 4) { h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; any |= d[i + 3]; } return any ? String(h) : ''; };
+try {
+  await new Promise((r) => { const q = indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = q.onblocked = r; });
+  const models = createModelsKept({ dbName: DB }), myMoves = createMovesKept({ models });
+  check('nothing brought in: an empty list', J(await myMoves()) === '[]');
+  check('nowhere to keep things: an empty list too', J(await createMovesKept({ models: createModelsKept({ idb: { open() { throw new Error('no'); } } }) })()) === '[]');
+  await models.add([file(bvh(60), 'big_hop.bvh'), file(bvh(10), 'A small hop.bvh')]);
+  const list = await myMoves(), [small, big] = list;
+  check('*** one for each movement, by name ***', list.map((x) => x.name).join() === 'A small hop,big hop' && list.every((x) => /^m-\w+-\w+\.0$/.test(x.id)), J(list));
+  check('how long, words to look for it by, and whose it is', big.long === 1 && big.words.join() === 'big,hop' && big.tags.join() === 'yours,body', J(big));
+  const again = await models.add([file(bvh(60), 'renamed.bvh')]); check('*** the same file brought in again keeps its id ***', `${again.added[0].id}.0` === big.id && (await myMoves()).length === 2, J(again));
+  const other = await models.add([file(bvh(61), 'big_hop.bvh')]); check('... and another file of the same name is another', `${other.added[0].id}.0` !== big.id && (await myMoves()).length === 3); await models.remove(other.added[0].id);
+  const fresh = createModelsKept({ dbName: DB }), later1 = await createMovesKept({ models: fresh })(); check('*** the same list after closing the page, with nothing opened ***', J(later1) === J(await myMoves()), J(later1));
+  check('names that programs give them all: the file’s says more', moveName('mixamo.com', 'Slow walk') === 'Slow walk' && moveName('Armature|Run', 'Fox') === 'Run' && moveName('Take 001', 'Fox', 1, 3) === 'Fox 2' && moveName('', 'Fox') === 'Fox' && moveName('Jump_Up', 'Fox') === 'Jump Up');
+
+  const gl = !!document.createElement('canvas').getContext('webgl2');
+  const p = big.draw($('a'), {}); check('it is put in at once, to be filled', $('a').children.length === 1);
+  if (gl) {
+    check('*** a still picture of it ***', await soon(() => seen($('a')))); const s0 = seen($('a')); await later(250); check('... that keeps still', seen($('a')) === s0);
+    const c = $('a').querySelector('canvas'), g = c.getContext('2d'), rows = []; for (let y = 0; y < c.height; y += 4) { const d = g.getImageData(0, y, c.width, 1).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } if (hi - lo > 25) rows.push(y / c.height); }
+    check('there is somebody in it, and room above and below', rows.length > c.height / 4 / 4 && rows[0] > 0.02, J([rows.length, rows[0], rows.at(-1)]));
+    const q = small.draw($('b'), { still: false }); await soon(() => seen($('b'))); const m0 = seen($('b')); check('*** asked to move, it moves ***', await soon(() => seen($('b')) !== m0)); check('... and the other keeps its picture', seen($('a')) === s0);
+    p.destroy(); const p2 = big.draw($('a'), { still: false }); await soon(() => seen($('a'))); await later(100); const h0 = seen($('b')); await later(250); check('*** one moves at a time: the first holds still ***', seen($('b')) === h0 && await soon(() => seen($('a')) !== s0));
+    p2.destroy(); q.destroy(); q.destroy();
+  } else p.destroy();
+  check('taken out, nothing is left', !$('a').children.length && !$('b').children.length && !document.querySelector('body > canvas'));
+  const none = createMovesKept({ models, makeScene: () => null }), n = (await none())[0].draw($('a'), { still: true }); await later(200); n.destroy(); check('no 3D on this screen: nothing goes wrong', !$('a').children.length);
+  const [gone] = await myMoves(); await models.remove(gone.id.split('.')[0]); const g1 = gone.draw($('a')); await later(100); g1.destroy(); check('one that is gone draws nothing, and the list is without it', (await myMoves()).length === 1);
+  indexedDB.deleteDatabase(DB);
+} catch (err) { check('nothing went wrong', false, err.stack); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS - ${done} checks`;
+</script>
+</body>
+</html>

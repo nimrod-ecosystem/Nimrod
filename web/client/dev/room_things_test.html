@@ -146,8 +146,24 @@ try {
     s.destroy();
     applyTheme(host, 'ocean'); check('a room taken down is left alone', !panel.querySelector('[data-id="m"]'));
     const r = { shell: 'flat', items: [at()] }, a = withPieceEdit(r, 'm', { style: 'pillar' }), b = withPieceEdit(a, 'm', { style: '' });
-    check('the room editor offers the kinds, for the mailbox only', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 8 && !pieceFields(at({ part: 'fridge' })).some((f) => f.key === 'style'));
+    check('the room editor offers its kinds, and a fridge has none', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 8 && !pieceFields(at({ part: 'fridge' })).some((f) => f.key === 'style'));
     check('picked, kept, and put back', a.items[0].style === 'pillar' && pieceValues(a.items[0]).style === 'pillar' && !('style' in b.items[0]) && !('style' in withPieceEdit(r, 'm', { style: 'nonsense' }).items[0]));
+    host.remove();
+  }
+
+  section('a tree is the theme\'s, asked for by name');
+  {
+    const host = box(), panel = document.createElement('div'); host.append(panel);
+    const at = (extra = {}) => ({ id: 't', kind: 'furniture', part: 'tree', x: 50, y: 95, ...extra }), art = () => panel.querySelector('[data-id="t"] [data-furniture]').innerHTML.replace(/rs\d+-/g, '');
+    const show = (extra) => { const s = mountRoomScene(panel, { shell: 'flat', items: [at(extra)] }), a = art(); s.destroy(); return a; };
+    applyTheme(host, 'default'); const s = mountRoomScene(panel, { shell: 'flat', items: [at()] }), plain = art(); applyTheme(host, 'winter');
+    check('*** a new theme draws its own tree, in the same piece ***', art() !== plain); s.destroy();
+    check('"The original" is the same in any theme', show({ style: 'own' }) === plain); check('a kind picked is used', show({ style: 'palm' }) !== show({}));
+    check('a color picked is used, on a bare tree too', show({ color: '#123456' }).includes('#123456') && show({ color: '#123456', style: 'bare' }).includes('#123456'));
+    const cut = FURNITURE.tree.styles.map((k) => k.value).filter((style) => { const b = document.createElement('div'); b.innerHTML = `<svg width="100" height="100">${FURNITURE.tree.svg('', { style }).replace(/^(<svg [^>]*>)(.*)(<\/svg>)$/s, '$1<g>$2</g>$3')}</svg>`; host.append(b);
+      const g = b.querySelector('g').getBBox(), v = b.querySelector('svg svg').viewBox.baseVal; b.remove(); return g.height < 100 || g.y < v.y || g.x < v.x || g.x + g.width > v.x + v.width; });
+    check('no kind is cut off at the top or the sides', !cut.length, cut.join());
+    check('the room editor offers its kinds, and "Add a piece" has it', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 10 && FURNITURE_GROUPS.some(([, l]) => l.includes('tree')));
     host.remove();
   }
 

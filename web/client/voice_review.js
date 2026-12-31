@@ -127,6 +127,7 @@ export function mountVoiceReview(root, {
   async function doPlay(id, ear) {
     stopPlaying();
     const wav = await store.audio(id, ear).catch(() => null);
+    if (destroyed) return;            // closed while it was being read: it is not played
     if (!wav) { say('That recording’s sound is missing.'); return; }
     const player = play || defaultPlay;
     try { playing = player(wav); } catch (err) { console.error('voice review: play', err); say('Could not play it.'); }
@@ -147,6 +148,7 @@ export function mountVoiceReview(root, {
   async function doExport() {
     let dir = null;
     try { dir = await fs.pickFolder(); } catch { return; }       // cancelled is not an error
+    if (destroyed) return;            // the panel is somebody else's by now: nothing is copied
     say('Exporting…');
     try {
       const r = await exportPairs(dir, store, { personId });

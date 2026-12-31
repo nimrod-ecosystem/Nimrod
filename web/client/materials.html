@@ -11,7 +11,7 @@
 <style>
   /* Fallbacks only: theme.js writes the real values on <html> before anything is drawn. */
   :root{
-    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --border:#e4e0c2; --accent:#839958;
+    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --border:#e4e0c2; --accent:#839958; --on-accent:#0A3323;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   *{box-sizing:border-box}
@@ -21,10 +21,14 @@
   .lead{color:var(--text-soft);max-width:62ch;margin-top:0}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
   .row b{min-width:5.5em}
-  .n-btn[aria-pressed="true"]{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:-1px;font-weight:700}
+  /* Chosen: filled, with a mark, and no outline. An outline is the keyboard's place (buttons.css), and the two looked the same. As in movements.html. */
+  .n-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);text-shadow:none;font-weight:700}
+  .n-btn[aria-pressed="true"]::before{content:"\2713\00a0";content:"\2713\00a0" / ""}
   #color .cp-swatch{width:44px;height:44px} #color .cp-fine input[type=color]{width:64px;height:48px}
   #all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
   #all .n-btn{padding:8px;text-align:center}
+  #all .n-btn[aria-pressed="true"]::before{content:none} /* after the name here: before the picture, it made the whole row taller */
+  #all .n-btn[aria-pressed="true"]::after{content:"\00a0\2713";content:"\00a0\2713" / ""}
   .swatch{display:block;height:110px;border-radius:8px;margin-bottom:6px;background-position:center}
   #stage{position:relative;height:min(56vh,460px);border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
   #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -37,7 +41,7 @@
 <body>
 <main>
   <h1>Materials</h1>
-  <p class="lead">What a thing is made of, for anything you build. Pick one to see it on a ball, a box, and a vase. This is an early test page.</p>
+  <p class="lead">What a thing is made of, for anything you build. Pick one to see it on a ball, a box, and a vase. This is an early test page. There is one for <a href="/movements.html">movements</a> too.</p>
   <div class="row" id="levels" role="group" aria-label="How much detail"><b>Detail</b></div>
   <div class="row">
     <b>Look</b>
@@ -49,6 +53,8 @@
     <button type="button" class="n-btn" id="own">Its own color</button>
   </div>
   <div id="all"></div>
+  <div class="row" id="acts" role="group" aria-label="How it behaves"><b>Behaves like</b></div>
+  <p id="how" role="status"></p>
   <div class="row">
     <b>Your own</b>
     <button type="button" class="n-btn" id="bring">Bring in a material</button>
@@ -65,13 +71,14 @@
 <script type="module">
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
 import { BUILDING, SIMPLE, LEVELS, DEFAULT_LEVEL, addMaterial, dress, levelOf, material, material3d, materialPaint } from './materials.js';
+import { BEHAVIORS, behavior, inWords } from './physics_materials.js';
 import { mountColorPicker } from './color_picker.js';
 import { readMaterials } from './material_import.js';
 import { createScene3d, node, part, ball, box, lathe, sheet } from './scene3d.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
 
 const $ = (id) => document.getElementById(id);
-const now = { name: 'oak', level: DEFAULT_LEVEL, plain: false, toon: false, color: null };
+const now = { name: 'oak', level: DEFAULT_LEVEL, plain: false, toon: false, color: null, acts: '' };
 const options = () => ({ level: now.level, color: now.color || undefined, bumps: !now.plain });
 const button = (into, words, press) => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'n-btn' });
@@ -79,6 +86,13 @@ const button = (into, words, press) => {
   return b;
 };
 const levels = Object.entries(LEVELS).map(([k, label]) => [k, button($('levels'), label, () => { now.level = k; show(); })]);
+// How it behaves is apart from how it looks: '' is as what it is made of would.
+const acts = [['', 'What it looks like'], ...Object.entries(BEHAVIORS).map(([k, b]) => [k, b.label])]
+  .map(([k, label]) => { const b = button($('acts'), label, () => { now.acts = k; how(); }); b.dataset.acts = k; return [k, b]; });
+function how() {
+  for (const [k, b] of acts) b.setAttribute('aria-pressed', String(k === now.acts));
+  $('how').textContent = inWords(behavior(now.name, { acts: now.acts || undefined }));
+}
 const card = ([k, m]) => {
   const b = button($('all'), m.label, () => { now.name = k; show(); }), swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
   b.prepend(swatch); b.dataset.material = k;
@@ -121,6 +135,7 @@ async function show() {
   for (const [k, b] of levels) b.setAttribute('aria-pressed', String(k === now.level));
   $('plain').setAttribute('aria-pressed', String(now.plain));
   color.set(m.color);
+  how();
   const drawn = cards.map(([k, b, swatch]) => { b.setAttribute('aria-pressed', String(k === now.name)); return dress(swatch, k, { ...options(), px: 128 }); });
   const missing = now.level === 'real' && now.name in BUILDING && levelOf(now.name, 'real') !== 'real';
   const p = materialPaint(now.name, 'look', { level: now.level, color: now.color || undefined }), worn = `fill="${p.fill}"${p.filter ? ` filter="${p.filter}"` : ''}`;

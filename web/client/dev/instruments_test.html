@@ -24,7 +24,7 @@ import * as I from '../instruments.js';
 import { READY, readySound, normalizePatch } from '../synth.js';
 import { instrumentOf, CEILING, MAX_NOTES } from '../synth_play.js';
 import { TYPE, GAP_MS } from '../modules/instruments.js';
-import { SHARED_KEY, savedSounds, DEFAULT_SOUND } from '../sound_names.js';
+import { SHARED_KEY, SOUND_PREFIX, savedSounds, DEFAULT_SOUND } from '../sound_names.js';
 import { SHARED_TAGS, ROLES } from '../music_schema.js';
 import { PRESS_MS } from '../piano_keys.js';
 import { mountModule, getManifest } from '../module.js';
@@ -80,8 +80,23 @@ try {
 
   section('*** the ones that keep changing, and what fits what ***');
   {
-    const steady = async (k) => { const d = await hear(readySound(k), 8, (i, ac) => { for (const m of I.droneKeys(k)) i.play(ac, ac.destination, { midi: m, at: 0, long: 7.8 }); }); return [1.5, 2.5, 3.5, 4.5, 5.5, 6.5].map((s) => edge(d, s, s + 0.9)); };
-    for (const k of I.KINDS.find((x) => x.id === 'drone').keys) { const e = await steady(k); check(`"${I.readyName(k)}": one key held, and it does not stay the same`, Math.max(...e) > Math.min(...e) * 1.05, e.map((v) => v.toPrecision(2)).join()); }
+    // A Drift wanders at random and has no cycle to wait for: Ghost choir takes 2.5 seconds a turn, so six seconds of it can be a stretch
+    // where it hardly moves. This hears 8 turns of the slowest Drift. In a model of the choir (2026-12-29, over ten minutes of wander) the
+    // stillest 20 seconds, which is 8 turns, still changed 1.7 times in brightness, and the stillest 6 seconds 1.08. A Wobble is regular: once round is all of it.
+    // What it is held against is itself with nothing moving it. Two tones a little apart beat, so a still choir changes by up to 1.2 times too.
+    const TURNS = 8; const BY = 1.2;      // BY: how much more it changes than when still. The choir's was 1.4 at its worst; the rest are a guess
+    const movers = (p) => p.blocks.filter((b) => b.type === 'drift' || b.type === 'wobble');
+    const still = (p) => ({ ...p, cables: p.cables.filter(([from]) => !movers(p).some((b) => from.startsWith(`${b.id}.`))) });
+    const changes = async (k, p, secs) => {
+      const d = await hear(p, secs + 2, (i, ac) => { for (const m of I.droneKeys(k)) i.play(ac, ac.destination, { midi: m, at: 0, long: secs + 1.8 }); });
+      const e = Array.from({ length: Math.floor(secs) }, (_, n) => edge(d, 1.5 + n, 1.5 + n + 0.9));      // from 1.5 s: by then it has finished starting
+      return Math.max(...e) / Math.min(...e);
+    };
+    for (const k of I.KINDS.find((x) => x.id === 'drone').keys) {
+      const p = readySound(k); const secs = Math.ceil(Math.max(...movers(p).map((b) => (b.type === 'drift' ? TURNS : 1) / b.set.rate)));
+      const moving = await changes(k, p, secs); const held = await changes(k, still(p), secs);
+      check(`"${I.readyName(k)}": one key held, and it does not stay the same`, moving > held * BY, `over ${secs} s it changes ${moving.toPrecision(3)} times, and ${held.toPrecision(3)} with nothing moving it`);
+    }
     check('*** every one has tags the phrases use too, and a range ***', I.INSTRUMENTS.every((k) => { const f = I.factsOf(readySound(k), k); return f.tags.length && f.tags.every((t) => SHARED_TAGS.includes(t)) && f.range[1] > f.range[0] && (!f.role || ROLES.includes(f.role)); }), I.INSTRUMENTS.filter((k) => !I.factsOf(readySound(k), k).tags.every((t) => SHARED_TAGS.includes(t))).join());
     check('*** the low hums are never a default ***', I.LOW_HUM.every((k) => I.INSTRUMENTS.includes(k)) && !I.LOW_HUM.includes('keys') && !I.LOW_HUM.some((k) => `ready:${k}` === DEFAULT_SOUND));
   }
@@ -179,6 +194,12 @@ try {
     act('pick:ready:brass'); act('less:bright'); inst.destroy(); check('destroy empties the place', host.innerHTML === '');
     const again = mountModule(TYPE, { ...ctx, mount: box() }); await again.init();
     check('*** opened again: the same sound, turned the same way ***', again.impl.__probe().now.name === 'Brass' && again.impl.__probe().feel.bright === -1);
+    {
+      const opts = {}; let polled = 0; const shared = { ...memState(), startPolling() { polled += 1; } };
+      const h = box(), w = mountModule(TYPE, { ...ctx, mount: h, state: memState(), makeState: (k, o) => { opts[k] = o; return shared; } }); await w.init(); const press = (a) => h.querySelector(`[data-act="${a}"]`).click();
+      check('*** it asks to hear of a sound kept in another panel ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts])); const one = (name, from, updated) => ({ [`${SOUND_PREFIX}one`]: normalizePatch({ ...readySound(from), id: 'one', name, updated }) });
+      shared.set(one('One', 'keys', 1)); press('pick:mine:one'); press('more:bright'); shared.set(one('Uno', 'bell', 2)); const x = w.impl.__probe(); check('*** it can be picked, and when it is changed there, what was turned here is kept ***', x.now.name === 'Uno' && x.feel.bright === 1 && x.pick === 'mine:one', J([x.now.name, x.feel])); w.destroy(); h.remove();
+    }
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;

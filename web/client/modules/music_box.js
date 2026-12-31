@@ -19,6 +19,7 @@
 // tells that story for games' numbers).
 
 import { registerModule } from '../module.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { followPanelSpeaker } from '../speakers.js';
 import { createGameTones } from '../game_tones.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
@@ -61,6 +62,7 @@ export const SETTINGS = [
     options: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Usual' }, { value: 0.8, label: 'Loud' }] },
   { key: 'box', label: 'What the box is made of', kind: 'choice', default: DEFAULTS.box, level: 'standard',
     options: [{ value: 'auto', label: 'Like the one in the room, or the theme' }, ...Object.entries(MUSIC_BOXES).map(([value, b]) => ({ value, label: b.label }))] },
+  PANEL_BUTTONS_FIELD,
 ];
 
 /** The settings in force, from whatever was saved. PURE. */
@@ -314,6 +316,8 @@ registerModule(
       const set = (key, node, text) => { if (drawn[key] !== text) { node.textContent = text; drawn[key] = text; } };
       set('name', el.name, drum.name);
       set('play', el.play, running ? 'Stop' : 'Play');
+      const onBar = running ? 'Stop the box' : 'Play the box';      // the bar has a Play of its own beside it; short, so a phone keeps to two rows
+      if (el.play.dataset.bar !== onBar) el.play.dataset.bar = onBar;
       set('clear', el.clear, given ? 'Put them as they were' : undo ? 'Put them back' : 'Take them out');
       el.clear.hidden = given ? !moved() : !mine || (!count && !undo);
       set('say', el.say, news || (given && !running ? 'Turn it a note at a time, and change the note at the comb. Or touch the drum.' : '') || lineFor({ running, mine, pegs: count, ranDown, leftMs }));
@@ -322,7 +326,9 @@ registerModule(
     const act = { play: () => (running ? stop() : start()), peg: addNote, drum: () => (given ? turnOne() : useDrum(drumAfter(cfg.drum))), clear: clearOrBack };
     const onClick = (e) => { const b = e.target?.closest?.('[data-act]'); if (b && mount.contains(b)) act[b.dataset.act]?.(); };
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => VERBS[v]), onCarry: () => { measure(); render(); } });
     return {
+      ...bar.impl,
       __probe: () => ({ cfg: { ...cfg }, pegs: structuredClone(pegs), running, playing: plays.playing(), ranDown, pos, leftMs, steps: drum.steps, undo: !!undo, arrived,
         looping: loop.running(), lit: [...lit], tones: tones?.state?.() || null }),
       __step: (dt) => step(dt),
@@ -338,8 +344,8 @@ registerModule(
           + '<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient></defs>'
           + `<g data-box></g><rect class="mb-brass mb-drum" data-drum/><rect data-shade fill="url(#${id})" pointer-events="none"/><g data-rows pointer-events="none">${Array.from({ length: SLOTS }, () => `<g>${holes}${pegsHtml}</g>`).join('')}</g>`
           + `<g data-comb pointer-events="none"></g></svg></div>`
-          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-act="peg">' + (given ? 'Change this note' : 'Add a note') + '</button>'
-          + '<button type="button" class="gs-btn gs-small mb-btn" data-act="drum">' + (given ? 'Turn it one note' : 'Next drum') + '</button><button type="button" class="gs-btn gs-small mb-btn" data-act="clear" hidden></button></div>'
+          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="peg">' + (given ? 'Change this note' : 'Add a note') + '</button>'
+          + '<button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="drum">' + (given ? 'Turn it one note' : 'Next drum') + '</button><button type="button" class="gs-btn gs-small mb-btn" data-bar data-act="clear" hidden></button></div>'
           + '<p class="mb-say" role="status" aria-live="polite"></p></div></div>';
         const q = (s) => mount.querySelector(s);
         Object.assign(el, { root: q('[data-mb]'), name: q('[data-name]'), stage: q('[data-stage]'), svg: q('svg'), box: q('[data-box]'), drum: q('[data-drum]'),
@@ -366,10 +372,12 @@ registerModule(
           const mine = held && { ...held, ...(held.pegs ? { pegs: bothPegs(s?.pegs, held.pegs) } : {}) };
           held = null; arrived = true;
           take({ ...s, ...mine });
+          bar.set(s);
           if (mine) keep(mine);
           render(); loop.ensure();
         });
 
+        bar.attach(el.root);
         walk = createControlWalk(el.root);
         unWalk = bindWalk(bus, TYPE, walk);
         bus.subscribe(VERBS.launch, () => addNote());
@@ -385,7 +393,7 @@ registerModule(
         loop.stop();
         running = false;
         mount.removeEventListener('click', onClick);
-        for (const f of [unSpeaker, unWalk, () => walk?.destroy?.(), () => plays.destroy(), () => tones?.destroy()]) { try { f?.(); } catch { /* gone */ } }
+        for (const f of [() => bar.destroy(), unSpeaker, unWalk, () => walk?.destroy?.(), () => plays.destroy(), () => tones?.destroy()]) { try { f?.(); } catch { /* gone */ } }
         tones = null;
       },
     };

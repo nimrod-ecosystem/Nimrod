@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>save_as: Save, Save as, and Versions</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>save_as: Save, Save as, and Versions</h1>
+<p>No server needed. Row 2.878: the versions themselves, the folder they go in, a project out of a file, and the buttons in the Module Maker.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createSaved, readSaved, writeSaved, versionFile, fileWords, FILE_MOST, SHOWN } from '../save_as.js';
+import { createSaveView } from '../save_as_view.js';
+import { freeName, sameName } from '../home_dashboard.js';
+import { freeName as boardName } from '../board_draft.js';
+import { ROOT_KEY } from '../user_folders.js';
+import { createProject, readProject, newProject, readdressed, fromFile, endsOfPlace, brokenWires, KEPT } from '../maker_project.js';
+import { STARTS } from '../maker_puzzles.js';
+import { MAKER_TYPES } from '../modules/module_maker.js';
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+
+let passed = 0, failed = 0;
+const out = document.getElementById('results'), J = (v) => JSON.stringify(v);
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || more === '' ? '' : `   ${more}`}`; out.append(d); }
+const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+/** Looks again until it is so, for up to 5 seconds: a fixed wait failed once on a slow computer. Longer only when it is not going to be so. */
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { try { if (fn()) return true; } catch { /* not yet */ } if (Date.now() > end) return false; await wait(20); } };
+const soon = async (name, fn, detail = () => '') => { const ok = await until(fn); let d = ''; try { d = detail(); } catch { /* it said why above */ } check(name, ok, d); };
+
+/** A folder that behaves like the browser's, over a plain object. `perm` is shared by everything in it. */
+function dir(name, tree = {}, perm = { state: 'granted' }) {
+  const file = (k) => ({ kind: 'file', name: k, getFile: async () => new File([tree[k].text], k, { lastModified: tree[k].at }), createWritable: async () => ({ write: async (t) => { tree[k] = { text: t, at: 1 }; }, close: async () => {} }) });
+  return { kind: 'directory', name, tree, queryPermission: async () => perm.state, requestPermission: async () => { perm.asked = (perm.asked || 0) + 1; if (perm.willSay) perm.state = perm.willSay; return perm.state; },
+    getDirectoryHandle: async (k, o) => { if (!tree[k]) { if (!o?.create) throw new Error('NotFound'); tree[k] = dir(k, {}, perm); } return tree[k]; },
+    getFileHandle: async (k, o) => { if (!tree[k]) { if (!o?.create) throw new Error('NotFound'); tree[k] = { text: '', at: 0 }; } return file(k); },
+    removeEntry: async (k) => { delete tree[k]; },
+    async* entries() { for (const k of Object.keys(tree)) yield [k, tree[k].kind === 'directory' ? tree[k] : file(k)]; } };
+}
+const memStore = (o = {}) => ({ get: async (k) => o[k] ?? null, put: async (k, v) => { o[k] = v; }, del: async (k) => { delete o[k]; } });
+const dbs = [], dbName = () => { const n = `nimrod-saved-test-${Date.now()}-${dbs.length}`; dbs.push(n); return n; };
+const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+
+try {
+  section('names and files');
+  {
+    check('a free name', freeName('Castle', ['castle', 'Castle 2']) === 'Castle 3' && freeName('', []) === 'My project' && sameName(' castle ', 'Castle'));
+    const long = 'a'.repeat(60); check('*** one as long as a name may be still gets its number ***', !sameName(freeName(long, [long]), long) && freeName(long, [long]).length <= 60);
+    check('a board’s is the same, with its own word for no name', boardName('', []) === 'My board' && boardName('Food', ['Food']) === 'Food 2');
+    check('*** no name makes a bad file ***', fileWords('../../a:b*?') === 'a b' && fileWords('...') === 'Project' && fileWords('CON') === 'CON file' && versionFile('My game', 3) === 'My game 3.nimrod.json', fileWords('../../a:b*?'));
+    const v = { kind: 'project', id: 'h1', n: 2, name: 'A', at: 5, thing: { a: 1 } };
+    check('written and read back', J(readSaved(writeSaved(v))) === J(v));
+    check('*** anything else is refused ***', ['', '{', '[]', 'null', J({ ...v, format: 'nimrod.saved.v2' }), writeSaved({ ...v, id: '../x' }), writeSaved({ ...v, n: 0 }), writeSaved({ ...v, thing: 'x' }), ' '.repeat(FILE_MOST + 1)].every((t) => readSaved(t) === null));
+  }
+
+  section('on this device, with no folder');
+  {
+    let t = 1000; const s = createSaved({ kind: 'project', dbName: dbName(), store: memStore(), now: () => t });
+    check('nothing yet', J(await s.list('h1')) === J({ versions: [], folder: 'none' }));
+    const a = await s.save('h1', 'Castle', { a: 1 }); check('*** saved as the first ***', a.version.n === 1 && a.folder === 'no-folder', J(a));
+    t = 2000; const b = await s.save('h1', 'Castle', { a: 1 }); check('*** nothing different: no second one ***', b.same?.n === 1 && (await s.list('h1')).versions.length === 1, J(b));
+    await s.save('h1', 'Big castle', { a: 2 }); const c = await s.save('h1', 'Big castle', { a: 3 });
+    check('two in the same moment are two', c.version.n === 3 && (await s.list('h1')).versions.length === 3);
+    const l = (await s.list('h1')).versions; check('*** the newest first, each with the name it had ***', l.map((x) => x.n).join() === '3,2,1' && l[2].name === 'Castle', J(l));
+    check('*** and each opens as it was ***', J(await Promise.all(l.map((x) => s.open('h1', x.at)))) === J([{ a: 3 }, { a: 2 }, { a: 1 }]));
+    check('one to download', readSaved((await s.file('h1', 1000)).text).thing.a === 1 && (await s.file('h1', 1000)).name === 'Castle 1.nimrod.json');
+    check('another thing has none of these', !(await s.list('h2')).versions.length);
+    await s.remove('h1', l[0].at); t = 3000; const d = await s.save('h1', 'Castle', { a: 4 });
+    check('*** a deleted one is gone, and its number is not used again ***', d.version.n === 4 && (await s.list('h1')).versions.map((x) => x.n).join() === '4,2,1' && await s.open('h1', l[0].at) === null);
+    await s.save('h3', 'Hut', { a: 1 }); await s.save('h3', 'Hut', { a: 2 }); check('*** all of one thing’s versions, and nothing else’s ***', await s.removeAll('h3') === 2 && !(await s.list('h3')).versions.length && (await s.list('h1')).versions.length === 3 && await s.removeAll('h3') === 0);
+    let why = ''; try { await s.save('h1', 'Big', { a: 'x'.repeat(FILE_MOST) }); } catch (e) { why = e.message; } check('far too big is said', /too big/.test(why), why);
+    const all = await s.things(); check('things: every version of the kind with what is in it, the newest first', all.length > 0 && all.every((v) => v.thing && v.n) && all.every((v, i) => !i || all[i - 1].at >= v.at), JSON.stringify(all.map((v) => v.at)));
+    let threw = false; try { await createSaved({ kind: 'project', idb: { open() { throw new Error('no'); } }, store: memStore() }).things(); } catch { threw = true; } check('*** ...and it throws when it cannot look ***', threw);
+    const none = createSaved({ kind: 'project', idb: { open() { throw new Error('no'); } }, store: memStore() }); why = ''; try { await none.save('h1', 'A', { a: 1 }); } catch (e) { why = e.message; } check('a device that can’t keep one says so', /could not keep/.test(why), why);
+  }
+
+  section('in the Nimrod folder');
+  {
+    let t = 1000; const perm = { state: 'granted' }, root = dir('Nimrod', {}, perm), name = dbName();
+    const s = createSaved({ kind: 'project', dbName: name, store: memStore({ [ROOT_KEY]: root }), now: () => t });
+    check('a folder with no Projects in it yet', (await s.list('h1')).folder === 'ready');
+    const a = await s.save('h1', 'Castle', { a: 1 }), place = () => root.tree.Projects?.tree['Castle-h1']?.tree;
+    check('*** a folder for the project, and a file for the version ***', a.folder === 'saved' && Object.keys(place() || {}).join() === 'Castle 1.nimrod.json', J(Object.keys(root.tree)));
+    t = 2000; await s.save('h1', 'Fort', { a: 2 }); check('*** another name, the same folder ***', Object.keys(root.tree.Projects.tree).join() === 'Castle-h1' && Object.keys(place()).join() === 'Castle 1.nimrod.json,Fort 2.nimrod.json', J(Object.keys(place())));
+    perm.state = 'prompt'; perm.willSay = 'denied'; check('locked: it says so, and what this device has is there', await (async () => { const l = await s.list('h1'); return l.folder === 'locked' && l.versions.length === 2 && !perm.asked; })());
+    t = 3000; const c = await s.save('h1', 'Fort', { a: 3 }); check('*** not allowed: kept here, and it says so ***', c.folder === 'not-allowed' && c.version.n === 3 && Object.keys(place()).length === 2, J(c));
+    perm.state = 'prompt'; perm.willSay = 'granted'; t = 4000; await s.save('h1', 'Fort', { a: 4 }); check('*** allowed again: the one it missed goes in too ***', Object.keys(place()).join() === 'Castle 1.nimrod.json,Fort 2.nimrod.json,Fort 3.nimrod.json,Fort 4.nimrod.json', J(Object.keys(place())));
+
+    const other = createSaved({ kind: 'project', dbName: dbName(), store: memStore({ [ROOT_KEY]: root }), now: () => 5000 });
+    const l = await other.list('h1'); check('*** another device with the folder has them all ***', l.versions.map((v) => v.n).join() === '4,3,2,1' && (await other.open('h1', 1000)).a === 1, J(l));
+    place()['Fort 5.nimrod.json'] = { text: writeSaved({ kind: 'project', id: 'h1', n: 5, name: 'Fort', at: 4500, thing: { a: 'theirs' } }), at: 1 };
+    place()['odd.json'] = { text: '{"a":1}', at: 1 }; place()['wrong.json'] = { text: writeSaved({ kind: 'project', id: 'h2', n: 1, name: 'X', at: 7, thing: {} }), at: 1 }; place()['kind.json'] = { text: writeSaved({ kind: 'board', id: 'h1', n: 1, name: 'X', at: 8, thing: {} }), at: 1 };
+    check('*** one that turns up is in the list, and nothing else that is there ***', (await s.list('h1')).versions.map((v) => v.at).join() === '4500,4000,3000,2000,1000');
+    await s.remove('h1', 1000); check('deleted from both', !place()['Castle 1.nimrod.json'] && (await s.list('h1')).versions.length === 4);
+    place()['Castle 1.nimrod.json'] = { text: writeSaved({ kind: 'project', id: 'h1', n: 1, name: 'Castle', at: 1000, thing: { a: 1 } }), at: 1 };
+    check('*** and a folder does not bring it back ***', (await s.list('h1')).versions.length === 4);
+
+    // Two devices away from the folder each save a version 1.
+    const p2 = { state: 'prompt', willSay: 'denied' }, r2 = dir('Nimrod', {}, p2), st = () => memStore({ [ROOT_KEY]: r2 }), one = createSaved({ kind: 'project', dbName: dbName(), store: st(), now: () => 100 }), two = createSaved({ kind: 'project', dbName: dbName(), store: st(), now: () => 200 });
+    await one.save('h9', 'A', { a: 1 }); await two.save('h9', 'A', { a: 2 }); p2.state = 'granted'; await one.save('h9', 'A', { a: 1 }); await two.save('h9', 'A', { a: 2 });
+    check('*** two devices with a version 1 each: both are kept ***', (await one.list('h9')).versions.length === 2 && Object.keys(r2.tree.Projects.tree['A-h9'].tree).length === 2, J(Object.keys(r2.tree.Projects?.tree['A-h9']?.tree || {})));
+  }
+
+  section('a project copied, and one out of a file');
+  {
+    const make = (id) => { const st = STARTS.escape.make(id); return readProject({ ...newProject(), ...st }); }, p = make('hqzq'), q = readdressed(p, 'hnew');
+    check('an escape room to try it on', !!p && Object.keys(p.does || {}).length > 0, J(p)?.slice(0, 80));
+    check('*** nothing in the copy still says the old one ***', q.id === 'hnew' && q.place.id === 'hnew' && !J(q).includes('hqzq.') && J(q).split('hnew.').length === J(p).split('hqzq.').length);
+    check('it reads, and no wire is broken', readProject(q)?.id === 'hnew' && brokenWires(q.wires, (a) => (a === 'day' ? 'day' : endsOfPlace(q.place, null, q.does).find((e) => e.id === a)?.kind || null)).size === 0);
+    const wired = { ...p, wires: [...p.wires, { from: { instance: 'day', port: 'hour' }, to: { instance: `hqzq.${p.place.rooms.a.id}`, port: 'wallhue' } }, { from: { instance: 'hqzq.m', port: 'x' }, to: { instance: 'panel-7', port: 'do_go' } }], module: { type: 'clock', panel: 'panel-7', copy: false, set: { address: 'x' } } };
+    const f = fromFile(wired, { id: 'hf' });
+    check('*** out of a file: another one, with no wire to a panel, no settings, and it says so ***', f.project?.id === 'hf' && f.project.wires.length === p.wires.length + 1 && f.project.wires.at(-1).from.instance === 'day' && !Object.keys(f.project.module.set).length && f.project.module.copy && !f.project.module.panel && f.left.length === 2, J([f.left, f.why]));
+    check('*** a module that may not be opened is refused ***', fromFile(wired, { may: () => false }).project === null && /can’t be opened/.test(fromFile(wired, { may: () => false }).why));
+    check('one from a newer maker, and one that is nothing', /newer/.test(fromFile({ ...p, format: 'nimrod.project.v99' }).why) && /no project/.test(fromFile({ a: 1 }).why) && fromFile(null).project === null);
+
+    const row = kept(), pr = createProject({ state: row, rootBus: createBus() }), was = J(pr.get()), first = pr.get().id;
+    pr.change({ story: 'Hello' }); pr.rename('Castle'); const mid = J(pr.get());
+    check('*** a version put back is all of it, and Undo gives back what was there ***', pr.putBack(JSON.parse(was), 'Back.') && !pr.get().story && J(readProject(pr.get())) === J(readProject(JSON.parse(was))) && pr.undo() && J(pr.get()) === mid, J(pr.get()).slice(0, 200));
+    check('one of another project is not put here', pr.putBack({ ...JSON.parse(was), place: { ...JSON.parse(was).place, id: 'other' } }, '') === false && J(pr.get()) === mid);
+    check('*** Save as: the new one is open, and the old one is kept as it was ***', pr.copyAs('Castle two') && pr.get().name === 'Castle two' && pr.get().id !== first && row.get()[KEPT + first].name === 'Castle' && pr.list().length === 1);
+    pr.destroy();
+  }
+
+  section('the buttons');
+  {
+    const el = document.createElement('div'); document.getElementById('stage').append(el);
+    let it = { id: 'h1', name: 'Castle', thing: { a: 1 } }, view = null; const files = [], back = [];
+    const btn = (act, label, more = '') => `<button data-act="${act}"${more}>${label}</button>`, draw = () => { el.innerHTML = view.html(); }, said = () => el.querySelector('[data-svsaid]').textContent;
+    view = createSaveView({ saved: createSaved({ kind: 'project', dbName: dbName(), store: memStore() }), now: () => it, others: () => ['Castle 2'], btn, redraw: draw, download: (d, n, t) => files.push([n, t]),
+      goBack: (thing, v) => { back.push([thing, v.n]); return 'Back.'; }, saveAs: (n) => { it = { id: 'h2', name: n, thing: it.thing }; return `Now “${n}”.`; } });
+    const press = async (a) => { let b = null; await until(() => (b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a))); if (!b) throw new Error(`no button ${a}`); const [, what, arg] = a.split(':'); await view.act(what, arg); };
+    const acts = (k) => [...el.querySelectorAll(`[data-act^="sv:${k}:"]`)].map((b) => b.dataset.act);
+    draw(); await soon('nothing saved yet, and where they would go', () => /None saved yet/.test(el.textContent) && /this device only/.test(el.textContent));
+    await press('sv:save'); await soon('*** one press saves ***', () => said() === 'Saved as Version 1.' && acts('back').length === 1, () => said());
+    await press('sv:save'); await soon('again: nothing is different', () => /Nothing is different since Version 1/.test(said()), () => said());
+    it.thing = { a: 2 }; await press('sv:save'); await until(() => acts('back').length === 2); const oldest = acts('back').at(-1); await press(oldest); await soon('*** the older one goes back ***', () => J(back) === J([[{ a: 1 }, 1]]) && said() === 'Back.', () => J(back));
+    await press(acts('file')[0]); await soon('downloaded', () => files.length === 1 && readSaved(files[0][1]).thing.a === 2 && /Downloaded/.test(said()));
+    const d = acts('drop')[0]; await press(d); await soon('*** Delete asks first ***', () => acts('drop').length === 2 && /Delete it\?/.test(el.textContent)); await press(d); await soon('... and then it is gone', () => acts('drop').length === 1 && /deleted/.test(said()), () => said());
+    await press('sv:as'); await soon('*** Save as comes with a free name, so nobody has to type ***', () => el.querySelector('[data-svname]').value === 'Castle 3');
+    view.typed('castle 2'); await press('sv:asgo'); await soon('a name that is taken is refused', () => /already have/.test(said()) && it.id === 'h1', () => said());
+    view.typed('Fort'); await press('sv:asgo'); await soon('*** another one, with no versions of its own yet ***', () => it.name === 'Fort' && said() === 'Now “Fort”.' && /None saved yet/.test(el.textContent) && !el.querySelector('[data-svname]'), () => said());
+    for (let i = 0; i < SHOWN + 2; i++) { it.thing = { b: i }; await view.act('save'); } await until(() => acts('all').length || el.querySelector('[data-act="sv:all"]')); await soon('a long list starts short', () => acts('back').length === SHOWN); await press('sv:all'); await soon('... and can be all shown', () => acts('back').length === SHOWN + 2);
+    it = { ...it, name: '<img src=x onerror=alert(1)>' }; draw(); check('a name is only words', !el.querySelector('img')); view.destroy();
+  }
+
+  section('in the Module Maker');
+  {
+    const bus = createBus(), row = kept(), el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; document.getElementById('stage').append(el);
+    const m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: 'm1', state: kept(), makeState: (k) => (k === 'module_maker' ? row : kept()), screenPanels: () => [], reducedMotion: true, chooseMode: () => 'point',
+      makerIO: { makeScene: () => ({ camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => null, rectOf: () => null, destroy() {} }), raf: () => 1, dropRaf() {}, pads: () => [] } });
+    m.init();
+    const button = (a) => [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a), press = async (a) => { await until(() => button(a)); if (!button(a)) throw new Error(`no button ${a}`); button(a).focus(); button(a).click(); }, project = () => row.get().project, said = () => el.querySelector('[data-svsaid]').textContent;
+    await press('side:projects'); await soon('*** Projects has Save, Save as, and opening a file ***', () => ['sv:save', 'sv:as', 'file'].every(button));
+    const id = project().id; await press('sv:save'); await soon('saved', () => /Version 1/.test(said()), () => said()); check('the button pressed still has the keyboard', document.activeElement === button('sv:save') || !document.hasFocus());
+    const box = el.querySelector('[data-pname]'); box.value = 'Changed'; box.dispatchEvent(new Event('change', { bubbles: true })); check('its name is changed', project().name === 'Changed');
+    await press([...el.querySelectorAll('[data-act^="sv:back:"]')][0].dataset.act); await soon('*** and goes back with the version ***', () => project().name === 'My first project' && /Undo/.test(said()), () => said()); await press('undo'); await soon('*** Undo gives back the change ***', () => project().name === 'Changed');
+    await press('sv:as'); await press('sv:asgo'); await soon('*** Save as: another one is open, and the first is with the others ***', () => project().name === 'Changed 2' && project().id !== id && !!button(`open:${id}`) && /kept as it was/.test(said()), () => said());
+    m.destroy(); check('nothing left behind', !el.innerHTML);
+  }
+} catch (err) { check('unexpected error', false, String((err && err.stack) || err)); }
+for (const n of dbs) indexedDB.deleteDatabase(n);
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

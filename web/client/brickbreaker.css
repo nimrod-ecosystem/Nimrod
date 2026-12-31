@@ -59,6 +59,12 @@
    colour so it reads on any theme and is not colour alone. It goes at the first hit (the module drops data-hits). */
 .bb-brick[data-hits="2"]{outline:max(3px, .5cqh) solid var(--text-strong, #fff);outline-offset:calc(-1 * max(5px, .8cqh))}
 
+/* Three hits or more (walls somebody drew, brick_walls.js): the same ring, with the number of hits left on the brick. What a brick does is a mark on it too. */
+.bb-brick[data-hits]:not([data-hits="2"]){outline:max(3px, .5cqh) solid var(--text-strong, #fff);outline-offset:calc(-1 * max(5px, .8cqh))}
+.bb-mark{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;line-height:1;font-size:clamp(10px, 4cqh, 34px);pointer-events:none}
+.bb-mark:not(:empty)::before{content:"";position:absolute;width:1.5em;height:1.05em;border-radius:.3em;background:var(--surface);z-index:-1}
+.bb-mark{color:var(--text-strong);z-index:0}
+
 .bb-paddle{position:absolute;background:var(--bb-paddle);border:2px solid var(--bb-paddle-edge);border-radius:999px;
   display:grid;place-items:center}
 .bb-aim{position:absolute;bottom:130%;left:50%;transform:translateX(-50%);white-space:nowrap;

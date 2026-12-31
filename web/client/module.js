@@ -56,6 +56,7 @@ import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
 import { withGameVoice } from './game_voice.js';
 import { keepFitted } from './fit_box.js';
+import { keepFace } from './face.js';   // a piece of its face somebody moved (row 2.878)
 
 const registry = new Map(); // type -> { manifest, factory }
 
@@ -372,9 +373,11 @@ export function mountModule(type, ctx) {
   // A little too tall for its box: a little smaller, not a small scroll bar (fit_box.js). `fit: false` in a manifest is a module that
   // measures by the pixel under a finger.
   const fit = entry.manifest.fit === false ? null : keepFitted(ctx.mount);
+  const face = keepFace(ctx.mount, state);
   const box = observeBox(ctx.mount, () => {
     try { instance.onResize?.(); } catch (err) { console.error(`[${type}] onResize`, err); }
     fit?.refit();
+    face.again();        // its places are percents of the panel
   });
 
   return {
@@ -385,7 +388,7 @@ export function mountModule(type, ctx) {
     // no DOM to assert against - a canvas module has no markup to inspect, so without this
     // its behavior can only be eyeballed, which is not a test.
     impl:     instance,
-    init:     () => { const r = instance.init?.(); box.arm?.(); return r; },
+    init:     () => { const r = instance.init?.(); box.arm?.(); face.again(); return r; },
     onResize: () => instance.onResize?.(),
     // `info.by`: 'person' when somebody hid it by their own action, anything else is automatic.
     // The module's own onHide runs FIRST, then the host's hide policy (mute / pause, hide_sound.js).
@@ -407,6 +410,7 @@ export function mountModule(type, ctx) {
       // module's closure alive, which is the exact shape the soak meter caught three of.
       box.stop?.();
       fit?.stop();
+      face.stop();
       // A remount under the same id (recovery's `remountPanel`) must not start out muted.
       tell('gone');
       try { instance.destroy?.(); }

@@ -10,7 +10,7 @@
 //   ENTERED IS THE ROOM'S. FOR the door's: that is what somebody went through. AGAINST: a room with two doors would need two wires to say one thing.
 import { normalizePort } from './links.js';
 import { SIZES } from './world_place.js';
-import { canHue, hasLight, isButton } from './world_things.js';
+import { canHue, hasLight, isButton, tellsTime } from './world_things.js';
 
 const event = (direction) => (id, label) => ({ id, label, direction, class: 'event', type: 'number', cardinality: 'many' });
 const takes = event('in'), sends = event('out');
@@ -26,6 +26,7 @@ export function portsOfThing(t, { size = WIDEST } = {}) {
     ...(isButton(t.of) ? [sends('pressed', 'Pressed')] : []),
     ...(hasLight(t.of) ? [takes('on', 'Turn on'), takes('off', 'Turn off'), takes('toggle', 'Turn on or off'),
       number('brightness', 'Brightness', [0, 1]), number('lighthue', 'Light color', HUE)] : []),
+    ...(tellsTime(t.of) ? [number('time', 'The time it shows', [0, 24])] : []),       // hours since midnight, as the time of day sends them
     takes('show', 'Show'), takes('hide', 'Hide'),
     ...(canHue(t) ? [number('hue', 'Color', HUE)] : []),
     ...(t.wall ? [number('along', 'Left or right', [-long, long])] : [number('x', 'Left or right', [-w, w]), number('z', 'Back or front', [-d, d]), number('turn', 'Turn', [0, 360])]),

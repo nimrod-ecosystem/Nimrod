@@ -82,7 +82,7 @@
 
 import { mountWiresPanel } from './wires_panel.js';
 import { openDashboardEditor } from './dashboard_editor.js';
-import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC } from './edit_mode.js';
+import { renderOptions, ensureEditCss, targetsOf, targetAt, optionRows, EDIT_SELECTED_TOPIC, EDIT_ENDED_TOPIC, ADDED_EVENT } from './edit_mode.js';
 import { displayValue, fieldValue } from './settings_fields.js';
 // (row 2.145 step 5) The site's default and a person's own: pure, no fetch.
 import { SITE_DEFAULT_WORDS, isChanged, changedFields, siteDefaultValue, putBackPatch, putBackAllPatch, undoPatchFor,
@@ -762,7 +762,7 @@ export function openSceneEditor(opts = {}) {
   }
   function addInto(panelId) {
     try { arr.editPanel(panelId, true); arr.editSelect(null); } catch (err) { console.error('editor: add', err); return; }
-    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:1"]');
+    const b = insEl.querySelector('[data-se-sec="s"] [data-em-focus="addPiece:p"]');
     if (!b) return;
     if (scanKey !== null) { scanKey = keyOf(b); paint(); }
     try { b.focus({ preventScroll: true }); } catch { /* not focusable */ }
@@ -853,6 +853,7 @@ export function openSceneEditor(opts = {}) {
     const top = !sameThing || (asks && !askingPrev) ? 0 : askingPrev && !asks ? topBefore : insTop;
     askingPrev = asks;
     insEl.toggleAttribute('data-se-asking', asks);
+    box.toggleAttribute('data-se-asks', asks);
     drawBar(node, editing);
     drawTree();
     drawInspector(node, editing);
@@ -1319,11 +1320,11 @@ export function openSceneEditor(opts = {}) {
     scanIdx = n;
     return paint();
   }
-  const picker = () => doc.querySelector('.pp-dialog')?.ppSwitch || null;
+  const picker = () => doc.querySelector('.pp-dialog, .chp-dialog')?.ppSwitch || null;
   const scan = {
     stops: () => stops(),
     current: () => current(),
-    // The picture picker over the page (picture_picker.js) takes the switch while it is open: nothing else can reach it.
+    // A picker over the page (picture_picker.js, choice_picker.js) takes the switch while it is open: nothing else can reach it.
     next: () => (picker() ? picker().next() : step(1)),
     prev: () => (picker() ? picker().prev() : step(-1)),
     select() {
@@ -1429,6 +1430,7 @@ export function openSceneEditor(opts = {}) {
     else if (b.dataset.seW === 'copy') copyWords();
     else if (b.dataset.seW === 'save') saveWordsAsDefault();
   });
+  insEl.addEventListener(ADDED_EVENT, () => laterFollow());
   insEl.addEventListener('keydown', (e) => {
     const ta = e.target instanceof Element && e.target.matches('[data-se-words]') ? e.target : null;
     if (!ta) return;
@@ -1674,6 +1676,11 @@ html[data-se-words-shown] [data-wording-changed]{outline:3px double var(--focus,
   .se-main{flex-direction:column}
   .se-tree{width:auto;max-height:30%}
   .se-ins{width:auto;max-height:45%}
+  /* A question has the room it needs, so its answers are in view under it (2026-12-30: 22px too tall on GitHub, so the question had scrolled up to show
+     Cancel). The list of things makes way until it is answered: only the answers can be reached then. */
+  .se[data-se-asks] .se-tree{display:none}
+  .se[data-se-asks] .se-ins{flex:0 1 auto;max-height:none}
+  .se[data-se-asks] .se-why{max-height:2.8em;overflow:auto}
   .se[data-se-part] .se-tree{flex:none;height:58px;max-height:none}
   .se[data-se-part] .se-why{max-height:2.8em;overflow:auto}
 }`;

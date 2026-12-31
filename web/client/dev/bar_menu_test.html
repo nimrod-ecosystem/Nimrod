@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bar_menu — an open menu on the bar lies over the panels — test</title>
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;overflow:auto;height:auto}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stand{position:relative;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>bar_menu</h1>
+<p>Seen in a browser, 2026-12-29: with Music open in a screen about 500 pixels wide, the module was a sliver. The real Sound and Music sections,
+in the three places a bar can be, with kiosk.css. No server, and no sound is played.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createMusicSection } from '../music_section.js';
+import { createSoundSection } from '../sound_section.js';
+import { createBarScan } from '../transport_bar.js';
+import { verbTopic } from '../actions.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const R = (el) => el.getBoundingClientRect();
+const LISTS = Array.from({ length: 24 }, (_, i) => ({ id: `f${i}`, name: `Playlist number ${i + 1}` }));
+const BUTTONS = '<button data-act="back">Back</button><button data-act="next">Next</button><button data-act="hush">Mute</button><button data-act="settings">Settings</button>';
+
+/** `kind`: 'page' a screen shown in a page, its own bar in a row; 'dock' a dashboard's own bar; 'over' a whole screen's, which floats. */
+function rig(kind, width, height) {
+  const stand = document.createElement('div');
+  stand.className = 'stand'; stand.style.cssText = `width:${width}px;height:${height}px`;
+  stand.innerHTML = kind === 'dock'
+    ? `<div class="kiosk" style="position:absolute"><div class="k-dash"><div class="view v-docked"><div class="k-stage" data-stage></div><div class="v-dock-bottom"><div class="v-chrome" style="overflow:auto"><div class="tb-bar" data-bar><div class="tb-actions">${BUTTONS}</div></div></div></div></div></div></div>`
+    : `<div class="kiosk${kind === 'page' ? ' k-embed' : ''}" style="position:absolute"><div class="k-stage" data-stage></div><div class="k-controls" data-bar><div class="k-actions">${BUTTONS}</div></div></div>`;
+  document.getElementById('host').append(stand);
+  const bus = createBus(), root = stand.querySelector('[data-bar]'), actions = root.firstChild, stage = stand.querySelector('[data-stage]');
+  let sound = null, music = null;
+  sound = createSoundSection({ bus, root, actions, audio: { sounding: () => new Set(), soloed: () => null, canSound: () => true, watch: () => () => {} }, model: () => null, onOpen: (on) => { if (on) music?.fold(); } });
+  music = createMusicSection({ bus, root, actions, playlists: () => LISTS, onOpen: (on) => { if (on) sound?.fold(); } });
+  return { stand, bus, root, actions, stage, sound, music, mus: root.querySelector('.mus-mix'), snd: root.querySelector('.snd-mix'), act: (a) => actions.querySelector(`[data-act="${a}"]`),
+    end() { music.destroy(); sound.destroy(); stand.remove(); } };
+}
+(async () => {
+  try {
+    for (const [kind, name] of [['page', 'a screen shown in a page'], ['dock', 'a dashboard with a bar of its own']]) for (const width of [500, 360]) {
+      const at = `[${name}, ${width}]`, r = rig(kind, width, 640);
+      await frames();
+      check(`${at} (setup) both buttons are on the bar`, !!r.act('music') && !!r.act('sound') && !!r.mus && !!r.snd);
+      // Where the bar's foot is on its own screen: putting the keyboard in a box can scroll this page, and everything on it moves with it.
+      const foot = () => R(r.root).bottom - R(r.stand).top, before = R(r.stage).height, bottom = foot();
+      check(`${at} (setup) the panels have most of it`, before > 300, String(before));
+      let sizes = 0; const watch = new ResizeObserver(() => { sizes++; }); watch.observe(r.stage); await frames(); sizes = 0;
+      r.act('music').click();
+      check(`${at} *** Music open: the panels keep their size ***`, !r.mus.hidden && Math.abs(R(r.stage).height - before) <= 1, `${before} then ${R(r.stage).height}`);
+      await frames();
+      check(`${at} ...and are never drawn smaller on the way`, sizes === 0 && Math.abs(R(r.stage).height - before) <= 1, `${sizes} times`);
+      check(`${at} the bar's own buttons have not moved`, Math.abs(foot() - bottom) <= 1, `${bottom} then ${foot()}`);
+      const seen = () => R(r.root).top - R(r.stage).top;
+      check(`${at} *** at least a good part of the panel still shows above it ***`, seen() >= before * 0.4, `${seen()} of ${before}`);
+      r.root.querySelector('[data-music-key="list-more"]').click(); await frames();
+      check(`${at} all the playlists: it scrolls inside itself, and is no taller than half`, r.mus.scrollHeight > r.mus.clientHeight + 1 && R(r.mus).height <= before / 2 + 1 && Math.abs(R(r.stage).height - before) <= 1 && seen() >= before * 0.4,
+        `${r.mus.scrollHeight} in ${r.mus.clientHeight}, panels ${R(r.stage).height}`);
+
+      const scan = createBarScan({ bus: r.bus, barRoot: () => r.root, mode: () => 'one' }), hit = (v) => r.bus.publish(verbTopic(v), {});
+      const lit = () => r.root.querySelector('[data-cursor]');
+      scan.enter();
+      let out1 = 0, inMenu = 0;
+      for (let i = 0; i < 40; i++) {
+        hit('next'); const el = lit(); if (!el || !r.mus.contains(el)) continue;
+        inMenu++; const a = R(el), b = R(r.mus);
+        if (a.top < b.top - 1 || a.bottom > b.bottom + 1) out1++;
+      }
+      check(`${at} *** a switch's light stays in view inside the menu ***`, inMenu > 20 && out1 === 0, `${inMenu} lit in it, ${out1} out of view`);
+      scan.leave(); scan.destroy();
+
+      const box = r.mus.querySelector('input'); box.focus(); box.value = 'sa'; r.stand.style.height = '600px'; await frames();
+      check(`${at} the screen changes size while somebody types: the keyboard stays in the box`, document.activeElement === box && box.value === 'sa');
+      r.stand.style.height = '640px'; await frames();
+
+      r.act('sound').click(); await frames();
+      check(`${at} *** Sound opens the same way, and Music folds ***`, r.mus.hidden && !r.snd.hidden && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(foot() - bottom) <= 1, `panels ${before} then ${R(r.stage).height}, the bar's foot ${bottom} then ${foot()}, Music folded ${r.mus.hidden}, Sound open ${!r.snd.hidden}`);
+      r.act('sound').click(); await frames();
+      check(`${at} folded: everything is as it was`, r.snd.hidden && !r.stand.querySelector('[data-menu-over]') && Math.abs(R(r.stage).height - before) <= 1 && Math.abs(foot() - bottom) <= 1,
+        `Sound folded ${r.snd.hidden}, panels ${before} then ${R(r.stage).height}, the bar's foot ${bottom} then ${foot()}`);
+      watch.disconnect(); r.end();
+    }
+    const o = rig('over', 1000, 640); await frames();
+    const was = R(o.stage).height; o.act('music').click(); await frames();
+    check('a bar that lies over the panels already is left as it is', !o.mus.hidden && !o.stand.querySelector('[data-menu-over]') && R(o.stage).height === was);
+    o.end();
+  } catch (err) { check('ran without throwing', false, String(err?.stack || err)); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+})();
+</script>
+</body>
+</html>

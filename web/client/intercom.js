@@ -265,7 +265,7 @@ export const newSession = (rand) => newPhoneSession(rand).replace(/^pm-/, 'ic-')
 // What the phone is told when the room says no, and what the phone page says. Kept here so both ends
 // agree on the words.
 export const END_REASONS = Object.freeze({
-  'not-approved': 'This room has not added you to its intercom. Whoever looks after the screen can add you.',
+  'not-approved': 'This room has not added you to its intercom. Whoever looks after the screen can add you, with Auto answer.',
   // The server's own refusal of a call offer on an intercom-only socket (2026-10-14), for completeness.
   'not-allowed': 'This account may not do that on this screen.',
   busy: 'The intercom is already open with somebody else.',

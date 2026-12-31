@@ -1150,6 +1150,19 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
       check('a smaller one: two shown, the third kept for later (it is still on the bar)', kiosk.slotCount() === 2
         && root.querySelectorAll('[data-mods] .k-dot').length === 3 && reloads.length === 0,
         `${kiosk.slotCount()} slots, ${root.querySelectorAll('[data-mods] .k-dot').length} chips, ${reloads.length} reloads`);
+      // (row 2.878) How big the panels are, a press at a time, under the same Layout list.
+      kiosk.menu.open(); kiosk.menu.setSubject('level:screen'); kiosk.menu.showTab('module');
+      kiosk.menu.focusRow('layout-pick'); kiosk.menu.select();
+      check('*** the Layout list can move the edge between the two ***', !!kiosk.menu.items().find((i) => i.id === 'size:col1:1'), J(kiosk.menu.items().map((i) => i.id)));
+      kiosk.menu.focusRow('size:col1:1'); kiosk.menu.select();
+      await sleep(200);
+      check('...one press is one step, in place, and the cursor stays on it', J(kiosk.slotLayout()?.sizes?.side?.cols) === J([55, 45]) && kiosk.menu.focusId() === 'size:col1:1' && reloads.length === 0,
+        `${J(kiosk.slotLayout())} ${kiosk.menu.focusId()} ${reloads.length}`);
+      kiosk.menu.focusRow('size-back'); kiosk.menu.select();
+      check('...and Put the sizes back does', !kiosk.slotLayout()?.sizes);
+      const behind = kiosk.menu.items().find((i) => /^tab-in:/.test(i.id));
+      check('*** and it can put one panel behind another, as tabs ***', !!behind && /^Put .+ behind .+/.test(behind.label), J(kiosk.menu.items().map((i) => i.id)));
+      kiosk.menu.close();
       await kiosk.pickLayout('strip');
       await sleep(200);
       check('a bigger one again: all three back where they were', kiosk.slotCount() === 3 && kiosk.slotLayout()?.preset === 'strip'

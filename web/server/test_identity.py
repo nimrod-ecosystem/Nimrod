@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fastapi import HTTPException  # noqa: E402
 from identity import (DEV_USER, _device_keys, current_user,  # noqa: E402
-                       set_device_key_lookup, set_device_key_touch, signed_in_here)
+                       set_device_key_lookup, set_device_key_touch, signed_in_here, via_device_key)
 
 passed = 0
 failed = 0
@@ -137,6 +137,17 @@ def main():
           user_of({"X-Device-Key": "nk_real"}, session={"user": "google:1"}) == "google:1")
     check("...an env-var key still gets in (it needs no database)", user_of({"X-Device-Key": "abc"}) == "robin")
     check("...no key at all is still 401", raises_401())
+
+    # Whether it is a screen, when that cannot be found out: said so, and not answered "no".
+    def screen_answer(headers, session=None):
+        try:
+            return via_device_key(FakeReq(headers, session=session))
+        except HTTPException as e:
+            return e.status_code
+    check("*** is it a screen? a key that could not be checked is a 503, and not a no ***", screen_answer({"X-Device-Key": "nk_real"}) == 503)
+    check("...with a sign-in on the same request, that is what let it in: a no", screen_answer({"X-Device-Key": "nk_real"}, {"user": "kim"}) is False)
+    check("...no key at all is a no", screen_answer({}) is False)
+    check("...an env-var key is a yes", screen_answer({"X-Device-Key": "abc"}) is True)
 
     set_device_key_lookup(None)
     set_device_key_touch(None)

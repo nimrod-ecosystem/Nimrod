@@ -42,8 +42,8 @@
 // link today has no setup screen — the calculator's catalog entry says a link "is written into the
 // data behind the screen by hand" — so a score that could only travel on a link would reach no
 // scoreboard anybody could set up. The broadcast works the day it ships, with nothing to wire. A
-// `score` OUT port on each game is the natural second step once links can be made by a person; it
-// is flagged for Mike rather than half-built here.
+// `score` OUT port on each game was the natural second step once links could be made by a person.
+// They can now (row 2.878), and score_ports.js makes the port from this broadcast: no game does it.
 //
 // ---------------------------------------------------------------------------------------
 // "SHOW MY OWN SCORE HERE" — the per-module setting, and why its default is `auto`

@@ -35,9 +35,22 @@ list and the note writers already live in - notes.PERSON_ROW_KEY). Only the pers
 `owned_person` on person state), which is what makes it safe to read as a permission here. A permission is a SETTING,
 not content (storage_line.py): a few names and switches, nothing about a body.
 
-    screenPeople: [{ account, name, guardian?, see?, seeAsk?, dropIn?, call?, bringOthers?, intercom?, checkIn? }]
+    screenPeople: [{ account, name, guardian?, see?, seeAsk?, autoAnswer?, call?, bringOthers?,
+                     dropIn?, intercom?, checkIn? }]        (the last three: older, separate ticks)
+
+AUTO ANSWER IS ONE PERMISSION (Mike, 2026-12-29): `autoAnswer`. A call that answers by itself, the intercom, and the quiet
+check-in all open a room's microphone or camera with nobody there saying yes, so they are one tick, for somebody who can't
+answer (a person in care, a baby monitor). It is given to one named person at a time by whoever sets up the account.
+  * Set by hand, it decides all three, over the older ticks and the older rule.
+  * THE OLDER TICKS, given by name (`dropIn`, `intercom`, `checkIn`, and the list `intercomAllowed`), still mean exactly
+    what they said until Auto answer is set for that person. Argued: reading one as all three would open a camera to
+    somebody given only the intercom; dropping them would cut somebody off with nobody told.
+  * THE OLDER RULE (OLDER_RULE below) gave all three to the owner and the guardian set with no tick. It is going away. It
+    stays until the owner has had a place to tick Auto answer first, so a screen nobody can answer at is not cut off.
 
 A switch that is not set (missing, or not a real true/false) takes its DEFAULT:
+
+    (may drop in, may use the intercom, may check in quietly: the older rule, until Auto answer is set)
 
                          ordinary person         with the guardian set     the account that owns the person
     may see              no                      yes                       yes
@@ -159,7 +172,18 @@ def entries_from(row: dict | None) -> dict[str, dict]:
     return out
 
 
-SWITCHES = ("guardian", "see", "seeAsk", "dropIn", "call", "bringOthers", "intercom", "checkIn")
+SWITCHES = ("guardian", "see", "seeAsk", "autoAnswer", "dropIn", "call", "bringOthers", "intercom", "checkIn")
+
+# The older rule: the owner and the guardian set have Auto answer without a tick (argued above). client/screen_permissions.js
+# has the same line; the two change together.
+OLDER_RULE = True
+
+
+def _auto(ent: dict, key: str, older_default: bool) -> bool:
+    """One of the three things Auto answer covers: the tick, else the older tick for it, else the older rule. PURE."""
+    if "autoAnswer" in ent:
+        return ent["autoAnswer"]
+    return ent[key] if key in ent else older_default
 
 
 def perms_for(row: dict | None, account: str, owner: str | None, *, reach: bool = False) -> dict:
@@ -176,19 +200,21 @@ def perms_for(row: dict | None, account: str, owner: str | None, *, reach: bool 
     ent = entries_from(row).get(account)
     if ent is None:
         if is_owner:
-            return {"guardian": False, "see": True, "ask_first": False, "drop_in": True, "call": True,
-                    "bring_others": True, "intercom": True, "check_in": True, "listed": False}
+            return {"guardian": False, "see": True, "ask_first": False, "drop_in": OLDER_RULE, "call": True,
+                    "bring_others": True, "intercom": OLDER_RULE or _on_intercom_list(row, account),
+                    "check_in": OLDER_RULE, "listed": False}
         return {**none, "call": bool(reach), "intercom": _on_intercom_list(row, account)}
     g = ent.get("guardian") is True
+    older = OLDER_RULE and (g or is_owner)
     return {
         "guardian": g,
         "see": ent["see"] if "see" in ent else (g or is_owner),
         "ask_first": ent["seeAsk"] if "seeAsk" in ent else not (g or is_owner),
-        "drop_in": ent["dropIn"] if "dropIn" in ent else (g or is_owner),
+        "drop_in": _auto(ent, "dropIn", older),
         "call": ent["call"] if "call" in ent else (g or is_owner or bool(reach)),
         "bring_others": ent["bringOthers"] if "bringOthers" in ent else (g or is_owner),
-        "intercom": ent["intercom"] if "intercom" in ent else (g or is_owner or _on_intercom_list(row, account)),
-        "check_in": ent["checkIn"] if "checkIn" in ent else (g or is_owner),
+        "intercom": _auto(ent, "intercom", older or _on_intercom_list(row, account)),
+        "check_in": _auto(ent, "checkIn", older),
         "listed": True,
     }
 
@@ -203,7 +229,8 @@ def _on_intercom_list(row, account: str) -> bool:
 
 def may_intercom(row: dict | None, account: str, owner: str | None, *, reach: bool) -> bool:
     """MAY USE THE INTERCOM (Mike, 2026-10-13: "handled like a call, with its own permission separate from calls").
-    PURE. Who wants it by default, argued:
+    PURE. Since 2026-12-29 it goes with Auto answer (the top of this file); what follows is the older rule.
+    Who wants it by default, argued:
       * THE OWNER - yes (2026-10-14, "the account owner controls every screen on the account by default"; and Mike's
         "any device in someone's household can announce something": the household's own devices are the owner's login).
         Until now the owner had to tick themselves; an owner who would rather not (a screen in somebody else's room)
@@ -234,6 +261,7 @@ def may_check_in(row: dict | None, account: str, owner: str | None, *, reach: bo
     """MAY CHECK IN QUIETLY (Mike, 2026-10-13: "a silent check-in, 'like baby monitor mode', where by default the screen
     still shows who is checking in"; client/checkin.js has the whole design). A one-way look and/or listen into the
     room: nothing rings, nothing is heard in the room, and the screen shows who is checking in the whole time. PURE.
+    Since 2026-12-29 it goes with Auto answer (the top of this file); what follows is the older rule.
     ITS OWN PERMISSION, like the intercom - being able to call gives no check-in, and a check-in gives no call. Who has it
     by default, argued:
       * THE OWNER - yes ("the account owner controls every screen on the account by default", 2026-10-14): the household
@@ -253,8 +281,8 @@ def may_check_in(row: dict | None, account: str, owner: str | None, *, reach: bo
     return perms_for(row, account, owner, reach=reach).get("check_in") is True
 
 
-# The lists on that row that say who may reach a room: a screen's own key may not change them (app.py put_person_state).
-ACCESS_LISTS = (LIST_FIELD, "intercomAllowed")
+# The lists on that row that say who may reach a room: a screen's own key may not change them (app.py _lists_checked).
+ACCESS_LISTS = (LIST_FIELD, "intercomAllowed", "noteWriters")          # the last: notes.WRITERS_FIELD, who may leave a note
 
 
 def with_switches(row: dict | None, account: str, name: str = "", **switches) -> list:

@@ -2,9 +2,11 @@
 
 > Free, open source software that puts photos, video, games, a communication board and calls on a screen for people with brain injury, stroke and other conditions, and for their families. It runs in a browser. It is not a medical device.
 
-If somebody asked you to connect yourself to their Nimrod account, read the first page below. They sign in, make the key and approve the access themselves.
+If somebody asked you to connect yourself to their Nimrod account, read the first page below. They sign in, make the key and approve the access themselves. It opens their hand-over list, and as much more as they pick for the key: looking at their dashboards and plain settings, and asking to change them. Changes wait for their Yes on the site, unless they ticked not to be asked about that kind. Messages, pictures, calls, and health records cannot be reached.
 
 - [Connect your AI](https://nimrodecosystem.com/connect_ai.html): the steps for each app, one at a time
+- [Every module and game](https://nimrodecosystem.com/modules.txt): one line each, and a page for each one
+- [Write a game for somebody](https://nimrodecosystem.com/game_maker_ai.txt): what the Game Maker takes. Any AI can write one, with no connection; the person pastes it in, connected or not. The Module Maker takes no file from an AI yet
 - [What Nimrod is](https://nimrodecosystem.com/): the front page
 - [Helping somebody set it up](https://github.com/nimrod-ecosystem/Nimrod/blob/main/claude-setup/setup-guide.md): how to walk a person through the site
 - [The code](https://github.com/nimrod-ecosystem/Nimrod/blob/main/AGENTS.md): start here to change it

@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the talking board, drawn first — test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px;overflow:auto}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<h1>the talking board, drawn first</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { openFirstBoard, openFirstBoardFor } from '../first_board.js';
+import { pageKey, readNote, writeNote, createFirstBoardKeeper, forgetAccount, hasAccountCopies } from '../first_board_note.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createOutputBus } from '../output.js';
+import { memoryState, noEvents } from '../memory_state.js';
+import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';
+import { mountInputRuntime } from '../input_runtime.js';
+import { createEvents } from '../events.js';
+import { createState } from '../state.js';
+import { forgetLogins, whoIsHere, onOtherLogin, whoseHere, rememberHere, lastHere } from '../auth.js';
+
+let passed = 0, failed = 0;
+const out = document.getElementById('results');
+function check(name, ok, detail = '') {
+  if (ok) passed += 1; else failed += 1;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? `  (${detail})` : ''}`;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function shelf(init = {}) {          // a localStorage of its own, so nothing on this browser is touched
+  const m = new Map(Object.entries(init));
+  return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), keys: () => [...m.keys()] };
+}
+const spoken = [];
+const channels = { speech: { name: 'speech', concurrency: 1, available: () => true, present(item, { done }) { spoken.push(item.text); done(); } } };
+const card = (root, word) => [...root.querySelectorAll('.ab-card')].find((b) => b.textContent.trim() === word);
+const press = (el) => {
+  const r = el.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, button: 0 };
+  el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new PointerEvent('pointerup', at));
+  el.dispatchEvent(new MouseEvent('click', { ...at, detail: 1 }));
+};
+
+(async () => {
+try {
+  // WHICH PAGES
+  check('an ordinary dashboard, and one opened by name, each have a note of their own',
+    pageKey('') === 'kiosk' && pageKey('?profile=p2') === 'kiosk?profile=p2' && pageKey('?boot=1') === 'kiosk');
+  check('the landing page\'s sample, pairing, and anything not known get none',
+    !pageKey('?demo=1') && !pageKey('?pair=1') && !pageKey('?something=1'));
+  check('no note: nothing is drawn', openFirstBoard({ search: '', storage: shelf() }) === null);
+  check('a damaged note: nothing is drawn', openFirstBoard({ search: '', storage: shelf({ 'nimrod:first-board:kiosk': '{"v":1,' }) }) === null);
+
+  // THE DASHBOARD KEEPS IT
+  const box = shelf();
+  const place = document.createElement('div');
+  place.className = 'k-mod mod-host';
+  place.style.cssText = 'position:fixed;left:25%;top:10%;width:50%;height:90%';
+  document.body.append(place);
+  const own = { id: 'mine', name: 'Made up', tier: 1, cells: [{ id: 'tea', word: 'Tea' }, { id: 'music', word: 'Music' }, { id: 'later', word: 'Later' }] };
+  const row = memoryState({ showBoards: true, pauseMs: 60, stepMs: 60000, board: own, boardId: 'custom', messageBar: true, scan: false, highContrast: true, boardDraft: { name: 'not finished' } });
+  const logged = [], bus = createBus();
+  let here = true;
+  const keeper = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', now: () => here, level: () => 0.8, storage: box });
+  const mountReal = () => {
+    const i = mountModule('board', { mount: place, bus, state: row, output: { say() {} }, instanceId: 'b1', keepFirst: keeper.keep,
+      events: { ...noEvents(), append: async (kind, data) => { logged.push({ kind, data }); return {}; } } });
+    i.init();
+    return i;
+  };
+  let real = mountReal();
+  await sleep(50);
+  keeper.settled();
+  const note = readNote('kiosk', box);
+  check('the dashboard keeps the board, whose it is, and where it was', note?.user === 'login-a' && note.id === 'b1' && note.level === 0.8
+    && Math.abs(note.rect.x - 0.25) < 0.01 && Math.abs(note.rect.y - 0.1) < 0.01 && Math.abs(note.rect.w - 0.5) < 0.01, JSON.stringify(note));
+  check('a board somebody is part way through making is not in it', !!note && !('boardDraft' in note.row) && row.get().boardDraft !== undefined);
+  row.set({ highContrast: false });
+  await sleep(1200);
+  check('a changed setting is kept too, about a second later', readNote('kiosk', box)?.row.highContrast === false);
+  row.set({ highContrast: true });
+  await sleep(1200);
+  here = false; row.set({ highContrast: false });
+  await sleep(1200);
+  check('while another dashboard is showing, the note stays as it was', readNote('kiosk', box)?.row.highContrast === true);
+  here = true; row.set({ highContrast: true });
+  await sleep(1200);
+  real.destroy();
+
+  // DRAWN FIRST, AND IT SPEAKS
+  let early = openFirstBoard({ search: '', storage: box, channels });
+  await sleep(30);
+  const words = [...early.el.querySelectorAll('.ab-card')].map((b) => b.textContent.trim()).filter(Boolean);
+  check('*** the last board is drawn from this device alone: the person\'s own cards ***', ['Tea', 'Music', 'Later'].every((w) => words.includes(w)), words.join());
+  const r = early.el.getBoundingClientRect();
+  check('...where it was, and as it looked', Math.abs(r.left - innerWidth / 4) < 2 && Math.abs(r.width - innerWidth / 2) < 2 && !!early.el.querySelector('.aboard.ab-hc'));
+  press(card(early.el, 'Tea'));
+  check('*** a card pressed on it is said ***', spoken.join() === 'Tea', spoken.join());
+  press(card(early.el, 'Music'));
+
+  // THE DASHBOARD'S BOARD TAKES OVER
+  real = mountReal();
+  await sleep(30);
+  const finger = card(early.el, 'Later');
+  finger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+  const done = early.finish();
+  await sleep(60);
+  check('a finger on a card is let finish first', early.el.isConnected);
+  finger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+  finger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await done;
+  check('...and its card is said', spoken.at(-1) === 'Later', spoken.join());
+  check('then it goes', !early.el.isConnected && document.querySelectorAll('.aboard').length === 1);
+  check('*** the words in the message bar carry over ***', /Tea.*Music.*Later/.test(place.querySelector('[data-msg-words]').textContent), place.querySelector('[data-msg-words]').textContent);
+  check('...and what was said is on the board\'s record, once each', logged.map((x) => x.data.word).join() === 'Tea,Music,Later', JSON.stringify(logged));
+
+  // A RAISED SIGNAL, AND A BOARD PICKED MEANWHILE
+  early = openFirstBoard({ search: '', storage: box, channels });
+  await sleep(30);
+  let up = null;
+  bus.subscribe(WANTS_TO_SAY_TOPIC, (p) => { up = !!p.on; });
+  const chip = early.el.querySelector('[data-board="yesno"]');
+  check('the row of boards is on the early board too', !!chip, `${early.el.querySelector('.aboard').clientHeight} high; ${early.el.querySelector('[data-boards]')?.outerHTML}`);
+  chip?.click();
+  await sleep(30);
+  await early.finish();
+  await sleep(30);
+  check('a board picked on it stays picked', row.get().boardId === 'yesno' && !!card(place, 'Yes'), String(row.get().boardId));
+  check('...and nothing is raised that nobody raised', up === null);
+
+  // THE PERSON'S OWN SWITCHES. Their keys here are made up: J is Next, K is Choose, and a second K within 80 ms is a shake.
+  row.set({ boardId: 'custom', scan: true, messageBar: false });
+  await sleep(30);
+  const inputs = { v: 2, gate: 'both', bindings: [
+    { id: 'n', device: 'keyboard', control: 'key:j', actionId: 'verb/next', edge: 'press' },
+    { id: 's', device: 'keyboard', control: 'key:k', actionId: 'verb/select', edge: 'press', lockoutMs: 80 },
+    { id: 'r', device: 'keyboard', control: 'key:l', actionId: 'verb/select', edge: 'release' }], devices: [] };
+  const base = { ...readNote('kiosk', box), scan: true, row: { ...row.get() } };
+  const key = (type, k) => document.body.dispatchEvent(new KeyboardEvent(type, { key: k, code: `Key${k.toUpperCase()}`, bubbles: true, cancelable: true }));
+  const tap = (k) => { key('keydown', k); key('keyup', k); };
+  const litOn = (root) => root.querySelector('.ab-card.ab-lit')?.textContent.trim();
+  // The dashboard's own switches, listening at the same time, as they do while the early board is still up.
+  const both = [];                                     // every word said, by either board
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents() });
+  real.init();
+  const dash = mountInputRuntime({ bus, modules: () => [{ id: 'b1', type: 'board' }], moduleNow: () => 'board', makeGamepads: null, fallback: inputs.bindings });
+  await dash.load();
+  const start = async () => {
+    writeNote('kiosk', { ...base, inputs }, box);
+    both.length = 0;
+    early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null });
+    await sleep(30);
+  };
+  await start();
+  const was = litOn(early.el), under = litOn(place);
+  tap('j');
+  check('*** their Next moves the early board\'s light, and not the one under it ***', litOn(early.el) !== was && litOn(place) === under, `${was} > ${litOn(early.el)}; under ${under} > ${litOn(place)}`);
+  const want = litOn(early.el);
+  tap('k');
+  check('*** their Choose says the lit card once, from one board ***', both.join() === `early ${want}`, both.join());
+  tap('k');
+  check('a shaky second press is ignored, by their own setting', both.length === 1, both.join());
+  await early.finish();
+  tap('k');
+  check('...and the dashboard\'s board has the switches after that', both.length === 2 && both[1].startsWith('dashboard '), both.join());
+
+  // THE NOTE KEEPS THEM
+  let rec = null;
+  const swBox = shelf(), sw = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', inputs: () => rec, steps: () => true, storage: swBox });
+  const offSw = sw.keep({ id: 'b9', el: place, row: () => row.get(), scans: () => true, onChange: () => () => {} });
+  rec = { ...inputs, bindings: [...inputs.bindings, { id: 'say', device: 'speech', control: 'phrase:next', actionId: 'verb/next', edge: 'press' }] };
+  sw.settled();
+  check('the note has the person\'s switches, without spoken commands', readNote('kiosk', swBox)?.inputs?.bindings.map((b) => b.id).join() === 'n,s,r' && readNote('kiosk', swBox).steps === true);
+  rec = null; sw.settled();
+  check('*** leaving before their switches are known keeps the ones in the note ***', readNote('kiosk', swBox)?.inputs?.bindings.length === 3);
+  offSw(); sw.destroy();
+
+  // A PRESS AT THE MOMENT OF THE CHANGE
+  await start();
+  tap('j');
+  const kept = litOn(early.el);
+  await early.finish();
+  check('*** the light stays on its card through the change ***', !!kept && litOn(place) === kept, `${kept} > ${litOn(place)}`);
+  tap('k');
+  check('...so a press right after says that card', both.join() === `dashboard ${kept}`, both.join());
+
+  await start();
+  tap('j');
+  const holding = litOn(early.el);
+  key('keydown', 'l');
+  let left = false;
+  const change = early.finish().then(() => { left = true; });
+  await sleep(250);
+  check('*** a switch held down is waited for ***', !left && early.el.isConnected && !both.length);
+  key('keyup', 'l');
+  await change;
+  check('...and its word is said once, by the board it was pressed on', both.join() === `early ${holding}`, both.join());
+
+  // Every few milliseconds across the change: each press is one word, never two and never none.
+  let gone = false, pressed = 0;
+  inputs.bindings[1].lockoutMs = 0;
+  dash.input.setBindings(inputs.bindings);
+  await start();
+  tap('k'); pressed += 1;
+  const across = early.finish().then(() => { gone = true; });
+  const t0 = performance.now();
+  // Gaps shorter and longer than this board's 60 ms rest, so the change comes between two presses.
+  while (performance.now() - t0 < 1500) { tap('k'); pressed += 1; await sleep([20, 90, 150][pressed % 3]); }
+  await across;
+  check('*** presses all through the change: one word each ***', gone && both.length === pressed && both[0].startsWith('early') && both.at(-1).startsWith('dashboard'), `${pressed} presses, ${both.length} words, changed ${gone}: ${both.join()}`);
+
+  // A WORD BEING SAID
+  let endWord = null;
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); endWord = done; };
+  await start();
+  tap('k');
+  left = false;
+  const after = early.finish().then(() => { left = true; });
+  await sleep(300);
+  check('a word being said is let finish', !left && early.el.isConnected);
+  endWord();
+  await after;
+  check('...and then it goes', !early.el.isConnected);
+  channels.speech.present = (item, { done }) => { both.push(`early ${item.text}`); done(); };
+
+  // PRESSING FASTER THAN THE WORDS ARE SAID, PAST THE LONGEST WAIT. One voice for the page, as a browser has: a word started while
+  // another is being said cuts that one off (voice.js speak). Real output buses, and a word lasts longer than a press.
+  const heard = [], cutOff = [];
+  let mouth = null;
+  const voice = (from) => ({ speech: { name: 'speech', concurrency: 1, available: () => true, present(item, { done }) {
+    if (mouth) { const was = mouth; mouth = null; clearTimeout(was.t); cutOff.push(was.text); Promise.resolve().then(was.done); }
+    const me = { text: `${from} ${item.text}`, done };
+    me.t = setTimeout(() => { mouth = null; heard.push(me.text); done(); }, 120);
+    mouth = me;
+    return () => { if (mouth === me) { mouth = null; clearTimeout(me.t); cutOff.push(me.text); } };
+  } } });
+  const dashOut = createOutputBus({ channels: voice('dashboard') });
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: dashOut, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents() });
+  real.init();
+  const rush = async (id) => {
+    heard.length = cutOff.length = 0;
+    writeNote('kiosk', { ...base, id, inputs }, box);
+    early = openFirstBoard({ search: '', storage: box, channels: voice('early'), makeGamepads: () => null, waitMs: 400 });
+    await sleep(30);
+    const want = [];
+    const words = [...early.el.querySelectorAll('.ab-card')].map((c) => c.textContent.trim()).filter(Boolean).slice(0, 3);
+    let went = false, going = null;
+    // About eight words a second said, and ten pressed, until the change and a few past it.
+    for (let i = 0, more = 3; more > 0 && i < 40; i++) {
+      if (went) more -= 1;
+      if (went && id !== 'b1') break;                              // no board to press after it
+      const w = words[i % words.length];
+      press(card(went ? place : early.el, w)); want.push(w);
+      going ||= early.finish().then(() => { went = true; });      // after the first press, or there is a quiet moment to leave in
+      await sleep(100);
+    }
+    await going;
+    for (let i = 0; i < 100 && heard.length + cutOff.length < want.length; i++) await sleep(50);
+    await sleep(300);
+    return { want, went, said: heard.map((t) => t.replace(/^\w+ /, '')) };
+  };
+  let ran = await rush('b1');
+  check('*** pressing faster than the words are said, all through the change: each is said once, in order ***',
+    ran.went && ran.said.join() === ran.want.join() && !cutOff.length, `pressed ${ran.want.length}: ${ran.want} / heard ${heard} / cut off ${cutOff}`);
+  check('...by the early board and then the dashboard\'s', heard[0]?.startsWith('early') && heard.at(-1)?.startsWith('dashboard'), heard.join());
+  ran = await rush('not-here');
+  check('...and with no board on the page to take them, they are still said', ran.went && ran.said.join() === ran.want.join() && !cutOff.length, `pressed ${ran.want.length}: ${ran.want} / heard ${heard} / cut off ${cutOff}`);
+  dashOut.destroy();
+
+  // A CARD THAT ASKS SOMEBODY TO COME (made up): asked by the dashboard's board, which has the account, once.
+  const wasRow = row.get().board;
+  row.set({ board: { ...own, cells: [{ id: 'come', word: 'Come here', act: 'come', come: { id: 'r', name: 'Robin' } }, ...own.cells] } });
+  const asked = [], toldNobody = [];
+  real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents(),
+    askLater: (who) => asked.push(who.name) });
+  real.init();
+  writeNote('kiosk', { ...base, inputs, row: { ...row.get() } }, box);
+  const openAsk = async () => { both.length = 0; early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, say: (t) => toldNobody.push(t) }); await sleep(30); press(card(early.el, 'Come here')); };
+  await openAsk();
+  press(card(early.el, 'Come here'));
+  check('a card that asks somebody to come: it says at once that nobody is asked yet, and to keep the page open', !asked.length && both.length === 2 && both.every((t) => /^early Robin has not been asked yet.*keep this page open/.test(t)), both.join());      // each said in full before the next press
+  check('...and shows it', /Robin has not been asked yet/.test(early.el.querySelector('[data-not-yet]')?.textContent || ''));
+  await early.finish();
+  check('*** ...and the dashboard\'s board asks, once ***', asked.join() === 'Robin' && !toldNobody.length, `${asked} / ${toldNobody}`);
+  await openAsk();
+  early.drop();
+  check('*** a page that goes before it could ask says nobody was asked ***', asked.length === 1 && toldNobody.length === 1 && /nobody was asked/.test(toldNobody[0]), toldNobody.join());
+
+  // PRESSED ONCE, OR THREE TIMES, with a voice that takes a while. A made-up person, account, and mailbox on the dashboard.
+  await Promise.all([import('../come_ask.js'), import('../panel_account.js')]);
+  const post = [];
+  let mailDown = false;
+  // A new one each time: a board asks the same person again only after three seconds (come_ask.js).
+  const withMail = () => { real.destroy();
+  real = mountModule('board', { mount: place, bus, state: row, output: { say(t) { both.push(`dashboard ${t}`); } }, instanceId: 'b1', keepFirst: keeper.keep, events: noEvents(),
+    personId: 'me', noteContext: () => ({ person: 'Sam' }), profiles: { people: async () => [{ id: 'me', name: 'Sam' }, { id: 'r', name: 'Robin' }], list: async () => [{ person_id: 'r' }] },
+    makePersonEvents: (pid) => ({ append: async (kind) => { if (mailDown) throw new Error('offline'); post.push({ pid, kind, at: performance.now() }); }, destroy() {} }) });
+  real.init(); };
+  const slow = { speech: { name: 'speech', concurrency: 1, available: () => true, present(item, { done }) {
+    both.push(`early ${item.text}`);
+    const t = setTimeout(done, 500);
+    return () => clearTimeout(t);
+  } } };
+  const asking = async () => {
+    both.length = post.length = 0;
+    withMail();
+    writeNote('kiosk', { ...base, inputs, row: { ...row.get() } }, box);
+    early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, say: (t) => toldNobody.push(t) });
+    await sleep(30);
+    return card(early.el, 'Come here');
+  };
+  const notAsked = () => both.filter((t) => /has not been asked yet/.test(t)).length;
+  const answers = () => both.filter((t) => /Asked Robin to come here/.test(t)).length;
+  for (const presses of [1, 3]) {
+    const come = await asking();
+    for (let i = 0; i < presses; i++) { press(come); await sleep(40); }
+    check(`${presses} pressed: nothing goes before the dashboard is up`, post.length === 0 && notAsked() === 1, both.join());
+    const upAt = performance.now();
+    const change = early.finish();
+    await sleep(150);
+    check(`*** ${presses} pressed: one ask, as soon as the dashboard is up, while the sentence is still being said ***`,
+      post.length === 1 && post[0].pid === 'r' && post[0].kind === 'come-here' && post[0].at - upAt < 150, `${JSON.stringify(post)}, up at ${upAt}`);
+    await change; await sleep(100);
+    check(`...the sentence once, how it went once, and no second ask`, notAsked() === 1 && answers() === 1 && post.length === 1 && !early.el.isConnected, both.join());
+  }
+  let come = await asking();
+  let leaving = early.finish(new Promise(() => {}));
+  press(come); await sleep(40); press(come); await sleep(40); press(come); await sleep(120);
+  check('*** pressed while the change is waited for: one ask, at once ***', post.length === 1 && notAsked() === 0 && answers() === 1 && early.el.isConnected, `${post.length}; ${both}`);
+  early.drop(); await leaving;
+  mailDown = true;
+  const oops = console.error; console.error = () => {};
+  come = await asking();
+  leaving = early.finish(new Promise(() => {}));
+  press(come); await sleep(120);
+  const lost = both.some((t) => /could not tell whether that reached Robin/.test(t));
+  mailDown = false; console.error = oops;
+  press(come); await sleep(120);
+  check('*** an ask that did not arrive says so, and the next press tries again ***', lost && post.length === 1, `${post.length}; ${both}`);
+  early.drop(); await leaving;
+
+  // SENT FROM THE EARLY BOARD ITSELF, once the site has said who is signed in. The site here is made up: `site` is what it answers.
+  {
+    const realFetch = window.fetch, quietly = console.error;
+    const site = {}, posts = [], asks = [];
+    window.fetch = async (url, init = {}) => {
+      const u = String(url), say = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'X-Nimrod-Login': 'mark-ask' } });
+      asks.push(u);
+      await sleep(1);
+      if (site.away) throw new TypeError('Failed to fetch');
+      if (/\/api\/me$/.test(u) && site.me) return say(200, { user: site.me });
+      if (/\/api\/profiles$/.test(u)) { if (site.hang === 'reading') return new Promise(() => {}); return say(200, { profiles: [{ id: 'p1', person_id: site.whose }] }); }
+      if (/\/api\/people\/r\/events\/notify/.test(u) && init.method === 'POST') {
+        posts.push(JSON.parse(init.body));
+        if (site.hang === 'sending') return new Promise(() => {});
+        return say(site.status, { id: posts.length });
+      }
+      if (/\/api\/people\?/.test(u)) return say(200, { people: site.people });
+      return say(404, {});
+    };
+    console.error = () => {};
+    const robin = { id: 'r', name: 'Robin' }, notMe = () => asks.filter((u) => !/\/api\/me$/.test(u));
+    const from = async (more = {}, me = Promise.resolve({ status: 200, me: { user: 'login-a' } }), keepMs = undefined) => {
+      Object.assign(site, { whose: 'me', people: [{ id: 'me', name: 'Sam' }, robin], status: 200, hang: '', away: false, me: '' }, more);
+      both.length = post.length = posts.length = asks.length = toldNobody.length = 0;
+      forgetLogins();
+      withMail();
+      writeNote('kiosk', { ...base, inputs, user: 'login-a', person: 'me', profile: 'p1', row: { ...row.get() } }, box);
+      early = openFirstBoard({ search: '', storage: box, channels: slow, makeGamepads: () => null, waitMs: 5000, askMs: 300, me, keepMs, say: (t) => toldNobody.push(t) });
+      await sleep(30);
+      return card(early.el, 'Come here');
+    };
+    try {
+      await sleep(700);                        // the sentences of the check before this are still being said
+      let c = await from();
+      for (let i = 0; i < 3; i++) { press(c); await sleep(30); }
+      await sleep(150);
+      check('*** pressed three times, before the dashboard is up: one ask, from the early board, and nothing about waiting ***',
+        posts.length === 1 && posts[0].kind === 'come-here' && posts[0].data.fromName === 'Sam' && !post.length && notAsked() === 0 && answers() === 1, `${JSON.stringify(posts)} ${both}`);
+      await early.finish();
+      check('*** ...the dashboard\'s board does not ask as well ***', posts.length === 1 && !post.length && !early.el.isConnected, `${posts.length} ${post.length}`);
+      await sleep(30);
+      press(card(place, 'Come here')); await sleep(60);
+      check('...nor for a press on it right after', !post.length, String(post.length));
+
+      let tell;
+      c = await from({}, new Promise((res) => { tell = res; }));
+      press(c); await sleep(80);
+      check('*** the site has not said who is signed in: nothing is asked of it, and the press is answered ***', !notMe().length && notAsked() === 1, `${asks} ${both}`);
+      tell({ status: 200, me: { user: 'login-a' } }); await sleep(100);
+      check('*** ...it says so: sent at once ***', posts.length === 1 && answers() === 1, `${posts.length} ${both}`);
+      early.drop();
+      c = await from({}, Promise.resolve({ status: 200, me: { user: 'login-b' } }));
+      press(c); await sleep(80);
+      check('...somebody else is signed in: nothing is sent', !notMe().length); early.drop();
+      c = await from({}, Promise.reject(new Error('no answer')));
+      early.who('login-a'); press(c); await sleep(80);
+      check('...only this device\'s own copy says so: nothing is sent', !notMe().length);
+      early.who('login-a', true); await sleep(80);
+      check('...and once the site has, it is', posts.length === 1); early.drop();
+
+      c = await from({ people: [{ id: 'me', name: 'Sam' }] });
+      press(c); await sleep(80);
+      check('*** no longer on the account: nobody is asked, and it says so ***', !posts.length && both.some((t) => /not on this account now, so nobody was asked/.test(t)), both.join()); early.drop();
+      c = await from({ people: [{ id: 'me', name: 'Sam' }, { ...robin, home: false }] });
+      press(c); await sleep(80);
+      check('...the same for somebody who has not said they may be asked', !posts.length && both.some((t) => /has not said you may ask/.test(t)), both.join()); early.drop();
+
+      c = await from({ whose: 'somebody-else' });
+      press(c); await sleep(80);
+      check('the dashboard is another person\'s now: not sent from here', !posts.length && notAsked() === 1, both.join());
+      await early.finish(); await sleep(60);
+      check('...the dashboard\'s board sends it', !posts.length && post.length === 1, `${posts.length} ${post.length}`);
+
+      // THE SITE IS AWAY FOR A MOMENT, just as the card is pressed. The dashboard may never come up, so nothing here waits for it.
+      const sentWithin = async (ms) => { const t = performance.now(); while (!posts.length && performance.now() - t < ms) await sleep(50); return posts.length; };
+      c = await from({ away: true });
+      press(c); await sleep(1500);
+      const nothingYet = !posts.length && notAsked() === 1;
+      site.away = false;
+      check('*** the site is away at the press: the ask goes by itself within seconds of its coming back ***', nothingYet && await sentWithin(4000) === 1, `${posts.length} ${both}`);
+      await sleep(2600);
+      check('...once, and the wait was said once', posts.length === 1 && !post.length && notAsked() === 1 && answers() === 1, `${posts.length} ${both}`); early.drop();
+      c = await from({ away: true, me: 'login-a' }, Promise.reject(new Error('no answer')));
+      early.who('login-a');                          // the page goes on with this device's copies, and does not ask who is here again
+      press(c); await sleep(300);
+      site.away = false;
+      check('*** ...also when the page\'s own question who is here went unanswered ***', await sentWithin(7000) === 1, `${posts.length} ${asks}`); early.drop();
+      c = await from({ away: true });
+      press(c); await sleep(400);
+      site.away = false;
+      await early.quiet();
+      check('*** a page that has to load again asks first, now that the site answers ***', posts.length === 1 && !both.some((t) => /has to load again/.test(t)), `${posts.length} ${both}`); early.drop();
+
+      c = await from({ away: true }, undefined, 1000);
+      press(c); await sleep(3500);
+      site.away = false; await sleep(2500);
+      check('*** the site was away too long: the ask does not go out late, and that is said ***', !posts.length && both.some((t) => /Robin was not asked\. Please press the card again/.test(t)), `${posts.length} ${both}`); early.drop();
+
+      c = await from({ hang: 'reading' });
+      press(c);
+      await early.finish(); await sleep(60);
+      check('*** the site stops answering before anything is sent: the dashboard\'s board sends it, once ***', !posts.length && post.length === 1, `${posts.length} ${post.length}`);
+
+      c = await from({ hang: 'sending' });
+      press(c);
+      await early.finish(); await sleep(60);
+      check('*** sent, and no answer: it may have arrived, so it is not sent again, and that is said ***', posts.length === 1 && !post.length && both.some((t) => /could not tell whether that reached Robin/.test(t)), `${posts.length} ${post.length} ${both}`);
+
+      c = await from({ status: 403 });
+      press(c); await sleep(80);
+      check('the site says no: it did not reach them', posts.length === 1 && both.some((t) => /did not reach Robin/.test(t)), both.join());
+      site.status = 200; press(c); await sleep(700);      // (said after the sentence before it)
+      check('...and the next press tries again', posts.length === 2 && answers() === 1, `${posts.length} ${both}`); early.drop();
+
+      c = await from({}, null);
+      press(c); await sleep(40);
+      await early.quiet();
+      check('a page that has to load again says so first, and that nobody was asked', both.some((t) => /has to load again, and Robin has not been asked/.test(t)) && !posts.length, both.join()); early.drop();
+      check('(and it says so once)', !toldNobody.length, toldNobody.join());
+
+      window.fetch = (url, init = {}) => new Promise((_, no) => { init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+      let gaveUp = false;
+      await whoIsHere(null, 40).catch(() => { gaveUp = true; });
+      check('*** a site that takes the question and gives no answer counts as no answer ***', gaveUp);
+      const waits = [];
+      const answer = (user) => new Response(JSON.stringify({ user }), { status: 200, headers: { 'X-Nimrod-Login': 'mark-ask' } });
+      window.fetch = (url, init = {}) => new Promise((yes, no) => { waits.push(yes); init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+      await whoIsHere('login-a', 40).catch(() => {});
+      waits[0](answer('login-a'));                   // later than it was waited for
+      const got = await whoIsHere('login-a', 40).catch((err) => err);
+      check('*** every answer takes longer than that: the late one is taken by whoever asks next ***', got?.me?.user === 'login-a', String(got));
+      const none = await whoIsHere('login-a', 40).catch((err) => err);
+      check('...once', none?.name === 'TimeoutError', JSON.stringify(none));
+    } finally { window.fetch = realFetch; console.error = quietly; forgetLogins(); }
+  }
+
+  row.set({ board: wasRow });
+  await sleep(30);
+
+  // THE PERSON'S SWITCHES ARE NOT IN FORCE YET
+  await start();
+  let switchesIn;
+  left = false;
+  const waits = early.finish(new Promise((r) => { switchesIn = r; })).then(() => { left = true; });
+  await sleep(300);
+  check('it stays until the dashboard has the person\'s switches', !left && early.el.isConnected);
+  switchesIn(); await waits;
+  await start();
+  early.drop();
+  early = openFirstBoard({ search: '', storage: box, channels, makeGamepads: () => null, waitMs: 200 });
+  await early.finish(new Promise(() => {}));
+  check('...but not for good', !early.el.isConnected);
+  dash.destroy();
+  await start();
+
+  // WHOSE
+  check('the same login keeps it up', early.who('login-a') === true && early.el.isConnected);
+  check('*** another login: it goes at once, and so does the copy ***', early.who('login-b') === false && !early.el.isConnected && readNote('kiosk', box) === null);
+  await early.finish();
+  const mix = shelf({ 'nimrod:lastUser': 'login-a', 'nimrod:cache:state:x': '{}', 'nimrod:paint:kiosk': 'colors', 'nimrod:other': 'kept' });
+  writeNote('kiosk', { ...note }, mix); writeNote('kiosk?profile=p2', { ...note, user: '' }, mix);
+  const had = hasAccountCopies(mix);
+  forgetAccount(mix);
+  check('*** signing out clears the login\'s copies, and leaves a visitor\'s own board and the page\'s colors ***',
+    had && !hasAccountCopies(mix) && mix.keys().sort().join() === 'nimrod:first-board:kiosk?profile=p2,nimrod:other,nimrod:paint:kiosk', mix.keys().join());
+
+  // ONE BROWSER, TWO LOGINS. Made up: login-a's board is kept here, then nobody or login-b is signed in.
+  {
+    const anyBoard = () => document.querySelectorAll('[data-first-board]').length;
+    const kept = (more = {}) => { const s = shelf(); writeNote('kiosk', { ...note, user: 'login-a', whose: 'mark-a', ...more }, s); return s; };
+    const openAs = (me, s, more = {}) => openFirstBoardFor({ me, whose: () => mark, search: '', storage: s, channels, makeGamepads: () => null, ...more });
+    let mark = 'mark-a';                          // what this browser says about who is signed in, without the site
+    // Every time a board is put on the page is counted, so one shown for a moment is not missed.
+    let drawn = 0;
+    const eye = new MutationObserver((ms) => { for (const m of ms) for (const x of m.addedNodes) if (x.dataset && 'firstBoard' in x.dataset) drawn += 1; });
+    eye.observe(document.body, { childList: true });
+    const seen = async () => { await sleep(0); const k = drawn; drawn = 0; return k; };
+    const later = (v, ms = 60) => new Promise((res) => { setTimeout(() => res(v), ms); });
+
+    let s = kept(), it = openAs(later({ status: 200, me: { user: 'login-b' } }), s);
+    await sleep(20);
+    check('*** a shared browser: nothing is drawn until the site says who is here ***', !anyBoard());
+    it = await it;
+    check('*** ...and the next login never sees the last one\'s board, not for a moment ***', it === null && await seen() === 0 && readNote('kiosk', s) === null);
+    s = kept(); it = await openAs(later({ status: 401, me: null }), s);
+    check('*** the sign-in ran out: not drawn, and the copy goes ***', it === null && await seen() === 0 && readNote('kiosk', s) === null);
+    const none = () => Promise.reject(new Error('no answer'));
+    it = await openAs(none(), kept());
+    check('*** no answer, and nobody has signed out or in since: drawn ***', !!it && await seen() === 1); it?.drop();
+    it = await openAs(later({ status: 503, me: null }), kept());
+    check('...the same when the site is starting again', !!it && await seen() === 1); it?.drop();
+    it = await openAs(new Promise(() => {}), kept(), { answerMs: 50 });
+    check('...and when it does not answer in time', !!it && await seen() === 1);
+    check('...and if it then says somebody else is here, the board goes', it.who('login-b') === false && !anyBoard());
+    mark = '';
+    s = kept(); it = await openAs(none(), s);
+    check('*** no answer, after a sign-out in another tab: not drawn, and the copy stays for its own person ***', it === null && await seen() === 0 && !!readNote('kiosk', s));
+    mark = 'mark-a';
+    s = kept(); it = openAs(later({ status: 503, me: null }), s); mark = '';
+    check('...also when the sign-out comes while this page waits', await it === null && await seen() === 0);
+    mark = 'mark-b';
+    it = await openAs(none(), kept());
+    check('*** no answer, after the next login signed in and never opened a dashboard: not drawn ***', it === null && await seen() === 0);
+    it = await openAs(none(), kept({ whose: '' }));
+    check('a copy that does not say whose it was: not drawn', it === null && await seen() === 0);
+    mark = 'mark-a';
+
+    // SOMEBODY ELSE SIGNS IN WHILE WORDS ARE WAITING. A word takes a while here, so five presses leave four waiting.
+    for (const [name, next, ready] of [['somebody else signs in, before the dashboard is up', 'mark-b', null], ['...while the change is waited for', 'mark-b', 150],
+      ['...and the same after a sign-out', '', 150]]) {
+      const said = [];
+      let stopped = 0;
+      mark = 'mark-a';
+      it = await openAs(later({ status: 200, whose: 'mark-a', me: { user: 'login-a' } }), kept(), { waitMs: 100, channels: { speech: { name: 'speech', concurrency: 1, available: () => true,
+        present(item, { done }) { said.push(item.text); const t = setTimeout(done, 600); return () => { stopped += 1; clearTimeout(t); }; } } } });
+      await sleep(30);
+      const cards = [...it.el.querySelectorAll('.ab-card')].filter((c) => c.textContent.trim());
+      for (let i = 0; i < 5; i++) press(cards[i % cards.length]);
+      let end = ready ? it.finish() : null;
+      await sleep(ready || 60);
+      const before = said.length;
+      mark = next;
+      await sleep(900);
+      await end;
+      check(`*** ${name}: the word stops, the waiting ones are not said, and the board goes ***`, before === 1 && said.length === 1 && stopped === 1 && !it.el.isConnected, `${before}, then ${said}; stopped ${stopped}`);
+    }
+    mark = 'mark-b';
+    it = await openAs(later({ status: 200, whose: 'mark-a', me: { user: 'login-a' } }), kept());
+    check('*** somebody else signs in between the site\'s answer and the drawing: not drawn ***', it === null);
+    drawn = 0; mark = 'mark-a';
+
+    // THIS BROWSER'S OWN MARK (auth.js), with what is really kept here put back after.
+    const keep = ['nimrod:deviceKey', 'nimrod:lastUser', 'nimrod:lastWhose'].map((k) => [k, localStorage.getItem(k)]), cookie = whoseHere();
+    const setMark = (v) => { document.cookie = `nimrod_login=${v}; path=/${v ? '' : '; Max-Age=0'}`; };
+    try {
+      localStorage.removeItem('nimrod:deviceKey');
+      setMark('aaaa'); rememberHere('login-a', 'aaaa');
+      check('the whole dashboard, by the same rule: still theirs', lastHere()?.user === 'login-a' && lastHere().whose === 'aaaa');
+      setMark('bbbb');
+      check('*** ...not after another sign-in ***', lastHere() === null);
+      setMark('aaaa');
+      const a = document.createElement('a');
+      a.href = '/auth/logout'; a.textContent = 'Sign out';
+      a.addEventListener('click', (e) => e.preventDefault());       // the site is down: nothing is reached
+      document.body.append(a); a.click(); a.remove();
+      check('*** ...and not after Sign out was pressed while the site is down ***', whoseHere() === '' && lastHere() === null);
+      check('...and word is left for the site to finish it', /(?:^|; )nimrod_leave=aaaa/.test(document.cookie));
+      document.cookie = 'nimrod_leave=; Max-Age=0; path=/';
+      localStorage.removeItem('nimrod:lastWhose'); setMark('aaaa');
+      check('a sign-in with no mark kept: not used', lastHere() === null);
+      localStorage.setItem('nimrod:deviceKey', 'made-up-key');
+      const screen = whoseHere();
+      check('a paired screen: its key says whose it is, and is not in the mark', lastHere()?.user === 'login-a' && screen.startsWith('key:') && !screen.includes('made-up'));
+      rememberHere('login-a', screen); localStorage.setItem('nimrod:deviceKey', 'another-key');
+      check('...and with another key, not', lastHere() === null);
+    } finally {
+      for (const [k, v] of keep) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+      setMark(cookie.startsWith('key:') ? '' : cookie);
+    }
+    s = kept(); it = await openAs(later({ status: 200, me: { user: 'login-a' } }), s);
+    check('the same login: drawn', !!it && await seen() === 1); it?.drop();
+    mark = '';
+    s = kept({ user: '', whose: '' }); it = await openAs(later({ status: 401, me: null }), s);
+    check('a visitor with no login gets the board this browser keeps', !!it && await seen() === 1); it?.drop();
+
+    mark = 'key:1';
+    s = kept({ whose: 'key:1' });
+    it = await openAs(new Promise(() => {}), s);
+    check('*** a paired screen: drawn without waiting for the site ***', !!it && await seen() === 1);
+    check('...and it goes if the key turns out to be another login\'s', it.who('login-b') === false && !anyBoard() && readNote('kiosk', s) === null);
+    mark = 'key:2';
+    s = kept({ whose: 'key:1' });
+    it = openAs(later({ status: 200, me: { user: 'login-b' } }), s);
+    check('a screen paired again, with another key: it waits', !anyBoard() && await it === null && await seen() === 0);
+    mark = 'mark-a';
+
+    // SOMEBODY ELSE SIGNS IN WHILE THE EARLY BOARD IS UP. The site, made up, answers as the real one does (same_login_test.html).
+    const realFetch = window.fetch, quiet = console.error;
+    let here = 'login-a', loadedAgain = 0;
+    const rows = { 'login-a': [], 'login-b': [] }, states = { 'login-a': {}, 'login-b': {} };
+    window.fetch = async (url, init = {}) => {
+      await sleep(1);
+      const as = new Headers(init.headers || {}).get('X-Read-As'), method = init.method || 'GET', on = here;
+      const say = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'X-Nimrod-Login': `mark-${on}` } });
+      if (as && as !== `mark-${on}`) return say(412, {});
+      if (url === '/api/me') return say(200, { user: on });
+      if (String(url).includes('events')) { if (method === 'POST') { rows[on].push(JSON.parse(init.body)); return say(200, { id: rows[on].length }); } return say(200, { events: [] }); }
+      if (method === 'PUT') { states[on] = JSON.parse(init.body).data; return say(200, { version: 1 }); }
+      return say(200, { data: states[on], version: 0 });
+    };
+    onOtherLogin(() => { loadedAgain += 1; });
+    console.error = () => {};
+    try {
+      const spot = document.createElement('div');
+      spot.className = 'k-mod mod-host';
+      spot.style.cssText = place.style.cssText;
+      document.body.append(spot);
+      const kBox = shelf(), k = createFirstBoardKeeper({ key: 'kiosk', user: 'login-a', whose: 'mark-a', storage: kBox });
+      const dashboard = () => {
+        const st = createState({ url: '/api/state/b9', user: 'login-a', debounceMs: 5 });
+        const ev = createEvents({ url: '/api/events/b9', user: 'login-a' });
+        const i = mountModule('board', { mount: spot, bus: createBus(), state: st, output: { say() {} }, instanceId: 'b9', keepFirst: k.keep, events: ev });
+        i.init();
+        return i;
+      };
+      mark = 'mark-login-a';                      // as the site's answers here say it
+      const begin = async () => { it = await openAs(whoIsHere('login-a'), kept({ id: 'b9' })); await sleep(20); press(card(it.el, 'Tea')); return dashboard(); };
+
+      let i = await begin();
+      await it.finish(); await sleep(60);
+      check('(the same login all through: what was said is on their record)', rows['login-a'].map((x) => x.data.word).join() === 'Tea', JSON.stringify(rows));
+      i.destroy();
+      // B signs in before this page has read one row: only who-is-here has said whose page it is.
+      i = await begin();
+      here = 'login-b';
+      await it.finish(); await sleep(80);
+      check('*** what the first one said is not put on the next one\'s record ***', rows['login-b'].length === 0 && !Object.keys(states['login-b']).length, JSON.stringify([rows['login-b'], states['login-b']]));
+      check('...and the page loads again', loadedAgain === 1, String(loadedAgain));
+      i.destroy();
+      s = kept({ id: 'b9' });
+      it = openFirstBoard({ search: '', storage: s, channels, makeGamepads: () => null });
+      i = dashboard(); await sleep(20);
+      k.settled();
+      check('a page that stays open after another sign-in keeps its own mark on the copy', readNote('kiosk', kBox)?.whose === 'mark-a');
+      await sleep(60);
+      check('*** once the page knows, no early board is drawn ***', it === null && !anyBoard() && rows['login-b'].length === 0);
+      i.destroy(); k.destroy(); spot.remove();
+    } finally { window.fetch = realFetch; console.error = quiet; eye.disconnect(); }
+  }
+
+  // NO BOARD ON THE DASHBOARD ANY MORE
+  keeper.settled();
+  check('(the board is showing, so there is a note again)', !!readNote('kiosk', box));
+  real.destroy(); keeper.settled();
+  check('a dashboard with no board leaves no note', readNote('kiosk', box) === null);
+  keeper.destroy(); place.remove();
+
+  // THE PAGE HAS TO LOAD AGAIN: what was done on this board is there again after it, for the same person only.
+  {
+    const kept = new Map(), tab = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+    const line = () => early?.el.querySelector('[data-msg-words]')?.textContent || '';
+    const again = async (user = 'carry-a') => {
+      writeNote('kiosk', { ...base, user, inputs, row: { ...base.row, messageBar: true } }, box);
+      early = openFirstBoard({ search: '', storage: box, tab, channels, makeGamepads: () => null }); await sleep(30);
+    };
+    forgetLogins(); await again();
+    const c = early.el.querySelector('.ab-card'), word = c.textContent.trim();
+    press(c);
+    const said = line();
+    await early.quiet(); early.drop();
+    forgetLogins(); await again();
+    check('*** the page had to load again: the words in the message bar are still there ***', !!said && line() === said, `${word}: ${said} / ${line()}`);
+    early.drop(); await again();
+    check('...once: not on the load after that', line() === '', line());
+    press(early.el.querySelector('.ab-card')); await early.quiet(); early.drop();
+    await again('carry-b');
+    check('*** ...and never for another login ***', !!early && line() === '', line()); early?.drop();
+  }
+
+  // THE SCRIPT IN kiosk.html THAT LOADS THE PAGE AGAIN, run here with a made-up page and clock.
+  const html = await (await fetch('../kiosk.html')).text();
+  {
+    const code = html.match(/<script id="load-again">([\s\S]*?)<\/script>/)[1];
+    const page = ({ kept = {}, up = true, fails = 0, board = null } = {}) => {
+      let now = 0, tick = null;
+      const p = { loads: [], asks: 0, up, boot: { dataset: {}, textContent: '' }, kept, win: { __firstBoard: Promise.resolve(board) } };
+      const run = new Function('window', 'document', 'location', 'sessionStorage', 'fetch', 'setInterval', 'clearInterval', 'Date', code);
+      run(p.win, { getElementById: () => p.boot }, { reload: () => p.loads.push(now) },
+        { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } },
+        async () => { p.asks += 1; if (!p.up) throw new TypeError('Failed to fetch'); return { ok: true }; }, (f) => { tick = f; return 1; }, () => { tick = null; }, { now: () => now });
+      p.to = async (ms) => { while (now < ms) { now += 500; if (now >= fails && fails >= 0) p.win.__bootFailed = true; tick?.(); for (let i = 0; i < 6; i++) await null; } };
+      return p;
+    };
+    let p = page({ up: false });
+    await p.to(4000); p.up = true; await p.to(12000);
+    check('*** a file was lost while the site was away for 4 s: the page loads again within seconds of its being back, once ***', p.loads.length === 1 && p.loads[0] <= 8000, p.loads.join());
+    const kept = {}, waits = [];
+    for (let i = 0; i < 5; i++) { p = page({ kept }); await p.to(200000); waits.push(p.loads[0]); }
+    check('*** each load that fails again waits longer ***', waits.length === 5 && waits[0] <= 3000 && waits[1] > waits[0] && waits[2] > waits[1] && waits[3] >= 120000 && waits[4] === waits[3], waits.join());
+    p = page({ kept, fails: -1 }); await p.to(1000); p.boot = null; await p.to(2000);
+    check('...and a dashboard that comes up starts the waits over', !Object.keys(kept).length && !p.loads.length);
+    p = page({ fails: -1 }); await p.to(140000);
+    const early140 = p.loads.length; await p.to(160000);
+    check('nothing said it failed: it waits 2.5 minutes, as before, and says after 30 s that it is slow', !early140 && p.loads.length === 1 && /taking a long time/.test(p.boot.textContent), p.loads.join());
+    let calm; p = page({ board: { quiet: () => new Promise((r) => { calm = r; }) } });
+    await p.to(20000);
+    const held = p.loads.length === 0 && p.asks === 1;
+    calm(); await p.to(21000);
+    check('*** it waits for a quiet moment on the early board, however long ***', held && p.loads.length === 1, `${p.asks} ${p.loads}`);
+  }
+
+  // THE LIST OF FILES kiosk.html ASKS FOR FIRST
+  const listed = new Set([...html.matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map((m) => new URL(`../${m[1]}`, location.href).href));
+  const need = new Set(), todo = [new URL('../first_board.js', location.href).href];
+  while (todo.length) {
+    const u = todo.pop();
+    if (need.has(u)) continue;
+    need.add(u);
+    const src = (await (await fetch(u)).text()).replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(/(?:^|[;\n])[ \t]*(?:import|export)\s*(?:[\w*{][^'"();]*?from\s*)?['"](\.[^'"]+)['"]/g)) todo.push(new URL(m[1], u).href);
+  }
+  const extra = [...listed].filter((u) => !need.has(u)), missing = [...need].filter((u) => !listed.has(u));
+  const names = (l) => l.map((u) => u.split('/').pop()).join(', ');
+  // A file missing from the list still loads, one round later, so a few are allowed: ten of about 90 costs little, and a
+  // person adding one import should not have to come here. One the board no longer needs would only slow it down.
+  check('kiosk.html asks first for the files the board needs', missing.length <= 10 && !extra.length, `add: ${names(missing)}; take out: ${names(extra)}`);
+} catch (e) { check('unexpected error', false, String((e && e.stack) || e)); }
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick walls: walls somebody drew, and bouncing</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>brick walls: walls somebody drew, and bouncing</h1>
+<p>No server needed. Row 2.878: Brickbreaker as a list (<code>brick_walls.js</code>), taken apart (<code>maker_walls.js</code>), and played (<code>modules/brickbreaker.js</code>).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { bounceOff, keepIn, keepLively, landsAt, offPaddle, stepsFor, touches } from '../bounce.js';
+import { COUNT, GIVES, OUR_WALLS, SET_KEY, WALLS_ROW, checkWalls, inOrder, ownWalls, rowsOfShape, stagesOf } from '../brick_walls.js';
+import { BRICK_WALLS } from '../maker_walls.js';
+import { DRAWN_GIVES, FIELD_H, PADDLE_WIDTHS, aliveCount, drawnWall, launch, makeWall, newGame, nextWall, step } from '../breakout.js';
+import { SET_MOST } from '../maker_project.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createAudioBus } from '../audio_bus.js';
+import { GAME, statusFor } from '../modules/brickbreaker.js';
+
+let passed = 0, failed = 0;
+const out = document.getElementById('results'), J = (v) => JSON.stringify(v);
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+function check(name, ok, more = '') { if (ok) passed++; else failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || more === '' ? '' : `   ${more}`}`; out.append(d); }
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const [SHAPES, KINDS] = OUR_WALLS;
+try {
+  section('bouncing');
+  {
+    const box = { x: 10, y: 10, w: 10, h: 4 };
+    check('touching: at an edge, and not past a corner', touches({ x: 15, y: 8.5 }, 2, box) && !touches({ x: 8.5, y: 8.5 }, 2, box) && touches({ x: 8.7, y: 8.7 }, 2, box));
+    const up = { x: 15, y: 15, vx: 3, vy: -5 }; bounceOff(up, 1.5, box); check('from below, it goes back down, and sideways as it was', up.vy === 5 && up.vx === 3);
+    const side = { x: 9, y: 12, vx: 4, vy: 1 }; bounceOff(side, 1.5, box); check('from the left, it goes back left', side.vx === -4 && side.vy === 1);
+    const corner = { x: -1, y: -1, vx: -2, vy: -3 }; check('in a corner it comes off both', keepIn(corner, 1, 50) === 2 && corner.x === 1 && corner.y === 1 && corner.vx === 2 && corner.vy === 3);
+    const b = { x: 0, y: 0, vx: 0, vy: 0 }; offPaddle(b, 10, 5, Math.PI / 3); check('off the end of a paddle, no wider than the widest angle', near(Math.atan2(b.vx, -b.vy), Math.PI / 3) && near(Math.hypot(b.vx, b.vy), 10));
+    const flat = { x: 10, y: 0, vx: 10, vy: 0.1 }, tall = { x: 10, y: 0, vx: 0, vy: -10 }, how = { across: 0.12, up: 0.35, middle: 50 };
+    keepLively(flat, 20, how); keepLively(tall, 20, how); check('never flat, never straight up and down, at the speed asked for', near(flat.vy, 7) && near(Math.hypot(flat.vx, flat.vy), 20) && near(tall.vx, 2.4) && near(Math.hypot(tall.vx, tall.vy), 20), J([flat, tall]));
+    check('a fast one is looked at more often', stepsFor(1, 1.6) === 2 && stepsFor(0, 1.6) === 1);
+    check('where it lands: straight down, off a wall, and nowhere on its way up', near(landsAt({ x: 20, y: 0, vx: 0, vy: 5 }, 1, 100, 51), 20) && near(landsAt({ x: 95, y: 0, vx: 10, vy: 10 }, 1, 100, 11), 93) && landsAt({ x: 5, y: 5, vx: 1, vy: -1 }, 1, 100, 50) === null, landsAt({ x: 95, y: 0, vx: 10, vy: 10 }, 1, 100, 11));
+  }
+
+  section('a set of walls');
+  {
+    check('what a brick can do is what the rules know', Object.keys(GIVES).join() === DRAWN_GIVES.join());
+    check('*** ours are right, with nothing to say about them ***', OUR_WALLS.length === 2 && OUR_WALLS.every((s) => { const c = checkWalls(s); return c.set && !c.problems.length && !c.advice.length; }), J(OUR_WALLS.map((s) => checkWalls(s))).slice(0, 600));
+    check('checked twice, it is the same, and small to keep', OUR_WALLS.every((s) => J(checkWalls(checkWalls(s).set).set) === J(checkWalls(s).set) && J(s).length < SET_MOST / 10));
+    check('*** the seven shapes, drawn, are the seven the game had ***', inOrder(SHAPES.walls).every((w) => { const a = drawnWall({ ...w, kinds: SHAPES.kinds }), b = makeWall({ rows: 4, cols: 8, shape: w.id }); return a.length === b.length && a.every((k, i) => k.id === b[i].id && near(k.x, b[i].x) && near(k.w, b[i].w) && k.y === b[i].y); }) && inOrder(SHAPES.walls).length === 7);
+    const set = (f) => { const x = structuredClone(KINDS); f(x); return checkWalls(x); };
+    const bad = { 'another kind of file': (x) => { x.schema = 'x'; }, 'no such brick': (x) => { x.walls.gate.rows[0] = 'az'; }, 'too long a row': (x) => { x.walls.gate.rows[0] = 'aaaaaaaaa'; }, 'too many hits': (x) => { x.kinds.b.hits = 10; }, 'half a hit': (x) => { x.kinds.b.hits = 1.5; },
+      'something no brick does': (x) => { x.kinds.a.gives = 'win'; }, 'no name': (x) => { x.walls.gate.name = ' '; }, 'too wide': (x) => { x.walls.gate.across = 40; }, 'no rows': (x) => { x.walls.gate.rows = []; }, 'no kinds': (x) => { x.kinds = {}; }, 'markup for a letter': (x) => { x.kinds['<b>'] = x.kinds.a; } };
+    const passedBad = Object.entries(bad).filter(([, f]) => { const c = set(f); return c.set || !/^[A-Z].*\.$/.test(c.problems[0]); }).map(([k]) => k); check('one that could not be shown is turned away, in words', !passedBad.length && !checkWalls(null).set && !checkWalls([]).set, J(passedBad));
+    check('a short row is filled with gaps, and capitals and spaces are read', J(set((x) => { x.walls.gate.rows = ['AA a', 'a']; }).set.walls.gate.rows) === J(['aa.a....', 'a........']));
+    const none = set((x) => { x.walls.gate.rows = ['']; }), empty = set((x) => { x.walls = {}; }); check('*** half made is kept, and says why it can’t be played ***', !!none.set && /The gate has no bricks/.test(none.problems[0]) && !!empty.set && /needs a wall/.test(empty.problems[0]), J([none.problems, empty.problems]));
+    check('a very long wall, and an extra ball with no count of balls, are said', /takes \d+ hits/.test(set((x) => { x.kinds.a.hits = 9; }).advice[0]) && set((x) => { x.kinds.c.gives = 'ball'; }).advice.some((a) => /Balls per game/.test(a)));
+    const row = { [`${SET_KEY}one`]: { walls: KINDS, updated: 1 }, [`${SET_KEY}two`]: { walls: { ...structuredClone(SHAPES), name: 'Newer' }, updated: 2 }, [`${SET_KEY}bad`]: { walls: none.set, updated: 9 }, other: 1 };
+    check('somebody’s own: newest first, known by where they are kept, and only what can be played', J(ownWalls(row).map((s) => [s.id, s.name])) === J([[`${SET_KEY}two`, 'Newer'], [`${SET_KEY}one`, KINDS.name]]) && !ownWalls(null).length);
+    check('a shape is rows of the brick asked for', rowsOfShape('stripes', { kind: 'b' })[0] === 'bbbbbbbb' && rowsOfShape('stripes')[1] === '.........');
+  }
+
+  section('playing one');
+  {
+    const what = { name: 'Test', across: 5, rows: ['b.c.d', 'e'], kinds: { b: { hits: 3, points: 5, gives: '' }, c: { hits: 1, points: 1, gives: 'wide' }, d: { hits: 1, points: 2, gives: 'slow' }, e: { hits: 1, points: 0, gives: 'ball' } } };
+    const asked = [], fresh = (more = {}) => newGame({ rand: () => 0.3, lives: 3, paddle: 'normal', nextUp: (on) => { asked.push(on); return what; }, ...more });
+    const hit = (g, kind) => { const k = g.bricks.find((b) => b.kind === kind && b.alive); g.phase = 'play'; g.ball.x = k.x + k.w / 2; g.ball.y = k.y + k.h + 1.8; g.ball.vx = 0.1; g.ball.vy = -28; return step(g, 20, { speed: 28, control: 'steps' }); };
+    let g = fresh(); check('it is laid where it was drawn', J(g.bricks.map((b) => [b.id, b.kind])) === J([['0.0', 'b'], ['0.2', 'c'], ['0.4', 'd'], ['1.0', 'e']]) && g.wallName === 'Test' && J(asked) === '[false]', J([g.bricks.map((b) => b.id), asked]));
+    const three = [hit(g, 'b'), hit(g, 'b')]; check('a brick of three hits stays for two', three.every((e) => e.includes('crack')) && g.bricks[0].alive && g.points === 0, J(three));
+    check('... and at the third it goes, for what it is worth', hit(g, 'b').includes('brick') && !g.bricks[0].alive && g.points === 5 && g.broken === 1, J([g.points, g.broken]));
+    const w0 = g.paddle.w, e1 = hit(g, 'c'); check('*** the paddle gets wider ***', e1.includes('gives') && near(g.paddle.w, w0 * 1.25), g.paddle.w);
+    hit(g, 'd'); step(g, 20, { speed: 28, control: 'steps' }); check('*** the ball slows down ***', near(g.pace, 0.8));
+    g.phase = 'ready'; g.ball.vx = 0; g.ball.vy = 0; launch(g, { speed: 10, rand: () => 0.5 }); check('... and is let go at that speed too', near(Math.hypot(g.ball.vx, g.ball.vy), 8), Math.hypot(g.ball.vx, g.ball.vy));
+    const last = hit(g, 'e'); check('one more ball, and the wall is down', g.livesLeft === 4 && last.includes('cleared') && g.phase === 'cleared' && g.walls === 1, J([g.livesLeft, last]));
+    asked.length = 0; nextWall(g); check('*** the next wall is asked for, and the paddle and the ball are as they were ***', J(asked) === '[true]' && near(g.paddle.w, w0) && g.pace === 1 && aliveCount(g) === 4 && g.points === 8, J([asked, g.points]));
+    g.phase = 'again'; asked.length = 0; nextWall(g); check('the last ball lost: the same wall again, from nothing', J(asked) === '[false]' && g.points === 0 && g.walls === 0 && g.livesLeft === 3);
+    {
+      const e = fresh(), drop = () => { e.phase = 'play'; e.ball.x = 5; e.ball.y = FIELD_H - 1; e.ball.vx = 0; e.ball.vy = 28; e.paddle.x = 80; return step(e, 200, { speed: 28, control: 'steps' }); }, left = [];
+      hit(e, 'e'); for (let i = 0; i < 4; i++) { drop(); left.push(e.livesLeft); }
+      check('*** an extra ball is one more to play: four misses from three balls ***', J(left) === '[3,2,1,0]' && e.phase === 'again', J([left, e.phase]));
+    }
+    const wide = fresh({ paddle: 'very-wide' }); hit(wide, 'c'); check('never wider than the widest there is', near(wide.paddle.w, PADDLE_WIDTHS['very-wide']));
+    const off = fresh({ lives: 0 }); hit(off, 'e'); check('with balls not counted, there is no extra one', off.livesLeft === null);
+    const odd = newGame({ nextUp: () => null }); check('with nothing to lay, there is still a wall', aliveCount(odd) > 10 && newGame({ nextUp: () => { throw new Error('test: nothing to lay'); } }).bricks.length > 10);
+    const made = newGame({ rand: () => 0.3, nextUp: () => ({ name: 'Wall 4', made: 4 }) }); check('one made fresh', made.shape === 'made' && aliveCount(made) >= 4);
+    const plain = newGame({}); check('a game with no drawn walls is as it was', plain.shape === 'full' && plain.nextUp === null && !('kind' in plain.bricks[0]));
+  }
+
+  section('the panel');
+  {
+    const state = (v = {}) => { const subs = new Set(); return { get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, subscribe(f) { subs.add(f); f(v); return () => subs.delete(f); }, flush() {}, load: async () => {}, destroy() {} }; };
+    let n = 0; const open = (saved = {}, more = {}) => { const host = document.createElement('div'); host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px'; document.body.append(host); const st = state({ music: 'off', ...saved }), bus = createBus();
+      const inst = mountModule(GAME, { mount: host, bus, state: st, personId: null, instanceId: `w${++n}`, reducedMotion: true, audio: createAudioBus(), rand: () => 0.3, clock: { now: () => 0, request: () => 1, cancel() {} }, makeEvents: () => ({ append: async () => {}, load: async () => {}, get: () => ({ events: [] }), subscribe: () => () => {}, destroy() {} }), makeState: () => null, ...more });
+      inst.init(); const t = { inst, host, st, g: () => inst.impl.__probe().game, row: () => inst.impl.settingsChoices(), count: () => host.querySelectorAll('.bb-brick').length, score: () => host.querySelector('[data-score]').textContent, say: () => host.querySelector('.bb-say').textContent,
+        down() { const g = t.g(); for (const b of g.bricks) b.alive = false; const b = g.bricks[0]; b.alive = true; b.hits = 1; g.phase = 'play'; g.ball.x = b.x + b.w / 2; g.ball.y = b.y + b.h + 1.8; g.ball.vx = 0.1; g.ball.vy = -28; return inst.impl.__step(20); }, press: (v) => bus.publish(`${GAME}/${v}`), close() { inst.destroy(); host.remove(); } }; return t; };
+    const old = open({ autostart: true }); check('*** a panel saved before has the walls it had, and no names on its bricks ***', old.g().nextUp === null && old.g().shape === 'full' && !old.host.querySelector('.bb-mark') && /^Bricks: 0/.test(old.score()), old.score()); old.close();
+    const a = open({ autostart: true, levels: 'drawn', wallSet: 'surprises' });
+    check('*** picked: the first wall somebody drew, with a mark on a brick that does something ***', a.count() === [...KINDS.walls.gate.rows.join('')].filter((c) => c !== '.').length && [...a.host.querySelectorAll('.bb-mark')].filter((m) => m.textContent === GIVES.wide.mark).length === 1 && /The gate · Score: 0/.test(a.score()), a.score());
+    const e = a.down(); check('*** down: it says which is next ***', e.includes('cleared') && a.say() === 'Wall down! Next: The window.', J([e, a.say()]));
+    a.press('select'); check('*** and then that one goes up, and the settings say so ***', a.g().wallName === 'The window' && a.st.get().stages_surprises.at === 'window' && a.st.get().wallNow === 'window', J([a.g().wallName, a.st.get()]));
+    a.close(); const b = open({ ...a.st.get() }); check('*** opened again, it goes on from there ***', b.g().wallName === 'The window', b.g().wallName);
+    check('the settings list the walls and the sets', J(b.row().wallNow.map((o) => o.value)) === J(['gate', 'window', 'pond']) && J(b.row().wallSet.map((o) => o.value)) === J(['shapes', 'surprises']), J(b.row()));
+    b.st.set({ wallNow: 'gate' }); check('*** picking a wall goes to it ***', b.g().wallName === 'The gate' && b.st.get().stages_surprises.at === 'gate'); b.st.set({ wallNow: 'pond' });
+    b.down(); check('after the last, one is made fresh', b.say() === 'Wall down! Next: Wall 4.', b.say()); b.press('select'); check('... and it can be come back to', b.g().shape === 'made' && b.row().wallNow.at(-1).value === b.st.get().wallNow, J(b.row().wallNow));
+    b.st.set({ wallSet: 'shapes' }); check('*** another set starts at its own place ***', b.g().wallName === 'The whole wall' && b.st.get().stages_surprises.at !== b.st.get().stages_shapes?.at, b.g().wallName);
+    b.st.set({ levels: 'same' }); check('and back to the walls the game had', b.g().nextUp === null && b.g().shape === 'full'); b.close();
+    const mine = structuredClone(SHAPES); mine.name = 'Mine'; mine.walls.full.name = 'My wall'; const kept = state({ [`${SET_KEY}p1`]: { walls: mine, updated: 1 } });
+    const c = open({ levels: 'drawn', wallSet: `${SET_KEY}p1` }, { makeState: (k) => (k === WALLS_ROW ? kept : state()) }); check('*** their own, kept by the maker, are there ***', c.g().wallName === 'My wall' && c.row().wallSet.some((o) => o.label === 'Mine'), c.g().wallName);
+    c.press('select'); c.press('select'); kept.set({ [`${SET_KEY}p1`]: { walls: { ...mine, walls: { ...mine.walls, full: { ...mine.walls.full, name: 'Changed' } } }, updated: 2 } }); check('a game being played is left alone when they change', c.g().wallName === 'My wall'); c.close();
+    const nasty = structuredClone(KINDS); nasty.trying = 'pond'; nasty.walls.pond.name = '<img src=x onerror="window.__wall=1">'; const d = open({ autostart: true }, { givenWalls: nasty });
+    check('*** handed one by the maker: the wall being changed is up, and a name is only ever words ***', d.g().wallName.startsWith('<img') && !d.host.querySelector('img') && !window.__wall && !('wallNow' in d.st.get()), J(d.st.get())); d.close();
+    check('the line under a wall that is down, with no name to say', statusFor({ phase: 'cleared', nextUp: () => null, upNext: '' }) === 'Wall down! A new wall is going up.');
+    check('closed, nothing is left', !document.querySelector('[data-bb-root]'));
+  }
+
+  section('taken apart in the maker');
+  {
+    const L = BRICK_WALLS, all = await L.all({ [`${SET_KEY}x`]: { walls: { ...structuredClone(SHAPES), name: 'Mine' }, updated: 1 } }); check('ours and theirs to start from', all.map((x) => x.name).join() === `${SHAPES.name},${KINDS.name},Mine`);
+    let s = L.shape(KINDS).list; const text = J(s), wrong = []; let tried = 0;
+    const every = (got, where) => { if (typeof got?.options === 'function') { const o = got.options(); if (!o.length || o.some((x) => typeof x.value !== 'string' || !x.label)) wrong.push(`${where}: its list`); for (const x of [o[0], o.at(-1)]) every(got.go(x.value), `${where} > ${x.label}`); return; } tried += 1; const q = L.shape(got); if (!q.list) wrong.push(`${where}: ${q.why}`); else L.parts(q.list); };
+    for (const p of L.parts(s)) for (const r of p.rows) for (const a of r.acts) { try { every(a.options ? a : a.go(), `${p.title} > ${a.label}`); } catch (err) { wrong.push(`${p.title} > ${a.label}: ${err.message}`); } }
+    check('*** every press gives a set that can be shown ***', !wrong.length && tried > 60, J([tried, wrong.slice(0, 5)])); check('and what was taken apart is as it was', J(s) === text);
+    const act = (title, label, ...picks) => { const found = L.parts(s).find((p) => p.title.includes(title)).rows.flatMap((r) => r.acts).filter((a) => a.label === label); let got = found[0].options ? found[0] : found[0].go(); for (const w of picks) got = got.go(got.options().find((o) => o.label.includes(w)).value); const q = L.shape(got); if (!q.list) throw new Error(q.why); s = q.list; };
+    act('The gate', 'Change one', '2:', 'Slow brick'); check('*** one brick changed, by picking, and that wall is the one to see ***', s.walls.gate.rows[0] === 'adaaaaaa' && s.trying === 'gate');
+    act('The gate', 'Make the right side match the left'); check('the right made like the left', s.walls.gate.rows[0] === 'adaaaada' && s.walls.gate.rows[1] === 'abaacaaba', J(s.walls.gate.rows));
+    act('The gate', 'Take this row out'); check('a row out: each one fits where it is now', s.walls.gate.rows.map((r) => r.length).join() === '8,9,8', J(s.walls.gate.rows)); act('The gate', 'Wider or narrower', '10'); check('wider, with gaps to fill', s.walls.gate.across === 10 && s.walls.gate.rows.map((r) => r.length).join() === '10,11,10');
+    act('The window', 'Play it earlier'); check('a wall moved up', stagesOf(s).map((w) => w.id).join() === 'window,gate,pond'); act('More walls', 'New wall', 'pyramid'); check('a new wall, last, from a shape', stagesOf(s).at(-1).name === 'Wall 4' && s.trying === stagesOf(s).at(-1).id);
+    act('Kinds of bricks', 'New kind of brick'); check('a new kind has the next letter', s.kinds.e?.name === 'New brick'); const strong = L.parts(s).at(-1).rows[1]; s = L.shape(strong.acts.find((a) => a.label === 'Take this kind away').go()).list; check('*** a kind taken away leaves gaps, and nothing that is not there ***', !s.kinds.b && !/b/.test(inOrder(s.walls).map((w) => w.rows.join('')).join('')) && !L.wrong(s).problems.length, J(L.wrong(s).problems));
+    const kept = L.keep(s, 'p1', 5.4)[`${SET_KEY}p1`]; check('kept without which one was being looked at, and read back the same', !('trying' in kept.walls) && kept.updated === 5 && ownWalls({ [`${SET_KEY}p1`]: kept })[0].name === s.name);
+    let few = L.shape(SHAPES).list; for (const w of inOrder(few.walls)) few = L.shape(L.parts(few).find((p) => p.title.endsWith(w.name)).rows.at(-1).acts.at(-1).go()).list; check('all of them taken away: it says it needs one, and one can be made', /needs a wall/.test(L.wrong(few).problems[0]) && L.parts(few).some((p) => p.title === 'More walls'));
+    check('the most there can be is still small enough to keep', COUNT.walls * COUNT.rows[1] * (COUNT.across[1] + 4) + COUNT.walls * 160 < SET_MOST);
+  }
+} catch (err) { check('unexpected error', false, String((err && err.stack) || err)); }
+const summary = document.getElementById('summary');
+summary.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+summary.className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+Where each word came from, in this folder, is adapted from Wiktionary.
+
+  Source:    Wiktionary, the free dictionary, https://en.wiktionary.org/
+             The page for a word is https://en.wiktionary.org/wiki/<word>, and its History tab names its authors.
+  Read from: https://kaikki.org/dictionary/English/ (extracted by wiktextract), dump of 2026-10-01
+  Licence:   Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+             https://creativecommons.org/licenses/by-sa/4.0/
+             The full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+  Changed:   the first sentence of each word's etymology only, cut short where it is long or where it reaches a form that
+             nobody wrote down; words in other alphabets are given in ours; long lists of old spellings are cut to two.
+
+This licence covers the files in this folder, and anything adapted from them has to be shared under the same licence.
+The rest of the site has its own licence and does not take text from here.

@@ -9,10 +9,11 @@
 // holds a setting at a place. A person making a wire should not have to know which. This file shows both as one list, and puts a new wire in
 // the list it belongs to. It keeps nothing itself, so a rule made in the Automation window is a wire here, and the other way round.
 //
-// A WIRE'S END is one of three:
+// A WIRE'S END is one of four:
 //   <port>        a port the module declares (`changed`, `hour`)
 //   do:<verb>     one of the presses the panel already answers (Next, Press, Play), so every panel can be told something with no change to it
-//   set:<key>     one of its number settings
+//   set:<key>     one of its settings: a number, a yes/no, a choice, or a color (automation.js says which may be)
+//   score:<what>  a game's score, or that somebody scored (score_ports.js), so every game with a score has something to send
 // The colon cannot be in a port's own id (links.js ID_RE), so none of these can be mistaken for another.
 //
 // *** WHAT A WIRE MAY NOT PRESS. *** A wire runs with nobody there. So it does not press in a panel that calls or asks for somebody, writes to
@@ -21,6 +22,7 @@
 
 import { portsFor, classifyPatch, normalizeLink } from './links.js';
 import { MODULE_VERBS, verbTarget } from './actions.js';
+import { scorePortsFor } from './score_ports.js';
 
 export const DO = 'do:';
 export const SET = 'set:';
@@ -28,7 +30,7 @@ export const SET = 'set:';
 export const WIRE_VERBS = Object.freeze([['next', 'Next'], ['prev', 'Previous'], ['select', 'Press'], ['play', 'Play'], ['pause', 'Pause']]);
 export const NO_WIRES_IN = Object.freeze(['call', 'come_here', 'helper', 'people', 'profile', 'personal', 'notifications', 'greeting_card', 'devices', 'nimrod',
   'settings', 'themes', 'library', 'director']);
-const mayPress = (type) => !NO_WIRES_IN.includes(type) && !String(type).startsWith('page_');
+export const mayPress = (type) => !NO_WIRES_IN.includes(type) && !String(type).startsWith('page_');
 
 /** The presses a panel of this type answers, as IN ports. */
 export function verbPortsFor(type, maps = MODULE_VERBS) {
@@ -37,8 +39,8 @@ export function verbPortsFor(type, maps = MODULE_VERBS) {
     .map(([v, label]) => ({ id: `${DO}${v}`, label, direction: 'in', class: 'event', type: 'signal', range: null, cardinality: 'many' }));
 }
 
-/** Every port of a module: what it declares, and what it can be told. */
-export const allPortsOf = (type, manifest) => [...(manifest ? portsFor(manifest) : []), ...verbPortsFor(type)];
+/** Every port of a module: what it declares, its score if it has one, and what it can be told. */
+export const allPortsOf = (type, manifest) => [...(manifest ? portsFor(manifest) : []), ...scorePortsFor(manifest), ...verbPortsFor(type)];
 
 /** Press `verb` in one panel, as the switch router does. False when that panel does not answer it. */
 export function pressIn(rootBus, instance, type, verb) {
@@ -56,8 +58,8 @@ export function pressIn(rootBus, instance, type, verb) {
 export const ROUND_THE_DAY = Object.freeze([[0, 0], [24, 1]]);
 const isHue = (key) => /hue$/i.test(key);
 
-/** The automation a wire into a setting is. `how` is 'value', 'step' or 'pulse'; left out, it is what fits the port. */
-export function ruleFor(from, port, to, { how = null, id, field = null, map = null, source = null } = {}) {
+/** The automation a wire into a setting is. `how` is 'value', 'step', 'pulse', or 'go'; left out, it is what fits the port. `pick`: which choice it goes to. */
+export function ruleFor(from, port, to, { how = null, pick, id, field = null, map = null, source = null } = {}) {
   const key = to.port.slice(SET.length);
   const steady = port.class === 'continuous';
   const does = how || (steady || port.type === 'number' ? 'value' : field && isHue(key) ? 'step' : 'pulse');
@@ -65,9 +67,9 @@ export function ruleFor(from, port, to, { how = null, id, field = null, map = nu
   const src = does === 'value' ? { kind: 'link', instance: from.instance, port: from.port, range }
     // An eighth of the way each time: eight steps is about as many colors as people have names for.
     : does === 'step' ? { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: 'step', step: 0.125 }
-      : { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: 'pulse' };
+      : { kind: 'link', instance: from.instance, port: from.port, range: [0, 1], how: does === 'go' ? 'go' : 'pulse' };
   // Half a second to get there: quick enough to belong to what happened, slow enough to be a fade and not a flash.
-  return { id, target: { instance: to.instance, key }, source: { ...src, ...(source || {}) }, map: { ...(does === 'value' ? {} : { smoothMs: 500 }), ...(map || {}) } };
+  return { id, target: { instance: to.instance, key }, source: { ...src, ...(source || {}) }, map: { ...(does === 'value' ? {} : { smoothMs: 500 }), ...(pick === undefined ? {} : { to: pick }), ...(map || {}) } };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -91,7 +93,7 @@ export function listWires({ links = [], automations = [] } = {}) {
 export function canWire(fromPort, toPort, toField = null) {
   if (!fromPort) return { ok: false, why: 'That panel does not send this.' };
   if (toField) {
-    return ['number', 'signal'].includes(fromPort.type) ? { ok: true } : { ok: false, why: 'A setting needs a number, or something that happens.' };
+    return ['number', 'signal'].includes(fromPort.type) || fromPort.class === 'event' ? { ok: true } : { ok: false, why: 'A setting needs a number, or something that happens.' };
   }
   if (!toPort) return { ok: false, why: 'That panel does not take this.' };
   const c = classifyPatch(fromPort, toPort);
@@ -103,7 +105,7 @@ const WHY = {
   'needs-converter': 'One is a different kind of thing from the other, like words and a picture.',
 };
 
-/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives its number settings. */
+/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives the settings a wire may change. */
 export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, fieldsOf = () => [] }) {
   return (panels || []).filter((p) => p && p.id && p.type).map((p) => {
     let manifest = null;
@@ -116,12 +118,19 @@ export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, f
   });
 }
 
-/** One wire in words: "When Did you know changes its fact, press Next in Photos." */
-export function wireWords(w, ends) {
+/**
+ * One wire as a sentence somebody could say: "When “Rolled” happens in Dice, “Next” happens in Photos." Mike, 2026-12-29: click anything, and it says
+ * so: "it takes the volume from this module and uses that to control the speed of the player on this module."
+ */
+export function wireSentence(w, ends) {
   const at = (e) => ends.find((x) => x.id === e?.instance);
-  const f = w.from && at(w.from), t = at(w.to);
-  const out = f?.sends.find((p) => p.id === w.from.port), into = t?.takes.find((p) => p.id === w.to.port);
-  const who = w.from ? `${f?.name || 'A panel that is gone'}: ${out?.label || w.from.port}` : (OTHER_SOURCES[w.source?.kind] || 'Something else');
-  return `${who} → ${t?.name || (w.to.room ? 'Something in the room' : 'A panel that is gone')}: ${into?.label || w.to.port.replace(/^(do|set):/, '')}`;
+  const f = w.from && at(w.from), t = at(w.to), port = f?.sends.find((p) => p.id === w.from.port), into = t?.takes.find((p) => p.id === w.to.port);
+  const what = `“${into?.label || w.to.port.replace(/^(do|set):/, '')}”`, who = t?.name || (w.to.room ? 'something in the room' : 'a panel that is gone');
+  const says = `“${port?.label || w.from?.port || ''}”`, whose = f?.name || 'a panel that is gone';
+  const set = String(w.to.port).startsWith(SET), how = w.source?.how;
+  if (!w.from) return `${OTHER_SOURCES[w.source?.kind] || 'Something else'} sets ${what} in ${who}.`;
+  if (port?.class === 'continuous' || (set && !how)) return `It takes ${says} from ${whose}, and uses it for ${what} in ${who}.`;
+  if (!set) return `When ${says} happens in ${whose}, ${what} happens in ${who}.`;
+  return `When ${says} happens in ${whose}, ${what} in ${who} ${how === 'step' ? 'moves on a step' : how === 'go' ? 'changes, and stays' : 'changes, then goes back'}.`;
 }
-const OTHER_SOURCES = { clock: 'The time of day', lfo: 'A slow wave', data: 'What has been played', verb: 'A switch', bus: 'Something on this screen' };
+export const OTHER_SOURCES = { clock: 'The time of day', lfo: 'A slow wave', data: 'What has been played', verb: 'A switch', bus: 'Something on this screen' };

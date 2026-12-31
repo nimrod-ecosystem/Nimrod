@@ -15,8 +15,10 @@
 //   hints   up to three for its lock. After them there is one more, the answer, so nobody is stuck at a lock for good
 // KEPT IN THE PROJECT, by address, not in the place: a place is the World Builder's too, and it would drop what it does not know.
 //   A LOCKED DOOR TO OUTSIDE IS THE WAY OUT: going through it, once open, is the end, and what it says are the last words.
+import { NAMES } from './maker_names.js';
 import { normalizePort } from './links.js';
 import { NUMBERS, dealDial } from './safe_dial.js';
+import { GUIDES } from './maker_guide.js';
 import { starterHouse, addThing, changeThing, doorsOf, named } from './world_place.js';
 
 export const SAY_MOST = 240;          // letters, as escape_design.js TEXT.say: what fits under the picture without scrolling
@@ -155,7 +157,7 @@ export function adventureStart(id) {
 /**
  * Can somebody get out? { ok, say }, or null when no door to outside is locked, so there is no end to get to. Goes through it as a player would: every room
  * that can be reached, everything there pressed, every wire that starts from what happened, round and round until nothing new does. A code always opens
- * (the last hint is the answer). A wire from another panel or the time of day is taken to happen, since nothing here can say that it won't. Pure.
+ * (the last hint is the answer). A name (maker_names.js) is called when something that calls it happens, and its own buttons can be pressed. A wire from another panel or the time of day is taken to happen, since nothing here can say that it won't. Pure.
  */
 export function canFinish({ place, room, does = {}, wires = [] }) {
   const key = (id) => `${place.id}.${id}`, thing = (r, t) => `${place.id}.${place.rooms[r].id}.${t.id}`, rooms = Object.keys(place.rooms);
@@ -163,7 +165,7 @@ export function canFinish({ place, room, does = {}, wires = [] }) {
   const ways = [...doors].filter(([k, at]) => at.some(([, to]) => !to) && locks(does[k])).map(([k]) => k);
   if (!ways.length) return null;
   const seen = new Set([room]), open = new Set(), shown = new Set(), later = new Set(), did = new Set(), here = `${place.id}.`;
-  const free = (k) => !locks(does[k]) || !!does[k].code || open.has(k), fired = (w) => !w.from.instance.startsWith(here) || did.has(`${w.from.instance}/${w.from.port}`);
+  const free = (k) => !locks(does[k]) || !!does[k].code || open.has(k), fired = (w) => (w.from.instance !== NAMES && !w.from.instance.startsWith(here)) || did.has(`${w.from.instance}/${w.from.port}`);
   for (let before = -1; ;) {
     for (const r of seen) {
       did.add(`${key(place.rooms[r].id)}/entered`);
@@ -174,7 +176,7 @@ export function canFinish({ place, room, does = {}, wires = [] }) {
       }
     }
     for (const [k, at] of doors) if (free(k) && at.some(([r]) => seen.has(r))) { did.add(`${k}/opened`); if (locks(does[k])) did.add(`${k}/unlocked`); for (const [r, to] of at) if (to) { seen.add(r); seen.add(to); } }
-    for (const w of wires) if (fired(w)) { const { instance: k, port } = w.to; if (port === 'unlock' || port === 'open') open.add(k); else if (port === 'show') shown.add(k); else if (port === 'saylater') later.add(k); }
+    for (const w of wires) if (fired(w)) { const { instance: k, port } = w.to; if (k === NAMES) did.add(`${k}/${port}`); else if (port === 'unlock' || port === 'open') open.add(k); else if (port === 'show') shown.add(k); else if (port === 'saylater') later.add(k); }
     const now = seen.size + open.size + shown.size + later.size + did.size;
     if (now === before) break; before = now;
   }
@@ -182,8 +184,9 @@ export function canFinish({ place, room, does = {}, wires = [] }) {
   const far = rooms.filter((r) => !seen.has(r)).map((r) => place.rooms[r].name);
   return { ok: false, say: `nothing that can be reached opens the way out.${far.length ? ` Nobody can get to: ${far.join(', ')}.` : ''}` };
 }
-/** The scenes a project can start from. The words are what a game asks for (maker_ask.js); `house` has its own first wires (modules/module_maker.js). */
+/** The scenes a project can start from. The words are what a game asks for (maker_ask.js); `house` has its own first wires (modules/module_maker.js), and each in GUIDES a guide beside it. */
 export const STARTS = Object.freeze({
+  ...GUIDES,
   house: Object.freeze({ label: 'A house', make: null }),
   escape: Object.freeze({ label: 'An escape room', make: escapeStart }),
   adventure: Object.freeze({ label: 'An adventure', make: adventureStart }),

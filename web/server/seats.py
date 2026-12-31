@@ -236,6 +236,12 @@ def panel_put(type_: str, stored, sent, me: str) -> dict:
     if type_ == "youtube" and isinstance(stored.get("playlist"), list) and isinstance(new.get("playlist"), list):
         was = {x["id"]: x for x in stored["playlist"] if isinstance(x, dict) and isinstance(x.get("id"), str)}
         new["playlist"] = [{**was.get(x["id"], {}), **x} for x in new["playlist"]]
+    # A board made here is not kept, and a save of one also says to show it. Then which board shows stays as it was, or the panel
+    # would turn to another board under somebody who may be talking with it. Choosing one of theirs, with no board sent, is kept.
+    if type_ == "board" and any(k in sent and k not in new for k in ("board", "moreBoards")):
+        new.pop("boardId", None)
+        if "boardId" in seen:
+            new["boardId"] = seen["boardId"]
     return {**new, **hidden}
 
 
@@ -310,6 +316,15 @@ class Screen:
             return settings_put(stored, sent)
         theirs = translate(sent, self.row["id"], self.profile["person_id"])
         return panel_put(t, stored, theirs, f"person:{self.profile['person_id']}")
+
+    def not_kept(self, key: str, sent) -> list:
+        """The names, out of what this login just sent for a panel, that `state_put` left out. Worked out from what it sent and
+        nothing else, so it says nothing about what is stored there and hidden."""
+        t = self.reads(key)
+        if self.mine or t in (None, SETTINGS_ROW):
+            return []
+        kept = panel_view(t, translate(sent, self.row["id"], self.profile["person_id"]), f"person:{self.profile['person_id']}")
+        return sorted(str(k) for k in _obj(sent) if k not in kept)
 
     def events_view(self, stream: str, got: dict) -> dict:
         if self.mine:

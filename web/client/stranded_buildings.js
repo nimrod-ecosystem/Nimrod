@@ -19,11 +19,16 @@
 //   Egypt: round mud-brick silos with domes (halshs hal-04544285). Sawing a timber tied to a post: the model of a carpenters' shop from Meketre's tomb, in Cairo (mk-tomb-models.net 193).
 //   Han: granaries up on feet with wide tiled roofs, as the pottery ones in tombs are (Harvard 2006.170.203, Ackland, Toledo).
 //   Iceland: birch frames in thick turf (stranded.js ERAS).   Cahokia: a granary partly below the ground was dug up there (Illinois State Museum), so ours sits low.
+//   Florence, 1420: a warehouse with open arches below and grain kept above, as Orsanmichele was built from 1337 (Wikipedia); by 1420 that one was a church. The meeting hall is
+//     after the Palazzo Vecchio, built from 1299: battlements, and a tower that isn't in the middle (Wikipedia). Logs came down the Arno in rafts, and one payment for it
+//     is from June 15, 1420 (the cathedral works' own records, duomo.mpiwg-berlin.mpg.de). Vines were trained up trees in Tuscany (Crescenzi, by way of a paper on it).
+//     Wool cloth was the biggest business (nimrod-research, place-renaissance-italy 021). GUESSED: the blue of the cloth, the farmhouse with a tower, the little roof room, and
+//     the gate for the water. There's no dome to see, since it was begun that year.
 //   SAWMILLS: the oldest one known, at Hierapolis, is from the 200s AD, and it cut stone. So before 1943 this one is a yard where people split and saw by hand.
 import { GRID } from './brick_builder.js';
 import { buildFrom } from './brick_models.js';
 
-const DARK = '#3b2e26', PLANK = '#d9b27a', SAWDUST = '#e5c98f', HAY = '#d8b13f', CLAY = '#b5653c', STONE = '#9a9c94', WHITE = '#f1ede2', TURF = '#6f8f4a', SOIL = '#7a5a3a', GREEN = '#6f9a45', BARN = '#a23b32';
+const DARK = '#3b2e26', PLANK = '#d9b27a', SAWDUST = '#e5c98f', HAY = '#d8b13f', CLAY = '#b5653c', STONE = '#9a9c94', WHITE = '#f1ede2', TURF = '#6f8f4a', SOIL = '#7a5a3a', WOOL = '#3f5f96', GREEN = '#6f9a45', BARN = '#a23b32';
 
 // ---- pieces several of them use --------------------------------------------------------------------------------------------------
 /** A block with a door in its front: `w` wide, `h` high, `d` deep, the door `dx` in from the left, `dw` wide and `dh` high. */
@@ -85,6 +90,12 @@ const STORE = {
     p.put(2, 0, 4, 1, 2, 1, l.wood); for (const x of [1, 3]) p.put(x, 2, 4, 1, 1, 1, l.wood);
     p.put(5, 0, 1, 2, 1, 2, WHITE); p.put(5, 1, 1, 1, 1, 2, WHITE); p.put(5, 2, 2, 1, 1, 1, l.wood);
   },
+  florence(p, l) {                       // open arches below, and the grain up above them
+    const { put } = p;
+    put(0, 0, 0, 7, 2, 1, l.wall); for (const x of [0, 3, 6]) put(x, 0, 3, 1, 2, 1, STONE); put(1, 0, 3, 2, 1, 1, HAY); put(4, 0, 4, 2, 1, 1, HAY);
+    put(0, 2, 0, 7, 3, 3, l.wall); put(0, 2, 3, 7, 1, 1, l.wall); put(0, 3, 3, 1, 1, 1, l.wall); put(1, 3, 3, 1, 1, 1, DARK); put(2, 3, 3, 3, 1, 1, l.wall); put(5, 3, 3, 1, 1, 1, DARK); put(6, 3, 3, 1, 1, 1, l.wall);
+    put(0, 4, 3, 7, 1, 1, l.wall); pitched(p, 0, 5, 0, 7, 4, l.roof, { ends: 1 });
+  },
   victory(p, l) {                        // red brick, a loading dock, and a big door
     p.put(0, 0, 4, 7, 1, 1, STONE); block(p, 0, 0, 0, 7, 4, 4, l.roof, { dx: 2, dw: 2, dh: 3, door: l.steel });
     p.put(0, 4, 0, 7, 1, 4, l.wall); p.put(1, 5, 1, 2, 1, 2, l.steel); p.put(5, 5, 2, 1, 2, 1, l.wood); p.put(5, 1, 4, 1, 1, 1, PLANK); p.put(6, 1, 4, 1, 2, 1, PLANK);
@@ -102,6 +113,9 @@ const SAWMILL = {
   iceland(p, l) { timber(p, '#a39a8c'); p.put(0, 0, 0, 5, 2, 1, l.wall); p.put(0, 0, 1, 1, 2, 2, l.wall); p.put(4, 0, 1, 1, 2, 2, l.wall); pitched(p, 0, 2, 0, 5, 3, l.roof); sawhorse(p, l, 0, 4); },
   cahokia(p, l) { timber(p); for (const [x, z] of [[0, 0], [3, 0], [0, 2], [3, 2]]) p.put(x, 0, z, 1, 2, 1, l.wood); pitched(p, 0, 2, 0, 4, 3, l.roof); split(p); },
   timbuktu(p, l) { timber(p, '#a8814f'); p.put(0, 0, 0, 5, 3, 1, l.wall); p.put(0, 3, 0, 1, 1, 1, l.roof); p.put(4, 3, 0, 1, 1, 1, l.roof); p.put(0, 0, 2, 1, 2, 1, l.wood); p.put(4, 0, 2, 1, 2, 1, l.wood); p.put(0, 2, 1, 5, 1, 2, HAY); sawhorse(p, l, 0, 4); },
+  florence(p, l) {                       // logs off the river, sawn by hand beside a tiled lean-to
+    timber(p); p.put(0, 0, 0, 5, 3, 1, l.wall); p.put(0, 3, 0, 5, 1, 1, l.roof); for (const x of [0, 4]) p.put(x, 0, 2, 1, 2, 1, STONE); p.put(0, 2, 1, 5, 1, 2, l.roof); sawhorse(p, l, 0, 4);
+  },
   victory(p, l) {                        // the real thing: a round blade, a log on its way to it, and a stack
     timber(p); p.put(0, 0, 0, 5, 3, 2, l.wall); pitched(p, 0, 3, 0, 5, 2, l.roof, { steps: 1 }); p.put(0, 4, 0, 1, 3, 1, l.steel); p.put(3, 4, 0, 1, 1, 1, SAWDUST);
     p.put(0, 0, 3, 5, 1, 1, l.steel); p.put(2, 1, 3, 1, 3, 1, WHITE); p.put(1, 2, 3, 1, 1, 1, WHITE); p.put(3, 2, 3, 1, 1, 1, WHITE); p.put(0, 0, 4, 3, 1, 1, '#8a6238'); p.put(3, 0, 4, 1, 1, 1, SAWDUST);
@@ -123,6 +137,10 @@ const FARM = {
   iceland(p, l) { block(p, 0, 0, 0, 5, 1, 3, l.wall, { dx: 2, dh: 1, door: l.wood }); pitched(p, 0, 1, 0, 5, 3, l.roof); p.put(6, 0, 0, 2, 2, 2, HAY); p.put(6, 2, 0, 2, 1, 1, HAY); animal(p, 6, 2); rows(p, l, 0, 4, 9, 2, { between: TURF }); },
   cahokia(p, l) { block(p, 1, 0, 1, 3, 2, 2, l.wall); pitched(p, 0, 2, 0, 5, 3, l.roof); p.put(6, 0, 1, 1, 2, 1, l.wood); p.put(8, 0, 1, 1, 2, 1, l.wood); p.put(6, 2, 1, 3, 1, 1, HAY); rows(p, l, 0, 4, 9, 2, { tall: 2 }); },
   timbuktu(p, l) { block(p, 0, 0, 0, 4, 3, 3, l.wall, { dx: 2 }); p.put(0, 3, 0, 1, 1, 1, l.roof); p.put(3, 3, 0, 1, 1, 1, l.roof); p.put(3, 3, 2, 1, 1, 1, l.roof); p.put(6, 0, 0, 2, 2, 2, l.wall); p.put(6, 2, 0, 2, 1, 2, HAY); rows(p, l, 0, 4, 9, 2, { between: l.water }); },
+  florence(p, l) {                       // a house with a tower, and a vine from tree to tree
+    p.put(0, 0, 0, 2, 4, 3, l.wall); p.put(0, 4, 0, 2, 1, 3, l.roof); block(p, 2, 0, 0, 3, 2, 3, l.wall); pitched(p, 2, 2, 0, 3, 3, l.roof);
+    for (const x of [6, 8]) p.put(x, 0, 1, 1, 3, 1, l.wood); p.put(7, 1, 1, 1, 1, 1, '#6b4a7a'); p.put(6, 3, 0, 3, 1, 3, '#7f9650'); rows(p, l, 0, 4, 9, 2);
+  },
   victory(p, l) {                        // a red barn and a silo
     block(p, 0, 0, 0, 5, 3, 3, BARN, { dx: 2, door: l.wall }); pitched(p, 0, 3, 0, 5, 3, l.steel); p.put(6, 0, 0, 2, 5, 2, l.wall); p.put(6, 5, 0, 2, 1, 2, l.steel); rows(p, l, 0, 4, 9, 2, { ripe: '#d9772b' });
   },
@@ -135,6 +153,7 @@ function crown(p, l, x, y, z, w, d) {
   if (l.era === 'catal') { put(x, y, z, w, 1, d, l.roof); put(x + 1, y + 1, z + 1, 1, 1, 1, DARK); }
   else if (l.era === 'egypt') put(x, y, z, w, 1, d, l.roof);
   else if (l.era === 'timbuktu') { put(x, y, z, w, 1, d, l.roof); corners(); }
+  else if (l.era === 'florence') { put(x, y, z, w, 1, d, l.roof); put(x + w - 2, y + 1, z, 2, 1, 2, l.wall); put(x + w - 2, y + 2, z, 2, 1, 2, l.roof); }      // a little room up on the tiles
   else if (l.era === 'han') pitched(p, x, y, z, w, d, l.roof, { ends: 1 });
   else if (l.era === 'iceland') pitched(p, x, y, z, w, d, l.roof);
   else if (l.era === 'cahokia') { const n = Math.ceil(d / 2); pitched(p, x, y, z, w, d, l.roof); put(x, y + n, z + n - 1, w, 1, 1, l.wood); }
@@ -142,12 +161,12 @@ function crown(p, l, x, y, z, w, d) {
 }
 /** One thing of the time and place, on one cell. */
 function beside({ put }, l, x, z) {
-  const one = { catal: [3, l.wood], egypt: [2, CLAY], han: [1, STONE, l.light], iceland: [1, l.wood], cahokia: [1, HAY], timbuktu: [2, WHITE], victory: [2, l.steel, l.light] }[l.era] || [1, l.wood];
+  const one = { catal: [3, l.wood], egypt: [2, CLAY], han: [1, STONE, l.light], iceland: [1, l.wood], cahokia: [1, HAY], timbuktu: [2, WHITE], florence: [1, PLANK, WOOL], victory: [2, l.steel, l.light] }[l.era] || [1, l.wood];
   put(x, 0, z, 1, one[0], 1, one[1]);
   if (one[2]) put(x, one[0], z, 1, 1, 1, one[2]);
 }
 /** What people there make to trade (stranded.js ERAS `goods`), as a color. */
-const GOODS = Object.freeze({ catal: '#2b2b33', egypt: WHITE, han: '#b8476a', iceland: '#cfc6b4', cahokia: STONE, timbuktu: WHITE, victory: '#8d99a6' });
+const GOODS = Object.freeze({ catal: '#2b2b33', egypt: WHITE, han: '#b8476a', iceland: '#cfc6b4', cahokia: STONE, timbuktu: WHITE, florence: WOOL, victory: '#8d99a6' });
 const goodsOf = (l) => GOODS[l.era] || CLAY;
 
 const house = (p, l) => { block(p, 0, 0, 0, 5, 2, 4, l.wall, { dx: 2, door: l.era === 'victory' ? l.steel : DARK }); crown(p, l, 0, 2, 0, 5, 4); p.put(0, 0, 4, 2, 1, 1, l.season === 'Winter' ? SOIL : GREEN); beside(p, l, 5, 3); };
@@ -172,6 +191,10 @@ const WATERS = {
   iceland({ flat, put }, l) { flat(0, 0, 6, 1, TURF); flat(0, 1, 6, 1, l.water); flat(0, 2, 3, 1, TURF); put(3, 0, 2, 1, 1, 1, STONE); put(4, 0, 2, 2, 1, 1, STONE); },
   cahokia({ flat, put }, l) { put(0, 0, 0, 5, 1, 1, TURF); flat(0, 1, 6, 1, l.water); flat(1, 2, 4, 1, l.water); put(0, 0, 2, 1, 1, 1, TURF); put(5, 0, 2, 1, 1, 1, CLAY); put(5, 0, 0, 1, 2, 1, GREEN); },
   timbuktu({ flat, put }, l) { put(0, 0, 0, 3, 1, 1, l.wall); put(0, 0, 1, 1, 1, 1, l.wall); flat(1, 1, 1, 1, l.water); put(2, 0, 1, 1, 1, 1, l.wall); put(0, 0, 2, 3, 1, 1, l.wall); put(1, 1, 0, 1, 2, 1, l.wood); flat(3, 1, 3, 1, l.water); put(5, 0, 2, 1, 1, 1, CLAY); },   // a well
+  florence({ flat, put }, l) {           // held back by a wall, and let out through a gate
+    flat(0, 0, 2, 3, l.water); put(2, 0, 0, 1, 1, 1, STONE); put(2, 0, 2, 1, 1, 1, STONE); put(2, 0, 1, 1, 2, 1, PLANK); put(2, 1, 0, 1, 2, 1, l.wood); put(2, 1, 2, 1, 2, 1, l.wood); put(2, 3, 0, 1, 1, 3, l.wood);
+    flat(3, 1, 3, 1, l.water); put(3, 0, 0, 3, 1, 1, l.roof); put(3, 0, 2, 2, 1, 1, l.roof); put(5, 0, 2, 1, 1, 1, CLAY);
+  },
   victory({ flat, put }, l) { put(0, 0, 0, 2, 1, 2, STONE); put(0, 1, 0, 1, 2, 1, l.steel); put(1, 2, 0, 1, 1, 1, l.steel); flat(2, 1, 4, 1, '#4d7f4a'); flat(5, 2, 1, 1, '#4d7f4a'); put(3, 0, 2, 1, 1, 1, l.steel); },   // a pump, a hose, and a bucket
 };
 
@@ -183,6 +206,10 @@ const HALL = {
   iceland(p, l) { block(p, 0, 0, 0, 7, 2, 5, l.wall, { dx: 3, door: l.wood }); pitched(p, 0, 2, 0, 7, 5, l.roof); p.put(1, 0, 5, 1, 2, 1, STONE); p.put(5, 0, 5, 1, 3, 1, STONE); },
   cahokia(p, l) { p.put(0, 0, 0, 7, 1, 5, TURF); p.put(1, 1, 0, 5, 1, 4, TURF); p.put(3, 0, 5, 1, 1, 1, l.wood); p.put(3, 1, 4, 1, 1, 1, l.wood); p.put(2, 2, 1, 3, 1, 2, l.wall); p.put(1, 3, 0, 5, 1, 4, l.roof); p.put(1, 4, 1, 5, 1, 2, l.roof); p.put(5, 2, 0, 1, 1, 1, l.wood); },   // up on a mound
   timbuktu(p, l) { p.put(0, 0, 0, 7, 3, 4, l.wall); p.put(2, 3, 1, 3, 3, 2, l.wall); p.put(3, 6, 1, 1, 1, 1, l.roof); for (const x of [2, 4]) p.put(x, 4, 3, 1, 1, 1, l.wood); for (const x of [0, 6]) p.put(x, 3, 3, 1, 1, 1, l.roof); p.put(3, 0, 4, 1, 2, 1, DARK); for (const x of [1, 5]) p.put(x, 1, 4, 1, 1, 1, l.wood); },
+  florence(p, l) {                       // battlements over a plain front, and a tower to one side
+    block(p, 0, 0, 0, 7, 3, 4, l.wall, { dx: 3 }); p.put(0, 3, 0, 7, 1, 5, l.wall); for (const x of [0, 2, 4, 6]) p.put(x, 4, 4, 1, 1, 1, l.wall);
+    p.put(4, 4, 2, 1, 3, 1, l.wall); p.put(4, 7, 2, 1, 1, 1, l.roof); p.put(2, 0, 4, 3, 1, 1, STONE);
+  },
   victory(p, l) { block(p, 0, 0, 0, 7, 3, 4, l.wall, { dx: 3, door: l.roof }); pitched(p, 0, 3, 0, 7, 4, l.roof); p.put(3, 5, 1, 1, 2, 1, l.wall); p.put(3, 7, 1, 1, 1, 1, l.light); p.put(2, 0, 4, 3, 1, 1, STONE); p.put(6, 0, 5, 1, 5, 1, l.steel); },
 };
 

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>midi file</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>midi file — somebody's song, read into notes, and played</h1>
+<p>Every file here is made on this page (midi_bytes.js). The sound is mixed by the browser faster than it plays, and nothing comes out of a speaker.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { readMidi, msOf, isMidi } from '../midi_file.js';
+import { songOf, topLine, thinByBeat, readMidiSong } from '../midi_song.js';
+import { createLiveSong, PARTS } from '../live_song.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { levelsFromFiles } from '../rhythm_library.js';
+import { hitSamples, TRACK_RATE } from '../rhythm_tracks.js';
+import { midiBytes, smallSong } from './midi_bytes.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function line(cls, t) { const d = document.createElement('div'); d.className = cls; d.textContent = t; out.append(d); }
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; line(ok ? 'pass' : 'fail', `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`); }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const near = (a, b, by = 1e-6) => Math.abs(a - b) <= by;
+
+(async () => {
+  try {
+    section('*** a file, read ***');
+    {
+      const m = readMidi(smallSong());
+      check('its tracks, by name, with their family and whether they are drums', J(m.tracks.map((t) => [t.name, t.family, t.drums])) === J([['Bass', 'Bass', false], ['Flute', 'Flute', false], ['Kit', 'Drums', true]]), J(m.tracks.map((t) => [t.name, t.family, t.drums])));
+      const f = m.tracks[1].notes;
+      check('*** its notes, in beats ***', f.length === 8 && f[0].at === 4 && near(f[0].long, 0.9) && f[0].midi === 60 && near(f[0].level, 100 / 127), J(f[0]));
+      check('the name of the whole, and how long it is', m.name === 'A test' && near(m.beats, 12), `${m.name} ${m.beats}`);
+      const one = readMidi(smallSong({ format: 0 }));
+      check('*** a file with everything in one track comes apart the same ***', one.tracks.length === 3 && J(one.tracks.map((t) => t.notes.length).sort()) === J(m.tracks.map((t) => t.notes.length).sort()) && one.tracks.some((t) => t.name === 'Flute'), J(one.tracks.map((t) => [t.name, t.notes.length])));
+    }
+    {
+      const ms = msOf(readMidi(midiBytes([{ notes: [[0, 1, 60], [6, 1, 62]] }], { tempos: [[0, 120], [4, 60]] })).tempos);
+      check('*** a change of tempo is followed ***', near(ms(4), 2000, 0.1) && near(ms(6), 4000, 0.1), `${ms(4)} ${ms(6)}`);
+      check('with no tempo in it, it is 120', readMidi(midiBytes([{ notes: [[0, 1, 60]] }], { tempos: [] })).tempos[0].bpm === 120);
+      const p = readMidi(midiBytes([{ notes: [[0, 1, 60], [0, 1, 64]], more: [[0.5, 0xb0, 64, 127], [3, 0xb0, 64, 0]] }])).tracks[0].notes;
+      check('*** the pedal: how long the hand held it, and how long it rang ***', p.length === 2 && p.every((n) => near(n.long, 1) && near(n.ring, 3)), J(p));
+      const again = readMidi(midiBytes([{ notes: [[0, 4, 60]], more: [[1, 0x90, 60, 90]] }])).tracks[0].notes;
+      check('a key struck again before it was let go is two notes, one after the other', again.length === 2 && near(again[0].long, 1) && again[1].at === 1, J(again));
+    }
+    {
+      // The status left out, "on, at no speed" for up, and a note nobody ended.
+      const raw = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 20, 0, 0x90, 60, 80, 96, 60, 0, 0, 62, 80, 0, 64, 80, 96, 62, 0, 0, 0xff, 0x2f, 0].map(Number);
+      const m = readMidi(new Uint8Array(raw));
+      check('*** the short way of writing it is read, and a note nobody ended ends with the song ***', J(m.tracks?.[0].notes.map((n) => [n.midi, n.at, n.long])) === J([[60, 0, 1], [62, 1, 1], [64, 1, 1]]), J(m.tracks?.[0].notes || m));
+      const good = smallSong(), cuts = [0, 3, 14, 30, 60, 120, good.length - 9].map((n) => { try { return typeof readMidi(good.slice(0, n)); } catch (e) { return String(e); } });
+      check('*** a file cut short anywhere is read as far as it goes, or says why ***', cuts.every((x) => x === 'object'), J(cuts));
+      let seed = 3; const junk = good.map((b, i) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return i > 14 && seed % 5 === 0 ? seed & 255 : b; });
+      let threw = ''; try { songOf(readMidi(junk)); } catch (e) { threw = String(e.stack || e); }
+      check('and one that is damaged stops nothing', !threw, threw);
+      check('something else is said to be something else', /not a MIDI file/.test(readMidi(new TextEncoder().encode('hello there, this is not one')).problem) && /no notes/.test(readMidi(midiBytes([])).problem));
+      check('files are known by their names', isMidi('Song.MID') && isMidi('a/b.kar') && !isMidi('song.zip') && !isMidi('midi'));
+    }
+
+    section('*** a song made of it ***');
+    {
+      const s = songOf(readMidi(smallSong())), got = s.pick(0), of = (p) => got.song.events.filter((e) => e.part === p);
+      check('*** the flute is the tune, and the bass is the other choice ***', J(s.choices.map((c) => c.name)) === J(['Flute', 'Bass']), J(s.choices));
+      check('the bass is under it, and the drums are drums', of('tune').length === 8 && of('bass').length === 2 && of('drums').length === 12 && of('drums').every((e) => hitSamples(e.hit, TRACK_RATE)), J(PARTS.map((p) => of(p).length)));
+      check('*** easy asks for the strong beats, and hard for all of it ***', J(got.level('Easy').map((n) => n.ms)) === J([2000, 3000, 4000, 5000]) && got.level('Hard').length === 8, J(got.level('Easy').map((n) => n.ms)));
+      check('low on the left, high on the right', got.level('Hard')[0].lane === 0 && got.level('Hard')[7].lane === 3);
+      const bass = s.pick(1);
+      check('*** or play the bass: then the flute is what plays under it ***', bass.level('Hard').length === 2 && bass.level('Hard')[0].end > bass.level('Hard')[0].ms + 1000 && bass.song.events.filter((e) => e.part === 'tune').every((e) => e.midi < 50) && bass.song.events.some((e) => e.part === 'chords' && e.midi === 72));
+      check('*** every note to press is a note of the tune, at the very same moment ***', [got, bass].every((g) => { const song = createLiveSong({ song: g.song, fx: null, makeContext: () => createFakeAudioContext() }); const at = new Set(song.notes.map((n) => n.ms)); return ['Easy', 'Normal', 'Hard'].every((l) => g.level(l).every((n) => at.has(n.ms))); }));
+      const soon = songOf(readMidi(midiBytes([{ notes: [[0, 1, 60], [1, 1, 62]] }]))).pick(0), late = songOf(readMidi(midiBytes([{ notes: [[40, 1, 60], [41, 1, 62]] }]))).pick(0);
+      check('*** time to get ready before the first note, and no long wait for it ***', soon.level('Hard')[0].ms === 2000 && late.level('Hard')[0].ms === 2000, `${soon.level('Hard')[0].ms} ${late.level('Hard')[0].ms}`);
+      check('only drums: it says there is no tune', /only drums/.test(songOf(readMidi(midiBytes([{ channel: 9, notes: [[0, 0.1, 36]] }]))).problem));
+      check('longer than 20 minutes: it says so', /20 minutes/.test(songOf(readMidi(midiBytes([{ notes: [[0, 1, 60], [2500, 1, 60]] }]))).problem));
+      const n = (ms, midi, long = 400) => ({ ms, midi, end: ms + long });
+      const both = topLine([n(0, 72), n(0, 48), n(10, 64), n(500, 50), n(505, 74)]);
+      check('*** two hands in one track: the tune is the top one, however unevenly they land ***', J(both.top.map((x) => x.midi)) === J([72, 74]) && both.under.length === 3, J(both.top));
+      const messy = Array.from({ length: 400 }, (_, i) => ({ ms: i * 97 + (i * 31) % 17, beat: i * 0.2, level: (i % 7) / 7, long: 0.2 }));
+      check('no two are nearer than the level allows', [900, 450, 200].every((gap) => { const k = thinByBeat(messy, gap); return k.length > 10 && k.every((x, i) => !i || x.ms - k[i - 1].ms >= gap); }));
+    }
+
+    section('*** from the file to the list ***');
+    {
+      const file = new File([smallSong()], 'My_old tune.mid');
+      const { levels } = await levelsFromFiles([file, new File(['no'], 'broken.mid')]);
+      check('*** it is in the list with three levels, and a broken one says why ***', levels.length === 2 && levels[1].title === 'My old tune' && levels[1].difficulties.length === 3 && !levels[1].problem && /not a MIDI file/.test(levels[0].problem), J(levels.map((l) => [l.title, l.problem])));
+      const read = levels[1].read;
+      read.setTune(1);
+      check('another part can be the one to play', read.tune === 1 && read.parts().events.filter((e) => e.part === 'tune').length === 2 && (await read.difficulty({ difficulty: 'Hard' })).notes.length === 2);
+      read.setTune(0);
+      const sound = await read.song();
+      check('*** and all of it as one sound, for a device that cannot play it live ***', sound.type === 'audio/wav' && near(sound.size / 2 / TRACK_RATE, read.parts().seconds, 4), String(sound.size));
+      const samples = new Int16Array((await sound.arrayBuffer()).slice(44)); let top = 0; for (const x of samples) top = Math.max(top, Math.abs(x));
+      check('...that is not silent', top > 1000, String(top));
+      check('a file that cannot be opened says so', !!(await readMidiSong({ name: 'x.mid', arrayBuffer: async () => new ArrayBuffer(0) })).problem);
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

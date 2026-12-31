@@ -29,6 +29,7 @@
 // setting's ceiling, not a rule: `joinMax` may ask for 1 (every cell its own brick) to 8 (320 mm).
 
 import { BRICK_COLOURS, BRICK_COLOUR_COUNT } from './brick_colours.js';
+import { shuffle } from './rng.js';
 
 export const JOIN_MAX = 4;
 export const ROWS_MIN = 4, ROWS_MAX = 64;        // a picture's rows, whatever its shape (a very wide or tall one)
@@ -181,12 +182,8 @@ export function bricksFrom(indices, cols, rows, { join = true, joinMax = JOIN_MA
  * floor. 'scatter': anywhere, in a shuffled order (`rand`).
  */
 export function layOrder(bricks, order = 'rows', rand = Math.random) {
-  const list = bricks.slice();
-  if (order === 'scatter') {
-    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor((rand() || 0) * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    return list;
-  }
-  return list.sort((a, b) => b.y - a.y || a.x - b.x);
+  if (order === 'scatter') return shuffle(bricks, rand);
+  return bricks.slice().sort((a, b) => b.y - a.y || a.x - b.x);
 }
 
 /** The whole mosaic in one go: { cols, rows, indices, bricks (in laying order), palette }. */

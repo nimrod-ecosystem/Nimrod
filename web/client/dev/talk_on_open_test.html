@@ -29,8 +29,9 @@ said by a module nobody touched is the finding.</p>
 import { reportSkipped } from './press_controls.js';
 import { createTryHost } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
+import { shareOf } from './catalog_share.js';
 
-const types = CATALOG.map((c) => c.type);
+const types = shareOf(CATALOG.map((c) => c.type));   // `?part=1/2`: one share
 await Promise.all(types.map((t) => import(`../modules/${t}.js`)
   .catch((e) => console.error('could not load module file', t, e))));
 

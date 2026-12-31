@@ -477,7 +477,7 @@ const toTab = (m, id) => {
           'claude-page', 'reviews-page', 'screen-lock', 'screen-lock-pin', 'set:barQuietMs', 'set:barShowsItself',
           'set:barWhilePlaying',   // bar while playing (comment below)
           'set:statusIconOffline', 'set:statusIconMusicAway',   // status icons (comment below)
-          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel', 'person:gamesReadAloud'].includes(i.id)
+          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel', 'person:gamesReadAloud', 'reply-words'].includes(i.id)
         && !/^set:playAs/.test(String(i.id)));   // play as (row 2.80): the Players tab's rows, outside the lap like 'screen-players'
       // ('person:kid' and 'person:wordLevel', 2026-12-23, word_filter.js "AND PER PERSON": under "Games" on the People tab, beside
       // 'person:start' and left out for the same reason. Checked on their own below.)
@@ -651,6 +651,8 @@ const toTab = (m, id) => {
         const aloud = kiosk.menu.items().find((i) => i.id === 'person:gamesReadAloud');
         check('*** "Games read aloud" is there, for this person, and off (game_voice.js) ***', aloud?.tab === 'people' && /No, only shown/.test(aloud.hint || ''),
           JSON.stringify(aloud && [aloud.tab, aloud.label, aloud.hint]));
+        const rw = kiosk.menu.items().find((i) => i.id === 'reply-words');
+        check('*** "Whose words to offer" is there too, and opens its page (reply_words.js) ***', rw?.tab === 'people' && rw.page === 'reply-words', JSON.stringify(rw && [rw.tab, rw.label, rw.page]));
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
           && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));
@@ -2178,6 +2180,8 @@ const toTab = (m, id) => {
       // than weakened, when the fix that broke the old blanket check landed. ***
       check('...and specifically NOT A STAGE PANEL — the gap is not secretly still inside one',
         !inGap?.closest?.('.k-stage .k-mod'), inGap?.className);
+      const mark = document.createElement('i'); mark.dataset.editing = ''; cell0.append(mark);
+      check('... while a panel is edited, the edge between them is there to drag', !!document.elementFromPoint(gapX, gapY)?.closest?.('.pl'), document.elementFromPoint(gapX, gapY)?.className); mark.remove();
 
       k.destroy();
     }
@@ -4167,6 +4171,41 @@ const toTab = (m, id) => {
         && probeCtx?.personRow?.()?.voiceRecording === true, 4000));
       check('the recording rows are in the Voice section (and its retention row, since it is on)',
         !!item('set:voiceRecording') && !!item('set:voiceRecordingKeepDays'));
+      // ---- 1b. SAID ONCE IT IS SAVED (2026-12-30, access_save.js): off stops it here at the press; the row says Off when the site has it.
+      {
+        const real = window.fetch, mine = wProfiles.personStateURL(pid, INPUTS_KEY);
+        const hint = () => String(item('set:voiceRecording')?.hint || '');
+        const onSite = async () => (await (await real(mine, { headers: { 'X-Dev-User': wUser } })).json()).data.voiceRecording;
+        let answer = null, go = null;
+        window.fetch = (u, o) => (String(u) === mine && o?.method === 'PUT' && answer ? answer(u, o) : real(u, o));
+        try {
+          const was = hint();
+          answer = async () => { await new Promise((r) => { go = r; }); return new Response('{}', { status: 403 }); };
+          item('set:voiceRecording').run();
+          check('*** recording, turned off: it stops at the press, and the row says "Saving…", not Off ***',
+            await settled(() => !!go && vr.state().recording === false && /Saving/.test(hint()), 4000) && hint().startsWith(was) && pill().hidden, `${was} | ${hint()}`);
+          go();
+          check('*** the site says no: the row stays as it was and says so; this screen has still stopped, and says that ***',
+            await settled(() => /Not saved/.test(hint()), 4000) && hint().startsWith(was) && /has stopped recording/.test(hint())
+            && vr.state().recording === false && (await onSite()) === true, hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('*** saved: then it says off, on the row and on the site ***', await settled(() => !/Saving|Not saved/.test(hint()) && !hint().startsWith(was), 5000)
+            && (await onSite()) === false, hint());
+          answer = async () => { throw new TypeError('Failed to fetch'); };
+          item('set:voiceRecording').run();
+          check('*** turned on with no connection: nothing is recorded, and it says it is not saved ***', await settled(() => /Not saved/.test(hint()), 5000)
+            && vr.state().recording === false && !hint().startsWith(was), hint());
+          answer = null;
+          item('set:voiceRecording').run();
+          check('...and turned on for real, it records again', await settled(() => hint() === was && vr.state().recording === true && !pill().hidden, 6000), `${hint()} ${JSON.stringify(vr.state())}`);
+          const kid = () => item('person:kid'), kidWas = String(kid()?.hint || '');
+          answer = async () => new Response('{}', { status: 403 });
+          kid().run();
+          check('*** "This is a kid" in the screen’s menu, refused: as it was, and says so ***', await settled(() => /Not saved/.test(kid()?.hint || ''), 5000)
+            && kid().hint.startsWith(kidWas) && kid().value === false, kid()?.hint);
+        } finally { window.fetch = real; }
+      }
       // ---- 1a. STATUS ICONS (2026-10-14, status_icons.js): the strip says what hears, the whole time.
       const glyph = (id) => wbox.querySelector(`.kiosk .live-notices > .status-icons [data-status="${id}"]`);
       check('*** status icons: the strip is the FIRST row of the notice column, and recording has its glyph ***',
@@ -4619,7 +4658,10 @@ const toTab = (m, id) => {
     check('*** the menu has a row for what is on the big screen ***', !!spotRow() && /big screen/.test(spotRow().label) && /Photos/.test(spotRow().hint || ''), JSON.stringify(spotRow()));
     pk.menu.close();
     pk.menu.open(); spotRow()?.run?.();
-    check('*** pressing it puts the next panel there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
+    const inList = () => document.querySelector(`.chp-dialog [data-chp-pick="${sTrivia.id}"]`);      // its list: each panel on the way used to be put there
+    check('pressing it opens the list, and nothing has moved yet', await settled(() => !!inList(), 4000) && onScreen(sPhotos.id));
+    inList()?.click();
+    check('*** taking a panel puts it there, and the two change places ***', await settled(() => onScreen(sTrivia.id) && !!proot.querySelector(`.k-cell[data-slot="0"] .k-mod`), 4000));
     check('...and it is saved', await pollAsync(async () => (await readSettings(S)).kiosk?.layout?.placed?.[0]?.id === sTrivia.id));
     const signRow = () => pk.menu.items().find((r) => r.id === 'signs:shows');
     const rsNow = () => proot.querySelector('.rs-mount[data-spot="screen"]')?.closest('.rs');
@@ -4952,13 +4994,31 @@ const toTab = (m, id) => {
       await remote(S.id, moveIn(a.id, { x: 85 }));
       check(`(setup, ${c.tag}) the screen heard the clashing move`, await pollAsync(() => placedOf(docNow())[a.id]?.x === 85 && shownX(a.id) === 85),
         JSON.stringify(placedOf(docNow())[a.id]));
+      // (2026-12-30) The windows show that move, so a move made from there is a new one, and it is kept.
+      check(`*** ...(${c.tag}) and the edit windows show A where it was put there ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       ed.model.select(a.id);
-      ed.model.set('x', 10);
-      await sleep(900);                                     // the write's debounce and its PUT
+      ed.model.set('x', 60);
+      check(`*** ${c.name}: a move of A made after that is saved ***`, await pollAsync(async () => (await savedPlaced())[a.id]?.x === 60) && !k.note(), `${JSON.stringify(await savedPlaced())} ${k.note()}`);
+      await sleep(400);
+      // The clash: the other device's move is saved while this screen's own is on its way, so neither has heard of the other.
+      const realFetch = window.fetch;
+      let letGo, holding = false;
+      const go = new Promise((r) => { letGo = r; });
+      window.fetch = async (url, init = {}) => {
+        if (!holding && init.method === 'PUT' && String(url).includes(urlOf(S.id))) { holding = true; await go; }
+        return realFetch(url, init);
+      };
+      try {
+        ed.model.set('x', 10);
+        check(`(setup, ${c.tag}) this screen's move is on its way`, await pollAsync(() => holding));
+        await remote(S.id, moveIn(a.id, { x: 85 }));
+      } finally { window.fetch = realFetch; letGo(); }
+      await sleep(900);                                     // the refused PUT, and the merged one
       const after = await savedPlaced();
       check(`*** ${c.name}: a clash keeps the other device's place for A on the server (B's stays) ***`,
         after[a.id]?.x === 85 && after[b.id]?.x === 20, JSON.stringify(after));
       check(`...(${c.tag}) the screen shows A there`, await pollAsync(() => shownX(a.id) === 85), String(shownX(a.id)));
+      check(`*** ...(${c.tag}) and so do the edit windows ***`, await pollAsync(() => ed.model.item(a.id).x === 85), String(ed.model.item(a.id).x));
       check(`*** ...(${c.tag}) and the quiet line says the move made here was not kept ***`,
         await pollAsync(() => /not kept/.test(k.note() || '') && /the layout/.test(k.note() || '') && /another device/.test(k.note() || ''), 4000),
         String(k.note()));
@@ -5887,6 +5947,8 @@ const toTab = (m, id) => {
     check('*** a screen with Rhythm tiles: "can flash quickly" over that panel, once - and none over the clock ***',
       await settled(() => notes().length === 1, 6000) && /Rhythm tiles can flash quickly/.test(notes()[0].textContent),
       notes().map((n) => n.textContent).join(' | '));
+    [...notes()[0].querySelectorAll('button')].find((b) => b.textContent === 'Flash limit').click();
+    check('*** its "Flash limit" opens the settings at that row ***', await settled(() => fk.menu.isOpen() && fk.menu.focusId() === 'set:flashLimitPerSecond', 3000), String(fk.menu.focusId()));
     fk.destroy();
     froot.replaceChildren();
     fk = await mountKiosk(froot, { user: USER, profileId: fs.id, profiles: fProfiles, bus: createBus() });

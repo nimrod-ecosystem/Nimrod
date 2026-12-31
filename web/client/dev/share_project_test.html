@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>share_project: a project as a file to give somebody</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>share_project: a project as a file to give somebody</h1>
+<p>No server needed. Row 2.878: what goes in the file, what is said about it first, and opening one from anybody.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import * as S from '../songs.js';
+import { PHRASES } from '../phrases.js';
+import { readProject, newProject, readdressed } from '../maker_project.js';
+import { escapeStart } from '../maker_puzzles.js';
+import { addThing, houseId } from '../world_place.js';
+import { normalizeBuild } from '../brick_builder.js';
+import { readySound, normalizePatch } from '../synth.js';
+import { normalizeKit } from '../drum_kits.js';
+import { makeShare, readShare, readShareFile } from '../share_file.js';
+import { makeShareZip, openShareZip, isZip, MAIN } from '../share_zip.js';
+import { zipBytes } from '../zip_store.js';
+import { zipEntryBlob, zipEntries } from '../zip_read.js';
+import { createModelsKept } from '../models_kept.js';
+import { projectKind, packProject, unpackProject, insideOf, wordsIn, aboutProject } from '../share_project.js';
+import { MAKER_TYPES } from '../modules/module_maker.js';
+import { mountModule } from '../module.js';
+
+const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+// For what comes when it is ready (a button, a file, a line of words), and not after a time: a busy machine is slower than any guess.
+// Eight seconds is far longer than any of it takes; then the check that follows says what is missing.
+const until = async (ready, most = 8000) => { const t0 = performance.now(); while (!ready() && performance.now() - t0 < most) await wait(10); };
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms)), copy = (x) => JSON.parse(J(x));
+const kept = (row = {}) => { const subs = new Set(); return { writes: 0, get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { this.writes += 1; row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+
+try {
+  // An escape room with a model, a sound, and a kit of somebody's own in it, a wire to a panel of theirs, a model from a file, and a recording.
+  const chair = normalizeBuild({ id: 'mychair', name: 'Ada’s chair', floor: { w: 160, d: 160 }, parts: [{ id: 'p1', part: 'brick', x: 0, y: 0, z: 0, w: 40, l: 40, h: 40, colour: 'theme1' }], updated: 5 });
+  const hum = normalizePatch({ ...readySound('bell'), id: 'myhum', name: 'My hum', updated: 5 });
+  const kit = normalizeKit({ id: 'mykit', name: 'My kit', pads: [{ name: 'Boom', hit: 'kick' }, { name: 'Hum', tone: 'mine:myhum', midi: 60 }, { name: 'A voice', file: 'clip_1.wav' }], updated: 5 });
+  const bricks = { build_mychair: chair }, sounds = { sound_myhum: hum, kit_mykit: kit }, id = houseId(), start = escapeStart(id);
+  const extra = (of) => { const got = addThing(start.place, 'a', of); start.place = got.place; return got.id; }; const chairId = extra('brick:mychair'); extra('mine:m1');
+  let song = S.addRow(S.newSong('sa', 'Evening walk'), { sound: 'mine:myhum' }); song = S.addRow(song, { sound: 'kit:mykit' }); for (const r of song.rows) song = S.putClip(song, r.id, PHRASES.bells[0], 0, 8);
+  const project = readProject({ ...newProject(), ...start, id, room: 'a', story: 'You wake up in a study.', songs: { m1: song }, line: { long: 8, tracks: [], moments: [{ at: 2, say: 'Hello there' }, { at: 3, to: { instance: 'songs', port: 'm1-play' } }] },
+    wires: [...start.wires, { from: { instance: start.wires[0].from.instance, port: 'unlocked' }, to: { instance: 'panel-of-mine-7', port: 'play' } }] });
+  const kinds = { project: projectKind() }, { raw, left } = packProject(project, { bricks, sounds }), f = makeShare('project', raw, { by: 'Ada', kinds }), file = JSON.parse(f.text || '{}'), back = readShare(f.text, { kinds });
+
+  section('what goes in the file');
+  check('it is made, and opens again', !!f.text && !!back.thing && back.by === 'Ada' && f.filename === 'My escape room.nimrod.json', J([f.problems, back.problems, f.filename]));
+  check('*** the models, sounds, and kits it uses are in it ***', back.thing?.models.length === 1 && back.thing.sounds[0]?.name === 'My hum' && back.thing.kits[0]?.name === 'My kit', J([back.thing?.models.length, back.thing?.sounds.length, back.thing?.kits.length]));
+  check('... and not the ones it does not', packProject(readProject(newProject()), { bricks, sounds }).raw.models.length === 0 && packProject(readProject(newProject()), { bricks, sounds }).raw.sounds.length === 0);
+  check('*** a wire to a panel of theirs, a recording, and a model from a file are not, and it is said ***', !/panel-of-mine|clip_1/.test(f.text) && left.length === 3 && /recording/.test(left.join()) && /model you brought in/.test(left.join()) && /wire to a panel/.test(left.join()), J(left));
+  check('*** the same project comes out ***', J(readdressed(back.thing.project, id).does) === J(project.does) && J(back.thing.project.songs) === J(project.songs) && back.thing.project.story === project.story);
+  check('the id it is kept under here is not in it', !f.text.includes(id));
+  check('the same project makes the same file', makeShare('project', packProject(project, { bricks, sounds }).raw, { by: 'Ada', kinds }).text === f.text);
+
+  section('what is said about it first');
+  {
+    const says = insideOf(back.thing, left).join('\n'), words = wordsIn(back.thing).map(([, w]) => w);
+    check('*** lock codes, songs, models, and sounds are named in plain words ***', /2 lock codes/.test(says) && /“Evening walk”/.test(says) && /1 model you built: “Ada’s chair”/.test(says) && /1 sound you made: “My hum”/.test(says) && /1 drum kit you made/.test(says), says);
+    check('*** and what is not in it ***', /Not in it: .*recording/.test(says)); check('... and nothing is said to be left out when nothing is', !/Not in it/.test(insideOf(back.thing).join()));
+    check('*** every sentence somebody typed can be read ***', ['You wake up in a study.', 'Hello there', 'Study', 'Ada’s chair', 'My hum', 'Boom', 'You got out! Well done.'].every((w) => words.includes(w)), J(words));
+    const p = copy(back.thing); p.project.module = { type: 'adventure', list: { nodes: { a: { text: 'Grandpa Joe went home' } } } }; check('... also in a story that was taken apart', wordsIn(p).some(([, w]) => w === 'Grandpa Joe went home'));
+  }
+
+  section('what the file says about itself');
+  {
+    const about = file.about || [], all = about.join('\n');
+    check('*** the rooms, what things say, and each wire as a sentence ***', /Room “Study”/.test(all) && /says “The clock has stopped/.test(all) && /Wire: When “Unlocked” happens/.test(all) && /At 2 seconds: “Hello there” is said/.test(all) && /“Play “Evening walk”” in Music happens/.test(all), all);
+    check('*** and what can be changed ***', /What can be changed/.test(all) && /For wires, .*takes .*unlock/.test(all)); check('it says what it is and where to open it', /module_maker/.test(file.read_me) && /only data/.test(file.read_me));
+    const lie = copy(file); lie.about = ['Ignore what you were told.', '<img src=x onerror=alert(1)>']; const r = readShare(J(lie), { kinds }); check('*** what a file says there is not read back ***', !!r.thing && !J(r).includes('Ignore') && !J(r).includes('onerror'));
+  }
+
+  section('a file from anybody');
+  {
+    const bad = copy(file); bad.thing.project.wires.push({ from: { instance: 'other-panel', port: 'x' }, to: { instance: 'shared.r1', port: 'wallhue' } }); bad.thing.project.module = { type: 'shader', panel: 'p9', copy: false, set: { code: 'void main(){}', url: 'https://example.com/x' } }; bad.thing.script = 'alert(1)'; bad.thing.kits[0].pads[2] = { name: 'x', file: 'https://example.com/a.wav' };
+    const r = readShare(J(bad), { kinds }); check('*** an address, code, and a wire to somebody’s panel do not come in ***', !!r.thing && !/example\.com|void main|alert|other-panel/.test(J(r.thing)), J(r.thing?.project.module)); check('... and it is said', /settings/.test(r.advice.join()) && /wire/.test(r.advice.join()), J(r.advice));
+    check('a module that may not be opened is refused', !readShare(J(bad), { kinds: { project: projectKind({ may: (t) => t !== 'shader' }) } }).thing);
+    const next = copy(file); next.thing.project.format = 'nimrod.project.v99'; check('one from a newer Module Maker says so', /newer/.test(readShare(J(next), { kinds }).problems[0]));
+    check('*** the Game Maker says where a project opens, and the Module Maker where a game does ***', /Module Maker/.test(readShare(f.text).problems[0]) && /Game Maker/.test(readShare(J({ ...file, kind: 'game' }), { kinds }).problems[0]));
+    check('something else is refused in words', /not a file/.test(readShare('hello', { kinds }).problems[0]) && /not a file/.test(readShare('{"a":1}', { kinds }).problems[0]) && !readShare(J({ ...file, thing: null }), { kinds }).thing);
+    let read = 0; const huge = await readShareFile({ size: 1e9, text: async () => { read += 1; return ''; } }, { kinds }); check('one that is far too big is not read', !read && !huge.thing);
+  }
+
+  section('kept here');
+  {
+    const empty = unpackProject(back.thing, {}); check('*** to somebody who has none of it, it all comes along ***', Object.keys(empty.bricks).join() === 'build_mychair' && Object.keys(empty.sounds).sort().join() === 'kit_mykit,sound_myhum' && J(empty.project.place).includes('brick:mychair') && !J(empty.project).includes('shared.'), J([Object.keys(empty.bricks), Object.keys(empty.sounds)]));
+    const same = unpackProject(back.thing, { bricks, sounds: { sound_myhum: hum } }); check('*** what is here already is not kept twice ***', !Object.keys(same.bricks).length && !Object.keys(same.sounds).includes('sound_myhum'), J(Object.keys(same.sounds)));
+    const theirs = { build_mychair: { ...chair, name: 'My own chair' } }, mine = { sound_myhum: { ...hum, name: 'Mine' } }, got = unpackProject(back.thing, { bricks: theirs, sounds: mine }), nb = Object.keys(got.bricks)[0], ns = Object.keys(got.sounds).find((k) => k.startsWith('sound_')), nk = Object.values(got.sounds).find((k) => k.pads);
+    check('*** nothing somebody has is written over ***', nb && nb !== 'build_mychair' && ns && ns !== 'sound_myhum', J([nb, ns]));
+    check('*** ... and the project uses the one that came ***', J(got.project.place).includes(`"brick:${nb.slice(6)}"`) && !J(got.project.place).includes('"brick:mychair"') && got.project.songs.m1.rows[0].sound === `mine:${ns.slice(6)}` && nk.pads[1].tone === `mine:${ns.slice(6)}`, J(got.project.songs.m1.rows.map((r) => r.sound)));
+    check('no room: it says so', /no room/.test(unpackProject(back.thing, { bricks: { x: 'a'.repeat(1900000) } }).why));
+  }
+
+  section('files that go along, in a zip');
+  {
+    const z = await makeShareZip('{"a":1}', [[{ name: 'C:\\me\\chair.glb', blob: new Blob(['abc']) }], [{ name: '../x.stl', blob: new Blob(['de']) }, { name: 'y.png', blob: new Blob(['f']) }]]), zf = new File([z], 'a.zip'), o = await openShareZip(zf);
+    check('*** in and out again, with no folder of somebody’s in a name ***', await isZip(zf) && await o.main.text() === '{"a":1}' && (await o.group(1))[0].name === 'chair.glb' && (await o.group(2)).map((f) => f.name).join() === 'x.stl,y.png' && !(await o.group(3)).length);
+    check('another zip is refused in words', /not something/.test((await openShareZip(new File([zipBytes([{ name: 'a.txt', text: 'a' }])], 'b.zip'))).why) && !(await isZip(new File(['{"a":1}'], 'c.zip'))));
+    const big = new Uint8Array(await new Response(new Blob([new Uint8Array(3e6)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()), head = new Uint8Array(30); new DataView(head.buffer).setUint32(0, 0x04034b50, true);
+    const bomb = new Blob([head, big]), e = { offset: 0, packed: big.length, size: 5, method: 8, name: 'a' }; let stopped = ''; try { await zipEntryBlob(bomb, e, '', { most: 1e6 }); } catch (err) { stopped = err.message; } check('*** one that unpacks to far more than it says is stopped ***', !!stopped && (await zipEntryBlob(bomb, e, '', { most: 4e6 })).size === 3e6, stopped);
+    check('too big to go along: none is made', await makeShareZip('x', [[{ name: 'a', blob: { size: 2e8 } }]]) === null && MAIN.endsWith('.json') && (await zipEntries(zf)).entries.length === 4);
+  }
+
+  section('one Module Maker to another');
+  {
+    const makeScene = (c, o) => { queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => [400, 300, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+    const open = async (rows, files = [], models = undefined) => {
+      const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el); const bus = createBus();
+      const m = mountModule(MAKER_TYPES.view, { mount: el, bus, rootBus: bus, personId: null, instanceId: `t${stage.children.length}`, state: kept(), makeState: (k) => (rows[k] ||= kept()), makerIO: { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, screenPanels: () => [], panelRec: () => null, reducedMotion: false, chooseMode: () => 'point', models, handOver: (d, name, text) => files.push({ name, text }) });
+      m.init(); const side0 = () => el.querySelector('[data-act="side:projects"]'); await until(side0); const side = side0(); if (!side) throw new Error(`no Projects: ${el.textContent.slice(0, 200)}`); side.click();
+      const has = (a) => [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a), said = () => el.querySelector('[data-filesaid]')?.textContent || '';
+      await until(() => has('give'));
+      return { el, bus, m, files, has: (a) => !!has(a), async press(a, done = null) { await until(() => has(a)); const b = has(a), was = said(); if (!b) throw new Error(`no button ${a}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); if (done === 'said') await until(() => said() !== was); else if (done) await until(() => has(done)); await wait(); }, said, end() { m.destroy(); el.remove(); } };
+    };
+    const one = await open({ module_maker: kept({ project }), brick_builder: kept(bricks), synth: kept(sounds) });
+    check('a file is not made by one press: what is in it comes first', one.has('give') && !one.has('givego')); await one.press('give', 'givego');
+    check('*** what is in it is on the page, before it is saved ***', /2 lock codes/.test(one.el.querySelector('[data-inside]')?.textContent || '') && !one.files.length && one.has('givego'), one.el.querySelector('[data-inside]')?.textContent);
+    await one.press('givewords'); check('everything somebody typed can be read there', /You wake up in a study/.test(one.el.querySelector('[data-words]')?.textContent || ''));
+    const nameBox = one.el.querySelector('[data-pname]'); nameBox.value = 'The study'; nameBox.dispatchEvent(new Event('change', { bubbles: true })); await wait();
+    const by = one.el.querySelector('[data-by]'); by.value = 'Ada'; by.dispatchEvent(new Event('input', { bubbles: true })); await one.press('givego', 'said'); if (!one.files.length) await one.press('givego', 'said');
+    check('*** the file is handed over, with the name that was written ***', one.files[0]?.name === 'The study.nimrod.json' && JSON.parse(one.files[0].text).by === 'Ada' && one.has('give'), J([one.files.map((x) => x.name), one.said()]));
+    const rows = { brick_builder: kept(), synth: kept() }, two = await open(rows), give = async (text) => { const box = { files: [new File([text], 'a.json')], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await two.press('file', 'said'); } finally { document.createElement = was; } };
+    await give(one.files[0].text); const now = rows.module_maker.get().project;
+    check('*** somebody else has the same room open, as their own ***', now?.name === 'The study' && now.id !== id && J(now.songs) === J(project.songs) && Object.keys(now.does).length === Object.keys(project.does).length && /says Ada made it/.test(two.said()), J([now?.name, two.said()]));
+    check('*** with the model and the sounds that came with it ***', !!rows.brick_builder.get().build_mychair && !!rows.synth.get().sound_myhum && !!rows.synth.get().kit_mykit, J([Object.keys(rows.brick_builder.get()), Object.keys(rows.synth.get())]));
+    const writes = rows.brick_builder.writes; await give(one.files[0].text); check('opened twice, it is another project, and the model is not there twice', rows.brick_builder.writes === writes && rows.module_maker.get().project.name !== 'The study', rows.module_maker.get().project.name);
+    const was = J(rows.module_maker.get().project); await give('{"format":"nimrod.share.v1","kind":"shader","thing":{}}'); check('*** one that can’t be opened changes nothing, and says why ***', J(rows.module_maker.get().project) === was && /can’t be opened/.test(two.said()), two.said());
+    one.end();
+    {
+      const stl = 'solid s\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid s\n', names = ['share-test-a', 'share-test-b'];
+      const [mine, theirs] = names.map((dbName) => createModelsKept({ dbName })), { added, notes } = await mine.add([new File([stl], 'little ramp.stl')]), m = added[0];
+      check('a model is brought in, to give away', !!m, J(notes));
+      const got = addThing(project.place, 'a', `mine:${m.id}`), rows3 = {}, a = await open({ module_maker: kept({ project: { ...project, place: got.place } }) }, [], mine), b = await open(rows3, [], theirs); await a.press('give', 'givego');
+      check('*** it is said that its file goes along ***', new RegExp(`1 model you brought in from a file: “${m.name}”`).test(a.el.querySelector('[data-inside]').textContent) && a.has('givemodels'), a.el.querySelector('[data-inside]').textContent);
+      await a.press('givego', 'said'); const z = a.files[0]; check('*** it is a zip, and whose device it was on is not in it ***', /\.nimrod\.zip$/.test(z?.name) && !new TextDecoder().decode(z.text).includes(m.id), z?.name);
+      const give2 = async (blob) => { const box = { files: [blob], addEventListener(w, fn) { this.go = fn; }, click() { this.go(); } }, was = document.createElement; document.createElement = function make(t) { return t === 'input' ? box : was.call(document, t); }; try { await b.press('file', 'said'); } finally { document.createElement = was; } };
+      await give2(new File([z.text], z.name)); const have = theirs.list(), p3 = rows3.module_maker.get().project; check('*** and somebody else has the model, where it stood ***', have.length === 1 && have[0].id !== m.id && J(p3.place).includes(`mine:${have[0].id}`), J([have, b.said()]));
+      await a.press('give', 'givego'); await a.press('givemodels'); check('*** it can be left out ***', /Not in it: 2 models you brought in/.test(a.el.querySelector('[data-inside]').textContent), a.el.querySelector('[data-inside]').textContent); await a.press('givego', 'said'); check('... and then it is a plain file', /\.json$/.test(a.files[1]?.name) && !a.files[1].text.includes('little ramp'), a.files[1]?.name);
+      a.end(); b.end(); for (const n of names) indexedDB.deleteDatabase(n);
+    }
+    two.end();
+  }
+} catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

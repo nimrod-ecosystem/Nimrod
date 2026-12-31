@@ -1,0 +1,1308 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "facts",
+ "name": "Han China",
+ "generated": "2026-12-28",
+ "items": [
+  {
+   "kind": "fact",
+   "text": "Farmers in Han China had an iron seed drill with three legs, pulled by oxen. It planted seeds in straight rows, so nobody had to scatter them by hand. It was in use by the 100s BC.",
+   "topic": "inventions",
+   "note": "The source says \"by the 2nd century BCE\", so it may be older.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.stdaily.com/web/English/2023-09/12/content_1935388.html",
+     "title": "Louche: Ancestor of the Modern Seed Drill",
+     "publisher": "Science and Technology Daily"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "farming",
+    "iron",
+    "tools",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__001",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0200",
+    "to": "-0101",
+    "precision": "century",
+    "source": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.stdaily.com/web/English/2023-09/12/content_1935388.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Tomb pictures in China from the 100s show people hauling goods with a wheelbarrow. Writing from up to 200 years earlier mentions a cart that may be one too.",
+   "topic": "inventions",
+   "note": "The older writing calls it a \"deer cart\". Historians are not sure it had one wheel.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Wheelbarrow",
+     "title": "Wheelbarrow",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "transport",
+    "tools",
+    "wood",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__002",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0101",
+    "to": "0200",
+    "precision": "century",
+    "source": "https://en.wikipedia.org/wiki/Wheelbarrow"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://en.wikipedia.org/wiki/Wheelbarrow",
+    "problem": "The early writing mentions a 'deer cart' that may have been a wheelbarrow, so it is not sure evidence. The sure evidence is tomb pictures from the 100s.",
+    "fix": "Led with the pictures, and said the older writing may mean a wheelbarrow."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The oldest known piece of paper is part of a map. It was found in a tomb at Fangmatan in China and was made between 179 and 141 BC.",
+   "topic": "inventions",
+   "note": "Paper this old was coarse. It was mostly used for wrapping things.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://baike.baidu.com/en/item/Fangmatan%20Tomb%20Complex/108709",
+     "title": "Fangmatan Tomb Complex",
+     "publisher": "Baidu Baike"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "paper",
+    "maps",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__003",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0179",
+    "to": "-0141",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://baike.baidu.com/en/item/Fangmatan%20Tomb%20Complex/108709",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the year 105, a Chinese court official named Cai Lun announced a better way to make paper. He used tree bark, hemp waste, old rags, and fishing nets.",
+   "topic": "inventions",
+   "note": "Paper already existed. His was a better process, and it took the place of bamboo and wooden strips.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cai_Lun",
+     "title": "Cai Lun",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.newworldencyclopedia.org/entry/Cai_Lun",
+     "title": "Cai Lun",
+     "publisher": "New World Encyclopedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "paper",
+    "writing",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__004",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0105",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Cai_Lun"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.newworldencyclopedia.org/entry/Cai_Lun",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Salt workers in Han China dug wells to reach salty water underground. Tomb pictures show a tall tower where workers hauled it up in buckets, and the salt was boiled out over a fire.",
+   "topic": "inventions",
+   "note": "The pictures are on tomb bricks from Sichuan, from the later part of the Han (AD 25 to 220). Deep drilling for salt water came about 800 years later.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://books.openedition.org/pufc/25767?lang=en",
+     "title": "Types of Fuel used in the Salt Works of Sichuan and Yunnan in South-western China: A Historical Overview",
+     "publisher": "Presses universitaires de Franche-Comté"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "salt",
+    "mining",
+    "wells",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__005",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0202",
+    "to": "0220",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://books.openedition.org/pufc/25767?lang=en",
+    "problem": "Wikipedia says the wells were drilled, hundreds of feet deep or more. A history of Sichuan salt says the Han pictures show dug shaft wells, and that drilling for brine began in the mid-1000s.",
+    "fix": "Said the wells were dug, and took out the depth."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around AD 20, the Chinese writer Huan Tan described using water power to pound grain. People used to do that job with their feet, working a hammer that tilted.",
+   "topic": "inventions",
+   "note": "Some historians think the first water-powered pounders were simple water levers, not hammers turned by a wheel.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Trip_hammer",
+     "title": "Trip hammer",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.stdaily.com/web/English/2023-10/09/content_1938276.html",
+     "title": "Water-powered Trip Hammer for Husking",
+     "publisher": "Science and Technology Daily"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "water power",
+    "farming",
+    "machines",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__006",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0020",
+    "precision": "year",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Trip_hammer"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://en.wikipedia.org/wiki/Trip_hammer",
+    "problem": "The word list's own line, in the edition read, names the hammer but says nothing about water. Huan Tan, writing about AD 20, is the clear early mention of water power.",
+    "fix": "Moved the fact from the word list (40 BC) to Huan Tan (about AD 20)."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 117 BC, the Han government took over the iron business. Only the state was allowed to run it.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty",
+     "title": "Science and technology of the Han dynasty",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://donwagner.dk/EncIt/EncIt.html",
+     "title": "Ferrous metallurgy in Han China",
+     "publisher": "Donald B. Wagner"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "iron",
+    "trade",
+    "government",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__007",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0117",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://donwagner.dk/EncIt/EncIt.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 81 BC, scholars and officials argued at the Chinese court about whether the government should control salt and iron. The debate was written down, and people still read it.",
+   "topic": "history",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Discourses_on_Salt_and_Iron",
+     "title": "Discourses on Salt and Iron",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.chinaknowledge.de/Literature/Diverse/yantielun.html",
+     "title": "Yantielun",
+     "publisher": "ChinaKnowledge.de"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "salt",
+    "iron",
+    "government",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__008",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0081",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Discourses_on_Salt_and_Iron"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.chinaknowledge.de/Literature/Diverse/yantielun.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Zhang Qian left the Han court in 138 BC to find allies in the west. He was captured on the way and held for years, but he got home around 125 BC with news of lands China knew little about.",
+   "topic": "history",
+   "note": "Some sources say he got home in 126 BC. What he reported helped open the trade routes now called the Silk Road.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Zhang_Qian",
+     "title": "Zhang Qian",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.chinaknowledge.de/History/Han/personszhangqian.html",
+     "title": "Zhang Qian",
+     "publisher": "ChinaKnowledge.de"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "explorers",
+    "Silk Road",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__009",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0138",
+    "to": "-0125",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Zhang_Qian"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.chinaknowledge.de/History/Han/personszhangqian.html",
+    "problem": "Sources disagree about the year Zhang Qian got home: 126 or 125 BC.",
+    "fix": "Said about 125 BC, and put both years in the note."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Work on the walls of Chang'an, the Han capital, was finished in 190 BC. Twice, more than 140,000 men and women were called up to build them, for 30 days each time.",
+   "topic": "history",
+   "note": "The Book of Han counts 146,000 people the first time and 145,000 the second, and 20,000 convicts besides. Some sources say 191 BC.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Chang'an",
+     "title": "Chang'an",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://24histories.com/hanshu/003",
+     "title": "Volume 2: Annals of Emperor Hui (Book of Han)",
+     "publisher": "24 Histories"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "cities",
+    "building",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__010",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0190",
+    "precision": "year",
+    "source": "https://24histories.com/hanshu/003"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://24histories.com/hanshu/003",
+    "problem": "The Book of Han has the walls finished in the ninth month of Emperor Hui's fifth year, which is 190 BC, not 191. It also gives the number of workers for each of two call-ups.",
+    "fix": "Changed the year to 190 BC, and gave the two call-ups."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "China got a new calendar in 104 BC. The historian Sima Qian helped make it. A later version, from about AD 5, is the oldest Chinese calendar system whose full instructions have survived.",
+   "topic": "science",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Sima_Qian",
+     "title": "Sima Qian",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.chinaknowledge.de/History/Han/personssimaqian.html",
+     "title": "Sima Qian",
+     "publisher": "ChinaKnowledge.de"
+    },
+    {
+     "url": "https://shs.hal.science/halshs-01333536/document",
+     "title": "Mercury and the Case for Plural Planetary Traditions in Early Imperial China",
+     "publisher": "Daniel Patrick Morgan, on HAL"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "calendars",
+    "math",
+    "astronomy",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__011",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0104",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Sima_Qian"
+   },
+   "note": "The calendar of 104 BC is called the Taichu, and the later one the Triple Concordance.",
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://shs.hal.science/halshs-01333536/document",
+    "problem": "The oldest Chinese calendar system whose full instructions survive is the next one, from about AD 5, which was built on this one.",
+    "fix": "Said that instead."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Under Emperor Wu, who ruled from 141 to 87 BC, the Han government had an office for music. It collected songs, and poems in that style are still called by its name, yuefu.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Yuefu",
+     "title": "Yuefu",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.chinaknowledge.de/Literature/Poetry/yuefu.html",
+     "title": "yuefu, songs of the Music Bureau",
+     "publisher": "ChinaKnowledge.de"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "music",
+    "poetry",
+    "han china"
+   ],
+   "difficulty": "medium",
+   "id": "facts__place-han-china__012",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0141",
+    "to": "-0087",
+    "precision": "year",
+    "source": "http://www.chinaknowledge.de/Literature/Poetry/yuefu.html"
+   },
+   "note": "An older office of music existed before the Han. Sources give 120 BC or 112 BC for Emperor Wu's.",
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.chinaknowledge.de/Literature/Poetry/yuefu.html",
+    "problem": "The office was not new in 112 BC. There was one under the Qin before the Han, and sources give different years for Emperor Wu's.",
+    "fix": "Took out the year, and tied it to Emperor Wu's reign."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A silk banner painted with dragons, heaven, and earth lay over the coffin of a Chinese noblewoman, Xin Zhui, for about 2,100 years. Her tomb at Mawangdui was dug up in the 1970s.",
+   "topic": "art",
+   "note": "168 BC is the date of the tomb beside hers. Hers is from about the same time.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Mawangdui",
+     "title": "Mawangdui",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.art-and-archaeology.com/china/hunan/pm02.html",
+     "title": "Funeral Banner of Lady Dai",
+     "publisher": "Art and Archaeology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "silk",
+    "painting",
+    "archaeology",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__013",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0168",
+    "precision": "decade",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Mawangdui"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.art-and-archaeology.com/china/hunan/pm02.html",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A bronze horse made in China in the 100s gallops with one hoof on a flying bird. It was found in a tomb in Gansu in 1969.",
+   "topic": "art",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Flying_Horse_of_Gansu",
+     "title": "Flying Horse of Gansu",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://chinaheritageguide.com/artifacts/bronze-galloping-horse",
+     "title": "Bronze Galloping Horse",
+     "publisher": "China Heritage Guide"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "bronze",
+    "horses",
+    "sculpture",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__014",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0101",
+    "to": "0200",
+    "precision": "century",
+    "about": true,
+    "source": "https://en.wikipedia.org/wiki/Flying_Horse_of_Gansu"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://chinaheritageguide.com/artifacts/bronze-galloping-horse",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A woman, Ban Zhao, helped finish one of the great histories of China. Her brother Ban Gu died in the year 92 before it was done, and the book was complete by 111.",
+   "topic": "history",
+   "note": "Their father started the work that became the Book of Han. A scholar named Ma Xu helped with the part about astronomy.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Book_of_Han",
+     "title": "Book of Han",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "http://www.chinaknowledge.de/History/Han/personsbanzhao.html",
+     "title": "Ban Zhao",
+     "publisher": "ChinaKnowledge.de"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "writers",
+    "women",
+    "books",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "id": "facts__place-han-china__015",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0092",
+    "to": "0111",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Book_of_Han"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "http://www.chinaknowledge.de/History/Han/personsbanzhao.html",
+    "problem": "Ban Zhao did not finish it alone. Ma Xu worked on the part about astronomy.",
+    "fix": "Said she helped finish it, and named Ma Xu in the note."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Four small wooden looms were found in a Chinese tomb in 2013. They are models of machines that could be set up to weave the same pattern again and again, and they are the earliest pattern looms known.",
+   "topic": "inventions",
+   "note": "The tomb is at Laoguanshan in Chengdu. Small wooden figures of weavers were found with the looms.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/product/50DDD53B5889E6FF4C88FD75F0271C33/core-reader",
+     "title": "The earliest evidence of pattern looms: Han Dynasty tomb models from Chengdu, China",
+     "publisher": "Antiquity, Cambridge University Press"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/smart-news/model-looms-are-missing-link-chinas-textile-history-180962990/",
+     "title": "Model Looms Are Missing Link in China's Textile History",
+     "publisher": "Smithsonian Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "weaving",
+    "silk",
+    "machines",
+    "archaeology",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "silk thread",
+    "woodworking",
+    "simple looms"
+   ],
+   "led_to": [
+    "patterned silk traded along the Silk Road",
+    "later pattern looms"
+   ],
+   "links_from": {
+    "needs": "inference",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__016",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0150",
+    "to": "-0101",
+    "precision": "decade",
+    "about": true,
+    "source": "https://www.cambridge.org/core/product/50DDD53B5889E6FF4C88FD75F0271C33/core-reader"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.smithsonianmag.com/smart-news/model-looms-are-missing-link-chinas-textile-history-180962990/",
+    "problem": "Patterned silk came before these looms. The paper dates some to the Warring States period, so these looms did not lead to it.",
+    "fix": "Changed that link to the silk traded along the Silk Road, which the paper does tie to looms like these."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "By AD 2, China had 48 government offices in charge of making iron. About 30 ironworks from Han times have been dug up, and one had eight blast furnaces.",
+   "topic": "inventions",
+   "note": "The government took over the making and selling of iron in 117 BC. Counts of the offices differ by one or two. The count of ironworks is from papers published in 2013 and earlier, so more may have been found since.",
+   "sources": [
+    {
+     "url": "https://archaeology.pku.edu.cn/2013Casting-iron-in-ancient-China.pdf",
+     "title": "Casting iron in ancient China",
+     "publisher": "Han Rubin and Chen Jianli, Peking University"
+    },
+    {
+     "url": "https://donwagner.dk/EncIt/EncIt.html",
+     "title": "Ferrous metallurgy in Han China",
+     "publisher": "Donald B. Wagner"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "iron",
+    "furnaces",
+    "government",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "iron ore",
+    "charcoal",
+    "blast furnaces"
+   ],
+   "led_to": [
+    "iron farm tools",
+    "iron weapons"
+   ],
+   "links_from": {
+    "needs": "inference",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__017",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0002",
+    "precision": "year",
+    "source": "https://donwagner.dk/EncIt/EncIt.html"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://donwagner.dk/EncIt/EncIt.html",
+    "problem": "The paper puts 49 iron officials at the start of the Han. Donald Wagner's history says the government took over iron in 117 BC, and counts 48 iron offices in AD 2.",
+    "fix": "Used Wagner's count and year, and put the other count in the note."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Han iron officials sent standard patterns to different ironworks. Each works used them to make its own molds, so tools made far apart could match.",
+   "topic": "inventions",
+   "note": "The researchers compare it to an early kind of mass production.",
+   "sources": [
+    {
+     "url": "https://archaeology.pku.edu.cn/2013Casting-iron-in-ancient-China.pdf",
+     "title": "Casting iron in ancient China",
+     "publisher": "Han Rubin and Chen Jianli, Peking University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "iron",
+    "molds",
+    "factories",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "cast iron",
+    "molds that can be used again"
+   ],
+   "led_to": [
+    "many matching tools"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__018",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0202",
+    "to": "0220",
+    "precision": "year",
+    "about": true,
+    "source": "https://archaeology.pku.edu.cn/2013Casting-iron-in-ancient-China.pdf"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://archaeology.pku.edu.cn/2013Casting-iron-in-ancient-China.pdf",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Iron plows were slow to catch on in Han China. They cost a lot, some broke in hard soil, and an ox to pull one was a big risk for a poor family. Later the government rented out oxen or helped pay for them.",
+   "topic": "inventions",
+   "note": "The help with oxen came around the end of the Western Han or the start of the Eastern Han.",
+   "sources": [
+    {
+     "url": "https://discovery.ucl.ac.uk/id/eprint/1537421/1/Zhuang_Main%20document%20with%20full%20author%20details.pdf",
+     "title": "The cradle for the Heaven-Human Induction idealism",
+     "publisher": "University College London"
+    },
+    {
+     "url": "https://donwagner.dk/EncIt/EncIt.html",
+     "title": "Ferrous metallurgy in Han China",
+     "publisher": "Donald B. Wagner"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "farming",
+    "iron",
+    "oxen",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "cast iron",
+    "oxen",
+    "help with the cost"
+   ],
+   "led_to": [
+    "plowing with oxen in more places"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__019",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0100",
+    "to": "0100",
+    "precision": "century",
+    "about": true,
+    "source": "https://discovery.ucl.ac.uk/id/eprint/1537421/1/Zhuang_Main%20document%20with%20full%20author%20details.pdf"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://donwagner.dk/EncIt/EncIt.html",
+    "problem": "The source ties plowing with animals to more farmland in Korea, not in China. For China it says such plowing spread quickly once the government helped.",
+    "fix": "Changed what it led to."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around the year 31, a Chinese official named Du Shi had bellows built that ran on water power. A river did the hard work of blowing air into the fires that melted iron.",
+   "topic": "inventions",
+   "note": "He became governor of Nanyang in 31, so the bellows may be a little later. None of them survive, so nobody knows just what they looked like.",
+   "sources": [
+    {
+     "url": "https://www.stdaily.com/web/English/2026-11/17/content_611619.html",
+     "title": "Shuipai: World's First Water-powered Bellows",
+     "publisher": "Science and Technology Daily"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Du_Shi",
+     "title": "Du Shi",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://zxmuseum.org/exhibit/6",
+     "title": "Treasures of Ancient China: The National Museum and Imperial Beijing",
+     "publisher": "ZX Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "iron",
+    "water power",
+    "machines",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "water wheels",
+    "bellows",
+    "furnaces for cast iron"
+   ],
+   "led_to": [
+    "more iron farm tools with less labor"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__020",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0031",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.stdaily.com/web/English/2026-11/17/content_611619.html"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://zxmuseum.org/exhibit/6",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some Han farmers planted seeds in long trenches and pushed the soil back in as the plants grew. The trenches held water, kept off the wind, and took less seed.",
+   "topic": "inventions",
+   "note": "It is called ridge farming, or dai tian.",
+   "sources": [
+    {
+     "url": "https://www.ebsco.com/research-starters/history/early-chinese-agricultural-technology",
+     "title": "Early Chinese Agricultural Technology",
+     "publisher": "EBSCO"
+    },
+    {
+     "url": "https://www.clausiuspress.com/assets/default/article/2023/07/11/article_1689067263.pdf",
+     "title": "Research on the Implementation and Disappearance of the Field Substitution Method",
+     "publisher": "Journal of Sociology and Ethnology, Clausius Scientific Press"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "farming",
+    "plows",
+    "seeds",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "plows"
+   ],
+   "led_to": [
+    "bigger harvests",
+    "less seed used"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__021",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0202",
+    "to": "0220",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.ebsco.com/research-starters/history/early-chinese-agricultural-technology"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://www.clausiuspress.com/assets/default/article/2023/07/11/article_1689067263.pdf",
+    "problem": "",
+    "fix": ""
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An old Chinese math book, the Nine Chapters, solves problems with up to six unknown numbers at once. It lines the numbers up in columns, much like a method taught today.",
+   "topic": "science",
+   "note": "Historians disagree about when it was written. Its parts seem to date from about 206 BC to AD 50. The oldest notes on it that survive are from 263.",
+   "sources": [
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/Nine_chapters/",
+     "title": "Nine Chapters on the Mathematical Art",
+     "publisher": "MacTutor, University of St Andrews"
+    },
+    {
+     "url": "https://math.ucr.edu/~res/math153-2019/nine-chapters.pdf",
+     "title": "The Nine Chapters on the History of Chinese Mathematics",
+     "publisher": "Rik Brandenburg, hosted by University of California, Riverside"
+    },
+    {
+     "url": "https://public.csusm.edu/aitken_html/m330/china/ninechapters.pdf",
+     "title": "A Chinese Classic: The Nine Chapters",
+     "publisher": "Wayne Aitken, California State University San Marcos"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "math",
+    "books",
+    "han china"
+   ],
+   "difficulty": "medium",
+   "needs": [
+    "counting rods laid out in rows and columns"
+   ],
+   "led_to": [
+    "math teaching in China and nearby countries for centuries"
+   ],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__022",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0206",
+    "to": "0050",
+    "precision": "year",
+    "about": true,
+    "source": "https://mathshistory.st-andrews.ac.uk/HistTopics/Nine_chapters/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://public.csusm.edu/aitken_html/m330/china/ninechapters.pdf",
+    "problem": "No source shows that Europe's method came from this book. MacTutor says historians have no convincing answer about that. Place value was not in the source either.",
+    "fix": "Dropped the link to Europe, and used what MacTutor does say, that it became a textbook in China and nearby countries. The need is now counting rods."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Nine Chapters, a Chinese math book about 2,000 years old, uses negative numbers.",
+   "topic": "science",
+   "note": "Historians disagree about when the book was written.",
+   "sources": [
+    {
+     "url": "https://mathshistory.st-andrews.ac.uk/HistTopics/Nine_chapters/",
+     "title": "Nine Chapters on the Mathematical Art",
+     "publisher": "MacTutor, University of St Andrews"
+    },
+    {
+     "url": "https://math.ucr.edu/~res/math153-2019/nine-chapters.pdf",
+     "title": "The Nine Chapters on the History of Chinese Mathematics",
+     "publisher": "Rik Brandenburg, hosted by University of California, Riverside"
+    },
+    {
+     "url": "https://public.csusm.edu/aitken_html/m330/china/ninechapters.pdf",
+     "title": "A Chinese Classic: The Nine Chapters",
+     "publisher": "Wayne Aitken, California State University San Marcos"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "math",
+    "numbers",
+    "han china"
+   ],
+   "difficulty": "medium",
+   "needs": [
+    "counting rods",
+    "problems with several unknown numbers"
+   ],
+   "led_to": [],
+   "links_from": {
+    "needs": "source",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__023",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0206",
+    "to": "0050",
+    "precision": "year",
+    "about": true,
+    "source": "https://mathshistory.st-andrews.ac.uk/HistTopics/Nine_chapters/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://public.csusm.edu/aitken_html/m330/china/ninechapters.pdf",
+    "problem": "The link ran backward. In the book, negative numbers turn up while solving problems with several unknowns, so those problems came first.",
+    "fix": "Moved the problems to what it needed, and left what it led to empty."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 118 BC, Emperor Wu brought in a new bronze coin called the wuzhu. Coins of that kind were made for more than 700 years.",
+   "topic": "history",
+   "note": "The name means five zhu, which was its weight. A ruler named Wang Mang brought in other coins for a while in the early first century.",
+   "sources": [
+    {
+     "url": "https://www.pcgs.com/News/Wu-Zhu-One-Of-The-Longest-Lived-Coin-Types",
+     "title": "Wu Zhu: One of the Longest Lived Coin Types",
+     "publisher": "PCGS"
+    },
+    {
+     "url": "https://primaltrek.com/chinesecoins.html",
+     "title": "Chinese Coins",
+     "publisher": "Primaltrek"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "money",
+    "bronze",
+    "trade",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "bronze casting"
+   ],
+   "led_to": [
+    "one main coin in place of many kinds"
+   ],
+   "links_from": {
+    "needs": "inference",
+    "led_to": "source"
+   },
+   "id": "facts__place-han-china__024",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0118",
+    "precision": "year",
+    "source": "https://www.pcgs.com/News/Wu-Zhu-One-Of-The-Longest-Lived-Coin-Types"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://primaltrek.com/chinesecoins.html",
+    "problem": "The source does not say people trusted the coin. It says the coin caught on fast and pushed other coins out of use.",
+    "fix": "Reworded that link. Added the break under Wang Mang to the note."
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Fine Han lacquer cups often carry writing that says which workshop made them, when, and which officials were in charge. Some were found in graves in Mongolia, far from where they were made.",
+   "topic": "art",
+   "note": "The cups are from Noin Ula. They are from the Western Han.",
+   "sources": [
+    {
+     "url": "https://archaeology.nsc.ru/en/publications/jr-aeae-en/11-39-4/annot-08/",
+     "title": "Lacquer Cups of the Western Han Dynasty (Noin Ula, Mongolia): An Analysis of Inscriptions",
+     "publisher": "Institute of Archaeology and Ethnography, Novosibirsk"
+    },
+    {
+     "url": "https://artsandculture.google.com/asset/chinese-han-lacquer-cup/1AGl-6dn8sVOvg?hl=en",
+     "title": "Chinese Han lacquer cup",
+     "publisher": "British Museum, on Google Arts & Culture"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lacquer",
+    "workshops",
+    "writing",
+    "han china"
+   ],
+   "difficulty": "easy",
+   "needs": [
+    "lacquer from trees",
+    "workshops with many workers"
+   ],
+   "led_to": [
+    "goods that could be traced to their makers"
+   ],
+   "links_from": {
+    "needs": "inference",
+    "led_to": "inference"
+   },
+   "id": "facts__place-han-china__025",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-28"
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0202",
+    "to": "0009",
+    "precision": "year",
+    "about": true,
+    "source": "https://archaeology.nsc.ru/en/publications/jr-aeae-en/11-39-4/annot-08/"
+   },
+   "check": {
+    "by": "Claude Code (second reader)",
+    "on": "2026-12-28",
+    "source_url": "https://artsandculture.google.com/asset/chinese-han-lacquer-cup/1AGl-6dn8sVOvg?hl=en",
+    "problem": "",
+    "fix": ""
+   }
+  }
+ ]
+}

@@ -12,6 +12,7 @@
 import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createControlWalk } from '../control_walk.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { drawHowBig, drawLike } from '../how_big_draw.js';
 import { RUNGS, EVERYDAY, LIGHT_YEAR, rungAt, onward, indexOf, sizeWords, besideWords, likeWords, alongAt, rungWords } from '../how_big.js';
 import { esc } from '../quiz_flow.js';
@@ -36,6 +37,7 @@ export const HB_SETTINGS = [
     options: [{ value: 0, label: 'No zoom' }, { value: 1200, label: 'Fast' }, { value: 2200, label: 'Medium' }, { value: 4500, label: 'Slow' }],
     note: 'With reduced motion on, there is no zoom.' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  PANEL_BUTTONS_FIELD,
 ];
 
 /** The settings in force, every value checked. */
@@ -162,6 +164,8 @@ registerModule(
       picEl.setAttribute('aria-label', `${RUNGS[at].name}${at ? `, drawn to scale beside ${RUNGS[at - 1].the}` : ''}`);
       mount.querySelector('[data-hb-act="prev"]').disabled = at === 0;
       mount.querySelector('[data-hb-act="next"]').disabled = at === RUNGS.length - 1;
+      // The bar's own Back and Next do the same as these two, unless a switch walks the buttons here.
+      for (const k of ['prev', 'next']) { const b = mount.querySelector(`[data-hb-act="${k}"]`); if (cfg.press === 'walk') delete b.dataset.barDoes; else b.dataset.barDoes = k; }
       if (walk?.current()?.disabled) walk.next();      // the lit button went off at an end: the light moves on
     }
     function stopZoom() { if (frame != null) clock.cancel(frame); frame = null; }
@@ -199,19 +203,25 @@ registerModule(
       const b = e.target?.closest?.('[data-hb-act]');
       if (b) { if (!b.disabled) ACTS[b.dataset.hbAct]?.(); } else if (picEl.contains(e.target)) up();
     }
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${HB_TYPE}/${v}`), walks: () => cfg.press === 'walk',
+      onCarry: () => { if (frame == null) paint(); paintLike(); } });      // more room for the pictures, or less
     return {
+      ...bar.impl,
       init() {
         ensureStyle(mount.ownerDocument);
         cfg = hbConfig(state?.get?.()); at = rungAt(state?.get?.()?.at); u = at;
         mount.innerHTML = '<div class="dyk hb" data-hb><div class="hb-body"><div class="hb-left"><div class="hb-pic" role="img"><canvas></canvas></div><div class="hb-like"></div></div>'
-          + '<div class="dyk-card" aria-live="polite"></div></div><div class="dyk-bar"><button type="button" data-hb-act="prev">Smaller</button>'
-          + '<button type="button" data-hb-act="say" data-dyk-act="say">Read it</button><button type="button" data-hb-act="next">Bigger</button></div></div>';
+          + '<div class="dyk-card" aria-live="polite"></div></div><div class="dyk-bar" data-bar-has><button type="button" data-hb-act="prev" data-bar="A smaller thing" data-bar-key="prev">Smaller</button>'
+          + '<button type="button" data-hb-act="say" data-dyk-act="say" data-bar data-bar-key="say">Read it</button><button type="button" data-hb-act="next" data-bar="A bigger thing" data-bar-key="next">Bigger</button></div></div>';
         picEl = mount.querySelector('.hb-pic'); canvasEl = mount.querySelector('canvas'); cardEl = mount.querySelector('.dyk-card'); likeEl = mount.querySelector('.hb-like');
         mount.addEventListener('click', onClick);
         walk = createControlWalk(mount.querySelector('.dyk-bar'), { follow: false });
+        bar.attach(mount.querySelector('[data-hb]')); bar.set(state?.get?.());
         words(); paint(); arm();
         for (const [t, plain] of [['select', up], ['next', up], ['prev', down]]) bus.subscribe(`${HB_TYPE}/${t}`, () => (cfg.press === 'walk' ? walk[t]() : plain()));
         state?.subscribe?.((s) => {
+          if (dead) return;
+          bar.set(s || {});
           const was = JSON.stringify(cfg); cfg = hbConfig(s || {});
           if (JSON.stringify(cfg) !== was) { if (cfg.press !== 'walk') walk.clear(); words(); if (frame == null) paint(); arm(); }
         });
@@ -219,7 +229,7 @@ registerModule(
       onResize() { paint(); paintLike(); },
       onShow() { hidden = false; paint(); paintLike(); arm(); },
       onHide() { hidden = true; stopZoom(); u = at; if (timer != null) clearT(timer); timer = null; state?.flush?.(); },
-      destroy() { dead = true; stopZoom(); if (timer != null) clearT(timer); walk?.destroy(); mount.removeEventListener('click', onClick); mount.innerHTML = ''; },
+      destroy() { dead = true; bar.destroy(); stopZoom(); if (timer != null) clearT(timer); walk?.destroy(); mount.removeEventListener('click', onClick); mount.innerHTML = ''; },
       __probe: () => ({ at, u, dir, cfg: { ...cfg }, waiting: timer != null, zooming: frame != null }),
     };
   },

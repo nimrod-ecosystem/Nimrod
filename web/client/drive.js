@@ -163,6 +163,12 @@ export function connectDrive({
   // screen's "yes", or refused; a screen hears the questions ("may <name> see this screen?") and its lends' state.
   const followSubs = new Set();
   const accessSubs = new Set();
+  // A SCREEN'S OWN BAR ON A PHONE (row 2.795; server/bar_relay.py says what may cross, screen_bar.js and phone_bar.js use it).
+  const barSubs = new Set();        // a driver: a screen's bar, or that it went
+  const barAskSubs = new Set();     // a screen: somebody has its bar open, or nobody does any more
+  const barInputSubs = new Set();   // a screen: a press on it, or the trackpad
+  let watchingBar = false;          // what this driver last asked for, sent again on every reconnect
+  const fanBar = (subs, m) => { for (const fn of [...subs]) { try { fn(m); } catch (err) { console.error('drive: bar', err); } } };
   const lendWaits = new Map();      // session -> [{ resolve, timer }]: a lend waiting for the server's answer
   const pings = new Map();          // n -> { sent, resolve, timer }: pings waiting for their pong
   let pingSeq = 0;
@@ -218,6 +224,7 @@ export function connectDrive({
       // Before anything else, so the server never counts this socket as helping for even a moment.
       if (follow && role === 'driver') { try { sock.send(JSON.stringify({ type: 'follow', on: true })); } catch { /* onclose follows */ } }
       setState('connected');
+      if (watchingBar) sendRaw({ type: 'bar-watch', on: true });
     };
     sock.onmessage = (ev) => {
       let msg = null;
@@ -254,6 +261,11 @@ export function connectDrive({
         for (const fn of [...accessSubs]) { try { fn(msg); } catch (err) { console.error('drive: access', err); } }
         return;
       }
+      // The bar on a phone (row 2.795). Handed to its own listeners, never to the bus: what a press does is looked up
+      // among the buttons this screen is showing (screen_bar.js).
+      if (role === 'driver' && (msg.type === 'bar' || msg.type === 'bar-gone')) { fanBar(barSubs, msg); return; }
+      if (role === 'screen' && msg.type === 'bar-ask') { fanBar(barAskSubs, { on: msg.on === true }); return; }
+      if (role === 'screen' && (msg.type === 'bar-press' || msg.type === 'pad')) { fanBar(barInputSubs, msg); return; }
       // A pong for one of OUR numbered pings (row 2.79): the round trip and the server's clock, for play_sync.js.
       if (msg.type === 'pong') {
         const p = Number.isInteger(msg.n) ? pings.get(msg.n) : null;
@@ -322,6 +334,7 @@ export function connectDrive({
       onPresence?.({ ...presence, watchers: [] });
       for (const [, waits] of lendWaits) for (const w of waits) { clearTimer(w.timer); w.resolve(null); }
       lendWaits.clear();
+      if (role === 'screen') fanBar(barAskSubs, { on: false });   // nobody can hear it now; the server asks again when it is back
       setState('offline');
       retry();
     };
@@ -335,6 +348,32 @@ export function connectDrive({
     // A press is driving (row 2.83): the server marks an idle socket driving on its first verb; this end agrees.
     try { sock.send(JSON.stringify({ type: 'verb', verb })); driving = true; return true; } catch { return false; }
   }
+
+  function sendRaw(m) {
+    if (!sock || state !== 'connected') return false;
+    try { sock.send(JSON.stringify(m)); return true; } catch { return false; }
+  }
+  /** A driver: ask for the screens' own bars, or stop (row 2.795). */
+  function watchBar(on) {
+    if (role !== 'driver' || follow) return false;
+    watchingBar = !!on;
+    return sendRaw({ type: 'bar-watch', on: watchingBar });
+  }
+  /** A driver: press a button ONE screen offered, by the ids it sent. A press is driving, as in `send`. */
+  function pressBar(screen, id) {
+    if (role !== 'driver' || !sendRaw({ type: 'bar-press', screen, id })) return false;
+    driving = true;
+    return true;
+  }
+  /** A driver: the trackpad. op: move | scroll (with x, y) | click | right | down | up. */
+  function pad(screen, op, x, y) {
+    if (role !== 'driver' || !sendRaw({ type: 'pad', screen, op, ...(op === 'move' || op === 'scroll' ? { x, y } : {}) })) return false;
+    driving = true;
+    return true;
+  }
+  /** A screen: what its bar shows now ({ title, items, boards }). */
+  const sendBar = (bar) => role === 'screen' && sendRaw({ ...bar, type: 'bar' });
+  const listen = (subs) => (cb) => { if (typeof cb !== 'function') return () => {}; subs.add(cb); return () => subs.delete(cb); };
 
   // CONNECTED, NOT PRESSING (row 2.83): tell the server whether this driver is pressing the screen right now. Off ->
   // the screen's "Someone is helping" goes (when nobody else is); on -> it shows. Remembered, so a reconnect opens
@@ -463,6 +502,8 @@ export function connectDrive({
     answerSee,
     lend,
     askGame,
+    watchBar, pressBar, pad, sendBar,
+    onBar: listen(barSubs), onBarAsk: listen(barAskSubs), onBarInput: listen(barInputSubs),
     /** A caller asking this screen to open a game on the call (`{ game, name }`). Screens only. Returns an unsubscribe. */
     onGameAsk(cb) {
       if (typeof cb !== 'function') return () => {};
@@ -515,6 +556,7 @@ export function connectDrive({
       groupSubs.clear();
       playSubs.clear();
       followSubs.clear();
+      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear();
       accessSubs.clear();
       for (const [, waits] of lendWaits) for (const w of waits) { clearTimer(w.timer); w.resolve(null); }
       lendWaits.clear();
@@ -655,5 +697,20 @@ export function attachDriveToBus(bus, opts = {}) {
       cb(ask);
     });
   };
+  // THE BAR ON A PHONE (row 2.795): a press or the trackpad meets the same gate as a verb, and a refused one is said the same
+  // way. A refused finger still moving is not listed: thirty lines a second would bury every other reason in that list.
+  const rawOnBarInput = link.onBarInput;
+  link.onBarInput = (cb) => rawOnBarInput((m) => {
+    const asRole = role() || DEFAULT_REMOTE_ROLE;
+    const now = gate() || 'both';
+    if (gatePermits(now, asRole)) { cb(m); return; }
+    if (m.op === 'move' || m.op === 'scroll') return;
+    bus.publish(ACTIVATION_TOPIC, {
+      at: Date.now(), device: 'remote', deviceClass: 'remote', control: driverLabel || driverId || 'another screen',
+      actionId: m.type === 'pad' ? `trackpad ${m.op}` : m.id, bindingId: null, edge: null,
+      role: asRole, gate: now, accepted: false, reason: 'role-gated', heldMs: null, latencyMs: null,
+    });
+    opts.onRefused?.({ verb: m.id || m.op, reason: 'role-gated', gate: now, role: asRole });
+  });
   return link;
 }

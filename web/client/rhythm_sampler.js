@@ -60,30 +60,35 @@ export function createSampler({ song, lead, kit, play, buttons = 4, can = () => 
 
 /** The kits there are, for a panel: the ready ones and the ones somebody made. */
 export function createPads(ctx) {
-  let shared = null, clips = null;
+  let shared = null, clips = null, wanted = null, taken = null, dead = false, off = null;      // the kit whose recordings were asked for; the one a song is on: { name, kit }
   const row = () => { try { return shared?.get?.() || {}; } catch { return {}; } };
   const kit = (name) => kitNamed(name, row()) || readyKit('drums');
+  // A song keeps the kit it began with, its keys too, whatever is done to it in another panel. The next song has it as it is then.
+  const kitOf = (name) => (taken?.name === name ? taken.kit : kit(name));
   const loaded = (async () => {
-    try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY) : null; await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
+    try { shared = typeof ctx.makeState === 'function' ? ctx.makeState(SHARED_KEY, { pollMs: 15000 }) : null; await shared?.load?.(); } catch { /* offline, or nothing kept yet */ }
+    if (dead) return;
+    // Only a handle that polls hears of a kit made or changed in Drum pads, as in modules/songs.js. A recording put on the kit in use is read then, to be there for the next song.
+    try { shared?.startPolling?.(); off = shared?.subscribe?.(() => { if (!dead && wanted) read(wanted).catch((err) => console.error('rhythm: pads', err)); }); } catch (err) { console.error('rhythm: hearing of new kits', err); }
   })();
   const can = (p) => !p.file || !!clips?.get(p.file);
+  async function read(name) {
+    const files = [...new Set(kit(name).pads.filter((p) => p?.file).map((p) => p.file))];
+    if (!files.length) return;
+    clips ||= createClips({ sounds: ctx.padSounds || createBoardSounds({ dbName: PAD_SOUNDS, folder: false }) });
+    await Promise.all(files.map((f) => clips.load(f)));
+  }
   return {
     loaded, kit,
     /** [name, what to call it], the ready ones first. */
     list: () => [...Object.entries(READY_KITS).filter(([, k]) => k.pads.length).map(([k, v]) => [`kit:${k}`, v.name]), ...savedKits(row()).map((k) => [`kit:${k.id}`, k.name])],
     /** Its recordings, read into memory: a pad cannot wait for one. */
-    async ready(name) {
-      await loaded;
-      const files = [...new Set(kit(name).pads.filter((p) => p?.file).map((p) => p.file))];
-      if (!files.length) return;
-      clips ||= createClips({ sounds: ctx.padSounds || createBoardSounds({ dbName: PAD_SOUNDS, folder: false }) });
-      await Promise.all(files.map((f) => clips.load(f)));
-    },
-    sampler: (name, o) => createSampler({ ...o, kit: kit(name), can, play: playKit(kit(name), row(), { clip: (f) => clips?.get(f) || null }) }),
+    async ready(name) { await loaded; wanted = name; await read(name); },
+    sampler(name, o) { taken = { name, kit: kit(name) }; return createSampler({ ...o, kit: taken.kit, can, play: playKit(taken.kit, row(), { clip: (f) => clips?.get(f) || null }) }); },
     /** The pad a key of the keyboard is, by the kit's own keys or the number pad; -1 is none. */
-    padOfKey(name, code) { const k = kit(name); return k.pads.findIndex((_, i) => keyOf(k, i) === code); },
+    padOfKey(name, code) { const k = kitOf(name); return k.pads.findIndex((_, i) => keyOf(k, i) === code); },
     /** The pad a MIDI note is, or -1: a key on a piano, say. */
-    padOfMidi: (name, note) => padOfNote(kit(name), note),
-    destroy() { try { shared?.destroy?.(); } catch { /* fine */ } },
+    padOfMidi: (name, note) => padOfNote(kitOf(name), note),
+    destroy() { dead = true; if (typeof off === 'function') off(); try { shared?.destroy?.(); } catch { /* fine */ } },
   };
 }

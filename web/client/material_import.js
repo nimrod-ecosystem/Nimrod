@@ -206,21 +206,42 @@ function add(into, notes, label, m, seam) {
   if (seam || (m.tile && seamShows(m.tile))) notes.push(`${label}: its edges don't meet, so a line shows where it repeats.`);
 }
 
+/**
+ * What a file says about how its materials behave: Map(a material's number -> { staticFriction, restitution, ... }), from glTF's
+ * KHR_physics_rigid_bodies. The file ties it to a thing's collider and not to a look, so it is put with the look the thing wears: the
+ * collider's own, or the nearest one above it. When one look is on things that behave differently, the first is taken. PURE.
+ */
+export function physicsOf(json) {
+  const RIGID = 'KHR_physics_rigid_bodies', kinds = json.extensions?.[RIGID]?.physicsMaterials || [], nodes = json.nodes || [], up = new Map(), out = new Map();
+  nodes.forEach((n, i) => (n.children || []).forEach((c) => up.set(c, i)));
+  nodes.forEach((n, i) => {
+    const said = kinds[n.extensions?.[RIGID]?.collider?.physicsMaterial];
+    if (!said) return;
+    let at = i;
+    for (const seen = new Set(); at !== undefined && nodes[at]?.mesh === undefined && !seen.has(at); at = up.get(at)) seen.add(at);
+    for (const p of json.meshes?.[nodes[at]?.mesh]?.primitives || []) if (p.material !== undefined && !out.has(p.material)) out.set(p.material, said);
+  });
+  return out;
+}
+
+/** A picture inside a glTF file, or beside it: a Blob. `buffers`: the file's own, a Uint8Array each; `beside`: Map(path -> () => Blob). Throws with a sentence. */
+export async function pictureOf(json, buffers, beside, info) {
+  const t = json.textures?.[info.index], source = t?.extensions?.EXT_texture_webp?.source ?? t?.source, img = json.images?.[source];
+  if (!img) throw new Error('one of its pictures is of a kind a browser can\'t read');
+  if (img.bufferView !== undefined) {
+    const v = json.bufferViews[img.bufferView], b = buffers[v.buffer || 0];
+    if (!b) throw new Error('its pictures are in another file');
+    return new Blob([b.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)], { type: img.mimeType });
+  }
+  if (/^data:image\//.test(img.uri || '')) return (await fetch(img.uri)).blob();
+  const name = decodeURIComponent(img.uri || ''), path = [...beside.keys()].find((p) => p === name || p.endsWith(`/${name}`));
+  if (!path) throw new Error(`its picture ${name} is missing. Choose it together with the .gltf file, or export a .glb`);
+  return beside.get(path)();
+}
 async function fromGltf(json, bin, beside, into, notes) {
   const toScreen = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);        // the file's colors are amounts of light
-  const picture = async (info) => {
-    const t = json.textures?.[info.index], source = t?.extensions?.EXT_texture_webp?.source ?? t?.source, img = json.images?.[source];
-    if (!img) throw new Error('one of its pictures is of a kind a browser can\'t read');
-    if (img.bufferView !== undefined) {
-      const v = json.bufferViews[img.bufferView];
-      if (!bin || v.buffer) throw new Error('its pictures are in another file');
-      return new Blob([bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)], { type: img.mimeType });
-    }
-    if (/^data:image\//.test(img.uri || '')) return (await fetch(img.uri)).blob();
-    const name = decodeURIComponent(img.uri || ''), path = [...beside.keys()].find((p) => p === name || p.endsWith(`/${name}`));
-    if (!path) throw new Error(`its picture ${name} is missing. Choose it together with the .gltf file, or export a .glb`);
-    return beside.get(path)();
-  };
+  const picture = (info) => pictureOf(json, [bin], beside, info);
+  const physics = physicsOf(json);
   for (const [i, m] of (json.materials || []).entries()) {
     const label = m.name || `Material ${i + 1}`, p = m.pbrMetallicRoughness || {};
     if (into.length >= MOST) { notes.push(`There are more than ${MOST} materials here, so only the first ${MOST} were read.`); return; }
@@ -230,6 +251,7 @@ async function fromGltf(json, bin, beside, into, notes) {
       const by = { glb: true, color: (p.baseColorFactor || [1, 1, 1]).slice(0, 3).map(toScreen), rough: p.roughnessFactor ?? 1, metal: p.metallicFactor ?? 1 };
       const pictures = Object.keys(at).length, b = buildTile(`mine/${++made}`, pictures ? PHOTO_SIZE : 1, at, by);
       if (!pictures) b.tile = null;
+      if (physics.has(i)) b.physics = physics.get(i);       // physics_materials.js reads it, and keeps only what makes sense
       add(into, notes, label, b, at.color?.seam);
       if (!at.color) notes.push(`${label}: no color picture came with it, so it is one plain color. If it has a pattern in Blender, bake that to a picture first.`);
     } catch (err) { notes.push(`${label}: ${err.message}`); }

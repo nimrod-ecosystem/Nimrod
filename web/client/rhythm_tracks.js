@@ -160,21 +160,25 @@ export function chartOf(id, level = 'Easy') {
   const t = tuneOf(id);
   const { notes } = layOut(t);
   const every = level === 'Hard' ? 1 : level === 'Normal' ? 2 : 4;
-  const pitches = [...new Set(notes.map((n) => n.midi))].sort((a, b) => a - b);
+  // Let go half a step before the tune's note ends, so the next one is not still being let go of.
+  return notesToPress(notes.filter((n) => n.step % every === 0).map((n) => { const ms = Math.round(n.step * stepMs(t));
+    return { ms, midi: n.midi, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) }; }), notes.map((n) => n.midi));
+}
+/** Notes of any tune ([{ ms, midi, end? }], in order), as notes to press: low on the left, high on the right. `all`: every pitch the tune has. PURE. */
+export function notesToPress(notes, all = notes.map((n) => n.midi)) {
+  const pitches = [...new Set(all)].sort((a, b) => a - b);
   let last = null, across = 0;
-  return notes.filter((n) => n.step % every === 0).map((n) => {
+  return notes.map((n) => {
     const lane = Math.min(3, Math.floor((pitches.indexOf(n.midi) * 4) / pitches.length));
-    const ms = Math.round(n.step * stepMs(t));
     // The way to cut follows the tune: up or down for a step, to the side for a leap (4 half steps or more: a third is where a tune
     // stops sounding like walking), and side to side where it stays.
     const by = last == null ? 0 : n.midi - last;
     const cut = by === 0 ? 2 + (across++ % 2) : Math.abs(by) >= 4 ? (by > 0 ? 3 : 2) : by > 0 ? 0 : 1;
     last = n.midi;
-    // Let go half a step before the tune's note ends, so the next one is not still being let go of.
     const high = Math.min(2, Math.floor((pitches.indexOf(n.midi) * 3) / pitches.length));
     // Of sixteen buttons, the same way across as the four lanes, so the first eight are the left hand's.
     const pad = Math.min(15, Math.floor((pitches.indexOf(n.midi) * 16) / pitches.length));
-    return { ms, lane, row: 0, high, pad, colour: lane > 1 ? 1 : 0, cut, ...(n.steps >= HOLD_STEPS ? { end: Math.round(ms + (n.steps - 0.5) * stepMs(t)) } : {}) };
+    return { ms: n.ms, lane, row: 0, high, pad, colour: lane > 1 ? 1 : 0, cut, ...(n.end != null ? { end: n.end } : {}) };
   });
 }
 

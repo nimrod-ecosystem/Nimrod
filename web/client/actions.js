@@ -59,6 +59,13 @@ export const EDIT_PANEL_TOPIC = 'shell/edit-panel';
 // the person's setting) instead of the panels. Pressed again, or back from the top, and the panels have it
 // again. The way in for somebody who cannot point at the bar.
 export const BAR_SCAN_TOPIC = 'shell/bar-scan';
+// *** HARDWARE BUTTONS FOR WHAT IS ON THE BAR (Mike, 2026-12-28; bar_numbers.js argues it). *** The first eight, by place, and one that
+// changes what the bar shows. EIGHT: the number he gave, and what a row of buttons on a small board usually has. Somebody with fewer
+// binds fewer, and "change what the bar shows" then goes on by that many. Not on the remote-drive allowlist, like the rest of this list.
+export const BAR_BUTTON_TOPIC = 'shell/bar-button';
+export const BAR_TURN_TOPIC = 'shell/bar-turn';
+export const BAR_BUTTON_ACTIONS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8].map((n) => Object.freeze(
+  { id: `${BAR_BUTTON_TOPIC}-${n}`, label: `Press button ${n} on the bar`, topic: BAR_BUTTON_TOPIC, payload: Object.freeze({ n }), group: 'System' })));
 
 // ---------------------------------------------------------------------------------------
 // *** A LIVE CALL'S CONTROLS (2026-10-02). *** Mike: during a call the transport bar shows "volume, mute my
@@ -198,6 +205,8 @@ export const SYSTEM_ACTIONS = [
   // 2026-10-02: the transport bar takes the switch (pressed again, or back from the top, it lets go). Not on
   // the remote-drive allowlist, for the reason the rest of this list is not.
   { id: BAR_SCAN_TOPIC, label: 'Walk the transport bar with the switch (press again to leave)', topic: BAR_SCAN_TOPIC, group: 'System' },
+  ...BAR_BUTTON_ACTIONS,
+  { id: BAR_TURN_TOPIC, label: 'Change what the bar shows (the next few buttons, then the rest of the bar)', topic: BAR_TURN_TOPIC, group: 'System' },
   // *** LOCK THIS SCREEN (2026-10-05; screen_lock.js SCREEN_LOCK_ACTION, the same string, written out here so
   // this file imports nothing). *** Ctrl+Shift+L by default (screen_lock.js LOCK_KEY_BINDINGS), movable to any
   // key or switch from Devices. Locked, everything on the screen keeps working and only the ways out and the
@@ -665,6 +674,9 @@ export const MODULE_VERBS = {
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
   fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
   ask_ball:      { select: 'ask_ball/select' },
+  // (row 2.878) Dice: a press rolls. Hearts: next gives one back, previous takes one, and one switch alone takes them and then fills them.
+  dice:          { select: 'dice/select' },
+  hearts:        { next: 'hearts/next', prev: 'hearts/prev', select: 'hearts/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },
   // (rows 2.117, 2.338) The timeline: Later and Earlier step through the dates; `select` reads the one chosen.
@@ -914,11 +926,15 @@ export const MODULE_VERBS = {
                    pause: 'game_maker/pause', play: 'game_maker/resume' },
   // Module Maker (row 2.878): the shared light goes through its buttons. While playing they are the ways to walk, Jump, Press it, and Stop.
   module_maker:  { next: 'module_maker/next', prev: 'module_maker/prev', select: 'module_maker/select', back: 'module_maker/back' },
+  // Something you made: its own ways to walk, and a lock's wheels.
+  made:          { next: 'made/next', prev: 'made/prev', select: 'made/select', back: 'made/back' },
   maker_things:  { next: 'maker_things/next', prev: 'maker_things/prev', select: 'maker_things/select' },
   maker_numbers: { next: 'maker_numbers/next', prev: 'maker_numbers/prev', select: 'maker_numbers/select' },
   maker_wires:   { next: 'maker_wires/next', prev: 'maker_wires/prev', select: 'maker_wires/select', back: 'maker_wires/back' },
   // World Builder (row 2.837): the shared light goes round what is in the room, and round a chosen thing's own buttons.
   stranded:      { next: 'stranded/next', prev: 'stranded/prev', select: 'stranded/select' },   // row 2.881
+  inventory:     { next: 'inventory/next', prev: 'inventory/prev', select: 'inventory/select', back: 'inventory/back',
+                   'page-next': 'inventory/page-next', 'page-prev': 'inventory/page-prev' },   // row 2.896
   world_builder: { next: 'world_builder/next', prev: 'world_builder/prev', select: 'world_builder/select', back: 'world_builder/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
@@ -961,6 +977,18 @@ export const MODULE_VERBS = {
   drum_pads:     { next: 'drum_pads/next', prev: 'drum_pads/prev', select: 'drum_pads/select', launch: 'drum_pads/note', play: 'drum_pads/hear', pause: 'drum_pads/stop' },
   // Row 2.876, Mixing board: next / prev walk the strips and what is in them. No pause: a Pause meant for a video must not mute the screen.
   mixing_board:  { next: 'mixing_board/next', prev: 'mixing_board/prev', select: 'mixing_board/select' },
+  // Row 2.876, Clips: next / prev walk the columns and what is in them; play and launch start the first row, pause stops everything.
+  clips:         { next: 'clips/next', prev: 'clips/prev', select: 'clips/select', launch: 'clips/row', play: 'clips/row', pause: 'clips/stop' },
+  // Row 2.876, Song parts: next / prev walk the parts and what is on each; launch is the next song, play and pause start and stop it.
+  stems:         { next: 'stems/next', prev: 'stems/prev', select: 'stems/select', launch: 'stems/song', play: 'stems/play', pause: 'stems/stop' },
+  // Row 2.878, Songs: next / prev walk the page; play goes on from where the line is, and launch from the start.
+  songs:         { next: 'songs/next', prev: 'songs/prev', select: 'songs/select', launch: 'songs/start', play: 'songs/play', pause: 'songs/stop' },
+  // Row 2.878, Video maker: next / prev walk the page; play goes on from where the line is, and launch from the start.
+  video_maker:   { next: 'video_maker/next', prev: 'video_maker/prev', select: 'video_maker/select', launch: 'video_maker/start', play: 'video_maker/play', pause: 'video_maker/stop' },
+  // Row 2.876, Studio gear: next / prev walk the controls; play says where everything is.
+  studio:        { next: 'studio/next', prev: 'studio/prev', select: 'studio/select', play: 'studio/say' },
+  // Row 2.876, Bedtime song: launch and play start the song, and pause stops it.
+  bedtime:       { next: 'bedtime/next', prev: 'bedtime/prev', select: 'bedtime/select', launch: 'bedtime/start', play: 'bedtime/start', pause: 'bedtime/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.
   the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.
@@ -1011,10 +1039,13 @@ export const MODULE_VERBS = {
   buildit:      { next: 'buildit/next', prev: 'buildit/prev', select: 'buildit/select',
                    left: 'buildit/left', right: 'buildit/right', up: 'buildit/up', down: 'buildit/down',
                    play: 'buildit/resume', pause: 'buildit/pause' },
+  // row 2.898: Build from pieces. Next / prev go over the pieces, then the places; the arrows move the builder's cursor.
+  buildpieces:  { next: 'buildpieces/next', prev: 'buildpieces/prev', select: 'buildpieces/select',
+                   left: 'buildpieces/left', right: 'buildpieces/right', up: 'buildpieces/up', down: 'buildpieces/down' },
   // 2026-10-02 (games wait for Start; Space is Pause / Play): play / pause start-or-resume and pause, on every
   // game below. The quiz games answer `<type>/resume`, not `/play` (quiz_view.js: `/play` names a game).
   rhythm:        { next: 'rhythm/next', prev: 'rhythm/prev', select: 'rhythm/select', back: 'rhythm/back',
-                   play: 'rhythm/play', pause: 'rhythm/pause' },
+                   play: 'rhythm/play', pause: 'rhythm/pause', up: 'rhythm/faster', down: 'rhythm/slower' },
   // Row 2.45: the thinking games. next / prev walk the offered answers, select answers, back skips.
   think_games:   { next: 'think_games/next', prev: 'think_games/prev', select: 'think_games/select', back: 'think_games/skip',
                    play: 'think_games/resume', pause: 'think_games/pause' },

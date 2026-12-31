@@ -29,8 +29,9 @@
 // skip button and no "now playing".
 
 import { resolveListing, quietResolve } from './media_sources.js';
-import { MUSIC_GROUP, GAME_MUSIC_PRIORITY } from './audio_bus.js';
+import { MUSIC_GROUP, GAME_BED_PRIORITY } from './audio_bus.js';
 import { NIMROD_SONGS } from './game_songs.js';
+import { clamp01 } from './clamp.js';
 
 export const MUSIC_MODES = ['songs', 'folder', 'wait', 'off'];
 
@@ -74,7 +75,6 @@ export function createGameMusic({
   let coming = false;             // a song is being made, and starts when it is
   let choice = 0;                 // which source was chosen last: a folder that answers after another choice is not played
 
-  function clamp01(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; }
 
   // Never the same track twice running, which is the one thing a listener notices.
   function pick() {
@@ -149,7 +149,7 @@ export function createGameMusic({
   // priority, so a video or the person's own music outranks it and a second game preempts the first.
   if (audio) {
     audio.register(audioId, {
-      tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_MUSIC_PRIORITY,
+      tier: 'media', group: MUSIC_GROUP, groupPriority: GAME_BED_PRIORITY,
       onGain: (level) => {
         const before = gain;
         gain = level;

@@ -14,7 +14,7 @@
 //   NO SOUND before the press that starts a game. Nothing moves by itself but the numbers of a timer.
 //   A GAME IS CHECKED EVERY TIME IT IS OPENED, kept ones too: a row can be older than the rules, or have been written by something else.
 //   KEPT for the person (`ctx.makeState('game_maker')`), one key a game, so two devices changing two games lose neither.
-//   SHARING is by file or by paste. There is no gallery, on purpose: whatever strangers can post, somebody has to watch.
+//   SHARING is by file or by paste (../share_file.js). Who made it goes in the file only when they write a name. There is no gallery, on purpose: whatever strangers can post, somebody has to watch.
 //   HERE the words and numbers in a rule can be changed. Rules, pieces, and scenes are added and taken out in the Module Maker (../maker_lists.js).
 import { registerModule } from '../module.js';
 import { bindWalk } from '../control_walk.js';
@@ -24,15 +24,18 @@ import { createGameTones } from '../game_tones.js';
 import { createPlayWatch } from '../game_start.js';
 import { escapeHtml as esc } from '../card_face.js';
 import { EXAMPLES } from '../game_examples.js';
-import { KINDS, MAX, checkGame, readGame, sayRule, withValue, instructions } from '../game_file.js';
+import { KINDS, FIELD_LABELS, MAX, checkGame, sayRule, withValue, instructions } from '../game_file.js';
+import { BY_MOST, TEXT_MOST, cleanBy, makeShare, readShare, readShareFile } from '../share_file.js';
 import { createRun, buttonsOf } from '../game_run.js';
-import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords } from '../game_pieces.js';
+import { isThing, fieldFace, moveField, acrossField } from '../game_field.js';
+import { playSound, buttonFace, buttonGap, wordsFace, pictureFace, timerFace, counterFace, clockWords, pictureSvg } from '../game_pieces.js';
 
 export const TYPE = 'game_maker';
 export const TITLE = 'Game Maker';
 export const GAME_PREFIX = 'game_';
 export const DELETE_MS = 5000;       // Delete asks twice within this, as the Escape room maker does
 export const BEAT_MS = 200;          // how often a running timer is looked at: five times a second, so its number is never seen to be late
+export const FRAME_MS = 16;          // ... and with a ball or a paddle moving: sixty times a second, as a screen is drawn
 export const GAP_MS = 2000;          // more than this between two looks is a computer that slept, and is not taken off anybody's time
 export const END_HOLD_MS = 1000;     // presses do nothing for the first second of an ending, so a press meant for the game cannot skip it
 
@@ -70,6 +73,14 @@ const CSS = `
 .gm-top .gm-meter{margin:0}.gm-meter b{font-variant-numeric:tabular-nums;color:var(--text-strong,var(--text))}
 .gm-words{margin:0;text-align:center;font-size:clamp(18px,5cqmin,42px);line-height:1.3;overflow-wrap:anywhere}
 .gm-stage > .gm-picture{align-self:center;height:clamp(72px,28cqmin,260px);min-height:44px;flex-shrink:1;aspect-ratio:1}.gm-picture svg,.gm-press svg{display:block;width:100%;height:100%}
+.gm-field{align-self:center;display:block;flex:0 1 auto;height:min(55cqh,60cqw);width:auto;max-width:100%;min-height:48px;aspect-ratio:1.6;border:2px solid var(--border);border-radius:clamp(6px,1.5cqmin,14px);touch-action:none}   /* the buttons have the rest. 60 of the width high is 96 of it across. It gives way first, so the bricks and the paddle are seen together; 48 is as small as a button */
+/* A short panel with a field in it: everything round the field is small, so what is left is the field's. */
+@container (max-height:380px){.gm-playing:has(.gm-field){gap:4px}.gm-stage:has(.gm-field){gap:5px;padding:5px}.gm-stage:has(.gm-field) .gm-top{font-size:16px}
+.gm-stage:has(.gm-field) .gm-buttons{flex:0 0 auto;gap:6px;grid-auto-rows:minmax(44px,auto)}.gm-stage:has(.gm-field) .gm-press{flex-direction:row;padding:4px 10px}.gm-stage:has(.gm-field) .gm-press .ab-sym{width:30px}
+.gm-playing:has(.gm-field) > .gm-row{flex-wrap:nowrap}.gm-playing:has(.gm-field) > .gm-row > b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@container (max-height:260px){.gm-playing:has(.gm-field){position:relative}.gm-playing:has(.gm-field) > .gm-row > b{visibility:hidden}.gm-stage:has(.gm-field){position:static}.gm-stage:has(.gm-field) .gm-top{position:absolute;top:0;right:0;height:44px;max-width:calc(100% - 11em);align-content:center;justify-content:flex-end;overflow:hidden;font-size:14px;line-height:1.2;gap:0 .8em}}   /* the numbers go beside Back, where the name was, which leaves a whole line to spare */
+.gm-ball{fill:var(--text-strong,var(--text))}.gm-paddle{fill:var(--accent)}.gm-block{fill:var(--border);stroke:var(--text);stroke-width:.3}
+.gm-brick{fill:var(--accent);stroke:var(--surface);stroke-width:.3}.gm-brick[data-row="1"]{fill:color-mix(in srgb,var(--accent) 62%,var(--text))}.gm-brick.is-tough{stroke:var(--text-strong,var(--text));stroke-width:.7}.gm-brick.is-gone{display:none}
 .gm-buttons{flex:1 0 auto;display:grid;gap:clamp(8px,2cqmin,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,max(120px,24cqw)),1fr));grid-auto-rows:minmax(72px,1fr)}
 .gm-press{--btn-edge:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;padding:10px;border-radius:clamp(12px,3cqmin,28px)}
 .gm-press .ab-sym{width:clamp(44px,17cqmin,150px);aspect-ratio:1}.gm-press .ab-word{font-weight:700;font-size:clamp(17px,4.4cqmin,38px);line-height:1.2;overflow-wrap:anywhere}
@@ -79,11 +90,10 @@ const CSS = `
 `;
 const btn = (act, label, main = false) => `<button type="button" class="n-btn${main ? ' is-go' : ''}" data-act="${esc(act)}">${esc(label)}</button>`;
 const list = (items, cls) => (items.length ? `<ul class="${cls}">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-const FIELD_LABELS = { words: 'Words', seconds: 'Seconds', start: 'Starts at', picture: 'Picture' };
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
-    description: 'play small games made of buttons, words, pictures, timers and counters joined by rules like “when this is pressed, do that”, look inside one and change it, '
+    description: 'play small games made of buttons, words, pictures, timers, counters, and a ball, a paddle, and bricks, joined by rules like “when this is pressed, do that”, look inside one and change it, '
       + 'or have any AI write a new one from the instructions here and check that it works',
     settings: SETTINGS },
   (ctx) => {
@@ -92,7 +102,7 @@ registerModule(
     const setT = ctx.setTimer || ((f, ms) => setTimeout(f, ms)), clearT = ctx.clearTimer || ((h) => clearTimeout(h));
     let el = null, dead = false, hidden = false, cfg = { ...DEFAULTS };
     let view = 'home';               // home | make | look | play
-    let open = null;                 // the game looked at or played: { id, game, mine }
+    let open = null;                 // the game looked at or played: { id, game, mine, by }
     let note = '', sure = 0;
     let want = '', pasted = '', wrong = [], advice = [];
     let spots = [];                  // the boxes in the rules, as sayRule gave them
@@ -110,11 +120,11 @@ registerModule(
       let row = {};
       try { row = store()?.get?.() || {}; } catch { /* none */ }
       return Object.entries(row).filter(([k, v]) => k.startsWith(GAME_PREFIX) && typeof v?.game?.name === 'string')
-        .map(([k, v]) => ({ id: k.slice(GAME_PREFIX.length), raw: v.game, updated: Number(v.updated) || 0 })).sort((a, b) => b.updated - a.updated);
+        .map(([k, v]) => ({ id: k.slice(GAME_PREFIX.length), raw: v.game, by: cleanBy(v.by), updated: Number(v.updated) || 0 })).sort((a, b) => b.updated - a.updated);
     };
     const newId = () => Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rand() * 31) % 31]).join('');
     function save() {
-      try { store()?.set?.({ [GAME_PREFIX + open.id]: { game: structuredClone(open.game), updated: Math.round(now()) } }); }
+      try { store()?.set?.({ [GAME_PREFIX + open.id]: { game: structuredClone(open.game), updated: Math.round(now()), ...(open.by ? { by: open.by } : {}) } }); }
       catch (err) { console.error('game maker: save', err); note = 'That could not be saved.'; }
     }
     function nextName(base) {
@@ -125,14 +135,14 @@ registerModule(
       return n > 1 ? `${cut} ${n}` : base;
     }
     /** Keep a checked game as a new one of theirs. */
-    function add(game) { open = { id: newId(), game: { ...game, name: nextName(game.name) }, mine: true }; save(); }
+    function add(game, by = '') { open = { id: newId(), game: { ...game, name: nextName(game.name) }, mine: true, by }; save(); }
     function find(id) {
       if (given) { const r = checkGame(given); note = r.game ? '' : r.problems[0]; return r.game && { id: 'given', game: r.game, mine: false }; }
       const own = mine().find((x) => x.id === id), raw = own?.raw || EXAMPLES.find((x) => x.id === id)?.game;
       if (!raw) return null;
       const r = checkGame(raw);
       if (!r.game) { note = `“${String(raw.name).slice(0, MAX.name)}” cannot be opened. ${r.problems[0]}`; return null; }
-      return { id, game: r.game, mine: !!own };
+      return { id, game: r.game, mine: !!own, by: own?.by || '' };
     }
 
     // ---- the pages ---------------------------------------------------------------------------------------------------------------------
@@ -173,7 +183,7 @@ registerModule(
       return `<div class="gm-row">${btn('home', '◀ Back')}<h2>${esc(g.name)}</h2></div>${say()}`
         + `<div class="gm-row">${btn(`play:${open.id}`, 'Play', true)}${own ? '' : btn('own', 'Make my own copy to change')}${btn('file', 'Save it as a file')}${own ? btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it') : ''}</div>`
         + `<div data-advice>${list(advice, 'gm-wrong')}</div>`
-        + (own ? `<label>Name<input type="text" data-e="name" maxlength="${MAX.name}" value="${esc(g.name)}"></label>` : '')
+        + (own ? `<label>Name<input type="text" data-e="name" maxlength="${MAX.name}" value="${esc(g.name)}"></label><label>Made by (this goes in the file; leave it empty to leave it out)<input type="text" data-e="by" maxlength="${BY_MOST}" value="${esc(open.by)}"></label>` : '')
         + `<h3>What happens</h3>${Object.entries(g.scenes).map(([id, s]) => `<h4>${esc(id)}${id === g.start ? ' <span class="gm-soft">the first scene</span>' : ''}${s.ending ? ' <span class="gm-soft">an ending</span>' : ''}</h4>`
           + `<p class="gm-soft">There at the start: ${esc(s.show.join(', ') || 'nothing')}</p><ul class="gm-rules">${s.rules.map((_, i) => rule(id, i)).join('')}</ul>`).join('')}`
         + `<h3>The pieces</h3><ul class="gm-list">${Object.entries(g.pieces).map(piece).join('')}</ul>`;
@@ -201,20 +211,25 @@ registerModule(
       const stage = q('[data-stage]');
       if (!stage || !run) return;
       const g = open.game, v = run.view(), here = (id) => v.shown.includes(id), over = v.ended || v.looped;
-      const look = JSON.stringify([v.scene, v.shown, v.words, v.counts, over, held]);
+      const look = JSON.stringify([v.scene, v.shown, v.words, over, held]);
       for (const c of stage.querySelectorAll('[data-clock]')) c.textContent = clockWords(v.clocks[c.dataset.clock].left);
+      // A number, and whatever moves, is changed where it is: drawing the page again would take the light off a button at every brick.
+      for (const c of stage.querySelectorAll('[data-count]')) c.textContent = v.counts[c.dataset.count];
+      { const f = stage.querySelector('[data-field]'); if (f) moveField(f, v.field); }
       if (look === drawn) return;
       drawn = look;
       const at = doc.activeElement?.closest?.('button'), had = at && stage.contains(at) ? at.dataset.press || at.dataset.act : null;
       const shown = Object.entries(g.pieces).filter(([id]) => here(id)), of = (...k) => shown.filter(([, p]) => k.includes(p.kind));
-      const top = of('timer', 'counter').map(([id, p]) => (p.kind === 'timer' ? timerFace({ id, words: p.words, left: v.clocks[id].left }) : counterFace({ words: p.words, value: v.counts[id] }))).join('');
+      const top = of('timer', 'counter').map(([id, p]) => (p.kind === 'timer' ? timerFace({ id, words: p.words, left: v.clocks[id].left }) : counterFace({ id, words: p.words, value: v.counts[id] }))).join('');
       const middle = of('picture', 'words').map(([id, p]) => (p.kind === 'picture' ? pictureFace(p) : wordsFace({ id, words: v.words[id] }))).join('');
       const wait = held === 'pause' ? 'Paused.' : held === 'rest' ? 'Resting. Nothing is lost.' : v.looped ? 'This game got tangled up in its own rules, so it was stopped.' : '';
       stage.innerHTML = `${top ? `<div class="gm-top">${top}</div>` : ''}${middle}`
+        + fieldFace(over ? [] : shown.filter(([, p]) => isThing(p)), v.field, pictureSvg)
         + (wait ? `<p class="gm-words">${wait}</p>` : '')
         + (held ? `<div class="gm-over">${btn('keep', 'Keep playing', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
           : over ? `<div class="gm-over">${btn('again', 'Play again', true)}${btn('leave', given ? 'Back' : 'Other games')}</div>`
             : `<div class="gm-buttons">${buttonsOf(g, v.scene).map((id) => (here(id) ? buttonFace({ id, ...g.pieces[id] }) : buttonGap())).join('')}</div>`);
+      { const f = stage.querySelector('[data-field]'); if (f) moveField(f, v.field); }
       // A keyboard keeps its place, and goes to the first button when the one it was on is gone.
       if (had) ([...stage.querySelectorAll('button')].find((b) => (b.dataset.press || b.dataset.act) === had) || stage.querySelector('button'))?.focus({ preventScroll: true });
       // Read out: the words, and only when they are new.
@@ -231,7 +246,7 @@ registerModule(
         const passed = now() - beatAt;
         run?.tick(passed > GAP_MS || passed < 0 ? BEAT_MS : passed);
         drawStage(); after();
-      }, BEAT_MS);
+      }, run.moving() ? FRAME_MS : BEAT_MS);
     }
     /** After anything happened in the game: an ending is noticed once, and the clock goes on if there is one. */
     function after() {
@@ -278,20 +293,18 @@ registerModule(
       if (!dead && q('[data-note]')) q('[data-note]').textContent = note;
     }
     /** A game from outside, as text: kept and opened, or the reasons it cannot be. */
-    function take(text) {
-      const r = readGame(text);
+    function take(text) { took(readShare(text), text); }
+    function took(r, text) {
       wrong = r.problems; advice = r.advice;
-      if (!r.game) { note = `There ${wrong.length === 1 ? 'is one thing' : `are ${wrong.length} things`} to put right.`; pasted = String(text).slice(0, MAX.file); go('make'); return; }
-      pasted = ''; add(r.game); note = 'It works. It is in your list now.';
+      if (!r.thing) { note = `There ${wrong.length === 1 ? 'is one thing' : `are ${wrong.length} things`} to put right.`; pasted = String(text).slice(0, TEXT_MOST); go('make'); return; }
+      pasted = ''; add(r.thing, r.by); note = 'It works. It is in your list now.';
       go('look');
     }
     async function takeFile(file) {
-      let text = null;
-      // Four bytes is the longest a letter can be, so a file past that is too long whatever is in it, and is not read at all.
-      try { text = file.size > MAX.file * 4 ? null : await file.text(); } catch { /* said below */ }
+      const r = await readShareFile(file);
       if (dead || (view !== 'home' && view !== 'make')) return;
-      if (text === null) { note = 'That file could not be read, or is far too big to be a game.'; draw(); return; }
-      take(text);
+      if (!r.text) { note = r.problems[0]; draw(); return; }      // not read at all, so there is nothing to put right
+      took(r, r.text);
     }
     const DO = {
       home() { note = ''; advice = []; go('home'); },
@@ -304,10 +317,12 @@ registerModule(
       copy() { copy(orders(), '[data-orders]'); },
       copywrong() { copy(`The game you wrote cannot be played yet. Please fix these and send the whole file again:\n${wrong.map((w) => `- ${w}`).join('\n')}`); },
       check() { take(pasted); },
-      own() { add(open.game); note = 'This copy is yours. Change what you like.'; go('look'); },
+      own() { add(open.game, open.by); note = 'This copy is yours. Change what you like.'; go('look'); },
       file() {
-        const url = win.URL.createObjectURL(new Blob([JSON.stringify(open.game, null, 1)], { type: 'application/json' }));
-        const a = Object.assign(doc.createElement('a'), { href: url, download: `${open.game.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'game'}.json` });
+        const f = makeShare('game', open.game, { by: open.by });
+        if (!f.text) { note = `That could not be saved as a file. ${f.problems[0]}`; settle(); return; }
+        const url = win.URL.createObjectURL(new Blob([f.text], { type: 'application/json' }));
+        const a = Object.assign(doc.createElement('a'), { href: url, download: f.filename });
         a.click(); setTimeout(() => win.URL.revokeObjectURL(url), 10000);        // ten seconds: long after the browser has taken it
       },
       delete() {
@@ -331,6 +346,13 @@ registerModule(
       if (word !== 'delete') sure = 0;
       DO[word](arg);
     }
+    /** A finger or a mouse on the field: the paddle goes there. */
+    function onAim(e) {
+      const f = e.target.closest?.('[data-field]');
+      if (!f || !run || held || endAt || !run.aim(acrossField(f, e.clientX))) return;
+      watch?.active(); drawStage();
+      if (beatT == null) after();      // with the clock going already it is left alone: started over at every move of a finger, it would never get to the ball
+    }
     // A key held down is one press, not thirty.
     const onKey = (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) e.preventDefault(); };
     function onInput(e) {
@@ -343,6 +365,7 @@ registerModule(
       if (t.dataset?.file !== undefined) { const f = t.files?.[0]; t.value = ''; if (f) takeFile(f); return; }
       if (view !== 'look' || !open?.mine || !t.dataset?.e) return;
       const [what, a, b] = t.dataset.e.split(':'), v = t.type === 'number' ? (t.value.trim() === '' ? NaN : Number(t.value)) : t.value;
+      if (what === 'by') { open.by = cleanBy(v); note = v.trim() && !open.by ? 'A web address can’t go there.' : 'Kept.'; save(); settle(); return; }
       let next = structuredClone(open.game);
       if (what === 'name') next.name = v;
       else if (what === 'piece') { if (!KINDS[next.pieces[a].kind].keys[b].must && (v === '' || Number.isNaN(v))) delete next.pieces[a][b]; else next.pieces[a][b] = v; }
@@ -372,7 +395,7 @@ registerModule(
         watch = createPlayWatch(bus, ctx, { onChange: (s) => { if (s === 'rest') hold('rest'); } });
         mount.innerHTML = `<div class="gm" aria-label="${TITLE}"></div>`;
         el = mount.firstElementChild;
-        el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
+        el.addEventListener('pointerdown', onAim); el.addEventListener('pointermove', onAim); el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
         el.addEventListener('input', onInput); el.addEventListener('change', onChange);
         apply(state?.get?.());
         draw();

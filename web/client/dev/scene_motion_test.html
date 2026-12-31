@@ -203,6 +203,19 @@ if (!motionOn) {
     check('*** the stage draws itself: every light and every player ***', g.el?.querySelectorAll('.cs-beam').length === S.LIGHTS.length && g.el.querySelectorAll('.cs-player').length === S.BAND.length);
     const bad = g.anims.filter((a) => (a.effect?.getKeyframes?.() || []).some((kf) => Object.keys(kf).some((k) => !['offset', 'easing', 'composite', 'computedOffset', 'transform', 'translate'].includes(k))));
     check('*** it moves, and every movement is a transform: nothing gets brighter or darker, so nothing flashes ***', g.anims.length > 0 && bad.length === 0, `${g.anims.length} moving, ${bad.length} not a transform`);
+    // (2026-12-29) The bars and the haze are the shared swell and drift. Only something that has `translate` is moved 20 times a second in a room, and that is the beams alone.
+    const of = (cls) => g.anims.filter((a) => a.effect.target.classList.contains(cls)), near = (a, b) => Math.abs(a - b) < 0.005 * Math.max(1, Math.abs(b));
+    // A delay below zero starts it partway in, and before time 0 it does nothing at all, so its ends are read some whole trips there and back later.
+    const ends = (a) => { const { delay, duration } = a.effect.getComputedTiming(), later = 2 * duration * Math.ceil(Math.max(0, -delay) / (2 * duration));
+      a.pause(); return [0, duration].map((t) => { a.currentTime = delay + later + t; return new DOMMatrix(getComputedStyle(a.effect.target).transform); }); };
+    const say = (a, want, got) => ({ ok: got.every((n, i) => near(n, want[i])), text: `${a.animationName} wanted ${want.map((n) => n.toFixed(2)).join(' to ')}, was ${got.map((n) => n.toFixed(2)).join(' to ')}` });
+    const bars = of('cs-bar').map((a) => { const h = Number(a.effect.target.style.getPropertyValue('--h')), [x, y] = ends(a); return say(a, [h * 0.45, h], [x.d, y.d]); });
+    const hazes = of('cs-haze').map((a) => { const w = parseFloat(getComputedStyle(a.effect.target).width), [x, y] = ends(a); return say(a, [-0.07 * w, 0.07 * w], [x.e, y.e]); });
+    const off = [...bars, ...hazes].filter((m) => !m.ok).map((m) => m.text);
+    check('*** a bar goes from under half its height to all of it, and the haze a little to each side ***', bars.length > 0 && hazes.length === 2 && !off.length, `${bars.length} bars, ${hazes.length} hazes; ${off.slice(0, 5).join('; ')}`);
+    check('...by the shared swell and drift', of('cs-bar').every((a) => a.animationName === 'pl-swell') && of('cs-haze').every((a) => a.animationName === 'pl-drift'));
+    const goes = (a) => a.effect.getKeyframes().some((kf) => 'translate' in kf);
+    check('*** only the beams are marked to be moved more often in a room ***', of('cs-beam').every(goes) && g.anims.filter(goes).length === S.LIGHTS.length);
     const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);
     const usual = secs(g.el);
     g.el.stageSign.frame([['#ffffff']]);
@@ -221,6 +234,29 @@ if (!motionOn) {
     box.dataset.signShows = 'words'; box.dataset.signWords = 'HELLO';
     check('*** typed words scroll ***', await until(() => px(g.el) !== stood && lit(g.el) > 0));
     check('the weather’s degree sign has a drawing', S.wordColumns('72°').slice(12).some(Boolean));
+    // (2026-12-30, row 2.858) What a person's signs say, and how the colors go.
+    const G = await import('../sign_words.js');
+    const typed = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i));
+    check('*** every mark a keyboard types has a drawing ***', typed.every((c) => S.wordColumns(c).some(Boolean)), typed.filter((c) => !S.wordColumns(c).some(Boolean)).join(' '));
+    check('small letters are small, a curled quote is straight, and an accent comes off', String(S.wordColumns('a')) !== String(S.wordColumns('A')) && String(S.wordColumns('caf\u00e9\u2019s')) === String(S.wordColumns("cafe's")));
+    const heard = ['make the sign say Welcome home', 'Make my sign say, happy birthday.', 'change the sign to say 5 more minutes', 'set the sign to Go team!'];
+    check('*** "make the sign say ..." gives the words as they were said ***', JSON.stringify(heard.map(G.signAskFor)) === JSON.stringify(['Welcome home', 'happy birthday', '5 more minutes', 'Go team!']), JSON.stringify(heard.map(G.signAskFor)));
+    check('and other sentences do not', ['what does the sign say', 'put the weather on the sign', 'the sign says hello', 'make the sign say'].every((x) => G.signAskFor(x) === null));
+    check('a message is one line, no longer than a sign takes', G.cleanWords(' a \n b ') === 'a b' && G.cleanWords('x'.repeat(500)).length === G.SIGN_SAYS_MAX && G.readSign({ words: 5, colors: 'x' }).words === null && G.readSign({ words: '' }).words === '');
+    // Two pictures a moment apart: which dots are lit moves with the words; a dot lit in both keeps its color when the colors stay in their places.
+    const cv = g.el.querySelector('.cs-sign'), W = cv.width / S.SIGN.cols;
+    const dots = () => { const c = cv.getContext('2d'), out = {}; for (let x = 0; x < S.SIGN.cols; x++) for (let y = 0; y < S.SIGN.rows; y++) { const p = [...c.getImageData((x + 0.5) * W | 0, (y + 0.5) * W | 0, 1, 1).data]; if (Math.max(...p.slice(0, 3)) > 60) out[`${x},${y}`] = p.join(); } return out; };
+    box.dataset.signWords = '########';
+    const kept = async (colors) => {
+      if (colors) box.dataset.signColors = colors; else delete box.dataset.signColors;
+      await until(() => Object.keys(dots()).length > 60); await new Promise((r) => setTimeout(r, 250));
+      const a = dots(); await new Promise((r) => setTimeout(r, 700)); const b = dots(), both = Object.keys(a).filter((k) => k in b);
+      return { n: both.length, same: both.filter((k) => a[k] === b[k]).length };
+    };
+    const still = await kept('still'), moving = await kept(''), against = await kept('against');
+    check('*** colors that stay in their places do, while the letters go by ***', still.n > 10 && still.same === still.n, JSON.stringify(still));
+    check('and as it was, and drifting, they change', moving.n > 10 && moving.same < moving.n && against.n > 10 && against.same < against.n, JSON.stringify([moving, against]));
+    delete box.dataset.signColors;
     g.s.destroy();
     box.dataset.signWords = '72° PARTLY CLOUDY'; box.dataset.signShort = '72°';
     const sw = await show({ motion: 'still' });

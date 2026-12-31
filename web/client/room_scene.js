@@ -61,6 +61,7 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { ensurePageMotion } from './page_motion.js';
 import { themeOn, THEME_PAINTED_EVENT } from './theme.js';
 import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
@@ -687,6 +688,7 @@ export function normalizeRecipe(recipe = {}) {
 // ---------------------------------------------------------------------------------------------
 let cssPromise = null;
 export function ensureRoomCss(doc = document) {
+  ensurePageMotion(doc);                       // the flames, the glow, and the leaves name its loops
   const existing = doc.querySelector('link[data-room-css]');
   if (existing && cssPromise) return cssPromise;
   cssPromise = new Promise((resolve) => {
@@ -1035,7 +1037,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const onVis = () => { docHidden = !!doc.hidden; syncClock(); };
   doc.addEventListener('visibilitychange', onVis);
   // A piece drawn for the theme (FURNITURE `themed`) is drawn again when the theme round this room changes; nothing else moves.
-  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '' });
+  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '', seed: it.id || '' });
   const onTheme = () => {
     const t = themeOn(host);
     if (destroyed || t === themeNow) return;
@@ -2413,7 +2415,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function paintSigns() {
     const s = o.signs || {}, d = root.dataset;
     const text = s.shows === 'weather' ? [weatherNow?.temp, weatherNow?.words].filter(Boolean).join(' ') : s.shows === 'words' ? s.words || '' : '';
-    for (const k of ['signShows', 'signWords', 'signShort']) delete d[k];
+    for (const k of ['signShows', 'signWords', 'signShort', 'signColors']) delete d[k];
+    if (s.colors) d.signColors = s.colors;
     if (s.shows === 'clock') d.signShows = 'clock';
     else if (text) { d.signShows = 'words'; d.signWords = text; if (s.shows === 'weather' && weatherNow.temp) d.signShort = weatherNow.temp; }
   }

@@ -36,6 +36,8 @@
 //
 // Timers and the clock are injectable, so all of the above is tested as arithmetic.
 
+import { loginOver, loginPaused, onLoginPause } from './auth.js';
+
 // Ascending urgency. The order IS the priority - index in this array.
 export const VERBS = ['status', 'say', 'notify', 'alert'];
 
@@ -245,9 +247,38 @@ export function createOutputBus({
     }
   }
 
+  // SOMEBODY MAY HAVE SIGNED OUT OR IN (auth.js): what is being said stops at once, and that, what waited, and what is pressed
+  // meanwhile are kept, in order, until the site has said who is here. The same person: said then, unless it has grown too old.
+  // Anybody else, or nobody: dropped.
+  let kept = [];                 // { name, item }
+  const offLogin = onLoginPause((what) => {
+    if (what === 'quiet') {
+      const was = [...running].flatMap(([name, list]) => list.map((r) => ({ name, item: r.item })));
+      for (const [name, q] of queues) was.push(...q.splice(0).map((item) => ({ name, item })));
+      kept.push(...was.sort((a, b) => a.item.at - b.item.at));
+      for (const list of running.values()) for (const run of [...list]) {
+        try { run.cancel?.(); } catch (err) { console.error('cancel threw', err); }
+        run.finish(null);          // no record yet: it is still to be said
+      }
+      return;
+    }
+    const left = kept; kept = [];
+    for (const { name, item } of left) {
+      if (what !== 'on') report(item, name, { reason: 'muted' });
+      else if (expired(item)) report(item, name, { reason: 'expired' });
+      else enqueue(name, item);
+    }
+    if (what !== 'on') silence();
+  });
+
   function enqueue(name, item) {
     if (!adapterFor(name)) return report(item, name, { reason: 'no-adapter' });
     if (muted.has(name) && !isOwnVoice(item)) return report(item, name, { reason: 'muted' });
+    if (loginPaused()) {
+      if (loginOver()) return report(item, name, { reason: 'muted' });
+      kept.push({ name, item });
+      return null;
+    }
 
     if (runningOf(name).length < concurrencyOf(name)) { start(name, item); return null; }
     // QUEUED BEFORE THE VICTIM IS EVICTED (2026-10-09, found by the two-step "Say it again?" work): evicting pumps
@@ -359,12 +390,15 @@ export function createOutputBus({
         return true;
       }
     }
+    const i = kept.findIndex((k) => k.item.id === id);
+    if (i >= 0) { const [{ name, item }] = kept.splice(i, 1); report(item, name, { reason: 'cancelled' }); return true; }
     return false;
   }
 
   // Stop everything, now. The caregiver-facing panic button, and what a screen does when
   // it goes to sleep - the output-side twin of the input bus's releaseAll().
   function silence() {
+    for (const { name, item } of kept.splice(0)) report(item, name, { reason: 'muted' });
     for (const [name, list] of running) {
       // ORDER MATTERS. Finishing a running item pumps the channel, so if the queue is
       // still full the "silence" immediately starts the next thing and the screen keeps
@@ -389,6 +423,6 @@ export function createOutputBus({
     pending: (name) => queueOf(name).length,
     active: (name) => runningOf(name).length,
     channels: () => Object.keys(channels),
-    destroy() { silence(); queues.clear(); running.clear(); },
+    destroy() { offLogin(); silence(); queues.clear(); running.clear(); },
   };
 }

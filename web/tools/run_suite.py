@@ -177,6 +177,7 @@ def url_for(name):
     `run_all.html` already solved this and this file had not copied the solution -- it appends
     `?user=runall-<name>-<random>` to every iframe. Same fix, same reason.
     """
+    name, _, share = name.partition('@') if re.search(r'@\d+/\d+$', name) else (name, '', '')   # `idle_cost@2/4`: suite_parts.py
     if name.startswith('http://') or name.startswith('https://'):
         url = name
     elif name.endswith('.html'):
@@ -187,6 +188,8 @@ def url_for(name):
     if url.endswith('_test.html') and 'user=' not in url:
         stem = url.rsplit('/', 1)[-1][:-len('_test.html')]
         url += f'?user=suite-{stem}-{random.randint(0, 10**6)}'
+        if share:
+            url += f'&part={share}'
     return url
 
 
@@ -242,6 +245,11 @@ def parse_summary(text):
         passed, total = int(m.group(1)), int(m.group(2))
         return passed, max(0, total - passed)
     return None
+
+
+async def timed(cdp, name):
+    at = time.monotonic()
+    return {**await run_or_say(cdp, name), 'took': time.monotonic() - at}
 
 
 async def run_or_say(cdp, name):
@@ -460,7 +468,7 @@ async def main(names, shotdir=None):
                     with quiet_browser.turn():
                         print(f'shot  {n:<18} {await shoot(cdp, n, shotdir, w, h)}')
                 return 0
-            results = [await run_or_say(cdp, n) for n in names]
+            results = [await timed(cdp, n) for n in names]
     finally:
         proc.terminate()
         try:
@@ -480,6 +488,7 @@ async def main(names, shotdir=None):
         for s in r.get('said', []):
             print(f"note    {s}")
     print(f"\n{len(results) - bad} of {len(results)} suites clean")
+    print('took    ' + ' '.join(f"{r['name']}:{r['took']:.1f}" for r in results))      # suite_parts.py learns from it
     if not lint_ok:
         print('and the bare-topic lint FAILED (see the top of this output) - exit 1')
     return 1 if (bad or not lint_ok) else 0

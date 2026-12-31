@@ -554,7 +554,7 @@
       <p>A screen is built from modules. This list is made as you read it, from the same list the site
         offers you when you build a screen. So it cannot name something the software does not have.</p>
       <div class="mgroups" id="mods-live">
-        <p class="muted">Loading the live list…</p>
+        <p class="muted">Loading the live list… <a href="/modules.txt">The same list as plain text</a></p>
       </div>
       <!-- live and beta (2026-10-14): the one line pointing to the modules still being tweaked (filled in below). -->
       <p class="muted" id="mods-beta" hidden></p>
@@ -824,7 +824,7 @@
       <span aria-hidden="true">·</span>
       <a href="https://github.com/nimrod-ecosystem/Nimrod/issues">Report a problem or ask for something</a>
       <span aria-hidden="true">·</span>
-      <a href="/connect_ai.html">Connect your AI assistant</a>
+      <a href="/connect_ai.html">What your AI assistant can do here</a>
       <span aria-hidden="true">·</span>
       <a href="https://github.com/nimrod-ecosystem/Nimrod/blob/main/LICENSE">MIT license (free to use, copy and change)</a>
       <span aria-hidden="true">·</span>
@@ -951,6 +951,7 @@
         ? '<p class="undocnote"><b>Undescribed:</b> ' + esc(d.undocumented.join(', ')) +
           '. It exists, so it is listed. Read the code.</p>'
         : '') +
+      (d.browser ? '<p id="store-cookie"><b>In your browser:</b> ' + esc(d.browser) + '</p>' : '') +
       '<p class="never"><b>Never stored:</b> ' + esc(d.never.join('; ')) + '.</p>' +
       // HOW MUCH ONE LOGIN MAY KEEP (2026-10-14, server quota.py), and - only when signed in - how much this one does.
       (d.limit && d.limit.text ? '<p id="store-limit"><b>How much:</b> ' + esc(d.limit.text) + '</p>' : '');
@@ -971,6 +972,15 @@
       'read it in the code</a> instead.</p>';
   }
 })();
+</script>
+<script type="module">
+// (row 2.836) SIGNING OUT LANDS HERE, so this is where this device's copies of that login's dashboards go
+// (first_board_note.js). Asked only when there is something to clear, and only on the site's own word that nobody is signed in.
+import { hasAccountCopies, forgetAccount } from './first_board_note.js';
+import { authHeaders, getDeviceKey } from './auth.js';
+if (hasAccountCopies() && !getDeviceKey()) {
+  fetch('/api/me', { headers: authHeaders() }).then((r) => { if (r.status === 401) forgetAccount(); }).catch(() => { /* no answer: not a sign-out */ });
+}
 </script>
 <script type="module">
 // 2026-10-04: a new version of the site shows a quiet "A new version is ready" chip here, never a reload by

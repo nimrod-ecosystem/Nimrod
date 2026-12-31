@@ -35,6 +35,9 @@
 import { createArrangement, moveKeeping, ROOM_PANEL_ID, PLACE_REQUEST_TOPIC, BACKGROUND_PANEL_ID, BACKGROUND_KEY } from '../arrangement.js';
 import { createBus } from '../bus.js';
 import { readConfig } from '../restart.js';
+import { openDashboardEditor } from '../dashboard_editor.js';
+import { withPreset } from '../layout.js';
+import { mergeLayoutSave } from '../doc_merge.js';
 import '../modules/ambient_drift.js';     // a real `mount: 'ambient'` manifest for partition()
 import '../modules/overlays.js';          // the one that lets presses through
 import '../modules/clock.js';             // a registered type to switch a panel TO (switchPanel refuses unknown ones)
@@ -59,7 +62,7 @@ const M = {
 // `content(def, host)`: what a fake module draws in its host, after its id (the move tests put a playing iframe there).
 // `layoutStore` (row 2.145 step 4): where a change the arrangement saves itself goes (the kiosk's ownLayoutStore).
 // `instance(def, host)`: more on a fake module's instance (the key test gives one `editTargets`).
-function make({ modules = [], failTypes = [], embedded = false, throwingGetters = false, content = null, layoutStore = null, background = null, instance = null, sceneMotion = null } = {}) {
+function make({ modules = [], failTypes = [], embedded = false, throwingGetters = false, content = null, layoutStore = null, background = null, instance = null, sceneMotion = null, sign = null } = {}) {
   const host = document.getElementById('host');
   host.innerHTML = '';
   const el = (cls) => { const e = document.createElement('div'); e.className = cls; host.append(e); return e; };
@@ -102,6 +105,7 @@ function make({ modules = [], failTypes = [], embedded = false, throwingGetters 
     ...(layoutStore ? { layoutStore } : {}),
     ...(background ? { background } : {}),
     ...(sceneMotion ? { sceneMotion } : {}),
+    ...(sign ? { sign } : {}),
   });
   arr.setProfile({ id: 'scr-A', name: 'A', modules });
   return { arr, log, bus, kioskEl, stageEl, mirrorEl, clockEl, ambientEl, settings, storage, ids,
@@ -206,6 +210,8 @@ try {
       'showPrimary', 'applyModules', 'focusedRec', 'focusPlaced', 'focusRing', 'paintFocus', 'unplacedDefs',
       'showUnplaced', 'showModule', 'instanceTitle', 'recFor', 'remountPanel', 'swapPanel', 'applyLayout',
       'patchMirror', 'cycleMirrorSize', 'cycleMirrorCorner', 'destroy',
+      // Row 2.878: the edges between panels, and panels stacked as tabs.
+      'canSize', 'keepSizes', 'putBehind', 'takeFromTabs',
       // 2026-10-03: "Show a small clock" writes the corner clock's corner (overlay_test drives it).
       'patchClock',
       // Stage R (2026-09-30): free placement -- placement_test.html drives these.
@@ -240,7 +246,7 @@ try {
       // background…" asks). Driven in the background section below.
       'canEditBackground',
       // 2026-12-27: a panel on the concert stage's screen (deliberately; driven in the concert stage section below and by kiosk_test).
-      'spots', 'putInSpot', 'signs', 'setSigns', 'syncPlaceMotion'];
+      'spots', 'putInSpot', 'signs', 'setSigns', 'syncSigns', 'syncPlaceMotion'];
     const got = arr ? Object.keys(arr) : [];
     check('the surface is exactly the one kiosk.js calls (Stage 2 builds on it)',
       want.length === got.length && want.every((k) => got.includes(k)),
@@ -309,6 +315,66 @@ try {
     check('...and falls back to the first slot when focus names nothing on screen', t.arr.focusedRec()?.id === 'p1');
   }
 
+  // Row 2.878 (Mike, 2026-12-29: layouts like Premiere, Unity, and Ableton): the edges between the panels are what you drag.
+  section('*** how big each panel is: the edges between them, dragged, kept, and put back ***');
+  {
+    const L = await import('../layout.js'), P = await import('../panel_lines.js');
+    check('side by side has one edge, four up has two, one panel has none', P.linesOf('side').length === 1 && P.linesOf('quad').length === 2 && P.linesOf('full').length === 0 && P.linesOf('page').length === 0);
+    check('an edge stops where a wide panel crosses it (the big one of a strip)', J(P.linesOf('strip')) === J([{ axis: 'col', at: 1, from: 1, to: 4 },
+      { axis: 'row', at: 1, from: 2, to: 3 }, { axis: 'row', at: 2, from: 2, to: 3 }]), J(P.linesOf('strip')));
+    check('two over one: the upright edge is only between the two', J(P.linesOf('twoone')[0]) === J({ axis: 'col', at: 1, from: 1, to: 2 }), J(P.linesOf('twoone')));
+    check('moving an edge changes the two beside it, and no other', J(P.movedShares([30, 30, 40], 1, 10)) === J([40, 20, 40]));
+    check('neither side goes under the least', J(P.movedShares([50, 50], 1, 90)) === J([100 - L.LEAST_SHARE, L.LEAST_SHARE]) && J(P.movedShares([50, 50], 1, -90)) === J([L.LEAST_SHARE, 100 - L.LEAST_SHARE]));
+    check('*** nobody has chosen: the grid is written as it always was ***', L.gridStyle('main') === L.gridStyle('main', {}) && /2fr 1fr/.test(L.gridStyle('main', { side: { cols: [70, 30], rows: [100] } })));
+    check('a saved layout nobody resized carries nothing new', !('sizes' in L.normalizeLayout({ preset: 'side', slots: ['a'], sizes: { side: { cols: [50, 50], rows: [100] } } }, ['a'])));
+    check('rubbish is the layout\'s own sizes', J(L.gridSizes({ preset: 'side', sizes: { side: { cols: [1, 'x'], rows: 4 } } })) === J({ cols: [50, 50], rows: [100] }));
+    const two = L.withSizes({ preset: 'side', slots: ['a', 'b'] }, { cols: [70, 30], rows: [100] });
+    check('each layout keeps its own sizes while another is tried', J(L.withPreset(two, 'quad', []).sizes) === J(two.sizes) && J(L.gridSizes(L.withPreset(two, 'quad', []))) === J({ cols: [50, 50], rows: [50, 50] }));
+
+    let saved = { preset: 'side', slots: ['p1', 't1'] };
+    const t = make({ modules: [M.p1, M.t1], layoutStore: { get: () => saved, save: (next) => { saved = next; } } });
+    t.stageEl.style.width = '1000px'; t.stageEl.style.height = '400px';
+    t.arr.resolve(saved); t.arr.partition();
+    await t.arr.mountLayout();
+    const line = t.stageEl.querySelector('.pl');
+    const press = (type, x) => line.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, clientX: x, clientY: 50 }));
+    const across = t.stageEl.getBoundingClientRect().width;
+    const mounts = t.log.mounts.length;
+    press('pointerdown', 500); press('pointermove', 500 + across * 0.2);
+    check('it follows the pointer, and nothing is saved yet', /^70fr 30fr$/.test(t.stageEl.style.gridTemplateColumns) && !saved.sizes, t.stageEl.style.gridTemplateColumns);
+    press('pointerup', 500 + across * 0.2);
+    check('*** let go: saved with the layout, and no panel was started again ***', J(saved.sizes) === J({ side: { cols: [70, 30], rows: [100] } }) && t.log.mounts.length === mounts && t.log.destroyed.length === 0, J(saved));
+    line.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    check('an arrow key moves it a step', J(saved.sizes?.side?.cols) === J([65, 35]), J(saved.sizes));
+    line.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    check('two quick presses put it back, and nothing is left on the layout', !('sizes' in saved) && J(saved.slots) === J(['p1', 't1']), J(saved));
+    t.arr.destroy();
+    // On GitHub, 2026-12-29: an edge took up a cell of the grid, so on a two by two dashboard the second row had no height. Every layout, as somebody
+    // saved it before there were sizes: each panel where the layout's own shares put it, and the same with the edges taken away.
+    for (const p of L.PRESETS.filter((x) => !x.page)) {
+      const ids = ['p1', 't1', 'k1', 'a1'].slice(0, p.slots);
+      let old = { preset: p.id, slots: ids };
+      const o = make({ modules: ids.map((id) => M[id]), layoutStore: { get: () => old, save: (next) => { old = next; } } });
+      o.arr.resolve(old); o.arr.partition();
+      await o.arr.mountLayout();
+      // After the mounting, which writes the stage's whole style over. This page has no kiosk.css, and there the stage gets its size from that file.
+      Object.assign(o.stageEl.style, { position: 'relative', width: '1200px', height: '600px' });
+      const at = () => { const s = o.stageEl.getBoundingClientRect(); return [...o.stageEl.querySelectorAll('.k-cell')].map((c) => { const r = c.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height].map(Math.round); }); };
+      const withLines = at(), edges = o.stageEl.querySelectorAll('.pl').length;
+      o.stageEl.querySelectorAll('.pl').forEach((x) => x.remove());
+      const without = at(), area = withLines.reduce((n, [, , w, h]) => n + w * h, 0);
+      check(`*** ${p.label}: an old layout looks as it did, and its panels fill the screen ***`, J(withLines) === J(without) && withLines.length === p.slots && Math.abs(area - 1200 * 600) < 3000
+        && withLines.every(([, , w, h]) => w > 100 && h > 100) && edges === P.linesOf(p.id).length && !('sizes' in old), `${J(withLines)} / ${J(without)}, ${edges} edges`);
+      o.arr.destroy();
+    }
+
+    const plain = make({ modules: [M.p1, M.t1] });
+    plain.arr.resolve({ preset: 'side', slots: ['p1', 't1'] }); plain.arr.partition();
+    await plain.arr.mountLayout();
+    check('where a change could not be kept there is no edge to drag', !plain.stageEl.querySelector('.pl') && !plain.arr.canSize());
+    plain.arr.destroy();
+  }
+
   // Row 2.127 (Mike, 2026-10-25: "A page is really just a dashboard with a scroll bar"): step 1, the layout.
   section('*** a page that scrolls: parts stacked, each its own height, empty slots taking no room ***');
   {
@@ -370,6 +436,64 @@ try {
     check('refused: a panel that is not a part, and a place that is not a number', t.arr.movePagePart('nope', 0) === false
       && t.arr.movePagePart('p1', 'top') === false && saves.length === n);
     check('*** after every move, still nothing restarted ***', restarted(t, before).length === 0, J(restarted(t, before)));
+  }
+
+  // A dashboard whose list of panels is older than its arrangement: opened from this device's copies with no connection, or left open while
+  // another device added a panel. `new1` is that panel. It cannot be drawn here, and what stands in for it here is not for saving.
+  section('*** a panel this page does not know of keeps its place in what is saved ***');
+  {
+    const old = [M.p1, M.t1, M.w1];
+    const open = async (saved) => {
+      const saves = [];
+      const t = make({ modules: old, layoutStore: { get: () => saved, save: (next, base) => { saves.push({ next, base }); saved = next; } } });
+      t.arr.resolve(saved); t.arr.partition();
+      await t.arr.mountLayout();
+      return { t, saves, now: () => saved };
+    };
+    const quad = await open({ preset: 'quad', slots: ['p1', 'new1', 't1', null] });
+    check('opened: another panel stands in for it, and nothing is saved', J(quad.t.arr.layout().slots) === J(['p1', 'w1', 't1', null]) && !quad.saves.length, J(quad.t.arr.layout().slots));
+
+    const from = { preset: 'quad', slots: ['p1', 'new1', 't1', null] };
+    const picked = withPreset(from, 'onethree', old);
+    check('*** another layout picked: it keeps its place ***', picked.preset === 'onethree' && picked.slots[1] === 'new1', J(picked));
+    const later = { ...from, sizes: { cols: [2, 1] } };
+    check('...also once that is saved over what another device has changed since', mergeLayoutSave(from, picked, later, { byId: true }).layout.slots.includes('new1'));
+
+    const page = await open({ preset: 'page', slots: ['p1', 'new1', 't1'] });
+    check('a part of a page moved: it moves', page.t.arr.movePagePart('t1', 0) === true && page.saves.length === 1 && page.now().slots[0] === 't1', J(page.now()));
+    check('*** ...and it keeps its place among the others ***', J(page.now().slots.filter(Boolean)) === J(['t1', 'p1', 'new1']), J(page.now().slots));
+
+    const at = { id: 't1', place: 'screen', x: 30, y: 30 }, newer = { id: 'new1', place: 'screen', x: 70, y: 70, scale: 80 };
+    const free = await open({ preset: 'full', slots: ['p1'], placed: [at, newer] });
+    const ed = openDashboardEditor({ arr: free.t.arr, host: document.createElement('div'), windows: [], baseLayout: () => free.now(),
+      save: (next, base) => { free.saves.push({ next, base }); return null; } });
+    ed.model.setMany({ x: 45 }, { id: 't1' });
+    await new Promise((res) => setTimeout(res, 30));
+    const kept = free.saves[free.saves.length - 1]?.next;
+    check('a panel moved in the edit windows: it is saved', kept?.placed?.find((e) => e.id === 't1')?.x === 45, J(kept));
+    check('*** ...and one this page does not know of stays where it was put, as it was ***', J(kept?.placed?.find((e) => e.id === 'new1')) === J(newer), J(kept?.placed));
+    ed.close?.();
+
+    // MOVED ON ANOTHER DEVICE WHILE THIS ONE HAD NO CONNECTION: the save is refused, and the screen puts the panel back. The windows say so too.
+    const off = await open({ preset: 'full', slots: ['p1'], placed: [at] });
+    let doc = off.now(), told = null, stopped = false;
+    const win = openDashboardEditor({ arr: off.t.arr, host: document.createElement('div'), windows: ['transform'], baseLayout: () => doc,
+      save: (next, base) => { const m = mergeLayoutSave(base, next, doc, { prefer: 'theirs', byId: true }); doc = m.layout; told?.(doc); return { layout: doc }; },
+      watch: (fn) => { told = fn; return () => { stopped = true; }; } });
+    const X = () => Number(win.windows.transform.el.querySelector('[data-ew="input:x"]').value);
+    win.model.set('y', 60, { id: 't1' });
+    win.model.set('x', 50, { id: 't1' });
+    check('(setup) moved here, and the window shows it', X() === 50 && doc.placed[0].x === 50, `${X()} ${J(doc.placed)}`);
+    doc = { ...doc, placed: [{ ...doc.placed[0], x: 25 }] }; told(doc);
+    check('*** a move that was refused: the Transform window shows where the panel is ***', X() === 25, String(X()));
+    win.model.step('x', 1, { id: 't1' });
+    check('*** ...and the next press moves it from there, and is saved ***', doc.placed[0].x > 25 && doc.placed[0].x === X(), `${X()} ${J(doc.placed)}`);
+    win.model.undo();
+    check('Undo takes back that press', doc.placed[0].x === 25 && doc.placed[0].y === 60, J(doc.placed));
+    win.model.undo();
+    check('*** ...and the one before it, and never the other device\'s move ***', doc.placed[0].x === 25 && doc.placed[0].y === 30 && !win.model.canUndo(), `${J(doc.placed)} ${win.model.canUndo()}`);
+    win.close?.();
+    check('closed: it follows no more', stopped);
   }
 
   section('one panel that will not start is one broken rectangle');
@@ -472,6 +596,38 @@ try {
     check('*** swapped out again, it goes back to its corner ***',
       t.arr.layout().slots.join() === 'p1,t1' && t.arr.clockRec()?.id === 'k1' && !t.clockEl.hidden,
       `${t.arr.layout().slots.join()} ${t.arr.clockRec()?.id}`);
+  }
+
+  section('panels that share one place, as tabs (row 2.878)');
+  {
+    const L = await import('../layout.js'), ids = ['p1', 't1', 'w1', 'k1'];
+    check('a layout with no tabs carries nothing new', !('tabs' in L.normalizeLayout({ preset: 'side', slots: ['p1', 't1'], tabs: [['p1'], 'x', ['zz', 'p1']] }, ids)));
+    check('two of a list in slots: the first keeps the tab', J(L.normalizeLayout({ preset: 'side', slots: ['p1', 't1'], tabs: [['p1', 't1', 'w1']] }, ids).tabs) === J([['p1', 'w1']]));
+    check('one placed freely is not behind anything', !('tabs' in L.normalizeLayout({ preset: 'side', slots: ['p1'], placed: [{ id: 'w1', place: 'overlay', x: 50, y: 50 }], tabs: [['p1', 'w1']] }, ids)));
+    const w = L.withTab({ preset: 'side', slots: ['p1', 't1'] }, 'p1', 't1');
+    check('put behind, it leaves its slot', J(w) === J({ preset: 'side', slots: ['p1', null], tabs: [['p1', 't1']] }), J(w));
+    check('taken out, nothing is left on the layout', !('tabs' in L.withoutTab(w, 't1')));
+    check('one behind a tab does not fill the empty slot', J(L.withPreset(w, 'side', [M.p1, M.t1]).slots) === J(['p1', null]));
+    let saved = { preset: 'side', slots: ['p1', 't1'] };
+    const t = make({ modules: [M.p1, M.t1, M.w1, M.k1], layoutStore: { get: () => saved, save: (next) => { saved = next; } } });
+    t.arr.resolve(saved); t.arr.partition(); await t.arr.mountOverlays(); await t.arr.mountLayout();
+    const cell = t.stageEl.querySelector('[data-slot="0"]'), names = () => [...cell.querySelectorAll('[data-tab]')].map((b) => b.dataset.tab).join();
+    check('no tabs, no strip', !t.stageEl.querySelector('.k-tabs'));
+    check('*** one put behind another: a strip over the one in front, and saved ***', await t.arr.putBehind('w1', 'p1') && names() === 'p1,w1' && J(saved.tabs) === J([['p1', 'w1']]), `${names()} ${J(saved)}`);
+    const mounts = t.log.mounts.length; t.focus('t1');
+    cell.querySelector('[data-tab="w1"]').click(); await t.arr.showUnplaced(M.w1);
+    check('*** a press brings it forward in its own place, not in the panel with the focus ***', t.arr.layout().slots.join() === 'w1,t1' && t.log.mounts.length === mounts + 1 && t.log.destroyed.includes('p1'), J(t.arr.layout()));
+    check('the strip is still there and says which', names() === 'p1,w1' && cell.querySelector('[aria-selected="true"]').dataset.tab === 'w1' && cell.firstElementChild.className === 'k-tabs');
+    check('which one is in front is not saved', saved.slots.join() === 'p1,t1');
+    check('the one behind has its chip on the bar', t.arr.unplacedDefs().some((d) => d.id === 'p1'));
+    check('*** the corner clock put behind leaves its corner, and is not in two places ***', await t.arr.putBehind('k1', 'w1') && t.arr.clockRec() === null && t.clockEl.hidden && names() === 'p1,w1,k1', names());
+    await t.arr.showUnplaced(M.k1); await t.arr.showUnplaced(M.p1);
+    check('...nor does it go back there when another tab is pressed', t.arr.clockRec() === null && t.arr.layout().slots[0] === 'p1');
+    check('taken out, it does', await t.arr.takeFromTabs('k1') && t.arr.clockRec()?.id === 'k1' && names() === 'p1,w1' && J(saved.tabs) === J([['p1', 'w1']]), J(saved));
+    check('one in a slot of its own can go behind too, and leaves it empty', await t.arr.putBehind('t1', 'p1') && t.arr.layout().slots.join() === 'p1,' && !t.stageEl.querySelector('[data-slot="1"]').children.length && saved.slots.join() === 'p1,', J(saved));
+    await Promise.all([t.arr.showUnplaced(M.w1), t.arr.showUnplaced(M.t1)]);
+    check('two quick presses: the last one wins, and one panel is there', t.arr.layout().slots[0] === 't1' && cell.querySelectorAll(':scope > .k-mod').length === 1 && t.arr.slotRecs.length === 1, J(t.arr.layout()));
+    t.arr.destroy();
   }
 
   section('applyModules: the rebuild a screen swap runs');
@@ -898,6 +1054,31 @@ try {
     t.arr.resolve(saved); await t.arr.applyModules();
     check('the only panel showing is not taken away (the stage would go with it)', (await t.arr.putInSpot('screen', '')).ok === false && inScreen('p1'));
     t.arr.destroy();
+
+    // The person's one message (sign_words.js), on a stage of its own (last: making it takes the one above off the page): said there, or changed from somewhere else.
+    {
+      let own = {}, refused = false;
+      const said = [];
+      const sign = { get: () => own, set: async (p) => { if (refused) return false; own = { ...own, ...p }; said.push(p); return true; } };
+      let place = { preset: 'side', slots: ['t1', null], scene: { kind: 'room', preset: 'concertPlace' } };
+      const u = make({ modules: [M.t1], sign, layoutStore: { get: () => place, save: (l) => { place = JSON.parse(JSON.stringify(l)); } } });
+      u.arr.resolve(place); u.arr.partition(); await u.arr.mountLayout();
+      const d = () => u.kioskEl.querySelector('.k-room .rs').dataset;
+      check('nothing chosen yet: the stage’s own words', !d().signShows && !d().signColors, J({ ...d() }));
+      await u.arr.setSigns({ said: '  Any words at all, #1! ' });
+      check('*** what the person typed is on the signs, and is theirs, not the place’s ***', d().signShows === 'words' && d().signWords === 'Any words at all, #1!' && own.words === 'Any words at all, #1!' && !place.scene.signs, J([own, place.scene, { ...d() }]));
+      own = { words: 'From the Dial', colors: 'against' }; u.arr.syncSigns();
+      check('*** changed somewhere else, it changes here, colors too ***', d().signWords === 'From the Dial' && d().signColors === 'against', J({ ...d() }));
+      await u.arr.setSigns({ shows: 'words' }); await u.arr.setSigns({ words: 'Only here' });
+      check('other words for this place alone leave the person’s as they are', d().signWords === 'Only here' && own.words === 'From the Dial' && place.scene.signs.words === 'Only here', J([own, place.scene.signs]));
+      await u.arr.setSigns({ shows: '' });
+      check('and back', d().signWords === 'From the Dial');
+      own = { words: '' }; u.arr.syncSigns();
+      check('set to nothing, the stage’s own words again', !d().signShows && !d().signColors, J({ ...d() }));
+      refused = true;
+      check('one that could not be saved is not shown', (await u.arr.setSigns({ said: 'Lost' })).ok === false && !d().signShows);
+      u.arr.destroy();
+    }
   }
 
   section("the screen's links, and destroy");

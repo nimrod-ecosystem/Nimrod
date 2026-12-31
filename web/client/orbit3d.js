@@ -73,6 +73,17 @@ export function flatView(turn, tilt, scale = 1) {
   };
 }
 
+/** Where an eye is, for scene3d.js, which draws far things smaller: from `{ turn, tilt, at, span }` as `state()` has it, `fov` degrees up and down. Pure. */
+export function eyeFrom({ turn, tilt, at, span }, fov = 40) {
+  const far = span / 2 / Math.tan((fov * RAD) / 2);
+  return { eye: at.map((v, i) => v + axes(turn, tilt).toward[i] * far), look: [...at], fov };
+}
+/** `k` of the way (0 to 1) from one to another, going round what is looked at the shorter way, never through it. Pure. */
+export function mixEye(a, b, k) {
+  const mix = (p, q) => p + (q - p) * k, by = around(b.turn - a.turn + 180) - 180;
+  return { turn: around(a.turn + by * k), tilt: mix(a.tilt, b.tilt), at: a.at.map((v, i) => mix(v, b.at[i])), span: a.span * (b.span / a.span) ** k };
+}
+
 /**
  * createOrbit(o) -> the eye. `o`:
  *   bounds()        { lo: [x,y,z], hi: [x,y,z] } of what "Center on it" means now
@@ -101,6 +112,9 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
 
   const api = {
     state: () => ({ turn, tilt, at: at && [...at], span }),
+    /** The same, with where it is while the page fits everything in. And put it back there, or where another page had it: nothing is told of that. */
+    spot() { const f = at ? { at, span } : framing(); return { turn, tilt, at: [...f.at], span: f.span }; },
+    put(s) { turn = s.turn; tilt = s.tilt; at = s.at && [...s.at]; span = s.span; },
     turnBy(across, higher, rough = false) { if (!turns) return; free(); turn = around(turn + across); tilt = Math.max(-90, Math.min(90, tilt + higher)); onChange(rough); },
     /** Another side, a quarter round, still fitted if it was. */
     quarter(n = 1) { if (!turns) return; turn = around(turn + 90 * n); onChange(false); },
@@ -125,11 +139,8 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
     },
     fit() { at = null; onChange(false); },
     look(id) { const v = turns && VIEWS[id]; if (!v) return false; turn = v.turn; tilt = v.tilt; at = null; onChange(false); return true; },
-    /** The same eye for scene3d.js, which draws far things smaller: `fov` degrees up and down. */
-    camera(fov = 40) {
-      const f = at ? { at, span } : framing(); const far = f.span / 2 / Math.tan((fov * RAD) / 2);
-      return { eye: f.at.map((v, i) => v + axes(turn, tilt).toward[i] * far), look: [...f.at], fov };
-    },
+    /** The same eye for scene3d.js (`eyeFrom`). */
+    camera: (fov = 40) => eyeFrom(api.spot(), fov),
 
     /** One of WAYS, from a button, a key or a word. Says what it did, or null when it is none of them. */
     go(way) {
@@ -170,9 +181,10 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
     /**
      * A mouse and fingers on `el`. What is the eye's is taken before the page hears of it. `onTake()`: a second finger has come down, so
      * what the first began (a press, a drag) is off. `empty(e)`: is this press on nothing, so that dragging it may slide the view? The page hears of
-     * the press either way; if it turns into a slide, `onTake()`, and no click follows. Gives back how to stop.
+     * the press either way; if it turns into a slide, `onTake()`, and no click follows. `through`: once it can go no closer or no farther, the
+     * wheel scrolls the page, for a picture in a page that is read. Gives back how to stop.
      */
-    bind(el, { onTake = () => {}, empty = null } = {}) {
+    bind(el, { onTake = () => {}, empty = null, through = false } = {}) {
       const touches = new Map(); let drag = null; let two = null; let rest = 0; let bare = null; let unclick = false;
       const perPx = () => { const r = el.getBoundingClientRect(); return at ? span / Math.max(1, Math.min(r.width, r.height)) : 0; };
       const mine = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -227,10 +239,11 @@ export function createOrbit({ bounds, framing, onChange = () => {}, turns = true
           mine(e); drag = null; onChange(false);
         },
         wheel(e) {
-          e.preventDefault(); free();
+          free(); const was = span;
           const by = e.deltaY * (e.deltaMode === 1 ? 33 : 1);                 // a wheel that counts lines: about 33 px each
           api.zoomBy(Math.exp(Math.max(-600, Math.min(600, by)) * WHEEL), ...fromMiddle(e.clientX, e.clientY), true);
-          clearTimeout(rest); rest = setTimeout(() => onChange(false), 160);  // drawn in full once the wheel rests
+          if (through && Math.abs(span - was) < was * 1e-6) return;
+          e.preventDefault(); clearTimeout(rest); rest = setTimeout(() => onChange(false), 160);  // drawn in full once the wheel rests
         },
         contextmenu(e) { e.preventDefault(); },                               // the right button turns it
         auxclick(e) { e.preventDefault(); },

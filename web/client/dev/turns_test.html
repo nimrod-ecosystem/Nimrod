@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>turns — whose turn it is, for any game — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>turns — one way to pass a turn, and games kept before it still go on</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as T from '../turns.js';
+import * as Road from '../party_board.js';
+import * as Quest from '../brick_adventure.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const kept = (g) => JSON.parse(J(g));
+const people = (...names) => names.map((name, i) => ({ id: name.toLowerCase(), name, index: i }));
+
+try {
+  section('any game');
+  const g = { players: people('Ann', 'Bo', 'Cy'), ...T.newTurns(people('Ann', 'Bo', 'Cy')) }, seen = [];
+  for (let i = 0; i < 7; i++) { seen.push(`${g.round}${T.whoseTurn(g).name}`); T.passTurn(g); }
+  check('everybody in order, and a round is one turn each', J(seen) === J(['1Ann', '1Bo', '1Cy', '2Ann', '2Bo', '2Cy', '3Ann']), J(seen));
+  const sides = [{ id: 'a', team: 1 }, { id: 'b', team: 1 }, { id: 'c', team: 2 }], t = { players: sides, ...T.newTurns(sides) };
+  check('teams take turns, and a team of one plays as often as a team of two', J(t.order) === J([0, 2, 1, 2]) && T.turnsIn(t) === 4, J(t.order));
+  const plain = { players: people('Ann', 'Bo'), turn: 1 };
+  check('a game with no order and no rounds passes the turn, says the round is over, and gains no field', T.isLastTurn(plain) && T.passTurn(plain) === true
+    && T.passTurn(plain) === false && J(Object.keys(plain)) === J(['players', 'turn']));
+  const one = { players: people('Ann'), turn: 0, round: 1 };
+  check('one player: always theirs, and each turn is a round', T.passTurn(one) && T.whoseTurn(one).name === 'Ann' && one.round === 2);
+  check('nobody playing is nobody\'s turn', T.whoseTurn(null) === null && T.whoseTurn({ players: [], turn: 0 }) === null);
+  const two = people('Ann', 'Bo');
+  check('the nth turn, for a game that only counts: round and round, always the same one alone, and nobody with none', J([0, 1, 2, 5].map((n) => T.playerAt(two, n).name)) === J(['Ann', 'Bo', 'Ann', 'Bo'])
+    && T.playerAt(people('Ann'), 7).name === 'Ann' && T.playerAt([], 0) === null && T.playerAt(null, 3) === null);
+  check('the words', T.turnWords({ name: 'Ann' }) === 'Ann, your turn' && T.turnWords({ name: '' }) === 'Your turn');
+  check('a turn that makes no sense is not gone on with', T.goodTurns(g) && T.goodTurns(plain)
+    && [null, {}, { ...g, turn: 3 }, { ...g, turn: -1 }, { ...g, turn: '1' }, { ...g, order: [0, 3] }, { ...g, order: [] }, { ...g, order: 'x' }, { ...g, round: 0 }, { ...plain, players: [] }].every((x) => !T.goodTurns(x)));
+  // A game played over a room (Word Builder): the players are asked for afresh each time, because somebody can leave in the middle.
+  let here = people('Ann', 'Bo', 'Cy'); const room = { get players() { return here; }, turn: 1, round: 1 };
+  here = here.slice(0, 2); const left = [T.isLastTurn(room), T.passTurn(room), room.round, T.whoseTurn(room).name];
+  room.turn = 1; here = here.slice(0, 1); const alone = [T.playerAt(room.players, room.turn).name, T.passTurn(room), room.round, room.turn];
+  check('somebody leaves in the middle of a round: the round ends where the people do', J([left, alone]) === J([[true, true, 2, 'Ann'], ['Ann', true, 3, 0]]), J([left, alone]));
+
+  // Written out as those games kept them before turns.js, not made by today's newGame.
+  section('*** a game kept before this goes on, with the right player next ***');
+  const road = { v: 1, players: [{ id: 'ann', name: 'Ann', index: 0, team: 1, play: 'mix', at: 4, stars: 3 }, { id: 'bo', name: 'Bo', index: 1, team: 1, play: 'games', at: 2, stars: 0 }, { id: 'cy', name: 'Cy', index: 2, team: 2, play: 'questions', at: 9, stars: 5 }],
+    order: [0, 2, 1, 2], end: 'rounds', rounds: 2, goal: 10, round: 1, turn: 2, phase: 'after', die: 2, stepsLeft: 0, challenge: null, news: { kind: 'challenge', stars: 0 } };
+  const r = Road.gameFrom(road), was = [];
+  check('Brick Road: it comes back as it was, on Bo\'s turn', J(r) === J(road) && Road.playerNow(r).name === 'Bo');
+  for (let i = 0; i < 6 && r.phase !== 'over'; i++) { Road.next(r); was.push(`${r.round}${Road.playerNow(r).name}`); if (r.phase !== 'over') r.phase = 'after'; }
+  check('... then Cy, then round 2 for all of them, and the end on the last turn of the last round', J(was) === J(['1Cy', '2Ann', '2Cy', '2Bo', '2Cy', '2Cy']) && r.phase === 'over' && r.turn === 3 && r.round === 2, J([was, r.phase, r.turn, r.round]));
+  const again = { ...kept(road), news: { kind: 'again', again: true } };
+  check('... and "roll again" keeps the turn', Road.next(again) === 'roll' && Road.playerNow(again).name === 'Bo');
+
+  const a = Quest.newGame({ players: people('Ann', 'Bo'), mode: 'story' }), spot = Quest.placesNow(a)[0].spot.id;
+  const old = { v: 1, adventure: a.adventure, mode: 'fight', luck: 'usual', board: a.board, turn: 1, players: kept(a.players), flags: [], bag: [], misses: {}, foes: {}, line: 'Hello.', die: null, end: null };
+  const q = Quest.gameFrom(old);
+  check('Brick Adventure: it comes back as it was, on Bo\'s turn, with no field added', J(q) === J(old) && Quest.playerNow(q).name === 'Bo');
+  check('... and a new one is kept in the same shape, so an older page can still open it', J(Object.keys(Quest.newGame({ players: people('Ann', 'Bo') }))) === J(Object.keys(old)));
+  Quest.go(q, spot);
+  check('... walking does not end a turn', Quest.playerNow(q).name === 'Bo' && Quest.choose(q, 'on') === 'on' && Quest.playerNow(q).name === 'Bo');
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

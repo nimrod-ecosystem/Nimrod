@@ -195,6 +195,13 @@ try {
     const g = R.newGame({ rand: mulberry32(1) });
     g.pile = [...g.pile, ...g.deck.splice(0)];
     const before = g.pile.length, top = R.topOf(g).id;
+    // The shuffle is the site's one now (rng.js). This is the one the game had, so the same draws have to give the same cards.
+    const asBefore = (cards, rand) => { const c = cards.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    check('*** the cards are dealt as they were before the shared shuffle ***', [1, 7, 42].every((seed) => {
+      const d = R.newGame({ computers: 1, rand: mulberry32(seed) }), all = [...d.players.flatMap((p) => p.hand), ...[...d.pile, ...[...d.deck].reverse()]];
+      const want = asBefore([...all].sort((a, b) => a.id - b.id), mulberry32(seed)), dealt = d.players.length * d.sizes[0];
+      return JSON.stringify(want.slice(0, dealt)) === JSON.stringify(all.slice(0, dealt)) && JSON.stringify(want.slice(dealt).reverse()) === JSON.stringify(all.slice(dealt));
+    }));
     check('*** an empty deck is made again from the thrown cards, the top one left ***', R.take(g, 'deck') && g.pile.length === 1 && R.topOf(g).id === top && g.deck.length === before - 2);
   }
 
@@ -524,7 +531,63 @@ try {
     check('a card has a drawn back, hidden from a screen reader', !!host.querySelector('[data-state="back"] svg[aria-hidden="true"]'));
     check('*** the faces are the colors of the theme’s deck ***', vars().includes(`--card-face:${cardVars(themeIdAt(host))['--card-face']}`), vars());
     check('a theme with no deck of its own keeps its plain cards', !hasOwnDeck('contrast') && hasOwnDeck('christmas') && hasOwnDeck('default'));
+
+    // The look is a choice (Mike, 2026-12-30: "people could choose on their own").
+    const L = await import('../word_hands_looks.js');
+    const { placeSvg, PLACE_FOR } = await import('../town.js');
+    const { cardThemes } = await import('../playing_cards.js');
+    const card = () => host.querySelector('.wh-hand .wh-card');
+    const art = () => card().querySelector('.wh-art')?.innerHTML || '';
+    check('*** nobody has chosen: old book letters, on the theme’s own pattern ***', card().dataset.look === 'book' && /<pattern/.test(art()), card().dataset.look);
+    const seen = [art()];
+    for (const look of ['trim', 'place']) { t.state.set({ cardLook: look }); check(`*** ${look}: chosen, and drawn at once ***`, card().dataset.look === look && art() && !seen.includes(art())); seen.push(art()); }
+    check('the drawing is hidden from a screen reader, and the card keeps its name', card().querySelector('.wh-art').getAttribute('aria-hidden') === 'true' && /point/.test(card().getAttribute('aria-label')));
+    for (const look of ['pic', 'quiet']) {
+      t.state.set({ cardLook: look });
+      for (let i = 0; i < 60 && !card().querySelector('.wh-art img'); i++) await new Promise((r) => setTimeout(r, 50));
+      const im = card().querySelector('.wh-art img');
+      await im?.decode().catch(() => {});
+      check(`*** ${look}: a picture for the letter ***`, card().dataset.look === look && im?.naturalWidth > 0 && im.alt === '');
+    }
+    const { isArt, artName } = await import('../artwork.js');
+    const none = [...'abcdefghijklmnopqrstuvwxyz'].filter((f) => !isArt(L.PICTURE_OF[f]));
+    check('*** every letter has a picture, each its own ***', !none.length && new Set(Object.values(L.PICTURE_OF)).size === 26 && artName('orange') === 'Orange', none.join(' '));
+    t.state.set({ cardLook: 'plain' });
+    check('plain: the letter and nothing behind it', card().dataset.look === 'plain' && !card().querySelector('.wh-art'));
+    t.state.set({ cardLook: 'nonsense' });
+    check('a look nobody knows is the usual one', card().dataset.look === L.LOOK_DEFAULT);
+    check('a theme with no deck stays plain whatever is chosen', L.lookOf('place', null) === 'plain' && L.lookOf('book', null) === 'plain');
+    const letters = [...'abcdefghijklmnopqrstuvwxyz', 'Q'];
+    check('*** the places are the ones behind Solitaire’s cards, all of them ***', new Set(letters.map(L.placeOf)).size === new Set(Object.values(PLACE_FOR)).size && letters.every((f) => Object.values(PLACE_FOR).includes(L.placeOf(f))));
+    const shapes = (s) => (s.match(/ d="[^"]*"/g) || []).join('');
+    check('...the same drawing', letters.every((f) => shapes(L.letterArt('place', 'christmas', f)) === shapes(placeSvg(L.placeOf(f), 'christmas'))));
+    const decks = Object.keys(cardThemes).filter((d) => d !== 'empty');
+    const bare = decks.flatMap((d) => ['trim', 'book', 'place'].filter((k) => !/^<svg /.test(L.letterArt(k, d, 'a'))).map((k) => `${d}/${k}`));
+    check('*** every theme with a deck has every look ***', !bare.length, bare.join(' '));
+    const N = 'M30 76V26l40 50V26';
+    check('no emblem that is a letter behind a letter', !decks.some((d) => L.letterArt('trim', d, 'a').includes(N)));
+    const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const weak = decks.filter((d) => { const v = L.lookVars(d); return ratio(v['--wl-ink'], v['--wl-halo']) < 4.5; });
+    check('*** an old book letter stands out from its edge, 4.5 to 1, in every deck ***', !weak.length, weak.join(' '));
     t.inst.destroy(); host.remove();
+    // Q(u) on a phone: it stays inside the card in every look.
+    const small = document.createElement('div');
+    small.style.cssText = 'position:fixed;top:0;left:0;width:360px;height:640px;opacity:0;pointer-events:none';
+    small.style.setProperty('--theme-id', 'christmas');
+    document.body.append(small);
+    const p = mount({ host: small });
+    p.pub('next'); p.go('solo'); p.go('deck'); give(p.probe().g, 'qatxbcdeot'); p.pub('next');
+    for (let i = 0; i < 40 && getComputedStyle(small.querySelector('.wh-card')).position !== 'relative'; i++) await new Promise((r) => setTimeout(r, 50));
+    const wide = [];
+    for (const look of ['trim', 'book', 'place', 'pic', 'quiet']) {
+      p.state.set({ cardLook: look });
+      const c = small.querySelector('.wh-hand [data-qu]');
+      const box = c?.getBoundingClientRect(), b = c?.querySelector('b').getBoundingClientRect();
+      if (!box || b.width > box.width + 1 || b.left < box.left - 1 || b.right > box.right + 1) wide.push(`${look} ${b?.width.toFixed(1)}/${box?.width.toFixed(1)}`);
+    }
+    check('*** Q(u) fits its card on a phone ***', !wide.length, wide.join(', '));
+    p.inst.destroy(); small.remove();
   }
 
   section('the scoreboard (row 2.721)');
@@ -829,6 +892,7 @@ try {
     mark().click();
     check('*** the "?" shows the meaning, and the word stays down ***', await until(() => /dyk-(sense|text)/.test(t.host.querySelector('.wh-mean')?.innerHTML || '')) && g.players[0].words.length === 1, t.host.querySelector('.wh-mean')?.textContent);
     t.host.querySelector('.wh-hand [data-key^="c:"]').click();
+    check('*** a question from the bar is not given a word still in a hand ***', !t.host.querySelector('[data-note-item]'));
     check('the table still takes a touch, and that puts the meaning away', !t.host.querySelector('.wh-mean') && g.spelling.length === 1);
     R.takeLetter(g, g.spelling[0]); t.pub('next');
     check('*** one switch: the button lists the words, a word shows, and there is a way back ***', t.go('read') && t.probe().litKey === 'm:cat' && (t.pub('select'), await until(() => t.probe().meaning?.state === 'found'))
@@ -858,8 +922,10 @@ try {
     const c = mount({}); c.pub('next'); c.go('computer'); c.go('deck'); give(c.probe().g, 'catx'); lay(c.probe().g, 'cat'); c.pub('next'); c.go('out');
     const theirs = c.probe().g.results[1].words[0] || 'cat';
     check('*** between rounds every word can be pressed, theirs too ***', [...c.host.querySelectorAll('.wh-read')].map((b) => b.dataset.mean).join() === c.probe().g.results.flatMap((r) => r.words).join());
+    check('*** once counted, a question from the bar gets the words, and not the cards left over ***', c.host.querySelector('[data-note-item]')?.dataset.noteText === [...new Set(c.probe().g.results.flatMap((r) => r.words))].map((w) => w.toUpperCase()).join(', '), c.host.querySelector('[data-note-item]')?.dataset.noteText);
     c.host.querySelector(`.wh-read[data-mean="${theirs}"]`).click();
     check('and it opens', await until(() => c.probe().meaning?.word === theirs && c.probe().meaning.state === 'found') && !!c.host.querySelector('.wh-mean'));
+    check('...then the word being read about, with where its meaning is from', c.host.querySelectorAll('[data-note-item]').length === 1 && !!c.host.querySelector('.wh-mean [data-note-item="word"]').dataset.noteSource);
   }
 
   section('contesting a word (row 2.723)');

@@ -28,6 +28,8 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { questProblems, startQuest, resumeQuest, solveRoom, press, hold, look, hint, goalNow, notesOf, inWords, traceLight, thingsHere } from '../escape_quest.js';
 import { bake, box, rod, ball, ring, lathe, slab, earCut, createScene3d, fovFor, LIGHTS_MAX } from '../scene3d.js';
 import { cog, EMBLEM_NAMES } from '../props3d.js';
+import { createCarried, bagsIn } from '../inventory.js';
+import { walkStops } from '../control_walk.js';
 import { FULL_ROOMS } from '../escape_rooms.js';
 import { GAME, OPEN_HOLD_MS, DEFAULTS } from '../modules/escape_room.js';
 
@@ -174,7 +176,15 @@ try {
     check('a full room is what opens when nothing is chosen', DEFAULTS.room === FULL_ROOMS[0].id && await until(() => p().three));
     const three = p().three;
     check('it is drawn in 3D here', !three.plain());
+    // Before Start (2026-12-29): the room's row was under Start and its words on a narrow panel.
+    const wide = el.style.width; el.style.width = '495px';
+    const inRoom = () => [...el.querySelectorAll('.ep button')], seenNow = (b) => getComputedStyle(b).visibility !== 'hidden';
+    check('*** before Start, none of the room\'s own buttons is there to see or for a switch to land on ***', inRoom().length > 4 && !inRoom().some(seenNow)
+      && walkStops(el).length === 2 && walkStops(el).every((b) => b.closest('[data-start-host]')), walkStops(el).map((b) => b.textContent).join(', '));
+    check('... and "Press Start to play" is seen once, and still there for a screen reader', getComputedStyle(q('.er-bar')).opacity === '0' && getComputedStyle(q('.er-say')).visibility === 'visible' && !!line() && getComputedStyle(q('.gs-note')).opacity !== '0');
+    el.style.width = wide;
     q('[data-start]').click();
+    check('... Start brings them back, with the line', inRoom().filter(seenNow).length > 4 && walkStops(el).includes(q('[data-q="notes"]')) && getComputedStyle(q('.er-bar')).opacity === '1');
     check('Start starts it, and nothing is ringed', p().phase === 'on' && !el.querySelector('.is-scan') && /door closed behind you/.test(line()), line());
     const spots = [...el.querySelectorAll('.ep-spot')], stage = q('.ep-stage').getBoundingClientRect();
     check('what can be pressed is a named button, a finger wide, inside the picture', spots.length >= 4 && spots.every((b) => { const r = b.getBoundingClientRect(); return b.textContent && r.width >= 47 && r.height >= 47 && r.left >= stage.left - 1 && r.right <= stage.right + 1 && r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1; }), String(spots.length));
@@ -275,6 +285,43 @@ try {
       check('*** the safe is opened with the knob alone ***', g().solved.join() === 'safe' && g().view === 'insafe', line());
       dial('next'); dial('select'); check('... and the clicks that come late press nothing', menu() === place && host.state.at === 'menu' && g().view === 'insafe');
       host.destroy(); m.destroy(); choose = 'step';
+    }
+
+    section('*** what you carry is in the one inventory ***');
+    {
+      const rows = new Map(), login = (key) => { if (!rows.has(key)) rows.set(key, { d: {}, subs: new Set() }); const r = rows.get(key);
+        return { load: async () => r.d, get: () => copy(r.d), set(x) { r.d = { ...r.d, ...copy(x) }; for (const f of [...r.subs]) f(copy(r.d)); }, subscribe(f) { r.subs.add(f); return () => r.subs.delete(f); }, startPolling() {}, flush: async () => {}, destroy() {} }; };
+      const el2 = document.createElement('div'); el2.style.cssText = 'width:900px;height:500px'; document.body.append(el2);
+      const open = (kept, step = 'point') => { let mine = { room: 'office', ...(kept ? { kept: { office: kept } } : {}) }; const s2 = [];
+        const x = mountModule(GAME, { mount: el2, bus: createBus(), personId: null, instanceId: 'b', reducedMotion: true, rand: seeded(5), chooseMode: () => step, makeAudioContext: createFakeAudioContext, makeState: login,
+          state: { get: () => copy(mine), set(v) { mine = { ...mine, ...copy(v) }; s2.forEach((f) => f(copy(mine))); }, subscribe(f) { s2.push(f); return () => {}; } } }); x.init(); return { x, three: () => x.impl.__probe().three, ring: () => x.impl.__probe().ring, kept: () => mine.kept?.office }; };
+      const bags = () => bagsIn(rows.get('inventory')?.d), things = () => bags()[0]?.things || [];
+      let a = open(); await until(() => a.three()); await new Promise((r) => setTimeout(r, 30));
+      check('a room nobody has begun has no bag', bags().length === 0);
+      el2.querySelector('[data-start]').click(); const g = () => a.three().game();
+      a.three().press('thing:to_safe'); for (const n of g().deal.safe.answer) { while (g().state.safe[0] !== n) a.three().press('thing:dial_next'); a.three().press('thing:handle_set'); }
+      a.three().press('thing:take_handle'); await until(() => things().length === 1, 3000);
+      check('*** what is picked up is in the bag, with its words ***', bags()[0]?.title === 'Escape room' && bags()[0].use === 'Hold it' && things()[0]?.label === 'A door handle' && /square peg/.test(things()[0].what) && !things()[0].held, J(bags()));
+      const phone = createCarried({ bus: createBus(), makeState: login }); await phone.load();       // another screen: not the same bus
+      const key = things()[0].key, id = bags()[0].id, got = await phone.use(id, key);
+      check('*** "Hold it" from a phone holds it in the room, and says what to do ***', got.ok && g().held === 'handle' && /press where to use it/.test(got.said) && things()[0].held === true, J(got));
+      const twice = await phone.use(id, key); check('pressed again it is still held', g().held === 'handle' && /already/.test(twice.said), J(twice));
+      a.three().press('item:handle'); check('put back in the room, the bag knows', !things()[0].held);
+      a.x.impl.onHide(); const away = await phone.use(id, key); check('paused, it says so and holds nothing', !g().held && /not being played/.test(away.said), J(away)); a.x.impl.onShow();
+      const saved = copy(a.kept()); a.x.destroy(); await new Promise((r) => setTimeout(r, 30)); check('the room closed: its bag stays, as the game does', things().length === 1);
+      // A game kept from before there was a bag: the same row, and nothing in the inventory.
+      rows.clear(); a = open(saved, 'step'); await until(() => a.three()); await until(() => things().length === 1, 3000);
+      check('*** a room saved before this opens where it was, and what was carried is in the bag ***', J(g().items) === J(saved.items) && J(g().solved) === J(saved.solved) && things()[0]?.label === 'A door handle', J(bags()));
+      el2.querySelector('[data-start]').click(); const phone2 = createCarried({ bus: createBus(), makeState: login }); await phone2.load(); await phone2.use(bags()[0].id, things()[0].key);
+      check('... and it can be held and used', g().held === 'handle');
+      a.three().press('item:handle');      // put back first: with it in hand, the first button press only says that it does nothing there
+      g().view = 'plate'; for (const k of g().deal.buttons.answer) a.three().press(`thing:button_${['red', 'blue', 'green', 'yellow'][k]}`); a.three().press('item:handle'); a.three().press('thing:door');
+      check('the door opens with it', a.three().over(), J([g().solved, g().held, g().view, a.three().line()]));
+      check('*** out of the room, the bag is put away ***', bags().length === 0, J(bags()));
+      a.x.destroy(); await new Promise((r) => setTimeout(r, 30));
+      login('inventory').set({ 'bag_escape_room-b': { title: 'Escape room', use: 'Hold it', things: [{ key: 'k:old', label: 'Old', n: 1 }] } });
+      a = open({ room: 'office', items: ['gone'] }); await until(() => a.three() && !bags().length, 3000); check('a kept game that no longer fits its room: a new one, and its old bag is put away', g().items.length === 0 && bags().length === 0, J(bags()));
+      a.x.destroy(); phone.destroy(); phone2.destroy(); el2.remove();
     }
 
     section('a person with a mouse, and the bar at the bottom');

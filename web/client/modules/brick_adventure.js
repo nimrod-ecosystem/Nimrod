@@ -40,8 +40,11 @@ import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../br
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
-  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords,
+  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords, bagThings,
 } from '../brick_adventure.js';
+import { heartsHtml } from '../hearts.js';
+import { createBag } from '../inventory.js';
+import { turnWords } from '../turns.js';
 
 export const GAME = 'brick_adventure';
 export const STEP_MS = 170;           // one space of walking: quick, and the steps can still be seen
@@ -165,6 +168,10 @@ registerModule(
     const given = ctx.givenAdventure ? { ...ctx.givenAdventure, id: `given-${ctx.instanceId || 'x'}` } : null;
     if (given) offs.push(lendAdventure(given));
     const plays = createPlayWatch(bus, ctx);
+    // What is carried, for the Inventory panel here or on a phone. It is only carried: a story uses a thing where it is needed, by the choice there.
+    const bag = given ? null : createBag(ctx, { id: `${GAME}-${ctx.instanceId || 'x'}`, title: TITLE });
+    /** The story being played, or the one that would be gone on with. Over, or none begun, there is no bag. */
+    const handOver = () => { const of = g || kept; if (of && !of.end) bag?.set(bagThings(of)); else bag?.putAway(); };
 
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null }).slice(0, PLAYERS_MAX); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
@@ -325,7 +332,7 @@ registerModule(
       const style = `left:${(((q.x + dx - b.x) / b.w) * 100).toFixed(2)}%;top:${(((q.y - b.y) / b.h) * 100).toFixed(2)}%;width:${((d.w / b.w) * 100).toFixed(2)}%;height:${((d.h / b.h) * 100).toFixed(2)}%`;
       const inner = `<span class="ba-foot"></span><span class="ba-in">${d.html}</span>`;
       const press = can.has(f.id) && !f.asleep;
-      const words = f.kind === 'player' ? (g.players.length > 1 ? esc(f.player.name) : '') : f.asleep ? '' : `${esc(f.spot.label.replace(/^The (.)/, (_, c) => c.toUpperCase()))}${f.hearts ? ` ${'♥'.repeat(f.hearts)}` : ''}`;
+      const words = f.kind === 'player' ? (g.players.length > 1 ? esc(f.player.name) : '') : f.asleep ? '' : `${esc(f.spot.label.replace(/^The (.)/, (_, c) => c.toUpperCase()))}${f.hearts ? ` ${heartsHtml({ left: f.hearts, most: f.spot.foe.hearts })}` : ''}`;
       const under = f.kind === 'art' && g.players.some((p) => p.x === f.x && p.z === f.z);      // its name would be written across whoever stands on it
       const tag = words && !under && (press || f.kind !== 'art') ? `<span class="ba-tag">${words}</span>` : '';
       // The same moves as the buttons beside the board, so they are out of the walk, the tab order and what is read out.
@@ -347,7 +354,7 @@ registerModule(
     }
     function sideHtml() {
       const many = g.players.length > 1, spot = spotNow(g), bag = bagWords(g), fight = g.mode === 'fight';
-      const hearts = (p) => (fight ? ` <span role="img" aria-label="${p.hearts} of ${HEARTS} hearts">${'♥'.repeat(p.hearts)}${'♡'.repeat(HEARTS - p.hearts)}</span>` : '');
+      const hearts = (p) => (fight ? ` ${heartsHtml({ left: p.hearts, most: HEARTS })}` : '');
       const p = playerNow(g);
       const top = `<p class="ba-where">${esc(sceneNow(g).name)} · ${MODE_WORDS[g.mode]}</p>`;
       const line = `<p class="ba-say" role="status" aria-live="polite">${esc(g.line)}</p>`;
@@ -355,7 +362,7 @@ registerModule(
         return `${top}<h2 class="ba-end">${esc(adventureNow(g).endings[g.end].title)}</h2>${line}<p class="ba-say">${esc(earned || 'There are other ways it can end.')}</p>`
           + `<div class="ba-do">${button('setup', 'Play again', { main: true, bar: true })}</div>`;
       }
-      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(p.name)}, your turn` : 'Your hearts'}${hearts(p)}</p>` : '';
+      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(turnWords(p))}` : 'Your hearts'}${hearts(p)}</p>` : '';
       const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
         : placesNow(g).map((x, i) => { const label = `${x.spot.who ? 'Talk to ' : ''}${x.spot.label}`; return button('go', `${esc(label)}${foeHearts(g, x.spot) ? '<small>you can fight it</small>' : ''}`, { arg: x.spot.id, main: !i, say: label, bar: true }); });
       return `${top}${line}${turn}${spot ? '' : '<p class="ba-bag">Where to?</p>'}<div class="ba-do${spot ? '' : ' ba-go'}">${list.join('')}</div>${bag ? `<p class="ba-bag">You have: ${esc(bag)}.</p>` : ''}`
@@ -377,6 +384,7 @@ registerModule(
     }
     function render() {
       if (dead || !root) return;
+      handOver();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
       root.toggleAttribute('data-steps', steps());
       const at = g ? 'game' : looking ? 'looks' : 'setup';
@@ -460,7 +468,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, plays, tones, avatars, bag]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },

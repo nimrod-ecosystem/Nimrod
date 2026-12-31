@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>share_file — a game as a file to give somebody, and files from strangers — test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:900px;height:620px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>share_file — a file to give somebody</h1>
+<div id="summary">running…</div>
+<div id="one" class="host"></div>
+<div id="two" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { checkGame, MAX, TRY_MS } from '../game_file.js';
+import { CATCH_THE_STAR, THREE_DOORS } from '../game_examples.js';
+import { SHARE_FORMAT, KINDS, BY_MOST, TEXT_MOST, cleanBy, makeShare, readShare, readShareFile } from '../share_file.js';
+import { TYPE, GAME_PREFIX } from '../modules/game_maker.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, copy = (o) => structuredClone(o);
+const settled = () => new Promise((r) => setTimeout(r, 50));
+const wrap = (more = {}) => J({ format: SHARE_FORMAT, kind: 'game', thing: CATCH_THE_STAR, ...more });
+
+try {
+  section('a file and back');
+  {
+    for (const g of [CATCH_THE_STAR, THREE_DOORS]) {
+      const f = makeShare('game', g), r = readShare(f.text);
+      check(`*** ${g.name}: what comes out is the very same game ***`, J(r.thing) === J(checkGame(g).game) && r.kind === 'game' && !r.problems.length, J([f.problems, r.problems]));
+    }
+    const f = makeShare('game', CATCH_THE_STAR), named = makeShare('game', CATCH_THE_STAR, { by: '  Ada ' });
+    check('no maker in it unless one was written', !('by' in JSON.parse(f.text)) && readShare(f.text).by === '' && readShare(named.text).by === 'Ada', f.text.slice(0, 300));
+    check('nothing else about anybody: only these are in it', J(Object.keys(JSON.parse(named.text))) === '["format","read_me","kind","by","thing"]', J(Object.keys(JSON.parse(named.text))));
+    check('it says what it is, for somebody who only finds the file', /nimrodecosystem\.com/.test(JSON.parse(f.text).read_me) && f.filename === 'Catch the star.nimrod.json', f.filename);
+    check('a name with nothing a file can be called still has a file name', makeShare('game', { ...copy(CATCH_THE_STAR), name: '???' }).filename === 'game.nimrod.json');
+    check('one that does not work is not made into a file, and says why', (() => { const g = copy(CATCH_THE_STAR); g.start = 'nowhere'; const r = makeShare('game', g); return !r.text && r.problems.length; })());
+    check('... nor a kind there is not', !makeShare('shader', {}).text && !makeShare('constructor', {}).text);
+    check('a game file from before this still opens', J(readShare(J(CATCH_THE_STAR, null, 1)).thing) === J(checkGame(CATCH_THE_STAR).game));
+    check('... and one an AI put words round', !!readShare(`Here:\n\`\`\`json\n${J(CATCH_THE_STAR)}\n\`\`\``).thing);
+    const big = copy(CATCH_THE_STAR); let i = 0;
+    while (Object.keys(big.pieces).length < MAX.pieces) big.pieces[`w${i++}`] = { kind: 'words', words: 'w'.repeat(MAX.words) };
+    const full = makeShare('game', big);
+    check('a big game goes into a file that opens', readShare(full.text).thing, J(full.problems));
+  }
+
+  section('files from strangers');
+  {
+    const cases = [
+      ['nothing', '', /no game in this/],
+      ['not JSON', '{oops}', /not valid JSON/],
+      ['a kind there is not', wrap({ kind: 'shader' }), /can’t be opened from a file/],
+      ['a kind that is a word every object has', wrap({ kind: 'constructor' }), /can’t be opened from a file/],
+      ['a kind that is not a word', wrap({ kind: ['game'] }), /can’t be opened from a file/],
+      ['a newer format', wrap({ format: 'nimrod.share.v9' }), /newer Nimrod/],
+      ['something more in it', wrap({ script: 'alert(1)' }), /"script"/],
+      ['something more in the game', wrap({ thing: { ...CATCH_THE_STAR, onload: 'x' } }), /"onload"/],
+      ['no game in it', wrap({ thing: null }), /not a game file/],
+      ['a list for a game', wrap({ thing: [] }), /not a game file/],
+      ['a web address in its words', wrap({ thing: { ...CATCH_THE_STAR, about: 'see https://example.com' } }), /web address/],
+      ['a sound that is an address', wrap({ thing: JSON.parse(J(CATCH_THE_STAR).replace('play chime', 'play https://example.com/x.mp3')) }), /./],
+      ['far too long', 'x'.repeat(TEXT_MOST + 1), /The most is/],
+      ['a game that is too big', wrap({ thing: { ...CATCH_THE_STAR, about: 'x'.repeat(MAX.file) } }), /too big/],
+      ['brackets a hundred thousand deep', `{"format":"${SHARE_FORMAT}","thing":${'['.repeat(40000)}${']'.repeat(40000)}}`, /./],
+    ];
+    for (const [name, text, want] of cases) {
+      let r;
+      try { r = readShare(text); } catch (e) { r = { thing: 'threw', problems: [e.message] }; }
+      check(name, r.thing === null && r.problems.some((x) => want.test(x)), J(r.problems).slice(0, 300));
+    }
+    const proto = readShare(wrap().replace('{', '{"__proto__":{"got":1},'));
+    check('a name that would change every object changes nothing', !proto.thing && ({}).got === undefined, J(proto.problems));
+    const at = readShare(wrap({ by: 'www.example.com' })), odd = readShare(wrap({ by: 'A\u202Eb\u200B\n' + 'x'.repeat(200) }));
+    check('a maker’s name that is an address is left out', at.thing && at.by === '', at.by);
+    check('... and hidden letters, new lines, and length are taken off', odd.by.length <= BY_MOST && !/[\u202E\u200B\n]/.test(odd.by), J(odd.by));
+    check('... and one that is not words', readShare(wrap({ by: { a: 1 } })).by === '' && cleanBy(null) === '');
+
+    let read = 0;
+    const huge = await readShareFile({ size: 5e9, text: async () => { read += 1; return ''; } });
+    check('*** a file that is far too big is never read ***', !huge.thing && /too big/.test(huge.problems[0]) && read === 0);
+    const lost = await readShareFile({ size: 10, text: async () => { throw new Error('gone'); } });
+    check('one that cannot be read says so', !lost.thing && /could not be read/.test(lost.problems[0]));
+
+    // Written to hold the page still: forty rules on one button, twelve things each, and a way out nobody takes at random for long.
+    const heavy = { format: 'nimrod.game.v1', name: 'Heavy', start: 'a', pieces: { b: { kind: 'button', words: 'B' }, n: { kind: 'counter' }, bye: { kind: 'words', words: 'Bye' } },
+      scenes: { a: { show: ['b'], rules: [...Array.from({ length: 39 }, () => ({ when: 'b pressed', do: Array.from({ length: 12 }, () => 'show b') })), { when: 'n reaches 9', do: ['go to z'] }] }, z: { show: ['bye'], ending: true } } };
+    const t0 = performance.now(), r = readShare(wrap({ thing: heavy })), ms = performance.now() - t0;
+    check('*** a file made to hold the page still is given up on ***', ms < TRY_MS + 1500, `${Math.round(ms)} ms ${J(r.problems)}`);
+    out.append(Object.assign(document.createElement('div'), { textContent: `      it took ${Math.round(ms)} ms: ${J(r.problems)}` }));
+  }
+
+  section('from one account to another, with the Game Maker');
+  {
+    const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+      set(p) { row = { ...row, ...p }; for (const k of Object.keys(row)) if (row[k] === null) delete row[k]; for (const f of [...subs]) f(row); } }; };
+    const told = [];
+    const account = (id) => {
+      const host = document.getElementById(id), shared = kept(), bus = createBus(), pub = bus.publish.bind(bus);
+      bus.publish = (k, p) => { told.push(k); return pub(k, p); };
+      const m = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: id, state: kept(), makeState: () => shared, chooseMode: () => 'point', makeAudioContext: () => createFakeAudioContext() });
+      m.init();
+      return { host, shared, m, q: (s) => host.querySelector(s), games: () => Object.entries(shared.get()).filter(([k]) => k.startsWith(GAME_PREFIX)).map(([, v]) => v), p: () => m.impl.__probe(),
+        press(act) { const b = [...host.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act); if (!b) throw new Error(`no button ${act}`); b.click(); },
+        put(sel, v) { const x = host.querySelector(sel); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); },
+        async open(text, name = 'x.json') { const x = host.querySelector('[data-file]'), d = new DataTransfer(); d.items.add(new File([text], name)); x.files = d.files; x.dispatchEvent(new Event('change', { bubbles: true })); await settled(); } };
+    };
+    /** Press "Save it as a file", and catch the file instead of downloading it. */
+    const saved = async (who) => {
+      const make = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let blob = null, name = '';
+      URL.createObjectURL = (b) => { blob = b; return 'blob:test'; }; HTMLAnchorElement.prototype.click = function () { name = this.download; };
+      try { who.press('file'); } finally { URL.createObjectURL = make; HTMLAnchorElement.prototype.click = click; }
+      return { text: blob && await blob.text(), name };
+    };
+    const a = account('one'), b = account('two');
+    a.press('look:catch_the_star'); a.press('own');
+    a.put('[data-e="name"]', 'Moon game'); a.put('[data-e="piece:left:words"]', 'Moon');
+    const plainFile = await saved(a);
+    check('Save it as a file makes a shared file, with no name in it', plainFile.name === 'Moon game.nimrod.json' && !('by' in JSON.parse(plainFile.text)), plainFile.name);
+    a.put('[data-e="by"]', 'Ada'); check('a name is kept once it is written', a.games()[0].by === 'Ada', J(a.games()[0].by));
+    const f = await saved(a);
+    await b.open(f.text, f.name);
+    check('*** the other account has the very same game ***', b.games().length === 1 && J(b.games()[0].game) === J(a.games()[0].game), J(b.p().wrong));
+    check('... and who made it', b.q('[data-e="by"]').value === 'Ada' && b.games()[0].by === 'Ada');
+    b.put('[data-e="piece:left:words"]', 'Sun');
+    check('*** it can be changed there, and the first one stays as it was ***', b.games()[0].game.pieces.left.words === 'Sun' && a.games()[0].game.pieces.left.words === 'Moon');
+    b.press(`play:${b.p().open.id}`); check('... and played', b.p().view === 'play' && !!b.q('[data-press]')); b.press('leave');
+    await b.open(f.text); check('opened twice, it is a second one, and the changed one is not written over', b.games().length === 2 && b.games().some((x) => x.game.pieces.left.words === 'Sun'));
+    b.press('home');
+    const nasty = '<img src=x onerror="window.__got=1">';
+    await b.open(J({ ...JSON.parse(f.text), by: nasty, thing: { ...copy(CATCH_THE_STAR), name: nasty } }));
+    check('*** words in a file are only ever words ***', b.p().view === 'look' && !b.q('.gm img') && b.q('[data-e="by"]').value === nasty && !window.__got, J(b.p().wrong));
+    b.press('home'); const n = b.games().length;
+    await b.open(wrap({ kind: 'shader', thing: { source: 'x' } }));
+    check('*** a file that is not on the list is not kept, and says why ***', b.games().length === n && /can’t be opened/.test(b.host.textContent), b.host.textContent.slice(0, 200));
+    b.press('home');
+    await b.open('x'.repeat(TEXT_MOST * 4 + 1)); check('one far too big is said on the page', b.games().length === n && /too big/.test(b.q('[data-note]').textContent), b.q('[data-note]').textContent);
+    const topics = [...new Set(told)].filter((k) => !k.startsWith(`${TYPE}/`));
+    check('*** nothing in any of it reached the screen: only whether a game is being played ***', topics.length <= 1, topics.join(', '));
+    a.m.destroy(); b.m.destroy();
+  }
+  check('the list of kinds is only what has a checker of its own', J(Object.keys(KINDS)) === '["game"]');
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

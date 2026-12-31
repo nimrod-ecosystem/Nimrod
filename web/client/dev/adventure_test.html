@@ -32,6 +32,7 @@ import { MODULE_CATEGORIES } from '../library.js';
 import { auditManifests } from '../settings_audit.js';
 import { talkTo, townTalkReady } from '../town_talk.js';
 import { checkAdventure, ADVENTURE_SCHEMA } from '../adventure_written.js';
+import { CONVERSATION_SCHEMA, checkConversation } from '../conversation.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -280,6 +281,64 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
   check('*** a first turn that times out, with written stories here: the setup page, saying it is slow, with a written story ***',
     HT.p().view === 'setup' && /taking too long/.test(HT.mount.textContent) && !!HT.mount.querySelector('[data-adv-act="written"]'), HT.p().view);
   HT.inst.destroy(); HT.mount.remove();
+
+  // ---- (row 2.899) talking with somebody in town, with no AI ----
+  const talkStore = memStore();
+  const HN = host({ ai: null, id: 'advtestN', state0: { lightMoves: 'off' }, extra: { writtenTalks: undefined, aiStorage: talkStore } });
+  await until(() => /with no AI, too/.test(HN.mount.textContent), 8000);
+  HN.mount.querySelector('[data-adv-who="jack"]').click();
+  await until(() => HN.p().view === 'story' && !HN.p().thinking);
+  check('*** no AI on this device: pressing Talk to Jack starts talking, with things to say back ***', HN.p().kind === 'talk' && HN.p().written && HN.p().choices.length >= 2 && /music box/.test(HN.p().say), J(HN.p().say));
+  check('...said aloud, his figure drawn, and a way to an AI', HN.said.some((s) => /music box/.test(s.text)) && !!HN.mount.querySelector('.adv-face svg') && !!HN.mount.querySelector('[data-adv-act="talkai"]'));
+  HN.delivered(); await tick();
+  HN.inst.impl.__heard('can i help');
+  await until(() => !HN.p().thinking && /drum with little pins/.test(HN.p().say));
+  check('*** a choice said aloud is taken ***', /drum with little pins/.test(HN.p().say), HN.p().say);
+  const at = HN.p().say;
+  HN.inst.impl.__press('home');
+  check('*** Carry on: the same person, where it was ***', /Carry on talking with Jack/.test(HN.mount.textContent));
+  HN.inst.impl.__press('carry');
+  check('...the same words', HN.p().say === at && HN.p().kind === 'talk' && HN.p().choices.length >= 2, HN.p().say);
+  for (let i = 0; i < 6 && !HN.p().story.ended(); i++) { const w = HN.p().choices, go = ['Goodbye!', 'I should go', 'Let’s talk about something else'].map((x) => w.indexOf(x)).find((x) => x >= 0); HN.inst.impl.__press('choose', go); await until(() => !HN.p().thinking); }
+  check('*** the end: talk some more, or back to the start ***', J(HN.p().choices) === J(['Talk some more', 'Back to the start']), J(HN.p().choices));
+  HN.inst.impl.__press('choose', 0);
+  await until(() => !HN.p().thinking && /Hello again/.test(HN.p().say));
+  check('*** met again, he knows it ***', /Hello again/.test(HN.p().say), HN.p().say);
+  check('a talk written ahead is not the AI answering', !Object.keys(talkStore.m).length);
+  HN.state.set({ keepOnDevice: false });
+  check('*** keep on this device turned off: what they remember goes too ***', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestN')));
+  HN.inst.destroy(); HN.mount.remove();
+
+  // ---- (row 2.899) a story from a file ----
+  const HF = host({ ai: null, id: 'advtestF', state0: { lightMoves: 'off' }, extra: { aiStorage: memStore() } });
+  HF.inst.impl.__press('fileview');
+  check('Open a story file: its own page, a way to choose one, and a way back', HF.p().view === 'file' && !!HF.mount.querySelector('[data-adv-act="filepick"]') && !!HF.mount.querySelector('[data-adv-act="home"]'));
+  await HF.inst.impl.__file(new File(['title: Start\n---\n<<if $a > 2>>\nx\n<<endif>>\n==='], 'bad.yarn'));
+  check('*** one that can not be played says why, and is not a dead end ***', HF.p().view === 'file' && /Line 3/.test(HF.mount.querySelector('[data-adv-fileview] li')?.textContent) && !!HF.mount.querySelector('[data-adv-act="filepick"]'), HF.mount.textContent);
+  await HF.inst.impl.__file(new File(['title: Start\npeople: Jack = Jack (jack)\n---\nJack: <b>Rain</b> again.\n-> Stay in\n    <<jump In>>\n===\ntitle: In\n---\nJack: Tea, then.\n-> Yes\n    <<stop>>\n==='], 'rainy_day.yarn'));
+  check('*** a file is played: its words, its choices, and the person it looks like ***', HF.p().view === 'story' && HF.p().kind === 'file' && /Rain.* again/.test(HF.p().say) && !HF.mount.querySelector('.adv-say b') && J(HF.p().choices) === J(['Stay in']) && !!HF.mount.querySelector('.adv-face svg'), J(HF.p().say));
+  HF.inst.impl.__press('choose', 0); await until(() => !HF.p().thinking && /Tea/.test(HF.p().say));
+  HF.inst.impl.__press('home');
+  check('Carry on names it', /Carry on with “rainy day”/.test(HF.mount.textContent), HF.mount.textContent);
+  HF.inst.impl.__press('carry');
+  check('*** carried on where it was ***', HF.p().kind === 'file' && /Tea, then/.test(HF.p().say) && J(HF.p().choices) === J(['Yes']), HF.p().say);
+  HF.inst.impl.__press('choose', 0); await until(() => !HF.p().thinking && HF.p().story.ended());
+  check('the end: again, or back to the start', J(HF.p().choices) === J(['Play it again', 'Back to the start']), J(HF.p().choices));
+  HF.inst.impl.__press('choose', 0); await until(() => !HF.p().thinking && /Rain/.test(HF.p().say));
+  check('played again, from the start', /Rain/.test(HF.p().say));
+  HF.state.set({ keepOnDevice: false });
+  check('*** keep on this device turned off: the file goes too ***', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestF')));
+  HF.inst.destroy(); HF.mount.remove();
+
+  // ---- (row 2.899) a talk being made in the Module Maker ----
+  const HG = host({ ai: null, id: 'advtestG', state0: { lightMoves: 'off' }, extra: { aiStorage: memStore(), givenTalk: checkConversation({ schema: CONVERSATION_SCHEMA, id: 'mine', title: 'Mine', start: 'a', people: { p: { name: 'Pat', like: 'queen' } }, nodes: { a: { who: 'p', say: 'Hi there.', choices: [{ label: 'Bye', end: true }] } } }).conversation } });
+  HG.mount.querySelector('[data-adv-act="given"]').click(); await until(() => HG.p().view === 'story' && !HG.p().thinking);
+  check('*** one being made is offered first, and played ***', HG.p().say === 'Hi there.' && J(HG.p().choices) === J(['Bye']) && !!HG.mount.querySelector('.adv-face svg'), J(HG.p().say));
+  check('...and is not kept: it changes under it', !Object.keys(localStorage).some((k) => k.startsWith(STORY_SAVE_PREFIX + 'advtestG')));
+  HG.mount.style.cssText = 'position:relative;width:200px;height:260px';
+  { const w = HG.mount.querySelector('.adv-stage').getBoundingClientRect(), sayBox = HG.mount.querySelector('.adv-say').getBoundingClientRect(), c = HG.mount.querySelector('.adv-choices').getBoundingClientRect(), b = HG.mount.querySelector('.adv-choices button').getBoundingClientRect(), all = HG.mount.getBoundingClientRect();
+    check('*** a small panel: the words are not under the choices, and nothing goes past the side ***', w.bottom <= c.top + 1 && sayBox.bottom <= c.top + 1 && b.right <= all.right + 1, J([sayBox.bottom, c.top, b.right, all.right])); }
+  HG.inst.destroy(); HG.mount.remove();
 
   const tAI = stubAI([turn('Hello! Mind the sawdust.', ['Hi Jack', 'What are you making?'])]);
   const H6 = host({ ai: tAI, id: 'advtest6' });

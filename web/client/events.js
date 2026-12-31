@@ -6,7 +6,7 @@
 // Server assigns the id and timestamp on append — the client clock is never
 // trusted for the record.
 
-import { authHeaders, httpError } from './auth.js';
+import { httpError, pageHeaders, sawLogin } from './auth.js';
 import { nextPollDelay } from './poll_backoff.js';
 
 // `limit` (optional) caps how many of the most-recent events the server returns
@@ -43,8 +43,8 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
   }
 
   async function refresh() {
-    const res = await fetch(listURL, { headers: authHeaders(user) });
-    if (!res.ok) return cache;
+    const res = await fetch(listURL, { headers: pageHeaders(user) });
+    if (sawLogin(user, res, listURL) || !res.ok) return cache;
     cache = await res.json();
     loaded = true;
     notify();
@@ -81,7 +81,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
   async function append(kind, data = {}, meta = null) {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
+      headers: { ...pageHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         kind,
         data,
@@ -89,7 +89,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
         ...(meta?.producerVersion ? { producer_version: meta.producerVersion } : {}),
       }),
     });
-    if (!res.ok) throw httpError(res, `POST ${url} -> ${res.status}`);
+    if (sawLogin(user, res) || !res.ok) throw httpError(res, `POST ${url} -> ${res.status}`);
     const row = await res.json().catch(() => null);
     if (!row || row.id == null) {
       // An older server that answers without the row. Fall back to what this used to do
@@ -114,7 +114,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
   async function attest(eventId, { note = '' } = {}) {
     const res = await fetch(`${url}/${encodeURIComponent(eventId)}/attest`, {
       method: 'POST',
-      headers: { ...authHeaders(user), 'Content-Type': 'application/json' },
+      headers: { ...pageHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ note }),
     });
     if (!res.ok) throw httpError(res, `attest ${eventId} -> ${res.status}`);
@@ -125,7 +125,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
   // Everything older than event `before` in a points stream, added up (db.py `points_rollup`). points.js asks, once.
   async function rollup(before) {
     const [path, query] = url.split('?');
-    const res = await fetch(`${path}/rollup?before=${encodeURIComponent(before)}${query ? `&${query}` : ''}`, { headers: authHeaders(user) });
+    const res = await fetch(`${path}/rollup?before=${encodeURIComponent(before)}${query ? `&${query}` : ''}`, { headers: pageHeaders(user) });
     if (!res.ok) throw httpError(res, `rollup ${url} -> ${res.status}`);
     return res.json();
   }
@@ -149,8 +149,8 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
   // update. Returns nothing; callers that need the schedule react separately.
   async function fetchOnce() {
     try {
-      const res = await fetch(listURL, { headers: authHeaders(user) });
-      if (!res.ok) {
+      const res = await fetch(listURL, { headers: pageHeaders(user) });
+      if (sawLogin(user, res, listURL) || !res.ok) {
         pollFailures++;
       } else {
         pollFailures = 0;

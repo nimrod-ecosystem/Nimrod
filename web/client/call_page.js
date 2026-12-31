@@ -358,7 +358,7 @@ export async function mountCallPage(root, {
       <h1>Call</h1>
       <p class="cp-lead">A video or audio call to a screen. Every screen of that person rings (or only the one you
         choose under Ring) and waits for whoever is there to answer or decline. ${esc(CALL_UP_FRONT)}
-        <a data-how-up-front href="${PRIVATE_NETWORK_URL}">How to set one up</a>. If whoever looks after those screens lets you drop in, it answers
+        <a data-how-up-front href="${PRIVATE_NETWORK_URL}">How to set one up</a>. If whoever looks after those screens gave you Auto answer, it answers
         by itself after a short countdown. The camera and microphone open only when you press a call button.</p>
       <p class="cp-note" data-not-nurse-call>Nimrod is not a nurse call or an emergency system.</p>
       ${ended ? `<p class="cp-ended" role="status" data-ended>${esc(ended)}${endedHow ? ` <a data-how href="${PRIVATE_NETWORK_URL}">How to set one up</a>` : ''}</p>` : ''}
@@ -509,7 +509,7 @@ export async function mountCallPage(root, {
         ${MESH_MAX_OTHERS.video + 1} people on video (${MESH_MAX_OTHERS.audio + 1} with sound only). A relay server
         that you run or rent could carry bigger calls, with every call encrypted so the relay cannot see or hear it.
         <b>This is not built yet:</b> whatever is set here, calls stay direct.</p>
-      ${relay ? `
+      ${relay && r.can_change === false ? '<p class="cp-note" data-relay-signed-in>Change this on your own phone or computer, signed in.</p>' : relay ? `
       <label class="cp-check"><input type="checkbox" data-relay-on${r.enabled ? ' checked' : ''}> Use a relay server for bigger calls</label>
       <label class="cp-field"><span>Relay address (starts with wss://)</span>
         <input type="url" data-relay-url value="${esc(r.url || '')}" placeholder="wss://relay.example.org" autocomplete="off"></label>

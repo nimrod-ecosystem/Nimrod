@@ -138,9 +138,30 @@ export function wire(ac, out, names = PARTS, echoed = ['tune']) {
   return { all, door, parts, pressed, echo, off() { for (const n of [round, all, door, echo, back, pressed, ...Object.values(parts)]) { try { n.disconnect(); } catch { /* gone */ } } } };
 }
 
+// What is being HEARD now, in the context's seconds. The browser says which moment reached the speaker and when; a browser that does not
+// is asked for its delay. It is not past what has been made (a context the browser has put to sleep).
+// EVENED OUT: a Pi's answers wander by 30 ms from one moment to the next (measured 2026-12-27), and a note drawn by them would shiver. So
+// the page's own clock carries it, moved a twentieth of the way to each new answer; a tenth of a second out is a real jump, and is taken.
+/** heard(ac) -> seconds. `fresh()` before a new beginning. `now` is performance.now, or a test's own. */
+export function heardClock(now = () => performance.now()) {
+  let ahead = null;
+  const heard = (ac) => {
+    try {
+      const s = ac.getOutputTimestamp?.();
+      if (s && s.contextTime > 0 && s.performanceTime > 0) {
+        const said = s.contextTime - s.performanceTime / 1000;
+        ahead = ahead == null || Math.abs(said - ahead) > 0.1 ? said : ahead + (said - ahead) / 20;
+        return Math.min(ac.currentTime, now() / 1000 + ahead);
+      }
+    } catch { /* asked the other way */ }
+    return ac.currentTime - (Number(ac.outputLatency) || Number(ac.baseLatency) || 0);
+  };
+  heard.fresh = () => { ahead = null; };
+  return heard;
+}
+
 /** The song mixed by the browser itself, through the same parts: for a suite, and for `liveEnough`. An AudioBuffer. */
-export async function mixLive(id, { rate = TRACK_RATE, from = 0, bars = null, make = (n, r) => new OfflineAudioContext(1, n, r), change = null } = {}) {
-  const song = partsOf(id);
+export async function mixLive(id, { song = partsOf(id), rate = TRACK_RATE, from = 0, bars = null, make = (n, r) => new OfflineAudioContext(1, n, r), change = null } = {}) {
   const count = Math.min(song.bars - from, bars || song.bars);
   const per = song.stepMs / 1000;
   const ac = make(Math.ceil((count * STEPS * per + (bars ? 0 : 1.5)) * rate), rate);
@@ -175,11 +196,10 @@ export function liveEnough({ now = () => performance.now(), mix = mixLive } = {}
 }
 
 // ---- the song ------------------------------------------------------------------------------------------------------------------
-/** The calls are in the header of this file's row in docs, and below. `every`, `hidden`: a suite's timer and page. */
-export function createLiveSong({ id, audio = null, audioId = 'live-song', volume = 0.5, fx = undefined, makeContext = undefined,
+/** `song`: the parts of one that is not Nimrod's own (midi_song.js), in `partsOf`'s shape. The calls are in the header of this file's row in docs, and below. `every`, `hidden`: a suite's timer and page. */
+export function createLiveSong({ id, song = partsOf(id), audio = null, audioId = 'live-song', volume = 0.5, fx = undefined, makeContext = undefined,
   every = (fn, ms) => { const t = setInterval(fn, ms); return () => clearInterval(t); },
   hidden = () => typeof document !== 'undefined' && document.hidden, now = () => performance.now() } = {}) {
-  const song = partsOf(id);
   const events = [...song.events].sort((a, b) => a.step - b.step);
   const notes = Object.freeze(events.filter((e) => e.part === 'tune').map((e) => Object.freeze({
     i: e.i, ms: Math.round(e.step * song.stepMs), long: Math.round(e.steps * song.stepMs), midi: e.midi })));
@@ -214,22 +234,7 @@ export function createLiveSong({ id, audio = null, audioId = 'live-song', volume
   const per = () => song.stepMs / 1000 / speed;
   const stepAt = (t) => { let a = anchors[0]; for (const b of anchors) if (b.t <= t) a = b; return a.step + (t - a.t) / a.per; };
   const timeOf = (step) => { let a = anchors[0]; for (const b of anchors) if (b.step <= step) a = b; return a.t + (step - a.step) * a.per; };
-  // What is being HEARD now, in the context's seconds. The browser says which moment reached the speaker and when; a browser that does not
-  // is asked for its delay. It is not past what has been made (a context the browser has put to sleep).
-  // EVENED OUT: a Pi's answers wander by 30 ms from one moment to the next (measured 2026-12-27), and a note drawn by them would shiver. So
-  // the page's own clock carries it, moved a twentieth of the way to each new answer; a tenth of a second out is a real jump, and is taken.
-  let ahead = null;
-  function heard() {
-    try {
-      const s = ac.getOutputTimestamp?.();
-      if (s && s.contextTime > 0 && s.performanceTime > 0) {
-        const said = s.contextTime - s.performanceTime / 1000;
-        ahead = ahead == null || Math.abs(said - ahead) > 0.1 ? said : ahead + (said - ahead) / 20;
-        return Math.min(ac.currentTime, now() / 1000 + ahead);
-      }
-    } catch { /* asked the other way */ }
-    return ac.currentTime - (Number(ac.outputLatency) || Number(ac.baseLatency) || 0);
-  }
+  const hears = heardClock(now); const heard = () => hears(ac);
   function here() {
     if (!running) return at;
     shown = Math.max(shown, stepAt(heard()));         // it does not step back when the browser changes its mind about the delay
@@ -280,7 +285,7 @@ export function createLiveSong({ id, audio = null, audioId = 'live-song', volume
     anchors = [{ step: at, t, per: per() }];
     next = events.findIndex((e) => e.step >= at - 1e-6);
     if (next < 0) next = events.length;
-    sent = 0; ahead = null; shown = at > 0 ? at : -Infinity; running = true;
+    sent = 0; hears.fresh(); shown = at > 0 ? at : -Infinity; running = true;
     for (const n of notes) if (n.ms >= at * song.stepMs - 1) taken.delete(n.i);
     w.all.gain.cancelScheduledValues(ac.currentTime);
     w.all.gain.setTargetAtTime(1 / WIDE, ac.currentTime, 0.01);

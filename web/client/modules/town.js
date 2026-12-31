@@ -48,6 +48,7 @@ import {
   MOVE_STEP, itemFields, itemValues, withItemEdit, copyItem,
 } from '../town_edits.js';
 import { sceneSvg } from '../town_scene.js';
+import { furniturePicture } from '../room_parts.js';
 import { talkTo, townTalkReady, onTownTalkChange } from '../town_talk.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
@@ -523,8 +524,8 @@ registerModule(
     function addOptions() {
       const seen = new Set();
       const out = [{ value: '', label: 'Choose a piece to add' }];
-      for (const [, parts] of piecesFor(deckNow())) {
-        for (const part of parts) { if (!seen.has(part)) { seen.add(part); out.push({ value: part, label: pieceName(part) }); } }
+      for (const [group, parts] of piecesFor(deckNow())) {
+        for (const part of parts) { if (!seen.has(part)) { seen.add(part); out.push({ value: part, label: pieceName(part), group }); } }
       }
       return out;
     }
@@ -533,12 +534,13 @@ registerModule(
       const deck = deckNow();
       return {
         id: 'town', label: 'The town', el: rootEl, whole: true,
+        redraws: true,      // its rows are read again on every change: "Add a piece" and Undo come with an open place (edit_mode.js)
         help: open ? 'This place: press a thing in it, or choose one in the list, to move it. Every change is kept.'
           : 'The town. Open a place to move what is in it.',
         fields: [
-          { key: 'openPlace', label: 'Open a place', kind: 'choice', level: 'essential', default: '',
+          { key: 'openPlace', label: 'Open a place', kind: 'choice', acts: true, level: 'essential', default: '',
             options: [{ value: '', label: 'The whole town' }, ...PLACE_IDS.map((id) => ({ value: id, label: placeInfo(id, deck).label }))] },
-          ...(open ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: addOptions(),
+          ...(open ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: furniturePicture, level: 'essential', default: '', options: addOptions(),
             note: 'it goes in the middle of the wall or the floor, to move from there' }] : []),
           ...SETTINGS,
         ],
@@ -551,7 +553,7 @@ registerModule(
             else if (PLACES[id] && !(id === place && view !== 'map')) openPlace(id);
             return;
           }
-          if ('addPiece' in patch) { if (patch.addPiece && open) addThing(patch.addPiece); return; }
+          if ('addPiece' in patch) { if (patch.addPiece && editableOpen()) addThing(patch.addPiece); return; }
           try { state?.set?.(patch); } catch (err) { console.error('town: setting', err); }
         },
         actions: open ? [

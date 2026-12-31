@@ -19,7 +19,9 @@
 
 import { hour12 } from '../clock_hours.js';
 import { registerModule } from '../module.js';
+import { effectRule, ensurePageMotion } from '../page_motion.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
 import { createWorldMap, ZOOMS, MAP_STYLES, CREDIT as MAP_CREDIT } from '../world_map.js';
@@ -48,6 +50,7 @@ export const SETTINGS = [
     options: Object.entries(MAP_STYLES).map(([value, s]) => ({ value, label: s.label })), note: 'Its colors come from your theme.' },
   { key: 'clockHours', label: 'How the time is written', kind: 'choice', default: DEFAULTS.clockHours, level: 'standard',
     options: [{ value: 'device', label: 'Same as the clock' }, { value: '12', label: '12 hours' }, { value: '24', label: '24 hours' }] },
+  PANEL_BUTTONS_FIELD,
 ];
 // Arrows and spoken words reach the common presses at once; next, prev and select walk every button. For actions.js MODULE_VERBS.
 export const VERBS = Object.freeze({ next: `${TYPE}/next`, prev: `${TYPE}/prev`, select: `${TYPE}/select`,
@@ -79,8 +82,7 @@ const CSS = `
 .hw-acts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
 .hw-acts button:disabled{cursor:default;color:var(--text-muted);font-weight:400}
 .hw-acts button.is-scan,.hw-acts button:focus-visible{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:2px}
-@keyframes hw-in{from{opacity:.15}}
-@media (prefers-reduced-motion:no-preference){.hw-pane.is-new svg{animation:hw-in .7s ease-out}}
+${effectRule('.hw-pane.is-new svg', 'fade', { ms: 700, see: 0.15 })}
 /* wide: the words sit beside the window, so the window stays tall enough to have a sky */
 @container (min-width:560px){.hw-top{flex-direction:row}.hw-pane{flex:1 1 56%}.hw-words{flex:1 1 44%;min-width:0;padding:12px 18px}.hw-time{font-size:clamp(28px,6.4cqi,72px)}.hw-hello{font-size:clamp(20px,4cqi,40px)}}
 `;
@@ -161,6 +163,7 @@ registerModule(
 
     function mapButtons() {
       put(el.map, map ? 'Back to the window' : 'On the map');
+      el.map.dataset.bar = map ? 'Close the map' : '';      // shorter on the bar, so a phone keeps to two rows
       el.closer.hidden = el.farther.hidden = !map;
       el.closer.disabled = map?.level() === ZOOMS;
       el.farther.disabled = map?.level() === 0;
@@ -172,7 +175,7 @@ registerModule(
       el.world.innerHTML = on ? `<p class="hw-credit">${esc(MAP_CREDIT)}</p>` : '';
       if (on) {
         const mine = map = createWorldMap(el.world, { places: towns.map((p) => ({ id: p.id, name: p.town, lat: p.lat, lon: p.lon })), at, style: cfg.mapStyle, fetchImpl: ctx.fetch,
-          onPick: (id) => go(towns.find((p) => p.id === id), true) });
+          onPick: (id) => go(towns.find((p) => p.id === id), true), onZoom: () => mapButtons() });
         mine.ready.then((ok) => { if (!ok && map === mine) el.world.insertAdjacentHTML('beforeend', '<p class="hw-mapless" role="status">The coastline did not load. The towns are where they should be.</p>'); });
       }
       mapButtons();
@@ -223,14 +226,18 @@ registerModule(
 
     const onClick = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-act]') : null; if (b && !b.disabled) ACTS[b.dataset.act]?.(); };
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => VERBS[v]) });
     return {
+      ...bar.impl,
       __probe: () => ({ at, map: map ? { level: map.level(), look: map.look() } : null, kept: [...kept], cfg: { ...cfg }, planned: timer != null, lit: walk?.current()?.dataset.act || null }),
       __tick: tick,
       init() {
-        const btn = (act, label) => `<button type="button" data-act="${act}">${esc(label)}</button>`;
+        const FOLDS = { map: 'This town', closer: 'This town', farther: 'This town', keep: 'This town', ...Object.fromEntries(Object.keys(JUMPS).map((k) => [k, 'Time of day'])) };
+        const btn = (act, label) => `<button type="button" data-bar${FOLDS[act] ? ` data-bar-fold="${FOLDS[act]}"` : ''} data-act="${act}">${esc(label)}</button>`;
+        ensurePageMotion(doc);
         mount.innerHTML = `<style>${CSS}</style><div class="hw"><div class="hw-top"><div class="hw-pane"><div class="hw-view"></div><div class="hw-map" hidden></div></div>
           <div class="hw-words"><div class="hw-time"></div><h3 class="hw-town"></h3><p class="hw-when"></p><p class="hw-sun"></p><p class="hw-hello"></p><p class="hw-fact" hidden></p></div></div>
-          <div class="hw-acts" role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('map', 'On the map')}${btn('closer', 'Zoom in')}${btn('farther', 'Zoom out')}${btn('keep', 'Keep this town')}</div></div>`;
+          <div class="hw-acts" data-bar-has role="group" aria-label="Where to look">${btn('east', 'Next town')}${btn('hello', 'Say hello')}${btn('fact', 'Read the fact')}${Object.entries(JUMPS).map(([k, j]) => btn(k, j.label)).join('')}${btn('map', 'On the map')}${btn('closer', 'Zoom in')}${btn('farther', 'Zoom out')}${btn('keep', 'Keep this town')}</div></div>`;
         root = mount.querySelector('.hw');
         for (const k of ['pane', 'time', 'town', 'when', 'sun', 'hello', 'fact']) el[k] = root.querySelector(`.hw-${k}`);
         el.readFact = root.querySelector('[data-act="fact"]');
@@ -241,13 +248,14 @@ registerModule(
         el.day = root.querySelector('[data-act="day"]');
         root.addEventListener('click', onClick);
         read(state?.get?.() || {});
+        bar.attach(root); bar.set(state?.get?.());
         walk = createControlWalk(root.querySelector('.hw-acts'));
         offs.push(bindWalk(bus, TYPE, walk));
         for (const a of ['east', 'west', 'hello', 'breakfast', 'midnight']) offs.push(bus.subscribe(`${TYPE}/${a}`, () => ACTS[a]()));
         go(placesFor('breakfast', pool(), now(), opts())[0], false);
         offs.push(state?.subscribe?.((s) => {
           if (dead) return;
-          read(s || {});
+          read(s || {}); bar.set(s || {});
           map?.setStyle(cfg.mapStyle);
           if (!pool().some((p) => p.id === at)) go(pool()[0], false); else { render(false); plan(); }
         }));
@@ -257,6 +265,7 @@ registerModule(
       onShow() { hidden = false; render(false); plan(); },
       destroy() {
         dead = true;
+        bar.destroy();
         plan();
         map?.destroy(); map = null;
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
