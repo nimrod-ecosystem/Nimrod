@@ -328,7 +328,7 @@ import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
-import { mountCursor, SETTINGS as CURSOR_SETTINGS } from './cursor.js';
+import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
@@ -3694,6 +3694,14 @@ export async function mountKiosk(root, {
   let offDeviceRow = null;
   // The hold-to-talk button (row 2.806): this device's choice, on Home too, saved or not (`historyOf`: Home says who is looking).
   // Home hands its screen a storage that forgets, so there the row is read from this browser's own.
+  // *** THE CURSOR, KEPT ON THIS DEVICE AS WELL AS ON THE DASHBOARD (row 2.913). *** Each dashboard kept its own, so somebody who
+  // made the cursor bigger on one lost it on the next, and on Home. A dashboard's own answer still comes first (a screen by a bed
+  // is set up from another computer); what it has none for is what was last picked on this device. AGAINST keeping it on the
+  // device alone: every cursor already set lives on a dashboard, and that other computer could no longer change it. A record of
+  // its own, because a page draws several of these at once and each writes the whole of the row it holds.
+  const cursorRow = (() => { try { return createLocalRow({ ...(storage && !embedded ? { storage } : {}), key: 'nimrod:cursor' }); } catch { return null; } })();
+  const cursorOwn = () => (settings.get() || {}).cursor || {};
+  const cursorNow = () => ({ ...(cursorRow?.get() || {}), ...cursorOwn() });
   const holdRow = deviceRow || (realRow || historyOf ? (() => { try { return createLocalRow(); } catch { return null; } })() : null);
   let holdBtn = null;
   function syncHoldButton() {
@@ -5550,9 +5558,10 @@ export async function mountKiosk(root, {
   // users, etc." THE SET, argued, and every existing row is in exactly one (kiosk_test checks):
   //   <the panel>   its own settings, "Switch module", its background - named for the panel, because
   //                 "the active module" is a thing, not a category. FIRST, and where the menu opens.
+  //   Accessibility (row 2.913, 2026-12-30) the big cursor, then movement and flashing.
   //   Sound         the panel's own sound first (its volume, "sound like it's in the room", a TV's
   //                 things, what hiding it does), then the screen's master and mixer, then Amplify.
-  //   Display       Mike's "video": colours, backgrounds, burn-in, movement and flashing, the room, the
+  //   Display       Mike's "video": colours, backgrounds, burn-in, the room, the
   //                 background's own settings, subtitles.
   //   Theme         (themes, 2026-10-06) the theme and everything about it, moved out of Display (MENU_TAB_DEFS).
   //   Devices       spoken commands and what they listen with, the voice recording, how long a switch
@@ -5578,7 +5587,7 @@ export async function mountKiosk(root, {
   // of the shell's slots.
   const tagTab = (tab) => (rank = 0) => ({ tab, rank });
   const MENU_TAB = {
-    module: tagTab('module'), audio: tagTab('audio'), display: tagTab('display'), devices: tagTab('devices'),
+    module: tagTab('module'), access: tagTab('access'), audio: tagTab('audio'), display: tagTab('display'), devices: tagTab('devices'),
     voice: tagTab('voice'),   // (2026-12-10) Mike: voice settings get their own tab
     people: tagTab('people'), page: tagTab('page'), screen: tagTab('screen'),
     theme: tagTab('theme'),   // themes (2026-10-06)
@@ -5595,6 +5604,11 @@ export async function mountKiosk(root, {
       if (pc) return pc.label;
       const r = menuSubjectRec(); return r ? (r.title || r.type) : 'This panel';
     })() },
+    // ACCESSIBILITY, SECOND (row 2.913; Mike, 2026-12-30: "finding the bigger cursor should be something that should be easy to
+    // do, because when you need it, you need it"). It was the last section but one of Devices, the third tab Mike looked on.
+    // What somebody needs in order to use the rest of the menu goes here, the cursor first. SECOND and not first: the menu
+    // opens on the panel it was opened for, and this is then the next thing along, one press by mouse or by switch.
+    { id: 'access', label: 'Accessibility' },
     { id: 'audio', label: 'Sound' },
     { id: 'display', label: 'Display' },
     // themes (2026-10-06; Mike: "its own themes module that is also a tab on the settings menu"). The Theme row (its
@@ -9351,7 +9365,7 @@ export async function mountKiosk(root, {
           level: complexity(),
           onStep: (key, value) => { settings.set({ [key]: value }); },
         });
-        return rows.length ? tagged([{ kind: 'heading', id: 'motion-head', label: 'Movement and flashing' }, ...rows], 'display', 1) : [];
+        return rows.length ? tagged([{ kind: 'heading', id: 'motion-head', label: 'Movement and flashing' }, ...rows], 'access', 1) : [];
       })(),
       // STATUS ICONS (2026-10-14; status_icons.js argues each default): a row for each status-only icon, and one line
       // saying which icons always show - those have no row, because no setting hides them (not hideable now). The
@@ -9974,18 +9988,26 @@ export async function mountKiosk(root, {
       // engine reads, so there is one source of truth rather than two.
       // *** THE BIG CURSOR (Mike, 2026-11-08: "How do I turn on the setting for the big cursor like we used to have for
       // the comet game?"). *** The screen has drawn it all along (cursor.js, mounted below, reading `cursor`), but its
-      // rows were only on the Talk page: nothing on a screen's own menu could turn it on. Here, on Devices, the same
+      // rows were only on the Talk page: nothing on a screen's own menu could turn it on. Here, first on Accessibility (row 2.913), the same
       // four rows cursor.js declares, written to the same `cursor` the screen reads. Keys prefixed so they cannot meet
       // another row's `size` or `color`. "always, including with a mouse" is the choice for a mouse on a TV.
-      ...(realRow ? tagged([{ kind: 'heading', id: 'cursor-head', label: 'Big cursor' },
+      // (row 2.913) On a new account's Home too, before it has a dashboard of its own: it was left out there, with the rest of a
+      // real screen's rows, and somebody who cannot find the cursor has to find it before they can set anything up.
+      ...tagged([{ kind: 'heading', id: 'cursor-head', label: 'Big cursor' },
         ...fieldItems(CURSOR_SETTINGS.map((f) => normalizeField({ ...f, key: `cursor_${f.key}` })).filter(Boolean), {
-          values: () => Object.fromEntries(Object.entries((settings.get() || {}).cursor || {}).map(([k, v]) => [`cursor_${k}`, v])),
+          values: () => Object.fromEntries(Object.entries(cursorNow()).map(([k, v]) => [`cursor_${k}`, v])),
           level: complexity(),
           onStep: (key, value) => {
-            const cur = (settings.get() || {}).cursor || {};
-            settings.set({ cursor: { ...cur, [String(key).replace(/^cursor_/, '')]: value } });
+            const k = String(key).replace(/^cursor_/, '');
+            // (row 2.913) A SIZE, SHAPE OR COLOR PICKED WITH A MOUSE SHOWS. Unset, "Show a big cursor" leaves a mouse alone, so
+            // making it bigger with one changed nothing anybody could see. Only while nobody has answered that row: an answer
+            // there, "never" included, stands.
+            const mouse = SYSTEM_DRAWN.includes(runtime?.aim?.latest?.()?.device);
+            const change = { ...(k !== 'show' && cursorNow().show == null && mouse ? { show: 'always' } : {}), [k]: value };
+            cursorRow?.set(change);
+            settings.set({ cursor: { ...cursorOwn(), ...change } });
           },
-        })], 'devices', 6) : []),
+        })], 'access', 0),
       ...tagged([{ kind: 'heading', id: 'recovery-head', label: 'When something stops working' },
         ...fieldItems(RECOVERY_SETTINGS.map(normalizeField).filter(Boolean), {
           values: () => (settings.get() || {}).recovery || {},
@@ -11099,11 +11121,11 @@ export async function mountKiosk(root, {
   cursor = mountCursor(cursorRoot, {
     bus,
     aim: runtime.aim,
-    settings: () => (settings.get() || {}).cursor || {},
+    settings: cursorNow,
   });
   // THE CURSOR BY COMMAND (87bcd41, wired 2026-10-02): a bound switch or "cursor left" / "click" / "scroll
   // down" moves the aim, so the cursor above draws it.
-  try { cursorDrive = attachCursorDrive({ bus, aim: runtime.aim, settings: () => (settings.get() || {}).cursor || {} }); }
+  try { cursorDrive = attachCursorDrive({ bus, aim: runtime.aim, settings: cursorNow }); }
   catch (err) { console.error('kiosk: cursor drive', err); }
   // A settings edit should move the cursor now, not the next time somebody points.
   settings.subscribe?.(() => { try { cursor?.refresh(); } catch { /* never fatal */ } });

@@ -129,7 +129,7 @@ export const SYSTEM_DRAWN = ['pointer:mouse'];
 // rather than numeric for the reason photos' interval is: with one switch you travel one way,
 // one press at a time, so the NUMBER OF STOPS is the cost.
 export const SETTINGS = [
-  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'standard',
+  { key: 'show', label: 'Show a big cursor', kind: 'choice', default: 'tracking', level: 'essential',
     options: [
       { value: 'tracking', label: 'when a hand, a marker or a finger on the screen moves it, not a mouse' },
       { value: 'always', label: 'always, including with a mouse' },
@@ -146,10 +146,10 @@ export const SETTINGS = [
   // The one-button cost is real and it is PAID rather than dodged: `stepValue` walks a number
   // field by `step`, so a switch user crossing this range one press at a time faces 112 presses
   // instead of 3. That is the reason the step is 2px rather than 1, and the reason this field
-  // stays `standard` while the shape above it is the thing most people actually change. A host
+  // is still a number at every level (`essential` since row 2.913: finding the cursor is part of seeing the screen at all). A host
   // that wants coarse jumps for a switch can declare its own larger step; a caregiver with a
   // finger and a slider gets the fine control that was asked for.
-  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'standard',
+  { key: 'size', label: 'Cursor size', kind: 'number', default: 44, level: 'essential',
     min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, unit: 'px' },
   { key: 'style', label: 'Cursor shape', kind: 'choice', default: 'halo', level: 'standard',
     options: [
