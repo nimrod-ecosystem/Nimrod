@@ -16,6 +16,7 @@
 import { createHaClient, rememberBridge, bridgeIsOff, thingName, HA_BRIDGE_USUAL } from './home_assistant.js';
 import { mountSetupSteps } from './setup_steps.js';
 import { taskRowHTML } from './todo_row.js';
+import { esc } from './esc.js';
 import { matchesQuery, searchBoxHTML, ensureSortFilterCss } from './sort_filter.js';
 
 export const HOME_SETUP = Object.freeze([
@@ -34,7 +35,6 @@ export const HOME_SETUP = Object.freeze([
     how: ['Nothing can be switched from this screen until you tick it.'] },
 ].map(Object.freeze));
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Home Assistant's own usual address (its installation pages).
 export const HA_USUAL = 'http://homeassistant.local:8123';
 export const HELPER_COMMAND = 'python -m nimrod_helper install --use-this-python --home-assistant on';

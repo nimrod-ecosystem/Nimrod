@@ -62,6 +62,8 @@ LINKS = {
     'your-desktop.your-tailnet.ts.net', 'youtu.be',
     # (2026-11-29) the Tailscale app's store pages, linked from the private-network setup (private_network.js), and
     # where a symbol pack came from, named in a comment (symbol_pack.js).
+    # (2026-12-31) Home Assistant's own usual address on somebody's home network, offered in its setup steps (home_setup.js).
+    'homeassistant.local',
     'apps.apple.com', 'play.google.com', 'mulberrysymbols.org',
     # (2026-12-25) read one by one in the code: sources and credits shown as links, pages a person opens, and examples
     # of an address typed in a box or a comment.

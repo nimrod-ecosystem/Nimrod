@@ -17,12 +17,13 @@
 // It never looks by itself while somebody is typing: a step is checked when the list opens and after a press.
 
 import { taskRowHTML, TASK_ROW_CSS } from './todo_row.js';
+import { esc } from './esc.js';
+import { available as foldersHere } from './user_folders.js';
 import { drawTaskLine, parseTodo, addTask, allTasks } from './todo_md.js';
 import { changeList, readList, TODO_DEFAULT_LIST } from './todo_folder.js';
 
 export const SETUP_ROW = 'setup';       // the person's own row: { <module type>: { <step id>: true } }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The steps with what is known of each: [{ ...step, done, seen }]. `seen`: the thing itself answered, so no tick by hand. PURE. */
 export function stepsNow(steps, { checked = {}, marks = {} } = {}) {
@@ -143,7 +144,7 @@ export function mountSetupSteps(host, { title, steps, check = async () => ({}), 
   ensureStyle(doc);
   const read = todo.read || readList, change = todo.change || changeList;
   const setUp = todo.setUp || (async () => (await import('./user_folders.js')).setUpRoot());
-  const canPick = todo.canPick || (() => typeof doc.defaultView?.showDirectoryPicker === 'function');
+  const canPick = todo.canPick || (() => foldersHere(doc.defaultView));
   let checked = {}, looked = false, open = '', said = '', dead = false, busy = false, asking = 0;
   const root = doc.createElement('div');
   root.className = 'sus-root';

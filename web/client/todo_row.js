@@ -3,7 +3,7 @@
 //
 // The line is a button: a box, the words, and small print under them. What a press does belongs to whoever draws it.
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { esc } from './esc.js';
 
 export const TASK_ROW_CSS = `.td-list,.td-sub{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .td-task{display:flex;gap:10px;align-items:flex-start;width:100%}
