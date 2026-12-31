@@ -321,7 +321,7 @@ import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
 import { openAskMore, ASK_LABEL, ASK_MENU_TYPES } from './ask_more.js';
 import { pageRow, elsewhereMenuPage, ELSEWHERE_PAGES, ELSEWHERE_PAGE_PREFIX } from './page_links.js';
-import { browserVoiceMaker, browserHasVoiceTyping, browserVoiceLabel } from './nimrod_helper.js';
+import { browserVoiceMaker, browserHasVoiceTyping, browserVoiceLabel, HELPER_START_LINK, HELPER_SEEN_KEY, canStartHelper } from './nimrod_helper.js';
 import { createHealthWatch } from './health.js';
 import { nextAction, applied, cleared, chooseFallback, DEFAULT_POLICY,
          RECOVERY_SETTINGS } from './recovery.js';
@@ -1655,6 +1655,25 @@ export async function mountKiosk(root, {
   // Who is talking (voice_id.js, row 2.56): its two keys are sent to the speech program when the recogniser connects.
   // The microphone in the corner is drawn from the same words as the Voice section's status row (`voiceStatusItem`).
   let voiceMark = null;
+  // Its button when the speech program here has stopped (nimrod_helper.js HELPER_START_LINK). 'starting' until it answers; it takes about
+  // ten seconds to load, so after thirty it says to look in the Start menu. The recogniser keeps trying by itself.
+  let helperStart = '';
+  function startHelper() {
+    helperStart = 'starting';
+    try { const a = document.createElement('a'); a.href = HELPER_START_LINK; a.click(); } catch (err) { console.error('kiosk: starting the helper', err); }
+    paintVoiceMark();
+    setTimeout(() => { if (helperStart === 'starting') { helperStart = 'late'; paintVoiceMark(); } }, 30000);
+  }
+  function helperFix(line) {
+    let seen = false;
+    try {
+      if (speechStatus === 'listening' && (speechRec?.status?.()?.engines || []).some((e) => e.slot === 'local' && e.state === 'ready')) localStorage.setItem(HELPER_SEEN_KEY, '1');
+      seen = localStorage.getItem(HELPER_SEEN_KEY) === '1';
+    } catch { seen = false; }
+    if (speechStatus === 'listening') helperStart = '';
+    if (!/no speech program is running on this computer/.test(line) || !canStartHelper({ seen })) return null;
+    return { label: helperStart === 'starting' ? 'Starting…' : 'Start it again', run: startHelper };
+  }
   function paintVoiceMark() {
     if (torn || (embedded && !realRow)) return;
     const r = menuPersonRow() || {};
@@ -1665,7 +1684,8 @@ export async function mountKiosk(root, {
     }
     // Said plainly on the screen itself: somebody reads it off a screen nobody can log in to.
     const line = (on ? voiceStatusItem()?.label || '' : '').replace(/^Not listening( yet)?: /, 'Nothing is listening on this device$1: ');
-    voiceMark.set({ line, show: markChoice(r),
+    const fix = helperFix(line);
+    voiceMark.set({ line: fix && helperStart === 'late' ? `${line}. If it does not start, open “Start the Nimrod helper” in the Start menu` : line, fix, show: markChoice(r),
       state: !on ? 'off' : speechStatus === 'elsewhere' ? 'quiet' : /^Listening for (?!.*, but )/.test(line) ? 'listening' : 'trouble' });
   }
   const SPEECH_KEYS = [...SPEECH_ON_FIELDS, ...SPEECH_FIELDS, ...SPEECH_PASS_FIELDS, ...MISS_FIELDS, ...VOICE_ID_FIELDS]
