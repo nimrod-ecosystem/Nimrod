@@ -535,15 +535,16 @@
   {
    "say": {
     "who": "A",
-    "text": "The rule is simple. Outdoors only, and more than 20 feet from any window, door or vent. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
+    "text": "The rule is simple. Outdoors only, and more than 20 feet from any window, door, or vent, with the exhaust pointing away. Never in a garage or basement, even with the door open. Have a battery-powered CO alarm."
    },
    "show": {
     "kind": "list",
-    "text": "Outdoors only | 20+ feet from windows, doors, vents | Never in a garage or basement | Battery-powered CO alarm inside"
+    "text": "Outdoors only | 20+ feet from windows, doors, vents | Exhaust pointing away | Never in a garage or basement | Battery-powered CO alarm inside"
    },
    "cite": [
     "s3",
-    "s1"
+    "s1",
+    "s21"
    ],
    "move": "light-in-turn",
    "ask": {

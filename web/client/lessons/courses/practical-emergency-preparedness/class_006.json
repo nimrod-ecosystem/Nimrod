@@ -380,14 +380,15 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the limits. With a possible head, neck, or back injury, courses teach leaving the person as found, unless you must move them for safety, CPR, or bleeding. But a clear airway comes first. If vomit or fluid blocks their breathing, tell the call-taker at once."
+    "text": "Now the limits. With a possible head, neck, back, hip, or pelvis injury, courses teach leaving the person as found, unless you must move them for safety, CPR, or bleeding. But a clear airway comes first. If vomit or fluid blocks their breathing, tell the call-taker at once."
    },
    "show": {
     "kind": "list",
-    "text": "Possible head, neck, or back injury: leave as found | Vomit or fluid blocking their breathing? Tell the call-taker at once | They may need rolling onto their side, head and body together"
+    "text": "Possible head, neck, back, hip, or pelvis injury: leave as found | Vomit or fluid blocking their breathing? Tell the call-taker at once | They may need rolling onto their side, head and body together"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s3"
    ],
    "move": "fade",
    "ask": {

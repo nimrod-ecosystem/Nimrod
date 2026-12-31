@@ -547,15 +547,16 @@
   {
    "say": {
     "who": "A",
-    "text": "Two rules for power cuts. Never heat a house with a gas oven. Use a generator only outside, more than 20 feet from your home, doors and windows."
+    "text": "Two rules for power cuts. Never heat a house with a gas oven. Use a generator only outside, more than 20 feet from your home, doors, and windows, with the exhaust pointing away."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Never: gas oven for heat; generator in a home or garage | Instead: generator outdoors, over 20 feet from doors and windows"
+    "text": "Never: gas oven for heat; generator in a home or garage | Instead: generator outdoors, over 20 feet from doors and windows, exhaust pointing away"
    },
    "cite": [
     "s4",
-    "s5"
+    "s5",
+    "s18"
    ],
    "move": "slide-in-left"
   },

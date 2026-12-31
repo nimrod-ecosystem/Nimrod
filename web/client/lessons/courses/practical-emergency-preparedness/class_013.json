@@ -653,18 +653,19 @@
    "cite": [
     "s3",
     "s11",
-    "s4"
+    "s4",
+    "s17"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "A",
-    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. The Red Cross's first choice is cold water up to the neck. Do that only if the call-taker says so, and someone holds their head above water. Keep cooling until help arrives."
+    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. The Red Cross's first choice is cold water up to the neck. Do that only if the call-taker says so, and someone holds their head above water. If not, keep going with wet skin, a fan, and cold packs. Keep cooling until help arrives."
    },
    "show": {
     "kind": "list",
-    "text": "Wet skin, fan, fresh cool cloths | Cold water up to the neck? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
+    "text": "Wet skin, fan, cold packs, fresh cool cloths | Cold water up to the neck? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
    },
    "cite": [
     "s21",
