@@ -48,8 +48,10 @@ const NEAR_PX = 16;                       // how close to a point or a line a pr
 
 const STYLE_ID = 'drawing-style';
 // The picture stays at the top while the buttons under it are scrolled, as in the Video maker: somebody changing a shape has to see it.
+// THE BUTTONS SCROLL IN A BOX OF THEIR OWN, so nothing passes under the picture and it needs no color behind it. The Video maker's does, and here, where it is most of a small panel, that hid the
+// panel's own background. In a panel too short for ten rem of buttons (about three rows), all of it scrolls instead.
 const CSS = `
-.dr{box-sizing:border-box;width:100%;height:100%;overflow:auto;scrollbar-gutter:stable;padding:0 .5rem .5rem;scroll-padding:calc(42vh + 3rem) 0 1rem;display:flex;flex-direction:column;gap:.6rem;color:var(--text);font-family:var(--font);outline:none}
+.dr{box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:.5rem 0 0;display:flex;flex-direction:column;gap:.3rem;color:var(--text);font-family:var(--font);outline:none}
 .dr *{box-sizing:border-box}
 .dr p,.dr h3,.dr h4{margin:0}
 .dr h3,.dr h4{font-size:1rem;color:var(--text-strong, var(--text))}
@@ -62,7 +64,8 @@ const CSS = `
 .dr summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
 .dr details>:not(summary)+*{margin-top:.5rem}
 .dr label{display:flex;flex-direction:column;gap:.15rem}
-.dr-top{position:sticky;top:0;z-index:2;flex:none;display:flex;flex-direction:column;gap:.3rem;margin:0 -.5rem;padding:.5rem;background:var(--surface)}
+.dr-top{flex:none;display:flex;flex-direction:column;gap:.3rem;padding:0 .5rem}
+.dr-rest{flex:1 1 0;min-height:10rem;overflow:auto;scrollbar-gutter:stable;scroll-padding:.5rem 0 1rem;display:flex;flex-direction:column;gap:.6rem;padding:.4rem .5rem .5rem}
 .dr-see{position:relative;align-self:center;max-width:100%;overflow:hidden;border:1px solid var(--see-line,var(--border, currentColor));border-radius:.4rem;touch-action:none;background:repeating-conic-gradient(#e4e4e4 0 25%,#fff 0 50%) 0 0/20px 20px}
 .dr-pic,.dr-pic>svg,.dr-marks{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dr-pic{user-select:none;-webkit-user-select:none}
@@ -475,7 +478,7 @@ registerModule(
         await kept.ready; if (dead) { kept.destroy(); try { mine?.destroy?.(); } catch { /* fine */ } return; }
         const doc = mount.ownerDocument;
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }), Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('../color_picker.css', import.meta.url).href }));
-        mount.innerHTML = `<div class="dr" tabindex="0" role="group" aria-label="${TITLE}"><div class="dr-top"><div class="dr-see" data-see aria-hidden="true"><div class="dr-pic" data-pic></div><svg class="dr-marks" data-marks></svg></div><p class="dr-say" data-say role="status" aria-live="polite"></p></div><div data-page style="display:contents"></div></div>`;
+        mount.innerHTML = `<div class="dr" tabindex="0" role="group" aria-label="${TITLE}"><div class="dr-top"><div class="dr-see" data-see aria-hidden="true"><div class="dr-pic" data-pic></div><svg class="dr-marks" data-marks></svg></div><p class="dr-say" data-say role="status" aria-live="polite"></p></div><div class="dr-rest"><div data-page style="display:contents"></div></div></div>`;
         root = mount.firstElementChild;
         shades = createShades({ doc, flashLimit: () => flashLimit(ctx), still: reduced, onWords: (w) => { if (!dead) tell(w); } });
         saves = createSaveView({ saved: ctx.saved || createSaved({ kind: 'drawing' }), doc, btn, redraw: () => { drawn = ''; draw(); }, others: () => kept.list().map((o) => o.name), now: () => ({ id: now().id, name: now().name, thing: now() }),
