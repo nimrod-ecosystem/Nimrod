@@ -46,6 +46,7 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
   doc.body.append(host);
   let dnd = null, notify = null, torn = false, personId = '';
   const makeState = (pid, key) => createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, ...(push ? { push } : {}) });
+  const onCommand = (e) => { if (dnd && e.detail && !e.detail.taken) e.detail.taken = dnd.command(e.detail.act, e.detail.extra || {}); };
   const ready = (async () => {
     let people = [];
     try { people = (await profiles.people()) || []; } catch (err) { console.error('page notices: the people', err); people = []; }
@@ -72,6 +73,8 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
         },
       });
     } catch (err) { console.error('page notices: do not disturb', err); dnd = null; }
+    // Spoken to the dashboard drawn in this page (kiosk.js `dndCommand`): this is the page's one Do not disturb, so it takes the command.
+    if (!torn && dnd) doc.addEventListener('nimrod-dnd-command', onCommand);
     if (torn) return;
     if (typeof createEvents === 'function' && typeof profiles.personEventsURL === 'function') {
       try {
@@ -96,6 +99,7 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
     get notify() { return notify; },
     destroy() {
       torn = true;
+      doc.removeEventListener('nimrod-dnd-command', onCommand);
       try { dnd?.destroy(); } catch { /* gone */ }
       try { notify?.destroy?.(); } catch { /* gone */ }
       dnd = null; notify = null;

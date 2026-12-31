@@ -1225,7 +1225,7 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
   {
     // THE RULE, as a sweep: never a press between the near miss and the yes, whatever is said.
     const r = lrig();
-    const said = ['computer please paws', 'hello', 'computer please', 'lauder', 'the one', 'computer please pause please'];
+    const said = ['computer please paws', 'hello', 'computer please', 'lauder', 'the one', 'computer please pause trees'];
     said.forEach((s) => r.say(s));
     check('*** a run of near misses and room talk presses NOTHING until somebody says yes ***', r.pressed().length === 0,
       JSON.stringify(r.pressed()));

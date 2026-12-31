@@ -341,7 +341,17 @@ function makeWatch(over = {}) {
       await sleep(1200);
       check('*** a screen with no saved setting: a new version, idle, its own timers running -> it never reloads ***',
         reloads.length === 0, `reloads=${reloads.length} ${JSON.stringify(k.versionWatch.state())}`);
-      check('...and polls nothing after the first request', srv.calls === baselineCalls, `calls=${srv.calls}`);
+      // (Mike, 2026-12-31: the Pis have no keyboard) It goes on asking, so that it can say so: a Reload button, and nothing without a press.
+      const chip = () => box.querySelector('[data-version-chip]');
+      check('*** ...but it says so: a Reload button on the dashboard ***', !!chip() && !chip().hidden && srv.calls > baselineCalls, `calls=${srv.calls}`);
+      check('...big enough for a finger (at least 44 px)', chip().querySelector('[data-version-reload]').getBoundingClientRect().height >= 44);
+      chip().querySelector('[data-version-later]').click(); await sleep(300);
+      check('"Not now" puts it away, and the same version does not bring it back', chip().hidden);
+      srv.v = 'next0002';
+      check('...a newer one does', await until(() => !chip().hidden, 3000));
+      chip().querySelector('[data-version-reload]').click();
+      check('*** pressed: the screen reloads, once ***', reloads.length === 1, `reloads=${reloads.length}`);
+      reloads.length = 0;
       await k.versionWatch.poll(); await k.versionWatch.check();
       check('...even driven by hand', reloads.length === 0, JSON.stringify(k.versionWatch.state()));
       k.destroy(); box.remove();

@@ -29,6 +29,7 @@
 // Cancel, and, once nobody has answered for the nudge time, "Start anyway" -- offered, never done by itself.
 import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
+import { fitQuestion, fitKey } from './ask_fit.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -76,6 +77,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   let lastSig = null;              // whose phase onChange last told
   let ticker = null;
   let torn = false;
+  // The screen turned, or its bar changed size: the question is fitted again (ask_fit.js).
+  const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if ([...rows.values()].some((r) => r.el?.classList.contains('dnd-ask-big'))) paint(); }) : null;
+  sized?.observe(host);
 
   function rowOf(pid) { try { return rows.get(pid)?.st?.get?.() || {}; } catch { return {}; } }
 
@@ -192,6 +196,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const onHere = ph.phase === 'on';
     let into = null;
     if (big || onHere) { try { into = askBox() || null; } catch { into = null; } }
+    // Its answers did not fit in that space, as it is now: over the whole screen instead.
+    const ask = big ? `${words}|${btns.join()}` : '';
+    if (big && into && r.small === fitKey({ host, into }, ask)) into = null;
     const parent = big ? (into || host) : (onHere && into ? into : noticeStack(host));
     if (r.el.parentElement !== parent) parent.append(r.el);
     r.el.classList.toggle('dnd-ask-big', big);
@@ -228,6 +235,14 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     }
     const w = r.el.querySelector('.ml-word');
     if (w && w.textContent !== words) w.textContent = words;
+    if (big) {
+      for (const b of host.querySelectorAll('.k-controls, .tb-bar')) sized?.observe(b);
+      const key = fitKey({ host, into }, ask);
+      if (r.fit !== key) {
+        r.fit = key;
+        if (!fitQuestion(r.el, { host, into }) && into) { r.small = key; r.fit = ''; return noticeFor(pid, r); }
+      }
+    } else r.fit = '';
     const whoEl = r.el.querySelector('.dnd-who');
     if (whoEl) {
       const name = ph.phase === 'on' && !mine ? (r.name || 'Somebody') : '';
@@ -342,6 +357,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     paint,
     destroy() {
       torn = true;
+      sized?.disconnect();
       if (ticker != null) { clearI(ticker); ticker = null; }
       for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } if (r.endT != null) { try { clearT(r.endT); } catch { /* gone */ } } r.el?.remove(); }
       rows.clear();
