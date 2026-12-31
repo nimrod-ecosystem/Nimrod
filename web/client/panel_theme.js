@@ -27,8 +27,8 @@
 // color as they need (fill_paint.js veilFor), and High contrast takes all of it away. A SOLID PANEL WOULD HIDE IT, so it is drawn see-through while there is
 // something behind it, and the row says so. Its own choice is not changed, and is back when there is nothing behind it.
 import { behindOf } from './panel_behind.js';
-import { createPaints, veilFor } from './fill_paint.js';
-import { normalizeHex } from './color_picker.js';
+import { createPaints, coverFor, fainter } from './fill_paint.js';
+import { wordsOn } from './place_paint.js';
 import { wearColours } from './their_theme.js';
 import { paintedTheme, resolveThemeId, applyTheme } from './theme.js';
 import { syncScene } from './livescene.js';
@@ -54,6 +54,7 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
     let row = {}, layer = null, seen = null, gone = false, words = null, opened = false, veil = null;
     const drop = () => {
       seen?.disconnect(); seen = null;
+      delete host.dataset.ground; for (const n of ['--over-soft', '--over-muted']) host.style.removeProperty(n);
       if (!layer) return;
       try { syncScene(layer, null); } catch { /* it had none */ }
       paints.put(layer, null); veil = null;
@@ -71,11 +72,11 @@ export function createPanelThemes({ env = () => ({}) } = {}) {
     };
     /** What is behind the panel, and over it what its words need. A see-through panel has a sheet of its own (kiosk.css), so only a clear one is given some. */
     const cover = (fill, surface) => {
-      const el = paints.put(layer, fill); if (!el) { veil?.remove(); veil = null; return; }
+      const el = paints.put(layer, fill); if (!el) { veil?.remove(); veil = null; delete host.dataset.ground; return; }
       el.style.zIndex = '1';      // over the theme's scene
       if (!veil?.isConnected) { veil = layer.ownerDocument.createElement('div'); veil.dataset.veil = ''; veil.style.cssText = 'position:absolute;inset:0;z-index:2'; layer.append(veil); }
-      const look = getComputedStyle(host), rgb = /^rgba?\((\d+), (\d+), (\d+)/.exec(look.color), text = rgb ? `#${rgb.slice(1).map((v) => Number(v).toString(16).padStart(2, '0')).join('')}` : '';
-      const share = surface === 'clear' ? veilFor(fill, text, normalizeHex(look.getPropertyValue('--surface')) || '') : 0;
+      const w = wordsOn(host, getComputedStyle(host).color), c = surface === 'clear' ? coverFor(fill, w) : { share: 0, soft: w.veil && fainter(fill, w.soft, w.text, ...w.veil), muted: w.veil && fainter(fill, w.muted, w.text, ...w.veil) }, { share } = c;
+      host.dataset.ground = 'paint'; host.style.setProperty('--over-soft', c.soft || 'var(--text)'); host.style.setProperty('--over-muted', c.muted || 'var(--text)');      // modules.css: what is in the panel wears them
       veil.style.background = share ? `color-mix(in srgb,var(--surface) ${share}%,transparent)` : 'none';
     };
     const paint = () => {

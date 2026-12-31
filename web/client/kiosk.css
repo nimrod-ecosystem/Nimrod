@@ -156,7 +156,15 @@
   /* Somebody's own picture or a video: light in one place and dark in another, so it is see-through in every theme. 60, not the
      veil's 72, to leave more of the picture: about the least that keeps the default theme's words at 4.5 to 1 over black. */
   .kiosk:where([data-place-behind="any"])[data-panel-surface="clear"] .k-stage .k-mod{
-    background:color-mix(in srgb,var(--surface) 60%,transparent)}
+    background:color-mix(in srgb,var(--surface) var(--place-cover,60%),transparent)}
+  /* (row 2.878) Paint behind the dashboard (place_paint.js, which measures it): `--place-cover` above, and the fainter words in a color that can be read there. A panel in colors
+     of its own, or with paint of its own, sees to its own. One that somebody made fully clear has no sheet, so its fainter words wear the main ones' color. */
+  .kiosk[data-place-paint][data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface],[data-ground],[data-page-colours])>*{--text-soft:var(--over-soft);--text-muted:var(--over-muted)}
+  .kiosk[data-place-paint][data-panel-surface="veil"] .k-stage .k-mod:not([data-panel-surface],[data-ground],[data-page-colours])>*,
+  .kiosk[data-place-paint] .k-stage .k-mod[data-panel-surface="veil"]:not([data-ground],[data-page-colours])>*{--text-soft:var(--over-veil-soft);--text-muted:var(--over-veil-muted)}
+  .kiosk[data-place-paint] .k-stage .k-mod[data-panel-surface="clear"]:not([data-ground],[data-page-colours])>*{--text-soft:var(--text);--text-muted:var(--text)}
+  /* A panel with paint of its own has its cover under it already. */
+  .kiosk:where([data-place-behind])[data-panel-surface="clear"] .k-stage .k-mod:where([data-ground="paint"]){background:transparent}
   /* While a place behind the panels (a stage, your pictures) is edited it comes in front of them, or they would cover its card and
      the things to press on it. Done puts it back. `!important`: arrangement.js `layerFor` writes the depth on the layer itself. */
   .k-placed-scene:has(> [data-editing], .rs-fill [data-editing]){z-index:calc(var(--z-panels,200) + 60)!important}

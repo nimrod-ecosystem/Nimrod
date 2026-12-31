@@ -37,15 +37,34 @@ export function veilFor(fill, text, surface) {
   return 100;
 }
 
+/**
+ * How much of the surface color goes over it for a panel with `text`, `soft`, and `muted` words (theme.js), and what its two fainter kinds are drawn in there: { share, soft, muted }.
+ * MEASURED, 2026-12-31: over a shader the main words need 50 to 75 in 100 of it, by theme, `--text-soft` 50 to 80, and `--text-muted` 65 to 95, which hides the shader. So the cover goes up by
+ * MORE, and what a fainter word still lacks it gets from the main words' color, no more than it needs. FOR only covering more: the words keep their colors. AGAINST: nothing would be left to see.
+ */
+export const MORE = 10;      // in 100. Enough that fainter words can stay a little fainter than the main ones, and most of the picture is still there. A guess, looked at once
+export function coverFor(fill, { text, soft, muted, surface }) {
+  const least = veilFor(fill, text, surface), share = least ? Math.min(100, least + MORE) : 0;
+  return { share, soft: fainter(fill, soft, text, surface, share), muted: fainter(fill, muted, text, surface, share) };
+}
+/** A fainter word's color where `share` in 100 of `sheet` is over the fill: its own if it can be read there, else on the way to the main words' color, as little as it takes. */
+export function fainter(fill, word, text, sheet, share) {
+  if (![word, text, sheet].every((c) => HEX.test(c || ''))) return text;
+  const under = (colorsIn(fill) || ANY).map((c) => mixed(c, sheet, share / 100));
+  for (let t = 0; t < 100; t += 5) { const c = mixed(word, text, t / 100); if (under.every((u) => contrast(c, u) >= 4.5)) return c; }
+  return text;
+}
+
+let running = 0;      // on the whole page: the dashboard's own and its panels' are kept apart, and a small computer draws them all
 export function createPaints({ flashLimit = () => Infinity, still = () => false } = {}) {
   const on = new Map(); let live = 0;
-  const bare = (x) => { if (x.view) { x.view.destroy(); x.view = null; live -= 1; } x.el.replaceChildren(); x.el.style.background = ''; };
+  const bare = (x) => { if (x.view) { x.view.destroy(); x.view = null; live -= 1; running -= 1; } x.el.replaceChildren(); x.el.style.background = ''; };
   function shader(x, of) {
     const doc = x.el.ownerDocument, picture = () => { const url = shadeStill(of, doc); x.el.style.background = url ? `url("${url}") center / 100% 100%` : '#26364a'; };
-    if (still() || live >= LIVE_MOST) { picture(); return; }
+    if (still() || running >= LIVE_MOST) { picture(); return; }
     const canvas = doc.createElement('canvas'); canvas.style.cssText = 'display:block;width:100%;height:100%'; x.el.append(canvas);
     const view = createShaderView(canvas, { source: SHADER_PRESETS[of].source, flashLimit, still }); if (!view.ok) { canvas.remove(); picture(); return; }
-    x.view = view; live += 1; view.start();
+    x.view = view; live += 1; running += 1; view.start();
   }
   function put(box, fill) {
     let x = on.get(box); if (!fill) { if (x) { bare(x); x.el.remove(); on.delete(box); } return null; }

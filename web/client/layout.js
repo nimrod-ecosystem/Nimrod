@@ -304,6 +304,16 @@ export function normalizeSigns(v) {
   const out = { ...(SIGN_SHOWS.includes(v.shows) ? { shows: v.shows } : {}), ...(words ? { words } : {}) };
   return Object.keys(out).length ? out : null;
 }
+// WHAT IS PAINTED BEHIND A DASHBOARD (2026-12-31, row 2.878): `scene.paint`, panel_behind.js's keys, beside the recipe as the signs are. Only their shape is seen to here:
+// what they mean, and whether a drawing can be read, is behindOf's. A drawing is let be smaller here than behind a panel: this row is read again with each of the screen's settings.
+export const PAINT_DRAWING_MOST = 60000;      // letters. A drawing of some fifty shapes is about ten thousand
+export function normalizePaint(v) {
+  if (!v || typeof v !== 'object') return null;
+  const out = {};
+  for (const k of ['behindKind', 'behindColor', 'behindColor2', 'behindWay', 'behindStuff', 'behindShade', 'behindPick']) if (typeof v[k] === 'string' && v[k] && v[k].length <= 40) out[k] = v[k];
+  if (v.behindDrawing && typeof v.behindDrawing === 'object') { const d = JSON.stringify(v.behindDrawing); if (d.length <= PAINT_DRAWING_MOST) out.behindDrawing = JSON.parse(d); }
+  return Object.keys(out).length ? out : null;
+}
 export function normalizeScene(scene) {
   if (!scene || typeof scene !== 'object') return null;
   if (scene.kind === 'room') {
@@ -312,6 +322,8 @@ export function normalizeScene(scene) {
     if (scene.recipe && typeof scene.recipe === 'object') s.recipe = JSON.parse(JSON.stringify(scene.recipe));
     const signs = normalizeSigns(scene.signs);
     if (signs) s.signs = signs;
+    const paint = normalizePaint(scene.paint);
+    if (paint) s.paint = paint;
     return s;
   }
   // 2026-10-02: the 3D room (room3d.js), on the same terms as the room -- a preset or its own recipe --

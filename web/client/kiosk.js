@@ -63,7 +63,7 @@ import {
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
-import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf, PAINT_DRAWING_MOST } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -1160,7 +1160,7 @@ export async function mountKiosk(root, {
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
     try { themeHasSigns = paintedTheme(id)?.scene === 'concert'; wearThemeSign(); } catch { /* before the person's rows exist */ }
     panelThemes.repaint();
-    try { arr.syncPlaceMotion?.(); } catch { /* before the arrangement exists */ }
+    try { arr.syncPlaceMotion?.(); arr.syncPlacePaint?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
     soundScene = THEMES[resolved]?.scene || null;
     try { mixer?.setScene(soundScene); } catch (err) { console.error('kiosk: mixer scene', err); }
@@ -3601,6 +3601,7 @@ export async function mountKiosk(root, {
     // screen's own rows for the theme's moving scene (the ones the ⚙ menu's Theme tab shows, written the same way).
     // Not on an embed (its page owns the background), nor where this screen's layout cannot be changed here.
     background: () => (embedded || !canChangeLayout() ? null : backgroundInfo()),
+    placePaint: { fields: placePaintRows, pick: pickPlacePaint, contrast: () => contrastFirst() },
     panelActions: (id) => (embedded || !canChangeLayout() ? [] : behindActions(id)),
   });
   // Home's backdrop list (home_profile.js), loaded the first time the background is edited; until then the card has the
@@ -5724,7 +5725,7 @@ export async function mountKiosk(root, {
       values: () => Object.fromEntries((arr.spots?.() || []).map((s) => [s.id, s.holds || ''])),
       level: complexity(), idPrefix: 'spot:',
       onStep: (k, v) => { arr.putInSpot(k, String(v)).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
-    }).concat(signItems()).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+    }).concat(signItems(), paintItems()).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
   }
   // ...and what its scrolling signs show.
   function signItems() {
@@ -5732,6 +5733,14 @@ export async function mountKiosk(root, {
     return s ? fieldItems(s.fields.map((f) => normalizeField(f)).filter(Boolean), {
       values: () => arr.signs?.()?.values || {}, level: complexity(), idPrefix: 'signs:',
       onStep: (k, v) => { arr.setSigns({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }) : [];
+  }
+  // ...and what is painted behind the panels.
+  function paintItems() {
+    const p = arr.paint?.();
+    return p ? fieldItems(p.fields.map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => arr.paint?.()?.values || {}, level: complexity(), idPrefix: 'paint:',
+      onStep: (k, v) => { arr.setPaint({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
     }) : [];
   }
   // ...and the same words under Theme, where a person changes how the screen looks (sign_words.js signRows). Only while there is a stage to
@@ -7040,7 +7049,7 @@ export async function mountKiosk(root, {
   // (row 2.878) Somebody's drawings, for "Which drawing": looked for when that row is shown, and again when "One of your drawings" is picked.
   let drawingBook = null, drawingBookRead = false, drawingWhy = '';
   function myDrawings() {
-    if (!drawingBook) { drawingBook = stateFor(DRAWING_BOOK); const mine = drawingBook; Promise.resolve(mine.load?.()).catch(() => {}).then(() => { if (drawingBook === mine) { drawingBookRead = true; menuAgain(); } }); }
+    if (!drawingBook) { drawingBook = stateFor(DRAWING_BOOK); const mine = drawingBook; Promise.resolve(mine.load?.()).catch(() => {}).then(() => { if (drawingBook === mine) { drawingBookRead = true; menuAgain(); try { const a = arr.editing?.(); if (a?.id === ROOM_PANEL_ID) arr.editSelect(a.target || null); } catch { /* not being edited */ } } }); }
     return drawingBookRead ? drawingsIn(drawingBook.get()) : null;
   }
   function dropDrawings() { try { drawingBook?.destroy?.(); } catch { /* gone */ } drawingBook = null; drawingBookRead = false; }
@@ -7053,6 +7062,16 @@ export async function mountKiosk(root, {
     if (drawingWhy && kind === 'drawing') rows.at(-1).status = drawingWhy;
     return rows;
   }
+  // ...and behind the whole dashboard (place_paint.js), on the background's card in edit mode and on the ⚙ menu's Display tab.
+  let placeKind = '', placeWhy = '';
+  function placePaintRows(row) {
+    const kind = row?.[BEHIND.kind] || ''; if (kind !== placeKind) { placeKind = kind; placeWhy = ''; if (kind === 'drawing') dropDrawings(); }
+    let contrast = false, solid = false; try { contrast = contrastFirst(); solid = shownPanelSurface(settings.get()) === 'solid'; } catch { /* not yet */ }
+    const rows = behindFields(row, { place: true, mine: kind === 'drawing' ? myDrawings() : null, solid, contrast });
+    if (placeWhy && kind === 'drawing') rows.at(-1).status = placeWhy;
+    return rows;
+  }
+  function pickPlacePaint(id) { const got = pickBehind(id, myDrawings(), { most: PAINT_DRAWING_MOST, where: 'a dashboard' }); placeWhy = got.why || ''; return got; }
   const PANEL_INSTANCE_FIELDS = (rec = null) => [
     // ADVANCED ("Everything"), argued: FOR standard, it is where Mike would look. AGAINST, and it decides it: every
     // panel's tab is walked one stop at a time by a switch user, and this is chosen once, by whoever sets the dashboard

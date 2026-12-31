@@ -22,10 +22,10 @@ function drawingOf(raw) {
   let got = null; try { got = JSON.stringify(raw).length <= ONE_MOST ? readDrawing(raw) : null; } catch { got = null; }
   seen = { raw, got }; return got;
 }
-/** What a panel's row asks for, as a fill for fill_paint.js, or null. PURE. */
-export function behindOf(row) {
+/** What a row asks for, as a fill for fill_paint.js, or null. `first`: what it is while nobody has chosen (a whole dashboard's: place_paint.js). PURE. */
+export function behindOf(row, first = '') {
   const r = row || {}, a = normalizeHex(r[BEHIND.color]) || FIRST.color;
-  switch (r[BEHIND.kind]) {
+  switch (r[BEHIND.kind] || first) {
     case 'color': return a;
     case 'two': { const w = listed(WAYS, r[BEHIND.way], FIRST.way), stops = [[0, a, 1], [1, normalizeHex(r[BEHIND.second]) || FIRST.second, 1]]; return WAYS[w][1] ? { kind: 'linear', own: true, at: WAYS[w][1], stops } : { kind: 'radial', own: true, at: [0.5, 0.5, 0.5, 0.5, 0.5, 0], stops }; }
     case 'stuff': return { kind: 'stuff', of: material(r[BEHIND.stuff]) ? r[BEHIND.stuff] : FIRST.stuff };
@@ -34,10 +34,11 @@ export function behindOf(row) {
     default: return null;
   }
 }
-/** The rows. `mine`: somebody's drawings, or null until they are known. `solid`: the panel would hide it. `contrast`: High contrast is on. */
-export function behindFields(row, { mine = null, solid = false, contrast = false } = {}) {
-  const r = row || {}, kind = r[BEHIND.kind] || '', level = 'standard', choice = (key, label, options, d, more = {}) => ({ key, label, kind: 'choice', level, default: d, options: options.map(([value, l]) => ({ value, label: l })), ...more });
-  const said = !kind ? undefined : contrast ? 'High contrast is on, and it comes first' : solid ? 'This panel is see-through while something is behind it' : undefined, out = [choice(BEHIND.kind, 'What is behind it (beta)', KINDS, '', { status: said })];
+/** The rows. `mine`: somebody's drawings, or null until they are known. `solid`: the panel would hide it. `contrast`: High contrast is on. `place`: behind a whole dashboard, where another background is how it is taken away. */
+export function behindFields(row, { mine = null, solid = false, contrast = false, place = false } = {}) {
+  const r = row || {}, kind = r[BEHIND.kind] || (place ? 'two' : ''), level = 'standard', choice = (key, label, options, d, more = {}) => ({ key, label, kind: 'choice', level, default: d, options: options.map(([value, l]) => ({ value, label: l })), ...more });
+  const said = !kind ? undefined : contrast ? 'High contrast is on, and it comes first' : solid ? place ? 'The panels are solid, so it shows only between them' : 'This panel is see-through while something is behind it' : undefined;
+  const out = [place ? choice(BEHIND.kind, 'Behind the panels (beta)', KINDS.slice(1), 'two', { status: said }) : choice(BEHIND.kind, 'What is behind it (beta)', KINDS, '', { status: said, level: r[BEHIND.kind] ? level : 'advanced' })];      // one more press for a switch on every panel's menu, so it waits under "Everything" (and Search has it) until it is used
   if (kind === 'color' || kind === 'two') out.push({ key: BEHIND.color, label: kind === 'two' ? 'The first color' : 'The color behind it', kind: 'color', level, default: FIRST.color });
   if (kind === 'two') out.push({ key: BEHIND.second, label: 'The second color', kind: 'color', level, default: FIRST.second }, choice(BEHIND.way, 'Which way they go', Object.entries(WAYS).map(([k, w]) => [k, w[0]]), FIRST.way));
   if (kind === 'stuff') out.push(choice(BEHIND.stuff, 'Which material', materialNames().map((n) => [n, material(n).label]), FIRST.stuff));
@@ -45,12 +46,12 @@ export function behindFields(row, { mine = null, solid = false, contrast = false
   if (kind === 'drawing') {
     const had = r[BEHIND.drawing], all = (mine || []).filter((d) => d.items.length), gone = had && !all.some((d) => d.id === r[BEHIND.pick]);
     out.push(choice(BEHIND.pick, 'Which drawing', [...(had ? [] : [['', mine ? all.length ? 'None yet' : 'You have none yet. Make one in Drawing' : 'Looking for your drawings…']]), ...(gone ? [[r[BEHIND.pick], String(had.name || 'The one here')]] : []), ...all.map((d) => [d.id, d.name])], '',
-      { note: 'The panel has a copy. To bring in a change you make in Drawing, pick another one and then this one again.' }));
+      { note: `The ${place ? 'dashboard' : 'panel'} has a copy. To bring in a change you make in Drawing, pick another one and then this one again.` }));
   }
   return out;
 }
 /** What to keep when a drawing is picked: { set }, or { why }. */
-export function pickBehind(id, mine) {
+export function pickBehind(id, mine, { most = ONE_MOST, where = 'a panel' } = {}) {
   const d = (mine || []).find((x) => x.id === id); if (!d) return { set: { [BEHIND.pick]: '', [BEHIND.drawing]: null } };
-  return JSON.stringify(d).length > ONE_MOST ? { why: `“${d.name}” is too big to go behind a panel. One with fewer shapes will fit.` } : { set: { [BEHIND.pick]: id, [BEHIND.drawing]: d } };
+  return JSON.stringify(d).length > most ? { why: `“${d.name}” is too big to go behind ${where}. One with fewer shapes will fit.` } : { set: { [BEHIND.pick]: id, [BEHIND.drawing]: d } };
 }
