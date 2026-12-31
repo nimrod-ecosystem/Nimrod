@@ -5294,7 +5294,7 @@ const toTab = (m, id) => {
             await sleep(1500);                       // the person's row is in: the scene is there to stay
             check(`(setup) ...and it still does with the person's row read (it said ${aWas.theme})`, !!aroot.querySelector('.ls.ls-light'), JSON.stringify(still().map((e) => e.className)));
             abus.publish('shell/play-state', { id: onStage, playing: true });
-            check('*** ...a game being played: it stands still ***', await settled(() => !!aroot.querySelector('.ls.ls-still'), 3000), JSON.stringify([onStage, still().map((e) => e.className)]));
+            check('*** ...a game being played: it stands still ***', await settled(() => !!aroot.querySelector('.ls.ls-still'), 3000), JSON.stringify([onStage, ak.arrangement?.()?.stageRec?.()?.id, ak.slotLayout?.(), still().map((e) => e.className)]));
             abus.publish('shell/play-state', { id: onStage, playing: false });
             check('...the game over: it moves again', await settled(() => !!aroot.querySelector('.ls.ls-light'), 3000), JSON.stringify(still().map((e) => e.className)));
           }

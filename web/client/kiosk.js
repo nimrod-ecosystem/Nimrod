@@ -1126,6 +1126,7 @@ export async function mountKiosk(root, {
     // context the avatars and solitaire already read) did nothing to a moving theme somebody had picked. Now both
     // scenes on a kiosk (the page's and the kiosk's own) are told. 'gentle' otherwise, so turning it off moves again.
     const motion = sceneMotion();
+    lastSceneMoves = motion;                 // what is painted, so syncSceneBehind compares with this and not with an older answer
     // (2026-11-03) The scenes' own choices (the village's look and people). Read in a try: early in boot `settings` does
     // not exist yet, and the defaults are Design's.
     let sceneSettings;
