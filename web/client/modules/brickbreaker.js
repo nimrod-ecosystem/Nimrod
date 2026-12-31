@@ -107,6 +107,7 @@ import {
   CONTROLS, newGame, launch, step, setPaddleX, nudgePaddle, landingX, togglePause, setPaused, nextWall, aliveCount,
   WALL_SHAPES, WALL_SHAPE_NAMES, HARDER_TOPS, harderSpeed,
 } from '../breakout.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'brickbreaker';
 export const SCORE_LABEL = 'Brick breaker: bricks';
@@ -746,7 +747,7 @@ registerModule(
         if (el && el.hidden === b.alive) el.hidden = !b.alive;
         if (el && el.dataset.hits && !(b.hits > 1)) delete el.dataset.hits;   // a two-hit brick's first hit: the ring goes
         else if (el && el.dataset.hits && el.dataset.hits !== String(b.hits)) el.dataset.hits = b.hits;
-        if (el && b.kind && el.firstChild && el.firstChild.textContent !== markOn(b)) el.firstChild.textContent = markOn(b);
+        if (el && b.kind && el.firstChild && newWords(el, markOn(b), el.firstChild.textContent)) el.firstChild.textContent = markOn(b);
       }
       const p = g.paddle;
       if (paddleEl) {

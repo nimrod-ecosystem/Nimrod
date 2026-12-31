@@ -79,6 +79,7 @@ export const SUITES = [
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
   'fit', 'fit_box',
+  'browser_translate',   // row 2.927: the site under the browser's own translation, with a made-up translator
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.

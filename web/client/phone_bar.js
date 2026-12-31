@@ -17,6 +17,7 @@
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { connectDrive } from './drive.js';
 import { esc } from './esc.js';
+import { newWords } from './browser_translate.js';
 
 export const SEND_MS = 33;
 export const TAP_MS = 250;
@@ -122,7 +123,7 @@ export async function mountPhoneBar(root, {
   function draw() {
     if (gone) return;
     const said = line();
-    if ($('[data-line]').textContent !== said) $('[data-line]').textContent = said;
+    if (newWords($('[data-line]'), said)) $('[data-line]').textContent = said;
     $('[data-l="person"]').hidden = people.length < 2;
     options($('[data-person]'), people, person);
     if (!bars.has(at)) at = ([...bars].find(([, b]) => b.name && b.name === kept.screen) || [...bars][0] || [''])[0];

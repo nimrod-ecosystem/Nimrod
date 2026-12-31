@@ -37,6 +37,7 @@ import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'clips';
 export const TITLE = 'Clips';
@@ -245,7 +246,7 @@ registerModule(
         for (const k of ['waiting', 'playing', 'ending']) el.classList.toggle(`is-${k}`, s === k);
         el.setAttribute('aria-pressed', String(s === 'playing' || s === 'waiting'));
         const words = c ? small(c) : ''; const at = el.querySelector('small');
-        if (at.textContent !== words) at.textContent = words;
+        if (newWords(at, words)) at.textContent = words;
       }
       const stopEl = $('[data-page] [data-act="stop"]'); if (stopEl) stopEl.disabled = !playing().length;
       own.changed();

@@ -172,8 +172,8 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
   // The brand: on a page it is a link to Home, as the old top bar's was (Mike, 2026-09-08: the brand going to the
   // landing page looked like being signed out). On My dashboards it stays the plain word it always was.
   const brand = shell
-    ? '<div class="s-brand">Nimrod<span>.</span></div>'
-    : `<a class="s-brand" href="${link('/home')}">Nimrod<span>.</span></a>`;
+    ? '<div class="s-brand" translate="no">Nimrod<span>.</span></div>'
+    : `<a class="s-brand" translate="no" href="${link('/home')}">Nimrod<span>.</span></a>`;
   return `<nav class="s-side" aria-label="Pages">
         ${brand}
         <ul class="s-nav s-out">${pages}</ul>

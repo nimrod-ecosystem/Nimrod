@@ -186,7 +186,7 @@ export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
   } else if (item.kind === 'proverb') {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
-      + (item.original ? `<p class="dyk-example" data-dyk-original>“${esc(item.original)}”</p>` : '')
+      + (item.original ? `<p class="dyk-example" data-dyk-original translate="no">“${esc(item.original)}”</p>` : '')
       + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(item.means)}</p>` : '')
       + (item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : '');
   } else if (item.kind === 'verse') {

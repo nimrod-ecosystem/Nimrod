@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the site under the browser’s own translation</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  /* A box the size of the screen being checked. The kiosk is normally fixed to the window; pinned to this box
+     instead (transport_test's way), so the numbers are about a 1280x720 or 1920x1080 screen whatever window
+     the suite runs in. */
+  /* Pinned to the page's top left (absolute, not in the flow), so the results growing above it never move it
+     between one measurement and the next. */
+  .box{position:absolute;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>the site under the browser’s own translation</h1>
+<p>Mike, 2026-12-31: <i>“Chrome will auto-translate it for people in other languages, where maybe we can leave it because it’s something they’re already used to using?”</i> browser_translate.js, with a made-up translator that wraps words in &lt;font&gt; as Chrome’s does. No real translator runs here.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { registerModule, mountModule } from '../module.js';
+import { CATALOG } from '../modules_catalog.js';
+import { wordsElementAt } from '../wording_edit.js';
+import { KEEP_WORDS, keepWords, newWords, pageTranslated } from '../browser_translate.js';
+
+const USER = 'translate-' + Math.floor(Math.random() * 1e6);
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+let nErr = 0; const errors = () => nErr;
+window.addEventListener('error', (e) => { nErr++; failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const R = (el) => el.getBoundingClientRect();
+const near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
+
+const profiles = createProfilesClient({ user: USER });
+async function writeRow(pid, key, patch) {
+  const h = createState({ url: profiles.stateURL(pid, key), user: USER });
+  try { await h.load().catch(() => {}); h.set(patch); await h.flush(); } finally { h.destroy(); }
+}
+
+
+async function quadScreen(name, types, extra = {}, rows = {}) {
+  const p = await profiles.create(name);
+  const ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  for (const [i, t] of types.entries()) if (rows[t]) await writeRow(p.id, ids[i], rows[t]);
+  await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids } }, ...extra });
+  return { ...p, ids };
+}
+
+/** Mount a real kiosk for `pid` in a W x H box. `rows` collects the settings handles it makes for itself, so a
+ *  change can be made through the screen's own row, exactly where the ⚙ menu's row writes. */
+async function mountAt(pid, W, H, { dashboardDefault = false } = {}) {
+  const box = document.createElement('div');
+  box.className = 'box';
+  box.style.width = `${W}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const rows = [];
+  const makeState = (key, opts = {}, forPid = pid) => {
+    const h = createState({ url: profiles.stateURL(forPid, key), user: USER, ...opts });
+    if (key === 'settings' && forPid === pid) rows.push(h);
+    return h;
+  };
+  const bus = createBus();
+  const kiosk = await mountKiosk(box, { user: USER, profileId: pid, profiles, bus, makeState,
+    storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {}, dashboardDefault });
+  const grid = () => box.querySelector('.k-stage.k-grid');
+  const cells = () => (grid() ? [...grid().children].filter((c) => c.classList.contains('k-cell')) : []);
+  await until(() => cells().length === 4 && cells().every((c) => !!c.querySelector('.k-mod')), 15000);
+  return { box, kiosk, bus, rows, grid, cells, kioskEl: box.querySelector('.kiosk'),
+    done() { try { kiosk.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+
+
+try {
+  /** A made-up translator: words become « words », inside two <font>s, a moment after they are drawn. `again`: how often the same words came back. */
+  function translator(root) {
+    const again = new Map();
+    const kept = (n) => n.parentElement?.closest('[translate="no"],font,script,style,textarea,svg');
+    const go = () => {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+      while (w.nextNode()) if (/\p{L}{2}/u.test(w.currentNode.nodeValue) && !kept(w.currentNode)) list.push(w.currentNode);
+      for (const n of list) {
+        const p = n.parentElement, words = n.nodeValue, f = document.createElement('font');
+        const m = again.get(p) || new Map(); m.set(words, (m.get(words) || 0) + 1); again.set(p, m);
+        f.innerHTML = '<font></font>'; f.firstChild.textContent = `« ${words.trim()} »`; n.replaceWith(f);
+      }
+    };
+    let t = null;
+    const mo = new MutationObserver(() => { t ??= setTimeout(() => { t = null; go(); }, 60); });
+    document.documentElement.classList.add('translated-ltr'); go(); mo.observe(root, { childList: true, subtree: true, characterData: true });
+    return { most: () => [...again].flatMap(([p, m]) => [...m].map(([words, n]) => ({ n, words: words.trim().slice(0, 60), where: `${p.closest('[data-kind]')?.dataset.kind || ''} ${p.localName}.${p.className}` }))).sort((a, b) => b.n - a.n),
+      clear: () => again.clear(), stop() { mo.disconnect(); clearTimeout(t); document.documentElement.classList.remove('translated-ltr'); } };
+  }
+
+  section('is this page being translated?');
+  {
+    const d = (html) => new DOMParser().parseFromString(html, 'text/html');
+    check('not an English page by itself', !pageTranslated(d('<html lang="en"><p>Hi')) && !pageTranslated(d('<html lang="en-US"><p>Hi')) && !pageTranslated(document));
+    check('Chrome’s mark, either way the writing runs', pageTranslated(d('<html lang="en" class="k translated-ltr"><p>Hi')) && pageTranslated(d('<html lang="en" class="translated-rtl"><p>Hi')));
+    check('a language that is not English any more', pageTranslated(d('<html lang="es"><p>Hola')));
+  }
+
+  section('*** words that are asked for again and again ***');
+  {
+    const p = document.createElement('p'); document.body.append(p);
+    let wrote = 0; const say = (w) => { if (newWords(p, w)) { p.textContent = w; wrote++; } };
+    say('Your turn'); say('Your turn');
+    check('once, on a page nobody translates', wrote === 1 && p.textContent === 'Your turn');
+    p.textContent = 'something else'; say('Your turn');
+    check('and put back when something else changed them, as before', wrote === 2 && p.textContent === 'Your turn');
+    const tr = translator(p);
+    const read = p.textContent; for (let i = 0; i < 5; i++) say('Your turn');
+    check('*** translated, the same words are left as the browser put them ***', wrote === 2 && read === '« Your turn »' && p.textContent === read, `${wrote} ${p.textContent}`);
+    say('Their turn');
+    check('new words still go in', wrote === 3 && p.textContent === 'Their turn');
+    check('the words editor does not take a translation for the site’s own words', wordsElementAt(p) === null);
+    tr.stop(); check('and it does once the page is English again', wordsElementAt(p) === p); p.remove();
+  }
+
+  section('*** panels whose words are what they are for ***');
+  {
+    check('every one is a real panel', [...KEEP_WORDS].every((t) => CATALOG.some((c) => c.type === t)), J([...KEEP_WORDS].filter((t) => !CATALOG.some((c) => c.type === t))));
+    const el = document.createElement('div'); keepWords(el, 'crossword'); const on = el.getAttribute('translate'); keepWords(el, 'clock');
+    check('marked, and not marked any more when another panel has its place', on === 'no' && !el.hasAttribute('translate'));
+  }
+
+  // Each kind that is asked to draw many times a second, on a real screen. 4 seconds: long enough for a panel that redraws once a second to
+  // be seen doing it, and "more than 3 times" lets one come and go once or twice.
+  const SETS = [['story', 'hello_window', 'crossword', 'didyouknow'], ['beanstalk', 'lamplighter', 'postcard_train', 'brickbuilder'],
+    ['stems', 'mixing_board', 'bedtime', 'living_village'], ['clock', 'note', 'timeline', 'word_hands']];
+  for (const [i, types] of SETS.entries()) {
+    section(`a real screen: ${types.join(', ')}`);
+    const scr = await quadScreen(`Translate ${i}`, types), k = await mountAt(scr.id, 1280, 720);
+    await sleep(1200);
+    const before = errors(), tr = translator(k.box);
+    await sleep(1500); tr.clear(); await sleep(4000);
+    const most = tr.most().filter((x) => x.n > 3);
+    check('*** the words do not go back and forth between English and the translation ***', !most.length, J(most.slice(0, 8)));
+    check('they are translated, and nothing broke', k.box.textContent.includes('« ') && errors() === before);
+    for (const c of k.cells()) {
+      const kind = types[k.cells().indexOf(c)], host = c.querySelector('.mod-host');
+      if (KEEP_WORDS.has(kind)) check(`${kind}: its words are left alone`, !!host && !host.querySelector('font'));
+    }
+    const b = [...k.box.querySelectorAll('button')].find((x) => x.dataset.act === 'next' && !x.disabled && x.getBoundingClientRect().width);
+    if (b) { (b.querySelector('font font') || b).click(); await sleep(400); check('a button still works when its translated words are pressed', errors() === before); }
+    tr.stop(); k.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

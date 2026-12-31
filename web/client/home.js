@@ -840,7 +840,7 @@ export async function mountScreens(root, { user = null,
     return `
       <section class="h-card">
         <div class="h-card-head">
-          <h2 data-title>${esc(p.name)}</h2>
+          <h2 data-title translate="no">${esc(p.name)}</h2>
           ${p.person_id && p.person_id !== personId && nameOf(p.person_id) ? `<span class="h-hint" data-for="${esc(p.person_id)}">made for ${esc(nameOf(p.person_id))}</span>` : ''}
           ${p.before ? '<span class="h-hint" data-before>yours, from before they shared theirs</span>' : ''}
           ${p.id === homeId ? '<span class="h-hint" data-is-home>your Home</span>' : ''}

@@ -76,6 +76,7 @@ import { buildSvg, roomBoxFor } from './brick_builder.js';   // brick builder (2
 import { roomDriveOf, ROOM_DRIVE_KEYS } from './room_drive.js';
 import { heldBy, asThing } from './room_things.js';   // a module as a thing in the room (row 2.808)
 import { walkStops, pressStop } from './control_walk.js';
+import { newWords } from './browser_translate.js';
 
 // *** AN OBJECT AN AUTOMATION DRIVES (row 2.62 step 4, room_drive.js). *** `driveItem(id, row)` draws ONE object again
 // from its recipe entry plus the driven numbers (its size, turn, colour shift and move) -- its art, its button, its chip,
@@ -1342,7 +1343,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       if (!words) t?.remove();
       else {
         if (!t) { t = doc.createElement('b'); el.append(t); }
-        if (t.textContent !== words) t.textContent = words;
+        if (newWords(t, words)) t.textContent = words;
         // As big as its screen takes on one line: a bold letter is a little over half as wide as it is tall.
         t.style.fontSize = `${Math.floor(Math.min(h * 0.72, w / (words.length * 0.62)))}px`;
       }

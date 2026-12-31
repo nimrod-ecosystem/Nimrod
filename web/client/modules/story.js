@@ -43,6 +43,7 @@ import { STORIES, STORY_IDS, COURT_NAMES, storyById, pageText, checkPage } from 
 import { createShown } from '../shown.js';
 import { readAvatar, AVATAR_KEY } from '../avatar.js';
 import { describeFigure } from '../avatar_figure.js';
+import { newWords } from '../browser_translate.js';
 import { autostartFields, AUTOSTART_ALONE_KEY, START_VOICE, startOrWait, ensureStartStyle,
   startOverlayHtml } from '../game_start.js';
 
@@ -457,13 +458,13 @@ registerModule(
       wordsEl.dataset.size = big ? 'large' : 'normal';
       wordsEl.toggleAttribute('data-title', at < 0 || at >= pages.length);
       const t = at < 0 ? title : textNow();
-      if (wordsEl.textContent !== t) wordsEl.textContent = t;
+      if (newWords(wordsEl, t)) wordsEl.textContent = t;
       const total = pages.length + (aiState === 'more' ? 1 : 0);
       countEl.textContent = at < 0 ? title : at >= pages.length ? 'The end' : `Page ${at + 1} of ${aiState === 'more' ? `${total}+` : total}`;
       noteEl.textContent = note;
       pausedEl.hidden = !paused;
       const startHtml = begun ? '' : startOverlayHtml({ text: cfg.readAloud ? 'Press Start to hear the story.' : 'Press Start for the story.' });
-      if (startEl.innerHTML !== startHtml) startEl.innerHTML = startHtml;
+      if (newWords(startEl, startHtml, startEl.innerHTML)) startEl.innerHTML = startHtml;
       startEl.hidden = begun;
       rootEl.dataset.started = begun ? '1' : '0';
       rootEl.dataset.page = String(at);

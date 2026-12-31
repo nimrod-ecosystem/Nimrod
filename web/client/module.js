@@ -58,6 +58,7 @@ import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
 import { withGameVoice } from './game_voice.js';
 import { keepFitted } from './fit_box.js';
+import { keepWords } from './browser_translate.js';
 import { keepFace } from './face.js';   // a piece of its face somebody moved (row 2.878)
 
 const registry = new Map(); // type -> { manifest, factory }
@@ -371,6 +372,7 @@ export function mountModule(type, ctx) {
   // every page comes through this function, and a rule a page has to remember is a rule that
   // gets forgotten: it was forgotten on `modules.html`, which is where Mike found it.
   ctx.mount?.classList?.add('mod-host');
+  keepWords(ctx.mount, type);        // a word game or a talking board is left alone by the browser's own translation
 
   // A little too tall for its box: a little smaller, not a small scroll bar (fit_box.js). `fit: false` in a manifest is a module that
   // measures by the pixel under a finger.

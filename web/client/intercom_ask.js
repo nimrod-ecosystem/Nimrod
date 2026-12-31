@@ -28,6 +28,7 @@
 import { noticeStack } from './live_notices.js';
 import { newSession, END_REASONS } from './intercom.js';
 import { plainWords, personByName } from './person_by_name.js';
+import { newWords } from './browser_translate.js';
 export { personByName };
 
 export const INTERCOM_ASK_KIND = 'intercom';
@@ -99,7 +100,7 @@ export function createIntercomCaller({ host, connect, makeSender, user = null, s
     }
     const w = `Intercom with ${withName || 'them'}: ${STATE_WORDS[st] || st}`;
     const word = el.querySelector('.ml-word');
-    if (word.textContent !== w) word.textContent = w;
+    if (newWords(word, w)) word.textContent = w;
     el.dataset.state = st;
   }
   function play(stream) {

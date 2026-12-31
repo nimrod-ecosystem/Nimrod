@@ -29,6 +29,7 @@ import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'living_village';
 const TITLE = 'Living village';
@@ -149,7 +150,7 @@ registerModule(
       const words = ask ? 'This browser needs a press before it can read your to-do list.' : listState === 'none' ? 'Choose your Nimrod folder in “Your own folders”, and your to-do list shows here.'
         : listState === 'error' || listState === 'too-big' ? 'Your to-do list could not be read just now.' : listState && !tasks.length ? 'There is nothing on your to-do list yet.' : '';
       const html = words ? `${esc(words)}${ask ? ' <button type="button" data-lv-allow>Allow it</button>' : ''}` : '';
-      if (el.innerHTML !== html) el.innerHTML = html;
+      if (newWords(el, html, el.innerHTML)) el.innerHTML = html;
       el.hidden = !words;
     }
     /** The words for somebody in the village. A session's title is known only while the site's owner is signed in. */

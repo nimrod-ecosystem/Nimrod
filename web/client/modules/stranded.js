@@ -35,6 +35,7 @@ import { TEACHER, LESSONS, lessonNow, lessonsAfter } from '../stranded_lessons.j
 import { campSvg, planSvg, handSvg, handAt, spotWords, boxText, campView, wholeBox, spanFor, FLOOR, CLOSE } from '../stranded_map.js';
 import { createOrbit, MOVES, VIEWS, LOOK_TOPIC } from '../orbit3d.js';
 import { CORNER, GRID } from '../brick_builder.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'stranded';
 export const TITLE = 'Stranded in Time';
@@ -142,7 +143,7 @@ registerModule(
       const el = root?.querySelector('.st-clock'); if (!el) return;
       const why = waiting(), left = Math.max(0, Math.ceil(secs() - gone)), text = why || `${S.SEASONS[(g.season + 1) % 4]} in ${left}`;
       el.querySelector('b').style.width = `${Math.min(100, (100 * gone) / secs()).toFixed(1)}%`;
-      if (el.querySelector('span').textContent !== text) el.querySelector('span').textContent = text;
+      if (newWords(el.querySelector('span'), text)) el.querySelector('span').textContent = text;
     }
     /** `s` seconds went by. A panel nobody can see does not count them. */
     function tick(s = 1) {
@@ -214,7 +215,7 @@ registerModule(
     function show() {
       const [w, h] = sizeNow(), v = boxText((w && h && orbit.frame(see, w, h)) || wholeBox(see));
       for (const svg of picEl.querySelectorAll(':scope > div > svg')) svg.setAttribute('viewBox', v);
-      const b = root?.querySelector('[data-act="far"]'), text = farWord(); if (b && b.textContent !== text) { b.textContent = text; tellBar(); }
+      const b = root?.querySelector('[data-act="far"]'), text = farWord(); if (b && newWords(b, text)) { b.textContent = text; tellBar(); }
     }
     const farWord = () => (orbit.state().at ? 'Whole map' : 'Close up');
     function drawPic() {
