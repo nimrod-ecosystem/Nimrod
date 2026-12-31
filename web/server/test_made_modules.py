@@ -107,6 +107,27 @@ check("she reads her own dashboard's", "Hidden words" in state(GRAN, "module_mak
 both = [state(MAK, k) for k in ("module_maker", panel, M.MADE_ROW)]
 check("the helper has the dashboard", req("GET", MAK, f"/api/profiles/{d}").status_code == 200)
 check("*** and nothing that was built in it, saved the old way or not ***", not any("Hidden words" in x.text for x in both), [x.text[:120] for x in both])
+
+# The one a panel there shows, and no other of hers.
+one = lambda u, m=panel, p=d: req("GET", u, f"/api/profiles/{p}/modules/{m}/made")  # noqa: E731
+r = one(MAK)
+check("*** the helper gets the one that panel shows, and whose it is ***", r.status_code == 200 and r.json()["id"] == "g" and r.json()["module"] == rec("Hers"), r.text[:200])
+check("...and nothing else with it", set(r.json()) == {"id", "module", "by"}, r.text[:200])
+check("*** a stranger does not ***", one(STR).status_code == 404)
+clock = req("POST", GRAN, f"/api/profiles/{d}/modules", {"type": "clock"}).json()["id"]
+check("not by another panel's name", one(MAK, clock).status_code == 404 and one(MAK, "module_maker").status_code == 404)
+bare = req("POST", GRAN, f"/api/profiles/{d}/modules", {"type": "made"}).json()["id"]
+check("a panel with none chosen gives none", one(MAK, bare).status_code == 404)
+OTH = "/api/me/others-built"
+check("shown unless somebody says not to", req("GET", MAK, OTH).json() == {"show": True})
+r = req("PUT", SCREEN, OTH, {"show": False})
+check("*** a screen in a room can't change the lock ***", r.status_code == 403 and req("GET", MAK, OTH).json() == {"show": True}, r.text)
+req("PUT", MAK, OTH, {"show": False})
+check("*** locked, it is not sent, to the login or a screen of it ***", one(MAK).status_code == 403 and one(SCREEN).status_code == 403)
+check("...and she still has her own", one(GRAN).status_code == 200)
+req("PUT", MAK, OTH, {"show": True})
+check("and it can be opened again", one(MAK).status_code == 200)
+check("*** a kid's login has it locked until somebody opens it ***", M.may_show({}, True) is False and M.may_show(None, False) is True and M.may_show({"show": True}, True) is True and M.may_show({"show": "yes"}, True) is False)
 check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL), ("PATCH", URL)})
 
 os.environ["NIMROD_ENV"] = "prod"

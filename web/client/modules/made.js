@@ -22,13 +22,17 @@ import { allPortsOf, SET } from '../wires.js';
 import { musicFor, createWaiting } from '../maker_music.js';
 import { SHARED_KEY as SOUNDS } from '../sound_names.js';
 import { ROW, createProject } from '../maker_project.js';
-import { readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
+import { MADE, readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
 import { btn, lackLine, putStyle, createPlaying, SPEAK_FIELD } from '../maker_play.js';
 import { mountMakerView } from '../maker_view.js';
 import { createMaker } from '../world_things.js';
 
 const TYPE = 'made';
-const PLAIN = 'Something you made can’t be shown on a shared dashboard yet. It plays on the login it belongs to.';
+const PLAIN = 'What somebody built for this panel can’t be reached right now.';
+// ON A DASHBOARD SOMEBODY SHARES WITH YOU (Mike, 2026-12-31: yes, say that it is custom, and have a lock for children). It asks once for each thing, on each device, before it shows.
+// What is in it is words, things, and wires, never code (maker_project.js readProject). Even so it is given none of the other panels here, so a wire of its own can't work somebody's
+// lamp or call. The lock is the server's (made_modules.py): turned off, the thing is not sent at all.
+const SEEN = 'nimrod.othersBuilt.ok', okayed = () => { try { return JSON.parse(globalThis.localStorage?.getItem(SEEN) || '[]'); } catch { return []; } };
 const HOW = 'Nothing is saved as a module yet. Open the Module Maker, press Projects, and press Save it as a module.';
 
 registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn: 'local', importance: 'optional', settings: [
@@ -42,6 +46,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   // 15 seconds is for when the push is down: the row can be two megabytes, so not every second and a half, and nobody waits half a minute. A guess.
   // Somebody a dashboard is shared with is not given what is on the owner's login, and theirs is not for this dashboard: a pick of theirs would be missing for the owner.
   const shared = () => { try { return ctx.sharedHere?.() === true; } catch { return false; } };
+  let theirs = null, theirsSaid = '', theirsOk = false;        // what somebody else built, for this panel: { id, module, by }
   const kept = rowOf(ROW, { pollMs: 15000 }), all = createMadeRows({ here: kept, openLogin: (o) => (shared() ? null : ctx.makeMadeRow?.(o)) }), listed = () => (shared() ? [] : toldApart(listMade(all.get()).filter((m) => m.ok))), bricks = rowOf(SHARED_KEY), read = (r) => { try { return r?.get?.() || {}; } catch { return {}; } };
   let el = null, offs = [], light = null, cfg = { speak: true, music: 'pressed', ...WALK_LIGHT_DEFAULTS }, what = '', made = null, text = '', project = null, view = null, hand = null, offPlay = null, said = '', dead = false, away = false, asked = false, sure = false, touched = false;        // touched: somebody pressed something in it since it was last put up.   asked: what is kept has come, or could not. sure: it came
 
@@ -57,7 +62,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (!made) return;
     const mine = forPanel(made);
     project = createProject({ state: { get: () => ({ project: mine }) }, rootBus: root, apart: mine.id, brickRow: () => read(bricks),
-      panels: () => { try { return (ctx.screenPanels?.() || []).filter((x) => x.id !== ctx.instanceId); } catch { return []; } },
+      panels: () => { if (shared()) return []; try { return (ctx.screenPanels?.() || []).filter((x) => x.id !== ctx.instanceId); } catch { return []; } },
       portsOfPanel: (type) => allPortsOf(type, getManifest(type)).filter((p) => !p.id.startsWith(SET)), titleOf: (type) => getManifest(type)?.title || type,
       clock: () => new Date(ctx.clock?.now ? ctx.clock.now() : Date.now()), lessMotion: still, flashLimit: () => flashLimit(ctx), makeMusic: musicFor(ctx, () => rowOf(SOUNDS), waiting) });
     hand = createPlaying({ ctx, project, root, el, view: () => view, light: () => light, bars, say, speaks: () => cfg.speak, name: `made:${made.id}` });
@@ -80,21 +85,42 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (lit && !el.contains(light.current())) light.restart();
   }
   function choose() {
-    if (shared()) return `<h2>Something you made</h2><p role="status">${PLAIN}</p>`;
+    if (shared()) {
+      if (theirsSaid === 'off') return `<h2>Something somebody built</h2><p role="status">Things other people built are turned off on this login.</p><div class="mk-row">${btn('others:on', 'Allow them')}</div>${sayOff()}`;
+      if (theirsSaid) return `<h2>Something somebody built</h2><p role="status">${esc(theirsSaid)}</p><div class="mk-row">${btn('again', 'Try again')}</div>${sayOff()}`;
+      if (!theirs) return '<p role="status">One moment.</p>';
+      return `<h2>${esc(theirsName())}</h2><p role="status">${esc(theirs.by || 'Somebody')} built this. It did not come with Nimrod, and Nimrod has not checked it.</p>`
+        + `<div class="mk-row">${btn('okay', 'Show it', ' is-go')}${btn('others:off', 'Never show things other people built')}</div>${sayOff()}`;
+    }
     const those = listed();
     if (!asked && !those.length) return '<p role="status">One moment.</p>';
     return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.label)).join('')}</div>`;
   }
+  let offSaid = '';
+  const sayOff = () => (offSaid ? `<p role="alert">${esc(offSaid)}</p>` : ''), theirsName = () => readMade({ [MADE + theirs.id]: theirs.module }, theirs.id)?.name || 'Something somebody built', seenAs = () => `${theirs.id}:${theirs.by}`;
+  async function fetchTheirs() {
+    theirs = null; theirsSaid = ''; bars();
+    try { theirs = await ctx.othersBuilt.shown(); theirsSaid = readMade({ [MADE + theirs.id]: theirs.module }, theirs.id) ? '' : 'This was built with a newer Nimrod, or it is broken. Reload the page and try again.'; }
+    catch (err) { theirs = null; theirsSaid = err?.status === 403 ? 'off' : err?.status === 404 ? 'Nothing is chosen for this panel yet.' : PLAIN; }
+    if (dead) return;
+    theirsOk = !!theirs && !theirsSaid && okayed().includes(seenAs()); look();
+  }
+  async function others(on) {
+    offSaid = '';
+    try { await ctx.othersBuilt.show(on); } catch (err) { offSaid = err?.status === 403 ? 'This screen can’t change that. Sign in on your own phone or computer.' : 'That did not work just now. Try again in a little while.'; bars(); return; }
+    if (dead) return; if (on) fetchTheirs(); else { theirs = null; theirsOk = false; theirsSaid = 'off'; look(); }
+  }
   /** What was chosen, or what is kept, has changed. The same one as before goes on as it is. */
   function look() {
     if (dead || !el) return;
-    const got = what && !shared() ? readMade(all.get(), what) : null, now = got ? JSON.stringify(got.project) : '';
+    const got = shared() ? (theirsOk && theirs ? readMade({ [MADE + theirs.id]: theirs.module }, theirs.id) : null) : what ? readMade(all.get(), what) : null, now = got ? JSON.stringify(got.project) : '';
     if (got) sure = true;
     if (got && now === text) return;
     if (!got && !made) { bars(); return; }
     made = got; text = now; open(); if (made && !away) hand.play(false); bars();
   }
-  const DO = { play() { hand?.play(); }, pick(id) { try { state?.set?.({ what: id }); } catch (err) { console.error('made: which one', err); } what = id; look(); } };
+  const DO = { play() { hand?.play(); }, again() { fetchTheirs(); }, others(on) { others(on === 'on'); },
+    okay() { if (!theirs) return; theirsOk = true; try { globalThis.localStorage?.setItem(SEEN, JSON.stringify([...okayed().filter((x) => x !== seenAs()), seenAs()].slice(-200))); } catch { /* it asks again next time */ } look(); }, pick(id) { try { state?.set?.({ what: id }); } catch (err) { console.error('made: which one', err); } what = id; look(); } };
 
   const marked = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${TYPE}/${v}`) });        // its buttons go on the bar while it is picked, or fills the screen
   return {
@@ -118,7 +144,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       offs.push(bindWalk(bus, TYPE, { next: () => { touch(); light.next(); }, prev: () => { touch(); light.prev(); }, select: () => { touch(); light.select(); } }));
       offs.push(bus.subscribe(`${TYPE}/back`, () => { if (!hand?.unwarn()) hand?.back(); }));
       bars(); apply(state?.get?.()); offs.push(state?.subscribe?.(apply), all.subscribe(look));
-      Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
+      Promise.all([Promise.resolve(kept?.load?.()).catch(() => {}), all.ready()]).then(([, came]) => { if (dead) return; asked = true; sure = came === true; if (shared()) { if (ctx.othersBuilt) fetchTheirs(); else { theirsSaid = PLAIN; bars(); } } else look(); kept?.startPolling?.(); }); Promise.resolve(bricks?.load?.()).then(() => view?.refresh()).catch(() => {});
     },
     settingsChoices: () => ({ what: listed().map((m) => ({ value: m.id, label: m.label })) }),
     titleNow: () => made?.name || '',

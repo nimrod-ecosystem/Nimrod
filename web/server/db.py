@@ -1611,7 +1611,8 @@ class _Store:
                             "And what you build in the Module Maker: your projects, with any words and lock "
                             "codes you put in them, on the dashboard you made them on, and the ones you saved as a "
                             "module, for every dashboard on your login. A screen you paired with your login can read all of the "
-                            "saved ones, lock codes too, not only the one it shows. It can't change them.", False,
+                            "saved ones, lock codes too, not only the one it shows. It can't change them. Somebody you share your dashboards with "
+                            "can read the one that a panel there shows. And whether you let things other people built be shown to you.", False,
                             "when you change a setting"),
         # Row 2.58 (2026-10-07): which photo, video or song played when is no longer kept here (see NEVER_STORED).
         "events":          ("An append-only log of what a module did: a game result, a card chosen on "

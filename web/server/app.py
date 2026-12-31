@@ -3532,6 +3532,49 @@ def patch_made_modules(body: LastChanges, request: Request, user: str = Depends(
     return _last_changes(body, lambda: get_made_modules(user), lambda b: put_made_modules(b, request, user))
 
 
+def _may_see_others(user: str) -> bool:
+    me = store.ensure_default_person(user)
+    kid = (store.get_state(user, person_scope(me), "input-bindings").get("data") or {}).get("kid") is True
+    return made_modules.may_show(store.get_state(user, ACCOUNT_SCOPE, made_modules.OTHERS_ROW).get("data"), kid)
+
+
+# On a dashboard somebody shares with this login: the one that panel shows, and no other of theirs (made_modules.py `shown`).
+@app.get("/api/profiles/{pid}/modules/{mid}/made")
+def get_shown_module(pid: str, mid: str, user: str = Depends(current_user)):
+    _check(pid, ID_RE, "profile id")
+    _check(mid, ID_RE, "module id")
+    sc = _screen(user, pid)
+    if sc.type_of(mid) != "made":
+        raise HTTPException(status_code=404, detail="no such panel")
+    if not sc.mine and not _may_see_others(user):
+        raise HTTPException(status_code=403, detail="Things other people built are turned off on this login.")
+    got = made_modules.shown(store.get_state(sc.account, pid, mid).get("data"), store.get_state(sc.account, ACCOUNT_SCOPE, made_modules.MADE_ROW).get("data"),
+                             store.get_state(sc.account, pid, "module_maker").get("data"))
+    if got is None:
+        raise HTTPException(status_code=404, detail="nothing chosen")
+    return {**got, "by": (store.person_row(sc.profile.get("person_id")) or {}).get("name") or ""}
+
+
+class OthersBuilt(BaseModel):
+    show: bool
+
+
+@app.get("/api/me/others-built")
+def get_others_built(user: str = Depends(current_user)):
+    return {"show": _may_see_others(user)}
+
+
+@app.put("/api/me/others-built")
+def put_others_built(body: OthersBuilt, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    was = store.get_state(user, ACCOUNT_SCOPE, made_modules.OTHERS_ROW)
+    status, _ = store.put_state(user, ACCOUNT_SCOPE, made_modules.OTHERS_ROW, {"show": body.show}, was.get("version", 0))
+    if status == "conflict":
+        raise HTTPException(status_code=409, detail="It was changed somewhere else just now. Try again.")
+    return {"show": body.show}
+
+
 @app.get("/api/people/{person_id}/notes/screens")
 def note_screens(person_id: str, user: str = Depends(current_user)):
     """Which of this person's screens a note can be left on - names and ids only."""

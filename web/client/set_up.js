@@ -30,7 +30,8 @@ export const SET_UP_WORDS = Object.freeze({
   off: (name) => `This is off. ${name || 'They'} cannot see or change any of it.`,
   dash: 'My dashboards too',
   dashHow: (name) => `${name || 'They'} can open them, change them and make new ones. Panels about health, cameras and the home stay `
-    + 'private, and so do notes, folders and what you watched. Only you can delete one.',
+    + 'private, and so do notes, folders and what you watched. Only you can delete one. '
+    + 'Something you built in the Module Maker shows too, on a dashboard you put it on.',
   turnOn: 'Yes, turn it on',
   turnOff: 'Turn it off',
   changes: 'What they changed',

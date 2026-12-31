@@ -3,7 +3,12 @@
 It was kept on the dashboard it was made on, so no other dashboard could offer it. A row for each PERSON was the other way:
 no new route, but something built under one name would not be offered on a dashboard made for somebody else on the same login.
 
-*** ONLY EVER THE SIGNED-IN LOGIN'S OWN ROW. *** The routes (app.py /api/me/made) take no id of anybody, so there is nothing to
+ON A DASHBOARD SOMEBODY SHARES WITH YOU (Mike, 2026-12-31: yes, with a notice that it is custom, and a lock for children): the one
+that a panel there shows, and no other of theirs. `shown` finds it by the panel, so there is still no asking for one by its name.
+It can only be read. THE LOCK is the visiting login's: `may_show`. Off by itself for a login whose own person is marked "This is a
+kid", and a screen in a room can not turn it on. It keeps the thing from being sent at all, not only from being drawn.
+
+*** OTHERWISE ONLY EVER THE SIGNED-IN LOGIN'S OWN ROW. *** The routes (app.py /api/me/made) take no id of anybody, so there is nothing to
 ask for but your own. Somebody a dashboard is shared with is on another login, and gets their own row, not this one.
 A SCREEN IN A ROOM READS IT AND DOES NOT WRITE IT: it plays what is on it, and anybody walking past can press it.
 
@@ -17,7 +22,26 @@ import re
 MADE_ROW = "made-modules"
 FORMAT = "nimrod.made.v1"        # client/maker_made.js MADE_FORMAT
 MOST = 30                        # client/maker_made.js MADE_MAX
+OTHERS_ROW = "others-built"      # on the visiting login: { show: true | false }, and empty until somebody chooses
 _KEY = re.compile(r"^made_[A-Za-z0-9_-]{1,60}$")
+
+
+def may_show(row, kid: bool) -> bool:
+    """May this login be shown what somebody else built? What was chosen counts; until then, not for a kid."""
+    chosen = row.get("show") if isinstance(row, dict) else None
+    return chosen if isinstance(chosen, bool) else not kid
+
+
+def shown(panel, login_row, dashboard_row) -> dict | None:
+    """The one that a panel shows: { id, module }, or None. From the owner's login, or beside the projects where the first ones were."""
+    what = panel.get("what") if isinstance(panel, dict) else None
+    if not isinstance(what, str) or not _KEY.fullmatch(f"made_{what}"):
+        return None
+    for row in (login_row, dashboard_row):
+        got = row.get(f"made_{what}") if isinstance(row, dict) else None
+        if isinstance(got, dict) and got.get("format") == FORMAT and isinstance(got.get("project"), dict):
+            return {"id": what, "module": got}
+    return None
 
 
 def clean_made(data) -> dict:
