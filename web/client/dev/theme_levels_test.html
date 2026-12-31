@@ -197,6 +197,17 @@ try {
     check('*** nothing saved was changed ***', kept.themeKeep === true && kept.theme === 'cozy' && pan.instanceTheme === 'ocean' && (await read(main)).themeEverywhere === true, JSON.stringify([kept.themeKeep, kept.theme, pan.instanceTheme]));
     item(k, 'set:themeEverywhere')?.run?.();
     check('*** off: every choice is back as it was ***', await until(() => k.shownTheme() === 'cozy' && v(mod(), '--bg') === bgOf('ocean'), 9000), `${k.shownTheme()} ${v(mod(), '--bg')}`);
+    // (row 2.878) What is behind one panel, from its own settings.
+    check('*** the panel has "What is behind it", and one row of it until something is picked ***', /What is behind it/.test(item(k, 'set:behindKind')?.label || '') && !item(k, 'set:behindColor'));
+    // Pressed as a person does: walked to, and chosen.
+    const its = item(k, 'set:behindKind'); if (its) { k.menu.showTab?.(its.tab); for (let i = 0; i < 80 && k.menu.focusId() !== its.id; i += 1) k.menu.next(); }
+    check('the row can be walked to', k.menu.focusId() === 'set:behindKind', k.menu.focusId()); k.menu.select(); if (k.menu.page() === '__choice') [...document.querySelectorAll('[data-choice-page] button')].find((x) => x.textContent.trim() === 'A color')?.click();
+    check('*** pressed: a color is behind it, and its row comes at once ***', await until(() => document.querySelector('[data-panel-theme] [data-paint]')?.style.background && item(k, 'set:behindColor') && !item(k, 'set:behindWay'), 4000), JSON.stringify([how, document.querySelector('[data-paint]')?.style.background, item(k, 'set:behindKind')?.hint, !!item(k, 'set:behindColor'), !!item(k, 'set:behindWay')]));
+    await sleep(1200);      // kept, before it is changed from somewhere else
+    await write(profiles.stateURL(dash.id, one.id), { behindKind: 'two', behindColor: '#ff0000', behindColor2: '#0000ff' });
+    check('*** two colors are behind it, and their rows are there ***', await until(() => { k.menu.setSubject?.(one.id); return /gradient/.test(document.querySelector('[data-panel-theme] [data-paint]')?.style.background || '') && !!item(k, 'set:behindColor2') && !!item(k, 'set:behindWay'); }, 9000), JSON.stringify([how, document.querySelector('[data-paint]')?.style.background, item(k, 'set:behindKind')?.hint, k.menu.items().map((i) => i.id).filter((i) => /behind/.test(i))]));
+    await write(profiles.stateURL(dash.id, one.id), { behindKind: null });
+    check('and off again', await until(() => !document.querySelector('[data-paint]'), 9000));
     // Nobody chose for this person: what is showing becomes theirs.
     await write(main, { theme: null }); await sleep(2500);
     item(k, 'set:themeEverywhere')?.run?.(); await sleep(900);
