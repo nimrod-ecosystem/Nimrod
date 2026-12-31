@@ -29,10 +29,10 @@ import { TOWN_DRESS } from '../town.js';
 import { KIT, KIT_WORLDS } from '../theme_kits.js';
 // Design's lines and Code's (2026-10-12: the character outfits line, from Design's characters handoff).
 const themeSurfaces = allSurfaces;
-import { THEMES } from '../theme.js';
+import { THEMES, contrast } from '../theme.js';
 import { cardThemes } from '../playing_cards.js';
 import { CHECKS, coverage, reportLines } from './theme_coverage.js';
-import { MARK_COLOURS, FLOOR_TILES, BRICK_MATERIALS, sheetVars } from '../sheet_colours.js';
+import { MARK_COLOURS, FLOOR_TILES, BRICK_MATERIALS, marksFor, tilesFor, materialsFor, sheetVars } from '../sheet_colours.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -60,13 +60,7 @@ const UNDRAWN = Object.freeze(['dusk', 'contrast', 'warm', 'forge']);   // the f
 // "quietly filled" check below crosses it off the moment it answers one. This is the "someone writes it in here, in
 // a diff a reviewer sees" the gap-list check promises.
 const ADDED_SINCE = Object.freeze({
-  // Medieval (0f18a49, 2026-10-26, Mike: "Medieval should become a theme."): Design's deck, town and outfits, and a
-  // palette measured for contrast. Not yet: a moving scene (Design asked for every theme's backdrop, item 42.2) and
-  // board tokens of its own (it uses the board's pinned colours, as the four undrawn still themes do; giving it its own
-  // changes how its board looks, so they come from Design). The other three are gaps every theme has.
-  // (2026-11-02, row 2.184) Both came from Design and are in: the village as its moving scene (livescene.js
-  // SCENES.medieval) and its own board tokens (medieval_theme.js MEDIEVAL_THEME.tokens).
-  medieval: { added: '0f18a49, 2026-10-26', gaps: ['bricks', 'marks', 'materials'] },
+  // Medieval (0f18a49, 2026-10-26) was here until 2026-12-27, when the last three lines it lacked got a rule (sheet_colours.js).
 });
 const addedGaps = (row) => Object.keys(ADDED_SINCE).filter((id) => ADDED_SINCE[id].gaps.includes(row));
 
@@ -79,9 +73,8 @@ const KNOWN_GAPS = {
   scene: { ids: STILL_ORIGINALS, why: 'the five still themes that came before Design\'s live ones have no animated scene' },
   tokens: { ids: UNDRAWN, why: 'the four still themes Design has not drawn use the board\'s own pinned colours' },
   cards: { ids: UNDRAWN, why: 'the four still themes Design has not drawn wear the Nimrod deck (card_deck.js deckFor)' },
-  bricks: { ids: TODAY.filter((id) => !own(FLOOR_TILES, id)), why: 'brick colours are there for every theme (brick_colours.js); Design has made rhythm tiles for three (sheet_colours.js)' },
-  marks: { ids: TODAY.filter((id) => !own(MARK_COLOURS, id)), why: 'Design has made --good / --bad for five (sheet_colours.js); the rest draw the mark in the text colour, which theme_test.html measures in every theme' },
-  materials: { ids: TODAY.filter((id) => !own(BRICK_MATERIALS, id)), why: 'Design has made brick materials for five (sheet_colours.js)' },
+  bricks: { ids: ['contrast'], why: 'High contrast is plain on purpose until Mike says otherwise (theme_coverage.js PLAIN); every other theme has rhythm tiles, drawn or by the rule (sheet_colours.js)' },
+  materials: { ids: ['contrast'], why: 'High contrast is plain on purpose until Mike says otherwise; every other theme has brick materials, drawn or by the rule (sheet_colours.js)' },
   // Design's characters handoff (2026-10-12) had six; the lessons handoff (2026-10-16) drew the rest. What is left is any
   // theme the kit does not name ('default' is Nimrod's own id).
   outfits: { ids: TODAY.filter((id) => !(id === 'default' || OUTFIT_THEMES.includes(id))),
@@ -153,16 +146,16 @@ try {
   section('*** the check catches a new theme (a theme added for one run, then taken out again) ***');
   {
     // A theme written the quick way: Nimrod's palette copied, nothing else. It must fail the lines it has not answered.
-    THEMES.zzNew = { label: 'A new theme', vars: { ...THEMES.default.vars, ...sheetVars('zzNew') } };   // as theme.js builds one
+    THEMES.zzNew = { label: 'A new theme', vars: { ...THEMES.default.vars, ...sheetVars('zzNew', THEMES.default.vars, contrast) } };   // as theme.js builds one
     let r;
     try {
       r = Object.fromEntries(themeSurfaces.filter((x) => x.need === 'required' && CHECKS[x.id]).map((x) => [x.id, evaluate(x)]));
     } finally { delete THEMES.zzNew; }
     const failsFor = (row) => r[row].fails.some((f) => f.startsWith('zzNew:'));
     check('a new theme not in siteThemes would fail the first check', !Object.keys(siteThemes).includes('zzNew'));
-    check('*** ...and fails "Playing cards" (no deck drawn), "Live scene", the gaps every theme has, and nothing it answers ***',
-      failsFor('cards') && failsFor('scene') && failsFor('bricks') && failsFor('marks') && failsFor('materials') && failsFor('outfits')
-        && !failsFor('site') && !failsFor('halo'),
+    check('*** ...and fails "Playing cards" (no deck drawn), "Live scene", no brick colors, no outfits, and nothing it answers or a rule answers for it ***',
+      failsFor('cards') && failsFor('scene') && failsFor('bricks') && failsFor('outfits')
+        && !failsFor('marks') && !failsFor('materials') && !failsFor('site') && !failsFor('halo'),
       Object.entries(r).map(([k, v]) => `${k}:${v.fails.filter((f) => f.startsWith('zzNew:')).length}`).join(' '));
     check('the probe theme is gone again', !('zzNew' in THEMES));
   }
@@ -196,6 +189,20 @@ try {
     check('*** the report puts the board first (somebody talks with it), then a scene, then cards, and brick materials nobody sees yet last ***',
       at('Board tokens') === 2 && at('Live scene') === 3 && at('Playing cards') > 3 && at('Brick materials') > at('Playing cards') && /seen nowhere yet/.test(lines[at('Brick materials')]), lines.join(' | '));
     check('without the counts the list still comes, whole', reportLines(c)[0] === lines[0]);
+  }
+
+  section('*** the colors worked out for a theme that has none drawn (sheet_colours.js) ***');
+  {
+    const ids = Object.keys(THEMES), V = (id) => THEMES[id].vars;
+    check('a set Design drew is kept as drawn', Object.entries(MARK_COLOURS).every(([id, m]) => V(id)['--good'] === m.good && V(id)['--bad'] === m.bad)
+      && Object.entries(FLOOR_TILES).every(([id, t]) => t.every((c, i) => V(id)[`--floor-tile-${i + 1}`] === c)) && Object.keys(BRICK_MATERIALS).every((id) => materialsFor(id, V(id)) === BRICK_MATERIALS[id]));
+    const low = ids.filter((id) => !own(MARK_COLOURS, id)).flatMap((id) => [['--good', '--ok-surface'], ['--bad', '--bad-surface']]
+      .map(([m, wash]) => [id, m, Math.min(contrast(V(id)[m], V(id)[wash]), contrast(V(id)[m], V(id)[wash], { deutan: true }))])).filter(([, , r]) => !(r >= 3));
+    check('*** each worked-out mark is 3 to 1 or more on its own wash too, with red-green color blindness ***', !low.length, low.map((x) => x.join(' ')).join(' | '));
+    const plain = ids.filter((id) => V(id)['--good'] === V(id)['--text'] || V(id)['--bad'] === V(id)['--text'] || V(id)['--good'] === V(id)['--bad']);
+    check('...and still a color: not the words\' own, and right is not wrong', !plain.length, plain.join(', '));
+    check('nothing to work from is no color, not a wrong one', marksFor({}, contrast) === null && tilesFor({}, contrast) === null && materialsFor('zz', {}) === null && sheetVars('zz')['--good'] === 'initial');
+    ids.filter((id) => !own(MARK_COLOURS, id)).forEach((id) => console.log(id, V(id)['--good'], V(id)['--bad'], [1, 2, 3, 4].map((i) => V(id)[`--floor-tile-${i}`]).join(' '), JSON.stringify(materialsFor(id, V(id)))));
   }
 
   section('the gap lists themselves');

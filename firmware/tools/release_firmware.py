@@ -31,19 +31,19 @@ UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
 SIGN = os.path.join(ROOT, 'firmware', 'nimrod_sign')
 TILE_GAMES = os.path.join(ROOT, 'firmware', 'nimrod_tilegames')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
-# (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater, once it does (none yet): only those are
+# (2026-12-27) `updates: True` marks a program that carries the Wi-Fi updater (its loop calls nimrod::serveUpdate): only those are
 # signed, so only those are ever offered over Wi-Fi. `board` is the end of its fqbn (board_of), part of what is signed.
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
 TARGETS = [
     {'id': 'core2_buttons', 'label': 'Dual Button on a Core2', 'chip': 'ESP32', 'fqbn': 'm5stack:esp32:m5stack_core2',
-     'options': '', 'sketch': 'dual_buttons'},
+     'options': '', 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'atoms3r_buttons', 'label': 'Dual Button on an AtomS3R', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
-     'options': S3, 'sketch': 'dual_buttons'},
+     'options': S3, 'sketch': 'dual_buttons', 'updates': True},
     {'id': 'dial_wifi', 'label': 'Dial on Wi-Fi (turn, press, hold)', 'chip': 'ESP32-S3',
-     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi'},
+     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi', 'updates': True},
     # `wifi: False`: a USB keyboard or mouse. It has no Improv, so the page does not ask it for Wi-Fi; `after` is what
     # the page says instead. Built with the board's own flash size (their sketches' notes), not S3's 8 MB scheme.
     {'id': 'dial_keyboard', 'label': 'Dial as a USB keyboard (no Wi-Fi)', 'chip': 'ESP32-S3',
@@ -106,9 +106,17 @@ def leaks(data):
     return ''
 
 
-def build(cli, config, t, work):
+def own_name_flags(t, version):
+    """What the program is, told to the program itself (NimrodUpdate.cpp): without these it carries no updater. No quotes:
+    the program makes the text. Pure."""
+    if not t.get('updates'):
+        return ''
+    return f' -DNIMROD_BOARD={board_of(t)} -DNIMROD_TARGET={t["id"]} -DNIMROD_VERSION={version}'
+
+
+def build(cli, config, t, work, version):
     bp = os.path.join(work, t['id'])
-    flags = prefix_map_flags()
+    flags = prefix_map_flags() + own_name_flags(t, version) + t.get('flags', '')
     cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--library', SIGN,
            '--library', TILE_GAMES,
            '--build-path', bp,
@@ -121,6 +129,44 @@ def build(cli, config, t, work):
         raise SystemExit(f'{t["id"]}: the build failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
     with open(os.path.join(bp, 'flash_args'), encoding='utf-8') as f:
         return bp, parse_flash_args(f.read())
+
+
+def put(t, version, key, a):
+    """Build one target, write its files into OUT, and return its manifest entry."""
+    bp, parts = build(a.cli, a.config, t, a.work, version)
+    dest = os.path.join(OUT, t['id'])
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)
+    os.makedirs(dest)
+    out_parts = []
+    for offset, name in parts:
+        src = os.path.join(bp, name)
+        data = open(src, 'rb').read()
+        if leaks(data):
+            raise SystemExit(f'{t["id"]}/{name}: carries this computer\'s home folder name; NOT written. '
+                             'A library is putting a file name into the program; add its prefix to prefix_map_flags.')
+        short = {'.bootloader.bin': 'bootloader.bin', '.partitions.bin': 'partitions.bin'}
+        fname = next((v for k, v in short.items() if name.endswith(k)), None) or \
+            ('boot_app0.bin' if name == 'boot_app0.bin' else 'app.bin')
+        with open(os.path.join(dest, fname), 'wb') as f:
+            f.write(data)
+        out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
+                          'sha256': hashlib.sha256(data).hexdigest()})
+    extra = {k: t[k] for k in ('wifi', 'after') if k in t}
+    entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'board': board_of(t)} | extra | {'parts': out_parts}
+    if t.get('updates'):
+        entry['update'] = sign_target(key, entry, version)
+        if not verify_update(key.public_key(), entry['update']):
+            raise SystemExit(f'{t["id"]}: its own signature does not check out; NOT written')
+    print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
+    return entry
+
+
+def write_manifest(manifest):
+    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(manifest, f, indent=2)
+        f.write('\n')
+    print('wrote', os.path.join(OUT, 'manifest.json'))
 
 
 def main(argv=None):
@@ -138,37 +184,8 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
     manifest = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
     for t in TARGETS:
-        bp, parts = build(a.cli, a.config, t, a.work)
-        dest = os.path.join(OUT, t['id'])
-        if os.path.isdir(dest):
-            shutil.rmtree(dest)
-        os.makedirs(dest)
-        out_parts = []
-        for offset, name in parts:
-            src = os.path.join(bp, name)
-            data = open(src, 'rb').read()
-            if leaks(data):
-                raise SystemExit(f'{t["id"]}/{name}: carries this computer\'s home folder name; NOT written. '
-                                 'A library is putting a file name into the program; add its prefix to prefix_map_flags.')
-            short = {'.bootloader.bin': 'bootloader.bin', '.partitions.bin': 'partitions.bin'}
-            fname = next((v for k, v in short.items() if name.endswith(k)), None) or \
-                ('boot_app0.bin' if name == 'boot_app0.bin' else 'app.bin')
-            with open(os.path.join(dest, fname), 'wb') as f:
-                f.write(data)
-            out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
-                              'sha256': hashlib.sha256(data).hexdigest()})
-        extra = {k: t[k] for k in ('wifi', 'after') if k in t}
-        entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'board': board_of(t)} | extra | {'parts': out_parts}
-        if t.get('updates'):
-            entry['update'] = sign_target(key, entry, a.version)
-            if not verify_update(key.public_key(), entry['update']):
-                raise SystemExit(f'{t["id"]}: its own signature does not check out; NOT written')
-        manifest['targets'].append(entry)
-        print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
-    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(manifest, f, indent=2)
-        f.write('\n')
-    print('wrote', os.path.join(OUT, 'manifest.json'))
+        manifest['targets'].append(put(t, a.version, key, a))
+    write_manifest(manifest)
     return 0
 
 

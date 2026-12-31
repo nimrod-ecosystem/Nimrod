@@ -10,7 +10,7 @@
 // escape_design.js is one room with puzzles in it. None of them joins two rooms.
 //
 //   A PLACE: { format, id, kind: 'house', name, cell, high, map, rooms, inside }
-//     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside
+//     map     rows of letters, one a cell:  # wall   a to z the floor of that room   D a door between two rooms   > a door to outside   . outside
 //     cell    how many metres one cell is at full size: THE SCALE OF THIS LEVEL. In the model a cell is one 40 mm brick.
 //     inside  the id of the place this one stands in, or null. Not used yet: it is what "up a level" will follow.
 //     rooms   { a: { name, walls, floor, things: [...] } }
@@ -19,8 +19,8 @@
 //     of      a world_things.js name, or 'brick:<model id>'.   mat  a material's name, or '' for its own.   look  '' or 'smooth'
 //
 // A ROOM IS A RECTANGLE, for now. FOR any shape: a map can draw one. AGAINST: standing in an L-shaped room and looking at a wall needs
-// more places to stand. It comes with moving walls.
-import { GRID, newId, normalizeBuild } from './brick_builder.js';
+// more places to stand. world_plan.js moves the walls, and keeps every room a rectangle.
+import { GRID, MAX_PARTS, newId, normalizeBuild } from './brick_builder.js';
 import { mapRows, cutRuns, basePlates, settleOrder } from './brick_board.js';
 import { MATERIALS } from './scene3d.js';
 
@@ -63,7 +63,7 @@ export function starterHouse() {
 // ---- reading the map ----------------------------------------------------------------------------------------------------------
 const isRoom = (c) => c.length === 1 && c >= 'a' && c <= 'z';
 /** The cells of one room: { x, z, w, d } of the rectangle round them, and `full` when they fill it. */
-function cellsOf(map, letter) {
+export function cellsOf(map, letter) {
   let x0 = Infinity, z0 = Infinity, x1 = -1, z1 = -1, n = 0;
   for (let z = 0; z < map.d; z++) for (let x = 0; x < map.w; x++) if (map.is(x, z) === letter) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); n += 1; }
   return n ? { x: x0, z: z0, w: x1 - x0 + 1, d: z1 - z0 + 1, full: n === (x1 - x0 + 1) * (z1 - z0 + 1) } : null;
@@ -149,7 +149,7 @@ export function keepIn(place, room, t, box) {
 }
 
 /** How far a thing reaches from its middle, as it is turned: [x, z]. */
-function reach(t, box) {
+export function reach(t, box) {
   const [w, , d] = box.map((v) => (v * t.size) / 2), a = (t.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
   return [w * c + d * s, w * s + d * c];
 }
@@ -183,7 +183,13 @@ const GROUND = 'theme1', WALL_COLOR = '#d9cfbb', DOOR = '#8a6040';       // the 
  * one brick high, so the rooms can be seen; false for the whole of every wall. `base` false leaves out the plates under it all, for a picture:
  * they are hidden there, and a flat drawing shows their corners through the floor. Pure.
  */
-export function modelOf(place, { cut = true, base = true } = {}) {
+export function modelOf(place, how = {}) {
+  const { w, d } = mapRows(place.map);
+  return normalizeBuild({ id: newId(), name: place.name, floor: { w: w * GRID, d: d * GRID }, parts: modelParts(place, how), dowels: { mode: 'practical' } });
+}
+/** Whether the whole house is no more bricks than a model can have. More would be left out of it, and that is a house with holes in its walls. */
+export const fitsBricks = (place) => modelParts(place, { cut: false }).length <= MAX_PARTS;
+function modelParts(place, { cut = true, base = true } = {}) {
   const map = mapRows(place.map), { w, d, is } = map, parts = [];
   const add = (part, x, z, cw, cl, h, colour) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour });
   if (base) basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GROUND));
@@ -196,5 +202,5 @@ export function modelOf(place, { cut = true, base = true } = {}) {
   // A door's own floor goes in last, in single squares: laid before the row above it, that row would come to rest one step up.
   const rest = settleOrder(parts), doors = [], y = base ? 5 : 0;
   for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (is(x, z) === 'D' || is(x, z) === '>') doors.push({ id: `d${doors.length + 1}`, part: 'baseplate', w: GRID, l: GRID, h: 5, x: x * GRID, z: z * GRID, y, rot: 0, colour: DOOR });
-  return normalizeBuild({ id: newId(), name: place.name, floor: { w: w * GRID, d: d * GRID }, parts: [...rest, ...doors], dowels: { mode: 'practical' } });
+  return [...rest, ...doors];
 }

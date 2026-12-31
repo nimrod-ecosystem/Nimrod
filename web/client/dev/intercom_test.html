@@ -38,6 +38,8 @@ import { connectDrive } from '../drive.js';
 import { createProfilesClient } from '../profile.js';
 import { mountIntercomApprovals, approvalCandidates } from '../intercom_approvals.js';
 import { mountIntercomPage } from '../intercom_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { createPhoneMicReceiver } from '../phone_mic.js';
 import { createCallTransport } from '../call_transport.js';
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
@@ -888,6 +890,25 @@ try {
     root.querySelector('[data-stop]').click();
     await flush();
     check('*** Stop ends it at BOTH ends ***', page.state() === 'idle' && ic.sessions().length === 0 && els[0].srcObject === null);
+
+    // The same with the two keys a switch box sends (page_switch.js, row 2.852).
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach, settled } = twoKeys();
+    check('*** by switch: the video box is ticked by a press ***', await reach('[data-video]'));
+    await key('Enter');
+    check('...and the light stays on it', root.querySelector('[data-video]').checked && lit()?.matches('[data-video]'));
+    await key('Enter');
+    check('...and a press again clears it', !root.querySelector('[data-video]').checked);
+    check('*** by switch: "Open the intercom" can be reached ***', await reach('[data-start]'));
+    await key('Enter');
+    check('*** ...and opens it, with nothing lit in the new view ***', await settled(() => root.dataset.view === 'live' && page.state() === 'asking') && !lit(), page.state());
+    await key('Enter');
+    check('*** a press too many closes nothing: it lights Stop ***', page.state() === 'asking' && lit()?.matches('[data-stop]'), page.state());
+    await key('Enter');
+    check('*** Stop closes it ***', await settled(() => page.state() === 'idle') && !lit(), page.state());
+    await key('Enter'); await flush();
+    check('...and a press too many does not open it again', page.state() === 'idle' && !!lit());
+    sw.destroy();
     page.destroy(); ic.destroy();
   }
 
@@ -983,6 +1004,21 @@ try {
     A.recv.destroy(); B.recv.destroy(); lA.close(); lB.close(); phoneLink.close();
   } catch (e) {
     check('live section ran', false, String((e && e.stack) || e));
+  }
+
+  section('the phone page: the video box is beside its words');
+  {
+    const html = await (await fetch('../intercom.html')).text();
+    const css = document.createElement('style');
+    css.textContent = html.match(/<style>([\s\S]*?)<\/style>/)[1].match(/\.pm-(?:check|field)[^{]*\{[^}]*\}/g).join('\n');
+    const root = document.createElement('div'); document.body.append(css, root);
+    const page = await mountIntercomPage(root, { storage: null, search: '', nav: {},
+      fetchImpl: async (url) => ({ ok: true, status: 200, json: async () => (/\/api\/people$/.test(url) ? { people: [{ id: 'p1', name: 'Alex' }] } : { people: [] }) }) });
+    const box = root.querySelector('[data-video]').getBoundingClientRect();
+    const words = root.querySelector('[data-video] + span').getBoundingClientRect();
+    check('*** the box is to the left of its words, level with them, and big enough to see ***',
+      box.right <= words.left && box.top < words.bottom && box.bottom > words.top && box.width >= 22, JSON.stringify([box, words]));
+    page.destroy(); root.remove(); css.remove();
   }
 
   section('the phone page is not indexed');

@@ -220,9 +220,10 @@ def run_python_tests(files: list[str]) -> list[str]:
     return out
 
 
-# Asking without signing in allows 60 questions an hour from this address. One every 90 seconds leaves some for the other
-# threads here, and two hours is far past what eight machines need: longer than that and something is stuck.
-ASK_EVERY = 90
+# Asking without signing in allows 60 questions an hour from this address, and every thread on this computer shares them. One
+# every 90 seconds used 40 of them and shut the others out (2026-12-27); every ten minutes uses 6, and a run takes about 25
+# minutes, so its answer is at most ten minutes late. Two hours is far past what eight machines need: longer and something is stuck.
+ASK_EVERY = 600
 ASK_FOR = 2 * 60 * 60
 
 
@@ -268,9 +269,22 @@ def push_to(sha: str, ref: str):
                           encoding='utf-8', errors='replace', env=env)
 
 
+# How far this computer's clock may be ahead of GitHub's before a run just started looks like an older one.
+CLOCK_SLACK = datetime.timedelta(minutes=2)
+
+
+def our_run(runs: list, sha: str, ref: str, pushed: datetime.datetime):
+    """This commit, on this branch, by this workflow, and started by this push: the same commit may have run somewhere else, or
+    here before, and an earlier run's answer is not this one's."""
+    return next((r for r in runs if r.get('path', '').startswith('.github/workflows/web.yml') and r.get('head_branch') == ref
+                 and r.get('head_sha') == sha
+                 and datetime.datetime.fromisoformat(r.get('created_at', '1970-01-01T00:00:00Z').replace('Z', '+00:00')) >= pushed - CLOCK_SLACK), None)
+
+
 def run_suites_on_github(sha: str) -> list[str]:
     """Every client suite, on GitHub, for exactly this commit. [] only when GitHub says the run succeeded."""
     ref = f'check/{sha[:12]}'
+    pushed = datetime.datetime.now(datetime.timezone.utc)
     p = push_to(sha, ref)
     if p.returncode != 0:
         return [f'the side branch {ref} could not be pushed: ' + (p.stderr or p.stdout).strip()[-400:]]
@@ -280,9 +294,7 @@ def run_suites_on_github(sha: str) -> list[str]:
         for _ in range(ASK_FOR // ASK_EVERY):
             time.sleep(ASK_EVERY)
             runs = (ask_github(f'actions/runs?head_sha={sha}&event=push&per_page=50') or {}).get('workflow_runs', [])
-            # This commit, on this branch, by this workflow: the same commit may also have run somewhere else.
-            run = next((r for r in runs if r.get('path', '').startswith('.github/workflows/web.yml') and r.get('head_branch') == ref
-                        and r.get('head_sha') == sha), None) or run
+            run = our_run(runs, sha, ref, pushed) or run
             if run and run.get('status') == 'completed':
                 break
         if not run:

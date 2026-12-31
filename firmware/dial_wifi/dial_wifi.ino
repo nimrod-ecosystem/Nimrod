@@ -192,6 +192,14 @@ void byteButton() {
   }
 }
 
+// (2026-12-27) A new program is being installed: the sign goes dark and stops asking. Writing flash holds up the interrupt
+// that feeds its LEDs, which is what made it flash random colors before. sign_view.h's own Off, put back if it did not work.
+void whileInstalling(bool now) {
+  static uint8_t was = 1;
+  if (now) { was = signview::on; signview::on = 0; delay(300); }   // longer than drawTask's own wait, so it has gone dark
+  else signview::on = was;
+}
+
 void setup() {
   auto cfg = M5.config();
   M5Dial.begin(cfg, true, false);
@@ -234,6 +242,7 @@ void loop() {
   // only the phone setup network could set it up).
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
+  if (!M5Dial.BtnA.isPressed() && nimrod::serveUpdate(whileInstalling)) { lastCount = M5Dial.Encoder.read(); ready(); return; }
   units::poll();
   if (stickNow() != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb || usbmouse::usbUp != lastUsb) ready();   // plugged in or out
   keyboard();

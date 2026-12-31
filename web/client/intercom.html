@@ -24,6 +24,8 @@
   .pm-field { display:flex; flex-direction:column; gap:6px; font-weight:600; }
   .pm-field select { min-height:48px; font:inherit; padding:0 12px; border-radius:10px;
     border:1px solid var(--border); background:var(--surface); color:var(--text); }
+  .pm-check { display:flex; gap:10px; align-items:center; min-height:48px; font-weight:600; }
+  .pm-check input { flex:0 0 auto; width:24px; height:24px; margin:0; }
   .pm-primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
   .pm-big { min-height:72px; font-size:1.15rem; width:100%; }
   /* THE BAR AND THE FRAME, in the top layer where supported (see phone_mic.html for the argument). */
@@ -60,9 +62,15 @@
 <script type="module">
   import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
   import { mountIntercomPage } from './intercom_page.js';
+  import { mountAccountPageSwitch } from './page_switch.js';
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
-  mountIntercomPage(document.getElementById('app'))
-    .then((page) => { window.__intercom = page; })
+  const app = document.getElementById('app');
+  mountIntercomPage(app)
+    .then((page) => {
+      window.__intercom = page;
+      // Not signed in, or no rooms: there is nothing on the page to press.
+      if (app.querySelector('[data-start]')) window.__switch = mountAccountPageSwitch({ app });
+    })
     .catch((err) => { console.error('intercom: failed to start', err); });
 </script>
 <!-- live and beta (2026-10-14): a small banner along the top while this page is beta (modules_catalog.js PAGE_STAGES). -->

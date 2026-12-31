@@ -882,7 +882,11 @@ void loop() {
   // then the other one down within BOTH_MS of the first makes it Other.
   if (active >= 0) lookForPort();   // the cable moved to another port
   bool y = yesDown(), n = noDown();
-  if (!y && !n) { delay(5); return; }
+  if (!y && !n) {
+    if (!M5.BtnA.isPressed() && nimrod::serveUpdate()) ready();   // (2026-12-27) a new program over Wi-Fi
+    delay(5);
+    return;
+  }
   uint32_t t0 = millis();
   delay(DEBOUNCE_MS);
   bool y2 = yesDown(), n2 = noDown();

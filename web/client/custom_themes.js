@@ -35,6 +35,7 @@
 // screens. The id carries `CUSTOM_PREFIX`, so it can never collide with a site theme, now or later.
 
 import { THEMES, TEXT_MIN, worstContrast, contrast, luminance } from './theme.js';
+import { marksFor } from './sheet_colours.js';
 
 export const MY_THEMES_KEY = 'my-themes';
 export const CUSTOM_PREFIX = 'mine-';
@@ -126,8 +127,12 @@ export function buildTheme(def, themes = THEMES) {
     v['--ok-surface'] = mix(bg, '#3f8f4f', dark ? 0.28 : 0.14);
     v['--bad-surface'] = mix(bg, '#b5473f', dark ? 0.28 : 0.12);
   }
-  // The made-from theme's right and wrong marks were chosen for its page: on another page or panel the words' own color is used.
-  if (d.colours['--bg'] || d.colours['--surface']) { v['--good'] = 'initial'; v['--bad'] = 'initial'; }
+  // The made-from theme's right and wrong marks were chosen for its page: on another page or panel they are worked out again
+  // (sheet_colours.js), or the words' own color is used where there is nothing to work from.
+  if (d.colours['--bg'] || d.colours['--surface']) {
+    const mark = marksFor(v, contrast);
+    v['--good'] = mark?.good || 'initial'; v['--bad'] = mark?.bad || 'initial';
+  }
   const out = { label: d.label, vars: v, dark, custom: true, from: d.from };
   if (base.scene) out.scene = base.scene;
   return out;

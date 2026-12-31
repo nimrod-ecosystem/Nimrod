@@ -160,7 +160,8 @@ export function firmwareWords(row) {
   if (!f || !f.version) return null;
   const opts = Array.isArray(row.firmware_options) ? row.firmware_options : [];
   const now = opts.find((o) => o.now);
-  const runs = `Runs: ${now ? now.label : f.target}, version ${f.version}`;
+  // Never its id, which is a file name ("dial_wifi"): the site's name for it, or that there is none.
+  const runs = `Runs: ${now?.label || row.firmware_name || 'a program this list has no name for'}, version ${f.version}`;
   const want = opts.find((o) => o.target === row.firmware_want);
   if (want) return { runs, note: `It will install ${want.now ? `version ${want.version}` : want.label} the next time it checks in.`, bad: false };
   if (f.failed) return { runs, note: `The last install did not work, so it went back to version ${f.version}.`, bad: true };

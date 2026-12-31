@@ -26,6 +26,7 @@ from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
 import device_updates as du  # noqa: E402
 import release_firmware as rf  # noqa: E402
+import desk_try as dt  # noqa: E402
 import sign_firmware as sf  # noqa: E402
 
 passed = failed = 0
@@ -78,6 +79,30 @@ check("the board is read from the build's own name", {t["id"]: rf.board_of(t) fo
       and {t["id"]: rf.board_of(t) for t in rf.TARGETS}["core2_buttons"] == "core2")
 check("*** a program with no Wi-Fi in it is not marked as updating over Wi-Fi ***",
       not any(t.get("updates") for t in rf.TARGETS if t.get("wifi") is False))
+check("a program that updates is told what it is, and any other is not",
+      rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "dial_wifi"), "0.4.0")
+      == " -DNIMROD_BOARD=dial -DNIMROD_TARGET=dial_wifi -DNIMROD_VERSION=0.4.0"
+      and rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "coreink"), "0.4.0") == "")
+_real = {"chips": {t["chip"] for t in rf.TARGETS}, "boards": {rf.board_of(t) for t in rf.TARGETS}}
+check("*** the test programs carry no real chip's name (the install page) or board's (every other controller) ***",
+      all(t["chip"] not in _real["chips"] and t["board"] not in _real["boards"] for t in dt.TRIES + [dt.START]))
+_T = {"id": "try_good", "label": "x", "chip": "try", "board": "core2try", "parts": [{"path": "try_good/app.bin", "bytes": 9, "sha256": "ab" * 32}]}
+_T["update"] = sf.sign_target(KEY, _T, "0.0.2")
+_F = dt.broken(_T)
+check("*** the forged test program does not check out, and the good one still does ***",
+      not sf.verify_update(PUB, _F["update"]) and sf.verify_update(PUB, _T["update"]))
+_ON = {"board": "core2try", "target": "try_start", "version": "0.0.1", "slot": 6553600, "failed": ""}
+check("*** the test programs cannot be made inside a repository ***", dt.inside_repo(os.path.dirname(os.path.abspath(__file__)))
+      and not dt.inside_repo(tempfile.gettempdir()))
+check("only the desk Core2 is offered them", len(du.options({"targets": [_T, _F]}, _ON)) == 2
+      and du.options({"targets": [_T, _F]}, {**_ON, "board": "core2"}) == [])
+
+section("a program's name (pure)")
+_L = {"targets": [{"id": "coreink", "label": "Core Ink"}, {"id": "bare"}]}
+check("*** a program that cannot be updated over Wi-Fi has its name too ***", du.name_of(_L, {"target": "coreink"}) == "Core Ink")
+check("one not on the list, one with no name, no list, no report: none", all(x == "" for x in (
+    du.name_of(_L, {"target": "gone"}), du.name_of(_L, {"target": "bare"}), du.name_of({}, {"target": "coreink"}),
+    du.name_of(None, {"target": "coreink"}), du.name_of(_L, None), du.name_of(_L, {}))))
 
 section("what a controller says (pure)")
 R = {"board": "dial", "target": "dial_wifi", "version": "0.3.7", "slot": 3342336, "failed": ""}
@@ -139,6 +164,7 @@ try:
     check("*** nobody has pressed Update: nothing to install ***", ask().json() == {"update": None}, ask().text)
     check("the list says what it runs and what it could", row()["firmware"]["version"] == "0.3.7"
           and [o["target"] for o in row()["firmware_options"]] == ["dial_wifi", "dial_buttons"])
+    check("...by its plain name", row()["firmware_name"] == next(t["label"] for t in appmod._firmware_manifest.get()["targets"] if t["id"] == "dial_wifi"))
     check("a signed-in browser is not a controller (400)", pat.post("/api/device/firmware", json=R).status_code == 400)
     check("nobody signed in (401)", TestClient(appmod.app).post("/api/device/firmware", json=R).status_code == 401)
     check("a bad report (400)", ask(version="new").status_code == 400)

@@ -76,14 +76,24 @@ const host = document.getElementById('host');
     const stops = walkStops(root());
     check('*** its controls are stops in the walk (buttons, folds, fields), a good many ***', stops.length >= 10, String(stops.length));
     bus.publish('page_devices/next');
-    check('*** a turn (next) lights the first ***', root().querySelector('.is-scan') === stops[0]);
+    // The light goes section by section (row 2.854): what is lit is a stop, or the section holding it.
+    const onIt = (el) => { const l = root().querySelector('.is-scan'); return !!l && (l === el || l.contains(el)); };
+    // Turn, and go into a section that holds what is wanted. `el()`: read each time, since the tab draws itself again.
+    const goTo = (el) => {
+      for (let i = 0; i < 1500; i++) {
+        const l = root().querySelector('.is-scan'), want = el();
+        if (!want || l === want) break;
+        bus.publish(l && l.contains(want) ? 'page_devices/select' : 'page_devices/next');
+      }
+      return root().querySelector('.is-scan') === el();
+    };
+    check('*** a turn (next) lights the first ***', onIt(stops[0]));
     bus.publish('page_devices/prev');
-    check('...back past the first is the last', root().querySelector('.is-scan') === walkStops(root()).at(-1));
+    check('...back past the first is the last', onIt(walkStops(root()).at(-1)));
     const fold = walkStops(root()).find((e) => e.tagName === 'SUMMARY' && !e.parentElement.open);
     if (fold) {
       // Walk to the fold, then press.
-      bus.publish('page_devices/next');
-      for (let i = 0; i < 200 && root().querySelector('.is-scan') !== fold; i++) bus.publish('page_devices/next');
+      goTo(() => fold);
       bus.publish('page_devices/select');
       check('*** a press (select) on a fold opens it, as a click does ***', fold.parentElement.open === true);
     } else check('(no closed fold to press on this tab today)', true);
@@ -106,13 +116,12 @@ const host = document.getElementById('host');
         const bid = first.closest('tr').dataset.bid, was = first.value;
         const now = () => root().querySelector(`tr[data-bid="${CSS.escape(bid)}"] select[data-f="edge"]`);
         const lit = () => root().querySelector('.is-scan');
-        const turnTo = (ok) => { for (let i = 0; i < 1500 && !(lit() && ok(lit())); i++) bus.publish('page_devices/next'); return !!lit() && ok(lit()); };
-        turnTo((e) => e === first);
+        goTo(() => first);
         bus.publish('page_devices/select');
         check('*** a press on it lists its choices, the light on what it is now ***', lit()?.getAttribute('aria-current') === 'true'
           && lit().closest('[data-ask-in-place="list"]')?.querySelectorAll('button').length === first.options.length + 1, lit()?.outerHTML);
         check('...asked with the words at the top of its column', (root().querySelector('[data-ask-in-place="list"] .aip-text')?.textContent || 'Which one?') !== 'Which one?');
-        turnTo((e) => e.dataset.aipPick !== undefined && !e.hasAttribute('aria-current'));
+        goTo(() => root().querySelector('[data-ask-in-place="list"] [data-aip-pick]:not([aria-current])'));
         bus.publish('page_devices/select');
         check('*** a turn and a press change it, and it stays changed ***', await until(() => now() && now().value !== was) && (await sleep(200), now()?.value !== was), `${was} -> ${now()?.value}`);
         check('...with the list gone', !root().querySelector('[data-ask-in-place="list"]'));
@@ -211,7 +220,7 @@ const host = document.getElementById('host');
       b.publish(`${t}/next`);
       // An empty page (Records and Rules with nothing written yet) has nothing to press: a turn lights nothing and breaks nothing.
       check(`*** ${getManifest(t).title}: the page's own ${tab} tab, drawn in the panel, and a turn lights its first stop (if it has one) ***`,
-        drawn && (n === 0 ? !root().querySelector('.is-scan') : root().querySelector('.is-scan') === walkStops(root())[0]), `${n} stops; ${root()?.textContent.slice(0, 160)}`);
+        drawn && (n === 0 ? !root().querySelector('.is-scan') : !!root().querySelector('.is-scan') && [...root().querySelectorAll('.is-scan')].some((l) => l === walkStops(root())[0] || l.contains(walkStops(root())[0]))), `${n} stops; ${root()?.textContent.slice(0, 160)}`);
       i.destroy();
     }
     // Dashboards' Open goes through the screen's own switch.

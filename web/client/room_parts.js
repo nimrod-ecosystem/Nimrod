@@ -294,7 +294,30 @@ FURNITURE.hillBell = { label: 'Hill bell', on: 'wall', box: [90, 110], color: '#
     return `<path d="M22 8H78" stroke="#8a6040" stroke-width="8" stroke-linecap="round"/><path d="M50 8V22" stroke="${dark}" stroke-width="5"/>`
       + `<path d="M50 18Q72 20 74 52Q76 70 90 80H10Q24 70 26 52Q28 20 50 18Z" fill="${c}" stroke="${dark}" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 74H82" stroke="${dark}" stroke-width="2.5"/>`
       + `<path d="M38 30Q33 42 33 56" fill="none" stroke="${mix(c, '#fff', 55)}" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="88" r="7" fill="${dark}"/>`; } };
-export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar', 'hillBell']);
+// For solving their puzzles in the escape room (row 2.838): each holds modules/puzzle_lock.js, and `puzzle` says which it is. In the
+// room they are only furniture: the shelf is the ordinary one's own drawing, and `spines` gives it the same books (room_scene.js).
+FURNITURE.secretShelf = { ...FURNITURE.bookshelf, label: 'Bookshelf with a secret', roomLabel: 'Bookshelf', holds: 'puzzle_lock', puzzle: 'books', spines: true };
+FURNITURE.secretClock = { label: 'Grandfather clock with a secret', roomLabel: 'Grandfather clock', on: 'floor', box: [84, 236], color: '#6b4427', holds: 'puzzle_lock', puzzle: 'clock',
+  svg: (c) => { const dark = mix(c, '#000', 62);
+    return `<path d="M8 9Q50-6 92 9V13H8Z" fill="${dark}"/><rect x="10" y="12" width="80" height="27" fill="${c}"/><ellipse cx="50" cy="25.5" rx="31" ry="11" fill="#f6efdc" stroke="#b98b45" stroke-width="1.6"/>`
+      + `<path d="M50 25.5V17.5M50 25.5V19.5" stroke="#241a14" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="39" width="88" height="3" fill="${dark}"/><rect x="20" y="42" width="60" height="39" fill="${c}"/>`
+      + `<rect x="29" y="45" width="42" height="33" fill="#241a14"/><path d="M50 45V68" stroke="#b98b45" stroke-width="2"/><ellipse cx="50" cy="69" rx="11" ry="4" fill="#d9b56a"/>`
+      + `<rect x="8" y="81" width="84" height="16" fill="${c}"/><path d="M8 81H92" stroke="${dark}" stroke-width="1.6"/><rect x="5" y="96" width="90" height="4" fill="${dark}"/>`; } };
+// An upright piano, its lid up.
+FURNITURE.secretPiano = { label: 'Piano with a secret', roomLabel: 'Piano', on: 'floor', box: [210, 170], color: '#5a3520', holds: 'puzzle_lock', puzzle: 'piano',
+  svg: (c) => { const dark = mix(c, '#000', 58), pale = mix(c, '#fff', 72), x = (i) => 9 + i * 5.86;
+    return `<rect x="4" y="2" width="92" height="5" rx="1" fill="${dark}"/><rect x="6" y="7" width="88" height="40" fill="${c}"/><rect x="11" y="12" width="35" height="26" fill="none" stroke="${pale}" stroke-width="1"/>`
+      + `<rect x="54" y="12" width="35" height="26" fill="none" stroke="${pale}" stroke-width="1"/><path d="M36 16H64V36H36Z" fill="#f6efdc" stroke="${dark}" stroke-width=".8"/><path d="M50 16V36M39 21H47M39 25H47M39 29H47M53 21H61M53 25H61M53 29H61" stroke="#7a7060" stroke-width=".9"/>`
+      + `<rect x="3" y="47" width="94" height="5" fill="${dark}"/><rect x="9" y="50" width="82" height="9" fill="#fffdf5"/>${Array.from({ length: 13 }, (_, i) => `<path d="M${x(i + 1).toFixed(1)} 50V59" stroke="#6b6558" stroke-width=".5"/>`).join('')}`
+      + `${[1, 2, 4, 5, 6, 8, 9, 11, 12, 13].map((i) => `<rect x="${(x(i) - 1.3).toFixed(1)}" y="50" width="2.6" height="5.4" fill="#1d1a16"/>`).join('')}<rect x="3" y="59" width="94" height="6" fill="${dark}"/>`
+      + `<rect x="10" y="65" width="80" height="28" fill="${mix(c, '#000', 80)}"/><rect x="4" y="65" width="7" height="33" fill="${c}"/><rect x="89" y="65" width="7" height="33" fill="${c}"/><rect x="6" y="93" width="88" height="5" fill="${dark}"/>`
+      + `<path d="M45 95V99M50 95V99M55 95V99" stroke="#d9b56a" stroke-width="2.4"/>`; } };
+// Five bells on a beam, on the wall: the big one is the low one, each with its ribbon.
+FURNITURE.secretBells = { label: 'Bells with a secret', roomLabel: 'Bells', on: 'wall', box: [190, 90], color: '#6b4427', holds: 'puzzle_lock', puzzle: 'bells',
+  svg: (c) => `<rect x="1" y="4" width="98" height="12" rx="1.5" fill="${c}"/><path d="M1 15H99" stroke="${mix(c, '#000', 60)}" stroke-width="2"/>`
+    + ['#a8342b', '#2f5f9e', '#3d7a4b', '#d9b23a', '#f4f2ec'].map((ribbon, i) => { const x = 11 + i * 19.5, k = 1 - i * 0.1;
+      return `<rect x="${x - 1}" y="14" width="2" height="16" fill="${ribbon}"/><g transform="translate(${x} 28) scale(${(k * 0.9).toFixed(2)} ${(k * 1.9).toFixed(2)})"><path d="M0 0Q5 1 5.4 12Q6 22 9 28H-9Q-6 22 -5.4 12Q-5 1 0 0Z" fill="#d9a62e" stroke="#7d5a14" stroke-width=".9"/><circle cy="30.5" r="2" fill="#7d5a14"/></g>`; }).join('') };
+export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar', 'hillBell', 'secretShelf', 'secretClock', 'secretPiano', 'secretBells']);
 
 /* ---------- THINGS THAT OPEN (row 2.808, room_things.js): each holds a module (`holds`), so pressing it opens that, there in the
    room. `slips`: where the small notes in or on it go, [left, top, width, height, turn] in % of its box and degrees; how many

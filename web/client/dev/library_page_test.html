@@ -51,9 +51,10 @@ async function open(path, { w = 1400, h = 950 } = {}) {
   document.body.append(ifr);
   await new Promise((res) => { ifr.onload = res; ifr.src = path; });
   doc = ifr.contentDocument; win = ifr.contentWindow;
-  const orig = win.console.error.bind(win.console);
+  const orig = win.console.error.bind(win.console), frame = ifr, was = doc;
   // (A frame removed while its page is still starting logs "inactive browsing context": that is this suite moving on.)
-  win.console.error = (...a) => { if (/inactive browsing context/.test(a.map(String).join(' '))) return orig(...a); pageErrors.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); orig(...a); };
+  // (So does a page left behind: closing it cuts off what it was still asking for, "Failed to fetch".)
+  win.console.error = (...a) => { if (frame.contentDocument !== was || /inactive browsing context/.test(a.map(String).join(' '))) return orig(...a); pageErrors.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); orig(...a); };
 }
 const $ = (s) => doc.querySelector(s);
 const $$ = (s) => [...doc.querySelectorAll(s)];

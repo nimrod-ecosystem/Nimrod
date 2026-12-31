@@ -64,6 +64,12 @@
 #include <esp_system.h>   // esp_register_shutdown_handler (the goodbye before a restart)
 #include <esp_wifi.h>     // esp_wifi_disconnect
 #include "NimrodVoice.h"
+#include "NimrodInside.h"
+// (2026-12-27) Only in the updater's desk tests (NIMROD_TRY, firmware/tools/desk_try.py, which writes this header outside
+// the repository): the address and the certificate of a copy of the site on the desktop.
+#if defined(NIMROD_TRY) && __has_include("nimrod_try_site.h")
+#include "nimrod_try_site.h"
+#endif
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
@@ -96,6 +102,7 @@ static String base, ssid, pass, key, person, pname;
 // memory, so a copy taken mid-change could read freed memory. Every change takes idLock, and every read from another
 // task takes a copy under it. The loop's own reads need no lock: only the loop changes them.
 static SemaphoreHandle_t idLock = nullptr;
+static SemaphoreHandle_t asideLock = nullptr;   // (2026-12-27) tlsAside, one question at a time: the sign's, or the updater's
 static void setId(String &field, const String &v) {
   if (idLock) xSemaphoreTake(idLock, portMAX_DELAY);
   field = v;
@@ -741,6 +748,7 @@ void begin(const Config &cfg) {
   ssid = prefs.getString("ssid", "");
   pass = prefs.getString("pass", "");
   if (!idLock) idLock = xSemaphoreCreateMutex();
+  if (!asideLock) asideLock = xSemaphoreCreateMutex();
   if (!mainLock) {
     mainLock = xSemaphoreCreateRecursiveMutex();
     WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
@@ -751,14 +759,26 @@ void begin(const Config &cfg) {
     }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     if (esp_register_shutdown_handler(goodbye) != ESP_OK) Serial.println("nimrod: no goodbye before restarts (no room)");
   }
+#ifdef TRY_SITE   // the saved Wi-Fi, but a pairing of its own, so the real one is still there afterwards
+  prefs.end();
+  prefs.begin("nimrodtry", false);
+  setId(base, TRY_SITE);
+#else
   setId(base, prefs.getString("base", cfg.defaultBase));
+#endif
   setId(key, prefs.getString("key", ""));
   setId(person, prefs.getString("person", ""));
   setId(pname, prefs.getString("pname", ""));
   resumeFlag = prefs.getBool("resume", false);
   if (resumeFlag) prefs.remove("resume");
+#ifdef TRY_SITE
+  tls.setCACert(TRY_CA);
+  tlsAside.setCACert(TRY_CA);
+#else
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   tlsAside.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+#endif
+  inside::updateBegin();
 }
 
 void ensureReady(Chooser choose) {
@@ -836,7 +856,9 @@ bool say(const char *word, uint8_t volume) {
   return false;
 }
 
+static uint32_t pressedAt = 0;
 Sent press(const char *device, const char *word, uint32_t waitMs) {
+  pressedAt = millis() | 1;
   String ans;
   Sent s{0, 0};
   s.http = request("POST", "/api/device/press/" + copyId(person),   // a copy: the Dial presses from a task of its own
@@ -865,17 +887,20 @@ int call(const char *method, const String &path, const String &json, String &ans
   if (WiFi.status() != WL_CONNECTED) return -3;
   return request(method, path, json, answer, true, waitMs);
 }
-int callAside(const String &path, String &answer, uint32_t waitMs) {
+static int aside(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs, bool close) {
   const String site = copyId(base), devKey = copyId(key);
   if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
   closeIdleMain();
+  if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
   const uint32_t t0 = millis();
   bool open = false;
-  const int code = requestOn(asideConn, site, devKey, "GET", path, "", answer, true, waitMs, &open);
+  const int code = requestOn(asideConn, site, devKey, method, path, json, answer, true, waitMs, &open);
   const uint32_t took = millis() - t0;
   const bool low = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR;
-  if (low) tlsAside.stop();   // room for the presses first
+  if (close || low) tlsAside.stop();   // room for the presses first
+  if (asideLock) xSemaphoreGive(asideLock);
+  if (close) return code;   // the updater's: the figures are the sign's
   portENTER_CRITICAL(&asideMux);
   asideTiming.requests++;
   if (open) asideTiming.reused++;
@@ -885,6 +910,25 @@ int callAside(const String &path, String &answer, uint32_t waitMs) {
   portEXIT_CRITICAL(&asideMux);
   return code;
 }
+int callAside(const String &path, String &answer, uint32_t waitMs) { return aside("GET", path, "", answer, waitMs, false); }
+
+// For NimrodUpdate.cpp (NimrodInside.h).
+namespace inside {
+String site() { return copyId(base); }
+NetworkClientSecure &mainClient() { return tls; }
+MainHold::MainHold() {
+  if (mainLock) xSemaphoreTakeRecursive(mainLock, portMAX_DELAY);
+  if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
+  tlsAside.stop();
+  if (asideLock) xSemaphoreGive(asideLock);
+}
+MainHold::~MainHold() { if (mainLock) xSemaphoreGiveRecursive(mainLock); }
+uint32_t lastPressAt() { return pressedAt; }
+String jsonText(const String &body, const char *name) { return jsonStr(body, name); }
+int askAside(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {
+  return aside(method, path, json, answer, waitMs, true);
+}
+}  // namespace inside
 bool hasKey() { return key.length() > 0; }
 
 void showSent(const String &said, const Sent &s) {

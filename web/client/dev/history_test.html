@@ -272,16 +272,20 @@ try {
     swap?.click();
     await until(() => d.querySelector('.k-cell[data-has-swap] canvas') && /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''));
     check('...which shows the map there, and a button back to the chooser', /Choose from history/.test(d.querySelector('.k-swapc')?.title || ''), d.querySelector('.k-swapc')?.title);
-    const go = [...d.querySelectorAll('[data-act="shuffle"]')].find((b) => b.getClientRects().length || !b.hidden);
-    check('Shuffle is on the bar, with the three things it can keep the same', !!go && !go.hidden && [...go.parentElement.querySelectorAll('[data-act^="shufflekeep"]')].filter((b) => !b.hidden).map((b) => b.textContent).join() === 'Same subject,Same area,Same time',
+    const kept = () => { const go = [...d.querySelectorAll('[data-act="shuffle"]')].find((b) => !b.hidden); return !!go && [...go.parentElement.querySelectorAll('[data-act^="shufflekeep"]')].filter((b) => !b.hidden).map((b) => b.textContent).join() === 'Same subject,Same area,Same time'; };
+    check('Shuffle is on the bar, with the three things it can keep the same', await until(kept),
       J([...d.querySelectorAll('[data-act^="shuffle"]')].map((b) => [b.textContent, b.hidden])));
     // By its swap button: a swapped panel's cell keeps the name (data-kind) of what it held first.
     const world = d.querySelector('.k-cell[data-has-swap]'), pic = world?.querySelector('canvas')?.getBoundingClientRect(), box = world?.getBoundingClientRect();
     const low = world?.querySelector('[data-hs-low] button')?.getBoundingClientRect();
     check('*** the map fills its whole panel, and its buttons are over it ***', !!pic && Math.abs(pic.width - box.width) <= 4 && Math.abs(pic.height - box.height) <= 4
       && low.top > pic.top && low.bottom <= pic.bottom + 1, J([pic, box, low]));
+    // It opens on something new each time, and a few have nothing else from close to their time (5 of 257 on 2026-12-27), so this opens one that has.
+    const theirs = f.contentWindow.hub, busy = theirs?.all().find((x) => x.item.place && alsoThen(theirs.all(), x.item).length);
+    if (busy) theirs.open(busy.item.id);
+    await until(() => d.querySelector('.hs-also'));
     const blurb = d.querySelector('.hs-also'), look = blurb && f.contentWindow.getComputedStyle(blurb);
-    check('what else was happening has no box behind each one', !!look && look.backgroundColor === 'rgba(0, 0, 0, 0)' && look.borderTopWidth === '0px', J([look?.backgroundColor, look?.borderTopWidth]));
+    check('what else was happening has no box behind each one', !!look && look.backgroundColor === 'rgba(0, 0, 0, 0)' && look.borderTopWidth === '0px', J([theirs?.status(), busy?.item.id, look?.backgroundColor, look?.borderTopWidth]));
     f.style.width = '1000px';
     check('a wide window has the four corners again', await until(() => lefts() === 2 && stage.scrollHeight <= stage.clientHeight + 1), J(at()));
     f.contentWindow.look?.destroy?.(); f.remove();
