@@ -138,7 +138,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
       });
       const onKey = (e) => { if (!project?.playing() || e.ctrlKey || e.metaKey) return; if (e.type === 'keydown') touch(); hand.key(e, () => { e.preventDefault(); e.stopPropagation(); }); }, letGo = () => view?.letGo();
       el.addEventListener('keydown', onKey); el.addEventListener('keyup', onKey); el.addEventListener('focusout', letGo); doc.defaultView.addEventListener('blur', letGo); offs.push(() => doc.defaultView.removeEventListener('blur', letGo));
-      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.speak = s?.speak !== false; cfg.music = ['always', 'off'].includes(s?.music) ? s.music : 'pressed'; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; look(); } };
+      const apply = (s) => { marked.set(s); for (const k of Object.keys(WALK_LIGHT_DEFAULTS)) cfg[k] = s?.[k] ?? WALK_LIGHT_DEFAULTS[k]; cfg.speak = s?.speak !== false; cfg.music = ['always', 'off'].includes(s?.music) ? s.music : 'pressed'; const next = typeof s?.what === 'string' ? s.what : ''; if (next !== what) { what = next; if (shared() && asked && ctx.othersBuilt) fetchTheirs(); else look(); } };
       marked.attach(el);
       light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), within: () => hand?.asking() || null, onAwake: () => hand?.names() });
       offs.push(bindWalk(bus, TYPE, { next: () => { touch(); light.next(); }, prev: () => { touch(); light.prev(); }, select: () => { touch(); light.select(); } }));

@@ -21,7 +21,7 @@ import { openPictureDialog } from '../picture_picker.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { swatchesHTML, describeColor, normalizeHex } from '../color_picker.js';
 import { createShades, shadeStill, SHADES, LIVE_MOST } from '../drawing_shade.js';
-import { material, materialNames, hued } from '../materials.js';
+import { material, materialNames, materialPaint, hued } from '../materials.js';
 import { flashLimit } from '../flash_limit.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
@@ -284,7 +284,7 @@ registerModule(
       const way = mix && Object.keys(WAYS).find((k) => WAYS[k][1] === mix.kind && !mix.m && mix.own && WAYS[k][2].every((v, i) => v === mix.at[i]));
       return `${part('More for the inside', `<h4>Or put this in it</h4>${mix ? '' : btn('mix', 'Two colors that go over into each other')}${btn('stuff', f?.kind === 'stuff' ? `Made of: ${esc(colorWord(f))}` : 'Something to be made of', ' aria-haspopup="dialog"')}${btn('shader', f?.kind === 'shader' ? `A shader: ${esc(SHADES[f.of] || '')}` : 'A shader', ' aria-haspopup="dialog"')}`)}${
         mix ? part('Its colors', `<h4>Its colors, one after another</h4>${mix.stops.map((x, i) => btn(`stop:${i}`, `${i + 1}: ${esc(describeColor(x[1]))}`, ` aria-pressed="${i === stopAt}"`)).join('')}${swatchesHTML({ value: mix.stops[stopAt][1], label: `Color ${stopAt + 1}`, attrs: 'data-for="stop"' })}${btn('stopadd', 'One more color', mix.stops.length > 7 ? ' disabled' : '')}${btn('stopout', 'Take this color out', mix.stops.length < 3 ? ' disabled' : '')}${Object.entries(WAYS).map(([k, w]) => btn(`way:${k}`, w[0], ` aria-pressed="${k === way}"`)).join('')}${btn('turnmix', 'The other way round')}`) : ''}${
-        f?.kind === 'stuff' ? part('Its pattern', `<h4>The color of it: ${f.color ? esc(describeColor(f.color)) : 'its own'}</h4>${swatchesHTML({ value: f.color || null, label: 'The color of it', attrs: 'data-for="stuff"' })}${f.color ? btn('stuffown', 'Its own color') : ''}${btn('big:more', 'Bigger pattern')}${btn('big:less', 'Smaller pattern')}`) : ''}${
+        f?.kind === 'stuff' ? part('Its pattern', `<h4>The color of it: ${f.color ? esc(describeColor(f.color)) : 'its own'}</h4>${swatchesHTML({ value: f.color || null, label: 'The color of it', attrs: 'data-for="stuff"' })}${f.color ? btn('stuffown', 'Its own color') : ''}${materialPaint(f.of, 'x').defs.startsWith('<pattern') ? `${btn('big:more', 'Bigger pattern')}${btn('big:less', 'Smaller pattern')}` : ''}`) : ''}${
         f?.kind === 'shader' ? '<p>It moves here. An .svg can’t carry a shader, so the picture you save has a still of it.</p>' : ''}`;
     }
     function colorHtml() {
@@ -421,7 +421,7 @@ registerModule(
       hide() { const off = !picked().every((x) => x.hidden); return make(D.changeItems(now(), picks, (x) => { const { hidden: _, ...rest } = x; return off ? { ...rest, hidden: true } : rest; }), off ? 'It is hidden, and not in the picture you save.' : 'It is seen again.'); },
       pen: () => penStart(), points: () => points(),
       mix() { const f = sample().fill, a = typeof f === 'string' && f !== 'none' ? f : f?.color || NEW_FILL, gray = /^#(..)\1\1$/.test(a); stopAt = 1; return make(D.dress(now(), picks, { fill: { kind: 'linear', at: [...WAYS.down[2]], own: true, stops: [[0, a, 1], [1, gray ? NEW_FILL : hued(a, hueOf(a) + 60), 1]] } }), 'Two colors. Pick one of them to change it.'); },
-      stopadd() { const f = sample().fill, s = f.stops, i = Math.min(stopAt, s.length - 2), n = [(s[i][0] + s[i + 1][0]) / 2, s[i][1], 1]; stopAt = i + 1; return mixed((x) => ({ ...x, stops: [...s.slice(0, i + 1), n, ...s.slice(i + 1)] }), 'One more color, between two. Pick what it is.'); },
+      stopadd() { const f = sample().fill, s = f.stops, i = Math.max(0, Math.min(stopAt, s.length - 2)), n = [(s[i][0] + (s[i + 1]?.[0] ?? 1)) / 2, s[i][1], 1]; stopAt = i + 1; return mixed((x) => ({ ...x, stops: [...s.slice(0, i + 1), n, ...s.slice(i + 1)] }), 'One more color, between two. Pick what it is.'); },
       stopout() { const i = stopAt; stopAt = Math.max(0, i - 1); return mixed((x) => ({ ...x, stops: x.stops.filter((_, k) => k !== i) }), 'That color is out.'); },
       turnmix: () => mixed((x) => ({ ...x, stops: x.stops.map((s) => [1 - s[0], s[1], s[2]]).reverse() }), 'The other way round.', 'It looks the same both ways.'),
       stuff: () => choose('What is it made of?', sample().fill?.of || '', materialNames().map((n) => [n, material(n).label]), (v) => make(D.dress(now(), picks, { fill: { kind: 'stuff', of: v, ...(short() < 250 ? { big: Math.round((short() / 500) * 100) / 100 || 0.01 } : {}) } }), `Made of: ${material(v)?.label || v}.`, 'It is that already.')),
