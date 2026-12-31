@@ -37,6 +37,7 @@
 //     CallGroups writes every name a group shows; a page never names itself). THE RECEIVING END LABELS a subtitle by the
 //     connection it came on, never by anything inside the message, so nobody can put somebody else's name on their words.
 
+import { onLoginPause } from './auth.js';
 import { iceServers, gatheringDone, WORDS_LABEL, WORDS_QUEUE_MAX, parseWords, cleanWords, STALL_MS,
   CAPTION_TYPE, CAPTION_ASK_TYPE, CAPTION_ANSWER_WORDS, parseCaption, parseCaptionAsk, ASK_KEY_RE } from './call_transport.js';
 
@@ -397,6 +398,8 @@ export function createCallGroup({
     if (had) changed();
   }
 
+  // Signed out on this browser: out of the group, and every connection in it closed (drive.js hangs up the call itself).
+  const offLogin = onLoginPause((what) => { if (what === 'left' || what === 'over') leave(); });
   return {
     /** The group's id, or null when this device is in none. */
     id: () => gid,
@@ -503,6 +506,7 @@ export function createCallGroup({
       if (destroyed) return;
       leave();
       destroyed = true;
+      offLogin();
       try { off?.(); } catch { /* gone */ }
       changeCbs.clear(); wordsCbs.clear(); refusedCbs.clear(); joinedCbs.clear(); captionCbs.clear(); askCbs.clear();
     },

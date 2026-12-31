@@ -81,6 +81,9 @@ import { RATING_DEFAULTS, levelOf } from '../rating.js';
 import { stepOf, wordOf, nameOf, subjectOf, gameOf, isHandSet, subjectMark, subjectStart, spanOf, clampStep,
   questionWindow, pickSubject, LEVEL_WORDS } from '../trivia_levels.js';   // a level for each subject (row 2.752)
 import { ensureQuizStyle } from '../quiz_view.js';
+import { questionsFromRead, readIds } from '../fact_questions.js';   // questions from what was read (2026-12-30)
+import { sharedResearch } from '../research_load.js';
+import { find } from '../research_index.js';
 import { answerSourceField, answerSourceHtml, answerSourceMode, answerSourceText, ANSWER_SOURCE_DEFAULT,
          answerExplainField, answerExplainHtml, answerExplainOn, answerExplainText, ANSWER_EXPLAIN_DEFAULT } from '../answer_source.js';
 import { packsFor, packById } from '../pack_library.js';
@@ -185,6 +188,7 @@ export const DEFAULTS = {
   // always show the source when the answer is given that's on by default."). *** A question's own source, in
   // one quiet line under "Correct.", once the answer is given. 'on' | 'all' (also says "common knowledge") |
   // 'off'. Every choice is argued in ../answer_source.js.
+  readEvery: 5,
   showSource: ANSWER_SOURCE_DEFAULT,
   // *** "SAY WHY AFTER THE ANSWER", ON BY DEFAULT (2026-10-04). *** The item's own `explain` sentence, under
   // "Correct." and above the source line, once the answer is given. Argued in ../answer_source.js. Read aloud
@@ -648,6 +652,12 @@ const SETTINGS = [
     level: 'standard',
     options: [{ value: 5, label: '5' }, { value: 10, label: '10' },
               { value: 15, label: '15' }, { value: 20, label: '20' }] },
+  // FROM WHAT WAS READ (Mike, 2026-12-30; ../fact_questions.js): a place kept in the round for one, when there is one not asked yet. One in five
+  // by default, argued: FOR more, it is what somebody just learned; AGAINST, the packs hold thousands of questions on everything else, and a
+  // round of ten with two of these is still that round. Only in a round dealt by level, as every pack's is.
+  { key: 'readEvery', label: 'Questions from facts you have read', kind: 'choice', default: 5, level: 'standard',
+    options: [{ value: 0, label: 'None' }, { value: 10, label: '1 in 10' }, { value: 5, label: '1 in 5' }, { value: 3, label: '1 in 3' }],
+    note: 'From the facts, words, and quotes somebody here opened with a press and left up to read. Ones that came by themselves are not asked.' },
   // *** NO QUESTION AGAIN UNTIL THE POOL IS USED UP (row 2.173, ../asked_memory.js). *** How many each player's memory
   // keeps. Default 1,000, argued: FOR more (every question, ever): no repeat even after the new packs (about 2,000
   // questions) are all asked. AGAINST, and it decides it: the row is rewritten after every answer (8 bytes a question),
@@ -893,6 +903,7 @@ registerModule(
     let ladderStore = null;
     let levelled = false;
     let roundPool = [];
+    let readRows = [];           // questions from what was read (fact_questions.js), the newest read first
     let ladderBank = [];
     let idOf = new Map();
     // A LEVEL FOR EACH SUBJECT (row 2.752, ../trivia_levels.js): each subject in this bank, `game` -> { label, span }, and the
@@ -1558,6 +1569,28 @@ registerModule(
       const pick = pickNear(g.list, { lo: g.win.lo, hi: g.win.hi, avoid, never, rand, poolOf: (c) => c.item?.pool || '' });
       return pick ? pick.item : null;
     }
+    /** The place in the round kept for one from what was read, and one this player has not been asked; or null, and the round goes on as ever. */
+    function readNext() {
+      const every = Math.floor(Number(cfg.readEvery ?? DEFAULTS.readEvery) || 0);
+      if (!(every > 0) || !readRows.length || at % every !== every - 1) return null;
+      const p = ladder.currentPlayer(), sitting = seenBy[p.id];
+      const never = new Set(deck.filter(Boolean).map((b) => idFor(b)));
+      return candidates(readRows).find((c) => !never.has(c.id) && !sitting?.has(c.id) && !asked?.has(p.id, c.id))?.item || null;
+    }
+    /** What was read, looked up again as a round starts, so a fact read a minute ago can be in the next one. The facts themselves are fetched
+     *  only when something was read. A look that fails leaves the round as it was. */
+    async function lookAtRead() {
+      if (dead || !ledger || !(Number(cfg.readEvery ?? DEFAULTS.readEvery) > 0)) return;
+      try {
+        await ledger.load();
+        if (dead || !ledger) return;       // closed while it loaded: destroy() has let the ledger go
+        const events = ledger.events();
+        if (!readIds(events).length) return;
+        const index = await (ctx.getResearch || sharedResearch)();
+        // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
+        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'] }).filter((x) => !x.content));
+      } catch (err) { console.error('trivia: what was read', err); }
+    }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").
     function dealToLadder(row) {
       const id = idFor(row);
@@ -1586,7 +1619,7 @@ registerModule(
       if (count) askedCount += 1;
       at = Math.max(0, Math.min(deck.length - 1, i));
       if (levelled && ladder) {
-        if (!deck[at]) deck[at] = pickNext();
+        if (!deck[at]) deck[at] = readNext() || pickNext();
         if (deck[at]) dealToLadder(deck[at]);
       }
       q = makeQuestion(deck[at], bank, { choices: cfg.choices, rand });
@@ -1895,6 +1928,7 @@ registerModule(
     }
 
     function newRound() {
+      lookAtRead();
       // Only what's unlocked goes in the deck. Same threshold Word Forge uses (`>= 4`) before
       // falling back to the whole bank -- a round built from fewer than four open questions
       // reads as broken rather than as a level gate, so an under-populated open set plays the
@@ -1988,7 +2022,8 @@ registerModule(
         try {
           ladder = createAdaptiveSession({
             cfg: () => ({ ...cfg, review: 'off', aiWrite: 'off' }),
-            bankFor: (game) => (game && game !== GAME ? ladderBank.filter((b) => b.game === game) : ladderBank),
+            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
+              return game && game !== GAME ? all.filter((b) => b.game === game) : all; },
             spanFor: (game) => subjects.get(game)?.span || spanAll(),
             levelName: (n, game) => nameOf(clampStep(n, subjects.get(game)?.span || spanAll())),
             store, rand, now,

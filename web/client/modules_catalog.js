@@ -377,7 +377,8 @@ export const CATALOG = [
     group: 'comfort',
     use: 'touch',
     lead: 'The lights, the fan, the TV: big buttons for the things in your Home Assistant.',
-    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked.',
+    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked. '
+      + 'The panel lists the steps the first time you open it.',
     why: 'One press turns on a lamp or makes the TV quieter, with a switch, a touch or a pointer, and it says what it did.',
   },
   // story (2026-10-12): Story time. `watch`: it turns its own pages by default, so somebody who can only watch hears the
@@ -468,7 +469,7 @@ export const CATALOG = [
     needs: 'A place, typed once in its settings. It can be a town, or a latitude and longitude (the two numbers that mark a spot on '
       + 'a map). The place is sent to Open-Meteo, a free weather service. Nothing is sent until a place is set.',
     why: 'A window on the day outside, with the words next to every picture. A touch, or one press of '
-      + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is.',
+      + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is. The days can also be people, dressed for how warm it will be, with the temperature on their shirts.',
   },
   // what_to_wear (game jam, round two, 2026-12-24): the Weather panel's reading, turned into clothes.
   {
@@ -626,8 +627,8 @@ export const CATALOG = [
     group: 'ai',
     use: 'watch',
     lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
-    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on your own computer.',
-    why: 'An idle picture where the work is real. With the device team on your computer, each AI open there has a cubicle. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
+    needs: 'Something connected to it: any number from another panel can be a station’s progress, or the device team on the computer where your AIs work.',
+    why: 'An idle picture where the work is real. With the device team on the computer where your AIs work, each AI open there has a cubicle, on every screen of your account. The room fills the panel, whatever its shape. Each station shows how far its job has got, the worker whose turn it '
       + 'is stands at the one thing they share, and a worker with nothing to do rests at the break table. Choose an office, '
       + 'a village or a farm.',
   },
@@ -1846,7 +1847,9 @@ export const CATALOG = [
     why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs, buttons, LEDs and buzzers in a breadboard. The electricity is '
       + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs six small '
       + 'programs, and shows the code for each. One project lights up a path for a board game, square by square, with a parts '
-      + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'list for the real one. Find the fault gives you a circuit that does not work and a meter to find out why. '
+      + 'A panel can show one circuit on its own, or only its lights. '
+      + 'It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
   // Row 2.876 (2026-12-28): the volume of each panel, side by side.

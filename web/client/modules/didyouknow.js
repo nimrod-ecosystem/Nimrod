@@ -22,7 +22,7 @@ import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { arrive } from '../page_motion.js';
 import { createPorts } from '../ports.js';
-import { find, itemLine, proverbOf, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
+import { find, itemLine, proverbOf, sayingOf, writtenAs, inLanguage, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
@@ -185,9 +185,10 @@ export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote>`
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
   } else if (item.kind === 'proverb') {
-    body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
-      + (item.original ? `<p class="dyk-example" data-dyk-original>“${esc(item.original)}”</p>` : '')
-      + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(item.means)}</p>` : '')
+    const was = writtenAs(item);
+    body = `<blockquote class="dyk-text">“${esc(sayingOf(item))}”</blockquote><p class="dyk-who" data-dyk-people>${esc(proverbOf(item))}</p>`
+      + (was ? `<p class="dyk-example" data-dyk-original>In its own words: <span translate="no">“${esc(was)}”</span></p>` : '')
+      + (item.means ? `<p class="dyk-when" data-dyk-means>What it means: ${esc(inLanguage(item.means))}</p>` : '')
       + (item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : '');
   } else if (item.kind === 'verse') {
     body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>${item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : ''}`;
@@ -236,7 +237,7 @@ export function cardWords(item) {
       .filter(Boolean).map((t) => String(t).replace(/\.\s*$/, '')).join('. ') + '.';
   }
   if (item.kind === 'verse') return `${item.text} ${item.reference}.`;
-  if (item.kind === 'proverb') return [item.text, `${proverbOf(item)}.`, item.means].filter(Boolean).join(' ');
+  if (item.kind === 'proverb') return [sayingOf(item), `${proverbOf(item)}.`, inLanguage(item.means)].filter(Boolean).join(' ');
   const line = itemLine(item).replace(/[“”]/g, '');
   return item.kind === 'fact' && item.trueAsOf ? `${line} As of ${asOfWords(item.trueAsOf)}.` : line;
 }

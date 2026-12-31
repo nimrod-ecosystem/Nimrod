@@ -1641,7 +1641,8 @@ class _Store:
                             "when somebody leaves a note on one of your screens"),
         "team_keys":       ("Only for the person who runs this site: the name of each AI helper that asked to join their team "
                             "room, when it asked, whether it was let in and when it was last there, and a scrambled copy of "
-                            "its key. The key opens that room and nothing else.", False,
+                            "its key. The key opens that room and nothing else. If one connection was opened to all of their "
+                            "AIs: the names those gave, and when each was last there.", False,
                             "when the person who runs the site connects an AI helper"),
         "team_posts":      ("Only for the person who runs this site: the short posts they and their AI helpers write to each "
                             "other about the work: the words, who wrote them and when. A post that person's own computer has "
@@ -1728,7 +1729,8 @@ class _Store:
                             "list of your screens can say which one has gone quiet), what it is set to show "
                             "and what it says it can show (a device such as the Core Ink: "
                             "Did you know, Brick breaker; a screen turned on to be sent modules: any module), and, for a "
-                            "controller, which program it runs and which one you asked it to install. Only a scrambled "
+                            "controller, which program it runs and which one you asked it to install. For a screen: which person it "
+                            "is for, whether it is kept for only them, and a change you asked for that it has not made yet. Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -2071,7 +2073,7 @@ class _Store:
         handed to the page or compared in it."""
         with self._tx() as cur:
             cur.execute(self._q(
-                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want FROM device_keys WHERE user_id=? "
+                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want, person_now, person_want FROM device_keys WHERE user_id=? "
                 "ORDER BY created_at"), (user_id,))
             rows = cur.fetchall()
         mine = set(self._key_forms(presented_key or ""))
@@ -2084,7 +2086,9 @@ class _Store:
                  "any_module": self._can_show_any(r[5]),
                  # (2026-12-27) What a controller said it runs (None: not one, or it has not said) and what it was asked to
                  # install ("" = nothing). device_updates.py.
-                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or ""}
+                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or "",
+                 # (row 2.923) Who a browser screen said it is for (None: it has not said), and who it was asked to be for.
+                 "person": self._json_dict(r[8]), "person_want": self._json_dict(r[9])}
                 for r in rows]
 
     # `can_show` is stored as JSON: a list of {id, label} (a device that carries its own, the Core Ink), or (2026-12-10)
@@ -2110,6 +2114,51 @@ class _Store:
     @classmethod
     def _can_show_any(cls, raw) -> bool:
         return cls._can_show_parsed(raw)[1]
+
+    @staticmethod
+    def _json_dict(raw):
+        try:
+            got = json.loads(raw) if raw else None
+        except (ValueError, TypeError):
+            return None
+        return got if isinstance(got, dict) else None
+
+    # ---- who a screen is for (row 2.923; client/screen_person.js argues it) ----
+    # Two columns, as a controller's program has: `person_now` is what the screen says, `person_want` what somebody asked for.
+    def screen_person(self, key: str, person_id: str, locked: bool, done: str = "") -> dict | None:
+        """A screen, by its own key, says who it is for, and which order it has finished with. The answer: what it was asked
+        to be, {"want": None} when nothing is waiting. None when the key is not a screen's."""
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("SELECT person_want FROM device_keys WHERE key=?"), (form,))
+                r = cur.fetchone()
+                if r is None:
+                    continue
+                want = self._json_dict(r[0])
+                if want and done and want.get("n") == done:
+                    # Only that order: one asked for meanwhile stays.
+                    cur.execute(self._q("UPDATE device_keys SET person_want=NULL WHERE key=? AND person_want=?"), (form, r[0]))
+                    want = None
+                cur.execute(self._q("UPDATE device_keys SET person_now=?, last_seen=? WHERE key=?"),
+                            (json.dumps({"id": person_id, "lock": bool(locked)}), _now(), form))
+                return {"want": want}
+        return None
+
+    def set_screen_person(self, user_id: str, key_id: str, want: dict | None) -> str:
+        """Ask a screen on this account to be for somebody (None = never mind). 'ok', 'unknown' (no such screen here), or
+        'cannot' (it has not said who it is for, so it would never hear this: a controller, or a page from before this)."""
+        if not key_id:
+            return "unknown"
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT key, person_now FROM device_keys WHERE user_id=?"), (user_id,))
+            hit = next((r for r in cur.fetchall() if str(r[0])[-8:] == key_id), None)
+            if hit is None:
+                return "unknown"
+            if want and hit[1] is None:
+                return "cannot"
+            cur.execute(self._q("UPDATE device_keys SET person_want=? WHERE key=? AND user_id=?"),
+                        (json.dumps(want) if want else None, hit[0], user_id))
+            return "ok"
 
     # ---- what a device shows (2026-12-09; Mike: "select which Nimrod module/dashboard shows on it from another
     # device logged into Nimrod") ----
@@ -2903,6 +2952,9 @@ class _Store:
         with self._tx() as cur:
             cur.execute(self._q(f"SELECT {self._TEAM_COLS} FROM team_keys WHERE account_id=? ORDER BY created_at, id"), (account,))
             return [dict(zip(self._TEAM_COLS.split(", "), r)) for r in cur.fetchall()]
+
+    def team_name(self, account: str, member_id: str) -> str:
+        return next((m["name"] for m in self.team_members(account) if m["id"] == member_id), "")
 
     def team_let_in(self, account: str, member_id: str) -> bool:
         with self._tx() as cur:
@@ -3881,7 +3933,7 @@ class SQLiteStore(_Store):
             # What a device shows (2026-12-09): nullable, undefaulted. NULL `shows` is the device's own choice, what
             # every device did; NULL `can_show` is a device that has not said (every browser screen, for now).
             dkcols = {r[1] for r in self._conn.execute("PRAGMA table_info(device_keys)")}
-            for col in ("shows", "can_show", "firmware", "firmware_want"):
+            for col in ("shows", "can_show", "firmware", "firmware_want", "person_now", "person_want"):
                 if col not in dkcols:
                     self._conn.execute(f"ALTER TABLE device_keys ADD COLUMN {col} TEXT")
             # Media sources predate the person layer entirely. NULLABLE with NO default, so
@@ -4159,6 +4211,8 @@ class PostgresStore(_Store):
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware_want TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS person_now TEXT",   # row 2.923
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS person_want TEXT",
 
             "CREATE TABLE IF NOT EXISTS media_sources (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, base_url TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, "

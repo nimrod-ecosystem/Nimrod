@@ -1,0 +1,121 @@
+// school_day.js — HOW MUCH OF TODAY'S LEARNING IS DONE, in minutes, whatever the learning was. Pure: no DOM, no network.
+//
+// Mike, 2026-12-30: "You want like a point to be like a minute ... so it's universal", and "I don't want it to be strictly based on the
+// time spent ... I would rather count like a correct question for math for like a minute." And of Word Hands: "you would get like 100
+// points in like one game ... that would be like more than a quarter of your school day."
+//
+// CHECKED FIRST: points.js already says a point is a minute, and the Focus timer, algebra, Word Forge and a lesson's transcript write
+// `minutes` on what they pay. Word Hands, Trivia, the other word games and Did you know pay School points with no minutes, so the hours
+// bar never saw them. Nothing let somebody mark time by hand except a whole task list that has no minutes in it.
+//
+// THE RATE IS READ, NEVER WRITTEN. What a game paid stays as it was paid; a rate says how many minutes one of its points counts for when
+// the day is added up. So a rate can be changed at any time, and days already played follow it. AGAINST: last week's bar moves when a
+// rate does. FOR: the first rates are guesses, and a wrong one should not be stuck in the record.
+//
+// WHAT COUNTS: School points only (an arcade game's are Play and never count), and never a chore, a quest's extra or a purchase.
+//
+// MARKED TIME IS TAKEN AT SOMEBODY'S WORD. AGAINST: it can be made up. FOR: a book leaves no other trace; each one is in the Log with its
+// time, for anybody who looks after the day to see; and a timer is there for whoever wants one (the Focus timer counts by itself).
+// A mistake is taken back by an entry of the opposite amount (points.js `undoneIds`): the log keeps both.
+
+import { SCHOOL_TYPE, dayKey, pointsEvents, pointsValue, undoneIds, undoTag } from './points.js';
+import { WORD_GAMES } from './quest_goals.js';
+
+export const MARK_SOURCE = 'marked';
+export const MARK_TAG = 'marked';
+
+// EACH STARTING RATE, ARGUED (minutes for one point), and each is a setting:
+//   math    1     Mike's own: a right answer is about a minute.
+//   facts   1     Mike's own: "give that a point".
+//   words   1     what Word Forge has recorded since it was built. A word found or spelled is quicker than a math problem; AGAINST a
+//                 lower rate: it would shrink hours already on the bar.
+//   trivia  0.5   a question is answered in 10 to 20 seconds; half a minute pays for knowing it without making it the quickest day.
+//   hands   0.25  Mike: about 100 points in a 20 minute game. A quarter makes that game 25 minutes: a little more than it took.
+export const RATE_STEPS = Object.freeze([0, 0.1, 0.25, 0.5, 1, 2]);
+export const RATES = Object.freeze([
+  { id: 'math', key: 'rateMath', label: 'Algebra', sources: ['algebra'], rate: 1 },
+  { id: 'words', key: 'rateWords', label: 'Word games', sources: WORD_GAMES, rate: 1 },
+  { id: 'hands', key: 'rateHands', label: 'Word Hands', sources: ['word_hands'], rate: 0.25 },
+  { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia'], rate: 0.5 },
+  { id: 'facts', key: 'rateFacts', label: 'Did you know', sources: ['didyouknow'], rate: 1 },
+].map(Object.freeze));
+const OTHER_NAMES = Object.freeze({ sprint: 'Focus timer', lessons: 'Lessons', [MARK_SOURCE]: 'Marked' });
+
+// Data, like the task list: a saved `learning` list of names replaces it.
+export const DEFAULT_LEARNING = Object.freeze(['Reading', 'Learning video', 'Class or course', 'Writing', 'Project', 'Something else']);
+// From one short chapter to an hour. Longer is marked twice, so one slip of a finger is an hour at most.
+export const MARK_MINUTES = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
+
+const rateWords = (r) => (r === 0 ? 'Do not count them' : r >= 1 ? `1 point is ${r} ${r === 1 ? 'minute' : 'minutes'}` : `${Math.round(1 / r)} points are 1 minute`);
+export const DAY_HOURS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
+export const DAY_SETTINGS = [
+  { key: 'schoolDay', label: 'School day: show how much is done today', kind: 'toggle', default: true, level: 'essential', onLabel: 'Yes', offLabel: 'No' },
+  { key: 'hoursPerDay', label: 'School day: hours of learning in a day', kind: 'choice', default: 4, level: 'essential',
+    options: DAY_HOURS.map((n) => ({ value: n, label: `${n} ${n === 1 ? 'hour' : 'hours'}` })) },
+  ...RATES.map((r) => ({ key: r.key, label: `School day: what ${r.label} points count for`, kind: 'choice', default: r.rate, level: 'standard',
+    options: RATE_STEPS.map((v) => ({ value: v, label: rateWords(v) })) })),
+];
+
+/** The settings in force, from the panel's saved row. PURE. */
+export function dayConfig(s = {}) {
+  const num = (v, d) => (v != null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
+  const hours = num(s?.hoursPerDay, 4);
+  const learning = (Array.isArray(s?.learning) ? s.learning : []).map((x) => String(x ?? '').trim()).filter(Boolean);
+  return { show: s?.schoolDay !== false, hours: hours > 0 ? hours : 4, learning: learning.length ? learning : [...DEFAULT_LEARNING],
+    rates: Object.fromEntries(RATES.map((r) => [r.id, num(s?.[r.key], r.rate)])) };
+}
+
+/** How many minutes of learning one entry counts for. PURE. */
+export function creditOf(ev, rates = dayConfig().rates) {
+  const d = ev?.data || {};
+  const value = pointsValue(ev);
+  if (d.type !== SCHOOL_TYPE || !(value > 0)) return 0;
+  const group = RATES.find((r) => r.sources.includes(d.source));
+  if (group) return value * rates[group.id];
+  const m = Number(d.minutes);
+  return Number.isFinite(m) && m > 0 ? m : 0;
+}
+
+/** Minutes of learning since `sinceMs`, by the same rule as the day's. PURE. */
+export function minutesSince(events, cfg, sinceMs) {
+  const all = pointsEvents(events), gone = undoneIds(all);
+  return all.filter((e) => !gone.has(e.id) && new Date(e.created_at).getTime() >= sinceMs).reduce((n, e) => n + creditOf(e, cfg.rates), 0);
+}
+
+const nameFor = (d) => (d.source === MARK_SOURCE ? d.subject || d.note : RATES.find((r) => r.sources.includes(d.source))?.label) || OTHER_NAMES[d.source] || d.source;
+/** One day: { minutes, need, left, share (0 to 1), parts: [{ name, minutes }] most first, marked: [{ id, what, minutes, at }] newest first }. PURE. */
+export function schoolDay(events, cfg, day) {
+  const all = pointsEvents(events), gone = undoneIds(all);
+  const parts = new Map(), marked = [];
+  let minutes = 0;
+  for (const e of all) {
+    if (dayKey(e.created_at) !== day || gone.has(e.id)) continue;
+    const m = creditOf(e, cfg.rates);
+    if (!(m > 0)) continue;
+    minutes += m;
+    const name = nameFor(e.data);
+    parts.set(name, (parts.get(name) || 0) + m);
+    if (e.data.source === MARK_SOURCE && e.id != null) marked.unshift({ id: e.id, what: name, minutes: m, at: e.created_at });
+  }
+  const need = Math.round(cfg.hours * 60);
+  return { minutes, need, left: Math.max(0, need - minutes), share: Math.min(1, minutes / need),
+    parts: [...parts].map(([name, n]) => ({ name, minutes: n })).sort((a, b) => b.minutes - a.minutes), marked };
+}
+
+/** The last time marked by hand, on any day: { what, minutes } or null. Offered again, so the usual half hour of reading is one press. PURE. */
+export function lastMarked(events) {
+  const all = pointsEvents(events), gone = undoneIds(all);
+  const e = all.filter((x) => x.data?.source === MARK_SOURCE && Number(x.data.minutes) > 0 && x.created_at && !gone.has(x.id)).at(-1);
+  return e ? { what: nameFor(e.data), minutes: Number(e.data.minutes) } : null;
+}
+
+/** What the ledger is given for time marked by hand, and to take one back. A minute is a point. */
+export const markAward = (what, minutes) => ({ amount: minutes, type: SCHOOL_TYPE, minutes, subject: what, source: MARK_SOURCE, tags: [MARK_TAG], note: what });
+export const unmarkAward = (m) => ({ amount: -m.minutes, type: SCHOOL_TYPE, source: MARK_SOURCE, tags: [MARK_TAG, undoTag(m.id)], note: `Taken back: ${m.what}` });
+
+/** "45 minutes", "1 hour 5 minutes". Whole minutes, rounded down: it never says more is done than is. */
+export function sayMinutes(n) {
+  const all = Math.max(0, Math.floor(Number(n) || 0)), h = Math.floor(all / 60), m = all % 60;
+  const w = (v, s) => `${v} ${s}${v === 1 ? '' : 's'}`;
+  return h ? `${w(h, 'hour')}${m ? ` ${w(m, 'minute')}` : ''}` : w(m, 'minute');
+}

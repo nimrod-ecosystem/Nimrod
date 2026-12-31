@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import re
 from pathlib import Path
 
@@ -25,6 +26,7 @@ LIST_FILE = 'blocked-names.txt'
 REPO_LIST = Path(__file__).resolve().parents[2] / '.git' / 'info' / 'nimrod-blocked-names'
 TEAM_PATH = '/api/team'
 KEY_HEADER = 'X-Team-Key'       # = team_room.py KEY_HEADER (test_helper.py holds them equal)
+NAME_HEADER = 'X-Team-Name'     # = team_connections.py NAME_HEADER, the same way
 
 
 def read_keys(d: Path | None = None) -> dict:
@@ -45,6 +47,18 @@ def write_keys(keys: dict, d: Path | None = None) -> None:
 def key_for(name, d: Path | None = None) -> tuple[str, dict] | None:
     want = ' '.join(str(name or '').split()).casefold()
     return next(((n, k) for n, k in read_keys(d).items() if n.casefold() == want), None)
+
+
+def shared_key(d: Path | None = None) -> tuple[str, dict] | None:
+    """This computer's one key, for every AI on it (row 2.919), or None."""
+    return next(((n, k) for n, k in read_keys(d).items() if k.get('many') is True), None)
+
+
+def computer_name() -> str:
+    """This computer's name as the room takes one: letters, numbers and hyphens, 24 at most. Windows' own is often a code, but it
+    is what the person sees in its settings."""
+    name = re.sub(r'[^A-Za-z0-9-]+', '-', platform.node()).strip('-')[:24].strip('-')
+    return name if re.match(r'[A-Za-z]', name) else 'This computer'
 
 
 def blocked_words(d: Path | None = None, repo_list: Path = REPO_LIST) -> list[str] | None:

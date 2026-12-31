@@ -461,6 +461,17 @@
    "text": "Patien' man dribe jackass.",
    "people": "Jamaican",
    "note": "Written down in Jamaican Creole by William C. Bates.",
+   "plain": {
+    "en": "A patient man drives a donkey."
+   },
+   "means": {
+    "en": "The quickest way is not always the best way. Patience pays off."
+   },
+   "means_source": {
+    "url": "https://jamaicans.com/jamaican-proverbs-on-patience/",
+    "title": "Jamaican Proverbs on Patience",
+    "publisher": "Jamaicans.com"
+   },
    "sources": [
     {
      "url": "https://archive.org/details/jstor-532992",
@@ -510,7 +521,17 @@
    "text": "Tek time watch ants, you see how him mek.",
    "people": "Jamaican",
    "note": "Written down in Jamaican Creole by William C. Bates.",
-   "means": "Anything can be learned by watching closely, even how an ant is made.",
+   "plain": {
+    "en": "Take time to watch ants, and you see how they are made."
+   },
+   "means": {
+    "en": "Anything can be learned by watching closely, even how an ant is made."
+   },
+   "means_source": {
+    "url": "https://archive.org/details/jstor-532992",
+    "title": "Creole Folk-Lore from Jamaica, Journal of American Folk-Lore",
+    "publisher": "JSTOR Early Journal Content"
+   },
    "sources": [
     {
      "url": "https://archive.org/details/jstor-532992",
@@ -1060,6 +1081,17 @@
    "text": "As lang lives the merry man as the sad.",
    "people": "Scottish",
    "note": "Collected by Alexander Hislop, in Edinburgh.",
+   "plain": {
+    "en": "The merry man lives as long as the sad one."
+   },
+   "means": {
+    "en": "Be merry: worrying pays for nothing."
+   },
+   "means_source": {
+    "url": "https://www.gutenberg.org/ebooks/10336",
+    "title": "The Two Angry Women of Abington, a play of 1599",
+    "publisher": "Project Gutenberg"
+   },
    "sources": [
     {
      "url": "https://www.gutenberg.org/ebooks/26150",
@@ -1109,6 +1141,17 @@
    "text": "A sma' leak will sink a great ship.",
    "people": "Scottish",
    "note": "Collected by Alexander Hislop, in Edinburgh.",
+   "plain": {
+    "en": "A small leak will sink a great ship."
+   },
+   "means": {
+    "en": "Small things add up to a great loss. Benjamin Franklin said it of small expenses."
+   },
+   "means_source": {
+    "url": "https://www.gutenberg.org/ebooks/43855",
+    "title": "Benjamin Franklin’s The Way to Wealth",
+    "publisher": "Project Gutenberg"
+   },
    "sources": [
     {
      "url": "https://www.gutenberg.org/ebooks/26150",

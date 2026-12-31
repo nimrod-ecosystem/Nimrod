@@ -57,6 +57,7 @@ import { selectionFor, renderOptions } from '../edit_mode.js';
 import { VIEWS, MOVES } from '../orbit3d.js';
 import { SIZES, TURN_STEP, nextSize, nextTurn, freeSize, freeTurn, addThing, removeThing, changeThing, keepIn, openSpot, thingIn, tintRoom, sizeOf, BODY } from '../world_place.js';
 import { shelf, forWall, canHue, hasLight, canBody, bodyOf, createMaker } from '../world_things.js';
+import { newWords } from '../browser_translate.js';
 
 export const MAKER_TYPES = Object.freeze({ view: 'module_maker', things: 'maker_things', numbers: 'maker_numbers', wires: 'maker_wires' });
 /** What Numbers shows for a thing: [{ key, label, value, step, min, max, unit }]. Pure. */
@@ -601,7 +602,7 @@ function make(type, pane) {
       if (home) { (side && home === sideName ? side : only).act(a, rest[0], rest[1]); return; }
       (DO[a] || hand?.acts[a])?.(rest.join(':'));
     });
-    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && p.textContent !== t) p.textContent = t; };
+    const say = (t) => { said = t; const p = el?.querySelector('[data-said]'); if (p && newWords(p, t)) p.textContent = t; };
     const DO = {
       play() { hand.play(); }, stop() { project.stop(); }, undo() { project.undo(); }, redo() { project.redo(); },
       side(name) { side?.destroy?.(); side = null; sideName = sideName === name ? '' : name; bars(); },

@@ -36,6 +36,7 @@ import { mountVerseMore } from '../verse_more.js';
 import { linksOpenHere } from '../page_links.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 import { toPlace } from '../to_place.js';
+import { createFactPoints } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
 import { createAfterWait } from '../advance.js';
 import { createPlayReporter, gameIdleMsOf } from '../game_start.js';
 
@@ -67,9 +68,19 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
     let walk = null;
     const bar = barred ? createMarkedButtons(ctx, { picked: true, moves: Object.values(walkVerbs(type)), onCarry: () => sized(p) }) : null;
     const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { return ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
+    // A POINT FOR ONE OPENED BY A PRESS, on whichever of the panels was pressed, by the Did you know panel's rule (fact_points.js): up for a
+    // few seconds, once for each. Anything else that changes what is open (the slideshow, another panel) ends the wait.
+    const facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, setTimer: ctx.setTimer, clearTimer: ctx.clearTimer });
+    let reading = null;
+    const still = () => { if (reading && hub.current()?.id !== reading) { reading = null; facts.closed(); } };
+    p.press = (fn, again = false) => {
+      const was = hub.current()?.id, out = fn(), it = hub.current();
+      if (it && (again || it.id !== was)) { reading = it.id; facts.opened(it); }
+      return out;
+    };
     const touch = () => hub.touch(), TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
-    const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) { act(p, b.dataset.hsAct, b); } };
+    const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) p.press(() => act(p, b.dataset.hsAct, b), b.dataset.hsAct === 'say'); };
     return {
       ...bar?.impl,
       init() {
@@ -81,7 +92,7 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
         for (const v of Object.values(walkVerbs(type))) offs.push(bus.subscribe(v, touch));
         mount.addEventListener('click', onClick);
         words.load().then(() => hub.setWords(words.get()));
-        offs.push(words.subscribe(() => hub.setWords(words.get())), hub.subscribe(redraw));
+        offs.push(words.subscribe(() => hub.setWords(words.get())), hub.subscribe(redraw), hub.subscribe(still));
         walk = createControlWalk(mount);
         offs.push(bindWalk(bus, type, walk));
         let was = settings ? settings(p) : JSON.stringify(p.row());
@@ -99,11 +110,11 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
       destroy() {
         for (const e of TOUCHES) mount.removeEventListener(e, touch, true);
         for (const off of offs) { try { off(); } catch { /* gone */ } }
-        bar?.destroy(); gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
+        facts.destroy(); bar?.destroy(); gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
         try { words.destroy(); } catch { /* gone */ }
         mount.innerHTML = '';
       },
-      shuffle: () => shuffleOn(hub),
+      shuffle: () => { const s = shuffleOn(hub); return { ...s, go: () => p.press(s.go) }; },
       __probe: () => ({ open: hub.current()?.id || null, choice: hub.choice(), ...hub.where() }),
     };
   };
@@ -358,7 +369,7 @@ registerModule(
         <div class="fills-over fills-low" data-hs-low><p class="vm-small words-over">${esc(MAP_CREDIT)}</p><div class="dyk-bar" data-bar-has>${button('prev', 'Earlier place', ' data-bar data-bar-key="prev" data-bar-does="prev"')}${button('next', 'Later place', ' data-bar data-bar-key="next" data-bar-does="next"')}${button('in', 'Zoom in', ' data-bar data-bar-key="in"')}${button('out', 'Zoom out', ' data-bar data-bar-key="out"')}${button('center', 'Center', ' data-bar="Center" data-bar-key="center" title="put the place that is open back in the middle"')}</div></div></div>`;
       p.map = createWorldMap(p.mount.querySelector('[data-hs-world]'), { places: [], fetchImpl: p.ctx.fetch, style: p.row().mapStyle,
         fill: true, under: () => p.mount.querySelector('[data-hs-low]')?.offsetHeight || 0,
-        onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.hub.open(to); } });
+        onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.press(() => p.hub.open(to)); } });
       p.offPlace = p.hub.onPlace(() => p.map?.center());
       p.map.ready.then((ok) => { if (!ok && p.map) p.noLand = true; if (!ok && p.map) p.redraw(); });
     },

@@ -49,7 +49,7 @@
 /* The "hearing you" mark (row 2.401 b, a setting, off by default): a small dot at the top right while the microphone
    hears somebody talking. Solid, theme colours, no motion when the person or the system asks for none. */
 .listen-hear{
-  position:fixed;top:16px;right:16px;
+  position:fixed;top:22px;right:68px;   /* beside the microphone in the corner (voice_mark.js) */
   z-index:calc(var(--z-menus) + 50);
   pointer-events:none;
   width:20px;height:20px;border-radius:50%;box-sizing:border-box;

@@ -38,6 +38,7 @@ import { createOrbit, flatView } from './orbit3d.js';
 import { createSelect, modeHtml, selectHtml } from './brick_select.js';
 import { HANDLES3D } from './handles3d.js';
 import { PART_GROUPS, groupOf, partSpec, drawPart } from './brick_parts.js';
+import { newWords } from './browser_translate.js';
 
 const STYLE_ID = 'brick-builder-style';
 const CSS = `
@@ -227,7 +228,7 @@ export function mountBuilderView(host, opts = {}) {
   }) : null;
 
   const stops = () => [...root.querySelectorAll('[data-act]')].filter((b) => !b.hidden && !b.disabled && !b.closest('[hidden]'));
-  function tell(text) { say = text; if (sayEl && sayEl.textContent !== text) sayEl.textContent = text; }
+  function tell(text) { say = text; if (sayEl && newWords(sayEl, text)) sayEl.textContent = text; }
 
   function render() {
     if (dead) return;

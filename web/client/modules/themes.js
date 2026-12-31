@@ -43,6 +43,7 @@ import { listThemes, applyTheme, DEFAULT_THEME } from '../theme.js';
 import { watchMyThemes } from '../custom_themes.js';
 import { mountThemeEditor } from '../theme_editor.js';
 import { followPerson } from '../person_known.js';
+import { MENU_TAB_TOPIC } from '../actions.js';
 
 export const THEMES_TYPE = 'themes';
 export const THEMES_TITLE = 'Themes';
@@ -149,6 +150,7 @@ registerModule(
       theirs.then(() => { if (torn || mineFor !== (pid || null)) return null; drawBar(); return showList(); }).catch((err) => console.error('themes: the list', err));
     }
 
+    const signsHere = () => { try { return ctx.personSign?.here?.() === true; } catch { return false; } };
     function drawBar() {
       const bar = rootEl?.querySelector('[data-themes-bar]');
       if (!bar) return;
@@ -166,7 +168,9 @@ registerModule(
         ...own.map((d) => button(`Change “${d.label}”`, 'data-themes-edit', d.id)),
         // Undo and Redo for a screen with no keyboard (Ctrl+Z and Ctrl+Shift+Z on one with: kiosk.js).
         ...(mine.canUndo() ? [button('Undo the last change', 'data-themes-undo')] : []),
-        ...(mine.canRedo() ? [button('Redo', 'data-themes-redo')] : []));
+        ...(mine.canRedo() ? [button('Redo', 'data-themes-redo')] : []),
+        // The concert stage's signs say what a person types (sign_words.js): its row in the menu's Theme tab, from here too.
+        ...(signsHere() ? [button('What the signs say', 'data-themes-sign')] : []));
       if (barAt >= 0) lightBar(Math.min(barAt, bar.children.length - 1));     // drawn again: the light stays in its place
     }
     function closeList() {
@@ -229,6 +233,7 @@ registerModule(
         on(THEMES_PANEL_VERBS.prev, move('prev'));
         on(THEMES_PANEL_VERBS.select, move('select'));
         on(THEMES_PANEL_VERBS.back, move('back'));
+        on('screen/theme-picked', () => { if (!torn) drawBar(); });      // a theme with signs has a button for their words
         // THE CHOSEN THEME IS THE BACKGROUND (row 2.103, Mike 2026-10-18: "Make it so the selected theme is the
         // background. There is no need for the solid background it has."): the menu drawn here paints nothing of its
         // own, so the theme a tile sets is what shows behind the tiles (each tile keeps its own card, for reading).
@@ -237,10 +242,11 @@ registerModule(
         await openMine(ctx.personId);
         if (torn) return;
         rootEl.addEventListener('click', (ev) => {
-          const b = ev.target.closest?.('[data-themes-make],[data-themes-edit],[data-themes-undo],[data-themes-redo]');
+          const b = ev.target.closest?.('[data-themes-make],[data-themes-edit],[data-themes-undo],[data-themes-redo],[data-themes-sign]');
           if (!b) return;
           if (b.matches('[data-themes-undo]')) { mine?.undo(); return; }
           if (b.matches('[data-themes-redo]')) { mine?.redo(); return; }
+          if (b.matches('[data-themes-sign]')) { ctx.bus?.publish?.(MENU_TAB_TOPIC, { row: 'sign:said', label: 'What the signs say' }); return; }
           openEditor(b.dataset.themesEdit || null);
         });
         drawBar();

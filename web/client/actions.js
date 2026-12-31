@@ -394,7 +394,7 @@ export const DIRECTION_ACTIONS = Object.entries(DIRECTION_FALLBACK).map(([dir, v
 // `cursor_drive.js` answers the topics: it moves the AIM (aim.js), so the big cursor (cursor.js)
 // draws it and anything that follows the aim follows it; a click lands on whatever is under it.
 // How far "a bit" and "a lot" go, and how far a scroll goes, are its settings (CURSOR_DRIVE_FIELDS).
-export const CURSOR_TOPICS = Object.freeze({ move: 'cursor/move', click: 'cursor/click', scroll: 'cursor/scroll' });
+export const CURSOR_TOPICS = Object.freeze({ move: 'cursor/move', click: 'cursor/click', scroll: 'cursor/scroll', look: 'cursor/look' });
 const cursorMove = (dir, size, label) => ({ id: `cursor/${dir}${size === 'large' ? '-far' : ''}`, label,
   topic: CURSOR_TOPICS.move, payload: { dir, size }, group: 'Cursor' });
 export const CURSOR_ACTIONS = [
@@ -407,6 +407,11 @@ export const CURSOR_ACTIONS = [
   cursorMove('up', 'large', 'Cursor: up a lot'),
   cursorMove('down', 'large', 'Cursor: down a lot'),
   { id: 'cursor/click', label: 'Cursor: click where it is', topic: CURSOR_TOPICS.click, group: 'Cursor' },
+  // (row 2.913) How it looks, for somebody who cannot find it (kiosk.js answers; the settings menu's Accessibility tab has the rest).
+  { id: 'cursor/bigger', label: 'Cursor: bigger', topic: CURSOR_TOPICS.look, payload: { size: 'bigger' }, group: 'Cursor' },
+  { id: 'cursor/smaller', label: 'Cursor: smaller', topic: CURSOR_TOPICS.look, payload: { size: 'smaller' }, group: 'Cursor' },
+  { id: 'cursor/show', label: 'Cursor: show the big one', topic: CURSOR_TOPICS.look, payload: {}, group: 'Cursor' },
+  { id: 'cursor/plain', label: 'Cursor: the ordinary one with a mouse', topic: CURSOR_TOPICS.look, payload: { show: 'tracking' }, group: 'Cursor' },
   { id: 'cursor/scroll-up', label: 'Scroll up (where the cursor is)', topic: CURSOR_TOPICS.scroll, payload: { dir: 'up' }, group: 'Cursor' },
   { id: 'cursor/scroll-down', label: 'Scroll down (where the cursor is)', topic: CURSOR_TOPICS.scroll, payload: { dir: 'down' }, group: 'Cursor' },
 ];
@@ -443,14 +448,17 @@ export const PLACE_MODULE_TOPIC = 'shell/place-module';
 // (players, 2026-10-06: 'players', the Players tab, after People.)
 // (2026-12-10, Mike: 'voice', the Voice tab, after Devices.)
 // (2026-12-30, Mike, row 2.913: 'access', the Accessibility tab, right after the panel's own.)
-export const MENU_TAB_IDS = Object.freeze(['module', 'access', 'audio', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
+export const MENU_TAB_IDS = Object.freeze(['module', 'access', 'audio', 'calls', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
 const menuTab = (tab, label) => ({ id: `menu/tab-${tab}`, label, topic: MENU_TAB_TOPIC, payload: { tab }, group: 'Settings menu' });
 export const MENU_ACTIONS = [
   { id: 'menu/next-tab', label: 'Settings menu: next tab', topic: MENU_TAB_TOPIC, payload: { dir: 1 }, group: 'Settings menu' },
   { id: 'menu/prev-tab', label: 'Settings menu: previous tab', topic: MENU_TAB_TOPIC, payload: { dir: -1 }, group: 'Settings menu' },
+  // (row 2.913) every setting in one list, to sort and filter without typing.
+  { id: 'menu/sort-filter', label: 'Settings menu: sort and filter', topic: MENU_TAB_TOPIC, payload: { by: true }, group: 'Settings menu' },
   menuTab('module', 'Settings menu: the panel you picked'),
   menuTab('access', 'Settings menu: accessibility'),   // (row 2.913)
   menuTab('audio', 'Settings menu: sound'),
+  menuTab('calls', 'Settings menu: calls'),   // (row 2.913)
   menuTab('display', 'Settings menu: display'),
   menuTab('theme', 'Settings menu: theme'),   // themes (2026-10-06)
   menuTab('devices', 'Settings menu: devices'),
@@ -513,6 +521,11 @@ export const PHOTO_ACTIONS = [
   { id: 'photos/bring-back', label: 'Photos: bring the last hidden or removed picture back', topic: PHOTOS_UNHIDE_TOPIC, group: 'Photos' },
   { id: 'photos/remove-picture', label: 'Photos: remove the picture on screen', topic: PHOTOS_REMOVE_TOPIC, group: 'Photos' },
 ];
+
+// PICK UP A NEW VERSION (Mike, 2026-12-31): the same as pressing Reload on "A new version is ready", for a switch, a key, or a voice.
+export const SCREEN_RELOAD_TOPIC = 'screen/reload';
+export const RELOAD_ACTIONS = [{ id: 'screen/reload-page', label: 'Reload this screen (picks up a new version)', topic: SCREEN_RELOAD_TOPIC, group: 'Screen' },
+  { id: 'screen/reload-every', label: 'Reload all my screens, each when nobody is using it', topic: 'screen/reload-all', group: 'Screen' }];
 
 // CONVERSATION MODE (row 2.776, Mike 2026-12-25; input_speech.js "CONVERSATION MODE" holds the rules). On, off, and one that
 // does whichever it is not, so a single switch can start it and stop it. SCREEN actions: they are about what the screen
@@ -1142,6 +1155,7 @@ export function createDefaultRegistry() {
   reg.registerAll(CALL_RING_ACTIONS);
   reg.registerAll(REVIEW_ACTIONS);
   reg.registerAll(CHART_ACTIONS);
+  reg.registerAll(RELOAD_ACTIONS);
   reg.registerAll(PHOTO_ACTIONS);   // hide picture
   reg.registerAll(CONVERSATION_ACTIONS);   // row 2.776
   reg.registerAll(REACTION_ACTIONS);   // (row 2.290 step 4) each quick reaction on a switch of its own

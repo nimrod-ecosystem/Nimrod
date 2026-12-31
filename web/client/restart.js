@@ -205,8 +205,9 @@ export function markTab(session = undefined) {
   try { sessOf(session)?.setItem(TAB, '1'); } catch { /* private mode: every load is a restart, which is safe */ }
 }
 /** Before a new version's reload: where the person is (`boot` = the screen the page was opened on, `id` = showing). */
-export function markKeepPlace(session = undefined, { boot = '', id = '' } = {}) {
-  try { sessOf(session)?.setItem(KEEP, JSON.stringify({ boot, id })); } catch { /* the reload lands on Home */ }
+/** `more`: what was over it (`over`, `bigger`, `full`, `music`), kept as it is. */
+export function markKeepPlace(session = undefined, { boot = '', id = '', ...more } = {}) {
+  try { sessOf(session)?.setItem(KEEP, JSON.stringify({ boot, id, ...more })); } catch { /* the reload lands on Home */ }
 }
 /** After it: the place, once (it is removed as it is read), or null. */
 export function takeKeepPlace(session = undefined) {

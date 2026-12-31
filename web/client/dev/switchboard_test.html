@@ -35,6 +35,7 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
 import { THEMES, applyTheme } from '../theme.js';
 import {
+  shortestWays, otherWay, showOther, otherLine, OFFER_MS, TWO_WAYS_FROM,
   MIN_SIZE, MAX_SIZE, BOARDS_PER_SIZE, HINT_PASSES, SOLVED_MS, SIGNS, allOn, onCount, isSolved, wiresOf, sizeFor, minPresses,
   newBoard, hintFor, move, flipAt, press, step, dueIn, labelFor, countLine, normalizeProgress, solvedProgress, signAt,
 } from '../switchboard.js';
@@ -214,6 +215,42 @@ try {
     check('hintFor: the switch of the shortest way the highlight reaches first', hintFor(h) === 0);
   }
 
+  section('*** the rules: another way, just as short (row 2.818) ***');
+  {
+    // Switches 1 to 4 wired to bulbs 12, 23, 34, 41: from none lit, 1 and 3 light all, and so do 2 and 4.
+    const four = () => board([0b0011, 0b0110, 0b1100, 0b1001], 0b0000, 4);
+    check('both shortest ways are found', J(shortestWays(four().masks, 0, 4)) === J([0b0101, 0b1010]));
+    const g = four();
+    flipAt(g, 0, AUTO); flipAt(g, 2, AUTO);
+    check('*** solved one shortest way: the other one is offered, and it waits longer ***', g.phase === 'solved' && J(g.other) === J([1, 3]) && g.waitMs === OFFER_MS, J(g));
+    check('its line names the switches', otherLine(g) === 'The other way: switches 2 and 4.', otherLine(g));
+    showOther(g);
+    check('showing: the board is as it began', g.phase === 'show' && g.on === 0 && g.levers.every((l) => !l) && dueIn(g, AUTO) === 2500);
+    step(g, 2500, AUTO);
+    check('... a step on, its first switch flips', g.at === 1 && g.on === 0b0110 && g.phase === 'show');
+    const ev = step(g, 2500, AUTO);
+    check('*** ... then its second: all on, nothing counted, nothing solved twice ***', isSolved(g) && g.phase === 'solved' && g.flips === 2 && !ev.includes('solved') && !g.other && g.waitMs === SOLVED_MS, J([g, ev]));
+    check('... and time brings the next board', step(g, SOLVED_MS, AUTO).includes('next'));
+    const m = four(); flipAt(m, 1, AUTO); flipAt(m, 3, AUTO); showOther(m);
+    check('a press while it plays goes on', press(m, AUTO).includes('next'));
+    const hand = four(); flipAt(hand, 0, { mode: 'hand' }); flipAt(hand, 2, { mode: 'hand' }); showOther(hand);
+    check('it plays by itself for somebody who does not scan, too', step(hand, 2500, { mode: 'hand', stepMs: 2500 }).includes('replay'));
+    const long = four(); for (const i of [1, 1, 0, 2]) flipAt(long, i, AUTO);
+    check('a longer way: nothing is offered', long.phase === 'solved' && long.other === null && long.waitMs === SOLVED_MS);
+    const off = four(); flipAt(off, 0, { ...AUTO, other: false }); flipAt(off, 2, { ...AUTO, other: false });
+    check('turned off: nothing is offered', off.other === null && off.waitMs === SOLVED_MS);
+    const one = board([0b011, 0b110, 0b100], 0b000, 3); flipAt(one, 0, AUTO); flipAt(one, 2, AUTO);
+    check('only one shortest way: nothing is offered', one.phase === 'solved' && one.other === null);
+    let two = 0, three = 0, all = 0;
+    for (let seed = 1; seed <= 40; seed++) for (const level of [6, 9, 12, 15]) {
+      const b = newBoard({ level, rand: seeded(seed * 100 + level) }); all++;
+      if (shortestWays(b.masks, b.on, b.bulbs).length > 1) two++;
+    }
+    for (let seed = 1; seed <= 200; seed++) { const b = newBoard({ level: 3, rand: seeded(seed) }); if (shortestWays(b.masks, b.on, b.bulbs).length > 1) three++; }
+    check(`the last board of each size has another way, from ${TWO_WAYS_FROM} switches up (${two} of ${all})`, two >= all * 0.95);
+    check('... and three switches never do', three === 0);
+  }
+
   section('the rules: words');
   {
     const g = board([0b0011, 0b0101, 0b1000, 0b1100], 0b0011, 4);
@@ -250,7 +287,7 @@ try {
     const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
     check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, J(errors));
     check('every default a person might change is a setting (Rule 1)',
-      ['step', 'stepMs', 'dwellMs', 'idleMs', 'hint', 'size', 'sounds', 'autostart', 'reach', 'tapAnywhere'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
+      ['step', 'stepMs', 'dwellMs', 'idleMs', 'hint', 'size', 'sounds', 'autostart', 'reach', 'tapAnywhere', 'otherWay'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
     check('every setting\'s default is the module\'s', man.settings.every((f) => !(f.key in DEFAULTS) || f.default === undefined || J(f.default) === J(DEFAULTS[f.key])));
     check('the defaults: steps by itself, 2.5 s a switch, 3 s dwell, rests after a minute, hint on',
       DEFAULTS.step === 'auto' && DEFAULTS.stepMs === 2500 && DEFAULTS.dwellMs === 3000 && DEFAULTS.idleMs === 60000 && DEFAULTS.hint === true);
@@ -523,6 +560,44 @@ try {
     r.done();
   }
 
+  section('*** another way, in the panel: one press shows it, the next goes on; a touch beside it goes on ***');
+  {
+    const at6 = async (who, saved = {}) => {
+      personState(who, PROGRESS_KEY).set({ level: 6, sign: 0, piece: 0, done: 0, solved: 5 });
+      const r = await rig({ personId: who, saved, rand: seeded(11) });
+      r.sel();
+      const g = r.p().game;
+      for (const i of minPresses(g.masks, g.on, g.bulbs).set) r.flipByPress(i);
+      return r;
+    };
+    const btn = (r) => r.el.querySelector('[data-other]');
+    const r = await at6('w-one');
+    check('*** solved: the line says there was another way, and the button shows, wearing the ring ***',
+      r.p().game.phase === 'solved' && /There was another way, just as short\.$/.test(r.say()) && !btn(r).hidden && btn(r).dataset.lit === '1', r.say());
+    r.sel();
+    check('*** the one press shows it ***', r.p().game.phase === 'show' && /^The other way: switches [\d, and]+\.$/.test(r.say()) && btn(r).hidden, r.say());
+    r.time.tick(DEFAULTS.stepMs * r.p().game.other.length);
+    check('... all the bulbs on again, and still one board solved', isSolved(r.p().game) && r.p().game.phase === 'solved' && r.p().progress.solved === 6 && btn(r).hidden);
+    r.sel();
+    check('... and the next press goes on', r.p().game.phase === 'play' && r.p().game.level === 7);
+    r.done();
+    const w = await at6('w-two');
+    w.time.tick(OFFER_MS);
+    check('*** nobody answers: the next board comes by itself ***', w.p().game.phase === 'play' && w.p().game.level === 7 && btn(w).hidden);
+    w.done();
+    const t = await at6('w-three');
+    t.el.querySelector('[data-cell]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch', clientX: 1, clientY: 1 }));
+    check('a touch beside the button goes on', t.p().game.phase === 'play' && t.p().game.level === 7);
+    t.done();
+    const c = await at6('w-four');
+    btn(c).click();
+    check('a click on the button shows it', c.p().game.phase === 'show');
+    c.done();
+    const o = await at6('w-five', { otherWay: false });
+    check('turned off: no line and no button', o.p().game.phase === 'solved' && !/another way/.test(o.say()) && btn(o).hidden);
+    o.done();
+  }
+
   section('the board, said: real buttons with names');
   {
     const r = await rig();
@@ -557,7 +632,7 @@ try {
     d.sel();
     for (const i of minPresses(d.p().game.masks, d.p().game.on, d.p().game.bulbs).set) d.flipByPress(i);
     check('*** the last piece: the sign is finished, all lit, and kept ***', /The sign is finished!/.test(d.say()) && d.el.querySelectorAll('[data-piece][data-lit="1"]').length === 5 && personState('p-three', PROGRESS_KEY).get().done === 1, d.say());
-    d.time.tick(SOLVED_MS);
+    d.time.tick(OFFER_MS);      // board 9 has another way, so it waits the longer time
     check('... the next board starts a new sign', d.el.querySelector('[data-piece="frame"]') && d.el.querySelectorAll('[data-piece][data-lit="1"]').length === 0 && /Signs finished: 1/.test(d.el.querySelector('[data-score]').textContent));
     d.done();
   }

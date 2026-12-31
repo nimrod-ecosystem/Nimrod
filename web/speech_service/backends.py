@@ -19,9 +19,11 @@ and the fake backend run on a machine with neither installed.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
+import sys
 import threading
 from typing import Iterable
 
@@ -124,6 +126,21 @@ class ModelFolderError(ValueError):
     """A --model folder that cannot be loaded, with what is wrong said in words."""
 
 
+@contextlib.contextmanager
+def without_torch():
+    """faster-whisper's own engine imports torch when it is installed, only to convert models, which nothing here does: about 160 MB in
+    use for nothing. So it is told there is none. Who-is-talking (speakers.py) needs it and loads it itself, after this."""
+    if 'torch' in sys.modules:
+        yield
+        return
+    sys.modules['torch'] = None
+    try:
+        yield
+    finally:
+        if sys.modules.get('torch', 0) is None:
+            del sys.modules['torch']
+
+
 def is_model_folder(model) -> bool:
     """A path (it has a separator, or names a directory that exists), not a model name like small.en.
     The same test faster-whisper itself makes before it would look a name up."""
@@ -176,7 +193,7 @@ class WhisperBackend:
     partials = False
 
     def __init__(self, model: str = 'small.en', device: str = 'cpu', compute_type: str = 'int8',
-                 threads: int | None = None, beam_size: int = 5, word_confidence: bool = True,
+                 threads: int | None = None, beam_size: int = 5, short_window: int = 12, word_confidence: bool = True,
                  local_only: bool = True):
         # Every default here is the measured recommendation (whisper_desktop_measure_20260930.md):
         # small.en int8, VAD on (it stopped every hallucination on silence/noise/music), temperature
@@ -187,10 +204,12 @@ class WhisperBackend:
         # one fails at once with its missing files named.
         if is_model_folder(model):
             check_whisper_folder(model)
-        from faster_whisper import WhisperModel  # noqa: WPS433 (heavy import, on purpose here)
+        with without_torch():
+            from faster_whisper import WhisperModel  # noqa: WPS433 (heavy import, on purpose here)
         self.model_name = model
         self.name = whisper_engine_name(model)
         self.beam_size = int(beam_size)
+        self.short_window = int(short_window)
         self.word_confidence = bool(word_confidence)
         self._model = WhisperModel(model, device=device, compute_type=compute_type,
                                    cpu_threads=int(threads or default_threads()),
@@ -198,6 +217,12 @@ class WhisperBackend:
         # One decode at a time: two at once on one CPU is slower for both, and the second utterance
         # is the later one anyway.
         self._lock = threading.Lock()
+        # THE WINDOW THE MODEL LISTENS TO (`_window`, set under the lock): `encode` gets the sound padded to 30 s, and working through that
+        # is about 70% of the time, whatever was said. faster-whisper's own `chunk_length` does not shorten it (its transcribe.py pads back
+        # to 30 s), so the silence at the end is cut off here, before the encoder.
+        self._window = None
+        whole = self._model.encode
+        self._model.encode = lambda features: whole(features if self._window is None else features[..., :self._window * 100])
 
     def open(self, grammar=None, hints=None):
         return _WhisperUtterance(self, hints)
@@ -209,11 +234,25 @@ class WhisperBackend:
             return {'text': '', 'confidence': None, 'words': []}
         # subtitle learning: the words people corrected the subtitles to, as `hotwords` (hint_text says what it is).
         extra = {'hotwords': hint_text(hints)} if hint_text(hints) else {}
+        # A SHORT ONE IS WORKED OUT IN A SHORTER WINDOW (`_window`, above). Whisper pads everything to 30 s, so three words cost what thirty
+        # seconds do. Only under 10 s of sound, so nothing is cut in two. `short_window=0` puts it back.
+        # MEASURED 2026-12-31 (computer voices with a room's noise, one core at idle priority): 26 clips, 2 to 4 s of sound: 6.8 s of
+        # work at 30 s, 2.5 at 12, and 1.5 at 6. At 12 the words were the same in 17, and the rest were noisy ones that 30 s got wrong too or
+        # that differed in a word; at 6, 13 were the same, and one ran on. So 12. At the usual three cores, on a PC in use: 1.1-1.8 s, was
+        # 3.4-5.2. (The 12 s of 2026-12-30 was `chunk_length`, which did nothing: the time it seemed to save was the PC being less busy.)
+        if self.short_window and audio.size <= 10 * SAMPLE_RATE:
+            # AND IT CANNOT RUN ON. In noise the model can write one word over and over ("share, share, share"): one clip took 62 s, and
+            # everything said meanwhile was let go as late. Fast speech is about 7 tokens a second, so 10 a second and 20 over is room.
+            extra['max_new_tokens'] = 20 + 10 * math.ceil(audio.size / SAMPLE_RATE)
         with self._lock:
-            segments, _info = self._model.transcribe(
-                audio, language='en', beam_size=self.beam_size, vad_filter=True, temperature=0.0,
-                condition_on_previous_text=False, word_timestamps=self.word_confidence, **extra)
-            segs = list(segments)
+            self._window = self.short_window if 'max_new_tokens' in extra else None
+            try:
+                segments, _info = self._model.transcribe(
+                    audio, language='en', beam_size=self.beam_size, vad_filter=True, temperature=0.0,
+                    condition_on_previous_text=False, word_timestamps=self.word_confidence, **extra)
+                segs = list(segments)
+            finally:
+                self._window = None
         text = ' '.join(s.text.strip() for s in segs).strip()
         words = []
         for s in segs:

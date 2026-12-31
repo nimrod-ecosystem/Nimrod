@@ -97,7 +97,15 @@ export const CURSOR_DEFAULTS = {
   // a 24/7 panel it is also a static bright shape sitting in one spot. 0 = never fade.
   // Unset, a device's own time in IDLE_BY_DEVICE applies; a number set here, 0 included, is the person's and wins.
   idleMs: 0,
+  // *** WITH A MOUSE, IT GOES TO SLEEP WHEN THE MOUSE IS STILL (row 2.918). *** Mike, 2026-12-30, of a television that is "mostly
+  // sitting there, again, as a background": "I would rather have that cursor like go to sleep. So it's not always on the screen."
+  // ONLY A MOUSE. Moving one costs a nudge, and the cursor is back where it was. A step by switch or voice, a hand a camera follows,
+  // a phone or a stick is slower and dearer, so none of them is touched by this (the last two have their own time, below).
+  //   10 seconds. FOR about 3, as video players do: gone sooner. AGAINST: somebody stops to read before pressing, and a cursor
+  //   wanted big is wanted because it is hard to find. FOR a minute: more of that. AGAINST: it sits on the picture for all of it.
+  restMs: 10000,
 };
+export const MOUSE_DEVICE = 'pointer:mouse';
 
 // (2026-12-27) A DEVICE WHOSE CIRCLE FADES WITHOUT BEING ASKED. The joystick on a Dial, and only that. Switched to a USB
 // mouse it moves the computer's own pointer and tells this page nothing, so its last circle stayed on the screen and
@@ -165,6 +173,15 @@ export const SETTINGS = [
       { value: '#B5E48C', label: 'green' },
       { value: '#FFFFFF', label: 'white' },
       { value: '#111111', label: 'black' },
+    ] },
+  { key: 'restMs', label: 'When the mouse is still, hide the cursor after', kind: 'choice', default: 10000, level: 'standard',
+    note: 'Moving the mouse brings it back.',
+    options: [
+      { value: 3000, label: '3 seconds' },
+      { value: 10000, label: '10 seconds' },
+      { value: 30000, label: '30 seconds' },
+      { value: 120000, label: '2 minutes' },
+      { value: 0, label: 'Never' },
     ] },
 ];
 
@@ -268,6 +285,8 @@ export function mountCursor(root, {
   let idleTimer = null;
   let at = null;                 // last aim actually drawn
   let systemHidden = false;
+  let asleep = false;            // put away because the mouse is still; its place (`at`) is kept
+  let drawnAs = '';              // the settings and window it was last drawn with (see `refresh`)
 
   const cfg = () => ({ ...CURSOR_DEFAULTS, ...(settings() || {}) });
 
@@ -292,9 +311,19 @@ export function mountCursor(root, {
     return true;
   }
 
+  const look = () => JSON.stringify([cfg(), view?.innerWidth, view?.innerHeight]);
+  // A browser says "the mouse moved" when the PAGE moves under a still one: every new picture, every line that scrolls by. Those carry
+  // the same spot, and counting them would keep the cursor up all day on just the screens this is for.
+  const still = (a) => !!a && !!at && a.device === MOUSE_DEVICE && at.device === MOUSE_DEVICE && a.x === at.x && a.y === at.y && (asleep || !el.hidden);
+  // A press without a move is somebody there.
+  const onDown = (e) => { if (asleep && e.pointerType === 'mouse') { try { place(at); } catch { /* never fatal */ } } };
+  documentRef?.addEventListener?.('pointerdown', onDown, { capture: true, passive: true });
+
   function place(a) {
     const c = cfg();
     const want = wanted(a, c);
+    asleep = false;
+    clearTimer(idleTimer); idleTimer = null;      // first: one left running after it was turned off would still take the arrow away
     syncSystem(!!c.hideSystem && want);
     // No aim (a finger lifted: aim.js `release`) forgets the last one too, so `refresh()` on a settings change
     // cannot bring the ring back where nobody is pointing any more.
@@ -308,17 +337,24 @@ export function mountCursor(root, {
     el.style.top = `${a.y * h}px`;
     el.hidden = false;
     at = { ...a };
+    drawnAs = look();
 
-    clearTimer(idleTimer); idleTimer = null;
     const own = settings()?.idleMs;
-    const idle = Math.max(0, Number(own ?? IDLE_BY_DEVICE[a.device] ?? CURSOR_DEFAULTS.idleMs) || 0);
-    if (idle > 0) idleTimer = setTimer(hide, idle);
+    const mouse = a.device === MOUSE_DEVICE;
+    const idle = Math.max(0, Number(own ?? (mouse ? c.restMs : IDLE_BY_DEVICE[a.device]) ?? CURSOR_DEFAULTS.idleMs) || 0);
+    if (idle > 0) idleTimer = setTimer(mouse ? function rest() {
+      // Not in the middle of a dwell: holding still IS the press then, and its ring is how somebody sees it coming.
+      if (el.dataset.dwelling === '1') { idleTimer = setTimer(rest, idle); return; }
+      asleep = true;
+      hide();
+      syncSystem(true);          // the computer's own arrow with it: a small one left behind is still a cursor on the picture
+    } : hide, idle);
     return at;
   }
 
   // An overlay must never be able to break the screen it is drawn on — the same catch
   // press_overlay uses, and for the same reason.
-  const off = bus.subscribe(aimTopic, (a) => { try { place(a); } catch { /* never fatal */ } });
+  const off = bus.subscribe(aimTopic, (a) => { try { if (!still(a)) place(a); } catch { /* never fatal */ } });
 
   // Pick up an aim that already happened, so a freshly mounted shell is not blank.
   const seed = aim?.latest?.();
@@ -354,9 +390,12 @@ export function mountCursor(root, {
     },
     // Re-read the settings without waiting for the next movement, so changing the size in a
     // panel shows the new size immediately rather than the next time somebody moves.
-    refresh: () => place(at),
+    // A row written for some other reason is not a change of the cursor's, and does not wake it.
+    refresh: () => (still(at) && look() === drawnAs ? at : place(at)),
+    isAsleep: () => asleep,
     destroy() {
       clearTimer(idleTimer);
+      documentRef?.removeEventListener?.('pointerdown', onDown, { capture: true });
       try { off(); } catch { /* already gone */ }
       syncSystem(false);
       root.innerHTML = '';

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>screen_person: who a screen is for: test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:800px;height:480px;border:1px solid #ccc;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>screen_person: who this screen is for (row 2.923)</h1>
+<p>Picked on the screen, set from another signed-in device, or kept to one person. The last sections mount real kiosks (dev mode).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { KEPT_KEY, keptNow, keepFor, rememberDashboard, dashboardFor, offeredHere, createScreenPerson } from '../screen_person.js';
+import { readLastPerson, LAST_PERSON_KEY } from '../people.js';
+import { TRY_NEW_KEY } from '../try_new.js';
+import { mountAccountScreens } from '../account_screens.js';
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+
+(async () => {
+try {
+  const D = [{ id: 'd1', person_id: 'a' }, { id: 'd2', person_id: 'b' }, { id: 'd3', person_id: 'b' }];
+  section('kept for one person, on this device');
+  {
+    const st = memStore();
+    st.setItem(LAST_PERSON_KEY, 'b');
+    check('nobody kept: the page is for whoever was picked last', keptNow(st) === null && readLastPerson(st) === 'b' && offeredHere(D, null).length === 3);
+    keepFor({ id: 'a', name: 'Ann' }, st);
+    check('*** kept: it is theirs, whoever was picked last ***', J(keptNow(st)) === J({ id: 'a', name: 'Ann' }) && readLastPerson(st) === 'a');
+    check('only their dashboards are offered', J(offeredHere(D, keptNow(st)).map((d) => d.id)) === J(['d1']));
+    st.setItem(TRY_NEW_KEY, J({ testId: 't' })); st.setItem(LAST_PERSON_KEY, 't');
+    check('"try it as a new person" still shows its test person', readLastPerson(st) === 't' && keptNow(st) === null);
+    st.removeItem(TRY_NEW_KEY); keepFor(null, st);
+    check('let others use it: as it was', keptNow(st) === null && st.getItem(KEPT_KEY) === null);
+    check('something unreadable kept there: nobody', (st.setItem(KEPT_KEY, '{oops'), keptNow(st) === null));
+    check('a person opens on their first dashboard, then on the one they had here last', dashboardFor(D, 'b', st).id === 'd2'
+      && (rememberDashboard('b', 'd3', st), dashboardFor(D, 'b', st).id === 'd3') && dashboardFor(D, 'c', st) === null);
+  }
+
+  section('*** the order from another device, once ***');
+  {
+    let want = { person_id: 'b', name: 'Ben', lock: true, n: 'n1' }, busy = true, me = { person_id: 'a', locked: false }, tells = null;
+    const posts = [], applied = [];
+    const p = createScreenPerson({ now: () => me, busy: () => busy, setTimer: () => 0, clearTimer: () => {}, news: { on: (path, fn) => { tells = [path, fn]; return () => { tells = null; }; } },
+      post: async (b) => { posts.push(b); if (b.done === want?.n) want = null; return { want }; }, apply: async (w) => { applied.push(w.n); return true; } });
+    await p.tick();
+    check('*** a call is on: it waits ***', !applied.length && J(posts) === J([me]));
+    busy = false; await tells[1]();
+    check('the site says so on the live line, and it is done and said to be', tells[0] === '/api/device/person' && J(applied) === J(['n1']) && J(posts.at(-1)) === J({ person_id: 'b', locked: true, done: 'n1' }), J(posts));
+    await p.tick();
+    check('*** and not again: a pick at the screen afterwards stays ***', applied.length === 1);
+    p.stop(); check('stopped: it no longer listens', tells === null && await p.tick() === null);
+  }
+
+  section('the list of screens says who, and sets it');
+  {
+    const calls = [];
+    const row = { id: 'k1', label: 'Kitchen', created_at: new Date().toISOString(), last_seen: null, shows: '', can_show: [], firmware: null, person: { id: 'a', name: 'Ann', lock: false }, person_want: null };
+    const dial = { ...row, id: 'k2', label: 'Dial', person: null };
+    const fetchImpl = async (url, o) => {
+      calls.push([o.method, url, o.body || '']);
+      if (o.method === 'PUT') { const b = JSON.parse(o.body); row.person_want = b.person_id ? { id: b.person_id, name: 'Ben', lock: b.lock } : null; return { ok: true, status: 200, json: async () => ({ ok: true }) }; }
+      return { ok: true, status: 200, json: async () => (/people/.test(url) ? { people: [{ id: 'a', name: 'Ann', kind: 'you' }, { id: 'b', name: 'Ben', kind: 'mine' }, { id: 'z', name: 'Friend', kind: 'connected' }] } : { screens: [row, dial], can_change: true }) };
+    };
+    const box = document.createElement('div'); document.body.append(box);
+    const m = mountAccountScreens(box, { fetchImpl, headers: () => ({}) });
+    await m.refresh();
+    const li = (id) => box.querySelector(`[data-as-id="${id}"]`);
+    check('*** each screen says who it is for; a controller, which is for nobody, says nothing ***', li('k1').querySelector('[data-as-who]').textContent === 'For Ann' && !li('k2').querySelector('[data-as-who]'));
+    check('this account\'s own people to choose from', [...li('k1').querySelectorAll('option')].map((o) => o.textContent).join() === 'Ann,Ben');
+    li('k1').querySelector('select').value = 'b'; li('k1').querySelector('[data-as-who-lock]').checked = true;
+    check('moving the list sends nothing', !calls.some((c) => c[0] === 'PUT'));
+    li('k1').querySelector('[data-as-who-set]').click();
+    check('*** Set asks for it, and the row says what is waiting ***', await until(() => /It will change to Ben only/.test(li('k1').textContent), 3000)
+      && J(calls.find((c) => c[0] === 'PUT')) === J(['PUT', '/api/screens/k1/person', J({ person_id: 'b', lock: true })]), li('k1').textContent);
+    li('k1').querySelector('[data-as-who-stop]').click();
+    check('Never mind takes it back', await until(() => li('k1').querySelector('[data-as-who-set]'), 3000));
+    box.remove();
+  }
+
+  section('*** a real kiosk ***');
+  {
+    const USER = 'screen-person-' + Math.floor(Math.random() * 1e6);
+    const profiles = createProfilesClient({ user: USER });
+    const ann = (await profiles.people())[0], ben = await profiles.addPerson('Ben'), cat = await profiles.addPerson('Cat');
+    const mk = async (name, who) => { const p = await profiles.create(name, who); await profiles.addModule(p.id, 'clock'); return p; };
+    const da = await mk('Ann one', ann.id), db = await mk('Ben one', ben.id);
+    const owner = async (id) => (await profiles.get(id)).person_id;
+    check('(two people with a dashboard, one with none)', await owner(da.id) === ann.id && await owner(db.id) === ben.id);
+    const st = memStore(), went = [], posts = []; let want = null, reloads = 0;
+    const open = async (profileId, more = {}) => {
+      const box = document.createElement('div'); box.className = 'box'; document.body.append(box);
+      const k = await mountKiosk(box, { user: USER, profileId, profiles, bus: createBus(), storage: st, session: memStore(), launch: { search: '', navType: 'reload' },
+        navigate: (u) => went.push(u), reloadPage: () => { reloads += 1; }, ...more });
+      return { box, k, done() { k.destroy(); box.remove(); } };
+    };
+    const page = () => document.querySelector('[data-page-body]') || document;
+    const askWho = async (s) => { s.k.menu.open(); s.k.menu.openPage('who'); await until(() => page().querySelector('[data-person],[data-person-free]'), 5000); };
+    const press = (sel) => page().querySelector(sel).click();
+
+    let s = await open(da.id);
+    await until(() => s.k.personKnown?.()?.get?.().settled ?? true); await sleep(500);
+    await askWho(s);
+    press(`[data-person="${ben.id}"]`);
+    check('*** picking somebody opens their dashboard ***', await until(() => went.length === 1, 5000) && went[0].includes(`profile=${db.id}`), J(went));
+    check('*** and the one on show still belongs to who it did ***', await owner(da.id) === ann.id && reloads === 0);
+    s.done(); went.length = 0;
+
+    s = await open(da.id); await sleep(500); await askWho(s);
+    press('[data-person-keep]');
+    check('*** "Keep this screen for" them: said on the page, with the way back ***', await until(() => page().querySelector('[data-person-free]'), 5000) && keptNow(st)?.id === ann.id);
+    s.done();
+    s = await open(db.id);
+    check('*** kept: somebody else\'s dashboard opens hers in its place ***', await until(() => went.length === 1, 6000) && went[0].includes(`profile=${da.id}`), J(went));
+    s.done(); went.length = 0;
+    s = await open(da.id); await sleep(800);
+    check('hers opens as it always did, and nothing goes round in a circle', went.length === 0);
+    await askWho(s); press('[data-person-free]');
+    check('let others use it: the people are back', await until(() => page().querySelector(`[data-person="${ben.id}"]`), 5000) && keptNow(st) === null);
+    press('[data-person-give]'); press(`[data-person="${ben.id}"]`);
+    check('"Give this dashboard to somebody else" still does, by its own name', await until(async () => await owner(da.id) === ben.id, 5000) && went.length === 0);
+    await profiles.moveToPerson(da.id, ann.id);
+    s.done(); went.length = 0; reloads = 0;
+
+    s = await open(da.id); await sleep(500); await askWho(s);
+    press(`[data-person="${cat.id}"]`);
+    check('somebody with no dashboard: this one becomes theirs, as before', await until(async () => await owner(da.id) === cat.id && reloads === 1, 5000));
+    await profiles.moveToPerson(da.id, ann.id);
+    s.done(); went.length = 0;
+
+    want = { person_id: ben.id, name: 'Ben', lock: true, n: 'x1' };
+    s = await open(da.id, { screenKey: true, sentPost: async () => ({ shows: '' }), personPost: async (b) => { posts.push(b); if (b.done) want = null; return { want }; } });
+    check('*** set from elsewhere: a paired screen goes to theirs, and is kept ***', await until(() => went.length === 1 && posts.some((b) => b.done), 8000)
+      && went[0].includes(`profile=${db.id}`) && keptNow(st)?.id === ben.id && J(posts.at(-1)) === J({ person_id: ben.id, locked: true, done: 'x1' }), J([went, posts]));
+    check('it said who it was for first', posts[0].person_id === ann.id && posts[0].locked === false, J(posts[0]));
+    s.done(); keepFor(null, st); posts.length = 0;
+    s = await open(da.id, { personPost: async (b) => { posts.push(b); return { want: null }; } }); await sleep(800);
+    check('a browser somebody signed in on asks nothing', posts.length === 0);
+    s.done();
+  }
+
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed ? 'fail' : 'pass';
+  s.dataset.done = 'true'; s.dataset.failed = String(failed);
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+  const s = document.getElementById('summary');
+  s.textContent = `${failed} FAILED / ${passed} passed`;
+  s.className = 'fail'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+}
+})();
+</script>
+</body>
+</html>

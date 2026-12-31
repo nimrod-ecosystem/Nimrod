@@ -12,6 +12,8 @@
 //   title         human. Shown in menus.
 //   description   human.
 //   settings      declared as DATA, so the shell can render them and a cursor can walk them.
+//   setup         [{ id, text, where, how }]: what somebody has to do before it works, as data, so a page can say how many
+//                 steps a module needs without opening it. Drawn as a to-do list by setup_steps.js (row 2.912). Absent: nothing.
 //   dependsOn     none | local | server | network - how exposed it is, for picking a fallback.
 //                 Assumed `server` if absent, which is the pessimistic answer on purpose.
 //   importance    critical | normal | optional - how loudly the audit complains about it.
@@ -56,6 +58,7 @@ import { readWithLegacy } from './settings_fields.js';
 import { isOffered } from './modules_catalog.js';
 import { withGameVoice } from './game_voice.js';
 import { keepFitted } from './fit_box.js';
+import { keepWords } from './browser_translate.js';
 import { keepFace } from './face.js';   // a piece of its face somebody moved (row 2.878)
 
 const registry = new Map(); // type -> { manifest, factory }
@@ -369,6 +372,7 @@ export function mountModule(type, ctx) {
   // every page comes through this function, and a rule a page has to remember is a rule that
   // gets forgotten: it was forgotten on `modules.html`, which is where Mike found it.
   ctx.mount?.classList?.add('mod-host');
+  keepWords(ctx.mount, type);        // a word game or a talking board is left alone by the browser's own translation
 
   // A little too tall for its box: a little smaller, not a small scroll bar (fit_box.js). `fit: false` in a manifest is a module that
   // measures by the pixel under a finger.

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>settings_row.js — a page's save never drops another device's</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:20px;max-width:900px;background:#fff;color:#111}
+  h2{font-size:.95rem;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+  .pass{color:#186a3b}.fail{color:#a32b2b;font-weight:600}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>A page's save never drops another device's</h1>
+<p>Each part forces the order that loses a change: a page reads the row, another device saves, the page writes.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createState } from '../state.js';
+import { createProfilesClient } from '../profile.js';
+import { createSettingsRow } from '../settings_row.js';
+import { mountComposer } from '../composer.js';
+import { listManifests } from '../module.js';
+import '../modules/clock.js';
+import '../modules/photos.js';
+import { withDoor, sceneDoors } from '../room_doors.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const USER = new URLSearchParams(location.search).get('user') || `settings-row-test-${Math.floor(performance.now())}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(50); } return false; };
+const STUDY = { kind: 'room', preset: 'study' };
+const door = (d, id, to) => ({ kiosk: { ...d.kiosk, layout: { ...d.kiosk.layout, scene: withDoor(d.kiosk.layout.scene, id, to) } } });
+const doorsOf = (d) => sceneDoors(d?.kiosk?.layout?.scene || null) || {};
+
+(async () => {
+  try {
+    const profiles = createProfilesClient({ user: USER });
+    const fresh = async (name, layout) => {
+      const p = await profiles.create(name);
+      const url = profiles.stateURL(p.id, 'settings');
+      const h = createState({ url, user: USER });
+      await h.load(); h.set({ kiosk: { layout } }); await h.flush(); h.destroy();
+      const read = async () => { const r = createState({ url, user: USER }); try { return await r.load(); } finally { r.destroy(); } };
+      /** Another device's whole save, from its own read to the site's yes. */
+      const other = async (change) => { const r = createSettingsRow({ url, user: USER }); await r.load(); r.set(change(r.get())); await r.flush(); r.destroy(); };
+      return { p, url, read, other };
+    };
+
+    section('the order that loses a change');
+    for (const [how, open, kept] of [['a plain handle', createState, false], ['settings_row.js', createSettingsRow, true]]) {
+      const s = await fresh('TEST-row', { preset: 'full', slots: [null], scene: STUDY });
+      const page = open({ url: s.url, user: USER });
+      await page.load();
+      await s.other((d) => door(d, 'bookshelf', 'there'));
+      page.set(door(page.get(), 'desk', 'here'));
+      await page.flush();
+      page.destroy();
+      const got = doorsOf(await s.read());
+      check(kept ? `*** ${how}: the other device's door (bookshelf) and this page's (desk) are both saved ***`
+        : `${how} drops the other device's door: this is the loss the rest of this page is about`,
+        got.desk === 'here' && (kept ? got.bookshelf === 'there' : !('bookshelf' in got)), J(got));
+    }
+    {
+      const s = await fresh('TEST-row-clash', { preset: 'full', slots: [null], scene: STUDY });
+      const lost = [];
+      const page = createSettingsRow({ url: s.url, user: USER, onLost: (l) => lost.push(...l) });
+      await page.load();
+      await s.other((d) => door(d, 'desk', 'there'));
+      page.set(door(page.get(), 'desk', 'here'));
+      await page.flush();
+      page.destroy();
+      check('the same door changed on both: the other device\'s stands, and this page is told', doorsOf(await s.read()).desk === 'there' && lost.length === 1, J(lost));
+    }
+
+    section('the screen composer, as Home opens it');
+    {
+      const s = await fresh('TEST-row-composer', { preset: 'side', slots: [null, null] });
+      const clock = await profiles.addModule(s.p.id, 'clock');
+      const photos = await profiles.addModule(s.p.id, 'photos');
+      let meanwhile = null;
+      const host = document.createElement('div');
+      document.body.append(host);
+      // The other device saves after the composer's own read and before its write: the moment nothing but the refusal can catch.
+      const makeSettings = (pid, opts) => {
+        const h = createSettingsRow({ url: profiles.stateURL(pid, 'settings'), user: USER, ...opts });
+        return { ...h, flush: async () => { const m = meanwhile; meanwhile = null; if (m) await m(); return h.flush(); } };
+      };
+      const c = mountComposer(host, { profiles, manifests: listManifests(), makeSettings, initialProfileId: s.p.id, embedded: true, onOpen: () => {} });
+      await c.refresh();
+      const selects = () => [...host.querySelectorAll('[data-assign]')];
+      check('(setup) the composer shows its two places', await until(() => selects().length === 2), String(selects().length));
+      meanwhile = () => s.other((d) => ({ kiosk: { ...d.kiosk, clock: { corner: 'bl' }, layout: { ...d.kiosk.layout, slots: [null, photos.id] } } }));
+      const pick = selects()[0];
+      pick.value = clock.id;
+      pick.dispatchEvent(new Event('change'));
+      host.querySelector('[data-save]').click();
+      check('(setup) the other device saved in between', await until(() => meanwhile === null));
+      const both = async () => { const k = (await s.read()).kiosk; return k.layout?.slots?.[0] === clock.id && k.layout?.slots?.[1] === photos.id && k.clock?.corner === 'bl'; };
+      check('*** what was placed here and what was placed there are both saved, and the corner clock\'s corner ***', await until(both), J((await s.read()).kiosk));
+      check('*** the composer shows both, so its next save does not undo the other one ***', await until(() => selects()[1]?.value === photos.id), J(selects().map((e) => e.value)));
+      check('...and says a change made elsewhere is kept too', await until(() => /another device is kept/.test(host.textContent)), host.textContent.replace(/\s+/g, ' ').slice(0, 300));
+      c.destroy?.();
+      host.remove();
+    }
+
+    section('no page opens the row the plain way to write it');
+    {
+      // Read as text: whoever adds a page next is told here, by name. A page that only reads a theme or a voice is let be.
+      const FILES = ['home.html', 'modules.html', 'library.html', 'home_embed.js', 'composer.js', 'kiosk.js', 'dashboards.js', 'dashboard_copy.js', 'ai_characters.js'];
+      const plain = [];
+      for (const f of FILES) {
+        const text = await (await fetch(`../${f}`)).text();
+        for (const m of text.matchAll(/createState\(\{\s*url:\s*[\w.]*\.?stateURL\([^;]{0,60}?'settings'\)[^;]*;/g)) {
+          const name = text.slice(Math.max(0, m.index - 40), m.index).match(/(?:const|let)\s+(\w+)\s*=\s*$/)?.[1];
+          const after = text.slice(m.index, m.index + 900);
+          if (!name || new RegExp(`\\b${name}\\.set\\(`).test(after.split(/\n(?:async )?function /)[0])) plain.push(`${f}: ${m[0].slice(0, 90)}`);
+        }
+      }
+      check('*** none of the pages that write a dashboard opens its settings row with createState ***', plain.length === 0, plain.join(' | '));
+      const kiosk = await (await fetch('../kiosk.js')).text();
+      const bare = [...kiosk.matchAll(/stateForProfile\('settings',\s*\{([^}]*)\}/g)].filter((m) => !/SETTINGS_ROW|merge:/.test(m[1])).map((m) => m[0]);
+      check('*** nor does the screen, for the dashboards its menu makes ***', bare.length === 0, bare.join(' | '));
+      const pages = await (await fetch('../modules.html')).text();
+      const rows = pages.slice(pages.indexOf('async function writeRows'), pages.indexOf('async function writeRows') + 400);
+      check('*** nor the save of an example\'s rows ***', /createSettingsRow/.test(rows), rows.slice(0, 200));
+    }
+  } catch (e) {
+    check('the suite threw', false, String((e && e.stack) || e));
+  }
+  const sum = document.getElementById('summary');
+  sum.textContent = `${passed} passed, ${failed} failed`;
+  sum.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>

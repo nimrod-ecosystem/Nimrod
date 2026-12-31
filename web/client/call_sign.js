@@ -14,13 +14,16 @@
 
 import { CALL_CONTROLS_TOPIC } from './actions.js';
 import { noticeStack } from './live_notices.js';
+import { newWords } from './browser_translate.js';
 
 /** The words for a call's state (call.js `controlsState`). Pure. '' when no call is live. */
 export function callSignText(s) {
   if (!s || !s.live) return '';
   const hear = !!s.hasMic && s.mic !== false;
   const see = !!s.sending && s.myVideo !== false;
-  const what = hear && see ? 'They can hear and see this room'
+  const blurred = see && s.blurred === true;       // it answered by itself, just now (blurred_start.js)
+  const what = blurred ? `${hear ? 'They can hear this room. ' : ''}The picture is blurred for a moment, then they can see this room`
+    : hear && see ? 'They can hear and see this room'
     : hear ? 'They can hear this room'
       : see ? 'They can see this room, not hear it' : 'They can’t hear or see this room';
   return `On a call with ${s.name || 'someone'}. ${what}.`;
@@ -44,7 +47,7 @@ export function mountCallSign(host, { bus, doc = host?.ownerDocument || (typeof 
     const id = (s && s.instanceId) || '';
     if (s && s.live) lives.set(id, s); else lives.delete(id);
     const t = callSignText([...lives.values()].at(-1));
-    if (word.textContent !== t) word.textContent = t;
+    if (newWords(word, t)) word.textContent = t;
     el.hidden = !t;
   });
   return { shown: () => !el.hidden, text: () => word.textContent, destroy() { off(); el.remove(); } };

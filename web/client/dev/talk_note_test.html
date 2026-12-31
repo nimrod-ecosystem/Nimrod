@@ -104,6 +104,7 @@ try {
   check('ticked: one press is enough to talk', mic.on === 1 && tick().checked && q(n, 'textarea').value === '');
   mic.opts.onWords('hello'); q(n, 'with').click(); q(n, 'send').click();
   await until(() => q(n, '.tn-box').hidden);
+  check('*** it is marked as a comment, so other AIs do not read it unless the owner said so ***', site.sent.at(-1).body.comment === true);
   check('unticked: only the words go', site.sent.at(-1).body.text === 'Comment: hello' && mic.on === 0, site.sent.at(-1).body.text);
   const count = site.sent.length;
   q(n, '.tn-open').click(); mic.opts.onWords('never mind'); q(n, 'cancel').click();

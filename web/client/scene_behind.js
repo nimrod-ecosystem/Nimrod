@@ -21,6 +21,8 @@
 // restyling the moving layers (RecalcStyle, 470 ms of every second), not drawing frames. A choice that does nothing on the
 // computer that needs it would be a promise the screen does not keep. If a cheaper scene ever exists, the choice is a
 // third option here, not a new setting.
+// (row 2.930, 2026-12-31) There is a cheaper one now, livescene.js's 'light', for a screen that measures slow: it is the
+// screen's own setting (kiosk.js SCENE_MOTION_KEY), and it rests while a game is played, so this stays two choices.
 //
 // PHOTOS changing every 30 s: "keeps moving" (Mike's point). The crossfade is a second or two; it is not worth holding a
 // whole scene still for, and a Pi set to "Moving, unless this screen is slow" already holds still everywhere.

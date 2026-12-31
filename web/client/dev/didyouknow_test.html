@@ -25,7 +25,7 @@ import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountFactWhere, nearThen } from '../fact_where.js';
 import { loadOrigins, originHtml, withOrigin } from '../word_origin.js';
 import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
-import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
+import { readPack, buildIndex, find, itemLine, sayingOf, writtenAs, inLanguage, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { presetItems } from '../library.js';
@@ -449,7 +449,15 @@ check('a word: "First recorded"; a quote with its year: no second date',
       /Folk wisdom/.test(h) && /Made-up proverb/.test(h) && /Dicho a/.test(h) && /What it means: What the book says/.test(h) && /by somebody/.test(h) && /Written down: 1854/.test(h) && !/When:/.test(h), h);
     check('words from a pack are never markup', !/<img/.test(cardHtml({ ...ix.byId.get('a'), people: '<img>', original: '<img>', means: '<img>', note: '<img>' })));
     check('read aloud: the saying, whose, and what it means', cardWords(ix.byId.get('a')) === 'Saying a. Made-up proverb. What the book says.', cardWords(ix.byId.get('a')));
+    // (2026-12-31; Mike, of a Jamaican one: "it seems to be in Jamaican, so I don't know what it says")
+    const d = readPack({ schema: RESEARCH_SCHEMA, items: [P('d', { text: "Tek time.", plain: { en: 'Take time.', es: 'Tómate tiempo.' }, means: { en: 'Do not hurry.' },
+      means_source: { url: 'https://example.org/', title: 'A page', publisher: 'Somebody' }, sources: [{ url: 'https://example.org/book', title: 'A book', publisher: 'A library' }] })] }).items[0], dh = cardHtml(d);
+    check('*** a saying in a dialect: plain English first, then its own words, then what it means and who says so ***', /dyk-text">“Take time\.”/.test(dh) && /In its own words: <span translate="no">“Tek time\.”/.test(dh)
+      && /What it means: Do not hurry\./.test(dh) && /What it means: from A page, at Somebody/.test(dh) && dh.indexOf('Take time') < dh.indexOf('Tek time'), dh);
+    check('*** and it is the plain English that is read aloud, and sent as words ***', cardWords(d) === 'Take time. Made-up proverb. Do not hurry.' && /“Take time\.”/.test(itemLine(d)), cardWords(d));
+    check('another language takes English’s place when there is one, and English stands where there is not', sayingOf(d, 'es-MX') === 'Tómate tiempo.' && writtenAs(d, 'es') === 'Tek time.' && sayingOf(d, 'fr') === 'Take time.' && inLanguage(d.means, 'es') === 'Do not hurry.');
     const all = site.items.filter((x) => x.kind === 'proverb');
+    check('*** every saying here from a dialect has its plain English and a sourced meaning ***', ['Jamaican', 'Scottish'].every((p) => { const of = all.filter((x) => x.people === p); return of.length && of.every((x) => x.plain?.en && x.means?.en && x.meansSource); }));
     check('*** the site has them, each with whose, a date, a book, and who wrote it down ***', all.length > 40 && all.every((x) => x.people && x.when && x.note && x.sources[0]?.title), J(all.length));
     check('from many peoples', new Set(all.map((x) => x.people)).size > 15);
   }

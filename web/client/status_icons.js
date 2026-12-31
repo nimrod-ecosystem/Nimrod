@@ -36,6 +36,7 @@
 //     somebody at the screen would otherwise be puzzled by.
 
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
+import { putWords } from './browser_translate.js';
 
 export const PRIVACY_KINDS = Object.freeze(['sees', 'hears', 'sends', 'controls']);
 export const KINDS = Object.freeze([...PRIVACY_KINDS, 'status']);
@@ -279,7 +280,7 @@ export function mountStatusStrip(host, registry, { doc = host?.ownerDocument || 
       li.dataset.kind = it.kind;
       li.setAttribute('aria-label', it.text);
       li.title = it.text;
-      li.querySelector('.si-label').textContent = it.text;
+      putWords(li.querySelector('.si-label'), it.text);
       next.push(li);
     }
     for (const [id, li] of keep) if (!items.some((i) => i.id === id)) li.remove();

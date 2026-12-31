@@ -29,6 +29,8 @@
 // Cancel, and, once nobody has answered for the nudge time, "Start anyway" -- offered, never done by itself.
 import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
+import { fitQuestion, fitKey } from './ask_fit.js';
+import { newWords } from './browser_translate.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -66,6 +68,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // (the default here, so a caller from before draws what it always did), and `askBox()`, the element a large question
   // goes in (the person's notifications space on the dashboard), or null: over the whole screen.
   askLook = () => 'corner', askBox = () => null,
+  // (Mike, 2026-12-31) what makes a large question catch the eye from the side: 'move' | 'still' | 'off' (dnd.js `askGlowOf`), and
+  // `chime()`, one soft sound just before the question is said to the person being asked.
+  askGlow = () => 'off', chime = null,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
@@ -73,9 +78,13 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   const spoken = new Set();        // `${pid}:${setAt}` warnings already said
   const later = new Set();         // `${pid}:${setAt}` large questions put off to the corner ("Later") on this screen
   let frameEl = null;
+  let edgeEl = null;               // the light at the screen's edge while a large question waits here
   let lastSig = null;              // whose phase onChange last told
   let ticker = null;
   let torn = false;
+  // The screen turned, or its bar changed size: the question is fitted again (ask_fit.js).
+  const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if ([...rows.values()].some((r) => r.el?.classList.contains('dnd-ask-big'))) paint(); }) : null;
+  sized?.observe(host);
 
   function rowOf(pid) { try { return rows.get(pid)?.st?.get?.() || {}; } catch { return {}; } }
 
@@ -192,9 +201,15 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const onHere = ph.phase === 'on';
     let into = null;
     if (big || onHere) { try { into = askBox() || null; } catch { into = null; } }
+    // Its answers did not fit in that space, as it is now: over the whole screen instead.
+    const ask = big ? `${words}|${btns.join()}` : '';
+    if (big && into && r.small === fitKey({ host, into }, ask)) into = null;
     const parent = big ? (into || host) : (onHere && into ? into : noticeStack(host));
     if (r.el.parentElement !== parent) parent.append(r.el);
     r.el.classList.toggle('dnd-ask-big', big);
+    let glow = 'off';
+    if (big) { try { glow = askGlow() || 'off'; } catch { glow = 'off'; } }
+    if (glow === 'off') delete r.el.dataset.askGlow; else r.el.dataset.askGlow = glow;
     r.el.classList.toggle('dnd-ask-in-space', big && !!into);
     r.el.classList.toggle('dnd-on-in-space', !big && onHere && !!into);
     // A named group, not a dialog: nothing behind it is made inert, and it takes no focus (as the notifications pop-up).
@@ -227,11 +242,19 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       }
     }
     const w = r.el.querySelector('.ml-word');
-    if (w && w.textContent !== words) w.textContent = words;
+    if (w && newWords(w, words)) w.textContent = words;
+    if (big) {
+      for (const b of host.querySelectorAll('.k-controls, .tb-bar')) sized?.observe(b);
+      const key = fitKey({ host, into }, ask);
+      if (r.fit !== key) {
+        r.fit = key;
+        if (!fitQuestion(r.el, { host, into }) && into) { r.small = key; r.fit = ''; return noticeFor(pid, r); }
+      }
+    } else r.fit = '';
     const whoEl = r.el.querySelector('.dnd-who');
     if (whoEl) {
       const name = ph.phase === 'on' && !mine ? (r.name || 'Somebody') : '';
-      if (whoEl.textContent !== name) whoEl.textContent = name;
+      if (newWords(whoEl, name)) whoEl.textContent = name;
       whoEl.hidden = !name;
     }
     // Said once when a warning begins: the question on an asked person's screen ("Mike's do not disturb starts in 2
@@ -239,6 +262,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const key = `${pid}:${row0.setAt}`;
     if ((asked || mine) && ph.phase === 'asking' && !spoken.has(key) && typeof say === 'function') {
       spoken.add(key);
+      if (asked && !saidNo && !mine && typeof chime === 'function') { try { chime(); } catch (err) { console.error('dnd: the chime', err); } }
       const names = waitingOn();
       const line = asked && !saidNo
         ? `${mine ? '' : `${r.name || 'Somebody'} would like do not disturb. `}${questionOf(rowOf(self))}`
@@ -271,6 +295,14 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       frameEl.setAttribute('aria-hidden', 'true');
       host.append(frameEl);
     } else if (!want && frameEl) { frameEl.remove(); frameEl = null; }
+    const lit = [...rows.values()].map((r) => r.el?.dataset.askGlow || '').find(Boolean) || '';
+    if (lit && !edgeEl) {
+      edgeEl = doc.createElement('div');
+      edgeEl.className = 'dnd-ask-edge';
+      edgeEl.setAttribute('aria-hidden', 'true');
+      host.append(edgeEl);
+    } else if (!lit && edgeEl) { edgeEl.remove(); edgeEl = null; }
+    if (edgeEl && edgeEl.dataset.askGlow !== lit) edgeEl.dataset.askGlow = lit;
     // A second's tick only while something counts down.
     // (Asking, until its nudge: so "Start anyway" appears on time. A once-a-second repaint changes nothing on screen.)
     const counting = [...rows.keys()].some((pid) => { const n = dndNow(rowOf(pid), now());
@@ -342,10 +374,12 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     paint,
     destroy() {
       torn = true;
+      sized?.disconnect();
       if (ticker != null) { clearI(ticker); ticker = null; }
       for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } if (r.endT != null) { try { clearT(r.endT); } catch { /* gone */ } } r.el?.remove(); }
       rows.clear();
       frameEl?.remove(); frameEl = null;
+      edgeEl?.remove(); edgeEl = null;
     },
   };
 }

@@ -23,6 +23,7 @@ import { MOODS, MOOD_TOPICS, moodFor } from './moods.js';
 import { SPEECH_OPEN_TOPIC } from './input_speech.js';
 import { stepVolume, VOLUME_STEPS } from './sound_section.js';
 import { createBarMenu } from './bar_menu.js';
+import { newWords } from './browser_translate.js';
 
 export const MUSIC_ACT = 'music';
 // music_player.js MUSIC_TOPICS, written out: a screen with no Music panel need not load the player and Spotify's part of it to draw its bar.
@@ -199,12 +200,12 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
     for (const x of shown) {
       const b = [...host.children].find((c) => c.dataset.musicKey === `${kind}:${x.id}`), on = x.id === onId;
       const text = on ? `✓ ${x.name}` : x.name;
-      if (b.textContent !== text) b.textContent = text;
+      if (newWords(b, text)) b.textContent = text;
       b.dataset.on = on ? '1' : '0';
       b.setAttribute('aria-pressed', String(on));
     }
   }
-  const set = (el, words) => { if (el.textContent !== words) el.textContent = words; };
+  const set = (el, words) => { if (newWords(el, words)) el.textContent = words; };
   function paint() {
     if (dead) return;
     const on = moodOn() || !!now.playing;

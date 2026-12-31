@@ -32,6 +32,7 @@ import { CALC_KEYS, calcInit, calcPress, calcValue } from '../calc.js';
 import { createPorts } from '../ports.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPlayWatch, ensureStartStyle, startOverlayHtml, START_VOICE } from '../game_start.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'algebra';
 
@@ -410,7 +411,7 @@ function calculatorFactory(ctx) {
       const host = el('[data-start-host]');
       if (!host) return;
       const html = paused ? startOverlayHtml({ label: 'Go on', text: 'Paused.' }) : '';
-      if (host.innerHTML !== html) host.innerHTML = html;
+      if (newWords(host, html, host.innerHTML)) host.innerHTML = html;
       host.hidden = !paused;
       const root = el('.algebra');
       if (root) root.dataset.paused = paused ? '1' : '0';

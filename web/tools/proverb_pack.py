@@ -16,6 +16,12 @@ how much. The one better date here is the Irish Triads', which its editor worked
 WHO WROTE IT DOWN IS ON EVERY CARD. Most of these were collected by missionaries and officials from outside, in the years of the empires,
 and a few by the people whose sayings they are. A reader should be able to tell which.
 
+A SAYING IN A DIALECT IS PUT INTO PLAIN ENGLISH TOO (2026-12-31; Mike could not tell what a Jamaican one said). `plain` is ours, word for word, by
+language, so another language can stand beside `en` later. The Scottish words are in that book's own glossary (`lang`, `sma'`); the Jamaican
+donkey is the same one as in "A patient man rides a donkey", as jamaicans.com has it, and "dribe" is drive. `means_from` is who says what it
+means, where the book does not. It is another place where the saying is used or explained, read on 2026-12-31. `DIALECT` below is every people here whose
+book gives the saying in a dialect and not in English, and one of theirs with no `plain` is refused.
+
 `verified` HERE MEANS: the words are in the book (this run says so), and each was read in its place there on MADE_ON for whose the book says
 it is, for the year on the title page, and for `means`, which is given only where the book itself explains the saying. It does not mean the
 translation is the one its speakers would give; the card names the translator.
@@ -99,6 +105,11 @@ def creole(island):
     return {**GOMBO, 'people': f'{island} Creole', 'place': CREOLE[island]}
 
 
+JAMAICANS = {'url': 'https://jamaicans.com/jamaican-proverbs-on-patience/', 'title': 'Jamaican Proverbs on Patience', 'publisher': 'Jamaicans.com'}
+ABINGTON = {'url': GUTENBERG + '10336', 'title': 'The Two Angry Women of Abington, a play of 1599', 'publisher': 'Project Gutenberg'}
+FRANKLIN = {'url': GUTENBERG + '43855', 'title': 'Benjamin Franklin’s The Way to Wealth', 'publisher': 'Project Gutenberg'}
+DIALECT = {'Jamaican', 'Scottish'}
+
 # (the book, its first words, its last words, then what only this one has: `was` the same saying in its own language, first and last words;
 #  `means`, in our words, from what the book says about it; `like`, a hyphen the scan's line end hides)
 LINES = [
@@ -111,8 +122,8 @@ LINES = [
     (creole('Mauritius'), 'Shingles cover everything.', 'everything.', {'was': ('Bardeaux[8]', 'tout.'), 'means': 'A family’s roof hides a good many faults. Only the rich had a shingled roof.'}),
     (creole('Martinique'), 'The rat’s gains', 'the serpent.', {'was': ('Bénéfice ratt', 'sèpent.')}),
     (creole('Trinidad'), 'Bathe other people’s children;', 'behind their ears.', {'means': 'Help people, but there is no need to be servile about it.'}),
-    (JAMAICA, "Patien' man", 'jackass.', {}),
-    (JAMAICA, 'Tek time watch ants', 'him mek.', {'means': 'Anything can be learned by watching closely, even how an ant is made.'}),
+    (JAMAICA, "Patien' man", 'jackass.', {'plain': 'A patient man drives a donkey.', 'means': 'The quickest way is not always the best way. Patience pays off.', 'means_from': JAMAICANS}),
+    (JAMAICA, 'Tek time watch ants', 'him mek.', {'plain': 'Take time to watch ants, and you see how they are made.', 'means': 'Anything can be learned by watching closely, even how an ant is made.'}),
     (FRENCH, 'It is the tone that makes', 'the music.', {'was': ('C’est le ton qui', 'la musique.')}),
     (FRENCH, 'The days follow each', 'not alike.', {'was': ('Les jours se suivent', 'ressemblent pas.')}),
     (FRENCH, 'Tired folks are', 'quarrelsome.', {'was': ('Les gens fatigués', 'querelleurs.')}),
@@ -123,8 +134,8 @@ LINES = [
     (GERMAN, 'New songs are eagerly sung.', 'sung.', {'was': ('Neue Liedlein', 'gern.')}),
     (DANISH, 'A good neighbour is better', 'far off.', {'was': ('God Nabo er', 'By.')}),
     (TRIADS, 'Three silences that are better', 'during preaching.', {}),
-    (SCOTS, 'As lang lives', 'the sad.', {}),
-    (SCOTS, "A sma' leak", 'great ship.', {}),
+    (SCOTS, 'As lang lives', 'the sad.', {'plain': 'The merry man lives as long as the sad one.', 'means': 'Be merry: worrying pays for nothing.', 'means_from': ABINGTON}),
+    (SCOTS, "A sma' leak", 'great ship.', {'plain': 'A small leak will sink a great ship.', 'means': 'Small things add up to a great loss. Benjamin Franklin said it of small expenses.', 'means_from': FRANKLIN}),
     (WELSH, 'After travelling everywhere', 'home.', {}),
     (WELSH, 'The best neighbour is the peacemaker.', 'peacemaker.', {}),
     (WELSH, 'Better a cottage for a home', 'a stranger.', {}),
@@ -182,10 +193,15 @@ def build(folder: Path) -> tuple[dict, list[str]]:
         except ValueError as e:
             bad.append(f'{b["people"]}: {e} in {b["file"]}')
             continue
+        if b['people'] in DIALECT and not (own.get('plain') and own.get('means')):
+            bad.append(f'{b["people"]}: "{words}" is in a dialect, with no plain English or no meaning')
+        # The book's own explanation, unless somebody else is named.
+        said_by = own.get('means_from') or {'url': b['url'], 'title': b['title'], 'publisher': b['publisher']}
+        meaning = {'plain': {'en': own['plain']}, 'means': {'en': own['means']}, 'means_source': said_by} if own.get('plain') else {'means': own['means']} if own.get('means') else {}
         where = own.get('place') or b.get('place')
         items.append({
             'kind': 'proverb', 'id': f'proverbs__world__{n:03d}', 'text': words, 'people': b['people'], 'note': b['told'],
-            **({'original': was} if was else {}), **({'means': own['means']} if own.get('means') else {}),
+            **({'original': was} if was else {}), **meaning,
             'sources': [{'url': b['url'], 'title': b['title'], 'publisher': b['publisher'], 'licence': 'public domain in the US'}],
             'status': 'verified', 'ai_written': False, 'tags': ['folk wisdom', b['people'].lower()],
             'written': {'by': 'copied by web/tools/proverb_pack.py', 'on': MADE_ON},

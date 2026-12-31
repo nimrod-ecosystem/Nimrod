@@ -174,6 +174,7 @@ class _Ticket:
     # row 2.167 (2026-11-02): bought with a SCREEN's device key, not a person's sign-in. A call placed from a screen
     # always rings and waits (Mike: "good"), so the screen being called must know - from the server, never the page.
     screen: bool = False
+    sign_in: str | None = None      # the id of the sign-in it was bought with (open_connections.py). None: a screen's key
 
 
 class Tickets:
@@ -184,7 +185,7 @@ class Tickets:
         self._ttl = ttl_s
         self._now = now
 
-    def issue(self, user: str, person_id: str, screen: bool = False) -> str:
+    def issue(self, user: str, person_id: str, screen: bool = False, sign_in: str | None = None) -> str:
         self._sweep()
         if len(self._by_id) >= MAX_TICKETS:
             # Oldest first. A flood evicts its own earlier attempts rather than anybody's
@@ -193,7 +194,7 @@ class Tickets:
                 self._by_id.pop(tid, None)
         tid = secrets.token_urlsafe(24)
         self._by_id[tid] = _Ticket(user=user, person_id=person_id,
-                                   expires=self._now() + self._ttl, screen=bool(screen))
+                                   expires=self._now() + self._ttl, screen=bool(screen), sign_in=sign_in)
         return tid
 
     def redeem(self, tid: str, person_id: str) -> str | None:
@@ -376,7 +377,7 @@ def stamp_signal(msg: dict, user: str) -> dict:
     return {"type": "signal", "signal": sig}
 
 
-SERVER_STAMPS = ("byOwner", "byName", "byPerson", "byKey", "byScreen", "byDrive")
+SERVER_STAMPS = ("byOwner", "byName", "byPerson", "byKey", "byScreen", "byDrive", "byMayCall")
 
 
 # WHO A CALLER IS, TO REMEMBER AN ANSWER BY (row 2.144, 2026-11-01). A screen asked for subtitles of its person's voice

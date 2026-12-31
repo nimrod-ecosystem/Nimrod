@@ -89,11 +89,21 @@ def sign_letters(words: str) -> str:
 
 
 def own_sign(row) -> dict:
-    """What a device is told of the person's own sign: {"words": text or None (never chosen), "colors"}. PURE."""
+    """What a device is told of the person's own sign: {"words": text or None (never chosen), "colors"}. The light tiles' own, while
+    they differ from the concert stage (`lights`, sign_words.js). PURE."""
     r = row if isinstance(row, dict) else {}
+    r = r["lights"] if isinstance(r.get("lights"), dict) else r
     words = r.get("words")
     return {"words": sign_letters(clean_words(words))[:SIGN_SAYS_MAX] if isinstance(words, str) else None,
             "colors": r.get("colors") if r.get("colors") in SIGN_COLORS else ""}
+
+
+def said_on_device(row, said: dict) -> dict:
+    """The person's row with `said` (words, colors) from a device in it: for both signs, or the light tiles' own while they differ. PURE."""
+    r = row if isinstance(row, dict) else {}
+    if isinstance(r.get("lights"), dict):
+        return {**r, "lights": {**r["lights"], **said}}
+    return {**r, **said}
 
 
 def sign_status(dnd_rows, now_ms: float) -> dict:

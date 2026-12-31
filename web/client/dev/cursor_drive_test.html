@@ -29,7 +29,8 @@ import { createInputBus } from '../input.js';
 import { attachPointer } from '../input_pointer.js';
 import { createDefaultRegistry, CURSOR_ACTIONS, CURSOR_TOPICS, verbTopic } from '../actions.js';
 import { attachCursorDrive, CURSOR_DEVICE, STICK_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom, GLIDE_STALE_MS } from '../cursor_drive.js';
-import { mountCursor, IDLE_BY_DEVICE, SYSTEM_DRAWN, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from '../cursor.js';
+import { PHONE_DEVICE } from '../cursor_drive.js';
+import { mountCursor, CURSOR_DEFAULTS, IDLE_BY_DEVICE, SYSTEM_DRAWN, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from '../cursor.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 
@@ -162,7 +163,7 @@ try {
   section('the actions a switch binds, and the settings');
   {
     const reg = createDefaultRegistry();
-    check('eleven cursor actions, all registered (a switch binding fires)', CURSOR_ACTIONS.length === 11 && CURSOR_ACTIONS.every((a) => reg.has(a.id)));
+    check('fifteen cursor actions (four are row 2.913), all registered (a switch binding fires)', CURSOR_ACTIONS.length === 15 && CURSOR_ACTIONS.every((a) => reg.has(a.id)));
     check('each one publishes the topic this answers', CURSOR_ACTIONS.every((a) => Object.values(CURSOR_TOPICS).includes(a.topic)));
     const bus = createBus();
     const aim = createAim({ bus });
@@ -269,6 +270,45 @@ try {
     bus.publish(CURSOR_TOPICS.move, { dir: 'left', size: 'small' }); wait(FADE * 10);
     check('*** a cursor moved by voice or a switch stays ***', cur.isVisible());
     d.destroy(); cur.destroy(); root.remove();
+  }
+
+  section('(row 2.918) a mouse that is still: its big cursor goes to sleep');
+  {
+    const bus = createBus();
+    const aim = createAim({ bus });
+    const root = document.createElement('div');
+    document.body.append(root);
+    let cfg = { show: 'always' }, t = 1000, timer = null;
+    const cur = mountCursor(root, { bus, aim, settings: () => cfg,
+      setTimer: (fn, ms) => (timer = { fn, at: t + ms }), clearTimer: (h) => { if (timer === h) timer = null; } });
+    const wait = (ms) => { t += ms; if (timer && t >= timer.at) { const f = timer.fn; timer = null; f(); } };
+    const REST = CURSOR_DEFAULTS.restMs, arrow = () => document.body.dataset.hideSystemCursor !== '1';
+    aim.report('pointer:mouse', 0.5, 0.5); wait(REST - 1);
+    check('there while the time runs', cur.isVisible() && arrow());
+    aim.report('pointer:mouse', 0.5, 0.5); wait(2);
+    check('*** still that long: gone, the arrow too, and a page that moved under it did not count as a move ***', !cur.isVisible() && cur.isAsleep() && !arrow());
+    aim.report('pointer:mouse', 0.5, 0.5); cur.refresh();
+    check('...nor does it wake it, nor a row written for something else', !cur.isVisible());
+    aim.report('pointer:mouse', 0.51, 0.5);
+    check('*** the mouse moves: both are back at once ***', cur.isVisible() && arrow());
+    wait(REST + 1); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    check('a press without a move brings it back', cur.isVisible());
+    wait(REST + 1); cfg = { show: 'always', size: 90 }; cur.refresh();
+    check('its size changed: it shows, so the change is seen', cur.isVisible());
+    cur.progress(0.4); wait(REST + 1);
+    check('*** not in the middle of a dwell ***', cur.isVisible());
+    cur.progress(0); wait(REST + 1);
+    check('...and after it, yes', !cur.isVisible());
+    cfg = { show: 'always', restMs: 0 }; aim.report('pointer:mouse', 0.2, 0.2); wait(REST * 100);
+    check('*** "Never" is kept ***', cur.isVisible());
+    cfg = { show: 'always' };
+    aim.report('pointer:mouse', 0.6, 0.6); cfg = { show: 'never' }; cur.refresh(); wait(REST + 1);
+    check('*** turned off: the arrow is left alone ***', !cur.isVisible() && arrow());
+    cfg = { show: 'always' };
+    for (const dev of ['speech', 'hand', 'switch']) { aim.report(dev, 0.3, 0.3); wait(REST * 100); check(`*** moved by ${dev}: it stays ***`, cur.isVisible()); }
+    aim.report(PHONE_DEVICE, 0.4, 0.4); wait(REST + 1);
+    check('a phone keeps its own, longer time', cur.isVisible());
+    cur.destroy(); check('the arrow is back when it is gone', arrow()); root.remove();
   }
 } catch (err) {
   check(`the suite ran to the end (${err && err.message})`, false, String(err && err.stack));

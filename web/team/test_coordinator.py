@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve, load_key
@@ -151,6 +152,10 @@ class HttpTest(unittest.TestCase):
         from team.worker import Client, work_once, handlers
         from team.kiwix_dates import Kiwix
         from team.test_kiwix_dates import ARTICLE, RSS, fake
+        # Whether somebody is at the real keyboard must not decide this test (worker.py facts_here).
+        sign = mock.patch('team.local_ai.idle_sign', lambda need_s: {'idle': True})
+        sign.start()
+        self.addCleanup(sign.stop)
         base = f'http://127.0.0.1:{self.port}'
         a, b = Client(base, self.key, 'w-a'), Client(base, self.key, 'w-b')
         for c in (a, b):

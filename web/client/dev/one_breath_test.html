@@ -112,8 +112,9 @@ function rig() {
       ['tell Robin I need her', 'robin'], ['notify Robin to come here', 'robin'], ['have Robin come here', 'robin'], ['get Robin to come', 'robin'], ['notify everyone', 'everyone']];
     const badY = yes.filter(([s, n]) => comeAskFor(s)?.name !== n).map(([s]) => s);
     check('*** Mike’s sentence and its other forms, with the name ***', !badY.length, badY.join(' | '));
-    const no = ['ask Robin what time it is', 'ask Robin to come up with a name', 'come here', 'ask to come', 'ask Robin for the intercom', 'I will ask Robin to come',
+    const no = ['ask Robin what time it is', 'ask Robin to come up with a name', 'come here', 'ask Robin for the intercom', 'I will ask Robin to come',
       'let me know', 'notify me', 'notify Robin that dinner is on the table', 'call Robin', 'let Robin know dinner is ready'];
+    check('nobody named: it is this command, and the screen finds whom (person_by_name.js whoIsMeant)', comeAskFor('ask to come')?.name === '');
     check('anything else is not this command', no.every((s) => comeAskFor(s) === null), no.filter((s) => comeAskFor(s)).join(' | '));
 
     const r = rig(); const got = [], ic = [];

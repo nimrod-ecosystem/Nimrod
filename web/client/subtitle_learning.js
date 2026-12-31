@@ -55,6 +55,7 @@
 import {
   FIX_PHRASES, SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD,
 } from './input_speech.js';
+import { keptPlace } from './auth.js';
 import { withCorrection } from './voice_recording.js';
 import { recallRoot, subfolder, allowAgain, ROOT_MODE } from './user_folders.js';
 
@@ -383,13 +384,13 @@ export function memoryLearnedStore() {
 function req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 
 /** This browser's IndexedDB on this screen (`nimrod-learned-words`, one store `people`, one record per person). */
-export function idbLearnedStore({ idb = (typeof indexedDB !== 'undefined' ? indexedDB : null), name = LEARNED_DB } = {}) {
+export function idbLearnedStore({ idb = (typeof indexedDB !== 'undefined' ? indexedDB : null), name = null } = {}) {
   if (!idb) throw new Error('idbLearnedStore: this browser has no IndexedDB');
   let dbp = null;
   const open = () => {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
-      const r = idb.open(name, 1);
+      const r = idb.open(name || keptPlace(LEARNED_DB), 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('people')) r.result.createObjectStore('people', { keyPath: 'key' }); };
       r.onsuccess = () => res(r.result);
       r.onerror = () => { dbp = null; rej(r.error); };

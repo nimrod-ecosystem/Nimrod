@@ -56,6 +56,7 @@
 // recordings panel's tab now points there.
 import { cleanPrompt, exportEuphonia, EUPHONIA_DATA, EUPHONIA_AUDIO, EUPHONIA_PHRASE } from './voice_recording.js';
 import { SUBFOLDERS, readRootPath, joinPath, kindFolder, handleStore, startInFor, withStartIn } from './user_folders.js';
+import { putWords } from './browser_translate.js';
 
 export const EUPHONIA = Object.freeze({
   repo: 'https://github.com/google/project-euphonia-app',
@@ -471,7 +472,7 @@ export function mountVoiceModel(root, {
         <span data-phrase-summary class="vm-soft"></span>
       </div>
       <p data-progress class="vm-soft"></p>
-      <p data-phrase class="vm-phrase" aria-live="polite"></p>
+      <p data-phrase translate="no" class="vm-phrase" aria-live="polite"></p>
       <p data-status role="status" aria-live="polite"></p>
       <div class="vm-row">
         <button type="button" data-start>Start</button>
@@ -645,10 +646,10 @@ export function mountVoiceModel(root, {
     if (destroyed) return;
     const s = prompter ? prompter.state() : { index: 0, total: phrases.length, phrase: null, running: false, done: false, last: null,
       blocked: prompterBlocker(recorder ? recorder.state?.() : null) };
-    $('[data-progress]').textContent = !s.total ? '' : s.done ? `All ${s.total} phrases read.` : `Phrase ${s.index + 1} of ${s.total}`;
-    $('[data-phrase]').textContent = s.running ? (s.phrase || '') : '';
+    putWords($('[data-progress]'), !s.total ? '' : s.done ? `All ${s.total} phrases read.` : `Phrase ${s.index + 1} of ${s.total}`);
+    putWords($('[data-phrase]'), s.running ? (s.phrase || '') : '');
     const lastLine = s.last ? (s.last.ok ? `Saved. It heard: “${s.last.heard || 'nothing it could make out'}”.` : 'That one was not saved.') : '';
-    $('[data-status]').textContent = s.blocked || (s.running ? `Read it now. ${lastLine}` : lastLine);
+    putWords($('[data-status]'), s.blocked || (s.running ? `Read it now. ${lastLine}` : lastLine));
     $('[data-start]').hidden = s.running;
     $('[data-start]').disabled = !s.total || !recorder;
     $('[data-stop]').hidden = !s.running;
