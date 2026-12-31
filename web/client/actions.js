@@ -985,6 +985,8 @@ export const MODULE_VERBS = {
   songs:         { next: 'songs/next', prev: 'songs/prev', select: 'songs/select', launch: 'songs/start', play: 'songs/play', pause: 'songs/stop' },
   // Row 2.878, Video maker: next / prev walk the page; play goes on from where the line is, and launch from the start.
   video_maker:   { next: 'video_maker/next', prev: 'video_maker/prev', select: 'video_maker/select', launch: 'video_maker/start', play: 'video_maker/play', pause: 'video_maker/stop' },
+  // Row 2.878, Drawing: next / prev walk the page.
+  drawing:       { next: 'drawing/next', prev: 'drawing/prev', select: 'drawing/select' },
   // Row 2.876, Studio gear: next / prev walk the controls; play says where everything is.
   studio:        { next: 'studio/next', prev: 'studio/prev', select: 'studio/select', play: 'studio/say' },
   // Row 2.876, Bedtime song: launch and play start the song, and pause stops it.

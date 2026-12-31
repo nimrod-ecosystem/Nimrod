@@ -148,6 +148,7 @@ export const HEALTH_EXPECT = {
   stems: { idle: true },   // row 2.876: the same
   songs: { idle: true },   // row 2.878: the same
   video_maker: { idle: true },   // row 2.878: the same
+  drawing: { idle: true },   // row 2.878: the same
   studio: { idle: true },   // row 2.876: the same
   bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same

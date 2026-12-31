@@ -1890,6 +1890,19 @@ export const CATALOG = [
       + 'instrument, and it can get louder, softer, or more muffled as the song goes. The song can change speed too. Clips you make in Clips are here, and the '
       + 'ones you make here are there. Your songs are kept for you, and each one can be saved as a file.',
   },
+  // Row 2.878 (2026-12-31): a drawing made of shapes.
+  {
+    type: 'drawing',
+    stage: 'beta',
+    title: 'Drawing',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Draw with shapes, words, and colors, or change one of our drawings.',
+    needs: 'Nothing.',
+    why: 'Put in squares, circles, stars, and words. Move them, size them, turn them, color them, and make several into one group. Or open '
+      + 'one of our drawings, or an .svg file from another program, and change that. It is kept as shapes, so it stays sharp at any size. '
+      + 'Save it as an .svg picture to use anywhere.',
+  },
   // Row 2.878 (2026-12-30): somebody's own videos, cut and layered.
   {
     type: 'video_maker',
