@@ -322,6 +322,8 @@ export const SUITES = [
   'film', 'video_maker',
   // Row 2.878 (2026-12-31): Drawing - a line as points, a drawing as data, opening an .svg, and the page.
   'drawing_data', 'drawing',
+  // Row 2.878 (2026-12-31): one of somebody's drawings hung on a wall or stood up in the Module Maker, and in a file for a friend.
+  'maker_drawings',
   // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.
   'maker_music', 'share_project',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.

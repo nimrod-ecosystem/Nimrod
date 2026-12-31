@@ -163,7 +163,7 @@ export const KID_WORDS = Object.freeze({
   on: 'This is a kid: Yes', off: 'This is a kid: No',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
   shortLinked: 'On your screens. On their own login it is set there',
-  shortJoined: 'On your screens, and what other people built is kept off their login. The rest of their login is set there',
+  shortJoined: 'On your screens, and what other people built is kept off their login unless you turn it on. The rest of their login is set there',
   built: (on) => `Things other people built: ${on ? 'On' : 'Off'}`, builtShort: 'On their own login. They can turn it off, and only you can turn it on',
 });
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.

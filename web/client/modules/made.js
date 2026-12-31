@@ -76,7 +76,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     hand?.fresh();
     stage.hidden = !playing; el.querySelector('.mk-main').dataset.list = playing ? '' : '1';
     if (playing && !view) {
-      const row = () => read(bricks), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
+      const row = () => project.thingRow(), maker = createMaker({ row, sky: () => { const { time, weather } = skyFrom(null, { now: Date.now() }); return { time, weather }; }, later: () => view?.refresh() });
       view = mountMakerView(stage, { project, maker, row, still, onSay: (t) => hand.say(t), onAsk: (...a) => hand.ask(...a), ...(ctx.makerIO || {}) });
     } else if (!playing && view) { view.destroy(); view = null; }
     top.innerHTML = playing ? '' : made ? `<h2>${esc(made.name)}</h2><div class="mk-row">${btn('play', '▶ Play', ' is-go')}</div>` : choose(); top.hidden = playing; top.style.maxHeight = playing ? '' : '100cqh';

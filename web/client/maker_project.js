@@ -24,6 +24,7 @@ import { createTrace } from './maker_trace.js';
 import { cleanLine, valueAt, heldAt, placeOn, moment, trackOf, slowFor, eases, momentsIn, changesLight, hasPeople, LINE, BEAT_MS } from './maker_timeline.js';
 import { viewAt } from './maker_camera.js';
 import { cleanTalk, cleanTalks, createTalking, endOfTalks, TALKS } from './maker_talking.js';
+import { cleanDrawings, heldDrawings, withDrawings } from './maker_drawings.js';
 import { cleanSongs, endOfSongs, playPort, overPort as songOver, SONGS, STOP, LOUD } from './maker_music.js';
 import { createPorts, keepValue } from './ports.js';
 import { portsOfThing, portsOfDoor, portsOfRoom } from './world_ports.js';
@@ -53,14 +54,14 @@ export const FORMAT_7 = 'nimrod.project.v7';
 // And an eighth, the last number needed: it says by name what a page has to know to open it, so two things made at the same time do not both want number nine.
 export const FORMAT_8 = 'nimrod.project.v8';
 const ON_LINE = { moments: (line) => !!line?.moments?.length, ease: eases, views: (line) => !!line?.views?.length, people: hasPeople };       // what was added to the line later: maker_timeline.js
-const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph', 'talks', 'songs', ...Object.keys(ON_LINE)]), needsOf = (p) => NEEDS.filter((n) => (ON_LINE[n] ? ON_LINE[n](p.line) : p[n]));       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js. talks: maker_talking.js. songs: maker_music.js
+const NEEDS = Object.freeze(['line', 'names', 'bar', 'groups', 'graph', 'talks', 'songs', 'drawings', ...Object.keys(ON_LINE)]), needsOf = (p) => NEEDS.filter((n) => (ON_LINE[n] ? ON_LINE[n](p.line) : p[n]));       // line: maker_timeline.js. names: maker_names.js. bar: maker_bar.js. groups and graph: graph_notes.js. talks: maker_talking.js. songs: maker_music.js. drawings: maker_drawings.js
 const FORMATS = [FORMAT, FORMAT_2, FORMAT_3, FORMAT_4, FORMAT_5, FORMAT_6, FORMAT_7, FORMAT_8];
 /** Whether this page knows everything in a project that says this. */
 const known = (p) => FORMATS.includes(p?.format) && (p.format !== FORMAT_8 || (Array.isArray(p.needs) && p.needs.length > 0 && p.needs.every((n) => NEEDS.includes(n))));
 const formatOf = (does, story, module) => (levelOf(does, story) === 7 ? FORMAT_7 : module?.list ? FORMAT_6 : module ? FORMAT_5 : FORMATS[levelOf(does, story) - 1]);
 /** A talk no moment names any more is not held: Undo has the whole project from before. */
 const heldTalks = (talks, line) => Object.fromEntries(Object.entries(talks || {}).filter(([id]) => line?.moments?.some((m) => m.talk === id)));
-const stamped = ({ needs: _, names, bar, groups, graph, talks: all, songs, ...p1 }) => { const talks = heldTalks(all, p1.line), p = { ...p1, ...(Object.keys(talks).length ? { talks } : {}), ...(songs && Object.keys(songs).length ? { songs } : {}), ...(groups ? { groups } : {}), ...(graph ? { graph } : {}), ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
+const stamped = ({ needs: _, names, bar, groups, graph, talks: all, songs, drawings: drawn, ...p1 }) => { const talks = heldTalks(all, p1.line), drawings = heldDrawings(drawn, p1.place), p = { ...p1, ...(Object.keys(talks).length ? { talks } : {}), ...(songs && Object.keys(songs).length ? { songs } : {}), ...(Object.keys(drawings).length ? { drawings } : {}), ...(groups ? { groups } : {}), ...(graph ? { graph } : {}), ...(names && Object.keys(names).length ? { names } : {}), ...(bar?.length ? { bar } : {}) }, needs = needsOf(p); return { ...p, format: needs.length ? FORMAT_8 : formatOf(p.does, p.story, p.module), ...(needs.length ? { needs } : {}) }; };
 export const SET_MOST = 100000;       // letters of a module's settings: a row holds two megabytes, and thirty projects share it
 /** The module opened in a project, made safe: { type, panel, copy, set, list? }, or null. `list`: the game or story it plays, when that is being changed. What is in it is for
  *  maker_lists.js to check, each time it is used. Pure. */
@@ -95,7 +96,7 @@ export function readProject(p) {
   if (!place) return null;
   const wires = (Array.isArray(p.wires) ? p.wires : []).slice(0, WIRES_MAX).map((w) => { const l = normalizeLink(w); return l && { ...l, was: Array.isArray(w.was) ? w.was.slice(0, 2).map((x) => String(x || '').slice(0, 80)) : [] }; }).filter(Boolean);
   const does = cleanDoes(p.does), story = cleanStory(p.story), module = cleanModule(p.module), line = cleanLine(p.line);
-  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line, talks: cleanTalks(p.talks, line) } : {}), songs: cleanSongs(p.songs), names: cleanNames(p.names), bar: cleanBar(p.bar), ...keepNotes({ ...p.graph, groups: p.groups }) });
+  return stamped({ format: '', id: place.id, name: String(p.name || place.name).slice(0, 60), place, room: place.rooms[p.room] ? p.room : Object.keys(place.rooms)[0], wires, ...(Object.keys(does).length ? { does } : {}), ...(story ? { story } : {}), ...(module ? { module } : {}), ...(line ? { line, talks: cleanTalks(p.talks, line) } : {}), songs: cleanSongs(p.songs), drawings: cleanDrawings(p.drawings), names: cleanNames(p.names), bar: cleanBar(p.bar), ...keepNotes({ ...p.graph, groups: p.groups }) });
 }
 
 /** The same project with another id, so both can be kept: every address in it is written over again. Pure. */
@@ -173,11 +174,13 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   const subs = new Set(), tell = (what) => { for (const f of [...subs]) { try { f(what); } catch (err) { console.error('module maker: a pane', err); } } };
   const read = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const newer = () => { const p = read().project; return !!p && ((typeof p.format === 'string' && !known(p)) || isNewer(p.place)); };
+  /** Somebody's own things, with this project's drawings beside them: what world_things.js is asked with. */
+  const thingRow = () => withDrawings(brickRow(), project);
   /** The address the open module runs under, so wires find it as they find a panel. */
   const moduleAt = () => `${project.place.id}.m`;
   const ends = () => {
     const m = project.module;
-    if (!m) return endsOfPlace(project.place, brickRow(), project.does);
+    if (!m) return endsOfPlace(project.place, thingRow(), project.does);
     const all = portsOfPanel(m.type);
     return [{ id: moduleAt(), name: `${titleOf(m.type)} here`, kind: `module:${m.type}`, type: m.type, room: project.room, part: {}, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }];
   };
@@ -450,7 +453,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
     const got = readProject(raw);
     if (!got || got.id !== project.id || JSON.stringify(got) === JSON.stringify(readProject(project))) return false;
     // A number is not used twice, as with Undo.
-    return change({ does: undefined, story: undefined, module: undefined, line: undefined, names: undefined, bar: undefined, songs: undefined, groups: undefined, graph: undefined, ...got, place: { ...got.place, last: Math.max(lastOf(got.place), lastOf(project.place)) } }, say);
+    return change({ does: undefined, story: undefined, module: undefined, line: undefined, names: undefined, bar: undefined, songs: undefined, drawings: undefined, groups: undefined, graph: undefined, ...got, place: { ...got.place, last: Math.max(lastOf(got.place), lastOf(project.place)) } }, say);
   }
   /** Another one just like this, under its own name, and that one is open. This one is kept as it is. */
   const copyAs = (name) => swap({ ...readdressed(project, houseId(+clock())), name: String(name).slice(0, 60) });
@@ -500,7 +503,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   load();
   return {
     get: () => project, room: () => inside || project.room, picked: () => picked, playing: () => playing, note: () => note, nowIn, ends, allEnds, kindOf,
-    placed, broken, status: () => runner?.status() || [], canUndo: () => !playing && undo.length > 0, canRedo: () => !playing && redo.length > 0,
+    placed, broken, thingRow, status: () => runner?.status() || [], canUndo: () => !playing && undo.length > 0, canRedo: () => !playing && redo.length > 0,
     pick(id) { if (picked === id) return; picked = id && kindOf(id) ? id : null; tell('pick'); },
     /** Which room is looked at. Kept with the project, but not a step to undo. */
     enter(letter) {
