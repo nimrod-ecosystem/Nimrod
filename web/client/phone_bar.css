@@ -42,3 +42,16 @@
 .pb .pb-with[hidden] { display:none; }
 .pb-with input { flex:none; width:24px; height:24px; margin:0; }
 .pb-note-keys { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px; }
+/* A short phone: the trackpad keeps a size a thumb can use (120px, about 2 cm, and its two buttons), and the page scrolls for the rest. */
+.pb { overflow-y:auto; }
+.pb-pad { min-height:188px; }
+.pb-touch { min-height:120px; }
+.pb-bar { min-height:112px; }
+@media (max-height:820px) {
+  .pb h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .pb-note[data-state="recording"] { gap:4px; padding:4px 6px; }
+  .pb-note[data-state="recording"] textarea { min-height:0; height:2.4em; }
+  .pb-note[data-state="recording"] .pb-about { -webkit-line-clamp:1; }
+  /* Recording with both showing: the trackpad stays and the buttons wait. "Buttons" at the bottom still brings them up. */
+  .pb:has(.pb-note:not([data-state="idle"])):has([data-pad]:not([hidden])) .pb-bar { display:none; }
+}
