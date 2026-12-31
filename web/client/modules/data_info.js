@@ -20,6 +20,7 @@
 import { registerModule } from '../module.js';
 import { dataHub, tableWords, seriesLabel, emptyWords, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
+import { creditWords } from '../definition_credit.js';
 import { MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS, tellMeaningShown, noCardWords } from '../word_meaning.js';
 import { cardHtml, cardWords } from './didyouknow.js';
 import { hubModel, hubHtml, hubItems, hubPress, hubWords, newView, tellHubShown, HUB_OPEN, HUB_CSS } from '../word_hands_hub.js';
@@ -316,7 +317,7 @@ registerModule(
             word = m.word ? m : null;
             top.hidden = !word;
             top.style.display = word ? '' : 'none';
-            top.innerHTML = word ? `<div class="wm-card" aria-live="polite" data-di-word="${esc(m.word)}">${m.item ? cardHtml(m.item) : `<p>${esc(noCardWords(m))}</p>`}</div>
+            top.innerHTML = word ? `<div class="wm-card" aria-live="polite" data-di-word="${esc(m.word)}"${m.item && m.onTable === true ? ` data-note-item="word" data-note-source="${esc(creditWords(m.item))}"` : ''}>${m.item ? cardHtml(m.item) : `<p>${esc(noCardWords(m))}</p>`}</div>
               <div class="di-row">${m.canAsk ? '<button type="button" class="di-btn" data-di-wact="ask">Ask Nimrod what it means</button>' : ''}<button type="button" class="di-btn" data-di-wact="close">Close</button></div>` : '';
           });
           top.addEventListener('click', (e) => {

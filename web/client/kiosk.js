@@ -56,6 +56,7 @@ import {
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
+  COMMENT_FLAG, COMMENT_OPEN,
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
@@ -282,7 +283,8 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
-import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
+import { soundsAsked } from './ask_about.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC, NOTE_ANSWER, holdNote } from './hold_to_talk.js';
 import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // shown once saved: voice recording, a person's word filter
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
@@ -1702,6 +1704,12 @@ export async function mountKiosk(root, {
   function hearHeld(text) {
     const h = heldLayer()?.hear(text) || null;
     touchOpen();
+    // A question, and no command: into the bar's Ask window, for a press on Ask (row 2.910). With a Nimrod AI panel on show, that has had it.
+    const flag = document.documentElement.dataset[COMMENT_FLAG];
+    if ((flag === 'on' || flag === 'ask') && holdNote(text, h) === HOLD_WORDS.unknown(text) && soundsAsked(text)) {
+      window.dispatchEvent(new CustomEvent(COMMENT_OPEN, { detail: { words: text } }));
+      return { ...h, say: HOLD_WORDS.asked };
+    }
     // Talking on without the button needs the screen to be listening.
     return h?.route === 'conversation-on' && !(speech && speechActs) ? { ...h, say: HOLD_WORDS.needsListening } : h;
   }
@@ -11041,6 +11049,13 @@ export async function mountKiosk(root, {
   };
   window.addEventListener(NOTE_LISTENING, onNoteListening);
   offsScreen.push(() => window.removeEventListener(NOTE_LISTENING, onNoteListening));
+  // An answer to a question asked there (row 2.910): read aloud the way this person has things read aloud, so not at all if they do not.
+  const onNoteAnswer = (e) => {
+    const text = String(e?.detail?.text || '').trim();
+    try { if (text) output?.say?.(text, { source: 'nimrod-note' }); else output?.silence?.(); } catch (err) { console.error('kiosk: an answer', err); }
+  };
+  window.addEventListener(NOTE_ANSWER, onNoteAnswer);
+  offsScreen.push(() => window.removeEventListener(NOTE_ANSWER, onNoteAnswer));
   // ...and hears with the microphone chosen for this screen, or chooses it (row 2.856).
   const onNoteMic = (e) => { if (e?.detail) Object.assign(e.detail, { value: micValue(), pick: pickMic }); };
   window.addEventListener(NOTE_MIC, onNoteMic);

@@ -142,7 +142,7 @@ def check_packs(files, schema=None):
                 report[name]['errors'].append(f'{it["id"]}: a quote with nobody who said it')
             # (row 2.714, 2.715) a verse says where it is and in which Bible; a book has a title, and something to check it against
             for kind, field in (('verse', 'reference'), ('verse', 'translation'), ('book', 'title'), ('book', 'topics'),
-                                ('verse', 'sources'), ('book', 'sources')):
+                                ('verse', 'sources'), ('book', 'sources'), ('proverb', 'people'), ('proverb', 'note'), ('proverb', 'sources')):
                 if it.get('kind') == kind and not it.get(field):
                     report[name]['errors'].append(f'{it["id"]}: a {kind} with no {field}')
     for name, pack in packs.items():

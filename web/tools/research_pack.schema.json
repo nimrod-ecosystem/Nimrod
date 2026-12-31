@@ -7,7 +7,7 @@
   "required": ["schema", "items"],
   "properties": {
     "schema": { "const": "nimrod.research.v1" },
-    "kind": { "type": "string", "description": "What the pack mostly holds: fact, quote, word, verse or book." },
+    "kind": { "type": "string", "description": "What the pack mostly holds: fact, quote, word, verse, book or proverb." },
     "name": { "type": "string", "maxLength": 120 },
     "language": { "$ref": "#/$defs/language", "description": "(GN) The pack's language; an item may say its own. \"en\" when neither says." },
     "items": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/item" } }
@@ -30,7 +30,7 @@
       "required": ["id", "kind", "text"],
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "kind": { "enum": ["fact", "quote", "word", "verse", "book"] },
+        "kind": { "enum": ["fact", "quote", "word", "verse", "book", "proverb"] },
         "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
         "status": { "enum": ["unverified", "verified", "flagged", "disputed"] },
         "tags": { "type": "array", "items": { "type": "string" } },
@@ -38,7 +38,10 @@
         "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
         "ai_written": { "type": "boolean" },
         "topic": { "type": "string", "description": "fact" },
-        "note": { "type": "string", "description": "fact; and a verse: how its words came to be written down, when that is part of being honest about it" },
+        "note": { "type": "string", "description": "fact; and a verse: how its words came to be written down, when that is part of being honest about it; and a proverb: who wrote it down" },
+        "people": { "type": "string", "minLength": 1, "maxLength": 80, "description": "proverb: required, whose saying it is (Kanuri, Welsh)" },
+        "original": { "type": "string", "maxLength": 300, "description": "proverb: the same in its own language, as its book has it" },
+        "means": { "type": "string", "maxLength": 300, "description": "proverb: in our own words, only where its book explains it" },
         "speaker": { "type": "string", "description": "quote: required for a quote" },
         "work": { "type": "string", "description": "quote" },
         "year": { "type": ["string", "integer"], "description": "quote" },

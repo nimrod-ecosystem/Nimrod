@@ -195,6 +195,17 @@ says a fact happened there is kept with the fact.
 
 ---
 
+## Folk wisdom - Did you know
+
+`web/client/research/proverbs__world.json`
+
+| | |
+|---|---|
+| **What** | 53 proverbs from 18 old books and articles, each copied by `web/tools/proverb_pack.py` |
+| **Source** | Project Gutenberg, the Internet Archive, and JSTOR's Early Journal Content. The tool lists each book, and each card names its own and who wrote the saying down |
+| **Licence** | Public domain in the US. **Changed:** marks left by the scans are mended, and a saying from the middle of a sentence gets a capital and a full stop. What a saying means is in our words, from what its book says |
+| **Credit shown** | On each card ("From The Proverbs of Wales, at Internet Archive (public domain in the US)") |
+
 ## Lines from many religions and philosophies - Through history
 
 `web/client/research/verses__world.json` once the first is checked, and `web/tools/verse_world.json` until then, written by `web/tools/verse_world.py`, which copies each line out of its source
@@ -248,6 +259,20 @@ says a fact happened there is kept with the fact.
 | **Licence** | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its own `LICENSE.txt` is in the folder. **Share-alike:** the text of these files, changed or not, is shared under the same licence; it is not copied anywhere else in the site. **Changed:** some meanings left out, long ones shortened at a semicolon, labels such as "archaic" put in front, quotations and hateful meanings left out |
 | **Credit shown** | Under each meaning, with the address of the word's page |
 | **Made by** | `web/tools/word_meanings_wiktionary.py` |
+
+---
+
+## Where a word came from - Did you know
+
+`web/client/word_origins_wiktionary/origins.json`
+
+| | |
+|---|---|
+| **What** | Where 435 of the words on Did you know's cards came from, and when 30 of them were first written in English |
+| **Source** | [Wiktionary](https://en.wiktionary.org/), by its contributors (each word's page has a History tab that names them), read from [kaikki.org](https://kaikki.org/dictionary/English/)'s copy, dump of 2026-10-01 |
+| **Licence** | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its own `LICENSE.txt` is in the folder. **Share-alike:** the text of this file, changed or not, is shared under the same licence; it is not copied anywhere else in the site. **Changed:** the first sentence about the word's origin only, cut short, with words in other alphabets given in ours |
+| **Credit shown** | On the card, with the address of the word's page |
+| **Made by** | `web/tools/word_origins_wiktionary.py` |
 
 ---
 

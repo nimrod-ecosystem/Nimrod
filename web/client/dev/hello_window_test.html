@@ -26,7 +26,7 @@
 import { hour12 } from '../clock_hours.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
-import { nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand } from '../world_map.js';
+import { nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand, nameLines } from '../world_map.js';
 import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -206,6 +206,7 @@ try {
   a.btn('map').click();
   check('and back to the window', a.q('.hw-map').hidden && !a.q('.hw-map canvas') && a.btn('closer').hidden);
   check('a town over the date line is drawn beside its neighbor', nearLon(-171.8, 178) > 180 && Math.abs(spot({ lat: 0, lon: -179 }, { lon: 179, lat: 0, per: 2 }, 100, 50).x - 54) < 0.01);
+  check('*** a name wider than the map goes on more lines, and no word is cut ***', J(nameLines('Mullard Radio Astronomy Observatory', 20, (t) => t.length)) === J(['Mullard Radio', 'Astronomy', 'Observatory']) && J(nameLines('Rome', 20, (t) => t.length)) === J(['Rome']));
   check('the steps in the coastline file add up again', unpack([50, 100, 25, -50]).join() === '1,2,1.5,1');
 
   section('touch, keyboard and arrows');

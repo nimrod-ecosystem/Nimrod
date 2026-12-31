@@ -890,12 +890,13 @@ export const COMMENT_DRAWN = 'nimrod-note-drawn';
 export function drawCommentButton(actionsEl) {
   const doc = actionsEl?.ownerDocument;
   if (!doc) return null;
-  const on = doc.documentElement.dataset[COMMENT_FLAG] === 'on';
+  // 'on': the site's owner. 'ask': anybody else with an AI set up, who has the question part only (row 2.910).
+  const flag = doc.documentElement.dataset[COMMENT_FLAG], on = flag === 'on' || flag === 'ask';
   let b = actionsEl.querySelector(`:scope > [data-act="${COMMENT_ACT}"]`);
   if (!b && on) {
     b = doc.createElement('button');
     b.type = 'button'; b.dataset.act = COMMENT_ACT; b.dataset.barGroup = 'screen';
-    b.textContent = '💬 Comment'; b.title = 'say or type a comment on what is showing (only you have this button)';
+    b.textContent = flag === 'on' ? '💬 Ask or comment' : '💬 Ask'; b.title = flag === 'on' ? 'ask about what is showing, or leave a comment on it' : 'ask an AI about what is showing';
     b.addEventListener('click', () => { doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_OPEN)); });
     actionsEl.insertBefore(b, actionsEl.querySelector(':scope > [data-act="settings"]'));
     doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_DRAWN));

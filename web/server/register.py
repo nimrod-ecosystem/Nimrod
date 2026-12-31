@@ -48,6 +48,7 @@ ONE_HOME = {
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
     r'[/\'"`]plain_meanings/': ('word_meaning.js', 'reading our own plain meanings of the common words'),
     r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
+    r'[/\'"`]word_origins_wiktionary/': ('word_origin.js', 'reading where a word came from, from Wiktionary (share-alike: shown on a card, copied nowhere)'),
 }
 
 # THE SHARED PARTS, BY THE WORDS PEOPLE USE (Mike, 2026-12-24: "is there already a timer? Is there already a scoreboard? Okay,
@@ -155,7 +156,8 @@ PARTS = [
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
     ('A dice roll said aloud', 'real dice rolled spoken voice number board game', 'spoken_roll.js', 'createRollListener', 'Who rolled what, from a sentence. No AI.'),
     ('Hold a button and say a command', 'push to talk press to talk phone microphone walkie talkie', 'hold_to_talk.js', 'mountHoldToTalk', 'Off until turned on, per device. The microphone is on only while held; attachSpeech hear() does the rest.'),
-    ('Leave a comment on what is showing', 'note feedback comment dictate talk tell the team report owner', 'talk_note.js', 'mountTalkNote whatShows', 'The site\'s owner only. Goes to the team room. A module marks the item on show with data-note-item; nothing else of a panel\'s words is sent.'),
+    ('Ask a follow-up question about what is showing', 'ask question answer ai follow up more about word fact bar voice type phone', 'ask_about.js', 'whoCanAnswer askAbout', 'The window is talk_note.js, on the bar. A module marks what a question may carry: data-note-item, data-note-source, data-note-text. Mark only what everybody can see.'),
+    ('Leave a comment on what is showing', 'note feedback comment dictate talk tell the team report owner', 'talk_note.js', 'mountNoteButton mountTalkNote whatShows', 'The site\'s owner only; the same window asks a question (ask_about.js). Goes to the team room. A module marks the item on show with data-note-item; nothing else of a panel\'s words is sent.'),
     ('Say a choice to press it', 'voice spoken choices buttons game left right bare word', 'spoken_choices.js', 'pressSpoken', 'Reads the buttons drawn. A picture gives its words with data-say. Conversation mode.'),
     ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
     ('Which microphone, and why it is not working', 'choose pick test check mic microphone blocked busy silent permission', 'mic_choice.js', 'openMicTester',

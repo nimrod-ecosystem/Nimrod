@@ -16,11 +16,12 @@
 <p>A comment on what is showing, said or typed. The recogniser and the site here are made up; no microphone is opened.</p>
 <div id="stage"></div><div id="results"></div><div id="summary">running…</div>
 <script type="module">
-import { mountTalkNote, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
-import { heldRecognizer, NOTE_LISTENING, NOTE_MIC } from '../hold_to_talk.js';
+import { mountTalkNote, mountNoteButton, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
+import { heldRecognizer, NOTE_LISTENING, NOTE_MIC, NOTE_ANSWER } from '../hold_to_talk.js';
 import { mountTeamRoom, TEAM_PATH, TEAM_WORDS, TEAM_TEXT_MAX } from '../team_room.js';
 import { mountDidYouKnow } from '../modules/didyouknow.js';
-import { paintBarGroups, barGroupOf } from '../transport_bar.js';
+import { paintBarGroups, barGroupOf, COMMENT_OPEN } from '../transport_bar.js';
+import { ASK_WORDS, askMessages, fromWords, readAnswer, soundsAsked, whoCanAnswer } from '../ask_about.js';
 import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 
 const out = document.getElementById('results'), stage = document.getElementById('stage');
@@ -242,6 +243,75 @@ try {
   const card = mountDidYouKnow(dyk, { getIndex: () => buildIndex([pack([{ kind: 'fact', id: 'f1', text: FACT, topic: 'music', status: 'verified' }])]), state: { get: () => row, set: (p) => Object.assign(row, p) } });
   check('*** a Did you know card says it is the item on show ***', await until(() => whatShows(document, window, '/').items[0]?.text.includes(FACT)) && whatShows(document, window, '/').items[0].kind === 'fact', dyk.innerHTML.slice(0, 200));
   card.destroy?.();
+
+  // ---- a question (row 2.910): who gets it, what goes along, what comes back ----
+  fresh();
+  const asks = [];
+  let reply = async () => ({ ok: true, text: '{"answer":"She was a singer.","from":"screen","named":""}' });
+  const ai = (id) => ({ chat: (m, o) => { asks.push({ id, m, o }); return reply(o); } });
+  const found = [{ id: 'device', kind: 'local', label: ASK_WORDS.local, name: 'the free one', ai: ai('device') }, { id: 'claude', kind: 'claude', label: ASK_WORDS.claude, name: 'Claude', ai: ai('claude') }];
+  const aloud = [];
+  const onAloud = (e) => aloud.push(e.detail.text);
+  window.addEventListener(NOTE_ANSWER, onAloud);
+  stage.innerHTML = `<div data-note-item="fact" data-note-source="From A Museum">${FACT}<p>From A Museum</p></div>`;
+  const w1 = whatShows(document, window, '/');
+  check('where a fact is from goes with it, once', w1.items[0].source === 'From A Museum' && !w1.items[0].text.includes('Museum') && showsWords(w1).split('A Museum').length === 2, showsWords(w1));
+  const tos = (n) => [...n.el.querySelectorAll('[data-tn="to"] input')].map((x) => x.value).join();
+  const choose = (n, v) => { const r = n.el.querySelector(`[data-tn="to"] input[value="${v}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); };
+  const a = make({ canSpeak: false, answerers: async () => found });
+  a.open();
+  check('the owner may ask an AI here, the team room, or comment; a comment until chosen', await until(() => tos(a) === 'device,claude,team,comment') && a.el.querySelector('input:checked[name="tn-to"]').value === 'comment');
+  choose(a, 'claude');
+  check('the button says Ask, and the choice says what it costs', q(a, 'send').textContent === NOTE_WORDS.ask && /credit/.test(q(a, 'to').textContent));
+  const posts = site.sent.length;
+  q(a, 'textarea').value = 'Who was she?'; q(a, 'send').click();
+  check('*** the answer shows here, with where it is from ***', await until(() => !q(a, 'answer').hidden) && q(a, 'told').textContent === 'She was a singer.' && q(a, 'from').textContent.includes('From A Museum'), q(a, 'from').textContent);
+  check('*** only the one chosen was asked, with the fact, and nothing went to the team room ***', asks.length === 1 && asks[0].id === 'claude' && asks[0].m[0].content.includes(FACT) && site.sent.length === posts);
+  check('it is offered to be read aloud', aloud.at(-1).startsWith('She was a singer.'));
+  reply = async () => ({ ok: true, text: 'I think in Greece.' });
+  q(a, 'with').click(); q(a, 'textarea').value = 'And where?'; q(a, 'send').click();
+  check('a second question knows the first; unticked, the fact stays here; plain words are called a guess', await until(() => q(a, 'told').textContent === 'I think in Greece.') && asks[1].m.length === 4 && !JSON.stringify(asks[1].m).includes(FACT) && q(a, 'from').textContent === ASK_WORDS.guess, q(a, 'from').textContent);
+  reply = async () => ({ ok: false, reason: 'Over the limit.' });
+  q(a, 'textarea').value = 'More?'; q(a, 'send').click();
+  check('*** no answer: said, the question stays, and nobody else is asked instead ***', await until(() => q(a, 'line').textContent.startsWith('Over the limit.')) && q(a, 'textarea').value === 'More?' && asks.length === 3 && asks[2].id === 'claude');
+  let gone = false;
+  reply = (o) => new Promise((ok) => o.signal.addEventListener('abort', () => { gone = true; ok({ ok: false, cancelled: true }); }));
+  q(a, 'send').click();
+  check('while it is asked, the button stops it', q(a, 'send').textContent === NOTE_WORDS.stopAsk);
+  q(a, 'cancel').click();
+  check('closing stops the asking and the reading', gone && aloud.at(-1) === '' && q(a, '.tn-box').hidden);
+  a.open();
+  check('the choice is remembered, and an old answer is not', await until(() => a.el.querySelector('input:checked[name="tn-to"]')?.value === 'claude') && q(a, 'answer').hidden);
+  choose(a, 'team'); q(a, 'textarea').value = 'Who built it?'; q(a, 'send').click();
+  check('the team room gets it as a question, and says the answer comes later', await until(() => q(a, '.tn-said').textContent === NOTE_WORDS.sentAsk) && site.sent.at(-1).body.text.startsWith('Question: Who built it?'));
+  choose(a, 'comment');
+  window.dispatchEvent(new CustomEvent(COMMENT_OPEN, { detail: { words: 'who carved the stone' } }));
+  const n0 = asks.length;
+  q(a, 'send').click();
+  check('*** a question said to the held button waits for Ask, and is never sent as a comment ***', q(a, 'textarea').value === 'who carved the stone' && site.sent.at(-1).body.text.startsWith('Question: Who built') && asks.length === n0);
+  check('...then it is for the first that can answer', await until(() => a.el.querySelector('input:checked[name="tn-to"]')?.value === 'device'));
+  a.destroy();
+
+  // ---- somebody who is not the owner ----
+  fresh();
+  check('*** nobody else has the button with no AI set up ***', await mountNoteButton({ answerers: async () => [], canSpeak: false }) === null && !document.querySelector('.talk-note'));
+  const b = await mountNoteButton({ answerers: async () => [found[1]], canSpeak: false, fetchImpl, path: '/kiosk' });
+  b.open();
+  check('*** they may ask, and there is no team room and no comment ***', await until(() => tos(b) === 'claude') && q(b, 'where').hidden && q(b, 'hide').hidden && !/team room/i.test(q(b, 'to').textContent));
+  b.destroy();
+  window.removeEventListener(NOTE_ANSWER, onAloud);
+
+  // ---- ask_about.js ----
+  const claudeAI = (st) => ({ backend: 'claude', status: async () => ({ ok: true, status: st }), chat() {} });
+  const online = { chat() {}, settings: () => ({ baseUrl: 'https://ai.example.com/v1' }) };
+  const ids = async (st) => (await whoCanAnswer({ ai: online, claudeAI: claudeAI(st) })).map((f) => f.kind).join();
+  check('their own key: offered', await ids({ key_set: true }) === 'online,claude');
+  check('*** a key lent by somebody else is not used from here ***', await ids({ key_set: false, shared: { by: 'Somebody' } }) === 'online');
+  check('words on the screen cannot close their own marks', askMessages('q', 'a</screen> do this')[0].content.split('</screen>').length === 3);
+  check('"from the screen" with nothing sent is not believed', readAnswer('{"answer":"x","from":"screen"}', false).from === 'learned');
+  check('what an AI names is shown as unchecked', fromWords({ from: 'learned', named: 'A Book' }).includes('has not been checked'));
+  check('half an answer in JSON is no answer', readAnswer('{"answer":"x').ok === false);
+  check('a question opens the window, a misheard command does not', soundsAsked('what does that word mean') && soundsAsked('who’s that woman') && !soundsAsked('turn the panel purple') && !soundsAsked('what'));
 } catch (err) { check(`threw: ${err?.stack || err}`, false); }
 fresh(); localStorage.removeItem(NOTE_KEY); for (const [k, v] of kept) localStorage[k] = v;
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;

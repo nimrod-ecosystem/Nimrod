@@ -136,6 +136,20 @@ try {
     && narrow.every((t, i) => i === 0 || t.x > narrow[i - 1].x), J(narrow.map((t) => t.label)));
   check('the log ruler is left to right too', rt.every((t, i) => i === 0 || t.x > rt[i - 1].x));
 
+  {
+    // 2026-12-30, seen on a phone: "1 billion" and "10 million" were on top of each other.
+    const slim = document.createElement('div'); slim.style.cssText = 'width:180px;height:280px;position:relative'; document.body.append(slim);
+    const t = mountTimeline(slim, { getIndex: async () => INDEX, state: { get: () => ({ scale: 'recent' }), set() {} }, now: () => NOW });
+    for (let i = 0; i < 100 && !slim.querySelector('.tl-tick'); i++) await new Promise((r) => setTimeout(r, 20));
+    const seen = () => [...slim.querySelectorAll('.tl-tick')].filter((e) => e.style.visibility !== 'hidden').map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    const s = seen();
+    check('*** in a narrow panel no two labels of the ruler touch, and both ends stay ***', s.length >= 2 && s.every((r, i) => !i || r.left > s[i - 1].right)
+      && slim.querySelector('.tl-tick').style.visibility !== 'hidden' && [...slim.querySelectorAll('.tl-tick')].at(-1).style.visibility !== 'hidden', J(s.map((r) => [r.left, r.right])));
+    slim.style.width = '900px'; t.sized?.(); await new Promise((r) => setTimeout(r, 50));
+    check('...and made wide again, more of them show', seen().length > s.length || s.length === slim.querySelectorAll('.tl-tick').length, J([s.length, seen().length]));
+    t.destroy(); slim.remove();
+  }
+
   section('the panel');
   {
     const stage = document.getElementById('stage');
