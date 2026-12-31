@@ -3546,6 +3546,8 @@ def get_shown_module(pid: str, mid: str, user: str = Depends(current_user)):
     sc = _screen(user, pid)
     if sc.type_of(mid) != "made":
         raise HTTPException(status_code=404, detail="no such panel")
+    if not sc.mine and not _dashboards.built_on(store.get_link(user, sc.account), sc.profile["person_id"], user):
+        raise HTTPException(status_code=409, detail="What they built is not shared with you.")
     if not sc.mine and not _may_see_others(user):
         raise HTTPException(status_code=403, detail="Things other people built are turned off on this login.")
     got = made_modules.shown(store.get_state(sc.account, pid, mid).get("data"), store.get_state(sc.account, ACCOUNT_SCOPE, made_modules.MADE_ROW).get("data"),
@@ -4762,6 +4764,7 @@ class InviteToken(BaseModel):
     scores_back: list | None = None
     set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
     set_up_dashboards: bool = False      # ...and my dashboards. Only with the yes above.
+    set_up_built: bool = False           # ...and what I build, on those. Said by a page whose words say so.
     name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
@@ -5026,6 +5029,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     if body.set_up is True and made["first"] == store.first_person_id(user):
         _seats.set(store.get_link(user, owner), made["first"], owner, True)
         _dashboards.set(store.get_link(user, owner), made["first"], owner, body.set_up_dashboards)
+        _dashboards.set_built(store.get_link(user, owner), made["first"], owner, body.set_up_built)
     carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
@@ -5322,11 +5326,12 @@ def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_use
 class SetUpPut(BaseModel):
     on: bool
     dashboards: bool | None = None       # nothing said: as it was
+    built: bool | None = None            # what I built, where a panel on one of them shows it. The same
 
 
 def _set_up_view(user: str, other: str, link: dict) -> dict:
     first = store.first_person_id(user)
-    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "name": _inviter_name(other),
+    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "built": _dashboards.built_on(link, first, other), "name": _inviter_name(other),
             "set_me_up": _seats.made_by(first, other), "changes": _seats.changes(user, first, other)}
 
 
@@ -5347,6 +5352,8 @@ def put_set_up(person_id: str, body: SetUpPut, request: Request, user: str = Dep
     _seats.set(link, first, other, body.on)
     if body.dashboards is not None:
         _dashboards.set(link, first, other, body.dashboards)
+    if body.built is not None:
+        _dashboards.set_built(link, first, other, body.built)
     for key in sorted(seats.SHARED_ROWS | {seats.MIXED_ROW}):
         for h in store.holders_of(first):
             if h["account_id"] == other:

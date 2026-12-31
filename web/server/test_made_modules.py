@@ -110,6 +110,9 @@ check("*** and nothing that was built in it, saved the old way or not ***", not 
 
 # The one a panel there shows, and no other of hers.
 one = lambda u, m=panel, p=d: req("GET", u, f"/api/profiles/{p}/modules/{m}/made")  # noqa: E731
+setup = lambda **b: req("PUT", GRAN, f"/api/people/{card}/set-up", {"on": True, **b}).json()  # noqa: E731
+check("*** a yes to dashboards that did not say so does not cover what she built ***", one(MAK).status_code == 409 and req("GET", GRAN, f"/api/people/{card}/set-up").json()["built"] is False)
+check("one press, and it does", setup(built=True)["built"] is True)
 r = one(MAK)
 check("*** the helper gets the one that panel shows, and whose it is ***", r.status_code == 200 and r.json()["id"] == "g" and r.json()["module"] == rec("Hers"), r.text[:200])
 check("...and nothing else with it", set(r.json()) == {"id", "module", "by"}, r.text[:200])
@@ -128,6 +131,11 @@ check("...and she still has her own", one(GRAN).status_code == 200)
 req("PUT", MAK, OTH, {"show": True})
 check("and it can be opened again", one(MAK).status_code == 200)
 check("*** a kid's login has it locked until somebody opens it ***", M.may_show({}, True) is False and M.may_show(None, False) is True and M.may_show({"show": True}, True) is True and M.may_show({"show": "yes"}, True) is False)
+check("she hides it again, and the dashboard stays", setup(built=False)["dashboards"] is True and one(MAK).status_code == 409)
+setup(built=True), setup(dashboards=False)
+check("*** it ends with the dashboards, and does not come back with them ***", setup(dashboards=True)["built"] is False and one(MAK).status_code == 409)
+check("a new yes can have both", setup(dashboards=True, built=True)["built"] is True)
+check("...and not without the dashboards", setup(dashboards=False, built=True)["built"] is False)
 check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL), ("PATCH", URL)})
 
 os.environ["NIMROD_ENV"] = "prod"

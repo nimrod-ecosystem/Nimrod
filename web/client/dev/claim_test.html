@@ -578,6 +578,9 @@ try {
     const made = await call('POST', '/api/profiles', Y, { name: 'Yan’s own', person_id: yme.id });
     const seenBy = async () => (await profX.list(kept.id)).find((p) => p.id === made.id);
     check('*** Yan’s dashboard is under Yan on Max’s side ***', (await seenBy())?.theirs === true);
+    check('*** turned on from words that say so, what they built is in it, and one press hides it ***', sq('[data-su-built]')?.textContent === SET_UP_WORDS.builtOn('Max'));
+    sq('[data-su-act="built"]').click(); check('... and the dashboards stay', await until(() => sq('[data-su-built]')?.textContent === SET_UP_WORDS.builtOff('Max'), 8000) && sq('[data-su-dash]').checked && !!(await seenBy()));
+    sq('[data-su-act="built"]').click(); check('*** one press shows it again ***', await until(() => sq('[data-su-built]')?.textContent === SET_UP_WORDS.builtOn('Max'), 8000));
     sq('[data-su-dash]').click();
     check('*** unticked while it is on: it is gone from there, and the levels stay ***', await until(async () => !(await seenBy()), 8000)
       && sq('[data-su-act="off"]') && sq('[data-su-dash]').checked === false);

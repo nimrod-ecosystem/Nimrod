@@ -101,7 +101,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   async function fetchTheirs() {
     theirs = null; theirsSaid = ''; bars();
     try { theirs = await ctx.othersBuilt.shown(); theirsSaid = readMade({ [MADE + theirs.id]: theirs.module }, theirs.id) ? '' : 'This was built with a newer Nimrod, or it is broken. Reload the page and try again.'; }
-    catch (err) { theirs = null; theirsSaid = err?.status === 403 ? 'off' : err?.status === 404 ? 'Nothing is chosen for this panel yet.' : PLAIN; }
+    catch (err) { theirs = null; theirsSaid = err?.status === 403 ? 'off' : err?.status === 409 ? 'Somebody built what goes here, and it isn’t shared with you. They can turn that on in Set things up for me, on your card.' : err?.status === 404 ? 'Nothing is chosen for this panel yet.' : PLAIN; }
     if (dead) return;
     theirsOk = !!theirs && !theirsSaid && okayed().includes(seenAs()); look();
   }
