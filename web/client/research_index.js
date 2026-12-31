@@ -79,7 +79,7 @@ export function byLanguage(v, max = 300) {
   const out = Object.fromEntries(Object.entries(all).filter(([k]) => /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(k)).map(([k, w]) => [k.toLowerCase(), str(w, max)]).filter(([, w]) => w));
   return Object.keys(out).length ? out : null;
 }
-// The language the site is read in. English until it can be chosen (row 2.925); this is the one place to change for it.
+// The language the site is read in. English until it can be chosen (the plan for other languages, 2026-12-31); this is the one place to change for it.
 export const readIn = () => 'en';
 /** Those words in `lang`, or the language without its country, or English. PURE. */
 export const inLanguage = (v, lang = readIn()) => (typeof v === 'string' ? v : v ? v[lang] || v[String(lang).split('-')[0]] || v.en || '' : '');
