@@ -21,6 +21,7 @@ import { PHRASE_PREFIX, COLUMN_WORDS, clipsIn, newPhraseId, normalizeOwn } from 
 import { createNoteEditor, emptyPhrase } from '../note_editor.js';
 import { SHARED_KEY, savedKits, savedSounds } from '../sound_names.js';
 import { createSongPads, recordingsIn, missingWords } from '../song_pads.js';
+import { PHRASES } from '../phrases.js';
 import { INSTRUMENTS, readyName } from '../instruments.js';
 import { READY_KITS } from '../drum_kits.js';
 import { createMusicOut, MUSIC_PORTS } from '../music_out.js';
@@ -125,7 +126,7 @@ registerModule(
 
     // ---- playing ----
     function play(from) {
-      if (!S.longOf(song())) { tell('Put a clip in first.'); return false; }
+      if (!S.longOf(song())) { tell('This song is empty. Press “Give me a song to start with”, or “Pick a clip”.'); return false; }
       if (editor) edit(null);
       clearTimer(ending);
       if (!player.play(from)) { tell('There is no sound to be had here.'); return false; }
@@ -172,6 +173,8 @@ registerModule(
       open: { label: 'How bright the song is', to: () => ({ instance: S.SONG, port: 'open' }), words: percent, by: 0.1 },
     };
     const trackNow = () => { const to = NUMBERS[number].to(); return song().tracks.find((t) => t.to.instance === to.instance && t.to.port === to.port) || null; };
+    /** What an empty song shows first. Mike, 2026-12-31: it said to put a clip in first, and nothing said what that is or how. */
+    const startHtml = () => part('Start here', `<h4>Start here</h4><p>A song is made of clips. A clip is a short piece of music, such as four bars of drums.</p>${btn('starter', 'Give me a song to start with')}${btn('first', 'Pick a clip', ' aria-haspopup="dialog"')}`);
     function rowHtml() {
       const s = song(), r = row(), x = spot(), here = placeWords(s, at), free = r && S.nextFree(s, r.id, at, bar());
       let out = part('Rows', `<h4>Rows</h4>${s.rows.map((q) => btn(`row:${q.id}`, esc(q.name), ` aria-pressed="${q === r}"`)).join('')}${btn('addrow', 'Add a row', s.rows.length >= S.ROWS_MOST ? ' disabled' : '')}`);
@@ -202,8 +205,8 @@ registerModule(
       if (spotAt !== null && !spot()) spotAt = null;
       const others = kept.list(), end = Math.ceil(long / bar());
       const html = `${own.here() ? part('The song', ownButtons().map((b) => btn(b.key, esc(b.label), b.off ? ' disabled' : '')).join('')) : ''}
-        ${mapHtml()}
-        ${part('Where you are', `<h4>You are at ${placeWords(s, at)}${long ? `, and the song has ${end} bar${end === 1 ? '' : 's'}` : ''}</h4>${btn('back', `Back ${STEPS[step]}`, at > 0 ? '' : ' disabled')}${btn('on', `On ${STEPS[step]}`)}${btn('go:0', 'To the start', at > 0 ? '' : ' disabled')}${btn('toend', 'To the end', long ? '' : ' disabled')}${btn('step', `Moves by ${STEPS[step]}`)}${player.playing() ? btn('here', 'Play from here') : ''}`)}
+        ${long ? mapHtml() : startHtml()}
+        ${!long ? '' : part('Where you are', `<h4>You are at ${placeWords(s, at)}${long ? `, and the song has ${end} bar${end === 1 ? '' : 's'}` : ''}</h4>${btn('back', `Back ${STEPS[step]}`, at > 0 ? '' : ' disabled')}${btn('on', `On ${STEPS[step]}`)}${btn('go:0', 'To the start', at > 0 ? '' : ' disabled')}${btn('toend', 'To the end', long ? '' : ' disabled')}${btn('step', `Moves by ${STEPS[step]}`)}${player.playing() ? btn('here', 'Play from here') : ''}`)}
         ${rowHtml()}
         <details data-walk-section data-fold="numbers"><summary>What changes as it plays</summary>${numbersHtml()}</details>
         <details data-walk-section data-fold="song"><summary>The song: ${esc(s.name)}</summary>${part('The song', `${btn('songname', 'Rename')}${btn('slower', 'Slower')}${btn('faster', 'Faster')}<span>${Math.round(s.bpm)} beats a minute</span>${btn('key', `Its key: ${KEYS[s.key]}`, ' aria-haspopup="dialog"')}${btn('meter', `Counts ${s.meter}`, ' aria-haspopup="dialog"')}${btn('round', 'Goes round again', ` aria-pressed="${s.again}"`)}`)}</details>
@@ -212,10 +215,10 @@ registerModule(
       if (html !== drawn) {
         drawn = html;
         const page = $('[data-page]'), doc = root.ownerDocument, active = page.contains(doc.activeElement) ? doc.activeElement : null, had = active?.dataset.walkKey, typing = active?.matches('[data-svname]') ? [active.selectionStart, active.selectionEnd] : null;
-        const open = new Set([...page.querySelectorAll('details[open]')].map((d) => d.dataset.fold)), left = $('[data-map]')?.scrollLeft || 0;
+        const open = new Set([...page.querySelectorAll('details[open]')].map((d) => d.dataset.fold)), left = $('[data-map]')?.scrollLeft || 0, map = () => $('[data-map]');
         page.innerHTML = html;
         for (const d of page.querySelectorAll('details')) d.open = open.has(d.dataset.fold);
-        $('[data-map]').scrollLeft = left;
+        if (map()) map().scrollLeft = left;
         if (typing) { const b = page.querySelector('[data-svname]'); if (b) { b.focus({ preventScroll: true }); b.setSelectionRange(...typing); } } else if (had) (page.querySelector(`[data-walk-key="${doc.defaultView.CSS.escape(had)}"]`) || root).focus({ preventScroll: true });
       }
       line(); own.changed();
@@ -231,11 +234,11 @@ registerModule(
     const FULL = 'Something is there already. Move that first.';
     function choose(title, value, options, onPick) { choosing?.close(); choosing = openChoiceDialog({ title, value, options: options.map(([v, label]) => ({ value: v, label })), onCancel: () => { choosing = null; }, onPick: (v) => { choosing = null; if (!dead) onPick(v); } }); return true; }
     /** A clip where the line is, or in the next place in the row with room for it. */
-    function put(phrase, r = row()) {
-      const long = Math.ceil(phrase.beats / TICK) * TICK, to = S.nextFree(song(), r.id, at, long);
+    function put(phrase) {
+      const s = row() ? song() : S.addRow(song()), r = row() || s.rows[0], long = Math.ceil(phrase.beats / TICK) * TICK, to = S.nextFree(s, r.id, at, long);
       if (to === null) { tell('There is no room for it in this row.'); return false; }
       rowId = r.id; spotAt = to;
-      return make(S.putClip(song(), r.id, phrase, to), `${phrase.name} is in, at ${placeWords(song(), to)}.`, 'That clip could not be put in.');
+      return make(S.putClip(s, r.id, phrase, to), `${phrase.name} is in, at ${placeWords(s, to)}. Press Play to hear it.`, 'That clip could not be put in.');
     }
     function move(change, words) {
       const x = spot(), to = change.to ?? x.at, next = (change.to === undefined || to >= 0) && S.changeSpot(song(), row().id, x.at, change);
@@ -333,6 +336,8 @@ registerModule(
       back: () => go(at - by()), on: () => go(at + by()), toend: () => go(S.longOf(song())),
       step() { const all = Object.keys(STEPS); step = all[(all.indexOf(step) + 1) % all.length]; draw(); tell(`A press moves by ${STEPS[step]}.`); return true; },
       addrow() { const next = S.addRow(song()); if (!next) return false; rowId = next.rows.at(-1).id; spotAt = null; return make(next, `${next.rows.at(-1).name}. Put a clip in.`); },
+      starter: () => { at = 0; return make(S.starter(song(), PHRASES), 'Here is a song: chords, a tune, a bass, and a beat. Press Play, and change anything you like.', 'It could not be made here.'); },
+      first: () => DO.put(),
       put: () => { const all = clipsIn(pool()); return choose('Which clip?', '', all.map((c) => [c.id, `${c.phrase.name} (${COLUMN_WORDS[c.column]})`]), (id) => { const c = clipsIn(pool()).find((x) => x.id === id); if (c) put(c.phrase); }); },
       make() { const names = clipsIn(pool()).map((c) => c.phrase.name); let n = 1; while (names.includes(`My clip ${n}`)) n += 1; return edit(null, emptyPhrase('keys', `My clip ${n}`), { row: row().id, at }) && (tell('Put a note in. It goes in the song with its first note.'), true); },
       'x:earlier': () => move({ to: spot().at - by() }, (to) => `At ${placeWords(song(), to)}.`), 'x:later': () => move({ to: spot().at + by() }, (to) => `At ${placeWords(song(), to)}.`),
@@ -371,7 +376,7 @@ registerModule(
     /** Another place in the song to work at, and to play from. */
     function go(beat) { at = Math.max(0, Math.min(S.LONG_MOST - TICK, beat)); draw(); tell(`${upper(placeWords(song(), at))}.`); return true; }
     // x: a clip in the song, r: a row. The note editor's own buttons are called longer, louder, and so on, and both can be on the page.
-    const NEEDS_SPOT = new Set(['x', 'again', 'cut', 'other', 'notes', 'newer', 'out']), NEEDS_ROW = new Set(['put', 'make', 'sound', 'r', 'quiet', 'rowname', 'rowout']);
+    const NEEDS_SPOT = new Set(['x', 'again', 'cut', 'other', 'notes', 'newer', 'out']), NEEDS_ROW = new Set(['make', 'sound', 'r', 'quiet', 'rowname', 'rowout']);
     function press(act, el = null) {
       if (dead || !root) return false;
       const [verb, arg] = act.split(/:(.*)/);
@@ -433,7 +438,7 @@ registerModule(
         readPads(); try { shared?.startPolling?.(); } catch (err) { console.error('songs: hearing of new sounds', err); }
         for (const [s, fn] of [[shared, () => { pads.changed(); readPads(); draw(); }], [state, () => { own.set(state?.get?.() || {}); draw(); }]]) { const off = s?.subscribe?.(() => { if (!dead) fn(); }); if (typeof off === 'function') offs.push(off); }
         offs.push(() => { try { mine?.flush?.(); mine?.destroy?.(); } catch { /* fine */ } });
-        own.set(state?.get?.() || {}); draw(); tell(kept.note() || (S.longOf(song()) ? 'Press Play.' : song().rows.length ? 'Put a clip in.' : 'Add a row, and put a clip in it.')); say();
+        own.set(state?.get?.() || {}); draw(); tell(kept.note() || (S.longOf(song()) ? 'Press Play.' : 'Press “Give me a song to start with”, or “Pick a clip”.')); say();
       },
       onShow() { draw(); },
       // A song goes on while another page is looked at, as music here does.

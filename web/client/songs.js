@@ -171,6 +171,18 @@ export function newerClips(song, phrases) {
   return Object.entries(song.clips).map(([clip, c]) => ({ clip, phrase: now.has(c.id) ? cleanClip(now.get(c.id)) : null })).filter((x) => x.phrase && J(x.phrase) !== J(song.clips[x.clip]));
 }
 
+/** A song to begin with, for somebody who has none: chords, then a tune, a bass, and a beat over them, twelve bars in all, out of ready-made clips that go together. `pick(list)`: one of them, so it is not the same
+ *  song each time. `ready`: phrases.js PHRASES. A song that has something in it is left alone: null. */
+export function starter(song, ready, pick = (list) => list[Math.floor(Math.random() * list.length)]) {
+  if (longOf(song) || song.rows.length + 4 > ROWS_MOST) return null;
+  const sixteen = 16;              // beats: once through the four chords that all of them are written over
+  let next = { ...song, bpm: 90, meter: COMMON.meter };       // in the middle of the speeds they were written for (their `tempo`)
+  for (const [part, name, at] of [['chords', 'Chords', 0], ['keys', 'Tune', sixteen], ['bass', 'Bass', sixteen], ['beat', 'Beat', sixteen]]) {
+    next = addRow(next, { name }); next = next && putClip(next, next.rows.at(-1).id, pick(ready[part]), at, sixteen * 3 - at); if (!next) return null;
+  }
+  return next;
+}
+
 // ---- numbers that change over it ----
 /** What a number is where nothing changes it. */
 const plainly = (song, to) => (to.instance === SONG ? { speed: song.bpm, open: 1 } : { level: rowOf(song, to.instance)?.level, tone: 0 })[to.port];
