@@ -1240,6 +1240,7 @@
   },
   {
    "question": "In a 1667 treaty, England gave up the tiny nutmeg island of Run to the Dutch. Which island, occupied in 1664, did it keep?",
+   "about": "facts__food__113",
    "answers": [
     "Bermuda",
     "Manhattan",
@@ -1258,6 +1259,7 @@
   },
   {
    "question": "In 1932, Australian soldiers with machine guns were sent out against which crop-damaging creatures?",
+   "about": "facts__history__006",
    "answers": [
     "Locusts",
     "Rabbits",
@@ -1600,6 +1602,7 @@
   },
   {
    "question": "In the industrial towns of Britain, what was a \"knocker-up\" paid to do?",
+   "about": "facts__history__103",
    "answers": [
     "Wake people up for work",
     "Collect the weekly rent",
@@ -2177,6 +2180,7 @@
   },
   {
    "question": "In 1803, a Spanish expedition set out to take the smallpox vaccine to the Americas. How was the vaccine kept alive during the voyage?",
+   "about": "facts__history__131",
    "answers": [
     "It was passed from boy to boy",
     "It was sealed in jars of honey",
@@ -2262,6 +2266,44 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Ulugh_Beg",
     "title": "Ulugh Beg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which extra day did Sweden have in 1712?",
+   "about": "facts__history__102",
+   "answers": [
+    "February 30",
+    "December 32",
+    "April 31",
+    "June 31"
+   ],
+   "correct": "February 30",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "It was added to undo a calendar change that had gone wrong.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swedish_calendar",
+    "title": "Swedish calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Soon after the United States began parcel post in 1913, what did a couple in Ohio send by mail?",
+   "about": "facts__history__118",
+   "answers": [
+    "A live alligator",
+    "A wedding cake",
+    "Their baby son",
+    "Their front door"
+   ],
+   "correct": "Their baby son",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The mailman carried him about a mile to his grandmother's house.",
+   "source": {
+    "url": "https://www.history.com/articles/mailing-children-post-office",
+    "title": "When People Used the Postal Service to 'Mail' Their Children"
    },
    "ai_written": true
   }

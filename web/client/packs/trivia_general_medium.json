@@ -570,6 +570,7 @@
   },
   {
    "question": "In what year did Louis Braille develop his six-dot reading system for blind people?",
+   "about": "facts__inventions__008",
    "answers": [
     "1809",
     "1824",
@@ -732,6 +733,7 @@
   },
   {
    "question": "The 1908 Olympic marathon started at which royal residence?",
+   "about": "facts__sports__002",
    "answers": [
     "Balmoral Castle",
     "Windsor Castle",
@@ -768,6 +770,7 @@
   },
   {
    "question": "In which year was the marathon added to the women's Olympic program?",
+   "about": "facts__sports__014",
    "answers": [
     "1964",
     "1972",
@@ -912,6 +915,7 @@
   },
   {
    "question": "The inventors of Bubble Wrap were trying to make something quite different in 1957. What was it?",
+   "about": "facts__inventions__020",
    "answers": [
     "Textured wallpaper",
     "A child's air mattress",
@@ -966,6 +970,7 @@
   },
   {
    "question": "Mary Anderson patented a windscreen wiper in 1903. What had she been riding in when the idea came to her?",
+   "about": "facts__inventions__125",
    "answers": [
     "A horse-drawn sleigh in Chicago",
     "A streetcar in New York",
@@ -1020,6 +1025,7 @@
   },
   {
    "question": "Tin cans were in use for decades before anyone patented a can opener. What did the instructions on early cans tell people to use?",
+   "about": "facts__inventions__103",
    "answers": [
     "A saw and a pair of pliers",
     "A hot poker from the fire",
@@ -1363,6 +1369,7 @@
   },
   {
    "question": "Every year, families in the Andes of Peru rebuild the Q'eswachaka bridge over a river gorge. What do they make it from?",
+   "about": "facts__history__109",
    "answers": [
     "Twisted straw ropes",
     "Woven llama wool",
@@ -1453,6 +1460,7 @@
   },
   {
    "question": "At the Kırkpınar festival, wrestlers in thick leather pants are coated in oil before they compete for a golden belt. Which country hosts the festival?",
+   "about": "facts__sports__126",
    "answers": [
     "Turkey",
     "Mongolia",
@@ -1543,6 +1551,7 @@
   },
   {
    "question": "What was worrying American inventor Walter Hunt when he came up with the modern safety pin?",
+   "about": "facts__inventions__107",
    "answers": [
     "A torn wedding dress",
     "A small unpaid debt",
@@ -1615,6 +1624,7 @@
   },
   {
    "question": "What is unusual about the national flag of Paraguay?",
+   "about": "facts__geography__134",
    "answers": [
     "It is perfectly square in shape",
     "Its two sides are different",
@@ -1795,6 +1805,7 @@
   },
   {
    "question": "At five o'clock one Sunday morning in September 1967, what did drivers in Sweden have to start doing?",
+   "about": "facts__history__128",
    "answers": [
     "Driving on the right",
     "Wearing a seat belt",
@@ -2083,6 +2094,7 @@
   },
   {
    "question": "Josephine Cochran invented the first practical dishwasher in the 1800s. Besides the boredom of the job, what bothered her about washing dishes by hand?",
+   "about": "facts__inventions__118",
    "answers": [
     "The china got chipped",
     "The water was too dirty",
@@ -2119,6 +2131,7 @@
   },
   {
    "question": "Before he built his famous ice-smoothing machine, what did Frank Zamboni and his brothers make and sell?",
+   "about": "facts__sports__129",
    "answers": [
     "Blocks of ice",
     "Hockey skates",
@@ -2240,6 +2253,63 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Mechanical_pencil",
     "title": "Mechanical pencil"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bette Nesmith, mother of one of the Monkees, mixed which invention in her kitchen blender?",
+   "about": "facts__inventions__104",
+   "answers": [
+    "Play-Doh",
+    "Liquid Paper",
+    "Super Glue",
+    "Silly Putty"
+   ],
+   "correct": "Liquid Paper",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "In 1979 she sold her company for 47.5 million dollars.",
+   "source": {
+    "url": "https://lemelson.mit.edu/resources/bette-graham",
+    "title": "Bette Graham"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Japanese bullet train was given a nose shaped like the beak of which bird?",
+   "about": "facts__inventions__108",
+   "answers": [
+    "A toucan",
+    "A flamingo",
+    "A sparrow",
+    "A kingfisher"
+   ],
+   "correct": "A kingfisher",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "It helped stop the loud boom the train made coming out of tunnels.",
+   "source": {
+    "url": "https://asknature.org/innovation/high-speed-train-inspired-by-the-kingfisher/",
+    "title": "High Speed Train Inspired by the Kingfisher"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before rubber erasers, what did people use to rub out pencil marks?",
+   "about": "facts__inventions__114",
+   "answers": [
+    "Bread",
+    "Cheese",
+    "Potato peel",
+    "Candle wax"
+   ],
+   "correct": "Bread",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Edward Nairne said he found rubber worked by picking it up instead of his breadcrumbs.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Eraser",
+    "title": "Eraser"
    },
    "ai_written": true
   }

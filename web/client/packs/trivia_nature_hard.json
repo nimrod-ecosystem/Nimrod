@@ -228,6 +228,7 @@
   },
   {
    "question": "Octopus blood is blue because its oxygen-carrying protein, haemocyanin, contains which metal?",
+   "about": "facts__animals__001",
    "answers": [
     "Zinc",
     "Copper",
@@ -246,6 +247,7 @@
   },
   {
    "question": "What are the roles of an octopus's three hearts?",
+   "about": "facts__animals__002",
    "answers": [
     "Two supply the arms; one pumps blood past the gills",
     "Two supply the brain; one circulates blood to the arms",
@@ -282,6 +284,7 @@
   },
   {
    "question": "What happens to octopus blood when it becomes deoxygenated, for example when the animal dies?",
+   "about": "facts__animals__003",
    "answers": [
     "It loses its blue color and turns clear",
     "It turns bright red like ours",
@@ -786,6 +789,7 @@
   },
   {
    "question": "Greenland shark vertebrae lack growth bands, so scientists estimate the shark's age by radiocarbon dating which tissue?",
+   "about": "facts__nature__109",
    "answers": [
     "The liver",
     "The eye lens",
@@ -1741,6 +1745,7 @@
   },
   {
    "question": "Which deep-sea fish has a transparent head, and looks up through its own forehead?",
+   "about": "facts__the-ocean__107",
    "answers": [
     "Fangtooth",
     "Viperfish",
@@ -1831,6 +1836,7 @@
   },
   {
    "question": "A type of reef long thought to be extinct was found alive off British Columbia in 1987. Which animals had built it?",
+   "about": "facts__nature__113",
    "answers": [
     "Giant oysters",
     "Glass sponges",
@@ -1939,6 +1945,7 @@
   },
   {
    "question": "What does a young hoatzin, a bird of South American swamps, do when a hawk finds its hiding place?",
+   "about": "facts__nature__133",
    "answers": [
     "It drops into the water and swims",
     "It plays dead among the leaves",
@@ -2029,6 +2036,7 @@
   },
   {
    "question": "A \"brinicle\" is a tube of ice that grows down from floating sea ice toward the seabed. What makes it form?",
+   "about": "facts__the-ocean__138",
    "answers": [
     "Fresh meltwater dripping through cracks",
     "Very cold, salty water sinking",
@@ -2371,6 +2379,7 @@
   },
   {
    "question": "The binturong, a tree-climbing mammal related to civets, is known for its distinctive smell. What does it smell like?",
+   "about": "facts__animals__114",
    "answers": [
     "Buttered popcorn",
     "Burnt sugar",
@@ -2582,6 +2591,25 @@
    "source": {
     "url": "https://www.nps.gov/katm/learn/nature/volcanoes.htm",
     "title": "Volcanoes of Katmai (US National Park Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dung beetles can roll in a straight line at night. What did scientists find was enough to guide them?",
+   "about": "facts__animals__117",
+   "answers": [
+    "The Earth's hum",
+    "The smell of water",
+    "The sound of crickets",
+    "The Milky Way"
+   ],
+   "correct": "The Milky Way",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The beetles were tested inside a planetarium.",
+   "source": {
+    "url": "https://www.bbc.com/news/science-environment-21150721",
+    "title": "Dung beetles guided by Milky Way"
    },
    "ai_written": true
   }

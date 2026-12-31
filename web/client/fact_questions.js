@@ -11,6 +11,7 @@
 //   a fact with the year it is about in its words, once: "In ____ Venice opened a hospital..."
 //   a word whose meaning does not say the word
 //   a quote whose words do not name who said it
+// And first, when there is one, a pack's own checked question about the same entry (`about`, packs.js; 2026-12-31).
 // AGAINST leaving the rest out: most facts have no year, and a better question could be written for each. FOR: that is a question somebody
 // has to check, one by one, as the packs' are; a machine's guess at a wrong answer can turn out to be right.
 
@@ -73,8 +74,12 @@ export function questionFrom(item, items, { thisYear } = {}) {
     ...(item.kind === 'fact' ? { explain: item.text } : {}), ...(item.sources?.length ? { sources: item.sources } : {}) };
 }
 
-/** Every question there is from what was read, the newest read first. `items`: what may be shown (research_index.js `find`). PURE. */
-export function questionsFromRead(events, items, opts) {
-  const by = new Map((items || []).map((x) => [x.id, x]));
-  return readIds(events).map((id) => questionFrom(by.get(id), items, opts)).filter(Boolean);
+/** Every question there is from what was read, the newest read first. `items`: what may be shown (research_index.js `find`). `asked`: the
+ *  game's own questions; those about an entry come before the one made from its words, because somebody wrote and checked them. Each entry
+ *  gives its first before any gives its second, so one card is not asked about over and over. PURE. */
+export function questionsFromRead(events, items, { asked = [], ...opts } = {}) {
+  const by = new Map((items || []).map((x) => [x.id, x])), about = new Map();
+  for (const q of asked) if (q?.about) about.set(q.about, [...(about.get(q.about) || []), q]);
+  const each = readIds(events).filter((id) => by.has(id)).map((id) => [...(about.get(id) || []), questionFrom(by.get(id), items, opts)].filter(Boolean));
+  return Array.from({ length: Math.max(0, ...each.map((l) => l.length)) }, (_, n) => each.map((l) => l[n]).filter(Boolean)).flat();
 }

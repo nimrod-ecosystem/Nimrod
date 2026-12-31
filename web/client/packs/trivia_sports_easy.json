@@ -66,6 +66,7 @@
   },
   {
    "question": "The 1908 Olympic marathon, which gave us today's standard distance, started at which royal residence?",
+   "about": "facts__sports__002",
    "answers": [
     "Buckingham Palace",
     "Balmoral Castle",
@@ -84,6 +85,7 @@
   },
   {
    "question": "Who invented the game of basketball in 1891?",
+   "about": "facts__sports__011",
    "answers": [
     "Walter Camp",
     "Dr. James Naismith",
@@ -103,6 +105,7 @@
   },
   {
    "question": "What were the goals in the very first games of basketball?",
+   "about": "facts__sports__011",
    "answers": [
     "Metal hoops",
     "Wooden crates",
@@ -955,6 +958,7 @@
   },
   {
    "question": "What are the heavy stones used in the sport of curling made of?",
+   "about": "facts__sports__009",
    "answers": [
     "Marble",
     "Slate",
@@ -1154,6 +1158,7 @@
   },
   {
    "question": "What everyday sight gave a referee the idea for football's yellow and red cards?",
+   "about": "facts__sports__111",
    "answers": [
     "Traffic lights",
     "Autumn leaves",
@@ -1460,6 +1465,7 @@
   },
   {
    "question": "There were no gold medals at the earliest Olympics in ancient Greece. What did the winners receive?",
+   "about": "facts__sports__128",
    "answers": [
     "A bronze shield",
     "A silver cup",

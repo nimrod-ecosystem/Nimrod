@@ -823,6 +823,7 @@
   },
   {
    "question": "Which American inventor of a three-way traffic signal also made a smoke hood, and used it in 1916 to rescue workers from a tunnel under Lake Erie?",
+   "about": "facts__inventions__124",
    "answers": [
     "Lewis Latimer",
     "Elijah McCoy",
@@ -1004,6 +1005,7 @@
   },
   {
    "question": "In the year 132, the Chinese inventor Zhang Heng showed the court a device with eight bronze dragon heads, each holding a ball. What did it mean when a ball dropped?",
+   "about": "facts__inventions__133",
    "answers": [
     "A distant earthquake had struck",
     "A river was about to flood",

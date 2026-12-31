@@ -2274,6 +2274,7 @@
   },
   {
    "question": "Button's Coffeehouse in 1700s London, where the writer Joseph Addison edited a newspaper, had a marble lion's head with an open mouth. What was it for?",
+   "about": "facts__history__132",
    "answers": [
     "Collecting letters and stories",
     "Pouring out fresh hot coffee",
@@ -2721,6 +2722,44 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Diponegoro",
     "title": "Diponegoro, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ruth Belville of London made her living, until 1940, by selling what?",
+   "about": "facts__history__101",
+   "answers": [
+    "Secondhand umbrellas",
+    "Weather forecasts",
+    "The correct time",
+    "Lamplighters' poles"
+   ],
+   "correct": "The correct time",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "She set her watch at the Greenwich Observatory, and customers paid to look at it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ruth_Belville",
+    "title": "Ruth Belville"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1250s, which animal could Londoners watch fishing in the River Thames?",
+   "about": "facts__history__119",
+   "answers": [
+    "A Siberian tiger",
+    "A white bear",
+    "A gray seal",
+    "A pelican"
+   ],
+   "correct": "A white bear",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "It was a present to King Henry III from the king of Norway.",
+   "source": {
+    "url": "https://www.historic-uk.com/CultureUK/Henry-III-Polar-Bear/",
+    "title": "King Henry III's Polar Bear"
    },
    "ai_written": true
   }

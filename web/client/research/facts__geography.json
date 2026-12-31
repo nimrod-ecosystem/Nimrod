@@ -2066,6 +2066,77 @@
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Kaskaskia,_Illinois"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "The flag of Paraguay is different on each side. The front has the national seal, and the back has a yellow lion.",
+   "topic": "geography",
+   "note": "No other country's flag has a different design on each side.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Flag_of_Paraguay",
+     "title": "Flag of Paraguay",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "flags",
+    "Paraguay"
+   ],
+   "difficulty": "easy",
+   "id": "facts__geography__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Flag_of_Paraguay",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The southern tip of Africa is called the Cape of Needles, and the needles are in compasses. Around 1500, Portuguese sailors noticed that a compass there pointed to true north.",
+   "topic": "geography",
+   "note": "The name in Portuguese is Cabo das Agulhas.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cape_Agulhas",
+     "title": "Cape Agulhas",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Africa",
+    "compasses",
+    "sailing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__geography__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Cape_Agulhas",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

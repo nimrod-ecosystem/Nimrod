@@ -1075,6 +1075,7 @@
   },
   {
    "question": "A chocolate bar melting in the pocket of engineer Percy Spencer led to which kitchen appliance?",
+   "about": "facts__inventions__004",
    "answers": [
     "The electric toaster",
     "The pressure cooker",
@@ -1237,6 +1238,7 @@
   },
   {
    "question": "In which country was Hawaiian pizza, topped with pineapple and ham, invented?",
+   "about": "facts__food__104",
    "answers": [
     "Australia",
     "The United States",
@@ -1509,6 +1511,7 @@
   },
   {
    "question": "Which food item did the Aztecs also use as money?",
+   "about": "facts__food__015",
    "answers": [
     "Cacao beans",
     "Corn kernels",

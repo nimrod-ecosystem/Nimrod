@@ -66,6 +66,7 @@
   },
   {
    "question": "Which lake, at roughly 1,642 meters deep, is the deepest in the world?",
+   "about": "facts__geography__010",
    "answers": [
     "Lake Tanganyika",
     "Lake Baikal",
@@ -915,6 +916,7 @@
   },
   {
    "question": "What is unusual about the delta of the Okavango River in Botswana?",
+   "about": "facts__geography__105",
    "answers": [
     "It is saltier than the ocean",
     "It never reaches the sea",
@@ -1077,6 +1079,7 @@
   },
   {
    "question": "What is unusual about Naoero, the small Pacific island country long known as Nauru?",
+   "about": "facts__geography__115",
    "answers": [
     "It has no flag of its own",
     "It has no permanent residents",
@@ -1167,6 +1170,7 @@
   },
   {
    "question": "Pheasant Island sits in a river between France and Spain. What is odd about who runs it?",
+   "about": "facts__geography__101",
    "answers": [
     "The two countries swap every six months",
     "A local monastery governs it",
@@ -1203,6 +1207,7 @@
   },
   {
    "question": "The two Diomede Islands are less than four kilometers apart. Why are they nicknamed Tomorrow Island and Yesterday Island?",
+   "about": "facts__geography__104",
    "answers": [
     "Ferries between them run every other day",
     "One sees the sunrise and one the sunset",
@@ -1221,6 +1226,7 @@
   },
   {
    "question": "What is unusual about the way people live in the small port of Whittier, Alaska?",
+   "about": "facts__geography__113",
    "answers": [
     "Nearly all live in houseboats",
     "Nearly all live in one building",
@@ -1347,6 +1353,7 @@
   },
   {
    "question": "What makes the national flag of Paraguay different from those of other countries?",
+   "about": "facts__geography__134",
    "answers": [
     "It has no colors except green",
     "It is taller than it is wide",
@@ -1491,6 +1498,7 @@
   },
   {
    "question": "In Venezuela, a natural waterway called the Casiquiare joins the Amazon river system to which other great river system?",
+   "about": "facts__geography__131",
    "answers": [
     "The Paraná",
     "The Magdalena",
@@ -1509,6 +1517,7 @@
   },
   {
    "question": "Bir Tawil is a patch of desert on the border between Egypt and Sudan. What is so unusual about it?",
+   "about": "facts__geography__126",
    "answers": [
     "Both countries govern it jointly",
     "Neither country claims it",
@@ -1527,6 +1536,7 @@
   },
   {
    "question": "Because Earth bulges in the middle, the summit farthest from the planet's center is not Mount Everest. Which mountain is it?",
+   "about": "facts__geography__001",
    "answers": [
     "Kilimanjaro",
     "Mont Blanc",
@@ -1761,6 +1771,7 @@
   },
   {
    "question": "Cape Agulhas, the southern tip of Africa, has a Portuguese name meaning \"Cape of Needles.\" What kind of needles were they?",
+   "about": "facts__geography__135",
    "answers": [
     "Sewing needles",
     "Compass needles",

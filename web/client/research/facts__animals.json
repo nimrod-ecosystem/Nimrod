@@ -2111,6 +2111,42 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A wombat's pouch opens toward her back end instead of her head. That way it does not fill up with dirt while she digs.",
+   "topic": "animals",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://animals.sandiegozoo.org/animals/wombat",
+     "title": "Wombat",
+     "publisher": "San Diego Zoo"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "wombats",
+    "marsupials",
+    "Australia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__141",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://animals.sandiegozoo.org/animals/wombat",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }
