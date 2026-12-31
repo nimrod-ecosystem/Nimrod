@@ -51,7 +51,7 @@ try {
   check('*** anything handed over comes back with only what a character may have ***', J(cleanCharacter({ look: 'duke', playsAs: 'duke', name: 9, figure: 'x', at: 3 })) === J({ look: '', playsAs: '' }) && J(cleanCharacter(null)) === J({ look: '' }));
   check('one nobody has named is called what it is', nameFor({ look: 'splice', playsAs: 'bard' }) === `${splice.name} the bard` && nameFor({ look: '', playsAs: '' }) === 'My other character');
   check('a row with other things in it gives only the characters', charactersIn({ v: 1, c1: { look: 'king', at: 2 }, c2: { look: 'splice', at: 1 }, c3: null, x: { look: 'king' } }).map((c) => c.id).join() === 'c2,c1');
-  check('*** what a game kept before there were characters is read ***', J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })) === J({ a: { look: 'splice', playsAs: '' }, c: { look: 'initial' }, b: { look: '', playsAs: 'bard' } }), J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })));
+  check('*** what a game kept before there were characters is read ***', J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })) === J({ a: { look: 'splice', playsAs: '' }, b: { look: '', playsAs: 'bard' }, c: { look: 'initial' } }), J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })));
 
   const fig = surpriseFigure('pat'), s = site({ 'pat/avatar': { use: 'figure', figure: fig, playsAs: 'bard' } }), me = [{ id: 'player', name: 'Pat', index: 0 }], g = game(s, me);
   await until(() => g.words() === 'Yourself, a bard');

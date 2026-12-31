@@ -34,7 +34,8 @@ const CSS = `
 .cp-face[data-big]{width:96px;height:96px}
 .cp-words{font-weight:700;text-align:left;line-height:1.25}
 .cp-words small{display:block;font-weight:400}
-.cp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;width:min(100%,56rem)}
+.cp-who button small{display:block;font-size:.8em;font-weight:400;line-height:1.2}
+.cp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,7.4rem));justify-content:center;gap:.5rem;width:min(100%,56rem)}
 .cp-tiles[data-wide]{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
 .cp-tiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:.4rem .3rem;min-width:0;white-space:normal;line-height:1.15}
 .cp-tiles:not([data-wide]) button{font-size:15px}
@@ -125,7 +126,7 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
     const c = now(p), title = (before, after) => `<h2>${before} ${many() ? esc(p.name || 'you') : 'you'} ${after}</h2>`;
     if (page === 'make') return `${title('What will', 'look like?')}<div class="cp-make" data-cp-make></div>`;
     if (page === 'look') {
-      const taken = new Set(players().filter((x) => x !== p).map((x) => now(x)).filter((x) => !x.figure).map((x) => x.look));
+      const taken = new Set(players().filter((x) => x.id !== p.id).map((x) => now(x)).filter((x) => !x.figure).map((x) => x.look));
       const one = (id, name, html) => button('cp-be', `<span class="cp-face" aria-hidden="true">${html}</span><span>${esc(name)}</span>`, { arg: id, pressed: !c.figure && c.look === id, main: !c.figure && c.look === id });
       return `${title('What will', 'look like?')}<div class="cp-tiles">${button('cp-make', c.figure ? `${face(p, c)}<span>Change this one</span>` : '<span class="cp-face" aria-hidden="true">+</span><span>Make one</span>', { pressed: !!c.figure, main: !!c.figure })}${hasOwn(p) ? one('own', 'Own avatar', markup(p, { look: 'own' })) : ''}${letter ? one('initial', 'Just the letter', letter(p)) : ''}`
         + `${LOOKS.filter((l) => allow(l.id) && !taken.has(l.id)).map((l) => one(l.id, l.name, characterFace({ look: l.id }))).join('')}</div>${button('cp-back', 'Back')}`;

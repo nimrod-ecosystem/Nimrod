@@ -120,13 +120,14 @@ const CSS = `
 .pb *{box-sizing:border-box}
 .pb [hidden]{display:none !important}
 .pb:is([data-by="switch"],[data-steps]) .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
-.pb:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible){outline:none}
+.pb:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible,[aria-pressed="true"]){outline:none}
 .pb-setup{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.7rem;padding:1rem;text-align:center}
 .pb-setup h2{margin:0;font-size:clamp(24px,8cqmin,56px);color:var(--text-strong)}
 .pb-setup p{margin:0;max-width:34em}
 .pb-btn{min-width:max(48px,11cqmin);padding:2.6cqmin 3.5cqmin;font-size:clamp(16px,5cqmin,62px);line-height:1;white-space:nowrap}
 /* Real dice: the six numbers, to press instead of saying one, three to a row so they fit on a phone's board. */
 .pb-nums{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:15rem}
+.pb .pb-one .pb-btn,.pb .cp-who .pb-btn,.pb .cp-name .pb-btn{font-size:clamp(16px,3.2cqmin,34px);padding:.6em .8em}
 .pb-nums .pb-btn{min-width:0;padding:0;flex:0 0 30%;font-size:clamp(16px,4cqmin,28px)}
 .pb-hear{margin:0;font-size:clamp(12px,calc(var(--w)*.03),20px);line-height:1.25}
 .pb-who{display:grid;gap:.5rem;width:fit-content;min-width:min(100%,24rem);max-width:100%}

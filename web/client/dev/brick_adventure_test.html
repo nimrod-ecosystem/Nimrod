@@ -342,7 +342,7 @@ try {
     const r = rig();
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
     r.press('[data-act="cp-change"]'); r.press('[data-act="cp-look"]');
-    check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="cp-be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="cp-be"][data-arg="${id}"]`)));
+    check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="cp-be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="cp-be"][data-arg="${id}"]`)), J([LOOKS.length, metIn(A), r.all('[data-act="cp-be"]').map((b) => b.dataset.arg)]));
     r.press('[data-act="cp-be"][data-arg="gloss"]'); r.press('[data-act="cp-done"]'); check('no fights: nothing is said of who will fight', !/to fight|will fight/.test(r.q('[data-mode-note]').textContent));
     r.press('[data-act="mode"][data-arg="fight"]'); check('*** with fights: it says how many there are ***', r.q('[data-mode-note]').textContent.includes('There are 3 to fight'), r.q('[data-mode-note]').textContent);
     r.press('[data-act="start"]');
