@@ -400,7 +400,11 @@ def short_window_tests():
     print('\n-- a short sentence: a short window, and an end --')
     import types
     from contextlib import nullcontext
-    import numpy as np
+    try:
+        import numpy as np
+    except ImportError:         # GitHub has no speech model and no numpy: the rest of this file runs there without them
+        print('  skipped: numpy is not here')
+        return
     from speech_service import backends
     seen = []
 
