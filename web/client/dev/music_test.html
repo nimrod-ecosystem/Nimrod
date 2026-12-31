@@ -904,7 +904,7 @@ const FAVS = normalizeFavourites([
     {
       const songs = Array.from({ length: 30 }, (_, i) => ({ ...tr(i, `artist${i}`), name: `Song ${i}` }));
       const start = async () => {
-        const T = heldTimers(); const c = fakeConnector({ songs }); const p = createMusicPicker({ rand: mulberry32(3), everyFirst: () => true });
+        const T = heldTimers(); const c = fakeConnector({ songs }); c.skip = async () => ({ ok: true }); const p = createMusicPicker({ rand: mulberry32(3), everyFirst: () => true });
         let ended = 0;
         const player = createSpotifyPlayer({ spotify: c, picker: p, setTimer: T.setTimer, clearTimer: T.clearTimer, onEnded: () => { ended++; } });
         await player.play({ uri: PL, device: 'kitchen' });
@@ -1749,8 +1749,8 @@ const FAVS = normalizeFavourites([
         sv && sv[1] === 'spotify' && sv[2] === J({ client_id: ID1 }) && sv[3] === 'account', J(keys.log));
       check('*** ...and it goes straight on to Spotify\'s sign-in, with the new Client ID ***',
         conn.log.some((l) => l[0] === 'login') && made.at(-1)?.clientId === ID1 && typeof made.at(-1)?.wants === 'function', J({ log: conn.log.slice(-2), made: made.map((x) => x.clientId) }));
-      check('*** the connector is told which features are on: shuffle (on by default), no history ***',
-        J(made.at(-1).wants()) === J({ shuffle: true, history: false }));
+      check('*** the connector is told which features are on: shuffle (on by default), no history, no Liked Songs ***',
+        J(made.at(-1).wants()) === J({ shuffle: true, history: false, liked: false }));
       check('nothing went into the panel\'s own settings', !st.get().spotifyClientId);
       check('the steps are gone: Connect and "Change the Client ID", and which one is in use',
         !hq('[data-sp-helper]') && !!hq('[data-act="spotify-connect"]') && !!hq('[data-act="sp-change-id"]') && /ending …cdef/.test(hq('[data-sp-where]')?.textContent || ''), h.textContent.slice(0, 400));
