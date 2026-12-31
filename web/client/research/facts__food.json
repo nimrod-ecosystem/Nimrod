@@ -1969,6 +1969,82 @@
     "from": "1759-12-31",
     "precision": "day"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "At a yearly festival in Manisa, Turkey, spiced candy paste is thrown from the top of a minaret and the domes of a mosque. Thousands of people come to try to catch a piece.",
+   "topic": "food",
+   "note": "The paste is mesir macunu, made from 41 spices and herbs and wrapped in small pieces of paper. Many people believe a piece can make a wish come true.",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/mesir-macunu-festival-00642",
+     "title": "Mesir Macunu festival",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Turkey",
+    "festivals",
+    "candy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://ich.unesco.org/en/RL/mesir-macunu-festival-00642",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The first places in Paris to call themselves restaurants, in the 1760s, sold meat broth that was said to bring back your strength. That is where the word comes from: to \"restore\".",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Restaurant",
+     "title": "Restaurant",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Paris",
+    "soup",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Restaurant",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1760",
+    "precision": "decade",
+    "source": "https://en.wikipedia.org/wiki/Restaurant"
+   }
   }
  ]
 }

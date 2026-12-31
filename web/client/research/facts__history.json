@@ -1788,6 +1788,86 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In Wales in the 1840s, farmers angry about road tolls attacked the tollgates, and the men often dressed as women to do it. They called themselves Rebecca's Daughters.",
+   "topic": "history",
+   "note": "The attacks went on from 1839 to 1843.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rebecca_Riots",
+     "title": "Rebecca Riots",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Wales",
+    "protests",
+    "roads"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Rebecca_Riots",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1839",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Rebecca_Riots"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Korean admiral Yi Sun-sin was shot in his last sea battle, in 1598, while it was being won. He asked for his death to be kept quiet and the war drums to keep beating, so only a few people knew until later.",
+   "topic": "history",
+   "note": "His son and his nephew were with him.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
+     "title": "Yi Sun-sin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Korea",
+    "ships",
+    "admirals"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1598",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Yi_Sun-sin"
+   }
   }
  ]
 }

@@ -2641,6 +2641,46 @@
     "from": "1963-09",
     "precision": "month"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "The Queen of Spain hoped a famous opera singer could cure the king's depression. So for the last nine years of his life, King Philip V had Farinelli sing for him every night.",
+   "topic": "music",
+   "note": "Farinelli came to Spain in 1737.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Farinelli",
+     "title": "Farinelli",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "opera",
+    "Spain",
+    "kings"
+   ],
+   "difficulty": "medium",
+   "id": "facts__music__143",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Farinelli",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1737",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Farinelli"
+   }
   }
  ]
 }
