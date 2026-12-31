@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>maker_drawings: somebody's drawings in a place they build</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>maker_drawings: somebody's drawings in a place they build</h1>
+<p>No server needed. Row 2.878: the project's own copy, the picture of it, hanging one and standing one up, and what goes in a file.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as M from '../maker_drawings.js';
+import * as D from '../drawing.js';
+import { ROW as BOOK } from '../drawing_kept.js';
+import { readProject, newProject, endsOfPlace, FORMAT_8 } from '../maker_project.js';
+import { addThing, houseId } from '../world_place.js';
+import { createMaker, labelOf } from '../world_things.js';
+import { makeShare, readShare } from '../share_file.js';
+import { projectKind, packProject, insideOf, wordsIn, aboutProject } from '../share_project.js';
+import { MAKER_TYPES } from '../modules/module_maker.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+
+const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms)), until = async (ready, most = 8000) => { const t0 = performance.now(); while (!ready() && performance.now() - t0 < most) await wait(10); };
+const kept = (row = {}) => { const subs = new Set(); return { get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+const rect = (x, y, wide, high, fill) => ({ kind: 'rect', x, y, wide, high, fill, line: 'none', thick: 1 });
+// Its left half red and its right half blue, so a picture that is back to front, or not there, can be told.
+const flag = (id = 'flag', name = 'My flag', more = []) => D.addItems(D.newDrawing(id, name), null, [rect(0, 0, 400, 800, '#ff0000'), rect(400, 0, 400, 800, '#0000ff'), ...more]).drawing;
+const words = (t) => ({ kind: 'text', x: 400, y: 400, words: t, size: 60, font: 'plain', from: 'middle', fill: '#ffffff', line: 'none', thick: 1 });
+/** A project with these drawings standing in it. */
+const withIn = (all, held = all) => { const p = newProject(); let place = p.place; for (const d of all) place = addThing(place, p.room, M.drawnOf(d.id)).place; return readProject({ ...p, place, drawings: Object.fromEntries(held.map((d) => [d.id, d])) }); };
+
+try {
+  section('the copy a project has');
+  {
+    const a = flag(), got = M.withDrawing({}, a); check('one goes in', J(Object.keys(got.drawings)) === '["flag"]' && got.drawings.flag.items.length === 2);
+    check('an empty one does not, and that is said', /nothing in it yet/.test(M.withDrawing({}, D.newDrawing('e', 'Empty')).why)); check('nor something that is no drawing', !!M.withDrawing({}, { id: 'x' }).why);
+    let all = {}; for (let i = 0; i < M.DRAWINGS_MOST; i += 1) all = M.withDrawing(all, flag(`d${i}`)).drawings; check('*** no more than fit, and that is said ***', /is the most/.test(M.withDrawing(all, flag('more')).why)); check('a newer copy of one that is in it still goes in', !!M.withDrawing(all, flag('d3', 'Newer')).drawings);
+    const p = withIn([a], [a, flag('other')]); check('*** only the ones that are shown are kept ***', J(Object.keys(p.drawings)) === '["flag"]', J(Object.keys(p.drawings || {})));
+    check('a project with one says it needs a newer Module Maker', p.needs?.includes('drawings') && p.format === FORMAT_8, J([p.needs, p.format])); check('one without says nothing about it', !readProject(newProject()).drawings);
+    check('read again, it is the same', J(readProject(JSON.parse(J(p)))) === J(p)); check('*** rubbish in a file is left out ***', J(M.cleanDrawings({ ok: a, 'a b': a, bad: { items: 5 }, nul: null, big: { ...a, name: 'x'.repeat(M.ONE_MOST) } })).startsWith('{"ok"') && Object.keys(M.cleanDrawings({ ok: a, 'a b': a, nul: null })).length === 1 && J(M.cleanDrawings([1])) === '{}' && J(M.cleanDrawings('x')) === '{}');
+    const row = { build_x: 1 }, r1 = M.withDrawings(row, p); check('one row has both, and it is the same one until something changes', r1.build_x === 1 && M.drawnIn('drawing:flag', r1).name === 'My flag' && M.withDrawings(row, p) === r1 && !row.drawn_flag); check('a name everything has is no drawing', M.drawnIn('drawing:constructor', r1) === null);
+    check('*** it has its name, also in the list of what can be wired ***', labelOf('drawing:flag', r1) === 'My flag' && J(endsOfPlace(p.place, r1, p.does)).includes('My flag') && /gone/.test(labelOf('drawing:nope', r1)));
+  }
+  section('its picture');
+  {
+    const a = flag(); let told = 0; check('not there at once', M.pictureOf(a, () => { told += 1; }) === null); await until(() => told); const c = M.pictureOf(a); check('*** there a moment later, and that is told ***', told === 1 && c?.width === 1024 && c.height === 1024);
+    const dot = (g, x, y) => [...g.getImageData(x, y, 1, 1).data], g = c.getContext('2d'); check('in its own colors', J(dot(g, 100, 500)) === '[255,0,0,255]' && J(dot(g, 900, 500)) === '[0,0,255,255]', J([dot(g, 100, 500), dot(g, 900, 500)]));
+    const drawn = (p) => { const k = Object.assign(document.createElement('canvas'), { width: 100, height: 100 }), x = k.getContext('2d'); p.draw(x, 100, 100); return dot(x, 10, 50); }, stood = M.drawnNode({ name: 'n', drawing: a }), hung = M.drawnNode({ name: 'n', drawing: a, hung: true });
+    check('*** stood up, it is seen from both sides, and the back is the front seen through ***', stood.pictures.length === 2 && stood.parts.length === 1 && drawn(stood.pictures[0])[0] === 255 && drawn(stood.pictures[1])[2] === 255 && stood.pictures[1].turn[1] === 180); check('hung, it is one picture and no foot', hung.pictures.length === 1 && !hung.parts.length && hung.pictures[0].at[2] > 0);
+    check('its longer side is a meter', J(M.sizeOfDrawing({ box: [0, 0, 200, 100] })) === '[1,0.5]' && J(M.sizeOfDrawing({ box: [5, 5, 10, 1000] })) === '[0.02,1]');
+    const p = withIn([a]), maker = createMaker({ row: () => M.withDrawings({}, p) }), up = maker.get({ id: 't', of: 'drawing:flag', size: 1 }), on = maker.get({ id: 't', of: 'drawing:flag', size: 1, wall: 'north' }); check('*** on the floor its feet are at 0, and on a wall its middle ***', up.size[1] > 1 && up.node('t').kids[0].at[1] === 0 && Math.abs(on.node('t').kids[0].at[1]) < 0.01 && on.node('t').kids[0].at[2] === 0, J([up.size, up.node('t').kids[0].at, on.node('t').kids[0].at]));
+  }
+  section('in a file for somebody');
+  {
+    const a = flag('dxk3m9', 'Beach day', [words('Ada was here')]), p = withIn([a]), kinds = { project: projectKind() }, { raw, left } = packProject(p, { bricks: {}, sounds: {} }), f = makeShare('project', raw, { by: 'Ada', kinds }), back = readShare(f.text, { kinds });
+    check('it is made, and opens again', !!back.thing && !left.length, J([f.problems, back.problems, left])); check('*** the drawing is in it, whole, and where it stood ***', J(back.thing?.project.drawings['dr-1']?.items) === J(p.drawings.dxk3m9.items) && J(back.thing.project.place).includes('"drawing:dr-1"')); check('the id it has here is not', !f.text.includes('dxk3m9'));
+    check('*** it is said that it is in it, and what is written in it ***', /1 drawing: “Beach day”/.test(insideOf(back.thing, left).join('\n')) && ['Beach day', 'Ada was here'].every((w) => wordsIn(back.thing).some(([, x]) => x === w)), J([insideOf(back.thing, left), wordsIn(back.thing)])); check('its lines are not taken for words', !wordsIn(back.thing).some(([, w]) => /^#|^rect$/.test(w))); check('the words about the file have its name', J(aboutProject(back.thing)).includes('Beach day') || !J(aboutProject(back.thing)).includes('gone'));
+  }
+  section('*** the panels ***');
+  {
+    const makeScene = (c, o) => { queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => [400, 300, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+    const book = kept(), rows = { [BOOK]: book }, bus = createBus(), io = { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] };
+    const mount = (type, id) => { const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el); const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: id, state: kept(), makeState: (k) => (rows[k] ||= kept()), makerIO: io, screenPanels: () => [], panelRec: () => null, reducedMotion: true, chooseMode: () => 'point' }); m.init();
+      const at = (a) => [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a); return { el, m, has: (a) => !!at(a), async press(a) { await until(() => at(a)); const b = at(a); if (!b) throw new Error(`no button ${a}: ${[...el.querySelectorAll('[data-act]')].map((x) => x.dataset.act).join(' ')}`); b.click(); await wait(); } }; };
+    const v = mount(MAKER_TYPES.view, 'm1'), t = mount(MAKER_TYPES.things, 'm2'), n = mount(MAKER_TYPES.numbers, 'm3'); await until(() => rows.module_maker?.get().project);
+    const project = () => rows.module_maker.get().project, mine = () => Object.values(project().place.rooms).flatMap((r) => r.things).filter((x) => x.of === 'drawing:flag'), said = () => v.el.querySelector('[data-said]')?.textContent || '';
+    const pick = async (name) => { const at = () => [...document.querySelectorAll('.chp-dialog [data-chp-pick]')].find((b) => b.textContent.includes(name)); await until(at); if (!at()) throw new Error(`not in the list: ${name}`); at().click(); await wait(); };
+    await t.press('add'); await t.press('draw:hang'); await until(() => /no drawings yet/.test(said())); check('with none, it says where to make one', /Make one in Drawing/.test(said()) && !document.querySelector('.chp-dialog'), said());
+    book.set({ drawing: flag() }); if (!t.has('draw:hang')) await t.press('add'); await t.press('draw:hang'); await pick('My flag');
+    check('*** hung on the wall, with a copy in the project ***', mine().length === 1 && mine()[0].wall === 'north' && project().drawings.flag.items.length === 2, J([mine(), said()])); check('it is the one that is picked', /My flag/.test(n.el.querySelector('h2')?.textContent || ''), n.el.textContent.slice(0, 60));
+    await n.press('hang'); check('*** stood on the floor instead ***', !mine()[0].wall && Number.isFinite(mine()[0].x) && !('along' in mine()[0] && mine()[0].along !== undefined), J(mine()[0])); await n.press('hang'); check('and hung again', mine()[0].wall === 'north' && mine()[0].y > 0.5, J(mine()[0]));
+    await n.press('newest'); await until(() => /already/.test(said())); check('nothing newer: it says so', /newest one already/.test(said()), said());
+    book.set({ drawing: flag('flag', 'My flag', [words('Hooray')]) }); check('a change in Drawing does not come by itself', project().drawings.flag.items.length === 2); await n.press('newest'); await until(() => project().drawings.flag.items.length === 3); check('*** it comes with one press ***', project().drawings.flag.items.length === 3, said());
+    await v.press('undo'); check('and can be undone', project().drawings.flag.items.length === 2);
+    if (!t.has('draw:stand')) await t.press('add'); await t.press('draw:stand'); await pick('My flag'); check('the same one again, stood up, is one copy', mine().length === 2 && mine().filter((x) => x.wall).length === 1 && Object.keys(project().drawings).length === 1 && project().drawings.flag.items.length === 2, J(mine()));
+    book.set({ drawing: flag('b', 'Another') }); await n.press('newest'); await until(() => /only copy|not in your Drawing/.test(said())); check('*** one that was deleted in Drawing stays here ***', /not in your Drawing/.test(said()) && !!project().drawings.flag, said());
+    for (const x of [v, t, n]) x.m.destroy(); check('nothing left behind', [v, t, n].every((x) => !x.el.innerHTML));
+  }
+} catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

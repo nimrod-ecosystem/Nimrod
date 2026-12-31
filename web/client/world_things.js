@@ -20,6 +20,7 @@ import { drawOutside, skyOf } from './window_view.js';
 import { PAPER, paperNode } from './cast_paper.js';
 import { bodyNode, hasBody } from './cast_body.js';
 import { BODY } from './world_place.js';
+import { isDrawn, drawnIn, drawnNode } from './maker_drawings.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
 
@@ -93,10 +94,11 @@ export const isButton = (of) => !!known(of)?.presses;
 export const tellsTime = (of) => !!known(of)?.tells;
 /** Hours since midnight, as a wire has them (15.5), as a clock's [hour, minute]. Pure. */
 export function timeOf(hours) { const m = ((Math.round(hours * 60) % 1440) + 1440) % 1440; return [Math.floor(m / 60), m % 60]; }
-export const labelOf = (of, row = null) => (isMine(of) ? myModels.about(mineId(of))?.name || 'A model kept on another device' : isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
+export const labelOf = (of, row = null) => (isMine(of) ? myModels.about(mineId(of))?.name || 'A model kept on another device' : isDrawn(of) ? drawnIn(of, row)?.name : isBrick(of) ? modelOf(of, row)?.name : known(of)?.label) || 'Something that is gone';
 /** What a thing in a place is and is made of (model_tags.js): what the person said of it, what it is dressed in, then what it came as.
  *  Painted a plain color it is still made of what it was, and a window is still glass in another frame. */
 export function tagsOf(t, row = null) {
+  if (isDrawn(t.of)) return nearest(t.tags, { is: ['picture'], of: 'paper' });
   const m = isMine(t.of) ? myModels.about(mineId(t.of))?.tags : isBrick(t.of) ? modelOf(t.of, row)?.build : known(t.of);
   const worn = t.mat && !wearsFrame(t.of) && material(t.mat)?.family !== 'plain' ? t.mat : null;
   return nearest(t.tags, { of: worn }, m, { of: m?.came });
@@ -197,6 +199,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     return worn.get(name);
   }
   function raw(t, model) {
+    const drawing = drawnIn(t.of, row()); if (drawing) return (name) => drawnNode({ name, drawing, hung: !!t.wall, later });
     if (model) return () => brickNode(model.build, { cell: CELL_M[model.kind] || CELL_M.own, mat: wear(t.mat, t.hue), smooth: t.look === 'smooth', holes: !t.look, five: five(), hue: !t.mat && Number.isFinite(t.hue) ? t.hue : null });
     const k = known(t.of), look = isMine(t.of) ? myModels.look(mineId(t.of)) : null;
     if (look) return (name) => node(name, { parts: look.parts });
@@ -207,14 +210,14 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     wear, row,
     get(t) {
       const found = isBrick(t.of) ? modelOf(t.of, row()) : null, model = found?.build?.parts.length ? found : null;
-      const mine = isMine(t.of) && !!myModels.look(mineId(t.of), later);
-      const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', !!t.wall, ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
+      const mine = isMine(t.of) && !!myModels.look(mineId(t.of), later), drawn = drawnIn(t.of, row());
+      const key = [t.of, mine, t.mat, t.look, model?.build.updated || 0, !!model, model ? five() : '', !!t.wall, drawn?.box.join() || '', ...(known(t.of)?.own ? [t.shape, t.cloth, t.view, t.view ? '' : JSON.stringify(sky())] : [])].join('|');
       let got = kept.get(key);
       if (!got) {
         const make = raw({ ...t, hue: undefined, lighthue: undefined, time: undefined, off: false }, model), b = boundsOf(make('x')), k = known(t.of), mid = (a) => -(b.lo[a] + b.hi[a]) / 2;
         // Things are made with their back or their middle at 0. Here every one turns about its own middle, and stands on the floor.
         // A brick model on a wall has its back at 0. Whether it is on one is asked of the thing: a brick picture that was stood on a floor before they could hang stays there.
-        const off = k?.wall ? [mid(0), mid(1), 0] : t.wall ? [mid(0), mid(1), -b.lo[2]] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
+        const off = k?.wall || (drawn && t.wall) ? [mid(0), mid(1), 0] : t.wall ? [mid(0), mid(1), -b.lo[2]] : [mid(0), mine || b.lo[1] > LIES ? -b.lo[1] : 0, mid(2)];
         got = { off, size: b.hi.map((v, a) => (k?.wide && a !== 1 ? k.wide[a / 2] : v - b.lo[a])), light: k?.light ? { ...k.light, at: k.light.at.map((v, a) => v + off[a]) } : null };
         kept.set(key, got);
       }
