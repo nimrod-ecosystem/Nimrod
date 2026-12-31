@@ -2000,6 +2000,7 @@ export async function mountKiosk(root, {
         already: sw.on ? announcedNow : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
         openListen: sw.on ? openListenNow : null,
+        everyWord: () => subsOn || !!voiceRec?.options?.().on || callOnNow(),
         // conversation mode (row 2.797): "left" presses the game's Go left (spoken_choices.js).
         choose: sw.on ? (text) => pressSpoken(text, spokenGames()) : null,
         // play as (row 2.80): the games and names, read when heard (an arrow: `playAs` is declared further down).

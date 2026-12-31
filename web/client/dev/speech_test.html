@@ -874,6 +874,8 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
     sp.start();
     check('starting tells a recogniser that takes setMode', modes.length === 1 && modes[0].why === 'command'
       && modes[0].mode === 'open' && modes[0].grammar === null, JSON.stringify(modes));
+    { let all = true; const w = mrig({ everyWord: () => all }); w.sp.start(); const a = w.modes.at(-1); all = false; const x = mrig({ everyWord: () => all }); x.sp.start();
+      check('*** the speech program is told when only commands are wanted, and not with subtitles on ***', a.commands === false && x.modes.at(-1).commands === true && modes[0].commands === false); }
     feed('computer please');
     check('the wake phrase alone: still open', sp.recognitionMode().mode === 'open' && sp.recognitionMode().why === 'armed'
       && sp.currentGrammar() === null, JSON.stringify(sp.recognitionMode()));
