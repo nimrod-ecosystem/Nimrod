@@ -30,7 +30,7 @@ element by its own height.</p>
 <div id="box"></div>
 
 <script type="module">
-import { mountScene, SCENES, listOverlays } from '../livescene.js';
+import { mountScene, SCENES, listOverlays, LIGHT_MOVERS, spreadPick } from '../livescene.js';
 import { createMotionClock } from '../room_scene.js';
 
 const out = document.getElementById('results');
@@ -83,6 +83,42 @@ if (!motionOn) {
       bad.slice(0, 4).map((x) => `${x.a.effect.target.className}: ${x.p.join('/')} (${x.a.animationName})`).join('; ')
       + (bad.length > 4 ? ` ...and ${bad.length - 4} more` : ''));
     s.destroy();
+  }
+
+  // (row 2.930) 'light', for a screen that measures slow: a few small pieces move and the big soft layers stand still.
+  section('the lighter version of each scene');
+  {
+    check('a spread takes from all along a list', spreadPick([0, 1, 2, 3, 4, 5], 3).join() === '0,2,4' && spreadPick([1], 3).join() === '1');
+    const none = [], many = [], big = [], split = [];
+    for (const id of Object.keys(SCENES)) {
+      const s = mountScene(box, { scene: id, overlays: [], motion: 'light' });
+      await nextFrame();
+      const running = box.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+      const ls = box.querySelector('.ls');
+      if (SCENES[id].lightStill) { if (!ls.classList.contains('ls-still')) split.push(id); s.destroy(); continue; }
+      if (!running.length) none.push(id);
+      if (running.length > LIGHT_MOVERS) many.push(`${id} ${running.length}`);
+      if (running.length > 2 && running.some((a) => a.effect.target.matches('.ng-canopy,.ng-haze,.ng-mist,.ng-shaft,.ng-glow,.ngs-shimmer'))) big.push(id);
+      s.destroy();
+    }
+    check('*** something moves in every scene that has a lighter version ***', !none.length, none.join());
+    check(`*** and no more than ${LIGHT_MOVERS} pieces in any of them ***`, !many.length, many.join());
+    check('the layers that cross the screen are not among them', !big.length, big.join());
+    check('the village and the concert stage, which have none, stand still', !split.length && SCENES.medieval.lightStill && SCENES.concert.lightStill, split.join());
+    const s = mountScene(box, { scene: 'newYear', overlays: [], motion: 'light' });
+    await nextFrame();
+    const bursts = [...box.querySelectorAll('.ngs-burst')];
+    check("*** New Year's: all five fireworks go off ***", bursts.length === 5 && bursts.every((b) => b.getAnimations()[0]?.playState === 'running'));
+    s.set({ motion: 'gentle' }); await nextFrame();
+    check('back to moving as designed: nothing is held', !box.querySelector('.ls-light,.ls-mover,.ls-spare')
+      && box.getAnimations({ subtree: true }).every((a) => a.playState === 'running'));
+    s.set({ motion: 'still' }); await nextFrame();
+    check('still is still', box.getAnimations({ subtree: true }).every((a) => a.playState === 'paused'));
+    s.destroy();
+    const f = mountScene(box, { scene: 'fall', overlays: [], motion: 'light' });
+    await nextFrame();
+    check('a leaf over the number is not left hanging in the air', [...box.querySelectorAll('.ng-leaf,.ng-seed')].every((e) => e.classList.contains('ls-mover') || getComputedStyle(e).display === 'none'));
+    f.destroy();
   }
 
   // The room's window shows one of these (night, cozy by day, fall in the evening), and the room's motion

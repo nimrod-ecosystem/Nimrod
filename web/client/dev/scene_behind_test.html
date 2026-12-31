@@ -21,6 +21,7 @@ module needs. A module that redraws every frame holds the scene still by default
 <script type="module">
 import { SCENE_BEHIND_KEY, SCENE_BEHIND, SCENE_BEHIND_FIELD, sceneBehindDefault, sceneBehindField, sceneBehindOf, anyHoldsStill }
   from '../scene_behind.js';
+import { createLightWatch, LIGHT_RULE } from '../scene_light.js';
 import { normalizeField } from '../settings_fields.js';
 import { getManifest } from '../module.js';
 
@@ -53,6 +54,40 @@ try {
   check('none asking: the scene does what the screen says', anyHoldsStill([{ manifest: {} }, { manifest: {}, values: { sceneBehind: 'moving' } }]) === false);
   check('a hidden panel asks for nothing', anyHoldsStill([{ manifest: { everyFrame: true }, shown: false }]) === false);
   check('no panels, nothing held', anyHoldsStill([]) === false && anyHoldsStill(null) === false);
+
+  section('the lighter scene, stepping down by itself (row 2.930)');
+  {
+    // Its timers run by hand: `next()` runs the one waiting and says how long it would have waited.
+    const rig = (fps, active = () => true) => {
+      const said = []; let job = null, counted = 0;
+      const w = createLightWatch({ active, onChange: (v) => said.push(v), probe: async () => { counted += 1; return typeof fps === 'function' ? fps() : { measured: true, fps }; },
+        setTimer: (fn, ms) => { job = { fn, ms }; return job; }, clearTimer: () => { job = null; } });
+      return { w, said, counted: () => counted, waiting: () => job?.ms ?? null, async next() { const j = job; job = null; await j.fn(); return j.ms; } };
+    };
+    const R = LIGHT_RULE;
+    const ok = rig(55);
+    await ok.next(); await ok.next();
+    check('a screen that keeps up is left alone, counted once a minute', !ok.said.length && ok.waiting() === R.everyMs);
+    const bad = rig(18);
+    await bad.next();
+    check('one slow count is not enough; it is counted again soon', !bad.w.tired() && bad.waiting() === R.againMs);
+    await bad.next();
+    check('*** two slow counts running: the scene stands still ***', bad.w.tired() && bad.said.join() === 'true' && bad.waiting() === R.restMs);
+    await bad.next();
+    check('...and after its rest it is tried again', !bad.w.tired() && bad.said.join() === 'true,false');
+    await bad.next(); await bad.next();
+    check('still too slow: the next rest is twice as long', bad.w.tired() && bad.waiting() === R.restMs * 2);
+    for (let i = 0; i < 6; i++) { await bad.next(); await bad.next(); await bad.next(); }
+    check('...and never longer than the longest', bad.waiting() === R.restMaxMs);
+    const off = rig(5, () => false);
+    await off.next(); await off.next();
+    check('*** nothing is counted while the light scene is not moving (a game, or somebody chose still) ***', off.counted() === 0 && !off.w.tired());
+    const hid = rig(() => ({ measured: false }));
+    await hid.next(); await hid.next(); await hid.next();
+    check('a page nobody sees is not called slow', !hid.w.tired());
+    bad.w.stop();
+    check('stopped, nothing is waiting', bad.waiting() === null);
+  }
 
   section('the defaults, by what each module actually does');
   const FRAME = ['beanstalk', 'brickbreaker', 'brickdrop', 'comet', 'lamplighter', 'lighthouse', 'music_box', 'pressgame', 'relay_run', 'rhythm', 'stackline'];

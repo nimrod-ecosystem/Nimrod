@@ -1352,6 +1352,7 @@ export function createArrangement({
   function placeMotion() {
     let m = null;
     try { m = typeof sceneMotion === 'function' ? sceneMotion() : null; } catch { m = null; }
+    if (m === 'light') m = 'still';                    // (row 2.930) a place has no lighter version; still there, as before
     const held = m !== 'still' && placedOf().some((e) => {
       if (e.place !== 'scene' || !e.slot || e.shown === false) return false;
       const rec = placedRecs.find((r) => r.id === e.id);

@@ -358,6 +358,7 @@ import { syncScene, sceneLights, shownScene } from './livescene.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
+import { createLightWatch } from './scene_light.js';
 import { setDeviceHints, startingTheme, BECAUSE_WORDS, settleStartingTheme, readDeviceSignals } from './theme_default.js';
 import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel, NIGHT_THEME_FIELD,
   NIGHT_THEME_KEY, nightThemeFor,
@@ -575,12 +576,17 @@ export const SCENE_MOTION_KEY = 'sceneMotion';
 // *** "PICK THE THEME FOR THIS DEVICE AUTOMATICALLY" (Mike, 2026-12-27; theme_default.js argues the rule). *** Nothing is saved under
 // this name: Yes is the theme value `device`, No is the theme that was showing, each written as a pick in the list is (`lookWrite`).
 export const THEME_AUTO_KEY = 'themeAuto';
-export const SCENE_MOTIONS = Object.freeze(['auto', 'gentle', 'calm', 'still']);
+export const SCENE_MOTIONS = Object.freeze(['auto', 'gentle', 'calm', 'light', 'still']);
+// The Do not disturb and intercom pictures have no lighter version: still on a slow screen, as before.
+const STILL_ART = Object.freeze(['light', 'still']);
 export const SCENE_MOTION_FIELD = Object.freeze({ key: SCENE_MOTION_KEY, label: 'Moving theme scene', kind: 'choice',
   level: 'standard', default: 'auto',
-  options: [{ value: 'auto', label: 'Moving, unless this screen is slow' }, { value: 'gentle', label: 'Moving, as designed' },
-    { value: 'calm', label: 'Slower' },
+  options: [{ value: 'auto', label: 'Moving, with less of it on a slow screen (beta)' }, { value: 'gentle', label: 'Moving, as designed' },
+    { value: 'calm', label: 'Slower' }, { value: 'light', label: 'Lighter: a few small things move (beta)' },
     { value: 'still', label: 'Still (far less work for a small computer)' }] });
+// (row 2.930, 2026-12-31) A SLOW SCREEN IS NOT STOOD STILL ANY MORE: 'auto' gives it 'light' (livescene.js: a few small pieces
+// move, the rest stands still), which rests while a game is played and stands still by itself if the screen cannot keep up
+// (scene_light.js). 'light' is also a choice of its own, for any screen; chosen, it is not stood down by the measurement.
 // *** THE MEDIEVAL VILLAGE'S OWN CHOICES (2026-11-03, row 2.184's "not done"). *** Design's file says every part of the
 // village is "a setting with a starting value, never a fixed rule" (medieval_theme.js MEDIEVAL_DEFAULTS), and until now the
 // site passed none, so every screen got Design's defaults. Two of them are the screen's to choose, shown only while the
@@ -1038,6 +1044,12 @@ export async function mountKiosk(root, {
   }
   const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, ...SCENE_WEATHER_KEYS];
   const sceneRow = () => Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)]));
+  let lightWatch = null;
+  // (row 2.930) A light scene is for a screen with little to spare, so it stands still while a game is played or a call is live.
+  // In a try: both are declared far below, and early in boot neither can be on.
+  function lightRests() {
+    try { return !!callState || gamePlaying(); } catch { return false; }
+  }
   function sceneMotion() {
     let chosen = 'auto';
     try { const v = sceneSetting(SCENE_MOTION_KEY); if (SCENE_MOTIONS.includes(v)) chosen = v; } catch { chosen = 'auto'; }
@@ -1046,8 +1058,9 @@ export async function mountKiosk(root, {
     if (chosen === 'auto') {
       let slow = false;
       try { slow = !!readDeviceSignals().cpu?.slow; } catch { slow = false; }
-      m = slow ? 'still' : 'gentle';
+      m = !slow ? 'gentle' : lightWatch?.tired() ? 'still' : 'light';
     }
+    if (m === 'light' && lightRests()) return 'still';
     // (2026-12-10, Mike: per module) A panel on screen that asks the scene to hold still (scene_behind.js: by default a
     // module that redraws every frame) holds it still while it is there. Only ever LESS movement than chosen above.
     if (m !== 'still' && sceneHeldByPanel()) return 'still';
@@ -1073,11 +1086,12 @@ export async function mountKiosk(root, {
     try { return anyHoldsStill(scenePanels()); } catch { return false; }
   }
   // Called when what is on screen changes (renderMods) or a panel's choice does: repaint the scene only if the answer moved.
-  let lastSceneHeld = null;
+  // (row 2.930) ...asked as the whole answer now: a game or a call holds a light scene too.
+  let lastSceneMoves = null;
   function syncSceneBehind() {
-    const held = sceneHeldByPanel();
-    if (held === lastSceneHeld) return;
-    lastSceneHeld = held;
+    const moves = sceneMotion();
+    if (moves === lastSceneMoves) return;
+    lastSceneMoves = moves;
     try { syncShownTheme(); } catch { /* before the theme exists */ }
   }
   // (2026-11-28) The time of day for the after-dark theme: the clock, with the Weather panel's place when there is one
@@ -1114,12 +1128,15 @@ export async function mountKiosk(root, {
     // context the avatars and solitaire already read) did nothing to a moving theme somebody had picked. Now both
     // scenes on a kiosk (the page's and the kiosk's own) are told. 'gentle' otherwise, so turning it off moves again.
     const motion = sceneMotion();
+    lastSceneMoves = motion;                 // what is painted, so syncSceneBehind compares with this and not with an older answer
     // (2026-11-03) The scenes' own choices (the village's look and people). Read in a try: early in boot `settings` does
     // not exist yet, and the defaults are Design's.
     let sceneSettings;
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
     try { paintedSceneSig = JSON.stringify([motion, sceneSettings]); } catch { /* before the levels exist */ }
-    const resolved = applyTheme(document.documentElement, id, { flashLimit: flashLimitNow, motion, sceneSettings });
+    // (row 2.930) The page's own copy of the scene is behind this screen's, where nobody sees it: under 'light' it stands still.
+    const resolved = applyTheme(document.documentElement, id, { flashLimit: flashLimitNow,
+      motion: motion === 'light' && !embedded ? 'still' : motion, sceneSettings });
     // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
     artThemeId = resolved;
     try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
@@ -4093,6 +4110,15 @@ export async function mountKiosk(root, {
         try { if (menu?.isOpen?.()) menu.refresh(); } catch { /* no menu yet */ }
       } });
     } catch (err) { console.error('kiosk: device theme', err); }
+  }
+  // (row 2.930) The light scene a slow screen gets by itself, watched (scene_light.js). Chosen by name, it is left alone.
+  if (!embedded) {
+    try {
+      lightWatch = createLightWatch({
+        active: () => !torn && sceneMotion() === 'light' && sceneSetting(SCENE_MOTION_KEY) !== 'light',
+        onChange: () => { if (!torn) syncSceneBehind(); },
+      });
+    } catch (err) { console.error('kiosk: the light scene', err); }
   }
   // SEASONS AND THE SKY (2026-10-05; sky.js): the time of day, and the weather from a Weather panel on this
   // screen, reach the theme's scene; "With the seasons" turns over by itself (a new day, a holiday starting).
@@ -10636,8 +10662,8 @@ export async function mountKiosk(root, {
         frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
         // (2026-12-02, row 2.388) the theme's picture beside the words: the setting, the painted theme, and still when
         // the screen's movement is turned right down (dnd_art.js argues the rest).
-        artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${sceneMotion() === 'still' ? 'still' : 'moving'}`),
-        picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: sceneMotion() === 'still' }),
+        artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${STILL_ART.includes(sceneMotion()) ? 'still' : 'moving'}`),
+        picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: STILL_ART.includes(sceneMotion()) }),
         endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
         // (2026-12-13, notes JI 3 and JJ 5) somebody else's question to this screen's person: large, where their notifications
         // show (dnd.js askLookOf); in their space on this dashboard when they chose one and it is picked here.
@@ -10933,7 +10959,7 @@ export async function mountKiosk(root, {
                 // (2026-12-02) the switch lap's notices stop follows what is up (notify_stop.js).
                 onPainted: () => { try { notifyStop?.sync(); } catch (err) { console.error('kiosk: notices stop', err); } },
                 // (2026-12-02, Design 89.2) the painted theme's messenger, and no movement when the screen's is "still".
-                look: () => ({ theme: artThemeId || 'default', still: sceneMotion() === 'still' }),
+                look: () => ({ theme: artThemeId || 'default', still: STILL_ART.includes(sceneMotion()) }),
                 // (note IB 2) a fresh Yes to this person's intercom ask opens the intercom to whoever said it (intercom_ask.js).
                 onNew: (n) => {
                   if (!intercomCaller || !isIntercomYes(n, Date.now()) || intercomCaller.busy()) return false;
@@ -11577,6 +11603,7 @@ export async function mountKiosk(root, {
     if (!p || !p.id) return;
     if (p.playing && playKindOf(p) === 'game') barGames.set(p.id, true); else barGames.delete(p.id);
     syncCarried();
+    try { syncSceneBehind(); } catch { /* before the theme exists */ }
   }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
@@ -12404,6 +12431,7 @@ export async function mountKiosk(root, {
   // A live call's controls, as the call panel reports them: the plain bar draws them, the menu offers them.
   offsScreen.push(bus.subscribe(CALL_CONTROLS_TOPIC, (s) => {
     callState = s && s.live ? { ...s } : null;
+    try { syncSceneBehind(); } catch { /* before the theme exists */ }
     drawPlainCallControls();
     if (callState) poke();
     try { if (menu.isOpen()) menu.refresh(); } catch { /* not up */ }
@@ -13391,6 +13419,7 @@ export async function mountKiosk(root, {
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
       try { voiceGate?.destroy?.(); pieceGate?.destroy?.(); } catch { /* already gone */ }
       try { playAs.destroy(); } catch { /* already gone */ }   // play as: its bus listeners
+      try { lightWatch?.stop(); } catch { /* already stopped */ }
       try { deviceSettle?.cancel(); } catch { /* already done */ }   // "Best for this device": its one measurement
       try { personKnown.destroy(); } catch { /* already gone */ }   // its timer, and its listeners
       // (row 2.164) the theme gate's wait and a change waiting out the flash limit

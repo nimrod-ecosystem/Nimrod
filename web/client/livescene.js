@@ -3246,6 +3246,8 @@ if (!GROUND_THEMES.medieval) {
       '--ab-veil': 'rgba(31,25,18,0.8)',
     },
     halo: 'dark',
+    // (row 2.930) Drawn after it loads, by its own kit, and about two cores of a Pi 400 moving: under 'light' it stands still.
+    lightStill: true,
     // *** THE VILLAGE KEEPS THE REAL DAY (big idea 3, Mike 2026-11-02: yes; Design's villageDay.js). *** The cast are
     // placed by their routines for this minute (the baker opens at six, the market on market days, the children after
     // lessons, Nimrod naps after lunch) and the light follows the clock. REDRAWN ON THE MINUTE, never per frame (cheap on
@@ -3314,6 +3316,7 @@ if (!GROUND_THEMES.concert) {
     // (concert_stage.js LIGHTS), changing about as often as its beams take to swing across, 15 to 22 s.
     lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
     halo: 'dark',
+    lightStill: true,                                  // (row 2.930) its beams cross the whole screen: still under 'light'
     render: ({ motion } = {}) => {
       const box = __lsh('div', { className: 'ls-concert' });
       box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
@@ -3369,7 +3372,8 @@ export function listOverlays() {
 }
 
 // The motion ladder, same words and same rule as wallpaper.js.
-export const MOTIONS = ['gentle', 'calm', 'still'];
+// 'light' (row 2.930): most of the scene stands still and a few small pieces move (`lightMovers`), for a screen that measures slow.
+export const MOTIONS = ['gentle', 'calm', 'light', 'still'];
 function motionOf(saved, systemReduced) {
   const m = MOTIONS.includes(saved) ? saved : 'gentle';
   return systemReduced ? 'still' : m;
@@ -3377,6 +3381,35 @@ function motionOf(saved, systemReduced) {
 // 'calm' is gentle slowed down — every layer's own duration stretched by the same factor, so the
 // relationships Design tuned (far things slower than near things) are kept.
 const CALM_STRETCH = 1.8;
+
+/* *** 'light': A FEW SMALL PIECES MOVE, THE REST STANDS STILL (row 2.930, 2026-12-31). *** Until now a slow screen had moving or
+   still and nothing between. What a moving scene costs a Pi 400 is mostly its few layers that cross the whole screen (canopy,
+   haze, light; kiosk.js SCENE_MOTION_KEY) and the restyling of every moving element, not its frame rate (scene_behind.js: a
+   capped rate saved nothing measurable). So the big soft layers are held, and at most LIGHT_MOVERS pieces move, the ones a
+   scene is about first: fireworks before stars, leaves before a lantern's sway. Falling pieces over the number are not drawn (a
+   leaf stopped in the air looks broken); everything else over it is drawn, held. A moving piece loses its own blur.
+   LIGHT_MOVERS 12, argued: a scene moves 30 to 60 pieces; the New Year's five fireworks leave room for seven stars. More is
+   livelier, fewer is cheaper. A GUESS: not yet timed on a Pi 400 (web/tools/pi_scene_bench.py, variant `light`). */
+export const LIGHT_MOVERS = 12;
+const LIGHT_FALLING = '.ng-leaf,.ng-seed,.ng-rain,.ngs-rise';
+const LIGHT_ORDER = [
+  '.ngs-burst,.ngs-bat,.ngs-sail,.ng-fish,.ng-ufo,.ng-balloon,.ng-shoot,.ng-butterfly,.ng-tail,.ng-eye',
+  LIGHT_FALLING,
+  '.ngs-twinkle,.ngs-flame,.ngs-hang,.ngs-bob,.ng-dust,.ng-gear,.ng-kelp,.ng-steam,.ng-pulse,.ng-breath,.ng-wing,.ng-rivet',
+];
+// Only where a scene has none of the above: two of its slow layers, so that 'light' is not another word for still.
+const LIGHT_LAST = '.ngs-cloud,.ng-blob,.ng-mist,.ng-glow';
+/** `n` of a list, spread evenly along it (so they are not all at one side). PURE. */
+export const spreadPick = (list, n) => (list.length <= n ? [...list] : Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]));
+/** Mark what moves in a drawn scene under 'light' (`.ls-mover`) and what is left out (`.ls-spare`). Returns the movers. */
+export function lightMovers(ng, max = LIGHT_MOVERS) {
+  const movers = [];
+  for (const sel of LIGHT_ORDER) movers.push(...spreadPick([...ng.querySelectorAll(sel)].filter((el) => !movers.includes(el)), Math.max(0, max - movers.length)));
+  if (!movers.length) movers.push(...spreadPick([...ng.querySelectorAll(LIGHT_LAST)], 2));
+  for (const el of movers) el.classList.add('ls-mover');
+  for (const el of ng.querySelectorAll(LIGHT_FALLING)) if (!movers.includes(el)) el.classList.add('ls-spare');
+  return movers;
+}
 
 /* *** SPEED AND FREQUENCY, PER OVERLAY. *** An overlay entry is a key, or { id, speed, every }:
      speed  multiplies how fast it moves (0.5 half, 2 double). Clamped .25–3: past 3 the fastest
@@ -3453,6 +3486,9 @@ const MOTION_CSS = `
 .ls{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:var(--z-world,0)}
 .ls .ng{position:absolute;inset:0}
 .ls.ls-still .ng, .ls.ls-still .ng *{animation-play-state:paused !important}
+.ls.ls-light .ng, .ls.ls-light .ng *{animation-play-state:paused !important}
+.ls.ls-light .ng .ls-mover{animation-play-state:running !important;filter:none !important}
+.ls.ls-light .ng .ls-spare{display:none !important}
 .ls .ls-tint{inset:0;pointer-events:none}
 .ls .ls-ghost{position:absolute;inset:0;pointer-events:none}
 @media (prefers-reduced-motion: no-preference){.ls .ls-ghost{transition:opacity var(--ls-fade,3000ms) ease-in-out}}
@@ -3552,9 +3588,11 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
 
   function render() {
     const s = sceneOf(cfg.scene);
-    const m = motionOf(cfg.motion, systemReduced);
+    let m = motionOf(cfg.motion, systemReduced);
+    if (m === 'light' && s.lightStill) m = 'still';
     root.style.background = s.ground;
     root.classList.toggle('ls-still', m === 'still');
+    root.classList.toggle('ls-light', m === 'light');
     root.dataset.scene = cfg.scene;
     // The sky, as attributes a scene's own CSS can read (empty when there is none).
     for (const [attr, v] of [['skyTime', cfg.sky?.time], ['skyWeather', cfg.sky?.weather]]) {
@@ -3599,6 +3637,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
         if (Number.isFinite(d) && d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
       }
     }
+    if (m === 'light') lightMovers(ng);
     // LAST, after speed and calm: the whole scene's flicker on one clock, under the flash limit.
     scheduleFlicker(ng, limitNow());
     // The washes (dawn, dusk, night, cloud, storm), above everything in the scene and still behind every
