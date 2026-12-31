@@ -17,6 +17,7 @@ import { firmwareWords } from './account_screens.js';
 import { BYTE_BUTTON_DEVICE, BYTE_WORDS, BYTE_DEFAULTS, UNIT_DEVICES, byteLabel } from './unit_host.js';
 import { createControlWalk } from './control_walk.js';
 import { elsewhereHTML, themeQrColours } from './page_links.js';
+import { esc } from './esc.js';
 
 export const DEVICE_PAGE_PREFIX = 'device:';
 export const DEVICES_PAGE_PATH = '/home.html?tab=inputs';
@@ -37,8 +38,6 @@ const STYLE = `
 .dp-page summary{line-height:44px;cursor:pointer}
 .dp-page .on{outline:3px solid var(--scan-ring,var(--accent,currentColor));outline-offset:2px}
 `;
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Which device one row of GET /api/screens is: 'dial', 'buttons' or null. By the program it runs, as it reported it; one
  *  that has not reported (an older program) by the name it was given. A Dial running the buttons' program is buttons. PURE. */
