@@ -9,7 +9,7 @@
 //
 // POINT AT somebody and their task shows. A mouse press opens the real list. A finger or a key has no pointing, so the first press shows the task with a
 // button that opens the list. A GROUP'S SIGN opens its tasks as words, which is also how a switch reads them: a stop for every person would be a
-// walk of thirty. Any card closes by itself (`cardSec`), so nothing here waits on anybody.
+// walk of thirty. Any card closes by itself (`cardMs`), so nothing here waits on anybody.
 //
 // IT ONLY READS the list. NOTHING GOES ANYWHERE: the tasks stay on this page. The picture is drawn again only when something in it changed.
 import { registerModule } from '../module.js';
@@ -38,8 +38,8 @@ const shownOptions = [{ value: '', label: 'Nothing (leave it out)' }, ...Object.
 // Each number argued (Rule 1), each a setting:
 //   most 30: people drawn at once. FOR more: fewer tents. AGAINST: thirty is about what fits two rows without hiding each other, and each is a whole
 //            drawing a small computer has to make.
-//   everySec 30: the list is read again twice a minute, as the To-do panel does.
-//   cardSec 20: long enough to read a group's tasks, and then the picture is back.
+//   everyMs 30 seconds: the list is read again twice a minute, as the To-do panel does.
+//   cardMs 20 seconds: long enough to read a group's tasks, and then the picture is back.
 export const SETTINGS = [
   { key: 'lists', label: 'Which to-do list', kind: 'text', default: TODO_DEFAULT_LIST, level: 'essential', maxLength: 200, note: 'More than one: their names with commas between.' },
   { key: 'by', label: 'Put the tasks in groups', kind: 'choice', default: 'urgent', level: 'essential', options: Object.entries(GROUPINGS).map(([value, label]) => ({ value, label })) },
@@ -50,8 +50,8 @@ export const SETTINGS = [
   { key: 'look', label: 'Look', kind: 'choice', default: 'crafted', level: 'standard', options: [{ value: 'crafted', label: 'Paper and felt' }, { value: 'toon', label: 'Cartoon' }] },
   { key: 'most', label: 'The most people at once', kind: 'number', default: 30, min: 0, max: 60, step: 5, level: 'advanced', note: 'The rest are tents behind their group.' },
   { key: 'moving', label: 'How many of them move', kind: 'number', default: 6, min: 0, max: 20, step: 1, level: 'advanced' },
-  { key: 'everySec', label: 'Read the list again every', kind: 'number', default: 30, min: 5, max: 600, step: 5, unit: 's', level: 'advanced' },
-  { key: 'cardSec', label: 'A card closes by itself after', kind: 'number', default: 20, min: 3, max: 120, step: 1, unit: 's', level: 'advanced' },
+  { key: 'everyMs', label: 'Read the list again every', kind: 'number', default: 30000, min: 5000, max: 600000, step: 5000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
+  { key: 'cardMs', label: 'A card closes by itself after', kind: 'number', default: 20000, min: 3000, max: 120000, step: 1000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
 ];
 export const DEFAULTS = Object.freeze(Object.fromEntries(SETTINGS.map((s) => [s.key, s.default])));
 export const PORTS = [
@@ -75,21 +75,29 @@ export function settingsNow(row = {}) {
 
 const STYLE = `
 .lv{position:relative;height:100%;box-sizing:border-box;container-type:size;display:grid;place-items:center;overflow:hidden;color:var(--text)}
-.lv-place{position:relative;aspect-ratio:16/9;width:min(100cqw,177.77cqh);container-type:inline-size}
+.lv-all{position:relative;width:min(100cqw,177.77cqh)}
+.lv-place{position:relative;aspect-ratio:16/9;container-type:inline-size}
+.lv-signs{position:absolute;inset:0;pointer-events:none;container-type:inline-size}.lv-signs>*{pointer-events:auto}
 .lv-art,.lv-art>svg,.lv-rain{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lv-rain{overflow:hidden;pointer-events:none}
 .lv button{font:inherit;cursor:pointer}
 .lv-p{position:absolute;padding:0;border:0;background:none;border-radius:8px}
 .lv-p:hover,.lv-p:focus-visible,.lv-p.is-up{outline:3px solid var(--focus,var(--highlight));outline-offset:-2px;background:color-mix(in srgb,var(--surface) 25%,transparent)}
-.lv-g{position:absolute;transform:translateX(-50%);min-height:min(44px,8cqw);padding:.15em .5em;border-radius:.5em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(11px,1.9cqw,26px)!important;font-weight:700;line-height:1.1}
+.lv-g{position:absolute;width:max-content;top:99%;transform:translate(-50%,-100%);min-height:min(44px,8cqw);padding:.15em .5em;border-radius:.5em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(11px,1.9cqw,26px)!important;font-weight:700;line-height:1.1}
 .lv-g.is-scan,.lv-card button.is-scan{outline:4px solid var(--scan-ring,var(--highlight));outline-offset:2px}
-.lv-pop{position:absolute;z-index:2;pointer-events:none;max-width:min(24em,60cqw);padding:.4em .7em;border-radius:.6em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(13px,1.8cqw,24px);transform:translate(-50%,-100%)}
+.lv-pop{position:absolute;z-index:2;pointer-events:none;width:max-content;box-sizing:border-box;max-width:min(24em,60cqw);padding:.4em .7em;border-radius:.6em;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:clamp(13px,1.8cqw,24px);transform:translate(-50%,-100%)}
 .lv-pop small,.lv-card small{display:block;color:var(--text-muted)}
 .lv-card{position:absolute;z-index:3;inset:6cqh 50% auto auto;transform:translateX(50%);box-sizing:border-box;width:min(94cqw,34em);max-height:88cqh;overflow:auto;padding:.8em 1em;border-radius:.8em;border:2px solid var(--border);background:var(--surface);color:var(--text)}
 .lv-card h3{margin:0 0 .3em}.lv-card ul{margin:.4em 0;padding-left:1.2em}.lv-card button{min-height:44px;margin:.4em .5em 0 0;padding:.3em .9em;border-radius:.6em;border:2px solid var(--border);background:var(--surface-raised,var(--surface));color:var(--text)}
 .lv-note{position:absolute;z-index:2;left:50%;top:6%;transform:translateX(-50%);margin:0;padding:.5em 1em;border-radius:.6em;background:var(--surface);color:var(--text);max-width:90%}
+@container (max-width:759px){
+ .lv{overflow:auto}
+ .lv-signs{position:static;container-type:normal;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
+ .lv-g{position:static;transform:none;min-height:44px;max-width:none!important;font-size:16px!important}
+}
 .lv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 `;
+let drawnHere = 0;
 const pc = (n, of) => `${Math.round((n / of) * 10000) / 100}%`;
 
 registerModule(
@@ -102,7 +110,8 @@ registerModule(
     const goTo = ctx.navigate || ((url) => { doc.defaultView.location.href = url; });
     let cfg = settingsNow(), tasks = [], listState = '', threads = null, owner = false, reading = null;
     const wired = {};
-    let root = null, walk = null, ports = null, feed = null, rain = null, place = null, drawn = '', card = null, up = null;
+    let root = null, walk = null, ports = null, feed = null, rain = null, place = null, drawn = '', card = null, from = null, up = null;
+    const uid = `lv${++drawnHere}`;
     let given = false;               // a suite has handed in its own tasks, so the folder is left alone
     let listTimer = null, cardTimer = null, soonTimer = null, dead = false, hidden = false, touched = false, asked = null;
     const offs = [];
@@ -123,9 +132,9 @@ registerModule(
       const key = JSON.stringify([place.recipe, place.groups.map((g) => [g.key, g.label, g.count, g.each])]);
       if (key !== drawn) {
         drawn = key; hush();
-        $('.lv-art').innerHTML = sceneSvg(place.recipe, { castSvg, assetBase: '/design-assets/' }).replace('role="img"', 'aria-hidden="true"');
+        $('.lv-art').innerHTML = sceneSvg(place.recipe, { castSvg, assetBase: '/design-assets/' }).replace('role="img"', 'aria-hidden="true"').replace(/vg-(sky|grain)/g, `${uid}-$1`);     // its own names: two villages on a page took the first one's sky
         $('.lv-people').innerHTML = place.people.map((p, i) => `<button type="button" class="lv-p" tabindex="-1" data-lv-p="${i}" aria-label="${esc(linesOf(p)[0])}" style="left:${pc(p.x - PERSON.w / 2, STAGE.w)};top:${pc(p.y - PERSON.h, STAGE.h)};width:${pc(PERSON.w, STAGE.w)};height:${pc(PERSON.h, STAGE.h)}"></button>`).join('');
-        $('.lv-signs').innerHTML = place.groups.map((g) => `<button type="button" class="lv-g" data-lv-g="${esc(g.key)}" style="left:${pc(g.x, STAGE.w)};top:94.5%;transform:translate(-50%,-100%);max-width:${pc(g.w - 8, STAGE.w)}">${esc(g.label)} ${g.count}</button>`).join('');
+        $('.lv-signs').innerHTML = place.groups.map((g) => `<button type="button" class="lv-g" data-lv-g="${esc(g.key)}" style="left:${pc(g.x, STAGE.w)};max-width:${pc(g.w - 8, STAGE.w)}">${esc(g.label)} ${g.count}</button>`).join('');
         $('.lv-sr').textContent = villageWords(place);
       }
       const falls = { rain: 'rain', storm: 'rain', snow: 'snow', fog: 'fog' }[sky.weather];
@@ -152,16 +161,21 @@ registerModule(
       const p = place?.people[i], pop = $('.lv-pop'); if (!p || up === i) return;
       hush(); up = i;
       pop.innerHTML = linesHtml(p); pop.hidden = false;
-      pop.style.left = pc(Math.max(300, Math.min(STAGE.w - 300, p.x)), STAGE.w); pop.style.top = pc(p.y - PERSON.h - 8, STAGE.h);
+      pop.style.left = `clamp(min(12em, 30cqw), ${pc(p.x, STAGE.w)}, calc(100% - min(12em, 30cqw)))`; pop.style.top = pc(p.y - PERSON.h - 8, STAGE.h);
       $(`[data-lv-p="${i}"]`)?.classList.add('is-up');
     }
-    function shut() { clearTimeout(cardTimer); cardTimer = null; card = null; const el = $('.lv-card'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+    function shut() { clearTimeout(cardTimer); cardTimer = null; card = null;
+      const el = $('.lv-card'), lit = !!el?.querySelector('.is-scan');
+      if (el) { el.hidden = true; el.innerHTML = ''; }
+      walk?.light(lit ? [...root.querySelectorAll('.lv-g')].find((b) => b.dataset.lvG === from) : null);     // back to the sign it came from
+    }
     function show(title, body, list) {
       hush();
-      const el = $('.lv-card'); card = title;
-      el.innerHTML = `<h3>${esc(title)}</h3>${body}${list ? '<button type="button" data-lv-open>Open the to-do list</button>' : ''}<button type="button" data-lv-shut>Close</button>`;
+      const el = $('.lv-card'), lit = $('.lv-g.is-scan'); card = title; from = lit?.dataset.lvG || null;
+      el.innerHTML = `<h3>${esc(title)}</h3>${list ? '<button type="button" data-lv-open>Open the to-do list</button>' : ''}<button type="button" data-lv-shut>Close</button>${body}`;     // the buttons first: under forty tasks they were a scroll away
       el.hidden = false; el.scrollTop = 0;
-      clearTimeout(cardTimer); cardTimer = setTimeout(shut, cfg.cardSec * 1000);
+      walk?.light(lit ? el.querySelector('button') : null);
+      clearTimeout(cardTimer); cardTimer = setTimeout(shut, cfg.cardMs);
     }
     function openGroup(key) {
       const g = place?.groups.find((x) => x.key === key); if (!g) return;
@@ -188,7 +202,7 @@ registerModule(
         listState = got.find((r) => r.state !== 'ok' && r.state !== 'empty')?.state || (got.length ? 'ok' : 'empty');
         soon();
       }
-      clearTimeout(listTimer); listTimer = setTimeout(read, cfg.everySec * 1000);
+      clearTimeout(listTimer); listTimer = setTimeout(read, cfg.everyMs);
     }
     /** With a place set and no Weather panel to tell us, the Weather module runs here unseen, on a bus of its own. */
     async function askWeather() {
@@ -223,13 +237,13 @@ registerModule(
 
     return {
       init() {
-        mount.innerHTML = `<style>${STYLE}</style><div class="lv" role="group" aria-label="${TITLE}"><p class="lv-sr" role="status"></p><div class="lv-place"><div class="lv-art"></div><div class="lv-rain" aria-hidden="true"></div>`
-          + '<div class="lv-people"></div><div class="lv-signs"></div><div class="lv-pop" hidden></div><p class="lv-note" hidden></p></div><div class="lv-card" role="dialog" aria-label="Tasks" hidden></div></div>';
+        mount.innerHTML = `<style>${STYLE}</style><div class="lv" role="group" aria-label="${TITLE}"><p class="lv-sr" role="status"></p><div class="lv-all"><div class="lv-place"><div class="lv-art"></div><div class="lv-rain" aria-hidden="true"></div>`
+          + '<div class="lv-people"></div><div class="lv-pop" hidden></div><p class="lv-note" hidden></p></div><div class="lv-signs"></div></div><div class="lv-card" role="dialog" aria-label="Tasks" hidden></div></div>';
         root = mount.querySelector('.lv');
         cfg = settingsNow(state?.get?.());
         walk = createControlWalk(root, { selector: 'button:not(.lv-p)', within: () => (card ? $('.lv-card') : null) });
         offs.push(bindWalk(bus, TYPE, walk));
-        const off = state?.subscribe?.((s) => { const was = cfg; cfg = settingsNow(s); if (was.lists !== cfg.lists || was.everySec !== cfg.everySec) read(); askWeather(); soon(); });
+        const off = state?.subscribe?.((s) => { const was = cfg; cfg = settingsNow(s); if (was.lists !== cfg.lists || was.everyMs !== cfg.everyMs) read(); askWeather(); soon(); });
         if (typeof off === 'function') offs.push(off);
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: PORTS } });
         for (const p of PORTS) ports.on(p.id, (v) => { wired[p.id] = Number(v); soon(); });

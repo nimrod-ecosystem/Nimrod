@@ -7,8 +7,8 @@
 // CHECKED FIRST (register.py --find to-do, village, crowd, group): task_cues.js boardColumns already sorts a list by day, by cue and by person, and is
 // used here. village_day.js puts Design's cast about the village by the clock, and shows no data. The AI office has the AIs, one room, and three cues.
 //
-// A LONG LIST. Up to `most` people are drawn, shared out so that every group has some. The ones that do not fit are tents behind their group, and the
-// card says how many tasks one tent is. The number on a group's sign is always all of them.
+// A LONG LIST. Up to `most` people are drawn, shared out so that every group has some. The ones that do not fit are tents behind their group. A tent is the
+// same number of tasks in every group, so more tents is more to do; the card says how many. The number on a group's sign is always all of them.
 import { VILLAGE_SCENES } from './village_kit.js';
 import { OUTFITS } from './character_kit.js';
 import { boardColumns } from './task_cues.js';
@@ -22,8 +22,8 @@ export const STAGE = Object.freeze({ w: 1600, h: 900 });
 /** A person is this much of a full figure, so two rows of them stand in front of the houses without hiding the castle. */
 export const PERSON = Object.freeze({ scale: 0.42, w: 84, h: 134 });
 /** Where the two rows stand, the front one first; and how far apart people are at the least, a little closer than they are wide. */
-const ROWS = Object.freeze([838, 796]), APART = 56, EDGE = 50, TENTS = 4;
-/** One tent is this many tasks: the smallest of these that keeps a group to `TENTS` of them. Round numbers, so they can be said. */
+const ROWS = Object.freeze([816, 774]), APART = 54, EDGE = 50, TENTS = 10;
+/** One tent is this many tasks: the smallest of these that keeps the longest group to `TENTS` of them, two rows of five. Round numbers, so they can be said. */
 const TENT_SIZES = Object.freeze([5, 10, 25, 50, 100, 250, 1000]);
 
 const DAY = 864e5;
@@ -42,7 +42,7 @@ export function groupsOf(tasks, { by = 'urgent', today = new Date() } = {}) {
   if (by !== 'urgent') return boardColumns(open, { by, today }).filter((c) => c.tasks.length);
   const when = Object.fromEntries(boardColumns(open, { by: 'when', today }).map((c) => [c.key, new Set(c.tasks)]));
   const out = [['overdue', 'Overdue', (t) => when.overdue?.has(t)], ['doing', 'Doing now', (t) => t.status === 'doing'], ['today', 'Today', (t) => when.today?.has(t)],
-    ['important', 'Important', (t) => t.priority === 'highest' || t.priority === 'high'], ['week', 'This week', (t) => when.week?.has(t)], ['later', 'Everything else', () => true]]
+    ['important', 'Important', (t) => t.priority === 'highest' || t.priority === 'high'], ['week', 'This week', (t) => when.week?.has(t)], ['later', 'The rest', () => true]]
     .map(([key, label, test]) => ({ key, label, test, tasks: [] }));
   for (const t of open) out.find((g) => g.test(t)).tasks.push(t);
   return out.filter((g) => g.tasks.length).map(({ key, label, tasks: list }) => ({ key, label, tasks: list }));
@@ -58,11 +58,10 @@ export function shareOut(sizes, most, room = Infinity) {
   }
   return got;
 }
-/** Tents for the tasks with nobody drawn: { n, each }. PURE. */
-export function tentsFor(left) {
-  if (!(left > 0)) return { n: 0, each: 0 };
-  const each = TENT_SIZES.find((s) => Math.ceil(left / s) <= TENTS) || Math.ceil(left / TENTS);
-  return { n: Math.ceil(left / each), each };
+/** How many tasks one tent is, for the longest of these groups. PURE. */
+export function tentSize(lefts) {
+  const big = Math.max(0, ...lefts);
+  return big > 0 ? TENT_SIZES.find((s) => Math.ceil(big / s) <= TENTS) || Math.ceil(big / TENTS) : 0;
 }
 
 /* ---------- the values anything in the village can show ---------- */
@@ -90,8 +89,8 @@ const range = (id, key) => SHOWS[id].find((s) => s.key === key).range;
 export const SHOWN = Object.freeze({
   flowers: { label: 'Flowers along the front', item: { piece: 'flowers', scale: 0.36 }, way: 'count', out: [0, 24], from: 'done.week',
     spots: Object.freeze(Array.from({ length: 24 }, (_, i) => Object.freeze({ x: 60 + ((i * 7) % 24) * 64, y: 899 }))) },
-  wall: { label: 'The castle wall being built, up to six rows', item: { piece: 'wallBuild', x: 1470, y: 655, scale: 0.4 }, way: 'own:rows', out: range('village/wallBuild', 'rows'), from: 'done.share' },
-  apples: { label: 'Apples on the table, up to ten', item: { piece: 'countTable', x: 1000, y: 745, scale: 0.4, object: 'apple' }, way: 'own:count', out: range('village/countTable', 'count'), from: 'done.today' },
+  wall: { label: 'The castle wall being built, up to six rows', item: { piece: 'wallBuild', x: 1000, y: 585, scale: 0.26 }, way: 'own:rows', out: range('village/wallBuild', 'rows'), from: 'done.share' },
+  apples: { label: 'Apples on the table, up to ten', item: { piece: 'countTable', x: 1215, y: 692, scale: 0.42, object: 'apple' }, way: 'own:count', out: range('village/countTable', 'count'), from: 'done.today' },
 });
 /** The hat a piece wears for a value: a value with a range is stretched to fit the piece, and a count is shown one for one. PURE. */
 export function hatFor(id, from) {
@@ -137,15 +136,20 @@ export function villageOf({ tasks = [], threads = null, wired = {}, by = 'urgent
   const values = valuesOf({ tasks, threads, wired, today });
   const groups = groupsOf(tasks, { by, today }).map((g) => ({ ...g, count: g.tasks.length }));
   if (threads?.length) groups.unshift({ key: 'ai', label: 'AIs', tasks: [], threads, count: threads.length });
-  const w = groups.length ? (STAGE.w - 2 * EDGE) / groups.length : 0, perRow = Math.max(1, Math.floor((w - PERSON.w * 0.6) / APART));
-  const got = shareOut(groups.map((g) => g.count), most, perRow * ROWS.length);
+  const w = groups.length ? (STAGE.w - 2 * EDGE) / groups.length : 0, perRow = Math.max(1, Math.floor((w - 20) / APART - 0.5));
+  // Where there are tents there is one row of people, or the back row would hide them.
+  const got = shareOut(groups.map((g) => g.count), most, perRow * ROWS.length).map((n, i) => (n < groups[i].count ? Math.min(n, perRow) : n));
+  const each = tentSize(groups.map((g, i) => g.count - got[i]));
   const people = [], drawn = [], tents = [];
   let moves = 0;
   groups.forEach((g, i) => {
     g.x = EDGE + w * (i + 0.5); g.w = w;
-    const list = g.threads || g.tasks, n = got[i], left = tentsFor(g.count - n);
-    g.tents = left.n; g.each = left.each;
-    for (let k = 0; k < left.n; k += 1) tents.push({ piece: 'tent', x: g.x + (k - (left.n - 1) / 2) * 62, y: 752, scale: 0.26 });
+    const list = g.threads || g.tasks, n = got[i];
+    g.tents = each ? Math.ceil((g.count - n) / each) : 0; g.each = g.tents ? each : 0;
+    for (let k = 0; k < g.tents; k += 1) {
+      const row = Math.floor(k / 5), inRow = Math.min(5, g.tents - row * 5);
+      tents.push({ piece: 'tent', x: Math.round(g.x + (k % 5 - (inRow - 1) / 2) * 42), y: 690 - row * 34, ground: 760 - row, scale: 0.26 });     // `ground`: in front of the houses
+    }
     for (let k = 0; k < n; k += 1) {
       const row = Math.floor(k / perRow), inRow = Math.min(perRow, n - row * perRow), one = list[k], ai = !!g.threads;
       // The back row stands between the people in front, so nobody is hidden.
