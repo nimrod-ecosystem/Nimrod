@@ -1914,6 +1914,7 @@
   {"key":"wordPoints","label":"Points for each word you set down","kind":"choice","default":1,"options":[{"value":0,"label":"None"},{"value":0.5,"label":"Half a point"},{"value":1,"label":"1"},{"value":2,"label":"2"}]},
   {"key":"contestWho","label":"When a word is not on the list, or has no meaning here, ask","kind":"choice","default":"local","options":[{"value":"local","label":"An AI on this computer or in the house (free), if there is one"},{"value":"any","label":"Also Claude on this account (a paid call, under the account’s daily limit)"},{"value":"off","label":"Nobody: you decide"}]},
   {"key":"onBar","label":"The game’s buttons","kind":"toggle","default":true,"on":"On the bar at the bottom, when the game fills the screen","off":"In the game"},
+  {"key":"cardLook","label":"How the cards look","kind":"choice","default":"book","options":[{"value":"book","label":"Old book letters: each on the theme’s pattern"},{"value":"trim","label":"Theme trim: a frame, and the theme’s emblem"},{"value":"place","label":"Theme places: the pictures on Solitaire’s cards"},{"value":"pic","label":"A is for apple: a picture for each letter"},{"value":"quiet","label":"Quiet pictures: the same ones, faint and gray"},{"value":"plain","label":"Plain: just the letter"}]},
   {"key":"sayAloud","label":"Say what is lit, and each turn","kind":"toggle","default":false,"on":"Yes","off":"No"}
  ],
  "word_trellis": [
