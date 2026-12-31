@@ -20,7 +20,12 @@ export const TARGET_MODES = Object.freeze([
   Object.freeze({ value: 'all', label: 'Every screen that is on' }),
   Object.freeze({ value: 'chosen', label: 'Only the screens I tick' }),
 ]);
-export const DEVICE_LABELS = Object.freeze({ dial: 'The Dial', buttons: 'The Yes / No buttons' });
+export const DEVICE_LABELS = Object.freeze({ dial: 'The Dial', buttons: 'The Yes / No buttons',
+  keyboard: 'A keyboard on the Dial', joystick: 'A joystick on the Dial', bytebutton: 'A Byte Button on the Dial' });
+// (row 2.913, 2026-12-31) WHAT IS PLUGGED INTO A DIAL GOES WHERE THE DIAL GOES until it is given a choice of its own
+// (drive.py DEVICE_TARGET_FOLLOWS). The card said "the screen used last" for those, under their code names.
+export const FOLLOWS = Object.freeze({ keyboard: 'dial', joystick: 'dial', bytebutton: 'dial' });
+const SAME = 'same';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -41,9 +46,9 @@ export function withTarget(row, device, change) {
 
 /**
  * The card. `state`: the person's DEVICE_TARGETS_KEY row (state.js handle: load/get/set). `listScreens`: async () ->
- * [{ id, name }], the person's screens on now. Returns { ready, refresh, destroy }.
+ * [{ id, name }], the person's screens on now. `devices`: which of drive.js's to list, and `own`: this is a device's own page, so the words are short. Returns { ready, refresh, destroy }.
  */
-export function mountDeviceTargets(host, { state, listScreens = async () => [] } = {}) {
+export function mountDeviceTargets(host, { state, listScreens = async () => [], devices = Object.keys(DEVICE_WORDS), own = false } = {}) {
   const doc = host.ownerDocument;
   const card = doc.createElement('div');
   card.className = 'h-card';
@@ -52,17 +57,17 @@ export function mountDeviceTargets(host, { state, listScreens = async () => [] }
   let online = [];
   function paint() {
     const row = (state && state.get && state.get()) || {};
-    const devices = Object.keys(DEVICE_WORDS);
-    card.innerHTML = `<div class="h-card-head"><h2>Which screen the Wi-Fi devices drive</h2></div>
+    card.innerHTML = `${own ? '<p class="st-head">Which screen it drives</p>' : `<div class="h-card-head"><h2>Which screen the Wi-Fi devices drive</h2></div>
       <p class="h-hint">A Dial or buttons added to the account reach this person's screens through the site. Choose
-      which of them answers.</p>
+      which of them answers.</p>`}
       ${devices.map((d) => {
         const t = targetOf(row, d);
+        const follows = !!FOLLOWS[d] && !row[d];
         const ids = [...new Set([...online.map((s) => s.id), ...t.screens])];
         const nameOf = (id) => (online.find((s) => s.id === id) || {}).name;
         return `<div data-dt-device="${esc(d)}">
           <label>${esc(DEVICE_LABELS[d] || d)}
-            <select data-dt-mode>${TARGET_MODES.map((m) => `<option value="${m.value}"${m.value === t.mode ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}</select>
+            <select data-dt-mode>${FOLLOWS[d] ? `<option value="${SAME}"${follows ? ' selected' : ''}>Where the Dial goes</option>` : ''}${TARGET_MODES.map((m) => `<option value="${m.value}"${!follows && m.value === t.mode ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}</select>
           </label>
           ${t.mode === 'chosen' ? (ids.length ? `<div data-dt-screens>${ids.map((id) => `<label class="h-hint"><input type="checkbox" data-dt-screen="${esc(id)}"${t.screens.includes(id) ? ' checked' : ''}>
               ${esc(nameOf(id) || id)}${nameOf(id) ? '' : ' (off now)'}</label>`).join(' ')}</div>`
@@ -81,7 +86,8 @@ export function mountDeviceTargets(host, { state, listScreens = async () => [] }
     const box = t && t.closest('[data-dt-device]');
     if (!box || !card.contains(box)) return;
     const device = box.dataset.dtDevice;
-    if (t.matches('[data-dt-mode]')) save(device, { mode: t.value });
+    if (t.matches('[data-dt-mode]') && t.value === SAME) { state?.set?.({ ...((state.get && state.get()) || {}), [device]: null }); paint(); }
+    else if (t.matches('[data-dt-mode]')) save(device, { mode: t.value });
     else if (t.matches('[data-dt-screen]')) {
       const ticked = [...box.querySelectorAll('[data-dt-screen]')].filter((x) => x.checked).map((x) => x.dataset.dtScreen);
       save(device, { screens: ticked });
