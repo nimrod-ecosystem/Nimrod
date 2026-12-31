@@ -45,6 +45,7 @@
 // "press to start, press to stop". The microphone is opened through the screen's arbiter (mic_owner.js) when there
 // is one, so a recogniser already listening shares it rather than losing it.
 
+import { keptPlace } from './auth.js';
 import { clipSlug, clipUrl } from './aac_clips.js';
 import { SOUND_EXTS, SOUND_FROM, SOUND_NAME_MAX, cleanSoundRef } from './aac_vocab.js';
 import { CLIP_MAX_MS } from './call_mix.js';
@@ -149,7 +150,7 @@ const DB_NAME = 'nimrod-board-sounds';
 const STORE = 'sounds';
 const idbOf = (idb) => idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
 
-function openDb({ idb, dbName = DB_NAME } = {}) {
+function openDb({ idb, dbName = keptPlace(DB_NAME) } = {}) {
   const db = idbOf(idb);
   if (!db) return Promise.reject(new Error('This browser has no storage for sounds.'));
   return new Promise((resolve, reject) => {

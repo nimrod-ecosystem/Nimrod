@@ -18,6 +18,7 @@
 //   { format: 'nimrod.saved.v1', kind, id, n, name, at, thing }. `at` (when it was saved) is what tells two apart: two devices can both have a version 4.
 //
 // *** IT IS READ, NOT RUN. *** What is inside a file goes through the host's own `read`, which gives back a clean copy or null.
+import { keptPlace } from './auth.js';
 import { handleStore, kindFolder, folderToWrite, listFiles, listFolders, SUBFOLDERS } from './user_folders.js';
 import { cleanName } from './home_dashboard.js';
 
@@ -48,12 +49,12 @@ export function readSaved(text) {
 
 /** The versions of one kind of thing. `folder: false` leaves the Nimrod folder alone. `ask: false` writes there only when the browser already allows it, and never
  *  opens the browser's own question: a switch cannot answer that one. What is missed goes in at a later Save. */
-export function createSaved({ kind, idb = null, dbName = DB_NAME, store = null, folder = true, ask = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
+export function createSaved({ kind, idb = null, dbName = null, store = null, folder = true, ask = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
   function open() {
     const db = idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     if (!db) return Promise.reject(new Error('no storage'));
     return new Promise((resolve, reject) => {
-      const req = db.open(dbName, 1);
+      const req = db.open(dbName || keptPlace(DB_NAME), 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'key' }).createIndex('of', 'of'); };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
