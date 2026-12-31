@@ -434,6 +434,13 @@ export function dndFor(raw, names = []) {
   return dndRead(nearDnd(t), names);
 }
 
+/** "Ask <somebody here> about <anything else>": `{ to, phrase }`, for the screen to ask whether do not disturb was meant. Or null. PURE. */
+export function dndMaybe(raw, names = []) {
+  const m = clean(raw).match(/^(?:.{0,12} )?(?:ask|asked|as|check with) (.+?) (?:about|a boat|a bout|bout) .+$/);
+  const who = m && !/ (?:not|dont|don t|never) /.test(` ${clean(raw)} `) ? peopleInside(m[1], (Array.isArray(names) ? names : []).map((name) => ({ id: name, name }))) : [];
+  return who.length === 1 ? { to: who[0].name.toLowerCase(), phrase: `ask ${who[0].name} about do not disturb` } : null;
+}
+
 function dndRead(t, names) {
   let r = t.match(/^(?:respond|answer|reply)(?: with)? (yes|yeah|yep|no|nope|no thanks|no thank you|done|i am done|i m done)$/);
   if (r) return { act: /^(yes|yeah|yep)$/.test(r[1]) ? 'yes' : /done/.test(r[1]) ? 'done' : 'no' };

@@ -102,7 +102,12 @@ try {
     const q = layer({ playAs: () => ({ games: [], people }) });
     q.say('as robin bout the sturb'); q.say('sam wants do not disturb');
     same('*** said to the screen and heard wrong: Robin is asked; the screen\'s own name asks nobody by name ***', q.got.map(([, p]) => [p.act, p.to ?? null]), [['start', 'robin hill'], ['start', null]]);
-    q.raw('robin do not disturb'); same('*** and nothing without the wake phrase ***', q.got.length, 2); q.s.destroy(); }
+    q.raw('robin do not disturb'); same('*** and nothing without the wake phrase ***', q.got.length, 2);
+    q.say('ask robin about your number sir');
+    check('*** "ask Robin about your number, sir": it asks whether do not disturb was meant, and does nothing yet ***', q.got.length === 2 && q.asks.at(-1) === 'ask Robin Hill about do not disturb', J([q.got, q.asks]));
+    q.raw('yes'); same('...a yes asks Robin', q.got.map(([, p]) => p.to ?? null), ['robin hill', null, 'robin hill']); q.got.pop();
+    q.say('ask the nurse about your number sir'); q.say('do not ask robin about dinner'); same('...not for somebody else, nor for "do not"', [q.asks.length, q.got.length], [1, 2]);
+    q.s.destroy(); }
   let k = layer();
   k.say('could you turn it up for me please'); k.say('raise the sound');
   same('*** two ways to say louder ***', k.fired, ['volume-up', 'volume-up']);
