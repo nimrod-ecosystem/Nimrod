@@ -60,6 +60,7 @@ import {
 // import line.
 export { layoutChange };
 import { getManifest } from './module.js';
+import { DEFAULT_WORDS, SIGN_COLORS, SIGN_SAYS_MAX, cleanWords, readSign } from './sign_words.js';
 import { MODULE_CATEGORIES } from './library.js';   // which modules are games (`gameAlone`)
 import { EDIT_DEFAULTS as MODEL_EDIT_DEFAULTS } from './edit_model.js';   // a drag stops where the Transform rows stop (note GS 2)
 const MODEL_LIMITS = MODEL_EDIT_DEFAULTS.limits;
@@ -328,6 +329,9 @@ export function createArrangement({
   // ROW 2.110: `notify(text)`, a short spoken and shown notice (the shell's output.notify): "This room is full",
   // "Nothing to undo". Absent: nothing is said, and the press simply does nothing.
   notify = null,
+  // (row 2.858) What this screen's person's signs say (sign_words.js): { get() -> { words, colors }, set(patch) }. The host calls
+  // `syncSigns()` when it changed somewhere else. Absent (a preview): a place's signs keep to what is saved with the place.
+  sign = null,
   // (row 2.754) A room piece still to be earned: `pieceLock(id)` -> the words that say how, or '' (unlocks.js's answer).
   pieceLock = null,
   // B1 (2026-11-26): `background()` -> { title, help?, fields, values(), set(patch) } | null, the host's rows for the
@@ -1129,8 +1133,9 @@ export function createArrangement({
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
       const recipe = scene.recipe || presetRecipe(scene.preset);
       placeMotionNow = recipe.backdrop?.kind === 'scene' ? placeMotion() : null;
+      signsWere = '';
       roomScene = mountRoomScene(host, recipe,
-        { bus, ...(placeMotionNow ? { motion: placeMotionNow } : {}), ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, signs: scene.signs || null, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+        { bus, ...(placeMotionNow ? { motion: placeMotionNow } : {}), ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, signs: hasSigns(recipe) ? signsShow(scene.signs) : null, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
       // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
       const behind = roomScene.recipe?.().behind;
       if (behind) kioskEl.dataset.placeBehind = behind;
@@ -1279,28 +1284,61 @@ export function createArrangement({
   }
   // THE PLACE'S SCROLLING SIGNS (2026-12-27, row 2.864): the time, the weather, or typed words, saved on the scene beside its recipe
   // (layout.js normalizeSigns). Changed in place: the room is not drawn again. The weather is the dashboard's own Weather panel's.
+  // (2026-12-30, row 2.858) Mostly they show the person's one saved message, which a sign beside the screen can show too (`sign`, above),
+  // and how its colors go. Both are the person's, not the place's, so neither is saved here. The words typed for this place alone are.
   const SIGN_FIELDS = [
     { key: 'shows', label: 'On the scrolling signs', kind: 'choice', level: 'essential', default: '', note: 'the weather comes from a Weather panel on this dashboard',
-      options: [{ value: '', label: 'NIMROD' }, { value: 'clock', label: 'The time' }, { value: 'weather', label: 'The weather' }, { value: 'words', label: 'Your own words' }] },
-    { key: 'words', label: 'The signs’ words', kind: 'text', level: 'essential', default: '', maxLength: SIGN_WORDS_MAX, placeholder: 'NIMROD', appliesWhen: (v) => v.shows === 'words',
+      options: [{ value: '', label: sign ? 'Your sign’s words' : DEFAULT_WORDS }, { value: 'clock', label: 'The time' }, { value: 'weather', label: 'The weather' }, { value: 'words', label: sign ? 'Other words, only here' : 'Your own words' }] },
+    ...(sign ? [{ key: 'said', label: 'What your sign says', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => !v.shows,
+      note: 'the same on every place with signs' }] : []),
+    { key: 'words', label: 'The signs’ words', kind: 'text', level: 'essential', default: '', maxLength: SIGN_WORDS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => v.shows === 'words',
       note: 'when the stage is still, only five letters or fewer fit' },
+    ...(sign ? [{ key: 'colors', label: 'The sign’s colors', kind: 'choice', level: 'essential', default: '', options: SIGN_COLORS.map(({ value, label }) => ({ value, label })), appliesWhen: (v) => v.shows !== 'clock' }] : []),
   ];
+  const signNow = () => { try { return readSign(sign?.get?.()); } catch { return readSign(null); } };
+  /** What the place's signs are to show: what is saved with the place, or the person's own message, in the person's colors. */
+  function signsShow(saved) {
+    const s = normalizeSigns(saved) || {}, own = signNow(), colors = own.colors ? { colors: own.colors } : {};
+    if (s.shows) return { ...s, ...colors };
+    return own.words ? { shows: 'words', words: own.words, ...colors } : own.colors ? colors : null;
+  }
+  let signsWere = '';
+  /** The person's message changed, here or somewhere else. */
+  function syncSigns() {
+    if (!signs()) return;
+    const next = signsShow(layout.scene.signs), say = JSON.stringify([next, signNow()]);
+    if (say === signsWere) return;
+    signsWere = say;
+    roomScene.setOptions({ signs: next });
+    showSignsCard();
+  }
+  function showSignsCard() {
+    const a = editMode?.active?.();
+    if (a && a.id === ROOM_PANEL_ID && a.target === 'signs') editMode.select('signs');      // its card says what they show now
+  }
   /** What the signs here show, and its rows; null where the place has none. */
   function signs() {
     if (!roomScene || is3dScene(layout?.scene) || !hasSigns(sceneRecipe(layout?.scene))) return null;
-    return { fields: SIGN_FIELDS, values: { shows: '', words: '', ...(normalizeSigns(layout.scene.signs) || {}) } };
+    return { fields: SIGN_FIELDS, values: { shows: '', words: '', ...(sign ? { said: signNow().words || '', colors: signNow().colors } : {}), ...(normalizeSigns(layout.scene.signs) || {}) } };
   }
-  function setSigns(patch) {
-    const run = placeTurn.then(() => {
+  function setSigns(all) {
+    const { said, colors, ...patch } = all || {};
+    const run = placeTurn.then(async () => {
+      if (sign && (said !== undefined || colors !== undefined)) {
+        if (!signs()) return { ok: false, reason: 'no signs here' };
+        const kept = await sign.set({ ...(said !== undefined ? { words: cleanWords(said) } : {}), ...(colors !== undefined ? { colors } : {}) });
+        if (!kept) { notify?.('The sign could not be changed just now'); return { ok: false, reason: 'not saved' }; }
+        syncSigns();
+        if (!Object.keys(patch).length) return { ok: true };
+      }
       const base = savedBase();
       if (!signs() || !isRoomScene(base?.scene)) return { ok: false, reason: 'no signs here' };
       const next = normalizeSigns({ ...(base.scene.signs || {}), ...patch });
       const withSigns = (scene) => { const { signs: _was, ...rest } = scene; return next ? { ...rest, signs: next } : rest; };      // eslint-disable-line no-unused-vars
       layout = { ...layout, scene: withSigns(layout.scene) };
-      roomScene.setOptions({ signs: next });
+      roomScene.setOptions({ signs: signsShow(next) });
       saveLayout({ ...base, scene: withSigns(base.scene) }, base);
-      const a = editMode?.active?.();
-      if (a && a.id === ROOM_PANEL_ID && a.target === 'signs') editMode.select('signs');      // its card says what they show now
+      showSignsCard();
       return { ok: true };
     }).catch((err) => { console.error('arrangement: the signs', err); return { ok: false, reason: 'not applied' }; });
     placeTurn = run;
@@ -3444,7 +3482,7 @@ export function createArrangement({
     spots: () => spots().map((s) => ({ id: s.id, label: s.label, holds: s.holds, field: spotField(s, s.id) })),
     putInSpot,
     /** The place's scrolling signs: { fields, values }, or null; and choosing what they show. */
-    signs, setSigns,
+    signs, setSigns, syncSigns,
     syncPlaceMotion,
     // ---- the mirror/clock corners ----
     applyLayout,

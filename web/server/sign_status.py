@@ -12,6 +12,10 @@ owns the person asked about, as the screens show it (dnd_host.js shows every per
 the account's people list, store.people_rows, joined cards included, each row read as the screens read it). "person":
 only the person asked about. Mike has not ruled on which he wants (asked 2026-12-27); "anyone" is the coordinator's
 pick, so the sign agrees with the screen beside it.
+WHAT THE PERSON'S OWN SIGN SAYS (2026-12-30, row 2.858) is the other half, and only for a device that asks (`words=1`): the
+one message the person's signs show, on the concert stage and on a sign beside the screen (sign_words.js; their state row
+SIGN_KEY). They chose it to be read by the room, so the rule above does not cover it, and nothing in it is filtered (Mike). A
+Dial from before this looks for "dnd" anywhere in the answer, which a sign could say: that is why it is asked for.
 A call and an emergency live on the screen, not on the server, so they are not here yet; the answer is a dict so they
 (and the concert stage's sign cue) can be added without changing what a device already reads.
 
@@ -22,6 +26,7 @@ reading dnd.js, so a change there that this file does not follow fails a test.
 from __future__ import annotations
 
 import math
+import unicodedata
 
 MINUTE_MS = 60 * 1000
 WARN_MAX = 60            # dnd.js WARN_MAX
@@ -63,6 +68,32 @@ def dnd_on(row, now_ms: float) -> bool:
         at = float(r["pausedUntil"]) + _num(r.get("warnMin"), 1, WARN_MAX, WARN_MIN_DEFAULT) * MINUTE_MS
         return now_ms >= at
     return False
+
+
+SIGN_KEY = "sign"        # sign_words.js SIGN_KEY, SIGN_SAYS_MAX, SIGN_COLORS (test_sign_status.py holds them together)
+SIGN_SAYS_MAX = 120
+SIGN_COLORS = ("", "still", "against")
+_PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "..."})
+
+
+def clean_words(v) -> str:
+    """One line, no longer than a sign takes (sign_words.js cleanWords). PURE."""
+    return " ".join(v.split())[:SIGN_SAYS_MAX].strip() if isinstance(v, str) else ""
+
+
+def sign_letters(words: str) -> str:
+    """The words in the letters a sign of light tiles has (ASCII): sign_words.js signLetters, and a space for the rest. PURE."""
+    s = unicodedata.normalize("NFD", words.translate(_PLAIN))
+    s = "".join(c for c in s if not 0x300 <= ord(c) <= 0x36F)
+    return "".join(c if " " <= c <= "~" else " " for c in s).strip()
+
+
+def own_sign(row) -> dict:
+    """What a device is told of the person's own sign: {"words": text or None (never chosen), "colors"}. PURE."""
+    r = row if isinstance(row, dict) else {}
+    words = r.get("words")
+    return {"words": sign_letters(clean_words(words)) if isinstance(words, str) else None,
+            "colors": r.get("colors") if r.get("colors") in SIGN_COLORS else ""}
 
 
 def sign_status(dnd_rows, now_ms: float) -> dict:

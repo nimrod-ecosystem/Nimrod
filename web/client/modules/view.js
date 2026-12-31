@@ -977,6 +977,8 @@ function dashboardFactory(ctx) {
           driveRoom: hostWrapTarget,
           // How a place's own moving scene moves (the concert stage): the host screen's answer.
           sceneMotion: () => (typeof ctx.sceneMotion === 'function' ? ctx.sceneMotion() : null),
+          // What this screen's person's signs say (sign_words.js), for a place that has some.
+          sign: ctx.personSign || null,
           // Row 2.110: the room editor's short notices ("This room is full"), said the way the screen says them.
           notify: (text) => { try { (ctx.output?.notify || ctx.output?.say)?.call(ctx.output, text, { source: 'room' }); } catch { /* said nothing */ } },
           // 2026-10-02: the "make it bigger" corner on each panel -- not on a NESTED one's panels: its

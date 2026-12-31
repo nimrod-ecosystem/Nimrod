@@ -2288,8 +2288,16 @@ def _press_to(screens) -> str:
     return f"{count} screens"
 
 
+def _sign_theirs(person_id: str, user: str) -> None:
+    """The account that owns the person, as for a press (device_press); anybody else gets its 403."""
+    _check(person_id, ID_RE, "person id")
+    owner = _person_owner(person_id)
+    if not owner or owner != user or not _may_drive(user, person_id):
+        raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
+
+
 @app.get("/api/device/sign/{person_id}")
-def device_sign(person_id: str, who: str = "anyone", user: str = Depends(current_user)):
+def device_sign(person_id: str, who: str = "anyone", words: bool = False, user: str = Depends(current_user)):
     """WHAT A SIGN BESIDE A PERSON'S SCREENS SAYS (2026-12-27): the Puzzle sign on a Dial asks every few seconds and
     scrolls the answer in place of its own message. sign_status.py says what it may say and argues it: ONLY A STATUS
     WORD ("dnd"), never a name or the words of a message, because anybody in the room can read a sign.
@@ -2297,11 +2305,10 @@ def device_sign(person_id: str, who: str = "anyone", user: str = Depends(current
     SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real, nor whether a
     stranger's person is in Do not disturb. Read only: nothing is stored and no database change is needed.
     `who` (sign_status.WHO): "anyone" (default) counts every person on the account, as the screens do; "person" only
-    this one. Either way the answer is the one word, with no name and no count."""
-    _check(person_id, ID_RE, "person id")
-    owner = _person_owner(person_id)
-    if not owner or owner != user or not _may_drive(user, person_id):
-        raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
+    this one. Either way the answer is the one word, with no name and no count.
+    `words` (2026-12-30): with it, what this person's own sign says too (sign_status.py own_sign)."""
+    _sign_theirs(person_id, user)
+    owner = user
     if who not in sign_status.WHO:
         raise HTTPException(status_code=400, detail="who is anyone or person")
     ids = [person_id] if who == "person" else [r["id"] for r in store.people_rows(owner)]
@@ -2310,7 +2317,32 @@ def device_sign(person_id: str, who: str = "anyone", user: str = Depends(current
     def dnd_row(pid0: str):
         acct, pid = _person_state_target(user, pid0, "dnd", write=False)
         return store.get_state(acct, person_scope(pid), "dnd").get("data") or {}
-    return sign_status.sign_status([dnd_row(i) for i in ids], time.time() * 1000)
+    out = sign_status.sign_status([dnd_row(i) for i in ids], time.time() * 1000)
+    if words:
+        acct, pid = _person_state_target(user, person_id, sign_status.SIGN_KEY, write=False)
+        out.update(sign_status.own_sign(store.get_state(acct, person_scope(pid), sign_status.SIGN_KEY).get("data")))
+    return out
+
+
+class SignWords(BaseModel):
+    words: str
+
+
+@app.put("/api/device/sign/{person_id}")
+def device_sign_words(person_id: str, body: SignWords, request: Request, user: str = Depends(current_user)):
+    """THE SIGN'S WORDS, TYPED ON A DIAL (2026-12-30): kept in the person's own row, so every sign of theirs says them. Who
+    may: who may ask, above. The row's colors are kept. The answer is what the sign now says, in a sign's letters."""
+    _sign_theirs(person_id, user)
+    if not _press_rate.allow((user, person_id)):
+        raise HTTPException(status_code=429, detail="too many presses")
+    said = sign_status.clean_words(body.words)
+    for _ in range(3):                                      # changed on a screen in the same moment: read again
+        row = get_person_state(person_id, sign_status.SIGN_KEY, request, user)
+        put = StatePut(data={**(row.get("data") or {}), "words": said}, base_version=row.get("version", 0))
+        got = put_person_state(person_id, sign_status.SIGN_KEY, put, request, user)
+        if not isinstance(got, JSONResponse):
+            return sign_status.own_sign(got.get("data"))
+    raise HTTPException(status_code=409, detail="changed somewhere else, try again")
 
 
 @app.get("/api/drive/may/{person_id}")
